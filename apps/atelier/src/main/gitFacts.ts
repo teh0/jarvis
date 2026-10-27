@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process'
 
 /**
- * Whether a commit exists in a repository: a builder's hand-back names its commit, and the plan's « Committed »
+ * Whether a commit exists in a repository: a builder's hand-back names its commit, and the plan's "Committed"
  * box is ticked on that fact, checked here when the folder holds the repository the builder worked in.
  */
 export function commitKnown(folder: string, hash: string): boolean {

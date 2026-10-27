@@ -3,7 +3,7 @@ import { chromeUserAgent, isFigmaPage, isGoogleSignIn, isLoginUrl, partitionOf, 
 import type { Cipher, Fetch } from './figmaAccounts.js'
 
 /**
- * A Figma account's « Affichage »: its web connection, in a partition of its
+ * A Figma account's "Display": its web connection, in a partition of its
  * own (`persist:figma-<slug>`), the one its tickets' Figma tabs use. Figma has
  * no public API that reads a web session: Jarvis looks where figma.com sends
  * it — to /login means signed out (research of 2026-10-11).
@@ -91,7 +91,7 @@ export async function displayState(slug: string): Promise<FigmaDisplayState> {
 }
 
 /**
- * « Se connecter… »: figma.com/login in a small window of the account's
+ * "Sign in…": figma.com/login in a small window of the account's
  * connection. As soon as Figma leaves /login for one of its pages, it's
  * signed in and the window closes. Closed by hand: whatever state it is in.
  */
@@ -120,7 +120,7 @@ export function signIn(slug: string, parent?: BrowserWindow): Promise<FigmaDispl
   })
 }
 
-/** « Se déconnecter »: the account's connection forgets everything. */
+/** "Sign out": the account's connection forgets everything. */
 export async function signOut(slug: string): Promise<void> {
   await session.fromPartition(partitionOf(slug)).clearStorageData()
 }

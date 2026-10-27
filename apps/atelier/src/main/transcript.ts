@@ -15,7 +15,7 @@ import type { Usage } from '../shared/types.js'
  */
 
 /**
- * What was already read, kept while its file stays the same (Theo, 2026-10-24: « ça lag encore quand j'écris »): the
+ * What was already read, kept while its file stays the same (2026-10-24: typing still lagged): the
  * home is read every four seconds, and read again in full, the transcripts of every session — gigabytes on a Mac that
  * has worked for a while — held the main process a second each time, and the keys typed with it. A file is known by
  * its path, its size and its last change: one that hasn't moved gives the same answer without being read again.
@@ -97,7 +97,7 @@ export const windowSizeOf = (largest: number, models: Iterable<string>): number 
   return largest > 200_000 ? 1_000_000 : 200_000
 }
 
-/** The folder Claude Code files a working folder's sessions under: every character not a letter or digit becomes « - ». */
+/** The folder Claude Code files a working folder's sessions under: every character not a letter or digit becomes "-". */
 export const claudeProjectDir = (cwd: string): string => join(homedir(), '.claude', 'projects', cwd.replace(/[^a-zA-Z0-9]/g, '-'))
 
 

@@ -9,7 +9,7 @@ import { fromJarvis } from '../shared/chat.js'
  * screen drops the answer next to the question (main/draft.ts), and this is what brings it to the
  * session — sent like a typed message (queued if it works, the session resumed if it stopped), then
  * the question goes. Seen on 2026-10-24: with nothing doing it, a mission's brain never got two answers
- * (Theo: « bizarre qu'il n'ait pas pris ma réponse en compte ? »).
+ * (the person's answer seemed ignored).
  *
  * The answers live on disk until delivered: one given while Jarvis was closed goes at its next start.
  */
@@ -38,14 +38,14 @@ export async function deliverKeptAnswers(deps: KeptDeps): Promise<number> {
       let done = false
       if (!session) {
         // Asked by no known session: there is nobody to bring it to.
-        deps.log?.(`[atelier] réponse gardée sans session, abandonnée : ${folder}`)
+        deps.log?.(`[atelier] kept answer without a session, dropped: ${folder}`)
         done = true
       } else {
         try {
           done = await deps.deliver(folder, session, fromJarvis(keptWake(answers)))
           if (done) delivered += answers.length
         } catch (e) {
-          deps.log?.(`[atelier] réponse gardée : ${e instanceof Error ? e.message : String(e)}`)
+          deps.log?.(`[atelier] kept answer: ${e instanceof Error ? e.message : String(e)}`)
         }
       }
       if (done) for (const a of answers) deps.drop(folder, a.qid)
@@ -61,7 +61,7 @@ export function startKeptDelivery(deps: KeptDeps, ms = 3000): () => void {
     if (running) return
     running = true
     deliverKeptAnswers(deps)
-      .catch((e) => deps.log?.(`[atelier] réponse gardée : ${e instanceof Error ? e.message : String(e)}`))
+      .catch((e) => deps.log?.(`[atelier] kept answer: ${e instanceof Error ? e.message : String(e)}`))
       .finally(() => {
         running = false
       })

@@ -89,7 +89,7 @@ export function watch(id: string, notify: (text: string) => void): FSWatcher | n
 export const SESSION_ENV: Readonly<Record<string, string>> = {
   CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS: '0',
   // Jarvis's terminal shows a link under its text (OSC 8): Claude Code then
-  // writes « TRA-2 · title », clickable, instead of the bare address.
+  // writes "TRA-2 · title", clickable, instead of the bare address.
   FORCE_HYPERLINK: '1',
 }
 
@@ -148,8 +148,8 @@ export function settingsFile(id: string, writes = false, suffix = '', memory = '
     //
     JSON.stringify({
       permissions: { deny: [...(writes ? [] : ['Edit(./**)']), ...SECRET_DENY] },
-      // The client's repo never names the tool: no « Co-Authored-By: Claude », no « Generated with
-      // Claude Code », in a commit or a PR (Theo, 2026-10-13).
+      // The client's repo never names the tool: no "Co-Authored-By: Claude", no "Generated with
+      // Claude Code", in a commit or a PR (Theo, 2026-10-13).
       attribution: { commit: '', pr: '' },
       // One memory per project (Theo, 2026-10-14): a ticket's worktree, a release's folder and a
       // discussion all read and write the memory of the project's own folder, not one each.
@@ -346,7 +346,7 @@ function readAsks(id: string): Ask[] {
     })
 }
 
-const REPLY_LEAD = "Réponse de l'utilisateur, recueillie par Jarvis dans son interface : "
+const REPLY_LEAD = "The user's answer, collected by Jarvis in its interface: "
 
 /**
  * Answering means dropping the file the hook waits for.
@@ -454,12 +454,12 @@ export function busyHookFile(id: string): string {
     path,
     [
       '#!/usr/bin/env bash',
-      "# Écrit par Jarvis. Pose un témoin tant que l'agent répond.",
+      '# Written by Jarvis. Sets a marker while the agent is answering.',
       'd="$(cd "$(dirname "$0")" && pwd)"',
-      'charge="$(cat)"',
+      'payload="$(cat)"',
       // sed rather than a JSON tool: a hook must start in a few milliseconds,
       // and we only look for one field in a known format.
-      'sid=$(printf %s "$charge" | sed -n \'s/.*"session_id"[[:space:]]*:[[:space:]]*"\\([^"]*\\)".*/\\1/p\')',
+      'sid=$(printf %s "$payload" | sed -n \'s/.*"session_id"[[:space:]]*:[[:space:]]*"\\([^"]*\\)".*/\\1/p\')',
       '[ -n "$sid" ] || exit 0',
       'case "$1" in',
       // "vu" (seen) stays after the turn ends: the session has answered at
@@ -592,8 +592,8 @@ function recordResumeNote(ticket: string, askFile: string): void {
     writeFileSync(
       resumeNotePath(ticket, session),
       count > 1
-        ? `Tu m'avais posé ${count} questions, et Jarvis a été relancé avant que j'y réponde. Repose-les.`
-        : "Tu m'avais posé une question, et Jarvis a été relancé avant que j'y réponde. Repose-la.",
+        ? `You had asked me ${count} questions, and Jarvis was restarted before I answered them. Ask them again.`
+        : 'You had asked me a question, and Jarvis was restarted before I answered it. Ask it again.',
       'utf8',
     )
   } catch {
@@ -616,7 +616,7 @@ export function hookFile(id: string): string {
     path,
     [
       '#!/usr/bin/env bash',
-      "# Écrit par Jarvis. L'agent demande ici, l'interface répond là.",
+      '# Written by Jarvis. The agent asks here, the interface answers there.',
       'd="$(cd "$(dirname "$0")" && pwd)"',
       'qid="$(date +%s)-$$"',
       'q="$d/ask-$qid.json"',
@@ -631,7 +631,7 @@ export function hookFile(id: string): string {
       '  fi',
       '  sleep 0.5',
       'done',
-      '# Personne n\'a répondu : on rend la main au terminal.',
+      '# Nobody answered: hand control back to the terminal.',
       'rm -f "$q"',
       'exit 0',
       '',

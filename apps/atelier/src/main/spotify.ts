@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import type { SpotifyState } from '../shared/types.js'
 
 /**
- * A mini player for the footer (Theo, 2026-10-15: « avec le moins de dev possible »): the Spotify app
+ * A mini player for the footer (2026-10-15: with as little code as possible): the Spotify app
  * already open on the Mac, driven by AppleScript — no account to link, no token. Jarvis never opens
  * Spotify: closed, there is nothing to show.
  */
@@ -26,7 +26,7 @@ export async function spotifyState(): Promise<SpotifyState> {
   const out = await osa(READ)
   if (!out) return null
   const [state, track = '', artist = '', artwork = '', album = '', position = '0', duration = '0'] = out.split('\n')
-  // AppleScript writes decimals the Mac's way (« 12,5 » in French); the duration is in milliseconds.
+  // AppleScript writes decimals the Mac's way ("12,5" in French); the duration is in milliseconds.
   const seconds = (x: string): number => Number(x.replace(',', '.')) || 0
   return { playing: state === 'playing', track, artist, artwork, album, position: seconds(position), duration: seconds(duration) / 1000 }
 }

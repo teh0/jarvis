@@ -8,7 +8,7 @@ import { transcriptPath } from './transcript.js'
  * A mission's agent ends with a few lines (skills/step): `Status: done | failed | asks`, its proof, what it learned.
  * Jarvis used to take those lines from whichever event told it first — the SubagentStop hook's last message, the
  * tool result, the SDK's task notification — and the notification, which carries no text, won every time from the
- * evening of 2026-10-24: thirty runs closed « done » with nothing to show, a review that said « À corriger » among
+ * evening of 2026-10-24: thirty runs closed "done" with nothing to show, a review that said "to fix" among
  * them. The transcript Claude Code writes for each subagent (`<session>/subagents/agent-<id>.jsonl`) holds the
  * hand-back whatever the order of the events: it is the source, the events only say when to read it.
  */

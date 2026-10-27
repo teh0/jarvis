@@ -35,7 +35,7 @@ export function pluginDir(): string | null {
 
 /**
  * The map (skills/brain), whole, for every session's prompt: read on every start, a skill cost one
- * more round trip before the first answer — 27 s for a « Salut » on 2026-10-27. Its file stays the
+ * more round trip before the first answer — 27 s for a greeting on 2026-10-27. Its file stays the
  * one place it's written (the organigram and the evals read it there); null without the plugin.
  */
 export function jarvisMap(): string | null {

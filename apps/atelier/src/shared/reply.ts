@@ -37,7 +37,8 @@ export function replyInOneLine(reply: string): string {
  * (main/draft.ts), and for words written instead of picking (`wroteInstead`), those words alone.
  */
 export function answerOf(result: string): { reply: string; wrote: boolean } {
-  const reply = result.replace(/^[\s\S]*?recueillie par [^:\n]+ dans son interface : /, '').trim()
+  // The hook's lead, in English since 2026-10-27; older transcripts carry it in French.
+  const reply = result.replace(/^[\s\S]*?(?:answer, collected by [^:\n]+ in its interface: |recueillie par [^:\n]+ dans son interface : )/, '').trim()
   const wrote = /They wrote instead: « ([\s\S]*) »/.exec(reply)
   return wrote ? { reply: wrote[1].trim(), wrote: true } : { reply, wrote: false }
 }

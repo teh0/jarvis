@@ -1176,6 +1176,20 @@
     "publishHasRemote": "Ce projet a déjà un dépôt distant.",
     "demo": {
       "stoppedEarly": "La session du ticket s'est arrêtée avant que la démo IA ait rapporté toutes ses étapes."
+    },
+    "db": {
+      "migrationFailed": "Migration {{step}} ({{name}}) a échoué : {{error}}",
+      "notFigmaLink": "Ce n'est pas un lien Figma."
+    },
+    "figmaToken": {
+      "forbidden": "Figma refuse ce jeton : expiré, révoqué, ou sans la portée current_user:read.",
+      "network": "Figma ne répond pas. Vérifie la connexion, puis réessaie.",
+      "unexpected": "Figma a répondu autre chose qu’attendu. Réessaie dans un instant.",
+      "encryption": "Le trousseau de macOS n’est pas disponible : le jeton ne peut pas être rangé chiffré.",
+      "empty": "Colle le jeton."
+    },
+    "update": {
+      "appMissing": "Jarvis.app introuvable après la fabrication : {{path}}"
     }
   },
   "github": {

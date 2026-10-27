@@ -11,8 +11,8 @@ import { closeRunTree, openRun } from './db.js'
  * Claude Code calls a hook after each Read, Edit, Write: its command drops what it gets (the tool, the
  * file, the subagent, and for a change its exact patch) in the ticket's `trail/inbox/`, one file per
  * call. Jarvis digests them — keeps the gist in `trail/trail.jsonl`, drops the rest (a Read carries the
- * whole file) — and hands each event to the screen at once. Before (Theo, 2026-10-20: « c'est trop de la
- * bricole ? »), the screen guessed: a `git diff` every 1.5 s for the file being written, each subagent's
+ * whole file) — and hands each event to the screen at once. Before (2026-10-20: too
+ * makeshift), the screen guessed: a `git diff` every 1.5 s for the file being written, each subagent's
  * transcript read again every 2.5 s for what it touched, and nothing of the session's own calls.
  *
  * A file per call rather than one shared file: two subagents writing at once never mix their lines, and
@@ -30,7 +30,7 @@ export function trailHookFile(folder: string): string {
     path,
     [
       '#!/usr/bin/env bash',
-      '# Écrit par Jarvis. Dépose chaque fichier lu ou écrit par la session, pour que Jarvis le montre.',
+      '# Written by Jarvis. Drops each file the session reads or writes, for Jarvis to show it.',
       'd="$(cd "$(dirname "$0")" && pwd)/trail/inbox"',
       // Written aside then renamed: Jarvis never reads a half-written call.
       'f="$d/$(date +%s)-$$-$RANDOM"',
@@ -57,11 +57,11 @@ export function foregroundHookFile(folder: string): string {
     path,
     [
       '#!/usr/bin/env bash',
-      "# Écrit par Jarvis. Un agent d'étape ne lance rien en arrière-plan : le retour irait au cerveau, pas à lui.",
-      'charge="$(cat)"',
+      "# Written by Jarvis. A step's agent starts nothing in the background: the hand-back would go to the brain, not to it.",
+      'payload="$(cat)"',
       // grep rather than a JSON tool: a hook must start in a few milliseconds, and the two fields have a known shape.
-      'printf %s "$charge" | grep -Eq \'"agent_id"[[:space:]]*:[[:space:]]*"[^"]\' || exit 0',
-      'printf %s "$charge" | grep -Eq \'"run_in_background"[[:space:]]*:[[:space:]]*true\' || exit 0',
+      'printf %s "$payload" | grep -Eq \'"agent_id"[[:space:]]*:[[:space:]]*"[^"]\' || exit 0',
+      'printf %s "$payload" | grep -Eq \'"run_in_background"[[:space:]]*:[[:space:]]*true\' || exit 0',
       "cat <<'JSON'",
       JSON.stringify({
         hookSpecificOutput: {

@@ -6,8 +6,8 @@ import { htmlToPlain, telegramChunks, topicName, type TelegramStatus } from '../
 import type { Cipher } from './figmaAccounts.js'
 
 /**
- * Jarvis on the phone (Theo, 2026-10-24: « quand je quitte mon Mac, continuer à parler à Jarvis depuis mon
- * téléphone »): a Telegram bot, in a private group with Topics where only the person and the bot are — one topic per
+ * Jarvis on the phone (2026-10-24: away from the Mac, the person keeps talking to Jarvis from
+ * the phone): a Telegram bot, in a private group with Topics where only the person and the bot are — one topic per
  * mission or discussion.
  *
  * Nothing is exposed: Jarvis asks Telegram for what arrived (long polling, `getUpdates`) over HTTPS, and only while
@@ -258,7 +258,7 @@ export function createBridge(deps: BridgeDeps) {
     queue.length = 0
   }
 
-  /** « Délier »: the group is forgotten — and left —, a new code is shown. */
+  /** "Unlink": the group is forgotten — and left —, a new code is shown. */
   function unlink(): void {
     const chat = store.get(K.chat)
     if (chat && tokenOf()) void api()('leaveChat', { chat_id: Number(chat) }).catch(() => undefined)

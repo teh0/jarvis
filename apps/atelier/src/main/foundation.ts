@@ -5,8 +5,8 @@ import { parse } from 'yaml'
 
 /**
  * A project's foundation, as Jarvis reads it: `.jarvis/jarvis.yaml` in its
- * repo. Only what Jarvis runs itself (decision 018, « Les champs de
- * jarvis.yaml »); the texts next to it are for the AI, which reads them from
+ * repo. Only what Jarvis runs itself (decision 018, the fields of
+ * jarvis.yaml); the texts next to it are for the AI, which reads them from
  * the repo. The format's example lives with the `foundation` skill
  * (`skills/foundation/templates/jarvis.yaml`).
  */

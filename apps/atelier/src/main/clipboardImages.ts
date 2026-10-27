@@ -11,7 +11,7 @@ import type { Screenshot } from './screenshots.js'
  * read only then, and only an image is offered.
  */
 
-/** Prints « change » each time the clipboard changes; nothing in between. */
+/** Prints "change" each time the clipboard changes; nothing in between. */
 const WATCH = `ObjC.import('AppKit')
 const pb = $.NSPasteboard.generalPasteboard
 let last = pb.changeCount

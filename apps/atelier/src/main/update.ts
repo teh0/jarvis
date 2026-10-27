@@ -5,11 +5,12 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { newer, type BuildInfo } from '../shared/update.js'
 import { buildFolder } from './dataFolder.js'
+import { t } from '../shared/i18n/index.js'
 
 export type { BuildInfo, UpdateState } from '../shared/update.js'
 
 /**
- * Updating Jarvis.app on this Mac (« version locale »). A version is a
+ * Updating Jarvis.app on this Mac (the "local version"). A version is a
  * `jarvis-v*` tag on the repo: Jarvis sees a newer one, builds it in a clone
  * of its own (`~/.jarvis/build`, never the repo you work in), then
  * swaps the app in Applications and reopens it. Nothing is signed by Apple: a
@@ -72,7 +73,7 @@ export async function buildVersion(version: string, origin: string, onLog: (line
   const atelier = join(BUILD_DIR, 'apps', 'atelier')
   await step('pnpm', ['run', 'dist:mac'], atelier)
   const built = join(atelier, 'dist', 'mac-arm64', 'Jarvis.app')
-  if (!existsSync(built)) throw new Error(`Jarvis.app introuvable après la fabrication : ${built}`)
+  if (!existsSync(built)) throw new Error(t('main.update.appMissing', { path: built }))
   return built
 }
 

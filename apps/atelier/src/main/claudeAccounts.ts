@@ -5,8 +5,8 @@ import { join } from 'node:path'
 import { setting, setSetting } from './db.js'
 
 /**
- * Several Claude subscriptions, one picked from the footer (Theo, 2026-10-16: « quand je clique sur
- * Claude, ça puisse me faire switcher d'abonnement »). As T3Code does: each account other than the
+ * Several Claude subscriptions, one picked from the footer (2026-10-16: clicking Claude
+ * switches the subscription). As T3Code does: each account other than the
  * Mac's own is a Claude config folder of its own (`CLAUDE_CONFIG_DIR`), where `claude auth login`
  * keeps its login; the Mac's login (`~/.claude`) is the default account and is never touched. Unlike
  * T3Code, the folders share `~/.claude/projects` through a link: the transcripts stay where Jarvis
@@ -20,7 +20,7 @@ export type ClaudeAccount = {
   /** '' for the Mac's own login */
   slug: string
   email: string
-  /** « max », « pro »… as `claude auth status` says it */
+  /** "max", "pro"… as `claude auth status` says it */
   plan: string
   loggedIn: boolean
   active: boolean

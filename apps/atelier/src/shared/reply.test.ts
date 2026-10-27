@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatReply, readReply, replyInOneLine } from './reply'
+import { answerOf, formatReply, readReply, replyInOneLine } from './reply'
 
 describe('a round of answers', () => {
   const qs = [{ header: 'Storage', question: 'Where to keep the consent?' }, { question: 'And how long?' }]
@@ -14,5 +14,12 @@ describe('a round of answers', () => {
   it('a reply in the person’s own words stays whole', () => {
     expect(readReply('Fais au plus simple')).toEqual([])
     expect(replyInOneLine('Fais au plus simple')).toBe('Fais au plus simple')
+  })
+})
+
+describe('the hook’s answer to the agent', () => {
+  it('drops the lead, in English or in the French of older transcripts', () => {
+    expect(answerOf("The user's answer, collected by Jarvis in its interface: Name — The name?\nRéponse : Ritmo")).toEqual({ reply: 'Name — The name?\nRéponse : Ritmo', wrote: false })
+    expect(answerOf("Réponse de l'utilisateur, recueillie par Jarvis dans son interface : Nom — Le nom ?\nRéponse : Ritmo")).toEqual({ reply: 'Nom — Le nom ?\nRéponse : Ritmo', wrote: false })
   })
 })

@@ -31,7 +31,7 @@ export function freshCapture(path: string, now = Date.now()): Screenshot | null 
 function recentCaptures(): Promise<string[]> {
   return new Promise((resolve) => {
     // By the date Spotlight added it: macOS 26 leaves a capture's kMDItemFSCreationDate at 1970, so nothing
-    // matched (Theo, 2026-10-19: « le screen n'est plus proposé »). freshCapture checks the file's own date.
+    // matched (2026-10-19: the screenshot was no longer offered). freshCapture checks the file's own date.
     execFile('mdfind', [`${QUERY} && kMDItemDateAdded >= $time.now(-${FRESH / 1000})`], { encoding: 'utf8' }, (e, out) =>
       resolve(e ? [] : out.split('\n').filter(Boolean)),
     )

@@ -7,7 +7,7 @@ import { parse } from 'dotenv'
 import { leaksIn } from '../shared/redact.js'
 
 /**
- * A project's secrets (« Les secrets d'un projet »): what Jarvis itself needs to
+ * A project's secrets (a project's secrets): what Jarvis itself needs to
  * work on the project — a tool's token (Figma, Supabase…), the test account's
  * password. The app's own variables stay in its `.env` files, never copied here.
  * A name and a value,
@@ -165,7 +165,7 @@ function readEnv(file: string): Record<string, string> {
 }
 
 /**
- * The project's own `.env` files that hold `name` with a value, as paths from the project (« .env », « api/.env.local »).
+ * The project's own `.env` files that hold `name` with a value, as paths from the project (".env", "api/.env.local").
  * Several may: the person picks one, Jarvis never guesses which environment is meant. The values stay in the main
  * process: the screen only learns where they are.
  */

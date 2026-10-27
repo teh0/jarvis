@@ -4,8 +4,8 @@ import { join } from 'node:path'
 
 /**
  * Mark a folder Jarvis owns as trusted by Claude Code, before a session starts
- * in it. Otherwise an interactive session opens on « Do you trust this
- * folder? » and waits there forever, with nothing on the screen to say so.
+ * in it. Otherwise an interactive session opens on "Do you trust this
+ * folder?" and waits there forever, with nothing on the screen to say so.
  *
  * Only for folders Jarvis made: never a project's. The file is read and
  * rewritten in one go (temp file, then rename), and only this one key changes.

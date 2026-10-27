@@ -16,6 +16,7 @@ import { commitKnown } from './gitFacts.js'
 import { tickBox } from '../shared/planBoxes.mjs'
 import { prRepoFromUrl, type PrCheck, type PrCi, type PrState, type TicketPr } from '../shared/pr.js'
 import { accountSlug, isFigmaLink, nameFromLink, type FigmaAccount, type FigmaFile } from '../shared/figma.js'
+import { t } from '../shared/i18n/index.js'
 
 /**
  * What the database keeps: what the app OBSERVES, and since 2026-10-07 what it
@@ -42,7 +43,7 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
     // ⚠ This step is SHIPPED. Its SQL describes what existing databases
     // contain, in French as it was then. Changing it would make a database
     // installed yesterday diverge from one installed tomorrow. Step 3 translates.
-    name: 'le socle — relevés, réglages, projets, tickets',
+    name: 'the base: readings, settings, projects, tickets',
     run: (d) => {
       d.exec(`
         create table if not exists releve (
@@ -91,12 +92,12 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
     },
   },
   {
-    name: "l'identifiant de session, gardé sur le ticket",
+    name: "the session's id, kept on the ticket",
     run: (d) => addColumn(d, 'ticket', 'session', "text not null default ''"),
   },
   {
     // The code moved to English; the schema follows, without losing a row.
-    name: "le schéma passe à l'anglais",
+    name: 'the schema moves to English',
     run: (d) => {
       renameTable(d, 'releve', 'survey')
       renameColumns(d, 'survey', {
@@ -140,7 +141,7 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
     // The two state axes, decided on 2026-10-07: the technical PHASE is
     // stored here, the board column is derived from it. A stored state can
     // lie; a state derived from a fact cannot.
-    name: 'la phase du ticket, et ses attaches sur GitHub',
+    name: 'the ticket\'s phase, and its GitHub links',
     run: (d) => {
       renameColumns(d, 'ticket', { state: 'phase' })
       d.exec("update ticket set phase = 'capture' where phase in ('draft', 'writing')")
@@ -152,7 +153,7 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
     },
   },
   {
-    name: 'les critères comptés sur le ticket',
+    name: 'the criteria counted on the ticket',
     run: (d) => {
       addColumn(d, 'ticket', 'criteria_done', 'integer not null default 0')
       addColumn(d, 'ticket', 'criteria_total', 'integer not null default 0')
@@ -163,7 +164,7 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
     // `systemPrompt.snapshot` replays its original role. Keeping them all
     // lets us reopen any phase, reread what was said, and later show what
     // each one cost.
-    name: 'une session par phase, gardées toutes',
+    name: 'one session per phase, all kept',
     run: (d) => {
       d.exec(`
         create table if not exists session (
@@ -185,7 +186,7 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
   {
     // The phases take Theo's words: normalization, plan, implementation,
     // review.
-    name: 'les phases prennent leurs noms',
+    name: 'the phases take their names',
     run: (d) => {
       d.exec("update ticket set phase = 'normalize' where phase = 'capture'")
       d.exec("update ticket set phase = 'implement' where phase = 'build'")
@@ -202,7 +203,7 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
     },
   },
   {
-    name: 'le contenu du ticket passe en base',
+    name: 'the ticket\'s content moves into the database',
     run: (d) => {
       // The ticket and the plan were Markdown files, so the agent could write
       // them with its native tools. They move to the database, and the agent
@@ -227,7 +228,7 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
     },
   },
   {
-    name: 'un ticket est validé, ou encore en fabrication',
+    name: 'a ticket is validated, or still being built',
     run: (d) => {
       // "Being made" cannot be derived from the phase: a validated ticket can
       // GO BACK to normalization to be rewritten, and it must stay on the
@@ -246,7 +247,7 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
     },
   },
   {
-    name: 'la demande d\'origine, gardée pour plus tard',
+    name: 'the original request, kept for later',
     run: (d) => {
       // A request is captured when it arrives and normalized when there is
       // time. It waits here until a session takes it.
@@ -254,7 +255,7 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
     },
   },
   {
-    name: 'le calibre du ticket',
+    name: 'the ticket\'s size',
     run: (d) => {
       // The size of the request, decided at normalization and ANNOUNCED to
       // the user. Without it, a misplaced `null` and a redesign go through the
@@ -266,7 +267,7 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
     },
   },
   {
-    name: 'les aperçus web d\'un ticket',
+    name: 'a ticket\'s web previews',
     run: (d) => {
       // An agent that starts a local server has no way to show it to us: it
       // writes "it's on http://localhost:8080" in a terminal and someone has to
@@ -285,7 +286,7 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
     },
   },
   {
-    name: 'les états du tableau disent ce qui peut suivre',
+    name: 'the board\'s states say what may follow',
     run: (d) => {
       // "Normalization" named work in progress; looking at a column, you could
       // not tell whether its tickets were working or waiting. "Ready to plan"
@@ -303,7 +304,7 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
     },
   },
   {
-    name: 'le workflow qui porte le ticket',
+    name: 'the workflow carrying the ticket',
     run: (d) => {
       // The name of the workflow sheet launched on the ticket (decision 011).
       // Null until someone launches it: an earlier ticket, or one still to do,
@@ -312,7 +313,7 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
     },
   },
   {
-    name: 'la mise au propre, puis le workflow',
+    name: 'the cleanup, then the workflow',
     run: (d) => {
       // The flow now has only two stages: cleanup ("brut"), then the sheet's
       // workflow. The phases the atelier imposed afterwards — plan,
@@ -323,7 +324,7 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
     },
   },
   {
-    name: 'les documents du workflow, gardés en base, toutes versions',
+    name: 'the workflow\'s documents, kept in the database, every version',
     run: (d) => {
       // What the atelier keeps of a ticket — its plan, its journal, its spec —
       // lived as a copy on disk, a single version. It lives here, one row per
@@ -345,7 +346,7 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
     },
   },
   {
-    name: 'un numéro court par ticket, séquentiel par projet',
+    name: 'a short number per ticket, sequential per project',
     run: (d) => {
       // A ticket's short id ("BAS-12"), like ENG-123 in Linear: you say it,
       // type it in ⌘K, find it in a branch. The prefix is derived from the
@@ -364,7 +365,7 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
     },
   },
   {
-    name: 'la fiche projet, et la démo avec ses preuves',
+    name: 'the project sheet, and the demo with its proofs',
     run: (d) => {
       // A project's sheet (decision 012): what the AI must know to launch it,
       // sign in, verify it and not break it. A single fixed field, `voir`,
@@ -418,14 +419,14 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
       `)
       // The demo starts on its own for workflows launched from here on.
       // Earlier ones do not get one forced on them at restart: it is launched
-      // by hand ("Lancer la démo maintenant").
+      // by hand (the "run the demo now" button).
       d.prepare("insert or ignore into setting (key, value) values ('demo_depuis', ?)").run(
         new Date().toISOString(),
       )
     },
   },
   {
-    name: 'les fichiers Figma d’un projet, et le lien Figma d’un ticket',
+    name: 'a project\'s Figma files, and a ticket\'s Figma link',
     run: (d) => {
       // A fixed field, because the atelier uses it itself: it opens the Figma
       // tab on it (decision 014). They live with the project sheet; a project
@@ -449,7 +450,7 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
     // A ticket's PR (decision 015): its number goes in `pr`, set up by the
     // first migration; its link and its last state read from GitHub go here.
     // A ticket with a PR leaves the board, into the "Livrés" group.
-    name: 'le lien et l’état de la PR d’un ticket',
+    name: 'the link and state of a ticket\'s PR',
     run: (d) => {
       addColumn(d, 'ticket', 'pr_url', "text not null default ''")
       addColumn(d, 'ticket', 'pr_etat', "text not null default ''")
@@ -459,13 +460,13 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
     // "Never touch" becomes "Guardrails": what no agent does, the releasing
     // one included. The old name suggested a list of files, and contradicted
     // the release. What is written is kept.
-    name: 'les garde-fous de la fiche projet',
+    name: 'the project sheet\'s guardrails',
     run: (d) => renameColumns(d, 'fiche_projet', { jamais: 'garde_fous' }),
   },
   {
     // The image chosen for a project. Without it, the atelier takes the app
     // icon from the repo (main/projectIcon.ts): nothing to store.
-    name: 'l’image d’un projet',
+    name: 'a project\'s image',
     run: (d) =>
       d.exec(`
         create table if not exists projet_icone (
@@ -480,20 +481,20 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
     // How this project goes to production, in free text like the rest of the
     // sheet: each project defines what a release is, the atelier imposes no
     // rule (decisions in .scratch/livraison).
-    name: 'le champ Livraison de la fiche projet',
+    name: 'the project sheet\'s release field',
     run: (d) => addColumn(d, 'fiche_projet', 'livraison', "text not null default ''"),
   },
   {
     // A PR's CI state, read along with its state: "À livrer" says whether it
     // can go (a red CI blocks the release).
-    name: 'la CI de la PR d’un ticket',
+    name: 'the CI of a ticket\'s PR',
     run: (d) => addColumn(d, 'ticket', 'pr_ci', "text not null default ''"),
   },
   {
     // Nothing changes in a sheet without Theo's approval, and what changes is
     // kept: a field, the before, the after, who proposed it and why. Going
     // back is one more row, never a rewrite of these.
-    name: 'l’historique de la fiche projet',
+    name: 'the project sheet\'s history',
     run: (d) =>
       d.exec(`
         create table if not exists fiche_historique (
@@ -514,7 +515,7 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
     // A release: a batch of a project's tickets, put in production together by
     // a fresh session that follows the sheet's Release field. "Waiting on you"
     // is read from its questions; here, running, done or failed.
-    name: 'les livraisons',
+    name: 'the releases',
     run: (d) =>
       d.exec(`
         create table if not exists livraison (
@@ -589,7 +590,7 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
       renameColumns(d, 'preview', { titre: 'title', ouvert_le: 'opened_at' })
       renameColumns(d, 'document', { chemin: 'path', contenu: 'content', empreinte: 'hash', ecrit_le: 'written_at' })
       renameColumns(d, 'amendment', { cible: 'target', texte: 'text', ecrit_le: 'written_at' })
-      // « release » is an SQLite keyword: the tables are plural.
+      // "release" is an SQLite keyword: the tables are plural.
       renameTable(d, 'livraison', 'releases')
       renameColumns(d, 'releases', {
         projet: 'project', etat: 'state', dossier: 'worktree', raison: 'reason', cree_le: 'created_at', fini_le: 'ended_at',
@@ -616,7 +617,7 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
       `),
   },
   {
-    // « Voir » becomes a list (decision 012, 2026-10-11): an old single value
+    // The "view" field becomes a list (decision 012, 2026-10-11): an old single value
     // becomes a one-item list, in the sheet and in its history.
     name: 'project sheet view as a list',
     run: (d) =>
@@ -653,19 +654,19 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
       `),
   },
   {
-    // « Les connexions » became « Les serveurs MCP » (ticket 07): a tunnel
+    // The "connections" step became "MCP servers" (ticket 07): a tunnel
     // left on that step reopens on its new name.
     name: 'set-up step connections renamed mcp',
     run: (d) => d.exec(`update project_setup set step = 'mcp' where step = 'connections'`),
   },
   {
-    // « Les outils de l'IA » became « Les workflows » (Theo, 2026-10-11): a
+    // The "AI tools" step became "workflows" (2026-10-11): a
     // tunnel left on that step reopens on its new name.
     name: 'set-up step tools renamed workflows',
     run: (d) => d.exec(`update project_setup set step = 'workflows' where step = 'tools'`),
   },
   {
-    // « Les workflows » (.scratch/onboarding-tickets/issues/05): the sheets
+    // The workflows (.scratch/onboarding-tickets/issues/05): the sheets
     // checked on a project, and its default. No row: every sheet, the first
     // by default — a project from before keeps working as it did.
     name: 'project workflows: checked sheets and the default',
@@ -681,9 +682,9 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
   },
   {
     // The sheet in free-text parts (.scratch/onboarding-tickets/issues/13):
-    // « Voir » loses its fixed value and becomes a sentence, the address
-    // joins « Lancer ». The history is kept, its « Voir » values made text so
-    // that « Revenir avant » writes text back.
+    // the "view" field loses its fixed value and becomes a sentence, the address
+    // joins "launch". The history is kept, its "view" values made text so
+    // that reverting to an older version writes text back.
     name: 'project sheet in free-text parts: view as a sentence, address in launch',
     run: (d) => {
       const sheets = d.prepare('select project, view, launch, url from project_sheet').all() as {
@@ -827,7 +828,7 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
       `),
   },
   {
-    // Secrets (« Les secrets d'un projet »): per project or for the studio,
+    // Secrets (a project's secrets): per project or for the studio,
     // encrypted like the Figma tokens; a studio secret reaches a project only
     // once linked to it. A session asks for one through a request the screen answers.
     name: 'secret, secret_link, secret_request',
@@ -906,7 +907,7 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
   {
     name: 'demo: where an attempt comes from',
     run: (d) => {
-      // « Tentative 2 » said nothing of why there was a second one.
+      // "Attempt 2" said nothing of why there was a second one.
       addColumn(d, 'demo', 'origin', "text not null default ''")
     },
   },
@@ -1015,19 +1016,19 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
   },
   {
     // Where a test step is played — iOS, Android, the back office, the API —, declared by the session that
-    // writes the scenario (Theo, 2026-10-21: « solide plutôt que bricolé »): the Démo tab groups on it.
+    // writes the scenario (2026-10-21: solid, never guessed from the text): the demo tab groups on it.
     name: 'a demo step says where it is played',
     run: (d) => addColumn(d, 'demo_step', 'surface', "text not null default ''"),
   },
   {
-    // A step's name in a few words, declared with the scenario (Theo, 2026-10-21: « l'onglet démo est encore
-    // indigeste »): the list reads in names, the gesture and its code unfold under it.
+    // A step's name in a few words, declared with the scenario (2026-10-21: the demo tab was still too dense
+    // to read): the list reads in names, the gesture and its code unfold under it.
     name: 'a demo step has a short title',
     run: (d) => addColumn(d, 'demo_step', 'title', "text not null default ''"),
   },
   {
     // A ticket's PRs in a table of their own (Theo, 2026-10-21): one ticket touched appwin-v2 and appwin-infra,
-    // the session linked the infra's PR, it took the ticket's only place, and « Valider et ouvrir la PR » never
+    // the session linked the infra's PR, it took the ticket's only place, and the "validate and open the PR" button never
     // came for the code's. One row per PR; `own`: in the project's repo, the one that button opens.
     name: 'a ticket has its PRs, one per repo',
     run: (d) => {
@@ -1145,7 +1146,7 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
     },
   },
   {
-    // A mission's brief (Theo, 2026-10-22: « un résumé global, comme la partie ticket d'une tâche »): what it
+    // A mission's brief (2026-10-22: an overall summary, like a task's ticket part): what it
     // does and why, what's in and out, when it's done — rewritten whole by its brain as the scope moves.
     name: 'a mission has a brief',
     run: (d) => addColumn(d, 'mission', 'brief', "text not null default ''"),
@@ -1235,7 +1236,7 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
   },
   {
     // What a mission's brain must come back to, and what it waits on the person for (2026-10-25): the brain of
-    // mission 1 of appwin kept its dated checks, its stop points and its open questions under « Appris », the one
+    // mission 1 of appwin kept its dated checks, its stop points and its open questions under "learned", the one
     // place the map had — a fresh session reading the map could not have found them.
     name: 'a mission keeps what to follow up and what waits on the person',
     run: (d) => {
@@ -1244,8 +1245,8 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
     },
   },
   {
-    // What a turn changed, read from git at its end (2026-10-25, decision 029: « les fichiers changés d'un tour lus
-    // dans git plutôt que dans mes propres modifications »): by the message that began it, the HEAD it began on and
+    // What a turn changed, read from git at its end (2026-10-25, decision 029: a turn's changed files are read from
+    // git, not from the session's own edits): by the message that began it, the HEAD it began on and
     // each file's counts. Kept so the card says the same thing when the conversation is read again from its transcript.
     name: 'a turn keeps what git counted',
     run: (d) =>
@@ -1278,8 +1279,8 @@ export const STEP_NAMES = STEPS.map((s) => s.name)
 // ── For the old project sheet's migrations ──────────────────────────────────
 
 /**
- * The old fixed values of « Voir », as the sentence that replaces them. Stored
- * text read by the agents: in French.
+ * The old fixed values of the "view" field, as the sentence that replaces them.
+ * Stored text read by the agents and shown on screen: in French, as the sheets were written.
  */
 const VIEWER_WORDS: Record<string, string> = {
   'ios-simulator': 'simulateur iOS',
@@ -1290,8 +1291,8 @@ const VIEWER_WORDS: Record<string, string> = {
 }
 
 /**
- * « Voir » as a sentence: the old stored list (`["ios-simulator","browser"]`),
- * an old single value or an array becomes « Simulateur iOS et navigateur ».
+ * The "view" field as a sentence: the old stored list (`["ios-simulator","browser"]`),
+ * an old single value or an array becomes a French sentence (iOS simulator and browser).
  * Anything else is already free text, and is kept as written.
  */
 export function viewAsSentence(raw: unknown): string {
@@ -1315,7 +1316,7 @@ export function viewAsSentence(raw: unknown): string {
   return sentence.charAt(0).toUpperCase() + sentence.slice(1)
 }
 
-/** « Lancer » with the old « Adresse » field in it, unless it already says it. */
+/** The "launch" field with the old "address" field in it, unless it already says it. */
 export function withAddress(launch: string, url: string): string {
   const u = url.trim()
   const l = launch.trim()
@@ -1367,7 +1368,7 @@ export function migrate(d: DatabaseSync, upTo = STEPS.length): void {
       d.exec('commit')
     } catch (e) {
       d.exec('rollback')
-      throw new Error(`Migration ${i + 1} (${STEPS[i].name}) a échoué : ${(e as Error).message}`)
+      throw new Error(t('main.db.migrationFailed', { step: i + 1, name: STEPS[i].name, error: (e as Error).message }))
     }
   }
 }
@@ -1448,7 +1449,7 @@ export function openRun(r: { id: string; session: string; parent: string; agent:
     mission = m?.id ?? ''
     step = STEP_OF_AGENT[agent] ?? ''
     if (mission) {
-      // The ticket the brain names in the call's description (« Plan APP-30 »): the fact. Seven planners sent at once
+      // The ticket the brain names in the call's description ("Plan APP-30"): the fact. Seven planners sent at once
       // on 2026-10-24 all landed on the one ticket last moved to the plan step, and a fresh brain reading the map saw
       // ticket 7 planned seven times.
       const named = /\b[A-Z]{2,8}-(\d+)\b/.exec(r.description)
@@ -1468,7 +1469,7 @@ export function openRun(r: { id: string; session: string; parent: string; agent:
 /**
  * An agent the session saw end — its answer came back, the SubagentStop hook fired, or the SDK told its background
  * task stopped, failed or ended —, and the agents it had sent with it, which can't outlive it (Theo, 2026-10-24: an
- * agent stopped at the person's request still shown « au travail »).
+ * agent stopped at the person's request still shown as working).
  *
  * Its outcome is the `Status:` line of its hand-back (skills/step), read from its own transcript when the event
  * carries no text (main/handBack.ts); the event's outcome otherwise. The first event closes the run; a later one that
@@ -1491,10 +1492,10 @@ export function closeRunTree(id: string, at: string, outcome: 'done' | 'failed' 
 }
 
 /**
- * A builder's hand-back names its task and its commit (skills/implement/implementer-prompt.md: « Task: 2 »,
- * « Commit: b3e1b98 … »): the plan's « Committed » box of that task is ticked on it, the commit checked in the
- * mission's folder when that is the repository it worked in — the fact, not the lead's memory (Theo, 2026-10-24:
- * « c'est normal que c'est la tâche 4 qui est toujours en cours ? »).
+ * A builder's hand-back names its task and its commit (skills/implement/implementer-prompt.md: "Task: 2",
+ * "Commit: b3e1b98 …"): the plan's "Committed" box of that task is ticked on it, the commit checked in the
+ * mission's folder when that is the repository it worked in — the fact, not the lead's memory (2026-10-24: task 4
+ * was still shown in progress after its commit).
  */
 function tickCommittedFrom(runId: string, handBack: string): void {
   const d = open(dbPath())
@@ -1538,7 +1539,7 @@ export function stopOrphanRuns(session: string, at: string): void {
 
 /**
  * Jarvis starting: no agent outlives it — every session's Claude process was its child —, so whatever was still marked
- * running stopped then (Theo, 2026-10-24: six planners shown « au travail » for hours after a restart).
+ * running stopped then (2026-10-24: six planners shown as working for hours after a restart).
  */
 export function stopAllOpenRuns(at: string): void {
   open(dbPath()).prepare("update run set ended_at = ?, outcome = 'stopped' where ended_at is null").run(at)
@@ -1650,8 +1651,8 @@ export function lastShipmentOf(project: string): string | null {
 }
 
 /**
- * A project's last delivery to the end of its track, for its overview (GLOSSARY.md, « L'écran »): the latest shipment
- * done at the last stage of its part (« Production »), its stage's word, when, and the links its release agent
+ * A project's last delivery to the end of its track, for its overview (GLOSSARY.md, the screen): the latest shipment
+ * done at the last stage of its part ("Production"), its stage's word, when, and the links its release agent
  * declared; and how many shipments are still on their way (running, or waiting on the person or the outside).
  */
 export function deliveryOf(project: string): { last: { at: string; stage: string; part: string; links: ShipmentLink[] } | null; pending: number } {
@@ -1853,7 +1854,7 @@ export function figmaFiles(project: string): FigmaFile[] {
 export function addFigmaFile(project: string, name: string, link: string, account: number | null = null): FigmaFile[] {
   const db = open(dbPath())
   const trimmed = link.trim()
-  if (!isFigmaLink(trimmed)) throw new Error("Ce n'est pas un lien Figma.")
+  if (!isFigmaLink(trimmed)) throw new Error(t('main.db.notFigmaLink'))
   const existing = db.prepare('select id from figma_file where project = ? and link = ?').get(project, trimmed)
   if (!existing)
     db.prepare('insert into figma_file (project, name, link, added_at, account) values (?, ?, ?, ?, ?)').run(
@@ -1926,7 +1927,7 @@ export function addFigmaAccount(name: string): FigmaAccount[] {
   return figmaAccounts()
 }
 
-/** Remove an account and its token; its links go back to « no account » (the first one). */
+/** Remove an account and its token; its links go back to "no account" (the first one). */
 export function removeFigmaAccount(id: number): FigmaAccount[] {
   const db = open(dbPath())
   db.prepare('delete from figma_account where id = ?').run(id)

@@ -8,7 +8,7 @@ import { fileKey, remembered } from './transcript.js'
  * the week's activity.
  */
 
-/** « 2026-10-14|9 »: a local day and hour. */
+/** "2026-10-14|9": a local day and hour. */
 export const slotOf = (d: Date): string =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}|${d.getHours()}`
 
@@ -50,12 +50,12 @@ export function activityOfFiles(paths: readonly string[], since: Date): Record<s
   return Object.fromEntries(into)
 }
 
-/** « 2026-10-14 »: a local day. */
+/** "2026-10-14": a local day. */
 export const dayOf = (d: Date): string => slotOf(d).split('|')[0]
 
 /**
  * What the sessions consumed in transcript lines since a date, by local day — the desktop's graph (Theo, 2026-10-26:
- * « un graph de notre consommation de tokens en fonction du temps »). Counted as a session's total is (transcript.ts,
+ * a graph of the tokens consumed over time). Counted as a session's total is (transcript.ts,
  * `consumption`): fresh input, cache writes and output, cache reads aside; an answer written over several lines with
  * the same usage counts once, by its id.
  */

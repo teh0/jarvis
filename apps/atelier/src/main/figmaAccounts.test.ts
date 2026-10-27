@@ -80,7 +80,7 @@ describe('an account’s MCP access', () => {
     expect(await addToken(id, '   ', 90, { cipher, fetch: fakeFigma(ME).fetch })).toMatchObject({ ok: false })
   })
 
-  it('becomes « à refaire » on a 403, and fine again when Figma accepts it', async () => {
+  it('becomes "to redo" on a 403, and fine again when Figma accepts it', async () => {
     await addToken(id, TOKEN, 30, { cipher, fetch: fakeFigma(ME).fetch })
     const f = fakeFigma({ status: 403 })
     expect((await checkToken(id, { cipher, fetch: f.fetch }))?.token?.state).toBe('redo')
@@ -99,7 +99,7 @@ describe('Framelink in a session', () => {
     process.env['ATELIER_BASE'] = ':memory:'
     const studio = addFigmaAccount('Acme Session').at(-1)!
     const client = addFigmaAccount('Basta Session').at(-1)!
-    const display = addFigmaAccount('Affichage seul').at(-1)!
+    const display = addFigmaAccount('Display only').at(-1)!
     await addToken(studio.id, TOKEN, 90, { cipher, fetch: fakeFigma(ME).fetch })
     await addToken(client.id, 'figd_OTHER-fake', 90, { cipher, fetch: fakeFigma(ME).fetch })
 
@@ -137,8 +137,8 @@ describe('Framelink in a session', () => {
       ],
       new Map([[1, 'studio']]),
     )
-    expect(note).toContain('- App : https://www.figma.com/design/AAA/App?node-id=1-2 — fileKey AAA, nodeId 1:2 → serveur figma-studio')
-    expect(note).toContain("- Client : https://www.figma.com/design/BBB/Client → pas d'accès MCP")
+    expect(note).toContain('- App: https://www.figma.com/design/AAA/App?node-id=1-2 — fileKey AAA, nodeId 1:2 → server figma-studio')
+    expect(note).toContain('- Client: https://www.figma.com/design/BBB/Client → no MCP access')
     expect(note).toContain('get_figma_data')
     expect(figmaNote([], new Map())).toBe('')
   })

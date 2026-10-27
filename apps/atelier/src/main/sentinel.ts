@@ -10,9 +10,9 @@ import type { RunRow } from '../shared/entities.js'
  * What it watches came out of mission 1 of appwin (2026-10-24):
  *   - an agent that ended while an agent it had sent still ran — the implementer of APP-30 ended its turn waiting
  *     on a builder it sent in the background: the builder's hand-back went to the brain, which read nothing of it
- *     for four hours (Theo: « je suis parti pendant 4 heures et rien n'a bougé »);
+ *     for four hours (the person was away 4 hours and nothing moved);
  *   - an agent that writes nothing for a long while — a release agent waited an hour on a backup due at 03:30;
- *     Theo wrote ten times « il se passe quoi ? »;
+ *     the person asked ten times what was going on;
  *   - a brain whose context grows past the point where a fresh session could still take over from the map alone.
  *
  * Simple, hard limits, as every workflow that holds up has (Symphony's stall timeout, OpenHands' stuck detector).

@@ -5,9 +5,10 @@ import {
   setFigmaTokenState,
 } from './db.js'
 import { fileKeyOf, nodeIdOf, serverNameOf, tokenVarOf, type FigmaAccount } from '../shared/figma.js'
+import { t } from '../shared/i18n/index.js'
 
 /**
- * A Figma account's « Accès MCP »: its personal token, ENCRYPTED.
+ * A Figma account's "MCP access": its personal token, ENCRYPTED.
  *
  * The rule: the token is encrypted as soon as it arrives (Electron's
  * `safeStorage`, injected here so the tests use a fake one), stored encrypted
@@ -50,12 +51,12 @@ export async function whoIs(
 
 /** What the screen says when a token is refused. No token in it. */
 const REASONS = {
-  forbidden: 'Figma refuse ce jeton : expiré, révoqué, ou sans la portée current_user:read.',
-  network: 'Figma ne répond pas. Vérifie la connexion, puis réessaie.',
-  unexpected: 'Figma a répondu autre chose qu’attendu. Réessaie dans un instant.',
-  encryption: 'Le trousseau de macOS n’est pas disponible : le jeton ne peut pas être rangé chiffré.',
-  empty: 'Colle le jeton.',
-} as const
+  forbidden: t('main.figmaToken.forbidden'),
+  network: t('main.figmaToken.network'),
+  unexpected: t('main.figmaToken.unexpected'),
+  encryption: t('main.figmaToken.encryption'),
+  empty: t('main.figmaToken.empty'),
+}
 
 /**
  * Add (or replace) an account's token: checked by `/v1/me`, encrypted, stored
@@ -100,7 +101,7 @@ function decrypted(id: number, cipher: Cipher): string | null {
   }
 }
 
-/** Ask Figma again whether the token still works: a 403 marks it « à refaire ». */
+/** Ask Figma again whether the token still works: a 403 marks it "to redo". */
 export async function checkToken(id: number, deps: { cipher: Cipher; fetch: Fetch }): Promise<FigmaAccount | null> {
   const token = decrypted(id, deps.cipher)
   if (token) {
@@ -171,15 +172,15 @@ export function figmaNote(
     const node = nodeIdOf(f.link)
     const target = key ? ` — fileKey ${key}${node ? `, nodeId ${node}` : ''}` : ''
     return slug
-      ? `- ${f.name} : ${f.link}${target} → serveur ${serverNameOf(slug)}`
-      : `- ${f.name} : ${f.link} → pas d'accès MCP pour son compte : demande une capture si tu en as besoin`
+      ? `- ${f.name}: ${f.link}${target} → server ${serverNameOf(slug)}`
+      : `- ${f.name}: ${f.link} → no MCP access for its account: ask for a screenshot if you need one`
   })
   return [
-    '═══ LES MAQUETTES FIGMA ═══',
+    '═══ THE FIGMA MOCKUPS ═══',
     '',
     servers.length > 0
-      ? `Tu lis les maquettes par Framelink : l'outil get_figma_data (fileKey, et nodeId pour un écran) du serveur de leur compte (${servers.join(', ')}). Lis l'écran qui sert, pas tout le fichier : chaque lecture compte dans un quota Figma.`
-      : "Aucun compte Figma de ces maquettes n'a d'accès MCP : tu ne peux pas les lire toi-même.",
+      ? `You read the mockups through Framelink: the get_figma_data tool (fileKey, and nodeId for a screen) of their account's server (${servers.join(', ')}). Read the screen you need, not the whole file: each read counts against a Figma quota.`
+      : "No Figma account of these mockups has MCP access: you can't read them yourself.",
     ...(lines.length > 0 ? ['', ...lines] : []),
   ].join('\n')
 }

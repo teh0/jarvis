@@ -9,8 +9,8 @@ import { secretKind } from '../shared/mcp.js'
 export type { Server, ProjectServers, Inventory }
 
 /**
- * The same reading as a project's MCP tab: what « Passer en
- * variable » fixes, the survey no longer counts.
+ * The same reading as a project's MCP tab: what "move to a
+ * variable" fixes, the survey no longer counts.
  */
 const classifySecret = (conf: unknown): Server['secret'] => secretKind(conf)
 

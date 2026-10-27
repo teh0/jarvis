@@ -99,8 +99,8 @@ export async function state(cwd: string): Promise<RepoState | null> {
 }
 
 /**
- * The project's own folder, as an IDE's « Local Changes » (Theo, 2026-10-19: « les fichiers modifiés
- * localement », not what is already committed): counted from HEAD, so only what isn't committed.
+ * The project's own folder, as an IDE's "Local Changes" (2026-10-19: the files changed
+ * locally, not what is already committed): counted from HEAD, so only what isn't committed.
  */
 async function findLocalBase(cwd: string): Promise<{ base: string; mergeBase: string }> {
   return { base: 'HEAD', mergeBase: (await git(cwd, ['rev-parse', 'HEAD'])).trim() }
@@ -228,7 +228,7 @@ export async function treeSnapshot(cwd: string, base = 'HEAD'): Promise<TreeSnap
 /**
  * What a turn changed, between two snapshots: each file's counts at the end less what it already had at the start —
  * exact for a file that was clean, close enough for one I had already touched. A file whose counts didn't move, or
- * that went back to what it was, isn't a change. Pure: the renderer's « d'après git » card draws this.
+ * that went back to what it was, isn't a change. Pure: the renderer's "according to git" card draws this.
  */
 export function turnChanges(before: readonly FileCount[], after: readonly FileCount[]): FileCount[] {
   const had = new Map(before.map((f) => [f.path, f]))
@@ -257,7 +257,7 @@ export async function fileDiff(
   against: 'branche' | 'travail',
   range?: DiffRange,
   whole = false,
-  /** the project's folder: « branche » counted from HEAD — only what isn't committed */
+  /** the project's folder: "branch" counted from HEAD — only what isn't committed */
   local = false,
 ): Promise<{ text: string; truncated: boolean }> {
   let text = ''
@@ -415,7 +415,7 @@ export async function removeWorktree(
 }
 
 /**
- * Free a finished worktree without heating the Mac (Theo, 2026-10-26: « mon Mac s'est mis à chauffer »): what holds
+ * Free a finished worktree without heating the Mac (2026-10-26: the Mac heated up): what holds
  * uncommitted work stays, as `git worktree remove` would refuse it; the rest is moved into `bin` at once — the same
  * disk, a rename —, git forgets it, and its files (node_modules: hundreds of thousands) are deleted behind, at the
  * lowest priority. A folder that can't be moved (another disk) goes through git as before.
@@ -526,7 +526,7 @@ export async function setupWorktree(cwd: string, path: string, branch: string): 
   const base = await baseRef(cwd).catch(() => 'HEAD')
   // A folder left by another repository (a project removed, then made again under the same name)
   // is not this one's: set aside, nothing deleted, and a fresh one made (Theo, 2026-10-16: a setup
-  // started on last night's leftovers and offered to « repair git »).
+  // started on last night's leftovers and offered to "repair git").
   if (existsSync(path)) {
     // Compared by their real paths: git may list `/private/var/…` for `/var/…`.
     const real = (p: string): string => {
@@ -559,8 +559,8 @@ export async function setupWorktree(cwd: string, path: string, branch: string): 
 }
 
 /**
- * What applying a branch would send to main (the setup's, Theo 2026-10-15: « un historique de diff
- * et un bouton appliquer »): its commits, the top folders its files touch — what a push to main may
+ * What applying a branch would send to main (the setup's, 2026-10-15: a diff history
+ * and an apply button): its commits, the top folders its files touch — what a push to main may
  * deploy — and whether work is left uncommitted.
  */
 export async function applyPreview(path: string, target = ''): Promise<{ commits: number; folders: string[]; dirty: boolean; base: string; remote: boolean }> {
@@ -583,8 +583,8 @@ export async function githubOwners(): Promise<string[]> {
 }
 
 /**
- * A project with no remote, published on the person's click (Theo, 2026-10-17: « laisser Jarvis
- * push le projet sur GitHub »): the setup's branch merged into their main branch on their Mac,
+ * A project with no remote, published on the person's click (2026-10-17: Jarvis may
+ * push the project to GitHub): the setup's branch merged into their main branch on their Mac,
  * then a repository made under the owner they chose, private unless they said otherwise, set as
  * `origin`, and everything pushed. Nothing is forced; a refusal is said as git or GitHub said it.
  */
@@ -656,7 +656,7 @@ export async function applyBranch(
 }
 
 /**
- * Whether each piece is committed in a folder: a path tracked in its HEAD, or « skeleton », a commit
+ * Whether each piece is committed in a folder: a path tracked in its HEAD, or "skeleton", a commit
  * since the base touching more than `.jarvis/` and `AGENTS.md` (the setup's chapters, shared/setupChapters.ts).
  */
 export async function committed(path: string, pieces: string[]): Promise<Record<string, boolean>> {
@@ -678,8 +678,8 @@ export type FolderFile = { path: string; mark: 'U' | 'M' | ''; changedAt: number
 const HIDDEN = /(^|\/)(node_modules|dist|build|\.next|\.turbo|\.git|coverage|\.dart_tool)(\/|$)/
 
 /**
- * A folder's files, read from the disk as an IDE shows them (Theo, 2026-10-16: « afficher dès le début
- * le contenu de ce dossier comme si on l'ouvrait dans VS Code »): those git tracks or would track
+ * A folder's files, read from the disk as an IDE shows them (2026-10-16: show the folder's
+ * content from the start, as if opened in VS Code): those git tracks or would track
  * (`.gitignore` honoured), each with its mark — new (U), modified (M), or committed — and its time.
  */
 export async function folderFiles(path: string, limit = 2000): Promise<FolderFile[]> {
@@ -718,7 +718,7 @@ export type ProjectOverviewRead = {
 }
 
 /**
- * What a project's overview says of it (Theo, 2026-10-26: « rendre la page d'un projet plus jolie et plus parlante »):
+ * What a project's overview says of it (2026-10-26: a project's page, prettier and more telling):
  * what it is in a sentence — its README's first paragraph, else its package's description —, and its commits of the
  * last twenty-eight days on its current branch, newest first (the overview compares two fortnights); its branch, its
  * last commit whatever its age, and how many other local branches it has. Read in the repo, never declared.

@@ -3,7 +3,7 @@
  *
  * A mission's run opens at its Agent call (main/trail.ts) and closes at its SubagentStop — which never fires for an
  * agent stopped in the background: the six planners of APP-30 to APP-35, stopped by their brain at 11:02 on
- * 2026-10-24, were still shown « au travail » nine hours later. The SDK says it though, twice: `task_updated` the
+ * 2026-10-24, were still shown as working nine hours later. The SDK says it though, twice: `task_updated` the
  * moment the task is killed or fails (keyed by its task id, named at `task_started`), and `task_notification` once it
  * lets the session know — a notification the session can absorb mid-turn. Either one closes the run.
  */

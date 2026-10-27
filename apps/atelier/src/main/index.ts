@@ -268,7 +268,7 @@ function createWindow(): void {
   // A test instance started behind the owner's back (ATELIER_BACKGROUND) shows without taking the focus: each restart
   // of its dev build would otherwise pull it in front of whatever the owner is doing.
   mainWindow.on('ready-to-show', () => (process.env.ATELIER_BACKGROUND ? mainWindow.showInactive() : mainWindow.show()))
-  // The whole screen's size, as a browser's (Theo, 2026-10-22: « la police un peu petite de manière générale »):
+  // The whole screen's size, as a browser's (2026-10-22: the type was a bit small overall):
   // ⌘+ / ⌘− a step, ⌘0 back to 100 %, kept for the next launch. By the key's character, so an AZERTY's + and − work.
   const zoomSteps = [0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4, 1.5]
   const zoomOf = (): number => {
@@ -459,7 +459,7 @@ app.whenReady().then(() => {
   })
   /** A chosen repo's stacks, as the project page would show them: the main ones, a few. */
   ipcMain.handle('tunnel:stacks', (_e, path: string) => [...new Set(scopes(path).flatMap((x) => x.stacks.map((h) => h.stack)))].slice(0, 4))
-  /** « Un autre dossier… »: a repo, or the repos inside it, or a folder to make one. */
+  /** "Another folder…": a repo, or the repos inside it, or a folder to make one. */
   ipcMain.handle('tunnel:pick', async (e) => {
     const win = BrowserWindow.fromWebContents(e.sender)
     const options = { properties: ['openDirectory', 'createDirectory'] as ('openDirectory' | 'createDirectory')[] }
@@ -474,8 +474,8 @@ app.whenReady().then(() => {
     reposCache = null
   })
   /**
-   * « Créer un projet »: an empty folder picked on the Mac (Theo, 2026-10-26: « c'est bizarre de rentrer un dossier, il
-   * faudrait plutôt importer un dossier vide »), made from the Mac's own dialog when it doesn't exist yet. Empty: nothing
+   * "Create a project": an empty folder picked on the Mac (2026-10-26: typing a folder in felt odd, importing an
+   * empty folder fits better), made from the Mac's own dialog when it doesn't exist yet. Empty: nothing
    * in it but the Finder's `.DS_Store`, or a bare `.git` just made.
    */
   ipcMain.handle('tunnel:pickEmpty', async (e) => {
@@ -493,8 +493,8 @@ app.whenReady().then(() => {
     return { path, empty: rest.length === 0 }
   })
   /**
-   * Whether a repo was already set up for Jarvis (Theo, 2026-10-26: « détecter s'il a déjà été setup, présence du
-   * .jarvis »): its `.jarvis/` folder and the pieces in it, by name — the installer offers to add it as it is, to make
+   * Whether a repo was already set up for Jarvis (2026-10-26: detect a past setup by its
+   * .jarvis): its `.jarvis/` folder and the pieces in it, by name — the installer offers to add it as it is, to make
    * a pass again, or to cancel.
    */
   ipcMain.handle('tunnel:prepared', (_e, path: string) => {
@@ -743,7 +743,7 @@ app.whenReady().then(() => {
 
   /** A live project session's Claude session, by its key. */
   const projectSessions = new Map<string, string>()
-  /** The discussion on screen for a project: the one « Nouvelle discussion » replaces, the others going on. */
+  /** The discussion on screen for a project: the one "New discussion" replaces, the others going on. */
   const onScreenDiscussion = (slug: string): string => savedConversation(PROJECT_SESSION_FOLDER_ID('discussion', slug))
   const showDiscussion = (slug: string, session: string): void => {
     const folder = PROJECT_SESSION_FOLDER_ID('discussion', slug)
@@ -798,7 +798,7 @@ app.whenReady().then(() => {
     own = '',
   ): Promise<{ ok: boolean; reason: string; key: string }> => {
     // A discussion is a conversation that outlives Jarvis: the one on screen resumes where it was until
-    // « Nouvelle discussion » — or the one named (`own`). The setup starts fresh each time.
+    // "New discussion" — or the one named (`own`). The setup starts fresh each time.
     const saved = kind === 'discussion' ? own || onScreenDiscussion(p.slug) : ''
     const resuming = saved !== '' && transcript.transcriptExists(saved)
     const session = own || (resuming ? saved : randomUUID())
@@ -849,7 +849,7 @@ app.whenReady().then(() => {
     startProjectSession(project, kind, revision, message),
   )
 
-  /** « Nouvelle discussion »: the next one starts fresh; the one on screen until now goes on, a mission's brain included. */
+  /** "New discussion": the next one starts fresh; the one on screen until now goes on, a mission's brain included. */
   ipcMain.handle('discussion:new', (_e, project: string) => {
     const p = declaredProjects().find((x) => x.path === project)
     if (!p) return
@@ -1003,7 +1003,7 @@ app.whenReady().then(() => {
     return session ? chat.agentHistory(session, callId, secretMask(project)) : []
   })
   /**
-   * The setup screen (« Mise en place, pièce par pièce »): what it shows, read
+   * The setup screen ("set-up, piece by piece"): what it shows, read
    * from the setup's worktree, its transcript and Jarvis's proof of the commands.
    */
   const setupSessionOf = (project: string): { key: string; folder: string; session: string; alive: boolean; cwd: string } | null => {
@@ -1111,7 +1111,7 @@ app.whenReady().then(() => {
     const ok = memory.writeMemory(memoryHome(project), file, text)
     // The person's own correction: not news to tell them.
     memorySeen.set(memoryHome(project), memory.memoryStamps(memoryHome(project)))
-    if (ok) await commitMemory(project, file, `docs(jarvis): mémoire corrigée — ${file.replace(/\.md$/, '')}`)
+    if (ok) await commitMemory(project, file, `docs(jarvis): memory corrected — ${file.replace(/\.md$/, '')}`)
     return ok
   })
 
@@ -1145,7 +1145,7 @@ app.whenReady().then(() => {
   ipcMain.handle('memory:remove', async (_e, project: string, file: string) => {
     const ok = memory.removeMemory(memoryHome(project), file)
     memorySeen.set(memoryHome(project), memory.memoryStamps(memoryHome(project)))
-    if (ok) await commitMemory(project, file, `docs(jarvis): mémoire retirée — ${file.replace(/\.md$/, '')}`)
+    if (ok) await commitMemory(project, file, `docs(jarvis): memory removed — ${file.replace(/\.md$/, '')}`)
     return ok
   })
 
@@ -1370,7 +1370,7 @@ app.whenReady().then(() => {
       if (folder === PROJECT_SESSION_FOLDER_ID('setup', p.slug)) {
         const key = PROJECT_SESSION_KEY('setup', p.slug)
         if (chat.isOpen(key) && chat.sessionOf(key) === session) return chat.send(key, text)
-        console.log(`[atelier] réponse gardée d'une mise en place finie, abandonnée : ${folder}`)
+        console.log(`[atelier] kept answer from a finished setup, dropped: ${folder}`)
         return true
       }
     }
@@ -1410,7 +1410,7 @@ app.whenReady().then(() => {
     }
   }, 20_000)
 
-  // ── Updating Jarvis.app (« version locale ») ────────────────────────────
+  // ── Updating Jarvis.app (the "local version") ───────────────────────────
 
   const updateState: update.UpdateState = {
     phase: 'idle',
@@ -1486,7 +1486,7 @@ app.whenReady().then(() => {
     if (updateState.built) update.install(updateState.built)
   })
 
-  // ── Secrets (« Les secrets d'un projet ») ───────────────────────────────
+  // ── Secrets (a project's secrets) ───────────────────────────────────────
 
   // A value seen in clear in a session's transcript: Claude Code keeps it on
   // disk, so the only remedy is a new value. Every 30 s, what the transcripts
@@ -1563,8 +1563,8 @@ app.whenReady().then(() => {
   }
 
   /**
-   * Each folder that can go, told before anything is removed (Theo, 2026-10-23: « voir le détail de la
-   * suppression, consulter les worktrees à supprimer »): what it belongs to, its room, and what it holds that
+   * Each folder that can go, told before anything is removed (2026-10-23: see what a removal
+   * holds, review the worktrees to remove): what it belongs to, its room, and what it holds that
    * exists nowhere else.
    */
   // A folder's size, measured once: `du` walks every file of it, node_modules included — not again at each look.
@@ -1692,7 +1692,7 @@ app.whenReady().then(() => {
     }
   }
 
-  /** When the project last shipped, by its release agent's records: « dernière livraison 21 oct. » in its window's facts. */
+  /** When the project last shipped, by its release agent's records: "last shipped Oct 21" in its window's facts. */
   ipcMain.handle('project:lastShipment', (_e, project: string) => (project ? lastShipmentOf(project) : null))
   ipcMain.handle('project:overview', async (_e, project: string) => ({ ...(await repo.projectOverview(project)), delivery: deliveryOf(project) }))
   ipcMain.handle('project:icon', (_e, project: string) => projectIcons.projectIcon(project))
@@ -1753,8 +1753,8 @@ app.whenReady().then(() => {
    * the memory Jarvis and its sessions hold — itself and every process it started.
    */
   /**
-   * Every open session, for the footer's list (Theo, 2026-10-15: « un aperçu des sessions en cours,
-   * avec la possibilité de cliquer sur l'une d'elles »): what it is, where it leads, whether it works
+   * Every open session, for the footer's list (2026-10-15: an overview of the running sessions,
+   * each one clickable): what it is, where it leads, whether it works
    * right now — an open session may only be waiting for the person.
    */
   const openSessions = (): import('../shared/types.js').FooterSession[] =>
@@ -1795,8 +1795,8 @@ app.whenReady().then(() => {
   ipcMain.handle('spotify:open', () => spotifyOpen())
 
   /**
-   * The task manager (Theo, 2026-10-23: « un gestionnaire de tâches à l'ancienne pour voir la consommation de RAM et
-   * un détail par mission »): every open conversation with the memory of its own Claude process (found by its session
+   * The task manager (2026-10-23: an old-style task manager showing the RAM used, with
+   * a detail per mission): every open conversation with the memory of its own Claude process (found by its session
    * id on its command line, its children included), its tokens and cost, its agents at work; and what Jarvis itself
    * holds besides.
    */
@@ -1948,7 +1948,7 @@ app.whenReady().then(() => {
         for (const x of tickets)
           if (x.status === 'waiting') waiting.push({ ...base, kind: x.wait_kind === 'test' ? 'demo' : x.wait_kind === 'release' ? 'release' : 'question', detail: x.wait_text ?? x.title })
         // A shipment waiting on your yes (release_record), unless the brain's question already carries it: where it
-        // goes, as release.md names it (Theo, 2026-10-22: the home said « rien ne t'attend » while a yes was awaited).
+        // goes, as release.md names it (2026-10-22: the home said nothing was waiting while a yes was awaited).
         if (state !== 'asks') {
           const r = releasesOfMission(m.id)
           for (const x of r?.shipments.filter((y) => y.state === 'waiting_person') ?? [])

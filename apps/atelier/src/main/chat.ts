@@ -49,8 +49,8 @@ type Live = {
   busy: boolean
   /**
    * Its work in the background — a subagent, a command, moved there or started there: the SDK's
-   * `background_tasks_changed`, a level replaced whole at each change (Theo, 2026-10-21: « la gestion du travail
-   * de fond et pouvoir parler à l'IA en plein travail »). Empty when its process (re)starts.
+   * `background_tasks_changed`, a level replaced whole at each change (2026-10-21: background work is
+   * managed, and the AI can be spoken to while it works). Empty when its process (re)starts.
    */
   background: string[]
   /** The subagents the session itself waits on right now: their Agent calls, not yet answered. */
@@ -309,8 +309,8 @@ export function send(key: string, text: string, images: { mediaType: string; dat
     })
   }
   // …unless what holds it is a subagent it waits on: that one goes on in the background — the terminal's Ctrl+B,
-  // for it alone —, the turn goes on and reads you now (Theo, 2026-10-21: « dans le terminal je peux continuer de
-  // discuter pendant qu'un agent tourne en fond »). Only the session's own subagents: never a command, never what a
+  // for it alone —, the turn goes on and reads you now (2026-10-21: as in the terminal, the person keeps
+  // talking while an agent runs in the background). Only the session's own subagents: never a command, never what a
   // subagent runs inside — moved, a subagent's own command stopped being waited for and its work went wrong.
   if (queued) for (const id of c.waitingOn) void c.q?.backgroundTasks(id).catch(() => undefined)
   c.busy = true
@@ -364,7 +364,7 @@ function stoppedOnScreen(c: Live): void {
 }
 
 /**
- * Stop everything (Theo, 2026-10-24: « on est d'accord qu'il n'y a aucun moyen de stopper la conversation totale ? »):
+ * Stop everything (2026-10-24: there was no way to stop the whole conversation):
  * its process ends — its turn, its subagents, their commands and its own in the background with it (see `close`) —,
  * its agents still marked running stop on the mission, and the chat stays open: the next message resumes the
  * conversation in a new process.
