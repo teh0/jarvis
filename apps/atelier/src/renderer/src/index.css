@@ -160,15 +160,6 @@
   .doc ul[data-type="taskList"] li > div > p { margin: 0; }
 }
 
-/* La phase au travail, dans la frise de la session du ticket : un bloc parcourt
-   sa barre. C'est le seul mouvement de la frise, et il dit « en cours ». */
-@keyframes phase-en-cours {
-  from { transform: translateX(-100%); }
-  to   { transform: translateX(300%); }
-}
-.phase-en-cours { animation: phase-en-cours 1.6s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) { .phase-en-cours { animation: none; left: 0; width: 100%; } }
-
 /* Someone at work, as Discord's « … écrit »: three dots rising in turn (conversation/thread.tsx, `TypingDots`). */
 .typing-dots { display: inline-flex; align-items: center; gap: 3px; flex-shrink: 0; }
 .typing-dots i { width: 5px; height: 5px; border-radius: 9999px; background: currentColor; animation: typing-dot 1.4s ease-in-out infinite both; }
@@ -222,17 +213,6 @@
 /* A file read in Jarvis (ProjectFiles): its tokens, coloured the same way. */
 .tok { color: var(--shiki-dark); }
 
-/* Le trajet d'une livraison : ce qui est fait se trace une fois, ce qui travaille coule, le
-   point d'arrivée fait un petit saut quand il passe au vert. */
-/* Measured on its own length (pathLength="1" on the path): a curve longer than any fixed dash is still drawn whole. */
-@keyframes trajet-trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-.trajet-trace { stroke-dasharray: 1; animation: trajet-trace 1.2s ease-out both; }
-@keyframes trajet-flux { to { stroke-dashoffset: -20; } }
-.trajet-flux { stroke-dasharray: 6 4; animation: trajet-flux 0.9s linear infinite; }
-@media (prefers-reduced-motion: reduce) {
-  .trajet-trace, .trajet-flux { animation: none; }
-}
-
 /* Ce qui arrive se pose en douceur : une proposition au-dessus du champ de saisie. */
 .anim-appear { animation: appear 0.25s ease-out both; }
 @media (prefers-reduced-motion: reduce) { .anim-appear { animation: none; } }
@@ -243,10 +223,7 @@
   to   { opacity: 1; transform: none; }
 }
 .anim-arrive { animation: arrive 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-/* A discussion becoming its mission: the page comes in beside the conversation as it makes room. */
-@keyframes mission-arrive { from { opacity: 0; transform: translateX(48px); } to { opacity: 1; transform: none; } }
-.mission-arrive { animation: mission-arrive 0.62s cubic-bezier(0.2, 0.8, 0.2, 1) 0.08s both; }
-@media (prefers-reduced-motion: reduce) { .anim-arrive, .mission-arrive { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .anim-arrive { animation: none; } }
 
 /* Le code dans une phrase (`calc.js`, `divide`) : une pastille mono, fine et douce — repérable d'un
    coup d'œil sans peser plus que le texte autour. Une seule règle pour le chat et les documents ;
@@ -268,19 +245,6 @@
 .prose code:not(pre code)::before,
 .prose code:not(pre code)::after { content: none; }
 .prose a code:not(pre code) { color: inherit; }
-
-/* While Jarvis thinks, a card breathes from within, on the terrain's beat (2.4 s): a faint blue
-   glow at its edges that rises and falls, nothing that moves (Card `thinking`). */
-@keyframes pouls-interne {
-  0%, 100% { box-shadow: inset 0 0 0 0 transparent; }
-  20% { box-shadow: inset 0 0 22px 0 color-mix(in oklab, var(--accent) 9%, transparent); }
-}
-.pouls-interne {
-  animation: pouls-interne 2.4s ease-out infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-  .pouls-interne { animation: none; }
-}
 
 /* Code inside a sentence of the plan, without its own box: mono and a touch brighter, so a step
    reads as one line rather than a row of chips (PlanView, Theo 2026-10-17). */
@@ -417,17 +381,6 @@
 .jarvis-mark[data-working] .jarvis-mark-square { animation: jarvis-mark-square 2.4s ease-in-out var(--d) infinite both; }
 .jarvis-mark[data-working] .jarvis-mark-glow { animation: jarvis-mark-glow 2.4s ease-in-out var(--d) infinite both; }
 @media (prefers-reduced-motion: reduce) { .jarvis-mark[data-working] :is(.jarvis-mark-square, .jarvis-mark-glow) { animation: none; } }
-
-/* The glider of « active » (components/ui/state.tsx): four phases, one shown at a time, living on the spot. */
-@keyframes state-glider {
-  0%, 24.99% { opacity: 1; }
-  25%, 100%  { opacity: 0; }
-}
-.state-glider { animation: state-glider 0.72s steps(1, end) infinite; opacity: 0; }
-.state-glider:first-child { opacity: 1; }
-@media (prefers-reduced-motion: reduce) {
-  .state-glider { animation: none; }
-}
 
 /* A round's question coming in (question/card.tsx): from the right when the round goes on, from the left when it goes
    back; 240 ms, eased out; nothing under reduced motion. */
