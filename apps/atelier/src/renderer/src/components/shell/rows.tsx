@@ -124,7 +124,7 @@ export function SalonRow({
       title={title ?? name}
       aria-current={selected ? 'page' : undefined}
       className={cn(
-        'flex w-full min-w-0 items-center rounded-control px-2 text-left text-row transition-colors duration-120',
+        'flex w-full min-w-0 items-center rounded-control px-2 text-left text-salon transition-colors duration-120',
         sub ? 'h-11 gap-3' : 'h-[34px] gap-2.5',
         selected ? 'bg-shell-selected text-[var(--strong-foreground)]' : 'text-muted-foreground hover:bg-shell-hover hover:text-[var(--reading-foreground)]',
         waiting > 0 && !selected && 'font-semibold text-[var(--strong-foreground)]',

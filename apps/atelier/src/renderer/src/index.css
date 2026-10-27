@@ -287,6 +287,8 @@
   --text-display--letter-spacing: -0.025em;
   --text-row: 14px;              /* a row of the shell's columns, a salon, a recap's line (Discord reads at 14–16) */
   --text-row--line-height: 20px;
+  --text-salon: 16px;            /* a salon's name in the side columns, an entry of the settings: Discord's channels read at 16 */
+  --text-salon--line-height: 20px;
 
   /* ── Space, three steps (langage.md, « Ce qui tient tout ») ─────────────────
    * Inside a line, between two lines, between two sections; a title sits
