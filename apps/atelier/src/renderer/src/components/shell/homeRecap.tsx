@@ -157,7 +157,7 @@ function delta(now: number, before: number, share: boolean): string {
 }
 
 /** A figure on its card: its word in Geist, the figure in Martian Mono, a grey line under it. */
-function Tile({ label, value, foot, tone, live = false, children }: { label: string; value: string; foot: string; tone?: 'attention'; live?: boolean; children?: React.ReactNode }): React.JSX.Element {
+export function Tile({ label, value, foot, tone, live = false, children }: { label: string; value: string; foot: string; tone?: 'attention'; live?: boolean; children?: React.ReactNode }): React.JSX.Element {
   return (
     <div className={cn('flex min-w-0 flex-col gap-1 rounded-card border bg-shell-side px-4 py-3.5', tone === 'attention' ? 'border-[var(--bureau-ambre-bord)]' : 'border-shell-hairline')}>
       <span className="flex items-center gap-2 truncate text-body text-muted-foreground">
@@ -181,7 +181,7 @@ function Meter({ percent }: { percent: number }): React.JSX.Element {
   )
 }
 
-function Title({ children, count }: { children: React.ReactNode; count?: number }): React.JSX.Element {
+export function Title({ children, count }: { children: React.ReactNode; count?: number }): React.JSX.Element {
   return (
     <h3 className="flex items-baseline gap-2 px-1 text-heading font-semibold text-[var(--strong-foreground)]">
       {children}
@@ -191,7 +191,7 @@ function Title({ children, count }: { children: React.ReactNode; count?: number 
 }
 
 /** A section of the recap: its title, its rows on a sunken card with 12 px corners. */
-function Panel({ title, count, children }: { title: string; count?: number; children: React.ReactNode }): React.JSX.Element {
+export function Panel({ title, count, children }: { title: string; count?: number; children: React.ReactNode }): React.JSX.Element {
   return (
     <section className="flex min-w-0 flex-col gap-3">
       <Title count={count}>{title}</Title>

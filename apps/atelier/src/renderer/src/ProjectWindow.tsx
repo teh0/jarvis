@@ -13,7 +13,7 @@ import { Book, Brain, Copy, FolderOpen, GitBranch, ImageIcon, InfoIcon, KeyRound
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { PROJECT_TOOLS, type ProjectEntry, type ProjectTool } from '@/components/bureau/windows'
+import { PROJECT_TOOLS, desktopSurface, type ProjectEntry, type ProjectTool } from '@/components/bureau/windows'
 import { WindowColumn } from '@/components/bureau/column'
 import { IdentityBand } from '@/components/bureau/identityRow'
 import { ProjectSquare } from '@/components/bureau/projectSquare'
@@ -171,7 +171,7 @@ export default function ProjectWindow({
       }
     >
       {entry === 'overview' ? (
-        <ProjectOverview project={project} missions={missions} onOpen={onOpen} onStart={onStart} onEntry={onEntry} />
+        <ProjectOverview project={project} missions={missions} onOpen={onOpen} onStart={onStart} onDevice={() => desktopSurface.current?.showDevice('')} onEntry={onEntry} />
       ) : entry === 'missions' ? (
         <MissionsPane missions={missions} projectName={project.name} onOpen={onOpen} onStart={onStart} />
       ) : entry === 'discussions' ? (

@@ -288,12 +288,13 @@ export default function Shell({
               <>
                 <MainHeader icon={<LayoutDashboard />} title={t('shell.overview')} sub={project.name} />
                 <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-                  <div className="flex min-h-full w-full max-w-[1200px] flex-col">
+                  <div className="mx-auto flex min-h-full w-full max-w-[1200px] flex-col">
                     <ProjectOverview
                       project={project}
                       missions={missions}
                       onOpen={(session) => openSalon(project.path, session)}
                       onStart={() => startMission(project.path)}
+                      onDevice={() => setPanel({ kind: 'device', url: '' })}
                       onEntry={(entry) => {
                         // The lists are the side column's now: the most recent of them opens.
                         const first = entry === 'missions' ? (missions ?? []).find((m) => m.status !== 'done')?.session : talks.find((d) => d.project === project.path)?.session

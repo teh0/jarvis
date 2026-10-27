@@ -750,7 +750,45 @@
     "shipped_one": "ticket livré",
     "shipped_other": "tickets livrés",
     "recent": "Récemment",
-    "all": "Tout voir"
+    "all": "Tout voir",
+    "noAbout": "Pas encore de phrase pour le dire : la première ligne du README la donnera.",
+    "action": {
+      "discussion": "Nouvelle discussion",
+      "discussionSub": "Une idée, une question",
+      "mission": "Nouvelle mission",
+      "missionSub": "Du besoin au livré",
+      "repo": "Ouvrir le dépôt",
+      "finder": "Dans le Finder",
+      "prod": "Voir la prod",
+      "device": "Lancer le simulateur",
+      "deviceSub": "iOS ou Android"
+    },
+    "repo": {
+      "title": "Le dépôt",
+      "branch": "Branche",
+      "default": "défaut {{branch}}",
+      "head": "Dernier commit",
+      "noCommit": "Aucun commit",
+      "branches": "Autres branches",
+      "prs": "PR ouvertes",
+      "delivered": "Dernière livraison",
+      "never": "Jamais livré",
+      "pending": "En route",
+      "pendingCount_one": "{{count}} livraison",
+      "pendingCount_other": "{{count}} livraisons",
+      "pendingNone": "Rien à livrer"
+    },
+    "kpi": {
+      "commits": "Commits",
+      "shipped": "Tickets livrés",
+      "discussions": "Discussions",
+      "tokens": "Tokens",
+      "delta": "{{delta}} vs 14 j d'avant",
+      "same": "comme les 14 j d'avant",
+      "on14": "sur 14 jours",
+      "touched": "touchées sur 14 jours",
+      "perDay": "Commits par jour sur 14 jours"
+    }
   },
   "composer": {
     "context": "Contexte",
