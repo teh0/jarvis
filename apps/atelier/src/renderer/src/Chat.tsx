@@ -36,8 +36,11 @@ export default function Chat({
   projects,
   target,
   onSession,
+  title = '',
 }: {
   projects: Project[]
+  /** the salon's name, for the box's placeholder */
+  title?: string
   target: DiscussionTarget | null
   /** the session on screen, for the window's name */
   onSession: (session: string | null) => void
@@ -192,7 +195,7 @@ export default function Chat({
   const conversation = (
     <div className="h-full min-h-0">
       {d?.alive ? (
-        <ChatThread key={`${d.key}:${d.session}`} chatKey={d.key} project={project?.path ?? ''} cwd={d.cwd} folder={d.folder} ask={pendingAsk ?? null} onOpenInside={openInside} />
+        <ChatThread key={`${d.key}:${d.session}`} chatKey={d.key} project={project?.path ?? ''} cwd={d.cwd} folder={d.folder} ask={pendingAsk ?? null} onOpenInside={openInside} title={title} seenKey={d.session} />
       ) : (
         <p className="p-4 text-body text-muted-foreground">{t('chat.starting')}</p>
       )}
@@ -235,7 +238,7 @@ export default function Chat({
                 {/* Each pane under its titled tab, as on 2026-10-22: « Conversation », « Tickets », « Note de mission ». */}
                 {!born && <TextTabs tabs={[{ id: 'conversation', name: t('mission.talk.title'), icon: ChatIcon }]} current="conversation" label={t('mission.talk.title')} />}
                 <div className="relative min-h-0 flex-1">
-                <ChatThread key={`${d.key}:${d.session}:left`} chatKey={d.key} project={project.path} cwd={d.cwd} folder={d.folder} ask={pendingAsk ?? null} onOpenInside={openInside} onShowAgent={(id) => (showFeed(), setAgentFocus((f) => ({ id, n: (f?.n ?? 0) + 1 })))} />
+                <ChatThread key={`${d.key}:${d.session}:left`} chatKey={d.key} project={project.path} cwd={d.cwd} folder={d.folder} ask={pendingAsk ?? null} onOpenInside={openInside} title={mission.title || title} seenKey={d.session} />
                 </div>
               </div>
             </ResizablePanel>

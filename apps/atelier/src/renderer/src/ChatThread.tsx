@@ -5,8 +5,7 @@ import { richComponents, richRehype, richRemark } from '@/components/design/rich
 import { FileMenu } from '@/components/design/openWith'
 import remarkGfm from 'remark-gfm'
 import { cn } from 'cn'
-import { agentEmoji } from '@/components/design/agentEmoji'
-import { ArrowDown, ArrowUp, Attachment, Check, ChevronRight, Code, Copy, FileJson, FileText, ImageIcon, Notification, Stop, X, type LucideIcon } from '@/components/design/icons'
+import { ArrowDown, ArrowUp, Check, ChevronRight, Code, Copy, FileJson, FileText, ImageIcon, Notification, Plus, Quotes, Reply, Stop, X, type LucideIcon } from '@/components/design/icons'
 import type { Ask } from '../../shared/entities'
 import { categoryOf, chatOf, isJarvis, type Category, type ChatItem, type ChatState, type ToolCall } from '../../shared/chat'
 import { useChat } from './useChat'
@@ -25,13 +24,17 @@ import { PrHover, TicketHover } from './Peek'
 import { Facts, type Fact } from '@/components/design/misc'
 import { IdentityBand } from '@/components/bureau/identityRow'
 import { LOGO } from '@/components/bureau/window'
+import { desktopSurface } from '@/components/bureau/windows'
+import { AuthorAvatar, authorColor, roleName, roleOf, roleThe, useAuthorName, type Author } from '@/components/conversation/members'
+import { Embed, ResultCard, resultsOf } from '@/components/conversation/cards'
 
 /**
- * Jarvis in a chat (decision 024), with the codes of Claude Code's desktop app and Codex's (langage.md, « Les pièces de
- * la conversation », 2026-10-25): two voices only — your words in a quiet block on the right, mine bare on the left —,
- * each tool call one mono line with its state dot, a burst of them folded into one sentence, a command's terminal
- * inside its row, one live line at the bottom that says what I do right now, an agent one line where it started, a
- * question a card with an amber rail. The same session as the terminal, read from its transcript, then live.
+ * Jarvis in a chat (decision 024), with Discord's codes (GLOSSARY.md, « Message », 2026-10-27): every message on the
+ * left under its author — you, Jarvis, each subagent as a member of the team —, a message's lines grouped under one
+ * head while the same author goes on, a line between two days, « Nouveau » where you stopped reading. My technical
+ * work folds into one sentence inside my message, the call running on one line under it; a subagent is one live line
+ * under the message that sent it, its thread in the right panel; what a turn produced, a card. The same session as the
+ * terminal, read from its transcript, then live.
  */
 
 export default function ChatThread({
@@ -41,7 +44,8 @@ export default function ChatThread({
   folder,
   ask,
   onOpenInside,
-  onShowAgent,
+  title = '',
+  seenKey = '',
 }: {
   chatKey: string
   project: string
@@ -53,8 +57,10 @@ export default function ChatThread({
   ask: Ask | null
   /** a web link: in Jarvis's browser, beside the conversation */
   onOpenInside: (url: string) => void
-  /** a mission's: its agents' detail is in the journal (« En direct »), each one a line here that opens it there */
-  onShowAgent?: (callId: string) => void
+  /** the salon's name, for the composer's « Envoyer un message dans #… » */
+  title?: string
+  /** where the last message read is kept (its session): none, no « Nouveau » */
+  seenKey?: string
 }): React.JSX.Element {
   const { s, known, loads } = useChat(chatKey, project)
   // What I last wrote live: once whole, its message takes its place without coming in a second time.
@@ -74,13 +80,20 @@ export default function ChatThread({
       clearInterval(timer)
     }
   }, [chatKey])
-  const [busySince, setBusySince] = useState<number | null>(null)
-  useEffect(() => setBusySince(s.busy ? (busySince ?? Date.now()) : null), [s.busy])
+
+  // Where you stopped reading (Theo, 2026-10-27: « très important »): the first message of someone else newer than the
+  // last one you saw, read once when the conversation opens; the « Nouveau » line stays there until you leave.
+  const unread = useRef<string | null>(null)
+  if (unread.current === null && loads > 0) {
+    const last = seenKey ? readSeen(seenKey) : ''
+    unread.current = (last && s.items.find((i) => (i.kind === 'ai' || i.kind === 'agent') && !!i.at && i.at > last)?.id) || ''
+  }
+  const newest = s.items.reduce((n, i) => ('at' in i && i.at && i.at > n ? i.at : n), '')
 
   // Stuck to the bottom until you scroll up to read. What arrives pushes the conversation up
   // smoothly (Theo, 2026-10-14, after Factory's chat): each frame covers part of the way left, so a
   // new message slides into place instead of the thread jumping. Opening a conversation goes
-  // straight to its end.
+  // straight to its end — or to the « Nouveau » line, when there is one.
   const scroller = useRef<HTMLDivElement>(null)
   const stuck = useRef(true)
   const jumped = useRef(false)
@@ -89,17 +102,23 @@ export default function ChatThread({
     jumped.current = false
   }, [loads])
   const following = useRef(0)
-  // Scrolled up to read while the stream grew: a pill says so, and leads back down (Theo, 2026-10-21). Nothing
-  // when nothing new came.
+  // Scrolled up to read while the stream grew: a pill says so, and leads back down (Theo, 2026-10-21). Far up, the
+  // same pill says « Revenir au présent », as Discord's.
   const [unseen, setUnseen] = useState(false)
+  const [far, setFar] = useState(false)
   useEffect(() => {
     if (!stuck.current && jumped.current) setUnseen(true)
   }, [s.items.length, s.streaming.length])
+  // Seen while you're at the end: the newest message is read.
+  useEffect(() => {
+    if (seenKey && newest && loads > 0 && stuck.current) writeSeen(seenKey, newest)
+  }, [newest, loads, seenKey])
   const toEnd = (): void => {
     const z = scroller.current
     if (!z) return
     stuck.current = true
     setUnseen(false)
+    setFar(false)
     z.scrollTo({ top: z.scrollHeight, behavior: 'smooth' })
   }
   // Before the frame is painted: opening a conversation shows its end at once, never its top then a jump
@@ -107,7 +126,12 @@ export default function ChatThread({
   useLayoutEffect(() => {
     const z = scroller.current
     if (!z || !stuck.current || jumped.current) return
-    z.scrollTop = z.scrollHeight
+    const mark = unread.current ? z.querySelector<HTMLElement>('[data-unread]') : null
+    if (mark) {
+      z.scrollTop = Math.max(0, mark.offsetTop - 56)
+      stuck.current = z.scrollHeight - z.scrollTop - z.clientHeight < 32
+      setFar(z.scrollHeight - z.scrollTop - z.clientHeight > z.clientHeight * 1.5)
+    } else z.scrollTop = z.scrollHeight
     if (s.items.length > 0) jumped.current = true
   })
   const follow = (): void => {
@@ -138,6 +162,23 @@ export default function ChatThread({
   }, [])
   useEffect(() => () => cancelAnimationFrame(following.current), [])
 
+  // A passage quoted (Theo, 2026-10-27): above the box until sent, then a Markdown quote at the head of the message.
+  const [quote, setQuote] = useState('')
+  // « Citer » over a selection in a message.
+  const [cite, setCite] = useState<{ text: string; x: number; y: number } | null>(null)
+  const thread = useRef<HTMLDivElement>(null)
+  const onSelect = (): void =>
+    void requestAnimationFrame(() => {
+      const sel = window.getSelection()
+      const text = sel?.toString().trim() ?? ''
+      const node = sel && sel.rangeCount > 0 ? sel.getRangeAt(0).commonAncestorContainer : null
+      const el = node instanceof Element ? node : node?.parentElement
+      if (!sel || !text || !el?.closest('[data-line]') || !scroller.current?.contains(el) || !thread.current) return setCite(null)
+      const r = sel.getRangeAt(0).getBoundingClientRect()
+      const box = thread.current.getBoundingClientRect()
+      setCite({ text, x: r.left + r.width / 2 - box.left, y: r.top - box.top })
+    })
+
   const send = (text: string, images: Pasted[]): void => {
     stuck.current = true
     setUnseen(false)
@@ -161,11 +202,16 @@ export default function ChatThread({
     saveText(exportName(title), chatText(s.items, title, (c) => `${verbOf(c.name)} ${targetOf(c, cwd)}`.trim()))
   }
   const onScroll = (e: React.UIEvent<HTMLDivElement>): void => {
+    setCite(null)
+    const z = e.currentTarget
+    setFar(z.scrollHeight - z.scrollTop - z.clientHeight > z.clientHeight * 1.5)
     // Our own glide down isn't the person scrolling: only a move away from the end unsticks.
     if (following.current) return
-    const z = e.currentTarget
     stuck.current = z.scrollHeight - z.scrollTop - z.clientHeight < 32
-    if (stuck.current) setUnseen(false)
+    if (stuck.current) {
+      setUnseen(false)
+      if (seenKey && newest) writeSeen(seenKey, newest)
+    }
   }
   const onWheel = (e: React.WheelEvent): void => {
     if (e.deltaY < 0) {
@@ -189,9 +235,9 @@ export default function ChatThread({
   }, [lastYou?.id, s.items.length])
 
   return (
-    <ShowAgent.Provider value={onShowAgent ?? null}>
-      <div data-thread className="flex h-full min-h-0 flex-col">
-        <div ref={scroller} onScroll={onScroll} onWheel={onWheel} className="min-h-0 flex-1 overflow-y-auto">
+    <QuoteTo.Provider value={setQuote}>
+      <div ref={thread} data-thread className="relative flex h-full min-h-0 flex-col">
+        <div ref={scroller} onScroll={onScroll} onWheel={onWheel} onMouseUp={onSelect} className="relative min-h-0 flex-1 overflow-y-auto">
           {/* A band across the top with its shadow, never a bubble (Theo, 2026-10-26: « ça prête à confusion car on
               dirait que c'est un message dans le flux »). */}
           {lastYou && youAbove && (
@@ -200,58 +246,103 @@ export default function ChatThread({
                 type="button"
                 onClick={() => scroller.current?.querySelector(`[data-you="${CSS.escape(lastYou.id)}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' })}
                 title={t('chatView.toYourMessage')}
-                className="bureau-arrivee flex h-10 w-full items-center border-b border-[var(--bureau-filet)] bg-[var(--bureau-entete)] text-left shadow-[0_6px_16px_rgb(0_0_0/0.35)] transition-colors duration-120 hover:bg-[color-mix(in_oklab,var(--bureau-entete),white_4%)]"
+                className="bureau-arrivee flex h-10 w-full items-center border-b border-shell-hairline bg-shell-main text-left shadow-[0_6px_16px_rgb(0_0_0/0.35)] transition-colors duration-120 hover:bg-shell-raised"
               >
-                <span className="mx-auto flex w-full max-w-[760px] min-w-0 items-center gap-2.5 px-6">
-                  <ArrowUp className="size-3.5 shrink-0 text-[var(--bureau-ink-muted)]" />
-                  <span className="shrink-0 text-small font-medium text-[var(--bureau-ink-muted)]">{t('chatView.youSaid')}</span>
-                  <span className="min-w-0 truncate text-body text-[var(--bureau-ink)]">{lastYou.text || t('chatView.anImage')}</span>
+                <span className="flex w-full min-w-0 items-center gap-2.5 px-4">
+                  <ArrowUp className="size-3.5 shrink-0 text-muted-foreground" />
+                  <span className="shrink-0 text-small font-medium text-muted-foreground">{t('chatView.youSaid')}</span>
+                  <span className="min-w-0 truncate text-body text-[var(--strong-foreground)]">{lastYou.text || t('chatView.anImage')}</span>
                 </span>
               </button>
             </div>
           )}
           <div className={COLUMN}>
             {/* A conversation not yet begun: one grey line, before anyone spoke. */}
-            {s.items.length === 0 && !s.streaming && !ask && <p className="text-small text-[var(--bureau-ink-faint)]">{t('chatView.msnIntro')}</p>}
-            <Stream s={s} known={known} ctx={ctx} streamed={streamed.current} />
-            {s.streaming && <Prose text={s.streaming} links={links} refs={refs} streaming />}
-            {ask && <QuestionCard key={ask.qid} ask={ask} folderId={folder} />}
+            {s.items.length === 0 && !s.streaming && !ask && <p className="px-4 text-row text-muted-foreground">{t('chatView.msnIntro')}</p>}
+            <Stream s={s} known={known} ctx={ctx} streamed={streamed.current} unread={unread.current ?? ''} />
+            {ask && (
+              <div className={INDENT}>
+                <QuestionCard key={ask.qid} ask={ask} folderId={folder} />
+              </div>
+            )}
           </div>
         </div>
-        {unseen && <NewMessages onClick={toEnd} />}
-        {/* The one place that says « running » (langage.md): what I do right now, for how long, above the box. */}
-        {s.busy && !ask && <NowLine s={s} since={busySince} cwd={cwd} />}
+        {cite && (
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              setQuote(cite.text)
+              setCite(null)
+              window.getSelection()?.removeAllRanges()
+            }}
+            style={{ left: cite.x, top: cite.y }}
+            className="absolute z-30 flex h-8 -translate-x-1/2 -translate-y-[calc(100%+6px)] items-center gap-1.5 rounded-control bg-shell-raised px-2.5 text-body font-medium text-[var(--strong-foreground)] shadow-shell transition-colors duration-120 hover:bg-[color-mix(in_oklab,var(--shell-raised),white_6%)]"
+          >
+            <Quotes className="size-4" />
+            {t('conversation.quote')}
+          </button>
+        )}
+        {(unseen || far) && <BackToPresent onClick={toEnd} fresh={unseen} />}
+        {/* Who works right now, above the box as Discord's « … écrit » (GLOSSARY.md): nothing when nobody does. */}
+        <TypingLine s={s} hidden={!!ask} />
         <Composer
           draftKey={`${chatKey}:${session}`}
           busy={s.busy}
           onSend={send}
           onStop={() => void window.atelier.chat.stop(chatKey)}
           asking={ask !== null}
+          salon={title}
+          quote={quote}
+          onQuote={setQuote}
           extra={<Wizz chatKey={chatKey} />}
           tools={<ComposerTools chatKey={chatKey} session={session} onExport={exportConversation} />}
         />
       </div>
-    </ShowAgent.Provider>
+    </QuoteTo.Provider>
   )
 }
 
-/**
- * The thread's reading column: a measure, the same above the box and in the box; 24 px between the blocks of a turn,
- * 40 before your message (Theo, 2026-10-26: « encore trop collés les messages »).
- */
-const COLUMN = 'mx-auto flex w-full max-w-[760px] flex-col gap-6 px-6 pt-6 pb-4'
+/** The last message you saw in each conversation, by its time (ISO), kept in this window's storage. */
+const SEEN = 'jarvis.seen'
+function readSeen(key: string): string {
+  try {
+    return (JSON.parse(localStorage.getItem(SEEN) ?? '{}') as Record<string, string>)[key] ?? ''
+  } catch {
+    return ''
+  }
+}
+function writeSeen(key: string, at: string): void {
+  try {
+    const all = JSON.parse(localStorage.getItem(SEEN) ?? '{}') as Record<string, string>
+    if ((all[key] ?? '') >= at) return
+    all[key] = at
+    localStorage.setItem(SEEN, JSON.stringify(all))
+  } catch {
+    /* private window: no « Nouveau » next time */
+  }
+}
 
-/** « ↓ Nouveaux messages », over the box: the stream grew while you were up reading; a click goes back down. */
-function NewMessages({ onClick }: { onClick: () => void }): React.JSX.Element {
+/** A message's text handed to the box as a quote: « Répondre » on a message, « Citer » on a passage. */
+const QuoteTo = createContext<((text: string) => void) | null>(null)
+
+/** The thread's column: the whole width, as Discord's, and a short one sits at the bottom; each line keeps its own gutter (`INDENT`). */
+const COLUMN = 'flex min-h-full w-full flex-col justify-end pt-4 pb-6'
+
+/** What sits under a message's head: past the 72 px of the avatar's gutter, as Discord's. */
+const INDENT = 'pr-4 pl-[72px]'
+
+/** « ↓ Nouveaux messages » or « Revenir au présent », over the box: you're up reading; a click goes back down. */
+function BackToPresent({ onClick, fresh }: { onClick: () => void; fresh: boolean }): React.JSX.Element {
   return (
     <div className="pointer-events-none relative z-30 flex justify-center">
       <button
         type="button"
         onClick={onClick}
-        className="bureau-arrivee pointer-events-auto absolute -top-10 flex h-7 items-center gap-1.5 rounded-[var(--bureau-r-popup)] border border-[var(--bureau-filet)] bg-[var(--bureau-panneau)] px-3 font-mono text-small text-[var(--reading-foreground)] shadow-[var(--bureau-ombre-flottant)] transition-colors duration-120 hover:border-[var(--bureau-bord-survol)]"
+        className="bureau-arrivee pointer-events-auto absolute -top-11 flex h-8 items-center gap-1.5 rounded-full bg-shell-raised px-3.5 text-body font-medium text-[var(--strong-foreground)] shadow-shell transition-colors duration-120 hover:bg-[color-mix(in_oklab,var(--shell-raised),white_6%)]"
       >
-        <ArrowDown className="size-3" />
-        {t('chatView.newMessages')}
+        {t(fresh ? 'conversation.newMessages' : 'conversation.toPresent')}
+        <ArrowDown className="size-3.5" />
       </button>
     </div>
   )
@@ -281,12 +372,6 @@ export type Ctx = {
   /** the tickets and PRs of the board it names, made links (refs.ts) */
   refs?: Refs
 }
-
-/**
- * In a mission, its agents' detail is the journal's (« En direct »): here, each agent is one line that leads there.
- * Null: a discussion, where the line opens on the agent's work in place.
- */
-const ShowAgent = createContext<((callId: string) => void) | null>(null)
 
 /** Inside a subagent's own work (opened under its line): its words are its, set smaller and greyer than mine. */
 const AgentVoice = createContext(false)
@@ -325,20 +410,21 @@ function useLinks(onOpenInside: (url: string) => void): Components {
 
 // ── The stream ─────────────────────────────────────────────────────────────
 
-/** What the stream draws, in order: an item, a burst of tool calls, or the end of a run. */
+/** What the stream draws, in order: an item, a burst of tool calls, the end of a run, the words being written. */
 type Block =
   | { kind: 'item'; id: string; item: ChatItem }
   | { kind: 'burst'; id: string; calls: ToolCall[] }
   /** `source`: where the files' counts come from — git at the turn's end when the main process counted it, else my own edits */
   | { kind: 'run'; id: string; durationMs: number; files: ChangedLines[]; source: 'git' | 'edits' }
+  | { kind: 'writing'; id: string; text: string }
 
 type ChangedLines = { path: string; file: string; plus: number; minus: number }
 
 /**
  * The stream's blocks: tool calls in a row (across my messages) make one burst; a run — from one of your messages to
- * the next, or to the end once I'm done — closes with a divider that says how long I worked and which files I changed.
- * The divider only when I did something: a plain answer needs none. The files by git's count when the turn has it
- * (`s.turns`, by your message's uuid), else by my edits.
+ * the next, or to the end once I'm done — closes with what I changed and how long I worked. Only when I did
+ * something: a plain answer needs none. The files by git's count when the turn has it (`s.turns`, by your message's
+ * uuid), else by my edits.
  */
 function blocksOf(s: ChatState, cwd: string): Block[] {
   const out: Block[] = []
@@ -384,59 +470,294 @@ function blocksOf(s: ChatState, cwd: string): Block[] {
   return out
 }
 
+/** A run of lines by one author: one head (its face, its name, its time), the lines under it. */
+type Group = { id: string; author: Author; at: string; blocks: Block[]; unread: boolean; lastAt: string }
+
+/** When a block was said, when the records say it. */
+const atOf = (b: Block): string => (b.kind === 'item' && 'at' in b.item ? (b.item.at ?? '') : '')
+
+/** Two lines of the same author further apart than this start a new head, as on Discord. */
+const GROUP_GAP = 7 * 60_000
+
+const sameAuthor = (a: Author, b: Author): boolean => a.kind === b.kind && (a.kind !== 'agent' || (b.kind === 'agent' && a.role === b.role))
+const dayOf = (iso: string): string => (iso ? new Date(iso).toDateString() : '')
+
 /**
- * The blocks in order, 16 px apart inside a turn, 28 px between two turns (your words, then mine). What wasn't there
- * when the conversation opened comes in with a short fade; a run's end fades in and its files slide open.
+ * The blocks in groups: a new head when the author changes, the day changes, seven minutes passed, or where you
+ * stopped reading. `voice`: in a subagent's thread, its words are its and what began it (the brief) is mine.
  */
-function Stream({ s, known, ctx, streamed = '' }: { s: ChatState; known: Set<string>; ctx: Ctx; /** the text just written live: already in, no fade */ streamed?: string }): React.JSX.Element {
-  const blocks = blocksOf(s, ctx.cwd)
-  const lastId = s.items.at(-1)?.id ?? ''
-  const isYou = (b: Block | undefined): boolean => b?.kind === 'item' && b.item.kind === 'you'
-  const one = (b: Block, k: number): React.JSX.Element => {
-    const live = b.kind === 'item' && b.item.kind === 'ai' && streamed !== '' && b.item.text.trim().startsWith(streamed.trim().slice(0, 200))
-    const fresh = b.kind === 'run' ? !known.has(b.id === 'fin' ? lastId : b.id.slice(4)) : !known.has(b.id) && !live
-    const turn = k > 0 && (isYou(b) || isYou(blocks[k - 1]))
-    return (
-      <div key={b.id} className={cn('flex min-w-0 flex-col', turn && 'mt-3', fresh && b.kind !== 'run' && 'bureau-arrivee')}>
-        {b.kind === 'burst' ? <Burst calls={b.calls} ctx={ctx} /> : b.kind === 'run' ? <RunEnd durationMs={b.durationMs} files={b.files} source={b.source} fresh={fresh} /> : <Item item={b.item} ctx={ctx} />}
-      </div>
-    )
-  }
-  // Work in a row (calls, a thought, an agent, a memory kept) reads as one block of lines, 2 px apart, as Codex and
-  // Claude show it — not lines floating 24 px apart, each as heavy as a paragraph (Theo, 2026-10-26: « la qualité du chat »).
-  const out: React.JSX.Element[] = []
-  for (let k = 0; k < blocks.length; k++) {
-    if (!isWork(blocks[k])) {
-      out.push(one(blocks[k], k))
-      continue
+function groupsOf(blocks: Block[], voice: Author | null, unread: string): Group[] {
+  const out: Group[] = []
+  for (const b of blocks) {
+    const you = b.kind === 'item' && b.item.kind === 'you'
+    const author: Author = voice ? (you ? { kind: 'jarvis' } : voice) : you ? { kind: 'you' } : { kind: 'jarvis' }
+    const at = atOf(b)
+    const g = out.at(-1)
+    const split =
+      !g ||
+      !sameAuthor(g.author, author) ||
+      b.id === unread ||
+      (at !== '' && g.lastAt !== '' && (dayOf(at) !== dayOf(g.lastAt) || Date.parse(at) - Date.parse(g.lastAt) > GROUP_GAP))
+    if (split) out.push({ id: b.id, author, at, blocks: [b], unread: b.id === unread, lastAt: at })
+    else {
+      g.blocks.push(b)
+      if (!g.at) g.at = at
+      if (at) g.lastAt = at
     }
-    const from = k
-    while (k + 1 < blocks.length && isWork(blocks[k + 1])) k++
+  }
+  return out
+}
+
+/**
+ * The conversation as Discord draws it: a line between two days, « Nouveau » where you stopped reading, then each
+ * group under its head. What wasn't there when the conversation opened comes in with a short fade.
+ */
+function Stream({
+  s,
+  known,
+  ctx,
+  streamed = '',
+  unread = '',
+  voice = null,
+}: {
+  s: ChatState
+  known: Set<string>
+  ctx: Ctx
+  /** the text just written live: already in, no fade */
+  streamed?: string
+  /** the first item you haven't seen: the « Nouveau » line before it */
+  unread?: string
+  /** a subagent's thread: whose words these are */
+  voice?: Author | null
+}): React.JSX.Element {
+  const blocks = blocksOf(s, ctx.cwd)
+  if (s.streaming) blocks.push({ kind: 'writing', id: 'writing', text: s.streaming })
+  const groups = groupsOf(blocks, voice, unread)
+  const lastId = s.items.at(-1)?.id ?? ''
+  const lastBlock = blocks.at(-1)
+  // A mission's ticket is carded once, when first written; later rewrites aren't news.
+  const tickets = new Set<number>()
+  let day = ''
+  const out: React.JSX.Element[] = []
+  for (const g of groups) {
+    const gDay = dayOf(g.at)
+    if (gDay && gDay !== day) {
+      out.push(<DayLine key={`day-${g.id}`} iso={g.at} />)
+      day = gDay
+    }
+    if (g.unread) out.push(<UnreadLine key={`unread-${g.id}`} />)
     out.push(
-      <div key={`work-${blocks[from].id}`} className="flex min-w-0 flex-col gap-0.5">
-        {blocks.slice(from, k + 1).map((b, n) => one(b, from + n))}
-      </div>,
+      <section key={g.id} className="mt-[17px] flex flex-col first:mt-0">
+        {g.blocks.map((b, k) => {
+          const live = b.kind === 'item' && b.item.kind === 'ai' && streamed !== '' && b.item.text.trim().startsWith(streamed.trim().slice(0, 200))
+          const fresh = b.kind === 'run' ? !known.has(b.id === 'fin' ? lastId : b.id.slice(4)) : b.kind !== 'writing' && !known.has(b.id) && !live
+          return (
+            <BlockLine
+              key={b.id}
+              block={b}
+              author={g.author}
+              head={k === 0 ? g.at || '' : null}
+              fresh={fresh}
+              live={s.busy && b === lastBlock}
+              results={b.kind === 'burst' ? resultsOf(b.calls, tickets) : []}
+              ctx={ctx}
+            />
+          )
+        })}
+      </section>,
     )
   }
   return <>{out}</>
 }
 
-/** A line of work, not words: it packs with the lines beside it. */
-const WORK: ChatItem['kind'][] = ['thinking', 'tools', 'agent', 'todos', 'memory', 'note']
-const isWork = (b: Block): boolean => b.kind === 'burst' || (b.kind === 'item' && WORK.includes(b.item.kind))
+// Made once: a formatter is slow to build, and the thread draws many times a second while I write.
+const HOUR = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' })
+const DATE = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
+const SHORT = new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' })
+const FULL = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'full', timeStyle: 'short' })
+
+/** A head's time, as Discord says it: « Aujourd'hui à 14:09 », « Hier à 09:12 », else « 23/10/2026 22:11 ». */
+function headTime(iso: string): string {
+  const d = new Date(iso)
+  const hour = HOUR.format(d)
+  const today = new Date()
+  const yesterday = new Date(today.getTime() - 86_400_000)
+  if (d.toDateString() === today.toDateString()) return t('conversation.today', { time: hour })
+  if (d.toDateString() === yesterday.toDateString()) return t('conversation.yesterday', { time: hour })
+  return `${SHORT.format(d)} ${hour}`
+}
+
+/** « 26 octobre 2026 », between two days: a hairline, the date in its middle. */
+function DayLine({ iso }: { iso: string }): React.JSX.Element {
+  return (
+    <div role="separator" className="mx-4 mt-6 mb-2 flex h-0 items-center first:mt-2">
+      <span className="h-px flex-1 bg-shell-hairline" aria-hidden />
+      <span className="px-2 text-small font-semibold text-muted-foreground">{DATE.format(new Date(iso))}</span>
+      <span className="h-px flex-1 bg-shell-hairline" aria-hidden />
+    </div>
+  )
+}
+
+/** « Nouveau »: where you stopped reading, a red hairline with its label at the right, as Discord's. */
+function UnreadLine(): React.JSX.Element {
+  return (
+    <div data-unread role="separator" aria-label={t('conversation.unread')} className="relative mt-4 mr-4 ml-4 flex h-0 items-center">
+      <span className="h-px flex-1 bg-shell-badge" aria-hidden />
+      <span className="rounded-r-[4px] bg-shell-badge py-px pr-1.5 pl-1 text-caption leading-[14px] font-semibold text-[var(--strong-foreground)]">{t('conversation.unread')}</span>
+    </div>
+  )
+}
+
+/** A line of work, not words: no hover of its own, its rows have theirs. */
+const WORK: ChatItem['kind'][] = ['thinking', 'tools', 'todos', 'memory', 'note']
+const isWork = (b: Block): boolean => b.kind === 'burst' || b.kind === 'run' || (b.kind === 'item' && WORK.includes(b.item.kind))
+
+/**
+ * One line of a group, as a Discord message: the first carries the head — the face in the 72 px gutter, the name in
+ * its colour, the time —, the others show their time in the gutter under the pointer. A message (your words, mine, an
+ * agent's line) lights up under the pointer and shows its actions at its top right: Répondre, Copier, Ouvrir le fil.
+ */
+function BlockLine({
+  block: b,
+  author,
+  head,
+  fresh,
+  live,
+  results,
+  ctx,
+}: {
+  block: Block
+  author: Author
+  /** the group's first line: its time ('' when unknown); null for the others */
+  head: string | null
+  fresh: boolean
+  /** the last block while I work: a burst keeps its running call on its line */
+  live: boolean
+  results: ReturnType<typeof resultsOf>
+  ctx: Ctx
+}): React.JSX.Element {
+  const name = useAuthorName(author)
+  const at = atOf(b)
+  const text = b.kind === 'item' && (b.item.kind === 'you' || b.item.kind === 'ai') ? b.item.text : b.kind === 'writing' ? b.text : ''
+  const agent = b.kind === 'item' && b.item.kind === 'agent' ? b.item : null
+  const work = isWork(b)
+  return (
+    <div
+      data-line
+      data-you={b.kind === 'item' && b.item.kind === 'you' ? b.item.id : undefined}
+      className={cn('group/line relative min-w-0', INDENT, work ? 'py-px' : 'py-0.5', !work && 'transition-colors duration-75 hover:bg-shell-hover', head !== null && 'mt-0', fresh && 'bureau-arrivee')}
+    >
+      {head !== null ? (
+        <>
+          <AuthorAvatar author={author} className="absolute top-1 left-4" />
+          <div className="flex min-w-0 items-baseline gap-2">
+            <span className="truncate text-[16px] leading-[22px] font-semibold" style={{ color: authorColor(author) }}>
+              {name}
+            </span>
+            {head && (
+              <time dateTime={head} title={FULL.format(new Date(head))} className="shrink-0 text-caption text-muted-foreground">
+                {headTime(head)}
+              </time>
+            )}
+          </div>
+        </>
+      ) : (
+        at && (
+          <time dateTime={at} title={FULL.format(new Date(at))} className="absolute top-1 left-0 w-[64px] text-right text-caption leading-5 text-muted-foreground opacity-0 group-hover/line:opacity-100">
+            {HOUR.format(new Date(at))}
+          </time>
+        )
+      )}
+      <div className="flex max-w-[880px] min-w-0 flex-col">
+        {b.kind === 'burst' ? (
+          <>
+            <Burst calls={b.calls} ctx={ctx} live={live} />
+            {results.length > 0 && (
+              <div className="my-1 flex flex-col gap-2">
+                {results.map((r) => (
+                  <ResultCard key={r.id} result={r} openInside={ctx.openInside} />
+                ))}
+              </div>
+            )}
+          </>
+        ) : b.kind === 'run' ? (
+          <RunEnd durationMs={b.durationMs} files={b.files} source={b.source} fresh={fresh} />
+        ) : b.kind === 'writing' ? (
+          <Prose text={b.text} links={ctx.links} refs={ctx.refs} streaming />
+        ) : b.item.kind === 'you' ? (
+          <YourWords item={b.item} ctx={ctx} jarvis={author.kind === 'jarvis'} />
+        ) : b.item.kind === 'ai' ? (
+          <Prose text={b.item.text} links={ctx.links} refs={ctx.refs} />
+        ) : (
+          <Item item={b.item} ctx={ctx} />
+        )}
+      </div>
+      {!work && (text || agent) && <LineActions text={text} agent={agent} ctx={ctx} />}
+    </div>
+  )
+}
+
+/**
+ * A message's actions, floating at its top right under the pointer as Discord's: Répondre (the message quoted in the
+ * box), Copier, and on an agent's line Ouvrir le fil.
+ */
+function LineActions({ text, agent, ctx }: { text: string; agent: Extract<ChatItem, { kind: 'agent' }> | null; ctx: Ctx }): React.JSX.Element {
+  const quote = useContext(QuoteTo)
+  const [copied, setCopied] = useState(false)
+  const button = 'grid size-8 place-items-center rounded-[6px] text-muted-foreground transition-colors duration-75 hover:bg-shell-hover hover:text-[var(--strong-foreground)]'
+  return (
+    <div className="absolute -top-4 right-4 z-10 hidden items-center rounded-control border border-shell-hairline bg-shell-main p-0.5 shadow-shell group-hover/line:flex focus-within:flex [[data-hover]_&]:flex">
+      {quote && text && (
+        <button type="button" className={button} title={t('conversation.reply')} aria-label={t('conversation.reply')} onClick={() => quote(text)}>
+          <Reply className="size-[18px]" />
+        </button>
+      )}
+      {text && (
+        <button
+          type="button"
+          className={button}
+          title={copied ? t('conversation.copied') : t('conversation.copy')}
+          aria-label={t('conversation.copy')}
+          onClick={() => {
+            void navigator.clipboard.writeText(text)
+            setCopied(true)
+            setTimeout(() => setCopied(false), 1200)
+          }}
+        >
+          {copied ? <Check className="size-[18px]" /> : <Copy className="size-[18px]" />}
+        </button>
+      )}
+      {agent && (
+        <button type="button" className={cn(button, 'w-auto gap-1.5 px-2 text-body')} onClick={() => openAgentThread(ctx, agent)}>
+          {t('conversation.openThread')}
+          <ChevronRight className="size-3.5" />
+        </button>
+      )}
+    </div>
+  )
+}
+
+/**
+ * A subagent's thread, in the right panel (GLOSSARY.md, « Fil »). What its line knows goes with it: an agent sent by
+ * another agent isn't in the main conversation, its thread would not know its role or its task.
+ */
+function openAgentThread(ctx: Ctx, item: Extract<ChatItem, { kind: 'agent' }>): void {
+  const str = (v: unknown): string => (typeof v === 'string' ? v : '')
+  desktopSurface.current?.openAgent?.({ chatKey: ctx.chatKey, project: ctx.project, cwd: ctx.cwd, callId: item.call.id, type: str(item.call.input.subagent_type), task: str(item.call.input.description), at: item.at ?? '' })
+}
 
 function Item({ item, ctx }: { item: ChatItem; ctx: Ctx }): React.JSX.Element | null {
   switch (item.kind) {
     case 'you':
-      return <You item={item} ctx={ctx} />
+      return <YourWords item={item} ctx={ctx} />
     case 'ai':
-      return <Said text={item.text} at={item.at} ctx={ctx} />
+      return <Said text={item.text} ctx={ctx} />
     case 'thinking':
       return <Thinking text={item.text} seconds={item.seconds} />
     case 'tools':
       return <Burst calls={item.calls} ctx={ctx} />
     case 'agent':
-      return <AgentRow item={item} ctx={ctx} />
+      return <AgentLine item={item} ctx={ctx} />
     case 'question':
       return <Asked item={item} />
     case 'todos':
@@ -506,35 +827,50 @@ function Event({ danger = false, children }: { danger?: boolean; children: React
   )
 }
 
-/** Your words: the only boxed thing, a quiet block on the right, a step lighter than the window. */
-function You({ item, ctx }: { item: Extract<ChatItem, { kind: 'you' }>; ctx: Ctx }): React.JSX.Element {
+/**
+ * Your words, as any message on Discord: plain text on the left under your name, a quote you sent with them (« > … »,
+ * from « Citer » or « Répondre ») as a quote block above. Jarvis's kickoff of a subagent's thread (`jarvis`) is Markdown.
+ */
+function YourWords({ item, ctx, jarvis = false }: { item: Extract<ChatItem, { kind: 'you' }>; ctx: Ctx; jarvis?: boolean }): React.JSX.Element {
+  if (jarvis) return <Brief text={item.text} ctx={ctx} />
+  const lines = item.text.split('\n')
+  let n = 0
+  while (n < lines.length && /^>/.test(lines[n])) n++
+  const quoted = lines.slice(0, n).map((l) => l.replace(/^> ?/, '')).join('\n')
+  const rest = lines.slice(n).join('\n').trim()
   return (
-    <div data-you={item.id} className="group/msg mt-4 flex max-w-[75%] flex-col items-end gap-1 self-end first:mt-0">
-      <div
-        className={cn(
-          // A filled block, no frame, as ChatGPT and Codex draw it: the step of light says « you », a frame added weight.
-          'whitespace-pre-wrap rounded-[var(--bureau-r-menu)] bg-[var(--bureau-bubble)] px-4 py-2.5 text-reading text-[var(--strong-foreground)]',
-          item.pending && 'border border-dashed border-[var(--bureau-filet-fort)] bg-transparent text-[var(--bureau-ink-muted)]',
-        )}
-      >
-        {item.images.length > 0 && (
-          <div className={cn(item.text && 'mb-2')}>
-            <Thumbnails images={item.images} />
-          </div>
-        )}
-        {item.text}
-      </div>
-      {item.pending ? (
-        <span className="flex items-center gap-2 text-small text-[var(--bureau-ink-muted)]">
+    <div className={cn('flex min-w-0 flex-col gap-1', item.pending && 'opacity-60')}>
+      {quoted && <blockquote className="my-0.5 border-l-4 border-shell-hairline pl-3 text-reading whitespace-pre-wrap text-muted-foreground">{quoted}</blockquote>}
+      {item.images.length > 0 && <Thumbnails images={item.images} />}
+      {rest && <p className="text-reading whitespace-pre-wrap text-[var(--strong-foreground)]">{rest}</p>}
+      {item.pending && (
+        <span className="flex items-center gap-2 text-small text-muted-foreground">
           {t('chatView.pending')}
           <button type="button" onClick={() => void window.atelier.chat.stop(ctx.chatKey)} className="text-[var(--reading-foreground)] hover:underline">
             {t('chatView.interruptToSay')}
           </button>
         </span>
-      ) : (
-        <MessageActions text={item.text} at={item.at} end />
       )}
     </div>
+  )
+}
+
+/** What I asked a subagent, at the top of its thread: folded under one line, all of it on a click. */
+function Brief({ text, ctx }: { text: string; ctx: Ctx }): React.JSX.Element {
+  const [open, setOpen] = useState(false)
+  return (
+    <Collapsible open={open} onOpenChange={setOpen}>
+      <CollapsibleTrigger className={cn(ROW, ROW_HOVER, 'group/row -ml-1.5 w-[calc(100%+12px)]')}>
+        <span className="min-w-0 flex-1 truncate font-sans text-body text-[var(--reading-foreground)]">
+          <span className="text-muted-foreground">{t('conversation.agent.brief')} · </span>
+          {text.split('\n')[0]}
+        </span>
+        <Chevron className="group-data-[state=open]/row:rotate-90" />
+      </CollapsibleTrigger>
+      <CollapsibleContent>
+        <Prose text={text} links={ctx.links} refs={ctx.refs} className="text-body text-[var(--reading-foreground)]" />
+      </CollapsibleContent>
+    </Collapsible>
   )
 }
 
@@ -583,63 +919,11 @@ const Prose = memo(function Prose({
   )
 })
 
-/** What I said: bare, full width, « Copier » and when on hover. An agent's words, under its line, smaller and grey. */
-function Said({ text, at, ctx }: { text: string; at?: string; ctx: Ctx }): React.JSX.Element {
+/** A subagent's words, under its line in the journal (`SubagentWork`): smaller and grey. */
+function Said({ text, ctx }: { text: string; ctx: Ctx }): React.JSX.Element {
   const agent = useContext(AgentVoice)
-  return (
-    <div className="group/msg flex min-w-0 flex-col">
-      <Prose text={text} links={ctx.links} refs={ctx.refs} className={cn(agent && 'text-body text-[var(--bureau-ink-muted)] [&_p]:my-1.5')} />
-      {!agent && <MessageActions text={text} at={at} />}
-    </div>
-  )
+  return <Prose text={text} links={ctx.links} refs={ctx.refs} className={cn(agent && 'text-body text-[var(--bureau-ink-muted)] [&_p]:my-1.5')} />
 }
-
-// Made once: a formatter is slow to build, and the thread draws many times a second while I write.
-const HOUR = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' })
-const DAY = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' })
-const FULL = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'full', timeStyle: 'short' })
-
-/** When a message was said: its hour today, its day before (« 20 oct. 14:32 »). */
-function saidAt(iso: string): string {
-  const d = new Date(iso)
-  const hour = HOUR.format(d)
-  return d.toDateString() === new Date().toDateString() ? hour : `${DAY.format(d)} ${hour}`
-}
-
-/**
- * What one does with a message, under it, as ChatGPT does: copy, as an icon, and when it was said, in mono grey —
- * a quiet row of 24 px, shown under the pointer only, never at rest (Theo, 2026-10-21: « un timecode sur les
- * messages »). It takes no room of its own: it lives in the 16 px under the message, so two messages of mine in a
- * row read 16 px apart. `end` puts it under your messages, on the right. A sample (`data-hover` above it) shows it as
- * under the pointer.
- */
-const MessageActions = memo(function MessageActions({ text, at, end = false }: { text: string; at?: string; end?: boolean }): React.JSX.Element {
-  const [copied, setCopied] = useState(false)
-  return (
-    <div className={cn('flex h-0 items-start gap-1.5 overflow-visible opacity-0 transition-opacity duration-120 group-hover/msg:opacity-100 focus-within:opacity-100 [[data-hover]_&]:opacity-100', end ? 'justify-end' : '-ml-1')}>
-      <Button
-        variant="ghost"
-        size="icon-xs"
-        type="button"
-        title={copied ? t('chatView.copied') : t('chatView.copy')}
-        aria-label={t('chatView.copy')}
-        onClick={() => {
-          void navigator.clipboard.writeText(text)
-          setCopied(true)
-          setTimeout(() => setCopied(false), 1200)
-        }}
-        className="size-5 text-[var(--bureau-ink-faint)]"
-      >
-        {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
-      </Button>
-      {at && (
-        <time dateTime={at} title={FULL.format(new Date(at))} className={cn('font-mono text-caption leading-5 tabular-nums text-[var(--bureau-ink-faint)]', end && '-order-1')}>
-          {saidAt(at)}
-        </time>
-      )}
-    </div>
-  )
-})
 
 /** What I thought, folded under one grey line; never open by itself. */
 /** « A réfléchi 3 s › »: a grey folded line, its time when the records give it (shared/chat.ts, `thinkingSince`). */
@@ -724,14 +1008,12 @@ function shownTarget(c: ToolCall, cwd: string): string {
 /** An agent's work shown at a glance (a ticket's card): only its changes stand, the rest folds into one sentence. */
 const CompactWork = createContext(false)
 
-/** A burst needs this many calls to fold into one sentence; its last rows stay in sight while they run. */
-const BURST = 3
-
 /**
- * Tool calls in a row: each one a line; three or more fold into one sentence — « A lu 4 fichiers, fait 2
- * recherches › » — that opens on the rows; what failed and what still runs stay in sight under it.
+ * Tool calls in a row fold into one sentence inside my message (Theo, 2026-10-27, Discord's codes) — « J'ai lu 6
+ * fichiers et lancé 3 commandes › » — that opens on the rows; what failed and what still runs stay in sight under it.
+ * `live`: the burst I'm in, whose last call keeps its line under the sentence.
  */
-function Burst({ calls, ctx }: { calls: ToolCall[]; ctx: Ctx }): React.JSX.Element {
+function Burst({ calls, ctx, live = false }: { calls: ToolCall[]; ctx: Ctx; live?: boolean }): React.JSX.Element {
   const compact = useContext(CompactWork)
   const [open, setOpen] = useState(false)
   // At a glance (a ticket's card), what I changed stands on its own; the rest folds, however few.
@@ -740,11 +1022,12 @@ function Burst({ calls, ctx }: { calls: ToolCall[]; ctx: Ctx }): React.JSX.Eleme
   const running = rest.filter((c) => c.status === 'running')
   const failed = rest.filter((c) => c.status === 'error')
   const done = rest.filter((c) => c.status === 'done')
-  const folds = compact ? done.length > 0 : rest.length >= BURST && done.length > 0
+  const folds = done.length > 0
   // Under the sentence, one line that stays (Theo, 2026-10-26: « il affiche très rapidement une commande avant de
   // l'enlever, comme un blink »): the call running, else the last one done until the next begins. The next call takes
   // the same line — its words change in place — instead of a row that appears, then folds away a moment later.
-  const tail = folds && !compact ? (running[0] ?? done.at(-1)) : undefined
+  // Once the burst is behind me, its last call folds into the sentence too.
+  const tail = folds && !compact ? (running[0] ?? (live ? done.at(-1) : undefined)) : undefined
   const folded = tail ? done.filter((c) => c !== tail) : done
   return (
     <div className="flex min-w-0 flex-col">
@@ -782,12 +1065,13 @@ function Burst({ calls, ctx }: { calls: ToolCall[]; ctx: Ctx }): React.JSX.Eleme
   )
 }
 
-/** « A lu 4 fichiers, fait 2 recherches »: calls in a few words, in the order they came. */
+/** « J'ai lu 4 fichiers et fait 2 recherches »: calls in a few words, in the order they came. */
 function burstSentence(calls: ToolCall[]): string {
   const counts = new Map<Category, number>()
   for (const c of calls) counts.set(categoryOf(c.name), (counts.get(categoryOf(c.name)) ?? 0) + 1)
   const parts = [...counts.entries()].map(([k, n]) => t(`chatView.burst.${k}` as MessageKey, { count: n }))
-  return t('chatView.burst.sentence', { parts: parts.join(', ') })
+  const said = parts.length > 1 ? `${parts.slice(0, -1).join(', ')}${t('chatView.burst.and')}${parts.at(-1)}` : (parts[0] ?? '')
+  return t('chatView.burst.sentence', { parts: said })
 }
 
 /** A change's count: what a Write adds, what an Edit adds and takes away; null for anything else. */
@@ -1095,70 +1379,218 @@ export function SubagentWork({
   )
 }
 
-/**
- * A subagent, one line where it started (Theo, 2026-10-22: « trop de duplication d'affichage d'agent »): its dot, its
- * role, what it does right now — the same phrase as the ticket's card —, for how long; back, « planner a fini · 4 min › ».
- * In a discussion the line opens on its work in place; in a mission it leads to the journal.
- */
-function AgentRow({ item, ctx }: { item: Extract<ChatItem, { kind: 'agent' }>; ctx: Ctx }): React.JSX.Element {
-  const show = useContext(ShowAgent)
+/** A subagent's report, in a few words: past its « Status: » line, without its « Proof: » label, its first line said. */
+export function reportExcerpt(report: string): string {
+  const line = report
+    .split('\n')
+    .map((l) => l.trim().replace(/^[-*•]\s+/, ''))
+    .find((l) => l && !/^\**Status\**\s*:/i.test(l) && !/^Async agent launched/i.test(l))
+  return (line ?? '').replace(/^(Proof|Preuve|Learned|Résultat)\s*:\s*/i, '').replace(/[*#>`]/g, '')
+}
+
+/** The three dots of someone at work, as Discord's « … écrit ». */
+export function TypingDots({ className }: { className?: string }): React.JSX.Element {
+  return (
+    <span className={cn('typing-dots', className)} aria-hidden>
+      <i />
+      <i />
+      <i />
+    </span>
+  )
+}
+
+/** An agent's state from its item: at work, how long, what it spent, how it ended. */
+function agentState(item: Extract<ChatItem, { kind: 'agent' }>, now: number): { running: boolean; failed: boolean; asks: boolean; elapsed: number } {
   const c = item.call
   const running = c.status === 'running' || item.working === true
-  const s = (v: unknown): string => (typeof v === 'string' ? v : '')
-  const doing = useAgentNow(ctx.chatKey, ctx.project, ctx.cwd, c.id, running)
-  const tick = useNow(running)
   const outcome = /^\s*Status:\s*(done|failed|asks)\b/im.exec(c.result)?.[1]
-  const failed = c.status === 'error' || outcome === 'failed'
-  const elapsed = running ? (item.startedAt ? tick - item.startedAt : 0) : (item.progress?.durationMs ?? 0)
-  const name = s(c.input.description) || s(c.input.subagent_type) || 'Agent'
+  const sent = item.at ? Date.parse(item.at) : (item.startedAt ?? 0)
+  const elapsed = running ? (sent ? now - sent : 0) : item.progress?.durationMs || (item.endedAt && sent ? item.endedAt - sent : 0)
+  return { running, failed: c.status === 'error' || outcome === 'failed', asks: outcome === 'asks', elapsed: Math.max(0, elapsed) }
+}
+
+/**
+ * A subagent in the conversation (GLOSSARY.md, « Agent dans le fil »): one live line under the message of mine that
+ * sent it, as a thread's start on Discord — its face, its role in its colour, its task in words, for how long; while
+ * it works the dots and what it does right now, once back the first words of its report, a red mark when it failed;
+ * « n actions · Ouvrir le fil › » opens its thread in the right panel.
+ */
+function AgentLine({ item, ctx }: { item: Extract<ChatItem, { kind: 'agent' }>; ctx: Ctx }): React.JSX.Element {
+  const c = item.call
+  const s = (v: unknown): string => (typeof v === 'string' ? v : '')
+  const tick = useNow(c.status === 'running' || item.working === true)
+  const { running, failed, asks, elapsed } = agentState(item, tick)
+  const doing = useAgentNow(ctx.chatKey, ctx.project, ctx.cwd, c.id, running)
+  // Its count of actions: what Claude Code says it spent, else read from its thread once.
+  const log = useAgentLog(ctx.chatKey, ctx.project, c.id, false, !running && !item.progress?.tools)
+  const actions = item.progress?.tools || (log ? log.calls.size : 0)
+  const role = roleOf(c.input.subagent_type)
+  const author: Author = { kind: 'agent', role }
   const p = item.progress
-  const now = doing.text || p?.summary || (p?.lastTool ? verbOf(p.lastTool) : '') || t('chatView.agentStarting')
-  const [open, setOpen] = useState(false)
-  const line = (
-    <>
-      <Dot state={running ? 'active' : failed ? 'danger' : 'neutral'} />
-      <span aria-hidden className="shrink-0 font-sans">{agentEmoji(s(c.input.subagent_type))}</span>
-      <span className="shrink-0 text-[var(--strong-foreground)]">{running ? name : t(failed ? 'chatView.agentFailedLine' : outcome === 'asks' ? 'chatView.agentAsksLine' : 'chatView.agentDoneLine', { name })}</span>
-      {running && <span className="min-w-0 truncate text-[var(--bureau-ink-muted)]">{now}</span>}
-      {elapsed > 0 && <span className="shrink-0 text-[var(--bureau-ink-faint)] tabular-nums">· {formatDuration(elapsed)}</span>}
-      <span className="flex-1" />
-    </>
-  )
-  const stop = running && item.taskId && (
-    <button type="button" onClick={() => void window.atelier.chat.stopTask(ctx.chatKey, item.taskId ?? '')} className="shrink-0 px-1 font-mono text-small text-[var(--bureau-ink-faint)] transition-colors duration-120 hover:text-[var(--strong-foreground)]">
-      {t('chatView.agentStop')}
-    </button>
-  )
-  // A mission's: the detail is the journal's.
-  if (show)
-    return (
-      <div className="flex items-center">
-        <button type="button" onClick={() => show(c.id)} className={cn(ROW, ROW_HOVER, 'group/row')}>
-          {line}
-          <Chevron />
-        </button>
-        {stop}
-      </div>
-    )
+  const now = doing.text || p?.summary || (p?.lastTool ? verbOf(p.lastTool) : '') || t('conversation.agent.starting')
+  const said = running ? now : reportExcerpt(c.result)
   return (
-    <Collapsible open={open} onOpenChange={setOpen} className="flex min-w-0 flex-col">
-      <div className="flex items-center">
-        <CollapsibleTrigger className={cn(ROW, ROW_HOVER, 'group/row')}>
-          {line}
-          <Chevron className="group-data-[state=open]/row:rotate-90" />
-        </CollapsibleTrigger>
-        {stop}
-      </div>
-      <CollapsibleContent className="flex flex-col gap-1 py-1 pl-[18px]">
-        {open && <SubagentWork chatKey={ctx.chatKey} project={ctx.project} cwd={ctx.cwd} callId={c.id} running={running} onOpenInside={ctx.openInside ?? (() => undefined)} />}
-        {c.result && !running && (
-          <div className="flex flex-col gap-1 border-t border-[var(--bureau-filet)] pt-2">
-            <span className="font-mono text-small text-[var(--bureau-ink-muted)]">{t('chatView.agentReport')}</span>
-            <Prose text={c.result} links={ctx.links} className="text-body text-[var(--bureau-ink-muted)]" />
+    <div className="my-1 flex w-full max-w-[640px] min-w-0 items-stretch">
+      <button
+        type="button"
+        onClick={() => openAgentThread(ctx, item)}
+        className="group/agent @container flex min-w-0 flex-1 flex-col gap-1 rounded-control border border-shell-hairline bg-shell-side px-3 py-2 text-left transition-colors duration-120 hover:border-[color-mix(in_oklab,var(--shell-hairline),white_8%)] hover:bg-[color-mix(in_oklab,var(--shell-side),white_2%)]"
+      >
+        <span className="flex min-w-0 items-center gap-2">
+          <AuthorAvatar author={author} size={24} />
+          <span className="shrink-0 text-row font-semibold" style={{ color: authorColor(author) }}>
+            {roleName(role)}
+          </span>
+          <span className="min-w-0 truncate text-row text-[var(--reading-foreground)]">{s(c.input.description)}</span>
+          <span className="flex-1" />
+          {elapsed >= 1000 && <span className="shrink-0 font-mono text-small text-muted-foreground tabular-nums">{formatDuration(elapsed)}</span>}
+        </span>
+        <span className="flex min-w-0 items-center gap-2 pl-8 text-body">
+          {running ? <TypingDots className="text-[var(--reading-foreground)]" /> : failed && <Dot state="danger" />}
+          <span className={cn('min-w-0 flex-1 truncate', running ? 'text-[var(--reading-foreground)]' : 'text-muted-foreground')}>
+            {failed && <span className="text-[var(--state-danger-text)]">{t('conversation.agent.failed')}{said && ' · '}</span>}
+            {!failed && asks && <span className="text-[var(--reading-foreground)]">{t('conversation.agent.asks')}{said && ' · '}</span>}
+            {said}
+          </span>
+          <span className="flex shrink-0 items-center gap-1 text-small text-muted-foreground transition-colors duration-120 group-hover/agent:text-[var(--strong-foreground)]">
+            {actions > 0 && <span className="font-mono tabular-nums @max-[400px]:hidden">{t('conversation.agent.actions', { count: actions })} ·</span>}
+            {t('conversation.openThread')}
+            <ChevronRight className="size-3.5" />
+          </span>
+        </span>
+      </button>
+      {running && item.taskId && (
+        <button type="button" onClick={() => void window.atelier.chat.stopTask(ctx.chatKey, item.taskId ?? '')} className="ml-1 shrink-0 self-center rounded-control px-2 py-1 text-small text-muted-foreground transition-colors duration-120 hover:bg-shell-hover hover:text-[var(--strong-foreground)]">
+          {t('conversation.agent.stop')}
+        </button>
+      )}
+    </div>
+  )
+}
+
+/**
+ * A subagent's thread (GLOSSARY.md, « Fil »), in the right panel as a Discord thread: its head — its face, its role,
+ * its task, « Envoyé par Jarvis à 14:09 · 54 s » —, then its work as messages: my brief, its words, its calls folded,
+ * its report; growing while it works. Read from its own transcript; the main conversation stays on the left.
+ */
+export function AgentThread({
+  chatKey,
+  project,
+  cwd,
+  callId,
+  known: given = { type: '', task: '', at: '' },
+  onClose,
+}: {
+  chatKey: string
+  project: string
+  cwd: string
+  callId: string
+  /** what its line knew: its type, its task, when it was sent — for an agent sent by another one */
+  known?: { type: string; task: string; at: string }
+  onClose: () => void
+}): React.JSX.Element {
+  const { s } = useChat(chatKey, project)
+  const item = s.agents.get(callId)
+  const tick = useNow(!!item && (item.call.status === 'running' || item.working === true))
+  const state = item ? agentState(item, tick) : { running: false, failed: false, asks: false, elapsed: 0 }
+  const log = useAgentLog(chatKey, project, callId, state.running, true)
+  const openInside = (url: string): void => desktopSurface.current?.openUrl(url, project)
+  const links = useLinks(openInside)
+  const refs = useRefs(project)
+  const ctx: Ctx = { cwd, links, chatKey, project, openInside, refs }
+  const role = roleOf(item?.call.input.subagent_type ?? given.type)
+  const author: Author = { kind: 'agent', role }
+  const str = (v: unknown): string => (typeof v === 'string' ? v : '')
+  // Its report, at the end, when its own words didn't already end on it.
+  const report = item && !state.running && !/^Async agent launched/i.test(item.call.result) ? item.call.result.trim() : ''
+  const items: ChatItem[] = [...(log?.items ?? [])]
+  const lastSaid = items.findLast((x) => x.kind === 'ai')
+  if (report && (lastSaid?.kind !== 'ai' || lastSaid.text.trim() !== report)) items.push({ kind: 'ai', id: 'report', text: report, ...(item?.endedAt ? { at: new Date(item.endedAt).toISOString() } : {}) })
+  const thread: ChatState | null = log || report ? { ...(log ?? chatOf([])), items, busy: state.running, streaming: '' } : null
+  const known = useRef<Set<string> | null>(null)
+  if (known.current === null && thread) known.current = new Set(items.map((x) => x.id))
+  // Stuck to its end while it grows, unless you scroll up.
+  const scroller = useRef<HTMLDivElement>(null)
+  const stuck = useRef(true)
+  useLayoutEffect(() => {
+    if (scroller.current && stuck.current) scroller.current.scrollTop = scroller.current.scrollHeight
+  })
+  const sent = item?.at || given.at
+  const sentAt = sent ? HOUR.format(new Date(sent)) : ''
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      <header className="flex shrink-0 flex-col gap-1.5 border-b border-shell-hairline py-3 pr-2 pl-4">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <AuthorAvatar author={author} size={32} />
+          <div className="flex min-w-0 flex-1 flex-col">
+            <span className="flex min-w-0 items-baseline gap-2">
+              <span className="truncate text-row font-semibold" style={{ color: authorColor(author) }}>
+                {roleName(role)}
+              </span>
+              <span className="shrink-0 font-mono text-small text-muted-foreground">{str(item?.call.input.subagent_type) || given.type}</span>
+            </span>
+            <span className="truncate text-body text-[var(--reading-foreground)]">{str(item?.call.input.description) || given.task}</span>
           </div>
+          <button type="button" onClick={onClose} title={t('conversation.agent.close')} aria-label={t('conversation.agent.close')} className="grid size-8 shrink-0 place-items-center self-start rounded-control text-muted-foreground transition-colors duration-120 hover:bg-shell-hover hover:text-[var(--strong-foreground)]">
+            <X className="size-4" />
+          </button>
+        </div>
+        <span className="flex items-center gap-1.5 pl-[42px] text-small text-muted-foreground">
+          {state.failed && <Dot state="danger" />}
+          {sentAt && t('conversation.agent.sentBy', { time: sentAt })}
+          {state.elapsed >= 1000 && <span className="font-mono tabular-nums">· {formatDuration(state.elapsed)}</span>}
+        </span>
+      </header>
+      <div
+        ref={scroller}
+        onScroll={(e) => {
+          const z = e.currentTarget
+          stuck.current = z.scrollHeight - z.scrollTop - z.clientHeight < 32
+        }}
+        className="relative min-h-0 flex-1 overflow-y-auto"
+      >
+        <div className={COLUMN}>
+          {thread ? (
+            <Stream s={thread} known={known.current ?? new Set()} ctx={ctx} voice={author} />
+          ) : (
+            <p className={cn(INDENT, 'text-body text-muted-foreground')}>{t(state.running ? 'conversation.agent.starting' : 'conversation.agent.noWork')}</p>
+          )}
+        </div>
+      </div>
+      <div className="flex h-7 shrink-0 items-center gap-1.5 px-4 text-small text-[var(--reading-foreground)]" role="status">
+        {state.running && (
+          <>
+            <TypingDots />
+            <span className="truncate">{capitalize(t('conversation.typing.one', { names: roleThe(role) }))}…</span>
+          </>
         )}
-      </CollapsibleContent>
-    </Collapsible>
+      </div>
+    </div>
+  )
+}
+
+const capitalize = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1)
+
+/**
+ * Who works right now, just above the box as Discord's « … écrit » (GLOSSARY.md): « Le Chercheur et le Relecteur
+ * travaillent… » while subagents do, « Jarvis écrit… » while I do alone; an empty strip otherwise, so the box never moves.
+ */
+function TypingLine({ s, hidden = false }: { s: ChatState; hidden?: boolean }): React.JSX.Element {
+  const roles = [...new Set([...s.agents.values()].filter((a) => a.call.status === 'running' || a.working === true).map((a) => roleOf(a.call.input.subagent_type)))]
+  const names = roles.map(roleThe)
+  const joined = names.length > 1 ? `${names.slice(0, -1).join(', ')}${t('conversation.typing.and')}${names.at(-1)}` : (names[0] ?? '')
+  const text = hidden ? '' : names.length > 0 ? capitalize(t(names.length > 1 ? 'conversation.typing.many' : 'conversation.typing.one', { names: joined })) : s.busy ? t('conversation.typing.jarvis') : ''
+  return (
+    <div className="flex h-6 shrink-0 items-center gap-1.5 px-5 text-small text-[var(--reading-foreground)]" role="status">
+      {text && (
+        <>
+          <TypingDots />
+          <span className="min-w-0 truncate">
+            <span className="font-semibold">{text}</span>…
+          </span>
+        </>
+      )}
+    </div>
   )
 }
 
@@ -1193,10 +1625,11 @@ function Todos({ item }: { item: Extract<ChatItem, { kind: 'todos' }> }): React.
 }
 
 /**
- * A run closes: a rule with how long I worked, then the files I changed in it with their counts — git's at the turn's
- * end when the main process counted it (the grey line says « d'après git »), else read from my edits.
+ * A run closes: the files I changed in it, as a result card (GLOSSARY.md, « Carte de résultat ») — their count and
+ * their lines, how long I worked, « d'après git » when the main process counted them at the turn's end, else read
+ * from my edits. A run that changed nothing says only how long I worked, in one quiet line.
  */
-function RunEnd({ durationMs, files, source = 'edits', fresh = false }: { durationMs: number; files: ChangedLines[]; source?: 'git' | 'edits'; /** just closed: the rule fades in, the card slides open */ fresh?: boolean }): React.JSX.Element {
+function RunEnd({ durationMs, files, source = 'edits', fresh = false }: { durationMs: number; files: ChangedLines[]; source?: 'git' | 'edits'; /** just closed: the card slides open */ fresh?: boolean }): React.JSX.Element {
   const [all, setAll] = useState(false)
   // A turn that merged a branch changes hundreds of files (Theo, 2026-10-26, 449 rows on screen: « sans limite max ») —
   // its card shows the total and the ones that changed most; the rest opens on demand, in a list that scrolls inside.
@@ -1204,51 +1637,56 @@ function RunEnd({ durationMs, files, source = 'edits', fresh = false }: { durati
   const shown = many && !all ? [...files].sort((a, b) => b.plus + b.minus - (a.plus + a.minus)).slice(0, FILES_SHOWN) : files
   const plus = files.reduce((n, f) => n + f.plus, 0)
   const minus = files.reduce((n, f) => n + f.minus, 0)
+  const worked = t('chatView.worked', { duration: formatDuration(durationMs) })
+  // Files outside the conversation's folder (a mission's worktree) read from their common folder, not from the disk's root.
+  const common = files.length > 1 && files.every((f) => f.file.startsWith('/')) ? commonFolder(files.map((f) => f.file)) : ''
+  if (files.length === 0) return <p className={cn('py-0.5 text-small text-muted-foreground', fresh && 'bureau-fondu')}>{worked}</p>
   return (
-    <div className="flex flex-col gap-2 py-1">
-      <div className={cn('flex items-center gap-3 font-mono text-small text-[var(--bureau-ink-faint)]', fresh && 'bureau-fondu')}>
-        <span className="h-px flex-1 bg-[var(--bureau-filet)]" aria-hidden />
-        <span className="tabular-nums">{t('chatView.worked', { duration: formatDuration(durationMs) })}</span>
-        <span className="h-px flex-1 bg-[var(--bureau-filet)]" aria-hidden />
-      </div>
-      {files.length > 0 && (
-        <div className={cn(fresh && 'bureau-deplie')}>
-          {/* The files, one row of 28 px each with the icon of its kind, on a card of the panel surface. */}
-          <div className="flex w-fit min-w-[280px] max-w-full flex-col rounded-[var(--bureau-r-carte)] border border-[var(--bureau-filet)] bg-[var(--bureau-panneau)] px-3 py-2 font-mono text-small">
-            <span className="flex h-7 items-center gap-2 text-[var(--bureau-ink-muted)]">
-              {t('chatView.filesChanged', { count: files.length })}
-              {many && (
-                <span className="tabular-nums">
-                  · <span className="text-diff-add-text">+{plus}</span> <span className="text-diff-remove-text">−{minus}</span>
-                </span>
-              )}
-              {source === 'git' && <span className="text-[var(--bureau-ink-faint)]"> · {t('chatView.fromGit')}</span>}
+    <div className={cn('my-1', fresh && 'bureau-deplie')}>
+      <Embed
+        color="var(--state-neutral)"
+        icon={Code}
+        title={
+          <>
+            {t('chatView.filesChanged', { count: files.length })}{' '}
+            <span className="font-mono text-small font-normal tabular-nums">
+              <span className="text-diff-add-text">+{plus}</span> <span className="text-diff-remove-text">−{minus}</span>
             </span>
-            <div className={cn('flex flex-col', all && 'max-h-[336px] overflow-y-auto')}>
-              {shown.map((f) => {
-                const Icon = fileKindIcon(f.file)
-                return (
-                  <span key={f.path} className="flex h-7 min-w-0 shrink-0 items-center gap-2.5">
-                    <Icon className="size-4 shrink-0 text-[var(--bureau-ink-faint)]" aria-hidden />
-                    <span className="min-w-0 truncate text-[var(--reading-foreground)]" title={f.path}>{f.file}</span>
-                    <span className="ml-auto shrink-0 pl-3 tabular-nums">
-                      <span className="text-diff-add-text">+{f.plus}</span> <span className="text-diff-remove-text">−{f.minus}</span>
-                    </span>
-                  </span>
-                )
-              })}
-            </div>
-            {many && (
-              <button type="button" onClick={() => setAll((x) => !x)} className="flex h-7 items-center gap-2 text-left font-sans text-small text-[var(--bureau-ink-muted)] transition-colors duration-120 hover:text-[var(--strong-foreground)]">
-                <Chevron className={cn(all && 'rotate-90')} />
-                {all ? t('chatView.fewerFiles') : t('chatView.moreFiles', { count: files.length - FILES_SHOWN })}
-              </button>
-            )}
-          </div>
+          </>
+        }
+        meta={`${worked}${source === 'git' ? ` · ${t('chatView.fromGit')}` : ''}`}
+        className="min-w-[320px]"
+      >
+        <div className={cn('mt-1 flex flex-col font-mono text-small', all && 'max-h-[336px] overflow-y-auto')}>
+          {shown.map((f) => {
+            const Icon = fileKindIcon(f.file)
+            return (
+              <span key={f.path} className="flex h-7 min-w-0 shrink-0 items-center gap-2.5">
+                <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                <span className="min-w-0 truncate text-[var(--reading-foreground)]" title={f.path}>{f.file.slice(common.length)}</span>
+                <span className="ml-auto shrink-0 pl-3 tabular-nums">
+                  <span className="text-diff-add-text">+{f.plus}</span> <span className="text-diff-remove-text">−{f.minus}</span>
+                </span>
+              </span>
+            )
+          })}
         </div>
-      )}
+        {many && (
+          <button type="button" onClick={() => setAll((x) => !x)} className="flex h-7 items-center gap-2 text-left text-small text-muted-foreground transition-colors duration-120 hover:text-[var(--strong-foreground)]">
+            <Chevron className={cn(all && 'rotate-90')} />
+            {all ? t('chatView.fewerFiles') : t('chatView.moreFiles', { count: files.length - FILES_SHOWN })}
+          </button>
+        )}
+      </Embed>
     </div>
   )
+}
+
+/** The folder some paths share, with its last slash: « /a/b/ » for « /a/b/c.js » and « /a/b/d/e.js ». */
+function commonFolder(paths: string[]): string {
+  let folder = paths[0].slice(0, paths[0].lastIndexOf('/') + 1)
+  for (const p of paths) while (!p.startsWith(folder)) folder = folder.slice(0, folder.lastIndexOf('/', folder.length - 2) + 1)
+  return folder
 }
 
 /** A turn's card shows this many files at most, the ones that changed most, before « Voir les n autres ». */
@@ -1281,7 +1719,7 @@ export function NowLine({ s, since, cwd, className }: { s: ChatState; since: num
         ? t('chatView.now.writing')
         : t('chatView.now.thinking')
   return (
-    <div className={cn(COLUMN, 'h-8 shrink-0 flex-row items-center gap-2 py-0 font-mono text-small text-[var(--bureau-ink-muted)]', className)} role="status">
+    <div className={cn('flex h-8 w-full shrink-0 flex-row items-center gap-2 px-4 font-mono text-small text-[var(--bureau-ink-muted)]', className)} role="status">
       <VoiceMark />
       <span className="min-w-0 truncate">{text}</span>
       {since !== null && <span className="shrink-0 text-[var(--bureau-ink-faint)] tabular-nums">{formatDuration(Math.max(0, now - since))}</span>}
@@ -1363,9 +1801,9 @@ const keepDraft = (key: string, d: Draft): void => {
 }
 
 /**
- * The box (langage.md, « Les pièces de la conversation »): a two-row card — what you write, then its toolbar: the
- * quiet buttons on the left (join a file, the Wizz), the square send button on the right —, a 1 px rule that turns
- * blue with the focus; under it, a line of facts (the model, the context, what was consumed).
+ * The box, as Discord's (GLOSSARY.md, « Message »): one rounded bar at the bottom — the « + » that joins a file at
+ * its left, what you write, « Envoyer un message dans #salon », then the Wizz, the context and the model, the send —;
+ * a quote waiting above it, joined to it, until it goes with your next message.
  */
 function Composer({
   draftKey,
@@ -1375,7 +1813,15 @@ function Composer({
   asking = false,
   extra,
   tools,
+  salon = '',
+  quote = '',
+  onQuote,
 }: {
+  /** the salon's name, in the placeholder */
+  salon?: string
+  /** a passage quoted, sent at the head of the next message */
+  quote?: string
+  onQuote?: (text: string) => void
   /** buttons of its own on the toolbar (the Wizz) */
   extra?: React.ReactNode
   /** what it says of the conversation, at the right of the bar before the send: its context, its model */
@@ -1464,13 +1910,19 @@ function Composer({
   }
 
   const ready = text.trim() !== '' || images.length > 0 || files.length > 0
+  // A quote chosen: the box takes the focus, to write what goes with it.
+  useEffect(() => {
+    if (quote) box.current?.focus()
+  }, [quote])
   const go = (): void => {
     if (!ready) return
     const joined = files.length > 0 ? `\n\n${t('chatView.filesJoined')}\n${files.map((f) => `- ${f.path}`).join('\n')}` : ''
-    onSend(`${text.trim()}${joined}`.trim(), images)
+    const quoted = quote ? `${quote.split('\n').map((l) => `> ${l}`).join('\n')}\n\n` : ''
+    onSend(`${quoted}${text.trim()}${joined}`.trim(), images)
     setText('')
     setImages([])
     setFiles([])
+    onQuote?.('')
   }
   const addFiles = (list: Iterable<File>): void => {
     for (const f of list) {
@@ -1513,10 +1965,10 @@ function Composer({
     </div>
   )
   return (
-    <div className={cn(COLUMN, 'shrink-0 gap-1 pt-2 pb-2')}>
+    <div className="flex shrink-0 flex-col gap-1 px-4 pb-4">
       {enlarged && <Lightbox url={enlarged} onClose={() => setEnlarged(null)} />}
       {offer && (
-        <div className="anim-apparait flex items-center gap-2 rounded-[var(--bureau-r-carte)] border border-state-attention/50 bg-[var(--state-attention-bg)] px-2 py-1.5 text-small">
+        <div className="anim-apparait flex items-center gap-2 rounded-control border border-state-attention/50 bg-[var(--state-attention-bg)] px-2 py-1.5 text-small">
           <button type="button" onClick={() => setEnlarged(offer.url)} title={t('chatView.enlarge')} className="shrink-0 cursor-zoom-in">
             <img src={offer.url} alt="" className="h-9 w-14 rounded-sm border border-[var(--bureau-filet-fort)] object-cover" />
           </button>
@@ -1533,84 +1985,100 @@ function Composer({
         </div>
       )}
       <div
-        className="flex min-w-0 flex-col rounded-[var(--bureau-r-menu)] border border-[var(--bureau-filet-fort)] bg-[var(--bureau-fenetre)] transition-colors duration-120 focus-within:border-[var(--bureau-filet-focus)]"
+        className="flex min-w-0 flex-col"
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => {
           e.preventDefault()
           addFiles(e.dataTransfer.files)
         }}
       >
-        <input
-          ref={picker}
-          type="file"
-          multiple
-          hidden
-          onChange={(e) => {
-            addFiles(e.target.files ?? [])
-            e.target.value = ''
-            box.current?.focus()
-          }}
-        />
-        {attached}
-        <Textarea
-          variant="bare"
-          ref={box}
-          data-composer
-          rows={1}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          onPaste={(e) => {
-            const files = [...e.clipboardData.files]
-            if (files.some((f) => f.type.startsWith('image/'))) {
-              e.preventDefault()
-              addFiles(files)
-              // Pasted by hand: the offer of the same image has no more reason to be.
-              if (offer?.copied) setOffer(null)
-            }
-          }}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-              e.preventDefault()
-              go()
-            }
-            if (e.key === 'Escape' && busy) onStop()
-          }}
-          placeholder={asking ? t('chatView.placeholderAsk') : busy ? t('chatView.placeholderBusy') : t('chatView.placeholder')}
-          className="block max-h-[240px] min-h-[48px] px-4 pt-3 pb-2 text-reading text-[var(--strong-foreground)] placeholder:text-[var(--bureau-ink-faint)]"
-        />
-        {/* Its bar: joindre and the Wizz at 32 px with 16 px icons at the left, the send at the right — filled blue once there is something to send, a quiet ghost otherwise. */}
-        <div className="flex h-11 items-center gap-1 px-2 pb-2">
-          <Button variant="ghost" size="icon-sm" type="button" className="text-[var(--bureau-ink-muted)]" title={t('chatView.attach')} aria-label={t('chatView.attach')} onClick={() => picker.current?.click()}>
-            <Attachment />
-          </Button>
-          {extra}
-          <span className="flex-1" />
-          {tools}
-          {busy && !ready ? (
-            <button
-              type="button"
-              title={`${t('chatView.stop')} (Esc)`}
-              aria-label={t('chatView.stop')}
-              onClick={onStop}
-              className="grid size-8 shrink-0 place-items-center rounded-[var(--bureau-r-entree)] border border-[var(--bureau-filet-fort)] text-[var(--strong-foreground)] transition-colors duration-120 hover:border-[var(--bureau-bord-survol)]"
-            >
-              <Stop className="size-4" />
+        {/* The quote waiting, joined to the top of the bar as Discord's « Réponse à … ». */}
+        {quote && (
+          <div className="flex min-w-0 items-start gap-2 rounded-t-control border-b border-shell-hairline bg-shell-side py-2 pr-2 pl-3">
+            <Quotes className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="text-small text-muted-foreground">{t('conversation.quoting')}</span>
+              <span className="line-clamp-2 border-l-2 border-shell-hairline pl-2 text-body whitespace-pre-wrap text-[var(--reading-foreground)]">{quote}</span>
+            </span>
+            <button type="button" onClick={() => onQuote?.('')} title={t('conversation.removeQuote')} aria-label={t('conversation.removeQuote')} className="grid size-6 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors duration-120 hover:bg-shell-hover hover:text-[var(--strong-foreground)]">
+              <X className="size-3.5" />
             </button>
-          ) : (
-            <button
-              type="button"
-              title={`${t('chatView.send')} (↵)`}
-              aria-label={t('chatView.send')}
-              disabled={!ready}
-              onClick={go}
-              className={cn(
-                'grid size-8 shrink-0 place-items-center rounded-[var(--bureau-r-entree)] transition-colors duration-120 disabled:pointer-events-none',
-                ready ? 'bg-[image:var(--bureau-bouton-principal)] text-[var(--bureau-bouton-principal-texte)] hover:brightness-90' : 'text-[var(--bureau-ink-faint)]',
-              )}
-            >
-              <ArrowUp className="size-4" />
+          </div>
+        )}
+        <div className={cn('flex min-w-0 flex-col bg-shell-raised', quote ? 'rounded-b-control' : 'rounded-control')}>
+          <input
+            ref={picker}
+            type="file"
+            multiple
+            hidden
+            onChange={(e) => {
+              addFiles(e.target.files ?? [])
+              e.target.value = ''
+              box.current?.focus()
+            }}
+          />
+          {attached}
+          <div className="flex min-w-0 items-end gap-1 px-2 py-1.5">
+            {/* The « + » at the left, as Discord's: join a file. */}
+            <button type="button" title={t('conversation.attach')} aria-label={t('conversation.attach')} onClick={() => picker.current?.click()} className="group/plus grid size-8 shrink-0 place-items-center">
+              <span className="grid size-6 place-items-center rounded-full bg-muted-foreground text-shell-raised transition-colors duration-120 group-hover/plus:bg-[var(--strong-foreground)]">
+                <Plus className="size-4" />
+              </span>
             </button>
-          )}
+            <Textarea
+              variant="bare"
+              ref={box}
+              data-composer
+              rows={1}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              onPaste={(e) => {
+                const files = [...e.clipboardData.files]
+                if (files.some((f) => f.type.startsWith('image/'))) {
+                  e.preventDefault()
+                  addFiles(files)
+                  // Pasted by hand: the offer of the same image has no more reason to be.
+                  if (offer?.copied) setOffer(null)
+                }
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                  e.preventDefault()
+                  go()
+                }
+                if (e.key === 'Escape' && busy) onStop()
+              }}
+              placeholder={asking ? t('chatView.placeholderAsk') : salon ? t('conversation.placeholder', { salon: salon.length > 48 ? `${salon.slice(0, 48).trimEnd()}…` : salon }) : t('chatView.placeholder')}
+              className="block max-h-[240px] min-h-8 flex-1 px-1 py-[5px] text-reading text-[var(--strong-foreground)] placeholder:truncate placeholder:text-muted-foreground"
+            />
+            {extra}
+            {tools}
+            {busy && !ready ? (
+              <button
+                type="button"
+                title={`${t('chatView.stop')} (Esc)`}
+                aria-label={t('chatView.stop')}
+                onClick={onStop}
+                className="grid size-8 shrink-0 place-items-center rounded-control text-[var(--strong-foreground)] transition-colors duration-120 hover:bg-shell-hover"
+              >
+                <Stop className="size-4" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                title={`${t('chatView.send')} (↵)`}
+                aria-label={t('chatView.send')}
+                disabled={!ready}
+                onClick={go}
+                className={cn(
+                  'grid size-8 shrink-0 place-items-center rounded-control transition-colors duration-120 disabled:pointer-events-none',
+                  ready ? 'bg-[image:var(--bureau-bouton-principal)] text-[var(--bureau-bouton-principal-texte)] hover:brightness-90' : 'text-muted-foreground opacity-50',
+                )}
+              >
+                <ArrowUp className="size-4" />
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>
@@ -1666,7 +2134,6 @@ export function ConversationPreview({
   ask = null,
   answered,
   cwd = '',
-  since = null,
   header,
   footer,
   onReply,
@@ -1698,19 +2165,21 @@ export function ConversationPreview({
     if (scroller.current && !atTop) scroller.current.scrollTop = scroller.current.scrollHeight
   }, [atTop])
   return (
-    <ShowAgent.Provider value={null}>
-      <div data-thread className="flex h-full min-h-0 flex-col">
-        {header}
-        <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto">
-          <div className={COLUMN} data-hover={hover ? '' : undefined}>
-            <Stream s={s} known={new Set(s.items.map((i) => i.id))} ctx={ctx} />
-            {ask && <QuestionCard ask={ask} folderId="" onReply={onReply} answered={answered} />}
-          </div>
+    <div data-thread className="relative flex h-full min-h-0 flex-col">
+      {header}
+      <div ref={scroller} className="relative min-h-0 flex-1 overflow-y-auto">
+        <div className={COLUMN} data-hover={hover ? '' : undefined}>
+          <Stream s={s} known={new Set(s.items.map((i) => i.id))} ctx={ctx} />
+          {ask && (
+            <div className={INDENT}>
+              <QuestionCard ask={ask} folderId="" onReply={onReply} answered={answered} />
+            </div>
+          )}
         </div>
-        {unseen && <NewMessages onClick={() => scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: 'smooth' })} />}
-        {s.busy && !ask && <NowLine s={s} since={since} cwd={cwd} />}
-        <Composer draftKey="apercu:" busy={s.busy} onSend={() => undefined} onStop={() => undefined} asking={ask !== null} extra={<Wizz chatKey="" />} tools={footer} />
       </div>
-    </ShowAgent.Provider>
+      {unseen && <BackToPresent fresh onClick={() => scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: 'smooth' })} />}
+      <TypingLine s={s} hidden={!!ask} />
+      <Composer draftKey="apercu:" busy={s.busy} onSend={() => undefined} onStop={() => undefined} asking={ask !== null} extra={<Wizz chatKey="" />} tools={footer} />
+    </div>
   )
 }

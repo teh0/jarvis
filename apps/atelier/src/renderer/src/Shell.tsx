@@ -24,6 +24,8 @@ import { homeGroups, waitingIn, waitingOn, type HomeSalon, type Talk } from '@/c
 import { GROUPS, groupOf, type Mission } from './lib/missions'
 import { ProjectOverview } from './ProjectOverview'
 import Conversation from './Chat'
+import { AgentThread } from './ChatThread'
+import { Me } from '@/components/conversation/members'
 import Browser from './Browser'
 import { DeviceStart } from './DeviceStart'
 import TicketWindow from './TicketWindow'
@@ -38,11 +40,13 @@ type Place =
   | { kind: 'new'; project: string; n: number }
   | { kind: 'app'; app: 'system' | 'trash' | 'consumption' }
 
-/** What the right-hand panel holds, one at a time: a web page, the device, a mission's ticket. */
+/** What the right-hand panel holds, one at a time: a web page, the device, a mission's ticket, a subagent's thread. */
 type Panel =
   | { kind: 'page'; url: string; project: string; title?: string }
   | { kind: 'device'; url: string }
   | { kind: 'ticket'; project: string; session: string; ticket: string; label: string }
+  /** a subagent's thread (GLOSSARY.md, « Fil »): its conversation, its call */
+  | { kind: 'agent'; project: string; chatKey: string; cwd: string; callId: string; type?: string; task?: string; at?: string }
 
 const PLACE = 'jarvis.shell.place'
 const LAST = 'jarvis.shell.last'
@@ -183,6 +187,7 @@ export default function Shell({
       openMission: (project, session) => surface.current.openSalon(project, session),
       startMission: (project) => surface.current.startMission(project),
       openApp: (app, project) => surface.current.openApp(app, project),
+      openAgent: (a) => surface.current.setPanel({ kind: 'agent', ...a }),
     }
     return () => {
       desktopSurface.current = null
@@ -235,6 +240,7 @@ export default function Shell({
   const setupProject = setup ? projects.find((p) => p.path === setup.project) : undefined
 
   return (
+    <Me.Provider value={{ account }}>
     <div ref={root} className="bureau light absolute inset-0 flex flex-col overflow-hidden">
       {/* The strip under the Mac's three buttons, as Discord's: it drags the window and says where you are, in a
           whisper — the header below says it in full. */}
@@ -315,6 +321,7 @@ export default function Shell({
                 <Conversation
                   key={place.kind === 'salon' ? `${project.path}:${place.session}` : `${project.path}:new:${place.n}`}
                   projects={projects}
+                  title={place.kind === 'salon' ? ((missions ?? []).find((m) => m.session === place.session)?.title ?? talks.find((d) => d.session === place.session)?.title ?? '') : t('shell.starting')}
                   target={place.kind === 'salon' ? { project: project.path, session: place.session, fresh: false, n: 0 } : { project: project.path, session: null, fresh: true, n: place.n }}
                   // A fresh discussion becomes its salon once its session exists.
                   onSession={(session) => {
@@ -370,6 +377,7 @@ export default function Shell({
         )}
       </Dialog>
     </div>
+    </Me.Provider>
   )
 }
 
@@ -556,8 +564,15 @@ function SidePanel({ panel, projectName, projects, onChange, onClose }: { panel:
       return u
     }
   }
-  const title = panel.kind === 'page' ? panel.title || (panel.url ? host(panel.url) : t('shell.panel.browser')) : panel.kind === 'device' ? t('shell.panel.device') : panel.label || t('shell.panel.ticket')
+  const title = panel.kind === 'page' ? panel.title || (panel.url ? host(panel.url) : t('shell.panel.browser')) : panel.kind === 'device' ? t('shell.panel.device') : (panel.kind === 'ticket' && panel.label) || t('shell.panel.ticket')
   const project = panel.kind === 'ticket' ? projects.find((p) => p.path === panel.project) : undefined
+  // A subagent's thread brings its own head: its face, its task, who sent it.
+  if (panel.kind === 'agent')
+    return (
+      <aside className="flex w-[min(520px,42%)] shrink-0 flex-col border-l border-shell-hairline bg-shell-main">
+        <AgentThread key={panel.callId} chatKey={panel.chatKey} project={panel.project} cwd={panel.cwd} callId={panel.callId} known={{ type: panel.type ?? '', task: panel.task ?? '', at: panel.at ?? '' }} onClose={onClose} />
+      </aside>
+    )
   return (
     <aside className={cn('flex shrink-0 flex-col border-l border-shell-hairline bg-shell-main', panel.kind === 'device' ? 'w-[420px]' : 'w-[min(560px,45%)]')}>
       <header className="flex h-12 shrink-0 items-center gap-2.5 border-b border-shell-hairline pr-2 pl-4 select-none">

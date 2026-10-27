@@ -362,5 +362,7 @@ export const desktopSurface: {
     openMission: (project: string, session: string) => void
     startMission: (project: string) => void
     openApp: (app: AppId, project?: string) => void
+    /** a subagent's thread, in the right panel (GLOSSARY.md, « Fil ») */
+    openAgent?: (a: { chatKey: string; project: string; cwd: string; callId: string; type?: string; task?: string; at?: string }) => void
   }
 } = { current: null }
