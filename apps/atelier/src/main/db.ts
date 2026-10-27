@@ -10,7 +10,7 @@ import type {
   RunRow,
 } from '../shared/entities.js'
 import type { ReleaseShipment, ReleaseStage, ShipmentWithTickets } from '../shared/releases.js'
-import { shipmentLinksOf } from '../shared/shipmentLinks.mjs'
+import { shipmentLinksOf, type ShipmentLink } from '../shared/shipmentLinks.mjs'
 import { handBackOf, parseHandBack } from './handBack.js'
 import { commitKnown } from './gitFacts.js'
 import { tickBox } from '../shared/planBoxes.mjs'
@@ -1647,6 +1647,29 @@ export function lastShipmentOf(project: string): string | null {
     .prepare("select max(coalesce(ended_at, updated_at)) as at from release_shipment where project = ? and state = 'done'")
     .get(project) as { at: string | null } | undefined
   return r?.at || null
+}
+
+/**
+ * A project's last delivery to the end of its track, for its overview (GLOSSARY.md, « L'écran »): the latest shipment
+ * done at the last stage of its part (« Production »), its stage's word, when, and the links its release agent
+ * declared; and how many shipments are still on their way (running, or waiting on the person or the outside).
+ */
+export function deliveryOf(project: string): { last: { at: string; stage: string; part: string; links: ShipmentLink[] } | null; pending: number } {
+  const d = open(dbPath())
+  const row = d
+    .prepare(
+      `select s.*, coalesce(st.label, s.stage) as stage_label from release_shipment s
+       left join release_stage st on st.project = s.project and st.part = s.part and st.key = s.stage
+       where s.project = ? and s.state = 'done'
+         and coalesce(st.position, 0) = (select coalesce(max(position), 0) from release_stage where project = s.project and part = s.part and retired = 0)
+       order by coalesce(s.ended_at, s.updated_at) desc limit 1`,
+    )
+    .get(project) as { ended_at: string | null; updated_at: string; stage_label: string; part: string; links?: string; link?: string } | undefined
+  const pending = d.prepare("select count(*) as n from release_shipment where project = ? and state in ('running', 'waiting_person', 'waiting_external')").get(project) as { n: number }
+  return {
+    last: row ? { at: row.ended_at || row.updated_at, stage: row.stage_label, part: row.part, links: shipmentLinksOf(row) } : null,
+    pending: pending?.n ?? 0,
+  }
 }
 
 /** The mission a session is the brain of, if the person turned its discussion into one. */

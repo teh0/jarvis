@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { existsSync } from 'node:fs'
 import { mkdirSync } from 'node:fs'
-import { applyBranch, applyPreview, committed, defaultBranch, folderFiles, freeWorktree, setupWorktree, branchDiff, fileDiff, mergeNumstat, treeSnapshot, turnChanges, worktree } from './repo.js'
+import { applyBranch, applyPreview, committed, defaultBranch, folderFiles, freeWorktree, setupWorktree, branchDiff, fileDiff, mergeNumstat, projectOverview, treeSnapshot, turnChanges, worktree } from './repo.js'
 
 describe('mergeNumstat', () => {
   it('joins each file\'s numbers and kind; a binary counts zero', () => {
@@ -338,5 +338,30 @@ describe('freeWorktree', () => {
     writeFileSync(join(wt, 'b.txt'), 'b')
     expect((await freeWorktree(dir, wt, bin)).ok).toBe(false)
     expect(existsSync(join(wt, 'b.txt'))).toBe(true)
+  })
+})
+
+describe('projectOverview', () => {
+  it('reads the README sentence, the fortnight and the one before, the last commit, the branch and the branches', async () => {
+    const d = mkdtempSync(join(tmpdir(), 'apercu-'))
+    const g = (env: Record<string, string>, ...a: string[]): string =>
+      execFileSync('git', ['-c', 'user.name=Ada', '-c', 'user.email=a@a', ...a], { cwd: d, encoding: 'utf8', env: { ...process.env, ...env } })
+    g({}, 'init', '-q', '-b', 'main')
+    writeFileSync(join(d, 'README.md'), '# Carnet\n\nUn carnet de notes.\n')
+    g({}, 'add', '.')
+    const old = new Date(Date.now() - 20 * 86_400_000).toISOString()
+    g({ GIT_COMMITTER_DATE: old, GIT_AUTHOR_DATE: old }, 'commit', '-q', '-m', 'ancien')
+    writeFileSync(join(d, 'a.txt'), 'x')
+    g({}, 'add', '.')
+    g({}, 'commit', '-q', '-m', 'récent')
+    g({}, 'branch', 'feat/y')
+    const o = await projectOverview(d)
+    expect(o.about).toBe('Un carnet de notes.')
+    expect(o.commits.map((c) => c.subject)).toEqual(['récent'])
+    expect(o.before).toBe(1)
+    expect(o.head?.subject).toBe('récent')
+    expect(o.head?.author).toBe('Ada')
+    expect(o.branch).toBe('main')
+    expect(o.branches).toBe(2)
   })
 })

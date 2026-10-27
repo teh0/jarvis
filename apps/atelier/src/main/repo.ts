@@ -703,12 +703,27 @@ export async function folderFiles(path: string, limit = 2000): Promise<FolderFil
   return out.sort((a, b) => a.path.localeCompare(b.path))
 }
 
+/** What the overview reads in a project's repo (`projectOverview`). */
+export type ProjectOverviewRead = {
+  about: string
+  /** the last fourteen days, newest first */
+  commits: { hash: string; at: string; subject: string; author: string }[]
+  /** how many in the fourteen days before */
+  before: number
+  /** the last commit, whatever its age; null in an empty repo */
+  head: { hash: string; at: string; subject: string; author: string } | null
+  branch: string
+  /** local branches, the current one included */
+  branches: number
+}
+
 /**
  * What a project's overview says of it (Theo, 2026-10-26: « rendre la page d'un projet plus jolie et plus parlante »):
  * what it is in a sentence — its README's first paragraph, else its package's description —, and its commits of the
- * last fourteen days on its current branch, newest first. Read in the repo, never declared.
+ * last twenty-eight days on its current branch, newest first (the overview compares two fortnights); its branch, its
+ * last commit whatever its age, and how many other local branches it has. Read in the repo, never declared.
  */
-export async function projectOverview(path: string): Promise<{ about: string; commits: { hash: string; at: string; subject: string; author: string }[] }> {
+export async function projectOverview(path: string): Promise<ProjectOverviewRead> {
   let about = ''
   for (const name of ['README.md', 'readme.md', 'README']) {
     const file = join(path, name)
@@ -727,14 +742,30 @@ export async function projectOverview(path: string): Promise<{ about: string; co
       /* no description */
     }
   }
-  const log = await git(path, ['log', '--since=14.days', '-n', '60', '--format=%h%x09%cI%x09%an%x09%s']).catch(() => '')
-  const commits = log
-    .trim()
-    .split('\n')
-    .filter(Boolean)
-    .map((l) => {
-      const [hash, at, author, ...subject] = l.split('\t')
-      return { hash, at, author, subject: subject.join('\t') }
-    })
-  return { about: about.slice(0, 400), commits }
+  const lines = (out: string): { hash: string; at: string; subject: string; author: string }[] =>
+    out
+      .trim()
+      .split('\n')
+      .filter(Boolean)
+      .map((l) => {
+        const [hash, at, author, ...subject] = l.split('\t')
+        return { hash, at, author, subject: subject.join('\t') }
+      })
+  const format = '--format=%h%x09%cI%x09%an%x09%s'
+  const [log, last, branch, branches] = await Promise.all([
+    git(path, ['log', '--since=28.days', '-n', '200', format]).catch(() => ''),
+    git(path, ['log', '-n', '1', format]).catch(() => ''),
+    git(path, ['rev-parse', '--abbrev-ref', 'HEAD']).catch(() => ''),
+    git(path, ['branch', '--format=%(refname:short)']).catch(() => ''),
+  ])
+  const all = lines(log)
+  const since = Date.now() - 14 * 86_400_000
+  return {
+    about: about.slice(0, 400),
+    commits: all.filter((c) => Date.parse(c.at) >= since),
+    before: all.filter((c) => Date.parse(c.at) < since).length,
+    head: lines(last)[0] ?? null,
+    branch: branch.trim(),
+    branches: branches.trim().split('\n').filter(Boolean).length,
+  }
 }

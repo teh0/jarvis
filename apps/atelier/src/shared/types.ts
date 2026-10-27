@@ -254,3 +254,22 @@ export type PurgeItem = Purgeable & {
 export type PurgeResult = { path: string; ok: boolean; bytes: number; reason: string }
 /** A freeing under way: the folder being freed (none once done), those freed, how many are done of how many, the room freed so far. */
 export type PurgeProgress = { path: string; freed: string[]; done: number; total: number; bytes: number }
+
+/**
+ * A project's overview as main reads it (`project:overview`): its README's sentence, its commits, its repo and its
+ * last delivery. All but the first two are absent from a main process older than the window.
+ */
+export type ProjectOverviewData = {
+  about: string
+  /** the last fourteen days, newest first */
+  commits: { hash: string; at: string; subject: string; author: string }[]
+  /** how many commits in the fourteen days before */
+  before?: number
+  /** the last commit, whatever its age */
+  head?: { hash: string; at: string; subject: string; author: string } | null
+  branch?: string
+  /** local branches, the current one included */
+  branches?: number
+  /** the last shipment at the end of its track (« Production ») and the shipments still on their way */
+  delivery?: { last: { at: string; stage: string; part: string; links: import('./shipmentLinks.mjs').ShipmentLink[] } | null; pending: number }
+}

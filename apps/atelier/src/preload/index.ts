@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { UpdateState } from '../shared/update.js'
-import type { Survey, Project, Editor, GhState, RepoLink, BranchDiff, DiffRange, Memory, Usage, ScreenRequest, PurgeItem, PurgeProgress, PurgeResult } from '../shared/types.js'
+import type { Survey, Project, Editor, GhState, RepoLink, BranchDiff, DiffRange, Memory, Usage, ScreenRequest, PurgeItem, PurgeProgress, PurgeResult, ProjectOverviewData } from '../shared/types.js'
 import type { TicketRow } from '../shared/entities.js'
 import type { McpContext, McpServer } from '../shared/mcp.js'
 import type { Ask } from '../shared/entities.js'
@@ -220,8 +220,8 @@ const atelier = {
   }> => ipcRenderer.invoke('foundation:read', project),
 
   /** A project's icon: the chosen image, otherwise the app's icon found in the repo, otherwise null. */
-  /** What a project is in a sentence, and its commits of the last fourteen days. */
-  projectOverview: (project: string): Promise<{ about: string; commits: { hash: string; at: string; subject: string; author: string }[] }> =>
+  /** What a project is in a sentence, its commits, its repo, its last delivery. */
+  projectOverview: (project: string): Promise<ProjectOverviewData> =>
     ipcRenderer.invoke('project:overview', project),
   projectIcon: (project: string): Promise<{ source: 'image' | 'repo'; url: string } | null> =>
     ipcRenderer.invoke('project:icon', project),

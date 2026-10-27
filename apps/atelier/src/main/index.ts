@@ -58,6 +58,7 @@ import {
   missionsOf,
   releasesOfMission,
   lastShipmentOf,
+  deliveryOf,
   ticketsOfMission,
   runsOfMission,
   runningMissions,
@@ -1684,7 +1685,7 @@ app.whenReady().then(() => {
 
   /** When the project last shipped, by its release agent's records: « dernière livraison 21 oct. » in its window's facts. */
   ipcMain.handle('project:lastShipment', (_e, project: string) => (project ? lastShipmentOf(project) : null))
-  ipcMain.handle('project:overview', (_e, project: string) => repo.projectOverview(project))
+  ipcMain.handle('project:overview', async (_e, project: string) => ({ ...(await repo.projectOverview(project)), delivery: deliveryOf(project) }))
   ipcMain.handle('project:icon', (_e, project: string) => projectIcons.projectIcon(project))
   ipcMain.handle('project:setIcon', (_e, project: string, bytes: Uint8Array, type: string) => {
     try {
