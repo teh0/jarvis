@@ -47,6 +47,7 @@ export default function ChatThread({
   onOpenInside,
   title = '',
   seenKey = '',
+  marks = [],
 }: {
   chatKey: string
   project: string
@@ -62,6 +63,8 @@ export default function ChatThread({
   title?: string
   /** where the last message read is kept (its session): none, no « Nouveau » */
   seenKey?: string
+  /** what happened beside the words (a mission's tickets), set in the stream at its time */
+  marks?: FeedMark[]
 }): React.JSX.Element {
   const { s, known, loads } = useChat(chatKey, project)
   // What I last wrote live: once whole, its message takes its place without coming in a second time.
@@ -268,7 +271,7 @@ export default function ChatThread({
           <div className={COLUMN}>
             {/* A conversation not yet begun: one grey line, before anyone spoke. */}
             {s.items.length === 0 && !s.streaming && !ask && <p className="px-4 text-row text-muted-foreground">{t('chatView.msnIntro')}</p>}
-            <Stream s={s} known={known} ctx={ctx} streamed={streamed.current} unread={unread.current ?? ''} />
+            <Stream s={s} known={known} ctx={ctx} streamed={streamed.current} unread={unread.current ?? ''} marks={marks} />
             {ask && (
               <div className={INDENT}>
                 <QuestionCard key={ask.qid} ask={ask} folderId={folder} from={[project.split('/').pop(), title && `#${title}`].filter(Boolean).join(' · ')} />
@@ -337,6 +340,12 @@ const QuoteTo = createContext<((text: string) => void) | null>(null)
 
 /** The thread's column: the whole width, as Discord's, and a short one sits at the bottom; each line keeps its own gutter (`INDENT`). */
 const COLUMN = 'flex min-h-full w-full flex-col justify-end pt-4 pb-6'
+
+/**
+ * Something that happened beside the words, drawn by the host and set in the stream at its time, between two groups:
+ * a mission's ticket written, moved to a step, waiting on you, shipped.
+ */
+export type FeedMark = { id: string; at: string; node: React.ReactNode }
 
 /** What sits under a message's head: past the 72 px of the avatar's gutter, as Discord's. */
 const INDENT = 'pr-4 pl-[72px]'
@@ -528,6 +537,7 @@ function Stream({
   streamed = '',
   unread = '',
   voice = null,
+  marks = [],
 }: {
   s: ChatState
   known: Set<string>
@@ -538,6 +548,8 @@ function Stream({
   unread?: string
   /** a subagent's thread: whose words these are */
   voice?: Author | null
+  /** what happened beside the words, by time (FeedMark) */
+  marks?: FeedMark[]
 }): React.JSX.Element {
   const blocks = blocksOf(s, ctx.cwd)
   if (s.streaming) blocks.push({ kind: 'writing', id: 'writing', text: s.streaming })
@@ -548,7 +560,22 @@ function Stream({
   const tickets = new Set<number>()
   let day = ''
   const out: React.JSX.Element[] = []
+  // The marks in their time's order, each before the first group said after it; the rest at the end.
+  const pending = [...marks].sort((a, b) => a.at.localeCompare(b.at))
+  const markUntil = (at: string | null): void => {
+    while (pending.length > 0 && (at === null || pending[0].at <= at)) {
+      const m = pending.shift()
+      if (!m) break
+      const mDay = dayOf(m.at)
+      if (mDay && mDay !== day) {
+        out.push(<DayLine key={`day-${m.id}`} iso={m.at} />)
+        day = mDay
+      }
+      out.push(<div key={`mark-${m.id}`} className="mt-[17px] first:mt-0">{m.node}</div>)
+    }
+  }
   for (const g of groups) {
+    if (g.at) markUntil(g.at)
     const gDay = dayOf(g.at)
     if (gDay && gDay !== day) {
       out.push(<DayLine key={`day-${g.id}`} iso={g.at} />)
@@ -577,6 +604,7 @@ function Stream({
       </section>,
     )
   }
+  markUntil(null)
   return <>{out}</>
 }
 
