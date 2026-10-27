@@ -1,5 +1,5 @@
 /**
- * The colour roles (spec « base solide », « Les couleurs, en trois couches »; renderer/src/tokens.css): the only colour
+ * The colour roles (the "solid base" spec, its three-layer colours section; renderer/src/tokens.css): the only colour
  * variables components may use. Each must have a value in Ash, Dark and Onyx (the guard's theme check).
  */
 export const ROLES: readonly string[] = [

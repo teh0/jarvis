@@ -4,7 +4,7 @@ import { htmlToPlain, markdownToTelegramHtml, telegramChunks, topicName } from '
 describe('Markdown for Telegram', () => {
   it('escapes what HTML would read, and keeps what Telegram shows', () => {
     expect(markdownToTelegramHtml('a < b && c > d')).toBe('a &lt; b &amp;&amp; c &gt; d')
-    expect(markdownToTelegramHtml('**gras** et *penché* et ~~barré~~')).toBe('<b>gras</b> et <i>penché</i> et <s>barré</s>')
+    expect(markdownToTelegramHtml('**bold** and *italic* and ~~struck~~')).toBe('<b>bold</b> and <i>italic</i> and <s>struck</s>')
     expect(markdownToTelegramHtml('le fichier `a<b>.ts` et snake_case_name')).toBe('le fichier <code>a&lt;b&gt;.ts</code> et snake_case_name')
     expect(markdownToTelegramHtml('[la PR](https://x.dev/a?b=1&c="2")')).toBe('<a href="https://x.dev/a?b=1&amp;c=&quot;2&quot;">la PR</a>')
     expect(markdownToTelegramHtml('## Fait\n- un\n- deux')).toBe('<b>Fait</b>\n• un\n• deux')

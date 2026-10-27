@@ -232,6 +232,8 @@
     }
   },
   "projectPiece": {
+    "name": { "guardrails": "Garde-fous", "product": "Produit", "glossary": "Glossaire", "architecture": "Architecture", "signin": "Connexion", "release": "Livrer", "tidy": "Ménage" },
+    "title": { "guardrails": "Les garde-fous", "product": "Le produit", "glossary": "Les domaines et leurs mots", "architecture": "L’architecture", "signin": "Se connecter à l’app", "release": "La livraison", "tidy": "Le ménage", "agents": "La porte d’entrée" },
     "missing": "{{title}} : pas encore écrit",
     "duringSetup": "Elle s’écrit pendant la mise en place.",
     "later": {

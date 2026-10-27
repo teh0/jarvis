@@ -191,7 +191,7 @@ export type PlanWindow = { kind: string; label: string; percent: number; resetsA
 export type PlanReading = {
   windows: PlanWindow[]
   reason: 'ok' | 'noAccount' | 'expired' | 'error'
-  /** « max », « pro », « team », « enterprise » as the login says it; '' when unknown */
+  /** `max`, `pro`, `team`, `enterprise` as the login says it; '' when unknown */
   plan: string
   /** the account read: its slug ('' for the Mac's own) and how the screen names it (its email when known) */
   account: string
@@ -229,7 +229,7 @@ export type SpotifyState = {
 // ── Working folders that can go (main/purge.ts) ──────────────────────────────
 
 export type Purgeable = {
-  /** the ticket or the mission it belongs to, or « setup » for a project's set-up folder */
+  /** the ticket or the mission it belongs to, or `setup` for a project's set-up folder */
   id: string
   project: string
   path: string
@@ -239,7 +239,7 @@ export type Purgeable = {
 
 /** A folder that can go, as the detail shows it before anything is removed (purge:list). */
 export type PurgeItem = Purgeable & {
-  /** « BAS-12 » or « Mission 3 », and its title */
+  /** `BAS-12` or `Mission 3`, and its title */
   label: string
   title: string
   projectName: string
@@ -270,6 +270,6 @@ export type ProjectOverviewData = {
   branch?: string
   /** local branches, the current one included */
   branches?: number
-  /** the last shipment at the end of its track (« Production ») and the shipments still on their way */
+  /** the last shipment at the end of its track ("Production") and the shipments still on their way */
   delivery?: { last: { at: string; stage: string; part: string; links: import('./shipmentLinks.mjs').ShipmentLink[] } | null; pending: number }
 }

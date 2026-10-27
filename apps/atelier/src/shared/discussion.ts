@@ -1,8 +1,8 @@
 /**
  * A project's own sessions, outside any ticket: the free DISCUSSION (decision
- * 017, « Le skill to-ticket ») — a Claude terminal on the repo, reading only,
- * that turns the conversation into tickets — and the SETUP (« Le parcours de
- * mise en place ») — the `foundation` skill writing the foundation with you, in its
+ * 017, "The to-ticket skill") — a Claude terminal on the repo, reading only,
+ * that turns the conversation into tickets — and the SETUP ("The setup
+ * journey") — the `foundation` skill writing the foundation with you, in its
  * own worktree on the branch `jarvis/setup`. One of each per project at a time; their questions and drafts live
  * in their own folder.
  */
@@ -18,8 +18,8 @@ export const PROJECT_SESSION_KEY = (kind: ProjectSessionKind, slug: string): str
 
 /**
  * One discussion's own folder and terminal key: one per conversation, so several live side by side — a mission's
- * brain at work for hours, another mission, a plain discussion beside them (Theo, 2026-10-23: « il faut bien une
- * session Claude par mission »). The project's own folder (PROJECT_SESSION_FOLDER_ID) keeps only which one is on
+ * brain at work for hours, another mission, a plain discussion beside them (Theo, 2026-10-23: one Claude
+ * session per mission). The project's own folder (PROJECT_SESSION_FOLDER_ID) keeps only which one is on
  * screen.
  */
 export const DISCUSSION_FOLDER_ID = (slug: string, session: string): string =>

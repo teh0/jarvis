@@ -40,7 +40,7 @@ export type EventKind =
   | 'test'
   /** the demo: its verification plan (`n` = 0, `stepCount`), then each reported step */
   | 'verification'
-  /** what an agent is doing right now, in words (« lit cart.js », « écrit le plan »): the live view only */
+  /** what an agent is doing right now, in words ("reads cart.js", "writes the plan"): the live view only */
   | 'activity'
 
 /** One line of the thread. */
@@ -174,7 +174,7 @@ export function notifications(text: string): Notification[] {
   })
 }
 
-/** « 53 s · 42 k jetons » */
+/** `53 s · 42 k jetons` (tokens) */
 function formatUsage(duration: number | null, tokens: number | null): string {
   const parts: string[] = []
   if (duration !== null)
@@ -279,7 +279,7 @@ function finish(
 export function testOk(output: string, isError: boolean): boolean {
   // A non-zero exit, as Claude Code reports it, is the surest sign.
   if (isError) return false
-  // Then only the runners' own verdicts: a word like « error » in a test name or an analyzer's
+  // Then only the runners' own verdicts: a word like "error" in a test name or an analyzer's
   // info line said nothing, and drew a red cross on a command that had passed.
   const t = output.replace(/\b0\s+(failed|failures?|errors?|failing)\b/gi, '')
   return !/\bsome tests failed\b|\b[1-9]\d*\s+(failed|failing|failures?)\b|\bFAILED\b|\btests? failed\b|✗|✘|\s-[1-9]\d*:/i.test(t)
@@ -337,7 +337,7 @@ export function ingestLine(state: ThreadState, raw: string): ThreadEvent[] {
 
   // A new prompt from the person while a subagent launched in the foreground never gave its result: it
   // died with the turn (an interruption, Jarvis restarted under a resumed chat, which writes no
-  // SessionStart) — it would read « at work » forever (Theo, 2026-10-20: two « Plan » at 43 min).
+  // SessionStart) — it would read "at work" forever (Theo, 2026-10-20: two "Plan" at 43 min).
   const content = message?.content
   const prompt =
     d.type === 'user' &&
@@ -460,7 +460,7 @@ export function ingestLine(state: ThreadState, raw: string): ThreadEvent[] {
           if (k)
             out.push({ at, agent, kind: 'commit', text: k.subject ? `${k.hash} ${truncate(k.subject, 100)}` : k.hash, hash: k.hash })
           // A command that RUNS tests, not one that merely names a test file
-          // (`cat cart.test.js` passed for « tests passés »).
+          // (`cat cart.test.js` passed for "tests passed").
           if (TEST_RUNNER.test(command))
             out.push({ at, agent, kind: 'test', text: truncate(firstLine(command), 100), ok: testOk(output, c.is_error === true) })
         }

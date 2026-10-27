@@ -9,7 +9,7 @@ import type { TicketPr } from './pr'
  */
 import type { TicketType } from './templates.js'
 
-/** Where a mission is: talked through, carried after the person's go, or done. « Waits on you » is derived, never stored. */
+/** Where a mission is: talked through, carried after the person's go, or done. "Waits on you" is derived, never stored. */
 /** paused: the person asked the brain to stop; nothing is sent until they say go again */
 export type MissionStatus = 'discussion' | 'running' | 'paused' | 'done'
 
@@ -20,7 +20,7 @@ export type MissionStatus = 'discussion' | 'running' | 'paused' | 'done'
 export type MissionRow = {
   id: string
   project: string
-  /** its number within the project: with the project prefix, « M-3 » */
+  /** its number within the project: with the project prefix, `M-3` */
   number: number
   session: string
   title: string
@@ -197,7 +197,7 @@ export type Ask = {
   questions: {
     /** the question ALONE, one interrogative sentence */
     question: string
-    /** why it's asked, in one sentence: shown first, the context behind « Lire le détail » */
+    /** why it's asked, in one sentence: shown first, the context behind the "read the detail" fold */
     lead?: string
     /** what you need to know to decide, in Markdown. Optional. */
     context?: string

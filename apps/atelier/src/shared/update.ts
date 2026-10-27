@@ -17,7 +17,7 @@ export type UpdateState = {
   dev: boolean
 }
 
-/** « 1.2.10 » > « 1.2.9 »: numbers compared one by one. */
+/** `1.2.10` > `1.2.9`: numbers compared one by one. */
 export function newer(a: string, b: string): boolean {
   const pa = a.replace(/-.*$/, '').split('.').map(Number)
   const pb = b.replace(/-.*$/, '').split('.').map(Number)

@@ -12,10 +12,10 @@ export type ReleaseGate = 'auto' | 'person' | 'external'
 
 export type ShipmentState = 'running' | 'done' | 'failed' | 'waiting_person' | 'waiting_external' | 'rolled_back'
 
-/** One stage of a part's track (release_stage): « Staging », « Prod », « TestFlight »… */
+/** One stage of a part's track (release_stage): "Staging", "Prod", "TestFlight"… */
 export type ReleaseStage = {
   project: string
-  /** the part it belongs to: « API », « App iOS » */
+  /** the part it belongs to: "API", "App iOS" */
   part: string
   position: number
   /** its stable id, used by the shipments */

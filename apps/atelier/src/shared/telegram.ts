@@ -1,6 +1,6 @@
 /**
- * Jarvis on the phone (Theo, 2026-10-24: « quand je quitte mon Mac, continuer à parler à Jarvis depuis mon
- * téléphone »): a Telegram bot in a private group with Topics, one topic per mission. What goes there is written
+ * Jarvis on the phone (Theo, 2026-10-24: keep talking to Jarvis from the phone once away from
+ * the Mac): a Telegram bot in a private group with Topics, one topic per mission. What goes there is written
  * here — Markdown turned into the HTML Telegram reads, cut under its 4096 characters —, the bridge itself lives in
  * main/telegram.ts.
  */
@@ -183,7 +183,7 @@ export function telegramChunks(md: string, limit = TELEGRAM_LIMIT): string[] {
   return out
 }
 
-/** A topic's name: « <project> · <title> », on one line, within Telegram's 128 characters. */
+/** A topic's name: `<project> · <title>`, on one line, within Telegram's 128 characters. */
 export function topicName(projectName: string, title: string): string {
   const name = [projectName, title].map((x) => x.replace(/\s+/g, ' ').trim()).filter(Boolean).join(' · ')
   return name.length <= TOPIC_NAME_LIMIT ? name : `${name.slice(0, TOPIC_NAME_LIMIT - 1).trimEnd()}…`

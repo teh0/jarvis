@@ -20,7 +20,7 @@ describe('where a server keeps its secret', () => {
   })
 })
 
-describe('« Passer en variable »', () => {
+describe('Move to a variable', () => {
   it('keeps the name of an env entry as the variable', () => {
     const r = toVariables('figma', { command: 'npx', args: ['-y', 'figma-developer-mcp'], env: { FIGMA_API_KEY: 'figd_abcdefghijkl' } })
     expect(r.server).toEqual({ command: 'npx', args: ['-y', 'figma-developer-mcp'], env: { FIGMA_API_KEY: '${FIGMA_API_KEY}' } })

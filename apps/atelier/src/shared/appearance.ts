@@ -1,6 +1,6 @@
 /**
- * How Jarvis looks to the person (Réglages › Apparence, ticket 07 of « base solide »): a theme — Cendre (Discord's
- * Ash), Sombre, Onyx — and a density — compacte, normale, aérée. Kept in Jarvis's settings (main process), read
+ * How Jarvis looks to the person (Settings › Appearance, ticket 07 of the "solid base" spec): a theme — Ash (Discord's),
+ * Dark, Onyx — and a density — compact, default, cozy. Kept in Jarvis's settings (main process), read
  * before the first paint, and shown as two classes on <html> (`theme-*`, `density-*`): tokens.css reassigns the
  * colour roles per theme, density.css the named spacing and the row heights per density. Never the layout.
  */

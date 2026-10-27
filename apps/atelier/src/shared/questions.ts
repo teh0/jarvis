@@ -6,7 +6,7 @@ import type { Ask } from './entities.js'
  * What waits for the answer — the `AskUserQuestion` hook or the `ask` tool —
  * is a process of the session: once it stops (button, external kill, crash),
  * nobody is listening. The question's file may stay behind; showing it with
- * "Répondre" means answering into the void and wrongly leaving the ticket
+ * an "Answer" button means answering into the void and wrongly leaving the ticket
  * "waiting on you". Seen on 2026-10-10 with a demo killed from outside.
  *
  * The rule is read from the database, not the terminal: a closed session

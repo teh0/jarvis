@@ -8,7 +8,7 @@ import { t } from './i18n/index.js'
 // ── Figma ───────────────────────────────────────────────────────────────────
 
 /**
- * A Figma file linked to a project (Réglages › Projet › Figma), and the
+ * A Figma file linked to a project (Settings › Project › Figma), and the
  * account it depends on — null for a link made before accounts existed: it
  * goes to the first account (`accountOfLink`).
  */
@@ -28,7 +28,7 @@ export type FigmaAccount = FigmaAccountRef & {
   token: { handle: string; addedAt: string; expiresAt: string; state: 'ok' | 'redo' } | null
 }
 
-/** « Affichage »: is the web connection of this account signed in? */
+/** The Display check: is the web connection of this account signed in? */
 export type FigmaDisplayState = 'signedIn' | 'signedOut' | 'unknown'
 
 /** The token durations Figma offers (forum, not checked on the official page); 90 advised. */
@@ -113,7 +113,7 @@ const isFigmaHost = (u: URL): boolean => u.protocol === 'https:' && /(^|\.)figma
 
 /** A page of figma.com: it stays in the account's connection; anything else opens outside. */
 /**
- * The Google sign-in Figma's « Continuer avec Google » goes through. It stays
+ * The Google sign-in Figma's "Continue with Google" goes through. It stays
  * inside Jarvis (same connection) so the session comes back to the tab.
  */
 export function isGoogleSignIn(url: string): boolean {
@@ -129,8 +129,8 @@ export function isGoogleSignIn(url: string): boolean {
  * The user agent Figma tabs present: Electron's, minus what gives it away as
  * an app (`Electron/…` and the app's own name). Google refuses its sign-in in
  * embedded browsers it recognizes; tools like Ferdium do the same to let
- * Google accounts in. If Google ever blocks it anyway, « Ouvrir dans Figma »
- * stays.
+ * Google accounts in. If Google ever blocks it anyway, the "Open in Figma"
+ * button stays.
  */
 export function chromeUserAgent(ua: string): string {
   return ua

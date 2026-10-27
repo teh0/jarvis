@@ -55,8 +55,8 @@ export const model = (id: TicketType): Template => TEMPLATES.find((m) => m.id ==
  * field, it alone would be out of the agent's reach.
  */
 export function split(text: string): { title: string; body: string } {
-  // ONE hash only, followed by a space. Without that, "## Le symptôme" passed
-  // for a title and came out as "# Le symptôme" — which is what happened the
+  // ONE hash only, followed by a space. Without that, "## The symptom" passed
+  // for a title and came out as "# The symptom" — which is what happened the
   // day the body lost its first line.
   const m = text.match(/^#(?!#)[ \t]+(.*?)\r?\n/)
   if (!m) return { title: '', body: text }

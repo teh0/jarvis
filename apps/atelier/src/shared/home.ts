@@ -49,9 +49,9 @@ export type HomeData = {
   /** what waits on you, by mission: its brain's question, one of its tickets, or a shipment awaiting your yes */
   waiting: { kind: 'question' | 'demo' | 'release'; mission: string; project: string; session: string; label: string; projectName: string; detail: string }[]
   discussions: { session: string; project: string; projectName: string; title: string; updatedAt: string; alive: boolean }[]
-  /** Jarvis's answers by « YYYY-MM-DD|hour », over the last fourteen days */
+  /** Jarvis's answers by `YYYY-MM-DD|hour`, over the last fourteen days */
   activity: Record<string, number>
-  /** what the sessions consumed by « YYYY-MM-DD », subagents included, cache reads aside, over the last fourteen days */
+  /** what the sessions consumed by `YYYY-MM-DD`, subagents included, cache reads aside, over the last fourteen days */
   tokens: Record<string, number>
   /** the same, by project path, summed over the fourteen days; absent from a main process older than the window */
   projectTokens?: Record<string, number>

@@ -1,6 +1,6 @@
 /**
  * A plan read as the Plan tab shows it: the brief, then the tasks the
- * `implement` skill ticks as it goes (skills/plan/SKILL.md, « The tasks »).
+ * `implement` skill ticks as it goes (skills/plan/SKILL.md, "The tasks").
  *
  * Pure: the same Markdown always gives the same tasks. Nothing is lost — the
  * brief, each task's lines and what follows the tasks are kept as Markdown,

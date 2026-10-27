@@ -14,12 +14,12 @@ const result = (id: string, text: string, isError = false, parent: string | null
 describe('the chat, from transcript or live records', () => {
   it('shows what was said, and gathers tool calls in a row', () => {
     const s = chatOf([
-      you('Lis le README'),
+      you('Read the README'),
       ai([{ type: 'tool_use', id: 'a', name: 'Read', input: { file_path: '/p/README.md' } }]),
       ai([{ type: 'tool_use', id: 'b', name: 'Bash', input: { command: 'ls' } }]),
       result('a', 'contenu'),
       result('b', 'boom', true),
-      ai([{ type: 'text', text: 'Voilà.' }]),
+      ai([{ type: 'text', text: 'There.' }]),
     ])
     expect(s.items.map((i) => i.kind)).toEqual(['you', 'tools', 'ai'])
     const tools = s.items[1]
@@ -35,21 +35,21 @@ describe('the chat, from transcript or live records', () => {
     expect(s.items[0]).toEqual(expect.objectContaining({ text: 'jarvis:AI demo (attempt 1): play the test plan.' }))
   })
 
-  it('keeps the images you sent, to show them in your message (Theo, 2026-10-19: « pas de preview de l’image »)', () => {
+  it('keeps the images you sent, to show them in your message (Theo, 2026-10-19: no preview of the image)', () => {
     // Claude Code adds a line naming the file it kept: the thumbnail says it, the words don't repeat it.
-    const r = { type: 'user', uuid: 'img', message: { role: 'user', content: [{ type: 'image', source: { type: 'base64', media_type: 'image/png', data: 'AAAA' } }, { type: 'text', text: 'regarde' }, { type: 'text', text: '[Image: source: /tmp/x/images/1.png, original 2700x372, displayed at 2000x276. Multiply coordinates by 1.35 to map to original image.]' }] } }
+    const r = { type: 'user', uuid: 'img', message: { role: 'user', content: [{ type: 'image', source: { type: 'base64', media_type: 'image/png', data: 'AAAA' } }, { type: 'text', text: 'look' }, { type: 'text', text: '[Image: source: /tmp/x/images/1.png, original 2700x372, displayed at 2000x276. Multiply coordinates by 1.35 to map to original image.]' }] } }
     const s = chatOf([r])
-    expect(s.items).toEqual([expect.objectContaining({ kind: 'you', text: 'regarde', images: ['data:image/png;base64,AAAA'] })])
+    expect(s.items).toEqual([expect.objectContaining({ kind: 'you', text: 'look', images: ['data:image/png;base64,AAAA'] })])
   })
 
-  it('gives the same ids when the same transcript is read again: a re-read thread keeps its rows (Theo, 2026-10-19: « ça blink »)', () => {
+  it('gives the same ids when the same transcript is read again: a re-read thread keeps its rows (Theo, 2026-10-19: it blinked)', () => {
     const records = [you('go', 'a'), { type: 'assistant', uuid: 'b', message: { role: 'assistant', content: [{ type: 'text', text: 'ok' }] } }]
     expect(chatOf(records).items.map((i) => i.id)).toEqual(chatOf(records).items.map((i) => i.id))
   })
 
-  it('shows a message sent while Jarvis works as waiting, until its turn ends and it is read (Theo, 2026-10-19: « il ne semble pas être lu »)', () => {
-    const s = chatOf([{ type: 'jarvis', event: 'busy' }, { type: 'user', uuid: 'q', queued: true, message: { role: 'user', content: 'arrête-toi sur le lint' } }])
-    expect(s.items).toEqual([expect.objectContaining({ kind: 'you', text: 'arrête-toi sur le lint', pending: true })])
+  it('shows a message sent while Jarvis works as waiting, until its turn ends and it is read (Theo, 2026-10-19: it did not seem read)', () => {
+    const s = chatOf([{ type: 'jarvis', event: 'busy' }, { type: 'user', uuid: 'q', queued: true, message: { role: 'user', content: 'stop at the lint' } }])
+    expect(s.items).toEqual([expect.objectContaining({ kind: 'you', text: 'stop at the lint', pending: true })])
     reduceChat(s, { type: 'jarvis', event: 'idle' })
     expect(s.items).toEqual([expect.objectContaining({ kind: 'you', pending: false })])
   })
@@ -84,21 +84,21 @@ describe('the chat, from transcript or live records', () => {
     expect(s.items.map((i) => i.kind)).toEqual(['question', 'todos'])
   })
 
-  it("shows a kept question's answer on its card when it comes back, never the tool's words (Theo, 2026-10-24: « bizarre qu'il n'ait pas pris ma réponse en compte ? »)", () => {
+  it("shows a kept question's answer on its card when it comes back, never the tool's words (Theo, 2026-10-24: his answer seemed ignored)", () => {
     const asked = (id: string, question: string) => ai([{ type: 'tool_use', id, name: 'mcp__atelier__ask', input: { wait: false, questions: [{ header: 'Q', question }] } }])
     const s = chatOf([
-      asked('q1', 'On livre ?'),
+      asked('q1', 'Do we ship?'),
       result('q1', 'Asked (card k1): the card waits for the person; their answer will wake you.'),
       // Asked before the card's id was in the tool's words: found by its question.
-      asked('q2', 'Quel nom ?'),
+      asked('q2', 'What name?'),
       result('q2', 'Asked: the card waits for the person; their answer will wake you.'),
-      asked('q3', 'Quelle couleur ?'),
+      asked('q3', 'What colour?'),
       result('q3', 'Asked (card k3): the card waits for the person; their answer will wake you.'),
     ])
     const calls = () => s.items.flatMap((i) => (i.kind === 'question' ? [i.call] : []))
     expect(calls().map((c) => c.answer)).toEqual([undefined, undefined, undefined])
-    reduceChat(s, you(fromJarvis(keptWake([{ qid: 'k1', answer: 'Q — On livre ?\nRéponse : Oui' }, { qid: 'old', answer: 'Q — Quel nom ?\nRéponse : Ritmo' }]))))
-    expect(calls().map((c) => c.answer)).toEqual(['Q — On livre ?\nRéponse : Oui', 'Q — Quel nom ?\nRéponse : Ritmo', undefined])
+    reduceChat(s, you(fromJarvis(keptWake([{ qid: 'k1', answer: 'Q — Do we ship?\nRéponse : Yes' }, { qid: 'old', answer: 'Q — What name?\nRéponse : Ritmo' }]))))
+    expect(calls().map((c) => c.answer)).toEqual(['Q — Do we ship?\nRéponse : Yes', 'Q — What name?\nRéponse : Ritmo', undefined])
     expect(s.items.at(-1)).toEqual(expect.objectContaining({ kind: 'note' }))
   })
 
@@ -142,10 +142,10 @@ describe('the chat, from transcript or live records', () => {
 
   it('keeps a background subagent at work from its start to its end, though its call returned at once', () => {
     const s = chatOf([
-      ai([{ type: 'tool_use', id: 'bg', name: 'Agent', input: { description: 'Relire les pièces' } }]),
+      ai([{ type: 'tool_use', id: 'bg', name: 'Agent', input: { description: 'Review the pieces' } }]),
       result('bg', 'Async agent launched successfully.'),
-      { type: 'system', subtype: 'task_started', task_id: 't1', tool_use_id: 'bg', description: 'Relire les pièces' },
-      { type: 'system', subtype: 'task_progress', task_id: 't1', tool_use_id: 'bg', description: 'Relire les pièces', last_tool_name: 'Grep', usage: { tool_uses: 3 } },
+      { type: 'system', subtype: 'task_started', task_id: 't1', tool_use_id: 'bg', description: 'Review the pieces' },
+      { type: 'system', subtype: 'task_progress', task_id: 't1', tool_use_id: 'bg', description: 'Review the pieces', last_tool_name: 'Grep', usage: { tool_uses: 3 } },
     ])
     const a = s.items.find((i) => i.kind === 'agent')
     expect(a?.kind === 'agent' && [a.working, a.progress?.lastTool]).toEqual([true, 'Grep'])
@@ -221,8 +221,8 @@ describe('a subagent moved to the background', () => {
     const agent = chatOf([sent, placeholder, spent]).items.find((x) => x.kind === 'agent')
     expect(agent?.kind === 'agent' && [agent.at, agent.endedAt, agent.progress?.tools, agent.progress?.durationMs]).toEqual(['2026-10-23T22:11:15.000Z', Date.parse('2026-10-23T22:11:48.000Z'), 10, 28323])
   })
-  it('a subagent waited for in the foreground gets no « back » line', () => {
-    const answered = { type: 'user', uuid: 'u3', message: { content: [{ type: 'tool_result', tool_use_id: 'agent1', content: 'Fini.' }] } }
+  it('a subagent waited for in the foreground gets no "back" line', () => {
+    const answered = { type: 'user', uuid: 'u3', message: { content: [{ type: 'tool_result', tool_use_id: 'agent1', content: 'Done.' }] } }
     const s = chatOf([call, answered, { type: 'system', subtype: 'task_notification', tool_use_id: 'agent1', status: 'completed' }])
     expect(s.items.filter((x) => x.kind === 'agentDone')).toHaveLength(0)
   })
@@ -234,10 +234,10 @@ describe('how long a thought took', () => {
 
   it('counts from the record before it on a reading of the transcript, each thought from what preceded it', () => {
     const s = chatOf([
-      stamped(you('Lis le README'), 0),
-      stamped(ai([{ type: 'thinking', thinking: 'Je regarde.' }]), 12),
-      stamped(ai([{ type: 'text', text: 'Voilà.' }]), 15),
-      stamped(ai([{ type: 'thinking', thinking: 'Encore.' }]), 20),
+      stamped(you('Read the README'), 0),
+      stamped(ai([{ type: 'thinking', thinking: 'Looking.' }]), 12),
+      stamped(ai([{ type: 'text', text: 'There.' }]), 15),
+      stamped(ai([{ type: 'thinking', thinking: 'Again.' }]), 20),
       stamped(ai([{ type: 'tool_use', id: 'a', name: 'Read', input: {} }]), 21),
     ])
     expect(s.items.filter((i) => i.kind === 'thinking').map((i) => i.kind === 'thinking' && i.seconds)).toEqual([12, 5])
@@ -245,25 +245,25 @@ describe('how long a thought took', () => {
 
   it('skips a redacted thought and keeps the start for its summary; says nothing under a second, or without times', () => {
     const s = chatOf([
-      stamped(you('Lis le README'), 0),
+      stamped(you('Read the README'), 0),
       stamped(ai([{ type: 'thinking', thinking: '', signature: 'x' }]), 9),
-      stamped(ai([{ type: 'thinking', thinking: 'Résumé.' }]), 9),
+      stamped(ai([{ type: 'thinking', thinking: 'Summary.' }]), 9),
       stamped(ai([{ type: 'tool_use', id: 'a', name: 'Read', input: {} }]), 9),
       stamped(result('a', 'ok'), 10),
-      stamped(ai([{ type: 'thinking', thinking: 'Vite.' }]), 10),
-      you('Et ça ?'),
-      ai([{ type: 'thinking', thinking: 'Sans heure.' }]),
+      stamped(ai([{ type: 'thinking', thinking: 'Quick.' }]), 10),
+      you('And this?'),
+      ai([{ type: 'thinking', thinking: 'No time.' }]),
     ])
     const thoughts = s.items.filter((i): i is Extract<ChatItem, { kind: 'thinking' }> => i.kind === 'thinking')
-    expect(thoughts.map((i) => i.text)).toEqual(['Résumé.', 'Vite.', 'Sans heure.'])
+    expect(thoughts.map((i) => i.text)).toEqual(['Summary.', 'Quick.', 'No time.'])
     expect(thoughts.map((i) => i.seconds)).toEqual([9, undefined, undefined])
   })
 
   it('takes the start the stream gives, live', () => {
     const s = newChat()
-    reduceChat(s, stamped(you('Lis le README'), 0))
+    reduceChat(s, stamped(you('Read the README'), 0))
     reduceChat(s, { type: 'stream_event', timestamp: at(2), event: { type: 'content_block_start', index: 0, content_block: { type: 'thinking', thinking: '' } } })
-    reduceChat(s, stamped(ai([{ type: 'thinking', thinking: 'Je regarde.' }]), 9))
+    reduceChat(s, stamped(ai([{ type: 'thinking', thinking: 'Looking.' }]), 9))
     expect(s.items.at(-1)).toMatchObject({ kind: 'thinking', seconds: 7 })
   })
 

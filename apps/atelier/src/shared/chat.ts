@@ -331,7 +331,7 @@ export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
           const agent = s.agents.get(call.id)
           if (agent && !/^Async agent launched/i.test(call.result)) landUsage(agent, textOf(b.content), ts)
         }
-      // The line Claude Code adds to name the image it kept (« [Image: source: …] ») is the thumbnail's, not words.
+      // The line Claude Code adds to name the image it kept (`[Image: source: …]`) is the thumbnail's, not words.
       const said = (Array.isArray(content) ? (content as Json[]).filter((b) => b.type === 'text').map((b) => String(b.text ?? '')).join('\n') : textOf(content))
         .replace(/^\[Image(: source: [^\n]*| #\d+)\]\s*$/gm, '')
         .trim()
@@ -405,7 +405,7 @@ export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
 
 /**
  * What a subagent spent, as Claude Code writes it under its report (`<usage>` — its tool uses, its time), and when it
- * came back: the agent's line says « 12 actions · 54 s » once it's done.
+ * came back: the agent's line shows its tool uses and time (`12 actions · 54 s`) once it's done.
  */
 function landUsage(agent: Extract<ChatItem, { kind: 'agent' }>, raw: string, at: number): void {
   if (Number.isFinite(at)) agent.endedAt = at
@@ -472,8 +472,8 @@ export function stepsOf(items: readonly ChatItem[]): Block[] {
 }
 
 /**
- * The thread as messages, for the desktop's conversation (Theo, 2026-10-24: « j'ai encore beaucoup de mal à comprendre
- * la séparation des messages »): every word of Jarvis a message of its own, and the work done before it — read, run,
+ * The thread as messages, for the desktop's conversation (Theo, 2026-10-24: where one message ends and the next
+ * begins must be plain): every word of Jarvis a message of its own, and the work done before it — read, run,
  * thought — set in that message rather than left alone above it, between your words and its answer. Work no word
  * follows yet (Jarvis at it) stays as it is.
  */
@@ -554,7 +554,7 @@ export function categoryOf(name: string): Category {
 }
 
 /**
- * « 4 fichiers lus · 3 commandes · 1 agent »: work in a few words — a finished step on screen, a turn on the phone.
+ * "4 files read · 3 commands · 1 agent": work in a few words — a finished step on screen, a turn on the phone.
  * '' when there was none.
  */
 export function workSummary(items: readonly ChatItem[]): string {

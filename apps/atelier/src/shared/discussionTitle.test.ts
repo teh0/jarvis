@@ -15,8 +15,8 @@ describe("a discussion's title", () => {
   })
 
   it("is the person's first words before one exists, cut short", () => {
-    expect(discussionTitle([j({ type: 'user', message: { content: '<system-reminder>x' } }), j({ type: 'user', message: { content: 'Comment est calculé le total ?' } })])).toBe(
-      'Comment est calculé le total ?',
+    expect(discussionTitle([j({ type: 'user', message: { content: '<system-reminder>x' } }), j({ type: 'user', message: { content: 'How is the total computed?' } })])).toBe(
+      'How is the total computed?',
     )
     expect(discussionTitle([j({ type: 'user', message: { content: 'a'.repeat(80) } })])).toHaveLength(60)
   })

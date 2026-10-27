@@ -43,7 +43,7 @@ export function tickBox(plan, n, box, note = '') {
 }
 
 /**
- * A plan once its code step ended: every task whose other boxes are all ticked gets « Committed » ticked, noted
+ * A plan once its code step ended: every task whose other boxes are all ticked gets "Committed" ticked, noted
  * as such. A task left with an open box of its own stays as it is: it wasn't built whole.
  */
 export function committedAfterCode(plan) {

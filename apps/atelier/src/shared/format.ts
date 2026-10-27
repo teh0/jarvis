@@ -51,7 +51,7 @@ export function relativeTime(date: string | number | Date, now = Date.now()): st
   return shortDate(time)
 }
 
-/** « 21 oct. »: a date in a line of facts (a project's last shipment, when a token expired). '' when unreadable. */
+/** `21 oct.`: a date in a line of facts (a project's last shipment, when a token expired). '' when unreadable. */
 export function shortDate(date: string | number | Date): string {
   const d = new Date(date)
   if (Number.isNaN(d.getTime())) return ''
@@ -116,7 +116,7 @@ export function plainText(md: string): string {
     .trim()
 }
 
-/** « 8,2 Go », « 340 Mo »: a folder's room, as people say it. */
+/** `8,2 Go`, `340 Mo` (French units): a folder's room, as people say it. */
 export const gigabytes = (bytes: number): string =>
   bytes >= 1024 ** 3
     ? `${(bytes / 1024 ** 3).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Go`

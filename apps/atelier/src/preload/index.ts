@@ -81,13 +81,13 @@ const atelier = {
     ipcRenderer.on('update:state', h)
     return () => ipcRenderer.removeListener('update:state', h)
   },
-  /** The discussions' history (« Lancer une discussion »): every project's, newest first. */
+  /** The discussions' history (the "start a discussion" list): every project's, newest first. */
   discussions: (): Promise<{ session: string; project: string; title: string; updated_at: string; state: DiscussionState }[]> =>
     ipcRenderer.invoke('discussion:list'),
   /** Resume a past discussion in its project's terminal. */
   openDiscussion: (project: string, session: string): Promise<{ ok: boolean; reason: string; key: string }> =>
     ipcRenderer.invoke('discussion:open', project, session),
-  /** « Nouvelle discussion »: the next message starts a fresh conversation. */
+  /** New discussion: the next message starts a fresh conversation. */
   newDiscussion: (project: string): Promise<void> => ipcRenderer.invoke('discussion:new', project),
   /** One piece of the foundation, as text (null if not written). */
   foundationFile: (project: string, file: string): Promise<string | null> => ipcRenderer.invoke('foundation:file', project, file),
@@ -115,7 +115,7 @@ const atelier = {
     setModel: (key: string, model: string, effort: Effort | ''): Promise<void> => ipcRenderer.invoke('chat:setModel', key, model, effort),
     /** Stop one subagent of the session, the rest going on. */
     stopTask: (key: string, taskId: string): Promise<void> => ipcRenderer.invoke('chat:stopTask', key, taskId),
-    /** « Tout arrêter »: the session and all it runs stop; the next message resumes it. */
+    /** Stop everything: the session and all it runs stop; the next message resumes it. */
     halt: (key: string): Promise<void> => ipcRenderer.invoke('chat:halt', key),
     /** The Claude session behind a chat: what it consumed is read from it. */
     session: (key: string, closed = ''): Promise<string> => ipcRenderer.invoke('chat:session', key, closed),
@@ -153,7 +153,7 @@ const atelier = {
     makeRepo: (path: string): Promise<void> => ipcRenderer.invoke('tunnel:makeRepo', path),
     create: (primary: string, secondaries: string[]): Promise<import('../shared/types').Project | null> =>
       ipcRenderer.invoke('tunnel:create', primary, secondaries),
-    /** « Créer un projet »: an empty folder, picked or made in the Mac's dialog. */
+    /** Create a project: an empty folder, picked or made in the Mac's dialog. */
     pickEmpty: (): Promise<{ path: string; empty: boolean } | null> => ipcRenderer.invoke('tunnel:pickEmpty'),
     /** Whether a repo was already set up for Jarvis: its `.jarvis/` and the pieces in it. */
     prepared: (path: string): Promise<{ prepared: boolean; pieces: string[] }> => ipcRenderer.invoke('tunnel:prepared', path),
@@ -250,10 +250,10 @@ const atelier = {
   /** Hand a token over once: tested by /v1/me, encrypted in the main process, never sent back. */
   addFigmaToken: (id: number, token: string, days: number): Promise<{ ok: boolean; reason: string }> =>
     ipcRenderer.invoke('figma:tokenAdd', id, token, days),
-  /** Ask Figma again: a 403 makes the token « à refaire ». */
+  /** Ask Figma again: a 403 marks the token to be redone. */
   checkFigmaToken: (id: number): Promise<FigmaAccount | null> => ipcRenderer.invoke('figma:tokenCheck', id),
   removeFigmaToken: (id: number): Promise<void> => ipcRenderer.invoke('figma:tokenRemove', id),
-  /** « Affichage »: is the account's web connection signed in? */
+  /** The Display check: is the account's web connection signed in? */
   figmaDisplay: (id: number): Promise<FigmaDisplayState> => ipcRenderer.invoke('figma:display', id),
   /** Open figma.com/login in the account's connection; resolves when the window closes. */
   figmaSignIn: (id: number): Promise<FigmaDisplayState> => ipcRenderer.invoke('figma:signIn', id),

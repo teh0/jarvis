@@ -35,7 +35,7 @@ describe('Figma', () => {
   it('puts the ticket link first, then the project files, without duplicates', () => {
     const l = figmaChoices(link, [
       { id: 1, name: 'Basta', link: 'https://www.figma.com/design/AAA/Basta' },
-      { id: 2, name: 'Même', link: link },
+      { id: 2, name: 'Same', link: link },
     ])
     expect(l.map((c) => c.key)).toEqual(['ticket', 'project:1'])
     expect(figmaChoices('', [{ id: 1, name: 'Basta', link: 'https://www.figma.com/design/AAA/Basta' }])[0].source).toBe(

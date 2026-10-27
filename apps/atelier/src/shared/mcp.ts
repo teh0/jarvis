@@ -65,8 +65,8 @@ const WITH_SCREENS: Stack[] = ['Flutter', 'Next.js', 'Nuxt', 'Expo', 'React Nati
 
 export const CATALOGUE: Catalogue[] = [
   {
-    // https://supabase.com/docs/guides/getting-started/mcp — « Personal
-    // Access Token » form, scoped to one project by `project_ref`.
+    // https://supabase.com/docs/guides/getting-started/mcp — "Personal
+    // Access Token" form, scoped to one project by `project_ref`.
     id: 'supabase',
     name: 'Supabase',
     icon: 'siSupabase',
@@ -118,7 +118,7 @@ export const CATALOGUE: Catalogue[] = [
   },
   {
     // https://posthog.com/docs/model-context-protocol/faq — a personal API key
-    // (« MCP Server » preset) in the Authorization header; the region follows
+    // ("MCP Server" preset) in the Authorization header; the region follows
     // the account.
     id: 'posthog',
     name: 'PostHog',
@@ -180,7 +180,7 @@ export const CATALOGUE: Catalogue[] = [
     stacks: ['Expo'],
     signatures: ['mcp.expo.dev'],
   },
-  // Not proposed for a stack: only offered by « Ajouter un serveur… ».
+  // Not proposed for a stack: only offered by "Add a server…".
   {
     id: 'stripe',
     name: 'Stripe',
@@ -345,7 +345,7 @@ export function secretKind(conf: unknown): SecretKind {
 const slug = (name: string): string => name.toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_|_$/g, '')
 
 /**
- * « Passer en variable »: the same server, each plain secret replaced by a
+ * "Move to a variable": the same server, each plain secret replaced by a
  * `${VAR}`, and the variables to set. The value itself is dropped — it is
  * never shown nor kept: the person sets it in their environment.
  */

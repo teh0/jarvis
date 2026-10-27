@@ -55,7 +55,7 @@ export type TicketPr = {
   ci: PrCi
   /** its checks, as GitHub last reported them */
   checks: PrCheck[]
-  /** in the project's own repo: the one « Valider et ouvrir la PR » opens; the others, the session opened with gh */
+  /** in the project's own repo: the one the "validate and open the PR" button opens; the others, the session opened with gh */
   own: boolean
 }
 
@@ -67,7 +67,7 @@ export function prRepoFromUrl(url: string): string | null {
 /**
  * Where a ticket's PRs stand together: open while one is still to merge, merged once every one not closed
  * is, closed when all are; '' without any. Never merged before the project's own PR is: an infra PR merged
- * first leaves the ticket's code out of main (Theo, 2026-10-21: « PR fusionnée alors qu'aucune n'a été ouverte »).
+ * first leaves the ticket's code out of main (Theo, 2026-10-21: shown as merged while none had been opened).
  */
 export function prsState(prs: readonly TicketPr[]): PrState | '' {
   if (prs.length === 0) return ''

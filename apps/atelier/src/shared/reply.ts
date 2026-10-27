@@ -1,5 +1,5 @@
 /**
- * A round of questions answered, as the session receives it: « header — question », then « Réponse : … », each
+ * A round of questions answered, as the session receives it: `header — question`, then `Réponse : …`, each
  * question blank-line apart. One format, written here and read here — the screens (a discussion, a ticket, a setup)
  * all go through it, never a regex of their own.
  */
@@ -43,8 +43,8 @@ export function answerOf(result: string): { reply: string; wrote: boolean } {
 }
 
 /**
- * Words written while a round of questions waits, instead of picking answers (Theo, 2026-10-17: « couper la phase de
- * question pour apporter des précisions »): what the session gets — an answer to some, a precision, or a question of
+ * Words written while a round of questions waits, instead of picking answers (Theo, 2026-10-17: interrupt the
+ * questions to add details): what the session gets — an answer to some, a precision, or a question of
  * theirs, never taken for every answer. The chat and the phone send the same.
  */
 export function wroteInstead(questions: AskedQuestion[], text: string): string {
