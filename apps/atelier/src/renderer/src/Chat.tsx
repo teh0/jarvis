@@ -5,7 +5,7 @@ import { t } from '../../shared/i18n'
 import { StateDot } from '@/components/ui/state-dot'
 import ChatThread, { ConversationHeader, type FeedMark } from './ChatThread'
 import { navigation } from '@/lib/navigation'
-import type { Ctx } from './MissionDashboard'
+import type { Ctx } from '@/components/mission/types'
 import { useTrail } from './LiveTrail'
 import { MissionSalon } from '@/components/mission/salon'
 

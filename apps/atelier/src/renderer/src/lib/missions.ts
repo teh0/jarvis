@@ -2,7 +2,7 @@ import type { MissionView } from '../../../shared/entities'
 import type { DiscussionState } from '../../../shared/discussion'
 import { shortId } from '../../../shared/format'
 import { t } from '../../../shared/i18n'
-import { missionLead } from '../MissionDashboard'
+import { missionLead } from '@/components/mission/notes'
 
 export type Mission = MissionView & { state: DiscussionState }
 

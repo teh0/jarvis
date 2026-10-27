@@ -2,7 +2,7 @@ import type { MissionView, RunRow, TicketRow } from '../../../../shared/entities
 import type { MissionReleases, ReleaseStage, ShipmentWithTickets } from '../../../../shared/releases'
 import type { TrailEvent } from '../../../../shared/trail'
 import { t } from '../../../../shared/i18n'
-import type { Ctx } from '../../MissionDashboard'
+import type { Ctx } from '@/components/mission/types'
 
 /**
  * A sample mission, in the rows a real one is read from (shared/entities.ts): its map, five tickets

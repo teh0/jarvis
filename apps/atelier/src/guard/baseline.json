@@ -79,10 +79,9 @@
     "files": {}
   },
   "filesOver400Lines": {
-    "total": 2,
+    "total": 1,
     "files": {
-      "apps/atelier/src/renderer/src/ChatThread.tsx": 1,
-      "apps/atelier/src/renderer/src/MissionDashboard.tsx": 1
+      "apps/atelier/src/renderer/src/ChatThread.tsx": 1
     }
   },
   "frenchIdentifiers": {

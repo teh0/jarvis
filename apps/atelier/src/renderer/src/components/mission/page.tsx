@@ -7,7 +7,7 @@ import { ShellPanel } from '@/components/shell/panelSlot'
 import { Dialog, DialogSheet } from '@/components/ui/dialog'
 import { BoardBody, boardOrder, CloseButton, MissionHead, PaneTabs, TicketShelf, type PaneView, type MissionSalonProps } from './parts'
 import { TicketPanel, ticketTab, type TicketTab } from './ticketPanel'
-import type { Ctx } from '../../MissionDashboard'
+import type { Ctx } from '@/components/mission/types'
 import { missionFeedMarks } from './markLine'
 
 /** What the page's right panel holds: one of the mission's views. */
@@ -91,7 +91,7 @@ export function MissionPage({ mission: m, projectName, asking, diff, ctx, events
           </aside>
         )}
       </div>
-      <TicketSheet mission={m} ctx={ctx} now={now} sheet={sheet} onSheet={setSheet} />
+      <MissionTicketSheet mission={m} ctx={ctx} now={now} sheet={sheet} onSheet={setSheet} />
     </div>
   )
 }
@@ -102,7 +102,7 @@ export function MissionPage({ mission: m, projectName, asking, diff, ctx, events
  * opens on the tab its state calls for (`ticketTab`), the next and previous tickets too. « Répondre » and « Ça ne va
  * pas… » close it and put you in the conversation's box.
  */
-function TicketSheet({ mission: m, ctx, now, sheet, onSheet }: { mission: MissionView; ctx: Ctx; now: number; sheet: Sheet | null; onSheet: (s: Sheet | null) => void }): React.JSX.Element {
+function MissionTicketSheet({ mission: m, ctx, now, sheet, onSheet }: { mission: MissionView; ctx: Ctx; now: number; sheet: Sheet | null; onSheet: (s: Sheet | null) => void }): React.JSX.Element {
   // Drawn inside the shell, so its tokens hold.
   const [root, setRoot] = useState<HTMLElement | null>(null)
   const ticket = sheet ? m.tickets.find((x) => x.id === sheet.id) : undefined
