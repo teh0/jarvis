@@ -79,10 +79,8 @@
     "files": {}
   },
   "filesOver400Lines": {
-    "total": 1,
-    "files": {
-      "apps/atelier/src/renderer/src/ChatThread.tsx": 1
-    }
+    "total": 0,
+    "files": {}
   },
   "frenchIdentifiers": {
     "total": 194,

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { TrailEvent } from '../../../../shared/trail'
 import type { MissionView } from '../../../../shared/entities'
 import { t } from '../../../../shared/i18n'
-import { ChangeCard } from '@/ChatThread'
+import { ChangeCard } from '@/components/conversation/changes'
 import { Pressable } from '@/components/ui/pressable'
 import { EmptyState } from '@/components/ui/empty-state'
 

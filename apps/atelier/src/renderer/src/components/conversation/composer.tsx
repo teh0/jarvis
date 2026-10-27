@@ -1,0 +1,344 @@
+// The thread's composer: its box, its pasted images and its drafts kept per conversation.
+import { useEffect, useRef, useState } from 'react'
+import { cn } from 'cn'
+import { ArrowUp, FileText, Notification, Plus, Quotes, Stop, X } from '@/components/design/icons'
+import { t } from '../../../../shared/i18n'
+import { Button } from '@/components/ui/button'
+import { Pressable } from '@/components/ui/pressable'
+import { Lightbox } from '@/components/ui/dialog'
+import { Textarea } from '@/components/ui/textarea'
+import { Pill } from '@/components/ui/pill'
+
+// ── The message box ────────────────────────────────────────────────────────
+
+export type Pasted = { mediaType: string; data: string; url: string }
+
+/**
+ * What you started writing in a conversation, kept while you go elsewhere (Theo, 2026-10-21: « je bascule sur un
+ * autre écran, je perds mon message »): per conversation, its text and files kept across a reload too, its images
+ * (too heavy to store) while Jarvis stays open.
+ */
+type Draft = { text: string; images: Pasted[]; files: { name: string; path: string }[] }
+const DRAFTS = 'jarvis.drafts'
+const drafts = new Map<string, Draft>()
+const storedDrafts = (): Record<string, Omit<Draft, 'images'>> => {
+  try {
+    return JSON.parse(localStorage.getItem(DRAFTS) ?? '{}') as Record<string, Omit<Draft, 'images'>>
+  } catch {
+    return {}
+  }
+}
+const draftOf = (key: string): Draft | null => {
+  const stored = storedDrafts()[key]
+  return drafts.get(key) ?? (stored ? { ...stored, images: [] } : null)
+}
+const keepDraft = (key: string, d: Draft): void => {
+  const empty = d.text.trim() === '' && d.images.length === 0 && d.files.length === 0
+  if (empty) drafts.delete(key)
+  else drafts.set(key, d)
+  try {
+    const all = storedDrafts()
+    if (empty || (d.text.trim() === '' && d.files.length === 0)) delete all[key]
+    else all[key] = { text: d.text, files: d.files }
+    localStorage.setItem(DRAFTS, JSON.stringify(all))
+  } catch {
+    /* private window: kept while Jarvis stays open */
+  }
+}
+
+/**
+ * The box, as Discord's (GLOSSARY.md, « Message »): one rounded bar at the bottom — the « + » that joins a file at
+ * its left, what you write, « Envoyer un message dans #salon », then the Wizz, the context and the model, the send —;
+ * a quote waiting above it, joined to it, until it goes with your next message.
+ */
+export function Composer({
+  draftKey,
+  busy,
+  onSend,
+  onStop,
+  asking = false,
+  extra,
+  tools,
+  salon = '',
+  quote = '',
+  onQuote,
+}: {
+  /** the salon's name, in the placeholder */
+  salon?: string
+  /** a passage quoted, sent at the head of the next message */
+  quote?: string
+  onQuote?: (text: string) => void
+  /** buttons of its own on the toolbar (the Wizz) */
+  extra?: React.ReactNode
+  /** what it says of the conversation, at the right of the bar before the send: its context, its model */
+  tools?: React.ReactNode
+  /** the conversation the draft belongs to: its key and its Claude session (empty before the first message) */
+  draftKey: string
+  busy: boolean
+  onSend: (text: string, images: Pasted[]) => void
+  onStop: () => void
+  /** a question waits: what you write answers it */
+  asking?: boolean
+}): React.JSX.Element {
+  const [text, setText] = useState(() => draftOf(draftKey)?.text ?? '')
+  const [images, setImages] = useState<Pasted[]>(() => draftOf(draftKey)?.images ?? [])
+  // The other files joined (a PDF, a CSV, some code): their path goes with the message, the AI reads them.
+  const [files, setFiles] = useState<{ name: string; path: string }[]>(() => draftOf(draftKey)?.files ?? [])
+  // Another conversation: its own draft. One whose session wasn't known yet (written in the first instants, or a
+  // fresh discussion getting its id) brings what was written along.
+  const shownKey = useRef(draftKey)
+  useEffect(() => {
+    if (shownKey.current === draftKey) return
+    const from = shownKey.current
+    shownKey.current = draftKey
+    const d = draftOf(draftKey)
+    if (!d && from.endsWith(':')) return keepDraft(draftKey, { text, images, files })
+    setText(d?.text ?? '')
+    setImages(d?.images ?? [])
+    setFiles(d?.files ?? [])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draftKey])
+  // Kept as you write; the render that switched conversation still holds the old one's words, so it saves nothing.
+  const savedKey = useRef(draftKey)
+  useEffect(() => {
+    if (savedKey.current !== draftKey) {
+      savedKey.current = draftKey
+      return
+    }
+    keepDraft(draftKey, { text, images, files })
+  }, [text, images, files, draftKey])
+  const picker = useRef<HTMLInputElement>(null)
+  const box = useRef<HTMLTextAreaElement>(null)
+  useEffect(() => box.current?.focus(), [])
+  // The box grows with what you write, up to a third of the screen — measured again when its width changes: measured
+  // while its panel was still opening, narrow, it kept a wrapped placeholder's height (Theo, 2026-10-22: « la zone de
+  // chat est devenue énorme »).
+  useEffect(() => {
+    const el = box.current
+    if (!el) return
+    const fit = (): void => {
+      el.style.height = 'auto'
+      el.style.height = `${Math.min(el.scrollHeight, 240)}px`
+    }
+    fit()
+    let width = el.clientWidth
+    const seen = new ResizeObserver(() => {
+      if (el.clientWidth === width) return
+      width = el.clientWidth
+      fit()
+    })
+    seen.observe(el)
+    return () => seen.disconnect()
+  }, [text])
+
+  // A capture just taken, offered above the box (Theo, 2026-10-14): one click attaches it, or it
+  // goes away by itself after a minute.
+  const [offer, setOffer] = useState<(Pasted & { copied?: boolean }) | null>(null)
+  useEffect(
+    () =>
+      window.atelier.onScreenshot?.((s) =>
+        setOffer({ mediaType: s.mediaType, data: s.data, url: `data:${s.mediaType};base64,${s.data}`, copied: s.copied }),
+      ),
+    [],
+  )
+  useEffect(() => {
+    if (!offer) return
+    const timer = setTimeout(() => setOffer(null), 60_000)
+    return () => clearTimeout(timer)
+  }, [offer])
+  // An image looked at in full: the capture offered, or one already attached.
+  const [enlarged, setEnlarged] = useState<string | null>(null)
+  const takeOffer = (): void => {
+    if (!offer) return
+    setImages((x) => [...x, offer])
+    setOffer(null)
+    box.current?.focus()
+  }
+
+  const ready = text.trim() !== '' || images.length > 0 || files.length > 0
+  // A quote chosen: the box takes the focus, to write what goes with it.
+  useEffect(() => {
+    if (quote) box.current?.focus()
+  }, [quote])
+  const go = (): void => {
+    if (!ready) return
+    const joined = files.length > 0 ? `\n\n${t('chatView.filesJoined')}\n${files.map((f) => `- ${f.path}`).join('\n')}` : ''
+    const quoted = quote ? `${quote.split('\n').map((l) => `> ${l}`).join('\n')}\n\n` : ''
+    onSend(`${quoted}${text.trim()}${joined}`.trim(), images)
+    setText('')
+    setImages([])
+    setFiles([])
+    onQuote?.('')
+  }
+  const addFiles = (list: Iterable<File>): void => {
+    for (const f of list) {
+      if (!/^image\/(png|jpeg|gif|webp)$/.test(f.type)) {
+        const path = window.atelier.pathForFile(f)
+        if (path) setFiles((x) => (x.some((y) => y.path === path) ? x : [...x, { name: f.name, path }]))
+        continue
+      }
+      const reader = new FileReader()
+      reader.onload = () => {
+        const url = String(reader.result)
+        setImages((x) => [...x, { mediaType: f.type, data: url.split(',')[1] ?? '', url }])
+      }
+      reader.readAsDataURL(f)
+    }
+  }
+
+  // What's joined, on one row above the words: the files as labels, the images as thumbnails.
+  const attached = (images.length > 0 || files.length > 0) && (
+    <div className="flex flex-wrap items-center gap-2 px-3 pt-2.5">
+      {files.map((f) => (
+        <span key={f.path} title={f.path} className="flex h-6 max-w-[260px] items-center gap-1.5 rounded-md border border-strong pr-0.5 pl-2 font-mono text-small text-default">
+          <FileText className="size-3 shrink-0 text-faint" />
+          <span className="truncate">{f.name}</span>
+          <Button variant="ghost" size="icon-xs" type="button" title={t('chatView.removeFile')} onClick={() => setFiles((x) => x.filter((y) => y.path !== f.path))} className="size-5 text-faint">
+            <X className="size-3" />
+          </Button>
+        </span>
+      ))}
+      {images.map((img, k) => (
+        <div key={k} className="relative">
+          <Pressable onClick={() => setEnlarged(img.url)} title={t('chatView.enlarge')} className="cursor-zoom-in">
+            <img src={img.url} alt="" className="size-14 rounded-md border border-strong object-cover" />
+          </Pressable>
+          <Button variant="secondary" size="icon-xs" type="button" title={t('chatView.removeImage')} onClick={() => setImages((x) => x.filter((_, n) => n !== k))} className="absolute -top-1.5 -right-1.5 size-4 bg-surface-high text-faint">
+            <X className="size-2.5" />
+          </Button>
+        </div>
+      ))}
+    </div>
+  )
+  return (
+    <div className="flex shrink-0 flex-col gap-1 px-4 pb-4">
+      {enlarged && (
+        <Lightbox label={t('chatView.enlarge')} onClose={() => setEnlarged(null)}>
+          <img src={enlarged} alt="" className="max-h-full max-w-full rounded-md ring-1 ring-text-strong/25" />
+        </Lightbox>
+      )}
+      {offer && (
+        <div className="anim-apparait flex items-center gap-2 rounded-control border border-warning/50 bg-warning/12 px-2 py-1.5 text-small">
+          <Pressable onClick={() => setEnlarged(offer.url)} title={t('chatView.enlarge')} className="shrink-0 cursor-zoom-in">
+            <img src={offer.url} alt="" className="h-9 w-14 rounded-sm border border-strong object-cover" />
+          </Pressable>
+          <span className="min-w-0 flex-1">
+            <b className="font-medium text-default">{t(offer.copied ? 'chatView.copiedTitle' : 'chatView.screenshotTitle')}</b>
+            <span className="block text-small text-muted">{t(offer.copied ? 'chatView.copiedHint' : 'chatView.screenshotHint')}</span>
+          </span>
+          <Button variant="secondary" size="xs" onClick={takeOffer}>
+            {t('chatView.screenshotAdd')}
+          </Button>
+          <Button variant="ghost" size="icon-xs" onClick={() => setOffer(null)} aria-label={t('common.close')} className="text-faint">
+            <X className="size-3" />
+          </Button>
+        </div>
+      )}
+      <div
+        className="flex min-w-0 flex-col"
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={(e) => {
+          e.preventDefault()
+          addFiles(e.dataTransfer.files)
+        }}
+      >
+        {/* The quote waiting, joined to the top of the bar as Discord's « Réponse à … ». */}
+        {quote && (
+          <div className="flex min-w-0 items-start gap-2.5 rounded-t-control bg-input py-2 pr-2 pl-2.5">
+            <Pill tone="plain" className="gap-1 px-2">
+              <Quotes />
+              {t('conversation.quote')}
+            </Pill>
+            <span className="line-clamp-2 min-w-0 flex-1 pt-0.5 text-body whitespace-pre-wrap text-muted">{quote}</span>
+            <Button variant="quiet" size="icon-xs" type="button" onClick={() => onQuote?.('')} title={t('conversation.removeQuote')} aria-label={t('conversation.removeQuote')} className="rounded-full">
+              <X className="size-3.5" />
+            </Button>
+          </div>
+        )}
+        <div className={cn('flex min-w-0 flex-col bg-surface-high', quote ? 'rounded-b-control' : 'rounded-control')}>
+          <input
+            ref={picker}
+            type="file"
+            multiple
+            hidden
+            onChange={(e) => {
+              addFiles(e.target.files ?? [])
+              e.target.value = ''
+              box.current?.focus()
+            }}
+          />
+          {attached}
+          <div className="flex min-w-0 items-end gap-1 px-2 py-1.5">
+            {/* The « + » at the left, as Discord's: join a file. */}
+            <Button variant="link" size="icon-sm" type="button" title={t('conversation.attach')} aria-label={t('conversation.attach')} onClick={() => picker.current?.click()} className="group/plus">
+              <span className="grid size-6 place-items-center rounded-full bg-text-muted text-bg-frame transition-colors duration-120 group-hover/plus:bg-text-default">
+                <Plus className="size-5" />
+              </span>
+            </Button>
+            <Textarea
+              variant="bare"
+              ref={box}
+              data-composer
+              rows={1}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              onPaste={(e) => {
+                const files = [...e.clipboardData.files]
+                if (files.some((f) => f.type.startsWith('image/'))) {
+                  e.preventDefault()
+                  addFiles(files)
+                  // Pasted by hand: the offer of the same image has no more reason to be.
+                  if (offer?.copied) setOffer(null)
+                }
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                  e.preventDefault()
+                  go()
+                }
+                if (e.key === 'Escape' && busy) onStop()
+              }}
+              placeholder={asking ? t('chatView.placeholderAsk') : salon ? t('conversation.placeholder', { salon: salon.length > 48 ? `${salon.slice(0, 48).trimEnd()}…` : salon }) : t('chatView.placeholder')}
+              className="block max-h-[240px] min-h-8 flex-1 px-1 py-[5px] text-reading text-default placeholder:truncate placeholder:text-muted"
+            />
+            {extra}
+            {tools}
+            {busy && !ready ? (
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                type="button"
+                title={`${t('chatView.stop')} (Esc)`}
+                aria-label={t('chatView.stop')}
+                onClick={onStop}
+              >
+                <Stop className="size-4" />
+              </Button>
+            ) : (
+              <Button
+                variant={ready ? 'primary' : 'quiet'}
+                size="icon-sm"
+                type="button"
+                title={`${t('chatView.send')} (↵)`}
+                aria-label={t('chatView.send')}
+                disabled={!ready}
+                onClick={go}
+              >
+                <ArrowUp className="size-4" />
+              </Button>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** The Wizz, on the box's toolbar: it asks the brain, right now, where it stands — in two lines, what it does and what it waits for. */
+export function Wizz({ chatKey }: { chatKey: string }): React.JSX.Element {
+  return (
+    <Button variant="quiet" size="icon-sm" type="button" title={t('chatView.msnWizzTitle')} aria-label={t('chatView.msnWizz')} onClick={() => chatKey && void window.atelier.chat.send(chatKey, t('chatView.msnWizzMessage'))}>
+      <Notification />
+    </Button>
+  )
+}

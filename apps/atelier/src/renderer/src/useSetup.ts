@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { Ask } from '../../shared/entities'
 import type { ChatItem } from '../../shared/chat'
 import { EMPTY_SKETCH, type ProjectSketch } from '../../shared/sketch'
-import { targetOf, verbOf } from './ChatThread'
+import { targetOf, verbOf } from '@/components/conversation/tools'
 
 /**
  * A project's setup session, as both its screens read it — the desktop's assistant and the full screen: the session

@@ -1,0 +1,193 @@
+// My technical work folded in a sentence, the call running under it, and a call's output.
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
+import { cn } from 'cn'
+import type { ToolCall } from '../../../../shared/chat'
+import { formatDuration } from '../../../../shared/format'
+import { useNow } from '@/useSessionThread'
+import { t } from '../../../../shared/i18n'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
+import { StateDot } from '@/components/ui/state-dot'
+import { verbOf, targetOf, shownTarget, burstSentence, editStat, editLines } from '@/components/conversation/tools'
+import type { Ctx } from '@/components/conversation/blocks'
+import { ROW, ROW_HOVER, Chevron } from '@/components/conversation/rows'
+
+/** An agent's work shown at a glance (a ticket's card): only its changes stand, the rest folds into one sentence. */
+export const CompactWork = createContext(false)
+
+/**
+ * Tool calls in a row fold into one sentence inside my message (Theo, 2026-10-27, Discord's codes) — « J'ai lu 6
+ * fichiers et lancé 3 commandes › » — that opens on the rows; what failed and what still runs stay in sight under it.
+ * `live`: the burst I'm in, whose last call keeps its line under the sentence.
+ */
+export function Burst({ calls, ctx, live = false }: { calls: ToolCall[]; ctx: Ctx; live?: boolean }): React.JSX.Element {
+  const compact = useContext(CompactWork)
+  const [open, setOpen] = useState(false)
+  // At a glance (a ticket's card), what I changed stands on its own; the rest folds, however few.
+  const standing = compact ? calls.filter((c) => editStat(c) !== null) : []
+  const rest = compact ? calls.filter((c) => editStat(c) === null) : calls
+  const running = rest.filter((c) => c.status === 'running')
+  const failed = rest.filter((c) => c.status === 'error')
+  const done = rest.filter((c) => c.status === 'done')
+  const folds = done.length > 0
+  // Under the sentence, one line that stays (Theo, 2026-10-26: « il affiche très rapidement une commande avant de
+  // l'enlever, comme un blink »): the call running, else the last one done until the next begins. The next call takes
+  // the same line — its words change in place — instead of a row that appears, then folds away a moment later.
+  // Once the burst is behind me, its last call folds into the sentence too.
+  const tail = folds && !compact ? (running[0] ?? (live ? done.at(-1) : undefined)) : undefined
+  const folded = tail ? done.filter((c) => c !== tail) : done
+  return (
+    <div className="flex min-w-0 flex-col">
+      {folds ? (
+        folded.length > 0 && (
+          <Collapsible open={open} onOpenChange={setOpen}>
+            <CollapsibleTrigger className={cn(ROW, ROW_HOVER, 'group/row')}>
+              <StateDot state="neutral" />
+              <span className="min-w-0 flex-1 truncate font-sans text-body text-muted">{burstSentence(folded)}</span>
+              <Chevron className="group-data-[state=open]/row:rotate-90" />
+            </CollapsibleTrigger>
+            <CollapsibleContent className="flex flex-col pl-[18px]">
+              {folded.map((c) => (
+                <ToolRow key={c.id} call={c} ctx={ctx} />
+              ))}
+            </CollapsibleContent>
+          </Collapsible>
+        )
+      ) : (
+        done.map((c) => <ToolRow key={c.id} call={c} ctx={ctx} />)
+      )}
+      {failed.map((c) => (
+        <ToolRow key={c.id} call={c} ctx={ctx} />
+      ))}
+      {tail && <ToolRow key="tail" call={tail} ctx={ctx} />}
+      {running
+        .filter((c) => c !== tail)
+        .map((c) => (
+          <ToolRow key={c.id} call={c} ctx={ctx} />
+        ))}
+      {standing.map((c) => (
+        <ToolRow key={c.id} call={c} ctx={ctx} />
+      ))}
+    </div>
+  )
+}
+
+/** When each running call was first seen here: the transcript gives a call no start, the screen counts from its arrival. */
+const seenRunning = new Map<string, number>()
+
+/** How long a call has run, ticking each second while it does; 0 once it's done. */
+function useElapsed(id: string, running: boolean): number {
+  const now = useNow(running)
+  if (!running) {
+    seenRunning.delete(id)
+    return 0
+  }
+  if (!seenRunning.has(id)) seenRunning.set(id, Date.now())
+  return now - (seenRunning.get(id) ?? now)
+}
+
+/** A command's terminal opens by itself only past this: a quick one never flashes open and shut. */
+const LONG_RUN = 3000
+
+/**
+ * One call, one line: its dot, its verb in words, its target in mono, its count when it changed a file, how long it
+ * has run while it does, a chevron to its raw detail. While it runs, its verb shimmers and its target is in the strong
+ * ink; done, both go quiet (Theo, 2026-10-26: « améliore le visuel de ces agents qui tournent »). A command's terminal
+ * opens by itself, unfolding, only once it has run three seconds (« s'ouvre quelques ms avant de se réduire, ça
+ * saccade »), and folds once it's done, unless you opened it.
+ */
+function ToolRow({ call, ctx }: { call: ToolCall; ctx: Ctx }): React.JSX.Element {
+  const running = call.status === 'running'
+  const bash = call.name === 'Bash'
+  const [chosen, setChosen] = useState<boolean | null>(null)
+  // The burst's last line holds one call after another: what you opened was the one before.
+  const [shown, setShown] = useState(call.id)
+  if (shown !== call.id) {
+    setShown(call.id)
+    setChosen(null)
+  }
+  const stat = editStat(call)
+  const elapsed = useElapsed(call.id, running)
+  const open = chosen ?? (bash && running && elapsed >= LONG_RUN)
+  return (
+    <Collapsible open={open} onOpenChange={setChosen} className="flex min-w-0 flex-col">
+      <CollapsibleTrigger className={cn(ROW, ROW_HOVER, 'group/row')}>
+        <StateDot state={running ? 'active' : call.status === 'error' ? 'danger' : 'neutral'} />
+        <span className={cn('shrink-0 font-sans text-body', running ? 'bureau-luit' : 'text-muted')}>{verbOf(call.name)}</span>
+        <span className={cn('min-w-0 truncate transition-colors duration-200', running ? 'text-default' : call.status === 'error' ? 'text-default' : 'text-muted')} title={(typeof call.input.description === 'string' && call.input.description) || targetOf(call, ctx.cwd)}>
+          {shownTarget(call, ctx.cwd)}
+        </span>
+        {stat && (
+          <span className="shrink-0 tabular-nums">
+            <span className="text-success-text">+{stat.plus}</span> <span className="text-danger-text">−{stat.minus}</span>
+          </span>
+        )}
+        <span className="flex-1" />
+        {running && elapsed >= 1000 && <span className="shrink-0 text-faint tabular-nums">{formatDuration(elapsed)}</span>}
+        <Chevron className="group-data-[state=open]/row:rotate-90" />
+      </CollapsibleTrigger>
+      <CollapsibleContent className="bureau-ouvre pl-[18px]">
+        <div>
+          <Output call={call} />
+        </div>
+      </CollapsibleContent>
+    </Collapsible>
+  )
+}
+
+/** A dark well for what the machine answered: mono, a 1 px rule, scrolled inside, never the window. */
+export const WELL = 'my-1 max-h-[260px] max-w-[800px] overflow-auto rounded-md bg-surface-highest px-3 py-2 font-mono text-small leading-[18px] whitespace-pre-wrap break-all'
+
+/** A well that failed: its whole frame in a soft red, its words red — no rail at its left. */
+const FAILED_FRAME = 'border-danger/45'
+export const FAILED = `${FAILED_FRAME} text-danger-text`
+
+/** What a call did: a command's terminal, an edit as a diff, else its answer. */
+function Output({ call }: { call: ToolCall }): React.JSX.Element {
+  const i = call.input
+  const s = (v: unknown): string => (typeof v === 'string' ? v : '')
+  if (call.name === 'Bash') return <TerminalOutput call={call} />
+  if (call.name === 'Edit' || call.name === 'MultiEdit' || call.name === 'Write') {
+    const edits = call.name === 'Edit' ? [i] : call.name === 'MultiEdit' && Array.isArray(i.edits) ? (i.edits as Record<string, unknown>[]) : []
+    const lines =
+      call.name === 'Write'
+        ? s(i.content).split('\n').slice(0, 400).map((text) => ({ sign: '+' as const, text }))
+        : edits.flatMap((e) => editLines(s(e.old_string), s(e.new_string)))
+    return (
+      <div className="flex flex-col">
+        <div className={cn(WELL, 'px-0 py-1 whitespace-pre')}>
+          {lines.map((l, n) => (
+            <div
+              key={n}
+              className={cn('px-3', l.sign === '-' ? 'bg-danger/12 text-danger-text' : l.sign === '+' ? 'bg-success/12 text-success-text' : 'text-faint')}
+            >
+              <span className="mr-2 inline-block w-2 select-none">{l.sign === ' ' ? ' ' : l.sign}</span>
+              {l.text || ' '}
+            </div>
+          ))}
+        </div>
+        {call.status === 'error' && <div className={cn(WELL, FAILED)}>{call.result}</div>}
+      </div>
+    )
+  }
+  return <div className={cn(WELL, call.status === 'error' && FAILED)}>{call.status === 'running' ? '…' : call.result.trim() || t('chatView.noOutput')}</div>
+}
+
+/**
+ * A command's terminal inside its row: the command on its `$` line, then what it printed; a 2 px red rail when it
+ * failed. Its last lines in sight while it runs.
+ */
+function TerminalOutput({ call }: { call: ToolCall }): React.JSX.Element {
+  const box = useRef<HTMLDivElement>(null)
+  const running = call.status === 'running'
+  useEffect(() => {
+    if (running && box.current) box.current.scrollTop = box.current.scrollHeight
+  }, [running, call.result])
+  const command = typeof call.input.command === 'string' ? call.input.command : ''
+  return (
+    <div ref={box} className={cn(WELL, 'bg-base-lowest text-default', call.status === 'error' && FAILED_FRAME)}>
+      <span className="text-muted">$ {command}</span>
+      {'\n'}
+      {running ? '…' : call.result.trim() || t('chatView.noOutput')}
+    </div>
+  )
+}

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { t } from '../../../../shared/i18n'
-import { ConversationPreview, type FeedMark } from '../../ChatThread'
+import { ConversationPreview } from '@/components/conversation/preview'
+import type { FeedMark } from '@/components/conversation/blocks'
 import { sampleMission } from '@/components/design/missionSample'
 import { sampleConversation } from '@/components/design/conversationSample'
 import { MissionPage } from './page'

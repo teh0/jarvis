@@ -1,6 +1,6 @@
 import { shortId } from '../../../../shared/format'
 import { t } from '../../../../shared/i18n'
-import type { FeedMark } from '../../ChatThread'
+import type { FeedMark } from '@/components/conversation/blocks'
 import type { MissionView } from '../../../../shared/entities'
 import { foldSteps, missionMarks, type MissionMark, type StepMark } from './marks'
 import { stepWord, ticketWord } from './parts'
