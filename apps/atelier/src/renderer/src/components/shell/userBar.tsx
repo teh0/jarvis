@@ -18,10 +18,10 @@ export function UserBar({ account, onSettings }: { account: string | null; onSet
   }, [])
   const name = account ?? t('shell.you')
   return (
-    <div className="absolute bottom-2 left-2 z-20 flex h-14 w-[304px] items-center gap-1 rounded-control bg-shell-raised pr-1.5 pl-2 shadow-shell select-none">
+    <div className="absolute bottom-2 left-2 z-20 flex h-14 w-[304px] items-center gap-1 rounded-control bg-surface-higher pr-1.5 pl-2 shadow-low select-none">
       <Avatar account={account} name={name} />
       <div className="flex min-w-0 flex-1 flex-col pl-1.5">
-        <span className="truncate text-row leading-5 font-semibold text-[var(--strong-foreground)]">{name}</span>
+        <span className="truncate text-row leading-5 font-semibold text-default">{name}</span>
         {song ? (
           <span className="flex min-w-0 items-center gap-1.5">
             <button
@@ -33,12 +33,12 @@ export function UserBar({ account, onSettings }: { account: string | null; onSet
             >
               <Record playing={song.playing} artwork={song.artwork} size={14} />
             </button>
-            <button type="button" className="min-w-0 truncate text-left text-small text-muted-foreground transition-colors duration-120 hover:text-[var(--reading-foreground)]" onClick={() => void window.atelier.spotify.open()} title={t('shell.player.open', { track: song.track, artist: song.artist })}>
+            <button type="button" className="min-w-0 truncate text-left text-small text-muted transition-colors duration-120 hover:text-default" onClick={() => void window.atelier.spotify.open()} title={t('shell.player.open', { track: song.track, artist: song.artist })}>
               {song.track} — {song.artist}
             </button>
           </span>
         ) : (
-          <span className="truncate font-mono text-small text-[var(--bureau-ink-faint)]">{version && t('shell.version', { version })}</span>
+          <span className="truncate font-mono text-small text-faint">{version && t('shell.version', { version })}</span>
         )}
       </div>
       <AiGauge />
@@ -47,7 +47,7 @@ export function UserBar({ account, onSettings }: { account: string | null; onSet
         onClick={onSettings}
         title={`${t('shell.settings')}  (⌘,)`}
         aria-label={t('shell.settings')}
-        className="grid size-8 shrink-0 place-items-center rounded-control text-muted-foreground transition-colors duration-120 hover:bg-shell-hover hover:text-[var(--strong-foreground)]"
+        className="grid size-8 shrink-0 place-items-center rounded-control text-muted transition-colors duration-120 hover:bg-hover hover:text-default"
       >
         <Settings className="size-[18px]" />
       </button>
@@ -59,7 +59,7 @@ export function UserBar({ account, onSettings }: { account: string | null; onSet
 export function Avatar({ account, name, size = 32 }: { account: string | null; name: string; size?: number }): React.JSX.Element {
   const [failed, setFailed] = useState(false)
   return (
-    <span style={{ width: size, height: size }} className="grid shrink-0 place-items-center overflow-hidden rounded-full bg-shell-selected text-body font-semibold text-[var(--strong-foreground)]" aria-hidden>
+    <span style={{ width: size, height: size }} className="grid shrink-0 place-items-center overflow-hidden rounded-full bg-selected text-body font-semibold text-default" aria-hidden>
       {account && !failed ? <img src={`https://github.com/${account}.png?size=64`} alt="" draggable={false} className="size-full object-cover" onError={() => setFailed(true)} /> : name.charAt(0).toUpperCase()}
     </span>
   )

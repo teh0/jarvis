@@ -3,13 +3,6 @@ import { stackInfo } from '../../shared/stacks'
 
 type Brand = { path: string; hex: string; title: string }
 
-/** A brand that is too dark vanishes on a dark background — Next.js is pure black. */
-function tooDark(hex: string): boolean {
-  const n = parseInt(hex.replace('#', ''), 16)
-  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255]
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b < 60
-}
-
 /** A name as simple-icons titles compare: « Next.js », « nextjs » and « Next JS » meet. */
 const norm = (s: string): string => s.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '')
 
@@ -52,7 +45,7 @@ export default function StackLogo({ stack, size = 16 }: { stack: string; size?: 
       <span
         aria-hidden
         style={{ width: size, height: size }}
-        className="inline-block shrink-0 rounded-xs bg-muted-foreground/40"
+        className="inline-block shrink-0 rounded-xs bg-text-muted/40"
       />
     )
 
@@ -64,7 +57,7 @@ export default function StackLogo({ stack, size = 16 }: { stack: string; size?: 
       role="img"
       aria-label={brand.title}
       style={{ '--brand': logo.tint } as React.CSSProperties}
-      className={`shrink-0 fill-[var(--brand)] ${tooDark(logo.tint) ? 'dark:fill-foreground' : ''}`}
+      className="shrink-0 fill-[var(--brand)]"
     >
       <path d={brand.path} />
     </svg>

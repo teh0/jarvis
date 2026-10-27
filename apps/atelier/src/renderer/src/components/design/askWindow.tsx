@@ -42,21 +42,21 @@ export function AskWindow({
   return (
     <DialogPrimitive.Root open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogPrimitive.Portal container={container}>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-[rgb(0_0_0/0.6)] data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
+        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-scrim data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
         <DialogPrimitive.Content
           aria-describedby={undefined}
           // What is asked takes the focus itself (a question, its field): never the × first.
           onOpenAutoFocus={(e) => e.preventDefault()}
           className={cn(
-            'fixed top-1/2 left-1/2 z-50 flex max-h-[min(760px,calc(100%-4rem))] w-[min(680px,calc(100%-2rem))] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-card border border-shell-hairline bg-shell-main font-sans text-[var(--reading-foreground)] shadow-shell outline-none duration-150 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95',
+            'fixed top-1/2 left-1/2 z-50 flex max-h-[min(760px,calc(100%-4rem))] w-[min(680px,calc(100%-2rem))] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-card border border-muted bg-base-low font-sans text-default shadow-low outline-none duration-150 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95',
             className,
           )}
         >
           <div className="flex shrink-0 items-center gap-3 px-6 pt-5 pb-4">
             {face}
             <div className="flex min-w-0 flex-1 flex-col">
-              <DialogPrimitive.Title className="truncate text-heading font-semibold text-[var(--strong-foreground)]">{title}</DialogPrimitive.Title>
-              {from && <span className="truncate text-small text-muted-foreground">{from}</span>}
+              <DialogPrimitive.Title className="truncate text-heading font-semibold text-default">{title}</DialogPrimitive.Title>
+              {from && <span className="truncate text-small text-muted">{from}</span>}
             </div>
             {aside}
             <DialogPrimitive.Close asChild>
@@ -64,14 +64,14 @@ export function AskWindow({
                 type="button"
                 title={`${closeLabel}  (Esc)`}
                 aria-label={closeLabel}
-                className="grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors duration-120 hover:bg-shell-hover hover:text-[var(--strong-foreground)] focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+                className="grid size-8 shrink-0 place-items-center rounded-full text-muted transition-colors duration-120 hover:bg-hover hover:text-default focus-visible:ring-2 focus-visible:ring-focus/50 focus-visible:outline-none"
               >
                 <X className="size-4" />
               </button>
             </DialogPrimitive.Close>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-5">{children}</div>
-          {footer && <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-shell-hairline px-6 py-3.5">{footer}</div>}
+          {footer && <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-muted px-6 py-3.5">{footer}</div>}
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
@@ -83,7 +83,7 @@ export function RoundSteps({ at, count, done, bare = false }: { at: number; coun
   return (
     <span className="flex shrink-0 items-center gap-2.5" aria-label={t('questionCard.ofRound', { n: at + 1, count })}>
       {!bare && (
-        <span className="font-mono text-small text-muted-foreground tabular-nums">
+        <span className="font-mono text-small text-muted tabular-nums">
           {at + 1} / {count}
         </span>
       )}
@@ -93,7 +93,7 @@ export function RoundSteps({ at, count, done, bare = false }: { at: number; coun
             key={k}
             className={cn(
               'block size-2 rounded-full transition-colors duration-300',
-              k === at ? 'bg-[var(--state-attention)]' : done(k) ? 'bg-[var(--state-success)]' : 'bg-shell-selected',
+              k === at ? 'bg-warning' : done(k) ? 'bg-success' : 'bg-selected',
             )}
           />
         ))}

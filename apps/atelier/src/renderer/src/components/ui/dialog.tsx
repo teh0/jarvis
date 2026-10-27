@@ -38,7 +38,7 @@ function DialogOverlay({
     <DialogPrimitive.Overlay
       data-slot="dialog-overlay"
       className={cn(
-        "fixed inset-0 z-50 bg-[var(--bureau-voile)] data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0",
+        "fixed inset-0 z-50 bg-scrim/83 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0",
         className
       )}
       {...props}
@@ -50,7 +50,7 @@ function DialogOverlay({
 function DialogCloseButton({ className }: { className?: string }) {
   return (
     <DialogPrimitive.Close asChild>
-      <Button variant="ghost" size="icon-sm" aria-label={t("common.close")} title={`${t("common.close")}  (Esc)`} className={cn("text-[var(--bureau-ink-muted)] hover:text-[var(--bureau-ink-strong)]", className)}>
+      <Button variant="ghost" size="icon-sm" aria-label={t("common.close")} title={`${t("common.close")}  (Esc)`} className={cn("text-muted hover:text-strong", className)}>
         <X className="size-4" />
       </Button>
     </DialogPrimitive.Close>
@@ -58,7 +58,7 @@ function DialogCloseButton({ className }: { className?: string }) {
 }
 
 const FRAME =
-  "bureau-tokens light bureau-dialogue fixed top-[50%] left-[50%] z-50 w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] font-[family-name:var(--bureau-ui)] text-[var(--bureau-ink)] duration-150 outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 sm:max-w-lg"
+  "bureau-dialogue fixed top-[50%] left-[50%] z-50 w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] text-default duration-150 outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 sm:max-w-lg"
 
 /**
  * A dialog, framed as Discord's: one surface, its radius and shadow, no title bar. `heading`: its title at the top
@@ -83,7 +83,7 @@ function DialogContent({
         <DialogOverlay />
         <DialogPrimitive.Content data-slot="dialog-content" className={cn(FRAME, "flex flex-col", className)} {...props}>
           <div className="flex shrink-0 items-center gap-3 pt-4 pr-3 pl-5">
-            <span className="min-w-0 flex-1 truncate text-heading font-semibold text-[var(--strong-foreground)]">{heading}</span>
+            <span className="min-w-0 flex-1 truncate text-heading font-semibold text-default">{heading}</span>
             {showCloseButton && <DialogCloseButton className="-my-1" />}
           </div>
           <div className={cn("grid gap-4 px-5 pt-3 pb-5", bodyClassName)}>{children}</div>
@@ -145,7 +145,7 @@ function DialogTitle({
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
-      className={cn("text-heading font-semibold text-[var(--strong-foreground)]", className)}
+      className={cn("text-heading font-semibold text-default", className)}
       {...props}
     />
   )
@@ -158,7 +158,7 @@ function DialogDescription({
   return (
     <DialogPrimitive.Description
       data-slot="dialog-description"
-      className={cn("text-body text-[var(--bureau-ink-muted)]", className)}
+      className={cn("text-body text-muted", className)}
       {...props}
     />
   )

@@ -27,7 +27,7 @@ function TabsTrigger({ className, children, ...props }: React.ComponentProps<typ
   return (
     <TabsPrimitive.Trigger
       data-slot="tabs-trigger"
-      className={cn("bureau-onglet-texte flex shrink-0 items-center px-2.5 text-body outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]/50", className)}
+      className={cn("bureau-onglet-texte flex shrink-0 items-center px-2.5 text-body outline-none focus-visible:ring-2 focus-visible:ring-focus/50", className)}
       {...props}
     >
       <span className="flex items-center gap-1.5">{children}</span>

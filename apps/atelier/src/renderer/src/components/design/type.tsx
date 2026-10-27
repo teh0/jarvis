@@ -11,12 +11,12 @@ import { model, type TicketType } from '../../../../shared/templates'
  */
 export function TypeIcon({ type, className }: { type: TicketType; className?: string }): React.JSX.Element {
   const I = type === 'bug' ? Bug : Box
-  return <I className={cn('size-3.5 shrink-0 text-stroke', className)} aria-hidden />
+  return <I className={cn('size-3.5 shrink-0 text-faint', className)} aria-hidden />
 }
 
 export function TicketTypeLabel({ type, className }: { type: TicketType; className?: string }): React.JSX.Element {
   return (
-    <span className={cn('inline-flex shrink-0 items-center gap-1 text-small text-muted-foreground', className)}>
+    <span className={cn('inline-flex shrink-0 items-center gap-1 text-small text-muted', className)}>
       <TypeIcon type={type} />
       {model(type).name}
     </span>

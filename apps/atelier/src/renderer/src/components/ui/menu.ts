@@ -9,7 +9,7 @@
 
 /** The panel: surface, rule, radius, air, shadow, the bureau's tokens and font. */
 export const MENU_PANEL =
-  'bureau-tokens light rounded-[var(--bureau-r-menu)] border border-[var(--bureau-bord)] bg-[var(--bureau-fenetre)] p-2 text-[var(--bureau-ink)] shadow-[var(--bureau-ombre-menu)] font-[family-name:var(--bureau-ui)]'
+  'rounded-[var(--radius-lg)] border border-subtle bg-surface-high p-2 text-default shadow-menu'
 
 /** Its entrance: a 120 ms fade and a 4 px rise from the side it opens on; nothing under `prefers-reduced-motion`. */
 export const MENU_ENTER =
@@ -17,14 +17,14 @@ export const MENU_ENTER =
 
 /** A row: 36 px, 10 px of side padding, the icon slot, the label at 500 in the strong ink, 6 px corners. */
 export const MENU_ROW =
-  "relative flex h-9 min-w-0 cursor-default items-center gap-2.5 rounded-[var(--bureau-r-entree)] px-2.5 text-body font-medium whitespace-nowrap text-[var(--bureau-ink-strong)] outline-hidden select-none transition-colors duration-120 data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[inset]:pl-[42px] [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-[var(--bureau-ink-muted)]"
+  "relative flex h-9 min-w-0 cursor-default items-center gap-2.5 rounded-[var(--radius-sm)] px-2.5 text-body font-medium whitespace-nowrap text-strong outline-hidden select-none transition-colors duration-120 data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[inset]:pl-[42px] [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted"
 
 /** The same row under the pointer or the keyboard: the lifted surface, its icon in the plain ink. */
 export const MENU_ROW_LIT =
-  "focus:bg-[var(--bureau-highlight)] data-[highlighted]:bg-[var(--bureau-highlight)] data-[state=open]:bg-[var(--bureau-highlight)] focus:[&_svg:not([class*='text-'])]:text-[var(--bureau-ink)] data-[highlighted]:[&_svg:not([class*='text-'])]:text-[var(--bureau-ink)]"
+  "focus:bg-active data-[highlighted]:bg-active data-[state=open]:bg-active focus:[&_svg:not([class*='text-'])]:text-default data-[highlighted]:[&_svg:not([class*='text-'])]:text-default"
 
 /** A separator: 1 px at the rule's 9 %, 6 px of margin, edge to edge of the panel. */
-export const MENU_SEPARATOR = '-mx-2 my-1.5 h-px bg-[var(--bureau-filet)]'
+export const MENU_SEPARATOR = '-mx-2 my-1.5 h-px bg-border-subtle'
 
 /** A group's label: a small word at 500 in the soft ink, sat on the row under it — a label, not a fact: never mono. */
-export const MENU_LABEL = 'flex h-7 items-end px-2.5 pb-1.5 text-small font-medium text-[var(--bureau-ink-muted)]'
+export const MENU_LABEL = 'flex h-7 items-end px-2.5 pb-1.5 text-small font-medium text-muted'

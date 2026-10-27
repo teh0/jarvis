@@ -17,18 +17,18 @@ export function CheckBox({ state, size = 14, className }: { state: CheckState; s
       style={{ width: size, height: size }}
       className={cn(
         'grid shrink-0 place-items-center rounded-[5px] border transition-colors duration-120',
-        state === 'todo' && 'border-[var(--shell-card-line-strong)]',
-        state === 'done' && 'border-[var(--state-success)] bg-[var(--state-success)] text-[var(--bureau-scene)]',
-        state === 'failed' && 'border-[var(--state-danger)] bg-[var(--state-danger)] text-[var(--bureau-scene)]',
-        state === 'blocked' && 'border-[var(--state-attention)] text-[var(--state-attention)]',
-        state === 'running' && 'border-[var(--state-active)]',
+        state === 'todo' && 'border-active',
+        state === 'done' && 'border-success bg-success text-bg-frame',
+        state === 'failed' && 'border-danger bg-danger text-bg-frame',
+        state === 'blocked' && 'border-warning text-warning',
+        state === 'running' && 'border-accent',
         className,
       )}
     >
       {state === 'done' && <Check style={{ width: size - 4, height: size - 4 }} />}
       {state === 'failed' && <X style={{ width: size - 4, height: size - 4 }} />}
       {state === 'blocked' && <span className="size-1.5 rounded-full bg-current" />}
-      {state === 'running' && <span className="size-1.5 animate-pulse rounded-full bg-[var(--state-active)] motion-reduce:animate-none" />}
+      {state === 'running' && <span className="size-1.5 animate-pulse rounded-full bg-accent motion-reduce:animate-none" />}
     </span>
   )
 }
@@ -62,14 +62,14 @@ export function CheckRow({
   const words = (
     <>
       <CheckBox state={state} className="mt-[3px]" />
-      <span className={cn('min-w-0 flex-1 text-reading', state === 'done' ? 'text-[var(--bureau-ink-muted)]' : state === 'running' ? 'font-medium text-[var(--strong-foreground)]' : 'text-[var(--reading-foreground)]')}>{children}</span>
-      {fact !== undefined && fact !== null && fact !== '' && <span className="shrink-0 pt-0.5 text-small text-[var(--shell-card-meta)] tabular-nums">{fact}</span>}
+      <span className={cn('min-w-0 flex-1 text-reading', state === 'done' ? 'text-muted' : state === 'running' ? 'font-medium text-default' : 'text-default')}>{children}</span>
+      {fact !== undefined && fact !== null && fact !== '' && <span className="shrink-0 pt-0.5 text-small text-subtle tabular-nums">{fact}</span>}
     </>
   )
   return (
-    <li id={id} className={cn('flex flex-col rounded-control', open && detail && 'bg-shell-hover', className)}>
+    <li id={id} className={cn('flex flex-col rounded-control', open && detail && 'bg-hover', className)}>
       {detail && onToggle ? (
-        <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full min-w-0 items-start gap-3 rounded-control px-3 py-2 text-left transition-colors duration-120 hover:bg-shell-hover">
+        <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full min-w-0 items-start gap-3 rounded-control px-3 py-2 text-left transition-colors duration-120 hover:bg-hover">
           {words}
         </button>
       ) : (

@@ -42,11 +42,11 @@ export const STATES: Record<StateName, { word: string; tone: Tone; shape: Shape 
 }
 
 const TEXT_TONE: Record<Tone, string> = {
-  neutral: 'text-state-neutral-text',
-  active: 'text-state-active-text',
-  attention: 'text-state-attention-text',
-  success: 'text-state-success-text',
-  danger: 'text-state-danger-text',
+  neutral: 'text-muted',
+  active: 'text-accent-text',
+  attention: 'text-warning-text',
+  success: 'text-success-text',
+  danger: 'text-danger-text',
 }
 
 /**
@@ -85,11 +85,11 @@ export function StateIcon({
 }
 
 const ICON_TONE: Record<Tone, string> = {
-  neutral: 'text-state-neutral',
-  active: 'text-state-active',
-  attention: 'text-state-attention',
-  success: 'text-state-success',
-  danger: 'text-state-danger',
+  neutral: 'text-faint',
+  active: 'text-accent',
+  attention: 'text-warning',
+  success: 'text-success',
+  danger: 'text-danger',
 }
 
 /**
@@ -121,7 +121,7 @@ const ROUND: Record<Shape, React.ReactNode> = {
   cross: (
     <>
       <circle cx="7" cy="7" r="5" fill="currentColor" />
-      <path d="M5.2 5.2l3.6 3.6M8.8 5.2l-3.6 3.6" stroke="var(--background)" strokeWidth="1.4" strokeLinecap="round" />
+      <path d="M5.2 5.2l3.6 3.6M8.8 5.2l-3.6 3.6" stroke="var(--bg-surface-high)" strokeWidth="1.4" strokeLinecap="round" />
     </>
   ),
   slash: (
@@ -171,7 +171,7 @@ export function StateLabel({
   const classes = [
     'inline-flex shrink-0 items-center gap-1.5 font-medium',
     large ? 'text-body' : 'text-small',
-    ink ? 'text-foreground' : TEXT_TONE[muted ? 'neutral' : e.tone],
+    ink ? 'text-default' : TEXT_TONE[muted ? 'neutral' : e.tone],
     className ?? '',
   ].join(' ')
   return (

@@ -40,15 +40,15 @@ export function SettingsSection({
   const page = useContext(SettingsPage)
   if (page !== null)
     return (
-      <section id={id && `settings-${id}`} className={cn('flex scroll-mt-4 flex-col gap-4 border-t border-shell-hairline py-8 first:border-t-0 first:pt-0', className)}>
+      <section id={id && `settings-${id}`} className={cn('flex scroll-mt-4 flex-col gap-4 border-t border-muted py-8 first:border-t-0 first:pt-0', className)}>
         <header className="flex flex-col gap-1.5">
           {(title !== page || action) && (
             <span className="flex min-h-7 items-center gap-3">
-              {title !== page && <h2 className="min-w-0 flex-1 text-[18px] leading-7 font-semibold text-[var(--strong-foreground)]">{title}</h2>}
+              {title !== page && <h2 className="min-w-0 flex-1 text-[18px] leading-7 font-semibold text-default">{title}</h2>}
               {action}
             </span>
           )}
-          {lead && <p className="max-w-[70ch] text-body text-muted-foreground">{lead}</p>}
+          {lead && <p className="max-w-[70ch] text-body text-muted">{lead}</p>}
         </header>
         {children}
       </section>
@@ -57,10 +57,10 @@ export function SettingsSection({
     <section id={id && `settings-${id}`} className={cn('mb-8 flex flex-col gap-3 last:mb-0', className)}>
       <header className="flex flex-col gap-1">
         <span className="flex min-h-7 items-center gap-3">
-          <h2 className="min-w-0 flex-1 text-heading font-semibold text-[var(--strong-foreground)]">{title}</h2>
+          <h2 className="min-w-0 flex-1 text-heading font-semibold text-default">{title}</h2>
           {action}
         </span>
-        {lead && <p className="max-w-[70ch] text-small text-[var(--bureau-ink-muted)]">{lead}</p>}
+        {lead && <p className="max-w-[70ch] text-small text-muted">{lead}</p>}
       </header>
       {children}
     </section>
@@ -69,7 +69,7 @@ export function SettingsSection({
 
 /** The rows of a section in one frame, as on 2026-10-22: a 1 px rule round them, a fine rule between two. */
 export function RowGroup({ children, className }: { children: React.ReactNode; className?: string }): React.JSX.Element {
-  return <div className={cn('flex flex-col divide-y divide-[var(--bureau-filet)] overflow-hidden rounded-card border border-[var(--bureau-filet)]', className)}>{children}</div>
+  return <div className={cn('flex flex-col divide-y divide-subtle overflow-hidden rounded-card border border-subtle', className)}>{children}</div>
 }
 
 /**
@@ -99,12 +99,12 @@ export function SettingsRow({
   className?: string
 }): React.JSX.Element {
   return (
-    <div className={cn('bureau-rang flex items-center gap-3 rounded-[var(--bureau-r-entree)] px-3 py-1.5', description ? 'min-h-11' : 'min-h-10', className)}>
-      {Icon && <Icon className="size-4 shrink-0 text-[var(--bureau-ink-muted)]" aria-hidden />}
+    <div className={cn('bureau-rang flex items-center gap-3 rounded-sm px-3 py-1.5', description ? 'min-h-11' : 'min-h-10', className)}>
+      {Icon && <Icon className="size-4 shrink-0 text-muted" aria-hidden />}
       {before}
       <div className="min-w-0 flex-1">
-        <div className={cn('truncate', mono ? 'font-mono text-small text-[var(--reading-foreground)]' : 'text-body font-medium text-[var(--strong-foreground)]')}>{label}</div>
-        {description && <div className="truncate text-small text-[var(--bureau-ink-muted)]">{description}</div>}
+        <div className={cn('truncate', mono ? 'font-mono text-small text-default' : 'text-body font-medium text-default')}>{label}</div>
+        {description && <div className="truncate text-small text-muted">{description}</div>}
       </div>
       {children && <div className="flex shrink-0 items-center gap-2">{children}</div>}
     </div>
@@ -122,7 +122,7 @@ export function EmptyRow({
   className?: string
 }): React.JSX.Element {
   return (
-    <div className={cn('flex min-h-10 items-center gap-3 px-3 py-1.5 text-body text-[var(--bureau-ink-muted)]', className)}>
+    <div className={cn('flex min-h-10 items-center gap-3 px-3 py-1.5 text-body text-muted', className)}>
       <span className="min-w-0 flex-1">{children}</span>
       {action}
     </div>
@@ -145,7 +145,7 @@ export function Segments<T extends string>({
   label: string
 }): React.JSX.Element {
   return (
-    <div role="radiogroup" aria-label={label} className="flex items-center gap-px rounded-[var(--bureau-r-entree)] border border-[var(--bureau-filet)] bg-[var(--bureau-creux)] p-px">
+    <div role="radiogroup" aria-label={label} className="flex items-center gap-px rounded-sm border border-subtle bg-base-lower p-px">
       {options.map((o) => (
         <button
           key={o.id}
@@ -154,8 +154,8 @@ export function Segments<T extends string>({
           aria-checked={value === o.id}
           onClick={() => onChoose(o.id)}
           className={cn(
-            'inline-flex h-7 items-center gap-1.5 rounded-[calc(var(--bureau-r-entree)-1px)] px-3 text-body whitespace-nowrap outline-none transition-colors duration-120 focus-visible:bg-[var(--bureau-survol)] [&_svg]:size-3.5',
-            value === o.id ? 'bg-[image:var(--bureau-liste-choisie)] text-[var(--strong-foreground)]' : 'text-[var(--bureau-ink-muted)] hover:bg-[var(--bureau-survol)] hover:text-[var(--bureau-ink)]',
+            'inline-flex h-7 items-center gap-1.5 rounded-[calc(var(--radius-sm)-1px)] px-3 text-body whitespace-nowrap outline-none transition-colors duration-120 focus-visible:bg-hover [&_svg]:size-3.5',
+            value === o.id ? 'bg-surface-highest text-default' : 'text-muted hover:bg-hover hover:text-default',
           )}
         >
           {o.icon}
@@ -173,7 +173,7 @@ export function Segments<T extends string>({
 export function AccountSquare({ name, className }: { name: string; className?: string }): React.JSX.Element {
   const initial = (name.trim().match(/[\p{L}\p{N}]/u)?.[0] ?? '?').toUpperCase()
   return (
-    <span aria-hidden className={cn('flex size-7 shrink-0 items-center justify-center rounded-[var(--bureau-r-entree)] border border-[var(--bureau-carre-bord)] bg-[var(--bureau-panneau)] text-small font-medium text-[var(--strong-foreground)]', className)}>
+    <span aria-hidden className={cn('flex size-7 shrink-0 items-center justify-center rounded-sm border border-normal bg-base-low text-small font-medium text-default', className)}>
       {initial}
     </span>
   )

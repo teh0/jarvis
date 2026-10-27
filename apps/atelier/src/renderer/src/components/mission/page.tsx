@@ -65,7 +65,7 @@ export function MissionPage({ mission: m, projectName, asking, diff, ctx, events
   const view = pane?.view ?? null
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-shell-main">
+    <div className="flex h-full min-h-0 flex-col bg-base-low">
       <MissionHead
         mission={m}
         projectName={projectName}
@@ -80,9 +80,9 @@ export function MissionPage({ mission: m, projectName, asking, diff, ctx, events
         {/* Always here, in the same place: opening or closing a panel never draws it again. */}
         <div className="min-h-0 min-w-0 flex-1">{conversation(marks)}</div>
         {pane && (
-          <aside aria-label={t(`missionSalon.tabs.${pane.view}`)} className="flex w-[min(560px,46%)] shrink-0 flex-col border-l border-shell-hairline bg-shell-main">
+          <aside aria-label={t(`missionSalon.tabs.${pane.view}`)} className="flex w-[min(560px,46%)] shrink-0 flex-col border-l border-muted bg-base-low">
             <header className="flex h-12 shrink-0 items-center gap-2 pr-2 pl-5">
-              <h2 className="min-w-0 flex-1 truncate text-row font-semibold text-[var(--strong-foreground)]">{t(`missionSalon.tabs.${pane.view}`)}</h2>
+              <h2 className="min-w-0 flex-1 truncate text-row font-semibold text-default">{t(`missionSalon.tabs.${pane.view}`)}</h2>
               <CloseButton onClick={() => open(null)} label={t('shell.panel.close')} />
             </header>
             <div className="min-h-0 flex-1 overflow-hidden">
@@ -121,13 +121,13 @@ function TicketSheet({ mission: m, ctx, now, sheet, onSheet }: { mission: Missio
       <span ref={(el) => setRoot(el?.closest<HTMLElement>('.bureau') ?? null)} hidden />
       <DialogPrimitive.Root open={!!sheet} onOpenChange={(o) => !o && onSheet(null)}>
         <DialogPrimitive.Portal container={root}>
-          <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-[rgb(0_0_0/0.6)] data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
+          <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-scrim data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
           <DialogPrimitive.Content
             aria-describedby={undefined}
             // No ring on its first button when it opens: the sheet itself takes the focus, Échap still closes it.
             onOpenAutoFocus={(e) => (e.preventDefault(), (e.currentTarget as HTMLElement | null)?.focus())}
             onCloseAutoFocus={(e) => e.preventDefault()}
-            className="fixed top-1/2 left-1/2 z-40 flex max-h-[min(860px,85%)] min-h-[min(560px,85%)] w-[min(1180px,92%)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-card border border-shell-hairline bg-shell-main shadow-shell outline-none duration-150 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95"
+            className="fixed top-1/2 left-1/2 z-40 flex max-h-[min(860px,85%)] min-h-[min(560px,85%)] w-[min(1180px,92%)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-card border border-muted bg-base-low shadow-low outline-none duration-150 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95"
           >
             <DialogPrimitive.Title className="sr-only">{ticket?.title ?? t('shell.panel.ticket')}</DialogPrimitive.Title>
             {sheet && ticket ? (
@@ -147,7 +147,7 @@ function TicketSheet({ mission: m, ctx, now, sheet, onSheet }: { mission: Missio
                 next={neighbour(1)}
               />
             ) : (
-              <p className="px-6 py-5 text-body text-muted-foreground">{t('mission.ticketGone')}</p>
+              <p className="px-6 py-5 text-body text-muted">{t('mission.ticketGone')}</p>
             )}
           </DialogPrimitive.Content>
         </DialogPrimitive.Portal>

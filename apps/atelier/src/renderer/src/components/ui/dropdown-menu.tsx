@@ -76,7 +76,7 @@ function DropdownMenuItem({
       className={cn(
         MENU_ROW,
         MENU_ROW_LIT,
-        "data-[variant=destructive]:text-[var(--bureau-danger-texte)] data-[variant=destructive]:focus:bg-destructive/10 data-[variant=destructive]:*:[svg]:text-[var(--bureau-danger-texte)]!",
+        "data-[variant=destructive]:text-danger-text data-[variant=destructive]:focus:bg-danger/10 data-[variant=destructive]:*:[svg]:text-danger-text!",
         className
       )}
       {...props}
@@ -191,7 +191,7 @@ function DropdownMenuShortcut({
     <span
       data-slot="dropdown-menu-shortcut"
       className={cn(
-        "ml-auto pl-4 font-mono text-small text-[var(--bureau-ink-faint)]",
+        "ml-auto pl-4 font-mono text-small text-faint",
         className
       )}
       {...props}
@@ -225,7 +225,7 @@ function DropdownMenuSubTrigger({
       {...props}
     >
       {children}
-      <ChevronRightIcon className="ml-auto size-4 text-[var(--bureau-ink-faint)]" />
+      <ChevronRightIcon className="ml-auto size-4 text-faint" />
     </DropdownMenuPrimitive.SubTrigger>
   )
 }

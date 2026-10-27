@@ -61,7 +61,7 @@ export function CodeBlock({ code, lang }: { code: string; lang: string }): React
   // Over it, its language and « Copier » (Theo, 2026-10-21: « des petits blocs utilitaires, copier le code »).
   return (
     <div className="code-block not-prose">
-      <div className="flex h-8 items-center gap-2 border-b border-border/70 pr-1.5 pl-3 font-mono text-caption text-muted-foreground">
+      <div className="flex h-8 items-center gap-2 border-b border-subtle/70 pr-1.5 pl-3 font-mono text-caption text-muted">
         <span className="flex-1">{language || t('code.plain')}</span>
         <CopyButton text={code} />
       </div>
@@ -87,9 +87,9 @@ export function CopyButton({ text, label = true, className }: { text: string; la
         setCopied(true)
         setTimeout(() => setCopied(false), 1400)
       }}
-      className={`flex h-6 items-center gap-1.5 rounded px-1.5 font-sans text-small text-muted-foreground hover:bg-accent hover:text-foreground ${className ?? ''}`}
+      className={`flex h-6 items-center gap-1.5 rounded px-1.5 font-sans text-small text-muted hover:bg-hover hover:text-default ${className ?? ''}`}
     >
-      {copied ? <Check className="size-3.5 text-state-success" /> : <Copy className="size-3.5" />}
+      {copied ? <Check className="size-3.5 text-success" /> : <Copy className="size-3.5" />}
       {label && <span>{copied ? t('code.copied') : t('code.copy')}</span>}
     </button>
   )

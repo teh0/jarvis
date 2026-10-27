@@ -45,19 +45,19 @@ export function ProjectDecisions({ project, onCount }: { project: Project; onCou
           <button
             key={d.file}
             onClick={() => setOpen(d.file)}
-            className="bureau-rang flex min-h-11 w-full items-center gap-3 rounded-[var(--bureau-r-entree)] px-3 py-1.5 text-left"
+            className="bureau-rang flex min-h-11 w-full items-center gap-3 rounded-sm px-3 py-1.5 text-left"
             data-on={d.file === shown.file ? '' : undefined}
           >
             <RowIcon icon={Book} />
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-body font-medium text-[var(--strong-foreground)]">{d.title}</span>
-              <span className="block truncate text-small text-muted-foreground"><span className="font-mono tabular-nums">{String(d.number).padStart(3, '0')}</span>{d.status && <> · {d.status}</>}</span>
+              <span className="block truncate text-body font-medium text-default">{d.title}</span>
+              <span className="block truncate text-small text-muted"><span className="font-mono tabular-nums">{String(d.number).padStart(3, '0')}</span>{d.status && <> · {d.status}</>}</span>
             </span>
           </button>
         ))}
       </RowGroup>
       <article className={cn(cardClass, 'doc min-w-0 px-6 py-5 text-[14px] leading-[23px]')}>
-        <div className="mb-3 font-mono text-small text-muted-foreground">{shown.file}</div>
+        <div className="mb-3 font-mono text-small text-muted">{shown.file}</div>
         <ReactMarkdown>{shown.body}</ReactMarkdown>
       </article>
     </div>
@@ -80,7 +80,7 @@ export function ProjectGlossary({ project }: { project: Project }): React.JSX.El
     )
   return (
     <article className={cn(cardClass, 'doc max-w-[820px] px-6 py-5 text-[14px] leading-[23px]')}>
-      <div className="mb-3 font-mono text-small text-muted-foreground">{g.file}</div>
+      <div className="mb-3 font-mono text-small text-muted">{g.file}</div>
       <ReactMarkdown>{g.text}</ReactMarkdown>
     </article>
   )
@@ -124,21 +124,21 @@ export function ProjectMemory({ project, onCount }: { project: Project; onCount?
   }
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-body text-muted-foreground">{t('projectDocs.memoryHint')}</p>
+      <p className="text-body text-muted">{t('projectDocs.memoryHint')}</p>
       <div className="grid grid-cols-[minmax(240px,320px)_1fr] gap-4">
         <RowGroup className="self-start">
           {list.map((m) => (
             <button
               key={m.file}
               onClick={() => pick(m.file)}
-              className="bureau-rang flex min-h-11 w-full items-center gap-3 rounded-[var(--bureau-r-entree)] px-3 py-1.5 text-left"
+              className="bureau-rang flex min-h-11 w-full items-center gap-3 rounded-sm px-3 py-1.5 text-left"
               data-on={m.file === shown.file ? '' : undefined}
             >
               <RowIcon icon={Notebook} />
               {/* Its description reads as a sentence; its name is an identifier. */}
               <span className="flex min-w-0 flex-1 items-start gap-2">
-                <span className="line-clamp-2 min-w-0 flex-1 text-body leading-snug text-[var(--strong-foreground)]">{m.description || m.name}</span>
-                <span className="mt-0.5 flex shrink-0 flex-col items-end gap-0.5 text-caption text-muted-foreground">
+                <span className="line-clamp-2 min-w-0 flex-1 text-body leading-snug text-default">{m.description || m.name}</span>
+                <span className="mt-0.5 flex shrink-0 flex-col items-end gap-0.5 text-caption text-muted">
                   {MEMORY_TYPES[m.type] && <span>{MEMORY_TYPES[m.type]}</span>}
                   {m.updated > 0 && <span title={fullDate(m.updated)}>{relativeTime(m.updated)}</span>}
                 </span>
@@ -148,7 +148,7 @@ export function ProjectMemory({ project, onCount }: { project: Project; onCount?
         </RowGroup>
         <article className={cn(cardClass, 'min-w-0 px-6 py-5')}>
           <div className="mb-3 flex items-center gap-2">
-            <span className="min-w-0 flex-1 truncate text-small text-muted-foreground">
+            <span className="min-w-0 flex-1 truncate text-small text-muted">
               <span className="font-mono">{shown.file}</span>
               {shown.updated > 0 && <> · {t('projectDocs.memoryUpdated', { date: fullDate(shown.updated) })}</>}
             </span>
@@ -174,7 +174,7 @@ export function ProjectMemory({ project, onCount }: { project: Project; onCount?
                     {t('projectDocs.confirmRemove')}
                   </Button>
                 ) : (
-                  <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-body text-muted-foreground" onClick={() => setRemoving(true)}>
+                  <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-body text-muted" onClick={() => setRemoving(true)}>
                     <Trash2 className="size-3.5" />
                     {t('projectDocs.remove')}
                   </Button>

@@ -2,7 +2,7 @@ import { cn } from 'cn'
 import { useProjectIcon } from '@/components/design/projectIcon'
 
 /** The corner a square takes from its size: 10 px on the desktop's 48, 6 px on a toast's 28, 4 px on a tab's 16. */
-export const squareRadius = (size: number): string => (size >= 48 ? 'var(--bureau-r-icone)' : size >= 28 ? 'var(--bureau-r-carte)' : 'var(--bureau-r-controle)')
+export const squareRadius = (size: number): string => (size >= 48 ? 'var(--radius-xl)' : size >= 28 ? 'var(--radius-lg)' : 'var(--radius-md)')
 
 /**
  * A project as a drawn square (langage.md, « Jarvis OS »: the logo's square is the motif): 48 px on the desktop, a

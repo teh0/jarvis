@@ -58,15 +58,15 @@ export function ProgressStrip({ tickets }: { tickets: TicketRow[] }): React.JSX.
             key={x.id}
             className={cn(
               'block size-1.5 rounded-full transition-colors duration-120', // a dot per ticket, round since 2026-10-27
-              x.status === 'shipped' && 'bg-[var(--state-success)]',
-              x.status === 'running' && 'bg-[var(--state-active)]',
-              x.status === 'waiting' && 'bg-[var(--state-attention)]',
-              (x.status === 'upcoming' || !x.status) && 'bg-[var(--bureau-jauge-vide)]',
+              x.status === 'shipped' && 'bg-success',
+              x.status === 'running' && 'bg-accent',
+              x.status === 'waiting' && 'bg-warning',
+              (x.status === 'upcoming' || !x.status) && 'bg-text-strong/12',
             )}
           />
         ))}
       </span>
-      <span className="shrink-0 font-mono text-small text-[var(--bureau-ink-muted)] tabular-nums">{t('mission.shipped', { shipped, total: kept.length })}</span>
+      <span className="shrink-0 font-mono text-small text-muted tabular-nums">{t('mission.shipped', { shipped, total: kept.length })}</span>
     </span>
   )
 }
@@ -79,14 +79,14 @@ export function StopAll({ onStop }: { onStop: () => void }): React.JSX.Element {
   const [open, setOpen] = useState(false)
   return (
     <>
-      <Button variant="ghost" size="xs" className="text-[var(--bureau-ink-muted)]" title={t('mission.stopAll.why')} onClick={() => setOpen(true)}>
+      <Button variant="ghost" size="xs" className="text-muted" title={t('mission.stopAll.why')} onClick={() => setOpen(true)}>
         {t('mission.stopAll.button')}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent heading={t('mission.stopAll.bar')} className="w-[400px]" bodyClassName="gap-3">
           <div className="flex min-w-0 flex-col gap-1.5">
-            <DialogTitle className="text-body font-medium text-[var(--strong-foreground)]">{t('mission.stopAll.title')}</DialogTitle>
-            <DialogDescription className="text-small leading-snug text-[var(--bureau-ink-muted)]">{t('mission.stopAll.body')}</DialogDescription>
+            <DialogTitle className="text-body font-medium text-default">{t('mission.stopAll.title')}</DialogTitle>
+            <DialogDescription className="text-small leading-snug text-muted">{t('mission.stopAll.body')}</DialogDescription>
           </div>
           <div className="flex justify-end gap-2 pt-1">
             <Button variant="outline" size="xs" autoFocus onClick={() => setOpen(false)}>

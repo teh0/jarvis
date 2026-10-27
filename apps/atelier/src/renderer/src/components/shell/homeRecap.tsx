@@ -110,7 +110,7 @@ export function HomeRecap({
             {waiting.map((w) => (
               <Row key={w.key} project={w.project} projectName={w.projectName} title={w.title} detail={w.detail || w.projectName} onClick={() => onOpen(w.project, w.session)}>
                 {/* The verb that leads there, as a button would say it: the row is the button. */}
-                <span className="flex h-8 shrink-0 items-center gap-1.5 rounded-control border border-[var(--bureau-ambre-bord)] bg-state-attention-bg px-3 text-body font-medium text-state-attention-text transition-colors duration-120 group-hover:border-state-attention">
+                <span className="flex h-8 shrink-0 items-center gap-1.5 rounded-control border border-warning/45 bg-warning/12 px-3 text-body font-medium text-warning-text transition-colors duration-120 group-hover:border-warning">
                   {w.verb}
                   <ArrowRight className="size-3.5 transition-transform duration-120 group-hover:translate-x-0.5" />
                 </span>
@@ -132,7 +132,7 @@ export function HomeRecap({
           </div>
           <section className="flex min-w-0 flex-col gap-3">
             <Title>{t('shell.recap.fortnight')}</Title>
-            <div className="flex flex-col gap-5 rounded-card border border-shell-hairline bg-shell-side px-4 pt-4 pb-2">
+            <div className="flex flex-col gap-5 rounded-card border border-muted bg-base-lower px-4 pt-4 pb-2">
               <DayChart title={t('shell.recap.chart.shipped')} total={String(sum(shippedByDay))} days={days} data={shippedByDay} />
               <DayChart title={t('shell.recap.chart.tokens')} total={formatTokens(sum(tokensByDay))} days={days} data={tokensByDay} />
             </div>
@@ -159,14 +159,14 @@ function delta(now: number, before: number, share: boolean): string {
 /** A figure on its card: its word in Geist, the figure in Martian Mono, a grey line under it. */
 export function Tile({ label, value, foot, tone, live = false, children }: { label: string; value: string; foot: string; tone?: 'attention'; live?: boolean; children?: React.ReactNode }): React.JSX.Element {
   return (
-    <div className={cn('flex min-w-0 flex-col gap-1 rounded-card border bg-shell-side px-4 py-3.5', tone === 'attention' ? 'border-[var(--bureau-ambre-bord)]' : 'border-shell-hairline')}>
-      <span className="flex items-center gap-2 truncate text-body text-muted-foreground">
+    <div className={cn('flex min-w-0 flex-col gap-1 rounded-card border bg-base-lower px-4 py-3.5', tone === 'attention' ? 'border-warning/45' : 'border-muted')}>
+      <span className="flex items-center gap-2 truncate text-body text-muted">
         {label}
-        {live && <i aria-hidden className="size-2 shrink-0 animate-pulse rounded-full bg-state-active motion-reduce:animate-none" />}
+        {live && <i aria-hidden className="size-2 shrink-0 animate-pulse rounded-full bg-accent motion-reduce:animate-none" />}
       </span>
-      <span className={cn('mb-1 font-display text-display font-medium', tone === 'attention' ? 'text-state-attention-text' : 'text-[var(--strong-foreground)]')}>{value}</span>
+      <span className={cn('mb-1 font-display text-display font-medium', tone === 'attention' ? 'text-warning-text' : 'text-default')}>{value}</span>
       {children}
-      <span className="mt-auto truncate text-small text-muted-foreground">{foot}</span>
+      <span className="mt-auto truncate text-small text-muted">{foot}</span>
     </div>
   )
 }
@@ -175,17 +175,17 @@ export function Tile({ label, value, foot, tone, live = false, children }: { lab
 function Meter({ percent }: { percent: number }): React.JSX.Element {
   const used = Math.max(0, Math.min(100, percent))
   return (
-    <span aria-hidden className="my-1 block h-1.5 overflow-hidden rounded-full bg-shell-hairline">
-      <i className={cn('block h-full rounded-full', used > 80 ? 'bg-state-attention' : 'bg-[var(--reading-foreground)]')} style={{ width: `${used}%` }} />
+    <span aria-hidden className="my-1 block h-1.5 overflow-hidden rounded-full bg-border-muted">
+      <i className={cn('block h-full rounded-full', used > 80 ? 'bg-warning' : 'bg-text-default')} style={{ width: `${used}%` }} />
     </span>
   )
 }
 
 export function Title({ children, count }: { children: React.ReactNode; count?: number }): React.JSX.Element {
   return (
-    <h3 className="flex items-baseline gap-2 px-1 text-heading font-semibold text-[var(--strong-foreground)]">
+    <h3 className="flex items-baseline gap-2 px-1 text-heading font-semibold text-default">
       {children}
-      {count !== undefined && count > 0 && <span className="font-mono text-small font-normal text-muted-foreground">{count}</span>}
+      {count !== undefined && count > 0 && <span className="font-mono text-small font-normal text-muted">{count}</span>}
     </h3>
   )
 }
@@ -195,7 +195,7 @@ export function Panel({ title, count, children }: { title: string; count?: numbe
   return (
     <section className="flex min-w-0 flex-col gap-3">
       <Title count={count}>{title}</Title>
-      <div className="flex flex-col gap-0.5 rounded-card border border-shell-hairline bg-shell-side p-1.5">{children}</div>
+      <div className="flex flex-col gap-0.5 rounded-card border border-muted bg-base-lower p-1.5">{children}</div>
     </section>
   )
 }
@@ -203,11 +203,11 @@ export function Panel({ title, count, children }: { title: string; count?: numbe
 /** A row of the recap: the project's square, what it is and where, then what ends it; a click opens it. */
 function Row({ project, projectName, title, detail, onClick, children }: { project: string; projectName: string; title: string; detail: string; onClick: () => void; children: React.ReactNode }): React.JSX.Element {
   return (
-    <button type="button" onClick={onClick} title={projectName} className="group flex min-h-14 w-full min-w-0 items-center gap-3 rounded-control px-2.5 py-2 text-left transition-colors duration-120 hover:bg-shell-hover">
+    <button type="button" onClick={onClick} title={projectName} className="group flex min-h-14 w-full min-w-0 items-center gap-3 rounded-control px-2.5 py-2 text-left transition-colors duration-120 hover:bg-hover">
       <ProjectSquare project={project} name={projectName} size={32} radius="var(--radius-control)" />
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-row font-medium text-[var(--strong-foreground)]">{title}</span>
-        <span className="truncate text-small text-muted-foreground">{plainText(detail)}</span>
+        <span className="truncate text-row font-medium text-default">{title}</span>
+        <span className="truncate text-small text-muted">{plainText(detail)}</span>
       </span>
       {children}
     </button>
@@ -224,19 +224,19 @@ function MissionRow({ mission: m, state, onClick }: { mission: HomeMission; stat
   const detail = state === 'discussion' || !m.current ? m.projectName : [m.current, step].filter(Boolean).join(' · ')
   return (
     <Row project={m.project} projectName={m.projectName} title={m.title || t('shell.untitled')} detail={detail} onClick={onClick}>
-      <span className={cn('hidden shrink-0 items-center gap-1.5 text-small font-medium @lg:flex', state === 'waiting' ? 'text-state-attention-text' : state === 'working' ? 'text-state-active-text' : 'font-normal text-muted-foreground')}>
-        <i aria-hidden className={cn('size-2 rounded-full', state === 'waiting' ? 'bg-state-attention' : state === 'working' ? 'animate-pulse bg-state-active motion-reduce:animate-none' : 'bg-muted-foreground/50')} />
+      <span className={cn('hidden shrink-0 items-center gap-1.5 text-small font-medium @lg:flex', state === 'waiting' ? 'text-warning-text' : state === 'working' ? 'text-accent-text' : 'font-normal text-muted')}>
+        <i aria-hidden className={cn('size-2 rounded-full', state === 'waiting' ? 'bg-warning' : state === 'working' ? 'animate-pulse bg-accent motion-reduce:animate-none' : 'bg-text-muted/50')} />
         {where}
       </span>
       <span className="flex w-28 shrink-0 items-center gap-2" title={t('shell.recap.progress', { shipped: m.shipped, total: m.total })}>
-        <span aria-hidden className="block h-1.5 flex-1 overflow-hidden rounded-full bg-shell-hairline">
-          {m.shipped > 0 && <i className="block h-full rounded-full bg-[var(--reading-foreground)]" style={{ width: `${(m.shipped / Math.max(1, m.total)) * 100}%` }} />}
+        <span aria-hidden className="block h-1.5 flex-1 overflow-hidden rounded-full bg-border-muted">
+          {m.shipped > 0 && <i className="block h-full rounded-full bg-text-default" style={{ width: `${(m.shipped / Math.max(1, m.total)) * 100}%` }} />}
         </span>
-        <span className="font-mono text-small text-muted-foreground tabular-nums">
+        <span className="font-mono text-small text-muted tabular-nums">
           {m.shipped}/{m.total}
         </span>
       </span>
-      <span className="w-14 shrink-0 text-right font-mono text-small text-muted-foreground tabular-nums">{m.tokens > 0 ? formatTokens(m.tokens) : '—'}</span>
+      <span className="w-14 shrink-0 text-right font-mono text-small text-muted tabular-nums">{m.tokens > 0 ? formatTokens(m.tokens) : '—'}</span>
     </Row>
   )
 }
@@ -248,8 +248,8 @@ function DayChart({ title, total, days, data }: { title: string; total: string; 
   return (
     <div className="flex flex-col gap-1">
       <span className="flex items-baseline justify-between gap-3 px-1 text-body">
-        <span className="text-[var(--reading-foreground)]">{title}</span>
-        <span className="font-mono text-small text-muted-foreground tabular-nums">{total}</span>
+        <span className="text-default">{title}</span>
+        <span className="font-mono text-small text-muted tabular-nums">{total}</span>
       </span>
       <Chart source={source} bare height={132} gutter={48} />
     </div>
@@ -264,8 +264,8 @@ function ByProject({ home, waiting, projects, since, onProject }: { home: HomeDa
   return (
     <section className="flex min-w-0 flex-col gap-3">
       <Title>{t('shell.recap.byProject')}</Title>
-      <div className="flex flex-col gap-0.5 rounded-card border border-shell-hairline bg-shell-side p-1.5">
-        <div className={cn(PROJECT_GRID, 'h-8 px-2.5 text-small text-muted-foreground')}>
+      <div className="flex flex-col gap-0.5 rounded-card border border-muted bg-base-lower p-1.5">
+        <div className={cn(PROJECT_GRID, 'h-8 px-2.5 text-small text-muted')}>
           <span>{t('shell.recap.col.project')}</span>
           <span className="text-right">{t('shell.recap.col.missions')}</span>
           <span className="text-right">{t('shell.recap.col.shipped')}</span>
@@ -278,15 +278,15 @@ function ByProject({ home, waiting, projects, since, onProject }: { home: HomeDa
           const waits = waiting.filter((w) => w.project === p.path).length
           const tokens = home?.projectTokens?.[p.path]
           return (
-            <button key={p.path} type="button" onClick={() => onProject(p.path)} className={cn(PROJECT_GRID, 'h-12 w-full rounded-control px-2.5 text-left transition-colors duration-120 hover:bg-shell-hover')}>
+            <button key={p.path} type="button" onClick={() => onProject(p.path)} className={cn(PROJECT_GRID, 'h-12 w-full rounded-control px-2.5 text-left transition-colors duration-120 hover:bg-hover')}>
               <span className="flex min-w-0 items-center gap-3">
                 <ProjectSquare project={p.path} name={p.name} size={28} radius="var(--radius-control)" />
-                <span className="truncate text-row font-medium text-[var(--strong-foreground)]">{p.name}</span>
+                <span className="truncate text-row font-medium text-default">{p.name}</span>
               </span>
               <Cell n={active} />
               <Cell n={shipped} />
               <Cell n={waits} tone={waits > 0 ? 'attention' : undefined} />
-              <span className="text-right font-mono text-body text-[var(--reading-foreground)] tabular-nums">{tokens === undefined ? '—' : tokens > 0 ? formatTokens(tokens) : <Zero />}</span>
+              <span className="text-right font-mono text-body text-default tabular-nums">{tokens === undefined ? '—' : tokens > 0 ? formatTokens(tokens) : <Zero />}</span>
             </button>
           )
         })}
@@ -296,14 +296,14 @@ function ByProject({ home, waiting, projects, since, onProject }: { home: HomeDa
 }
 
 function Cell({ n, tone }: { n: number; tone?: 'attention' }): React.JSX.Element {
-  return <span className={cn('text-right font-mono text-body tabular-nums', tone === 'attention' ? 'font-medium text-state-attention-text' : 'text-[var(--reading-foreground)]')}>{n > 0 ? n : <Zero />}</span>
+  return <span className={cn('text-right font-mono text-body tabular-nums', tone === 'attention' ? 'font-medium text-warning-text' : 'text-default')}>{n > 0 ? n : <Zero />}</span>
 }
 
 /** A zero, faint: the figures that count stand out. */
 function Zero(): React.JSX.Element {
-  return <span className="text-muted-foreground/50">0</span>
+  return <span className="text-muted/50">0</span>
 }
 
 function Empty({ children }: { children: React.ReactNode }): React.JSX.Element {
-  return <p className="px-2.5 py-3 text-row text-muted-foreground">{children}</p>
+  return <p className="px-2.5 py-3 text-row text-muted">{children}</p>
 }

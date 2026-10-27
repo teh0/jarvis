@@ -47,22 +47,22 @@ export default function McpProposals({
       {proposals.map((p) => {
         const on = checked(p.entry.id)
         return (
-          <div key={p.entry.id} className="bureau-rang flex min-h-10 items-center gap-3 rounded-[var(--bureau-r-entree)] px-3 py-1.5">
+          <div key={p.entry.id} className="bureau-rang flex min-h-10 items-center gap-3 rounded-sm px-3 py-1.5">
             <Checkbox checked={on} onCheckedChange={(v) => onToggle(p, v === true)} aria-label={p.entry.name} />
             <ServiceMark icon={p.entry.icon} tint={p.entry.tint} size={14} />
             <span className="min-w-0 flex-1">
               <span className="flex items-baseline gap-2">
                 <span className="font-mono text-small">{p.entry.id}</span>
-                <span className="text-small text-muted-foreground">{t('mcpProposals.for', { what: p.because })}</span>
+                <span className="text-small text-muted">{t('mcpProposals.for', { what: p.because })}</span>
               </span>
-              {p.entry.note && <span className="block text-small text-muted-foreground">{p.entry.note}</span>}
+              {p.entry.note && <span className="block text-small text-muted">{p.entry.note}</span>}
             </span>
             {on && p.entry.vars.length > 0 && (
               <span className="flex shrink-0 flex-col items-end gap-1">
                 {p.entry.vars.map((v) => (
-                  <span key={v} className="flex items-center gap-2 text-small text-muted-foreground">
+                  <span key={v} className="flex items-center gap-2 text-small text-muted">
                     {/(TOKEN|KEY|SECRET)/.test(v) ? t('mcpProposals.inVariable') : t('mcpProposals.valueIn')}
-                    <code className="font-mono text-small text-[var(--reading-foreground)]">{v}</code>
+                    <code className="font-mono text-small text-default">{v}</code>
                     <StateLabel
                       state={env[v] ? 'done' : 'pending'}
                       label={env[v] ? t('mcpProposals.set') : t('mcpProposals.toSet')}
@@ -76,7 +76,7 @@ export default function McpProposals({
               <Button
                 variant="ghost"
                 size="icon-sm"
-                className="shrink-0 text-[var(--bureau-ink-muted)]"
+                className="shrink-0 text-muted"
                 title={t('mcpProposals.docs')}
                 aria-label={t('mcpProposals.docsOf', { name: p.entry.name })}
                 onClick={() => window.open(p.entry.docs)}

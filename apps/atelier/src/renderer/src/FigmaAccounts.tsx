@@ -74,7 +74,7 @@ export default function FigmaAccounts(): React.JSX.Element {
             {t('settings.add')}
           </Button>
         </form>
-        {error && <p className="px-3 pb-2 text-small text-state-danger-text">{error}</p>}
+        {error && <p className="px-3 pb-2 text-small text-danger-text">{error}</p>}
       </RowGroup>
     </div>
   )
@@ -116,14 +116,14 @@ function Account({
       <SettingsRow before={<AccountSquare name={a.name} />} label={a.name} description={t('figmaAccounts.accountHelp')}>
         {confirming ? (
           <>
-            <span className="text-small text-muted-foreground">{t('figmaAccounts.confirmRemove', { name: a.name })}</span>
+            <span className="text-small text-muted">{t('figmaAccounts.confirmRemove', { name: a.name })}</span>
             <Button variant="ghost" size="sm" onClick={() => setConfirming(false)}>
               {t('common.cancel')}
             </Button>
             <Button
               variant="outline"
               size="sm"
-              className="text-state-danger-text"
+              className="text-danger-text"
               onClick={() => void window.atelier.removeFigmaAccount(a.id).then(onRemoved)}
             >
               {t('figmaAccounts.remove')}
@@ -251,18 +251,18 @@ function TokenForm({ id, onSaved }: { id: number; onSaved: () => void }): React.
 
   return (
     <form
-      className="mt-2 flex flex-col gap-3 rounded-[var(--bureau-r-entree)] bg-[var(--bureau-panneau)] px-4 py-4"
+      className="mt-2 flex flex-col gap-3 rounded-sm bg-base-low px-4 py-4"
       onSubmit={(e) => {
         e.preventDefault()
         if (token.trim() && !busy) save()
       }}
     >
-      <div className="flex flex-col gap-1 text-small text-muted-foreground">
+      <div className="flex flex-col gap-1 text-small text-muted">
         <span>{t('figmaAccounts.where')}</span>
         <span>
-          <span className="font-mono text-foreground">{TOKEN_SCOPES[0]}</span> — {t('figmaAccounts.scopeFiles')}
+          <span className="font-mono text-default">{TOKEN_SCOPES[0]}</span> — {t('figmaAccounts.scopeFiles')}
           {' · '}
-          <span className="font-mono text-foreground">{TOKEN_SCOPES[1]}</span> — {t('figmaAccounts.scopeMe')}
+          <span className="font-mono text-default">{TOKEN_SCOPES[1]}</span> — {t('figmaAccounts.scopeMe')}
         </span>
       </div>
       <div className="flex items-center gap-2">
@@ -277,7 +277,7 @@ function TokenForm({ id, onSaved }: { id: number; onSaved: () => void }): React.
           {t('figmaAccounts.createToken')}
         </Button>
         <span className="flex-1" />
-        <span className="text-small text-muted-foreground">{t('figmaAccounts.duration')}</span>
+        <span className="text-small text-muted">{t('figmaAccounts.duration')}</span>
         <Segments
           label={t('figmaAccounts.duration')}
           value={days}
@@ -299,8 +299,8 @@ function TokenForm({ id, onSaved }: { id: number; onSaved: () => void }): React.
           {busy ? t('figmaAccounts.saving') : t('figmaAccounts.save')}
         </Button>
       </div>
-      <span className="text-small text-muted-foreground">{t('figmaAccounts.tokenHelp')}</span>
-      {reason && <span className="text-small text-state-danger-text">{reason}</span>}
+      <span className="text-small text-muted">{t('figmaAccounts.tokenHelp')}</span>
+      {reason && <span className="text-small text-danger-text">{reason}</span>}
     </form>
   )
 }

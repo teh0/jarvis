@@ -40,14 +40,14 @@ export function JarvisMark({ size = 40, working = false, className }: { size?: n
       width={size}
       height={size}
       className={cn('jarvis-mark shrink-0 overflow-visible', className)}
-      style={{ filter: `drop-shadow(0 ${lift}px ${Math.max(1, size * 0.035)}px var(--jarvis-mark-shadow))` }}
+      style={{ filter: `drop-shadow(0 ${lift}px ${Math.max(1, size * 0.035)}px var(--logo-shadow))` }}
       data-working={working ? '' : undefined}
       aria-hidden
     >
       <defs>
         <linearGradient id={`${id}plate`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" style={{ stopColor: 'var(--jarvis-mark-top)' }} />
-          <stop offset="1" style={{ stopColor: 'var(--jarvis-mark-bottom)' }} />
+          <stop offset="0" style={{ stopColor: 'var(--logo-plate-top)' }} />
+          <stop offset="1" style={{ stopColor: 'var(--logo-plate-bottom)' }} />
         </linearGradient>
         <clipPath id={`${id}clip`}>
           <rect width={PLATE} height={PLATE} rx={RADIUS} />
@@ -55,7 +55,7 @@ export function JarvisMark({ size = 40, working = false, className }: { size?: n
         {texture && (
           <>
             <pattern id={`${id}cells`} width={pitch} height={pitch} patternUnits="userSpaceOnUse" x={(PLATE % pitch) / 2} y={(PLATE % pitch) / 2}>
-              <rect width={cell} height={cell} style={{ fill: 'var(--jarvis-mark-texture)' }} />
+              <rect width={cell} height={cell} style={{ fill: 'var(--logo-texture)' }} />
             </pattern>
             {/* Brighter at the centre, gone at the edges: 14 / 255 at the heart, as the icon's. */}
             <radialGradient id={`${id}fade`} cx="0.5" cy="0.5" r="0.5">
@@ -76,14 +76,14 @@ export function JarvisMark({ size = 40, working = false, className }: { size?: n
         {texture && <rect width={PLATE} height={PLATE} fill={`url(#${id}cells)`} mask={`url(#${id}mask)`} />}
       </g>
       {/* The rim: a pixel of light round the plate, inside it. */}
-      <rect x={px / 2} y={px / 2} width={PLATE - px} height={PLATE - px} rx={RADIUS - px / 2} fill="none" strokeWidth={px} style={{ stroke: 'var(--jarvis-mark-rim)' }} />
+      <rect x={px / 2} y={px / 2} width={PLATE - px} height={PLATE - px} rx={RADIUS - px / 2} fill="none" strokeWidth={px} style={{ stroke: 'var(--logo-rim)' }} />
       {J.map(([r, c], k) => {
         const x = START + c * 5 * UNIT
         const y = START + r * 5 * UNIT
         return (
           <g key={`${r}${c}`} style={{ '--d': `${k * 0.2}s`, '--glow': glow } as React.CSSProperties}>
-            <rect className="jarvis-mark-glow" x={x} y={y} width={4 * UNIT} height={4 * UNIT} rx={0.8 * UNIT} opacity={glow} filter={`url(#${id}glow)`} style={{ fill: 'var(--jarvis-mark-cell)' }} />
-            <rect className="jarvis-mark-square" x={x} y={y} width={4 * UNIT} height={4 * UNIT} rx={0.8 * UNIT} style={{ fill: 'var(--jarvis-mark-cell)' }} />
+            <rect className="jarvis-mark-glow" x={x} y={y} width={4 * UNIT} height={4 * UNIT} rx={0.8 * UNIT} opacity={glow} filter={`url(#${id}glow)`} style={{ fill: 'var(--logo-cell)' }} />
+            <rect className="jarvis-mark-square" x={x} y={y} width={4 * UNIT} height={4 * UNIT} rx={0.8 * UNIT} style={{ fill: 'var(--logo-cell)' }} />
           </g>
         )
       })}

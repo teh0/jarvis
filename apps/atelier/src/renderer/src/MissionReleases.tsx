@@ -77,20 +77,20 @@ export function ReleaseList({ r, mission: m, ctx, ticket = null, asking = false 
 function StateMark({ state }: { state: ShipmentState }): React.JSX.Element {
   if (state === 'done')
     return (
-      <span className="grid size-5 shrink-0 place-items-center rounded-full bg-[color-mix(in_oklab,var(--state-success)_22%,transparent)] text-state-success-text">
+      <span className="grid size-5 shrink-0 place-items-center rounded-full bg-success/22 text-success-text">
         <Check className="size-3" />
       </span>
     )
   if (state === 'failed' || state === 'rolled_back')
     return (
-      <span className="grid size-5 shrink-0 place-items-center rounded-full bg-[color-mix(in_oklab,var(--state-danger)_22%,transparent)] text-state-danger-text">
+      <span className="grid size-5 shrink-0 place-items-center rounded-full bg-danger/22 text-danger-text">
         <X className="size-3" />
       </span>
     )
-  if (state === 'running') return <span aria-hidden className="block size-5 shrink-0 animate-spin rounded-full border-2 border-[color-mix(in_oklab,var(--state-active)_25%,transparent)] border-t-[var(--state-active)] motion-reduce:animate-none" />
+  if (state === 'running') return <span aria-hidden className="block size-5 shrink-0 animate-spin rounded-full border-2 border-accent/25 border-t-accent motion-reduce:animate-none" />
   return (
     <span className="grid size-5 shrink-0 place-items-center">
-      <i aria-hidden className="block size-2 rounded-full" style={{ background: state === 'waiting_person' ? 'var(--state-attention)' : 'var(--shell-card-line-strong)' }} />
+      <i aria-hidden className="block size-2 rounded-full" style={{ background: state === 'waiting_person' ? 'var(--warning)' : 'var(--border-active)' }} />
     </span>
   )
 }
@@ -121,41 +121,41 @@ function ShipmentRow({ s, stage, withPart, idOf, prs, open, onToggle, ctx, ask }
   const more = s.proof.trim() !== '' || s.ref !== '' || links.length > 0
   return (
     <li className="flex flex-col">
-      <button type="button" onClick={more ? onToggle : undefined} aria-expanded={more ? open : undefined} className={cn('group flex min-h-14 w-full min-w-0 items-center gap-3 rounded-[8px] px-2 py-2 text-left transition-colors duration-120', more && 'hover:bg-shell-hover', open && 'bg-shell-hover')}>
+      <button type="button" onClick={more ? onToggle : undefined} aria-expanded={more ? open : undefined} className={cn('group flex min-h-14 w-full min-w-0 items-center gap-3 rounded-[8px] px-2 py-2 text-left transition-colors duration-120', more && 'hover:bg-hover', open && 'bg-hover')}>
         <StateMark state={s.state} />
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-row font-medium text-[var(--strong-foreground)]">
+          <span className="truncate text-row font-medium text-default">
             {stage?.label ?? s.stage}
-            {withPart && <span className="font-normal text-[var(--shell-card-meta)]"> · {s.part}</span>}
+            {withPart && <span className="font-normal text-subtle"> · {s.part}</span>}
           </span>
-          <span className="flex min-w-0 items-center gap-1.5 text-small text-[var(--shell-card-meta)]">
-            {word && <span className={cn('shrink-0 font-medium', s.state === 'waiting_person' ? 'text-state-attention-text' : s.state === 'failed' || s.state === 'rolled_back' ? 'text-state-danger-text' : s.state === 'running' ? 'text-state-active-text' : '')}>{word}</span>}
+          <span className="flex min-w-0 items-center gap-1.5 text-small text-subtle">
+            {word && <span className={cn('shrink-0 font-medium', s.state === 'waiting_person' ? 'text-warning-text' : s.state === 'failed' || s.state === 'rolled_back' ? 'text-danger-text' : s.state === 'running' ? 'text-accent-text' : '')}>{word}</span>}
             {word && <span aria-hidden>·</span>}
             <span className="min-w-0 truncate">{meta.join(' · ')}</span>
           </span>
         </span>
-        {more && <ChevronRight className={cn('size-4 shrink-0 text-muted-foreground transition-transform duration-150', open && 'rotate-90')} />}
+        {more && <ChevronRight className={cn('size-4 shrink-0 text-muted transition-transform duration-150', open && 'rotate-90')} />}
       </button>
       {ask && (
-        <button type="button" onClick={() => ctx.say?.(t('mission.releases.askMe'))} className="mb-1 ml-10 self-start rounded-[6px] px-1.5 py-0.5 text-small font-medium text-state-attention-text transition-colors duration-120 hover:bg-[color-mix(in_oklab,var(--state-attention)_14%,transparent)]">
+        <button type="button" onClick={() => ctx.say?.(t('mission.releases.askMe'))} className="mb-1 ml-10 self-start rounded-[6px] px-1.5 py-0.5 text-small font-medium text-warning-text transition-colors duration-120 hover:bg-warning/14">
           {t('mission.releases.askBrain')}
         </button>
       )}
       {open && (
         <div className="flex flex-col gap-2.5 pt-1 pr-3 pb-4 pl-10 text-small">
-          {s.proof.trim() && <p className="leading-relaxed whitespace-pre-wrap text-[var(--reading-foreground)]">{s.proof.trim()}</p>}
+          {s.proof.trim() && <p className="leading-relaxed whitespace-pre-wrap text-default">{s.proof.trim()}</p>}
           {s.ref && (
-            <p className="text-[var(--shell-card-meta)]">
-              {t('mission.releases.ref')} <span className="font-mono text-[var(--reading-foreground)]">{s.ref}</span>
+            <p className="text-subtle">
+              {t('mission.releases.ref')} <span className="font-mono text-default">{s.ref}</span>
               {s.retries ? ` · ${t('mission.releases.retry')}` : ''}
             </p>
           )}
           {links.length > 0 && (
             <p className="flex flex-wrap gap-x-4 gap-y-1">
               {links.map((l, k) => (
-                <button key={`${k}:${l.url}`} type="button" title={l.url} onClick={() => ctx.openInside(l.url)} className="inline-flex items-center gap-1 text-[var(--reading-foreground)] underline-offset-2 hover:text-[var(--strong-foreground)] hover:underline">
+                <button key={`${k}:${l.url}`} type="button" title={l.url} onClick={() => ctx.openInside(l.url)} className="inline-flex items-center gap-1 text-default underline-offset-2 hover:text-default hover:underline">
                   {l.label}
-                  <ExternalLink className="size-3 text-muted-foreground" />
+                  <ExternalLink className="size-3 text-muted" />
                 </button>
               ))}
             </p>

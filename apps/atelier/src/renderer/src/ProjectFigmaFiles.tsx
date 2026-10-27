@@ -108,7 +108,7 @@ export default function ProjectFigmaFiles({
           <Button
             variant="ghost"
             size="icon-sm"
-            className="text-[var(--bureau-ink-muted)]"
+            className="text-muted"
             title={t('projectFigmaFiles.open')}
             aria-label={t('projectFigmaFiles.openNamed', { name: f.name })}
             onClick={() => window.open(f.link, '_blank')}
@@ -118,7 +118,7 @@ export default function ProjectFigmaFiles({
           <Button
             variant="ghost"
             size="icon-sm"
-            className="text-[var(--bureau-ink-muted)]"
+            className="text-muted"
             title={t('projectFigmaFiles.remove')}
             aria-label={t('projectFigmaFiles.removeNamed', { name: f.name })}
             onClick={() =>
@@ -166,7 +166,7 @@ export default function ProjectFigmaFiles({
         </Button>
       </form>
       {(error || (link.trim() !== '' && !linkValid)) && (
-        <p className="mt-2 px-3 text-small text-state-danger-text">
+        <p className="mt-2 px-3 text-small text-danger-text">
           {error || t('projectFigmaFiles.badLink')}
         </p>
       )}

@@ -115,10 +115,10 @@ export default function GitHubAccount({
               {busy ? t('gitHubAccount.connecting') : t('gitHubAccount.connect')}
             </Button>
           </div>
-          <span className="text-small text-muted-foreground">
+          <span className="text-small text-muted">
             {t('gitHubAccount.tokenHelp')}
           </span>
-          {reason && <span className="text-small text-state-danger-text">{reason}</span>}
+          {reason && <span className="text-small text-danger-text">{reason}</span>}
         </form>
       )}
     </RowGroup>

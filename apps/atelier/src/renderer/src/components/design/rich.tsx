@@ -31,9 +31,9 @@ function Figure({
 }): React.JSX.Element {
   return (
     <figure className="rich-figure not-prose">
-      <div className="flex h-8 items-center gap-2 border-b border-[var(--bureau-filet)] pr-1.5 pl-3">
-        <span className="shrink-0 font-mono text-caption text-[var(--bureau-ink-faint)]">{kind}</span>
-        {title && <span className="min-w-0 truncate text-small font-medium text-[var(--strong-foreground)]">{title}</span>}
+      <div className="flex h-8 items-center gap-2 border-b border-subtle pr-1.5 pl-3">
+        <span className="shrink-0 font-mono text-caption text-faint">{kind}</span>
+        {title && <span className="min-w-0 truncate text-small font-medium text-default">{title}</span>}
         <span className="flex-1" />
         <span className="rich-actions flex items-center gap-0.5">{actions}</span>
       </div>
@@ -49,7 +49,7 @@ function HeadButton({ on, onClick, icon: Icon, label }: { on?: boolean; onClick:
       type="button"
       onClick={onClick}
       aria-pressed={on}
-      className={cn('flex h-6 items-center gap-1.5 px-1.5 font-sans text-small transition-colors duration-120 hover:bg-[var(--bureau-survol)] hover:text-[var(--strong-foreground)]', on ? 'text-[var(--strong-foreground)]' : 'text-[var(--bureau-ink-muted)]')}
+      className={cn('flex h-6 items-center gap-1.5 px-1.5 font-sans text-small transition-colors duration-120 hover:bg-hover hover:text-default', on ? 'text-default' : 'text-muted')}
     >
       <Icon className="size-3.5" />
       <span>{label}</span>
@@ -69,8 +69,8 @@ function Enlarged({ onClose, children }: { onClose: () => void; children: React.
     return () => window.removeEventListener('keydown', onKey, true)
   }, [onClose])
   return (
-    <div className="anim-apparait fixed inset-0 z-50 flex cursor-zoom-out items-center justify-center bg-[var(--bureau-visionneuse)]/85 p-12" onClick={onClose}>
-      <div className="rich-enlarged max-h-full max-w-full overflow-auto rounded-card border border-[var(--bureau-filet)] bg-[var(--bureau-fenetre)] p-8">{children}</div>
+    <div className="anim-apparait fixed inset-0 z-50 flex cursor-zoom-out items-center justify-center bg-frame/85 p-12" onClick={onClose}>
+      <div className="rich-enlarged max-h-full max-w-full overflow-auto rounded-card border border-subtle bg-surface-high p-8">{children}</div>
     </div>
   )
 }
@@ -84,7 +84,7 @@ function hexOf(css: string): string {
   const c = document.createElement('canvas')
   c.width = c.height = 1
   const g = c.getContext('2d')
-  if (!g) return '#888888'
+  if (!g) return css
   g.fillStyle = css
   g.fillRect(0, 0, 1, 1)
   const [r, gr, b] = g.getImageData(0, 0, 1, 1).data
@@ -94,14 +94,20 @@ function hexOf(css: string): string {
 /** Mermaid, loaded once, in the window's colours: boxes on the raised surface, lines in the muted ink, Geist. */
 function mermaidReady(): Promise<typeof import('mermaid').default> {
   mermaid ??= import('mermaid').then(({ default: m }) => {
-    const v = (name: string): string => hexOf(getComputedStyle(document.body).getPropertyValue(name).trim() || '#888')
-    const ink = v('--strong-foreground')
-    const reading = v('--reading-foreground')
-    const muted = v('--bureau-ink-muted')
-    const box = v('--bureau-bubble')
-    const rule = v('--bureau-filet-fort')
-    const panel = v('--bureau-panneau')
-    const floor = v('--bureau-fenetre')
+    // A role resolved through an element: its value is a mix of variables that a canvas can't read.
+    const probe = document.body.appendChild(document.createElement('i'))
+    const v = (role: string): string => {
+      probe.style.color = `var(${role})`
+      return hexOf(getComputedStyle(probe).color)
+    }
+    const ink = v('--text-strong')
+    const reading = v('--text-default')
+    const muted = v('--text-muted')
+    const box = v('--bg-surface-highest')
+    const rule = v('--border-strong')
+    const panel = v('--bg-base-low')
+    const floor = v('--bg-surface-high')
+    probe.remove()
     const font = getComputedStyle(document.body).getPropertyValue('--font-sans').trim() || 'system-ui'
     m.initialize({
       startOnLoad: false,
@@ -302,7 +308,7 @@ export function Chart({ source, bare = false, height: H = 240, gutter }: { sourc
           <svg width={width} height={H} role="img" aria-label={spec.title ?? t('rich.chart')} className="block">
             {ticks.map((v) => (
               <g key={v}>
-                <line x1={left} x2={left + w} y1={y(v)} y2={y(v)} stroke={v === 0 ? 'var(--bureau-filet-fort)' : 'var(--bureau-filet)'} strokeWidth={1} shapeRendering="crispEdges" />
+                <line x1={left} x2={left + w} y1={y(v)} y2={y(v)} stroke={v === 0 ? 'var(--border-strong)' : 'var(--border-subtle)'} strokeWidth={1} shapeRendering="crispEdges" />
                 <text x={left - 8} y={y(v)} dy="0.32em" textAnchor="end" className="rich-axis">
                   {fmt(v, '', true)}
                 </text>
@@ -315,8 +321,8 @@ export function Chart({ source, bare = false, height: H = 240, gutter }: { sourc
                 </text>
               ) : null,
             )}
-            {at !== null && spec.type === 'bar' && <rect x={left + band * at} y={PAD.top} width={band} height={h} rx={4} fill="var(--bureau-survol)" />}
-            {at !== null && spec.type !== 'bar' && <line x1={cx(at)} x2={cx(at)} y1={PAD.top} y2={PAD.top + h} stroke="var(--bureau-filet-fort)" strokeWidth={1} shapeRendering="crispEdges" />}
+            {at !== null && spec.type === 'bar' && <rect x={left + band * at} y={PAD.top} width={band} height={h} rx={4} fill="var(--interactive-hover)" />}
+            {at !== null && spec.type !== 'bar' && <line x1={cx(at)} x2={cx(at)} y1={PAD.top} y2={PAD.top + h} stroke="var(--border-strong)" strokeWidth={1} shapeRendering="crispEdges" />}
             {spec.type === 'bar'
               ? series.map((s, k) =>
                   s.data.map((v, i) => {
@@ -334,8 +340,8 @@ export function Chart({ source, bare = false, height: H = 240, gutter }: { sourc
                     <g key={k}>
                       {spec.type === 'area' && first >= 0 && <path d={`${d}L${cx(last)},${y(Math.max(lo, 0))}L${cx(first)},${y(Math.max(lo, 0))}Z`} fill={color(k)} opacity={0.12} />}
                       <path d={d} fill="none" stroke={color(k)} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
-                      {last >= 0 && <circle cx={cx(last)} cy={y(s.data[last] as number)} r={4} fill={color(k)} stroke="var(--bureau-fenetre)" strokeWidth={2} />}
-                      {at !== null && s.data[at] !== null && <circle cx={cx(at)} cy={y(s.data[at] as number)} r={4} fill={color(k)} stroke="var(--bureau-fenetre)" strokeWidth={2} />}
+                      {last >= 0 && <circle cx={cx(last)} cy={y(s.data[last] as number)} r={4} fill={color(k)} stroke="var(--bg-surface-high)" strokeWidth={2} />}
+                      {at !== null && s.data[at] !== null && <circle cx={cx(at)} cy={y(s.data[at] as number)} r={4} fill={color(k)} stroke="var(--bg-surface-high)" strokeWidth={2} />}
                     </g>
                   )
                 })}
@@ -346,14 +352,14 @@ export function Chart({ source, bare = false, height: H = 240, gutter }: { sourc
           )}
           {at !== null && !across && (
             <div
-              className="pointer-events-none absolute top-2 z-10 flex min-w-[140px] flex-col gap-1 rounded-control border border-[var(--bureau-filet-fort)] bg-[var(--bureau-cadre)] px-3 py-2 text-small shadow-[var(--bureau-ombre-flottant)]"
+              className="pointer-events-none absolute top-2 z-10 flex min-w-[140px] flex-col gap-1 rounded-control border border-strong bg-base-lowest px-3 py-2 text-small shadow-float"
               style={cx(at) > width / 2 ? { right: width - cx(at) + 12 } : { left: cx(at) + 12 }}
             >
-              <span className="font-medium text-[var(--strong-foreground)]">{x[at]}</span>
+              <span className="font-medium text-default">{x[at]}</span>
               {series.map((s, k) => (
-                <span key={k} className="flex items-center gap-2 text-[var(--reading-foreground)]">
+                <span key={k} className="flex items-center gap-2 text-default">
                   <i aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: color(k) }} />
-                  {series.length > 1 && <span className="min-w-0 flex-1 truncate text-[var(--bureau-ink-muted)]">{s.name}</span>}
+                  {series.length > 1 && <span className="min-w-0 flex-1 truncate text-muted">{s.name}</span>}
                   <span className="ml-auto font-mono tabular-nums">{s.data[at] === null ? '—' : fmt(s.data[at] as number, unit)}</span>
                 </span>
               ))}
@@ -374,7 +380,7 @@ export function Chart({ source, bare = false, height: H = 240, gutter }: { sourc
       }
     >
       {series.length > 1 && (
-        <div className="flex flex-wrap gap-x-4 gap-y-1 px-4 pt-3 text-small text-[var(--bureau-ink-muted)]">
+        <div className="flex flex-wrap gap-x-4 gap-y-1 px-4 pt-3 text-small text-muted">
           {series.map((s, k) => (
             <span key={k} className="flex items-center gap-1.5">
               <i aria-hidden className={cn('shrink-0 rounded-full', spec.type === 'bar' ? 'size-2' : 'h-0.5 w-3')} style={{ background: color(k) }} />
@@ -434,13 +440,13 @@ function BarsAcross({ spec, width, at, setAt, lo, hi }: { spec: ChartSpec; width
   return (
     <>
       <svg width={width} height={height} role="img" aria-label={spec.title ?? t('rich.chart')} className="block">
-        <line x1={sx(0)} x2={sx(0)} y1={0} y2={height} stroke="var(--bureau-filet-fort)" strokeWidth={1} shapeRendering="crispEdges" />
+        <line x1={sx(0)} x2={sx(0)} y1={0} y2={height} stroke="var(--border-strong)" strokeWidth={1} shapeRendering="crispEdges" />
         {x.map((label, i) => {
           const top = i * rowH
           const name = String(label)
           return (
             <g key={i} onMouseEnter={() => setAt(i)}>
-              <rect x={0} y={top} width={width} height={rowH} rx={4} fill={at === i ? 'var(--bureau-survol)' : 'transparent'} />
+              <rect x={0} y={top} width={width} height={rowH} rx={4} fill={at === i ? 'var(--interactive-hover)' : 'transparent'} />
               <text x={labelW - 12} y={top + rowH / 2} dy="0.32em" textAnchor="end" className="rich-label">
                 {name.length > fit ? `…${name.slice(name.length - fit + 1)}` : name}
                 <title>{name}</title>
@@ -467,12 +473,12 @@ function BarsAcross({ spec, width, at, setAt, lo, hi }: { spec: ChartSpec; width
         })}
       </svg>
       {at !== null && !one && (
-        <div className="pointer-events-none absolute z-10 flex min-w-[140px] flex-col gap-1 rounded-control border border-[var(--bureau-filet-fort)] bg-[var(--bureau-cadre)] px-3 py-2 text-small shadow-[var(--bureau-ombre-flottant)]" style={{ top: at * rowH + rowH + 8, right: 12 }}>
-          <span className="font-medium text-[var(--strong-foreground)]">{x[at]}</span>
+        <div className="pointer-events-none absolute z-10 flex min-w-[140px] flex-col gap-1 rounded-control border border-strong bg-base-lowest px-3 py-2 text-small shadow-float" style={{ top: at * rowH + rowH + 8, right: 12 }}>
+          <span className="font-medium text-default">{x[at]}</span>
           {series.map((s, k) => (
-            <span key={k} className="flex items-center gap-2 text-[var(--reading-foreground)]">
+            <span key={k} className="flex items-center gap-2 text-default">
               <i aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: `var(--viz-${k + 1})` }} />
-              <span className="min-w-0 flex-1 truncate text-[var(--bureau-ink-muted)]">{s.name}</span>
+              <span className="min-w-0 flex-1 truncate text-muted">{s.name}</span>
               <span className="ml-auto font-mono tabular-nums">{s.data[at] === null ? '—' : fmt(s.data[at] as number, unit)}</span>
             </span>
           ))}

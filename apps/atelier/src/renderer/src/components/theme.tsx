@@ -3,7 +3,7 @@ import { createContext, useContext, useState } from 'react'
 /**
  * The desktop's skin: Jarvis — the grey canvas with one accent (langage.md, « Jarvis OS », 2026-10-25) — by default;
  * Windows XP (2001) stays as an easter egg, chosen only by hand (`atelier:os` = `xp`). The same desktop, windows and
- * components; only the bureau's tokens change (bureau.css, jarvis.css), through `data-os` on <html>.
+ * components. Since the colour roles (tokens.css) it no longer changes a colour: the appearance settings replace it.
  */
 export type Skin = 'xp' | 'jarvis'
 

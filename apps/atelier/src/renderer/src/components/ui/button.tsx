@@ -4,24 +4,24 @@ import { cn } from "cn"
 import { Slot } from "radix-ui"
 
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-[var(--bureau-r-controle)] text-body font-medium whitespace-nowrap transition-[background-color,border-color,color,filter] duration-120 outline-none focus-visible:border-[var(--bureau-filet-focus)] focus-visible:ring-2 focus-visible:ring-ring/40 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-[var(--radius-md)] text-body font-medium whitespace-nowrap transition-[background-color,border-color,color,filter] duration-120 outline-none focus-visible:border-active focus-visible:ring-2 focus-visible:ring-focus/40 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-danger aria-invalid:ring-danger/20 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
         // The bureau's buttons (langage.md, « Jarvis OS »): flat, a rule; the main one filled with the ink, the only filled one.
         default:
-          "border border-[var(--bureau-bouton-principal-bord)] bg-[image:var(--bureau-bouton-principal)] text-[var(--bureau-bouton-principal-texte)] [text-shadow:var(--bureau-ombre-texte-bouton)] hover:brightness-90",
+          "border border-control-primary bg-control-primary text-control-primary hover:brightness-90",
         // Red, only for what destroys.
         destructive:
-          "border border-[var(--bureau-bouton-danger-bord)] bg-[image:var(--bureau-bouton-danger)] text-[var(--bureau-bouton-danger-texte)] [text-shadow:var(--bureau-ombre-texte-bouton)] hover:brightness-105 focus-visible:ring-state-danger/30",
+          "border border-danger/40 bg-danger/10 text-danger-text hover:brightness-105 focus-visible:ring-danger/30",
         outline:
-          "border border-[var(--bureau-filet-fort)] bg-[image:var(--bureau-bouton)] font-normal text-[var(--bureau-ink-button)] hover:border-[var(--bureau-bord-survol)]",
+          "border border-strong bg-control-secondary font-normal text-strong hover:border-active",
         secondary:
-          "border border-[var(--bureau-filet-fort)] bg-[image:var(--bureau-bouton)] font-normal text-[var(--bureau-ink-button)] hover:border-[var(--bureau-bord-survol)]",
+          "border border-strong bg-control-secondary font-normal text-strong hover:border-active",
         // A toolbar's: nothing until hovered, then the quiet hover ground.
         ghost:
-          "border border-transparent text-[var(--bureau-ink)] hover:bg-[var(--bureau-survol)]",
-        link: "text-primary underline-offset-4 hover:underline",
+          "border border-transparent text-default hover:bg-hover",
+        link: "text-strong underline-offset-4 hover:underline",
       },
       size: {
         default: "h-9 px-4 py-2 has-[>svg]:px-3",

@@ -35,8 +35,8 @@ export function SetupExplorer({ project, s, open, onOpen }: { project: string; s
       title={t('setupView.files')}
       summary={
         <>
-          <span className="font-mono text-muted-foreground tabular-nums">{t('setupView.filesCount', { count: files.length })}</span>
-          {toCommit > 0 && <span className="text-state-success-text">{t('setupView.toCommit', { count: toCommit })}</span>}
+          <span className="font-mono text-muted tabular-nums">{t('setupView.filesCount', { count: files.length })}</span>
+          {toCommit > 0 && <span className="text-success-text">{t('setupView.toCommit', { count: toCommit })}</span>}
         </>
       }
       empty={t('setupView.emptyFolder')}

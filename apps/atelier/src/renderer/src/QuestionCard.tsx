@@ -89,15 +89,15 @@ export default function QuestionCard({
     <>
       <Card waiting>
         <span className="flex min-w-0 items-center gap-3">
-          <AskTile color="var(--state-attention)" icon={Help} />
+          <AskTile color="var(--warning)" icon={Help} />
           <span className="flex min-w-0 flex-1 flex-col">
-            <span className="truncate text-row font-semibold text-[var(--strong-foreground)]">{t('questionCard.asks')}</span>
-            <span className="truncate text-small text-[var(--shell-card-meta)]">
+            <span className="truncate text-row font-semibold text-default">{t('questionCard.asks')}</span>
+            <span className="truncate text-small text-subtle">
               {round ? t('questionCard.ofRound', { n: open + 1, count: qs.length }) : q.header?.trim() || t('questionCard.eyebrow')}
             </span>
           </span>
           {round && <RoundSteps at={open} count={qs.length} done={(k) => !!answers[k]} bare />}
-          <Button variant="ghost" size="xs" className="text-[var(--shell-card-meta)]" onClick={() => setWindowed(true)}>
+          <Button variant="ghost" size="xs" className="text-subtle" onClick={() => setWindowed(true)}>
             <Maximize2 />
             {t('questionCard.open')}
           </Button>
@@ -138,7 +138,7 @@ function Card({ waiting, children }: { waiting: boolean; children: React.ReactNo
     <section
       data-question
       className={cn(
-        'flex w-full max-w-[640px] min-w-0 flex-col gap-4 overflow-hidden rounded-card border border-[var(--shell-card-line)] bg-[var(--shell-card)] p-4',
+        'flex w-full max-w-[640px] min-w-0 flex-col gap-4 overflow-hidden rounded-card border border-normal bg-surface-highest p-4',
         waiting && 'question-waiting',
       )}
     >
@@ -162,14 +162,14 @@ function Head({ q, size, muted = false }: { q: AskQuestion; size: 'window' | 'ca
         className={cn(
           'font-semibold',
           size === 'window' ? 'text-[21px] leading-[28px] tracking-[-0.01em]' : 'text-[16px] leading-6',
-          muted ? 'text-[var(--reading-foreground)]' : 'text-[var(--strong-foreground)]',
+          muted ? 'text-default' : 'text-default',
         )}
       >
         <Inline text={question} />
       </span>
-      {lead && <Prose text={detail && rest ? `${lead}\n\n${rest}` : lead} className={cn('text-[var(--shell-card-meta)]', size === 'window' ? 'text-reading' : 'text-body')} />}
+      {lead && <Prose text={detail && rest ? `${lead}\n\n${rest}` : lead} className={cn('text-subtle', size === 'window' ? 'text-reading' : 'text-body')} />}
       {rest && (
-        <button type="button" onClick={() => setDetail((d) => !d)} className="-ml-1 flex h-7 w-fit items-center gap-1 rounded-control px-1.5 text-small font-medium text-[var(--shell-card-meta)] transition-colors duration-120 hover:bg-shell-hover hover:text-[var(--strong-foreground)]">
+        <button type="button" onClick={() => setDetail((d) => !d)} className="-ml-1 flex h-7 w-fit items-center gap-1 rounded-control px-1.5 text-small font-medium text-subtle transition-colors duration-120 hover:bg-hover hover:text-default">
           <ChevronRight className={cn('size-3.5 transition-transform duration-120', detail && 'rotate-90')} />
           {detail ? t('questionDialog.lessDetail') : t('questionDialog.moreDetail')}
         </button>
@@ -316,32 +316,32 @@ function QuestionView({
         className={cn(
           'flex w-full min-w-0 items-start gap-3 rounded-control text-left transition-colors duration-120',
           inWindow ? 'px-3 py-3' : 'px-2.5 py-2',
-          on ? 'bg-[var(--shell-row-on)]' : hi === k ? 'bg-shell-hover' : '',
+          on ? 'bg-selected' : hi === k ? 'bg-hover' : '',
         )}
       >
         <Mark multi={multi} on={on} />
         {stacks.length > 0 && (
           <span className="flex shrink-0 items-center -space-x-1">
             {stacks.slice(0, 3).map((st) => (
-              <span key={st} className="grid size-7 place-items-center rounded-control border border-shell-hairline bg-shell-side">
+              <span key={st} className="grid size-7 place-items-center rounded-control border border-muted bg-base-lower">
                 <StackLogo stack={st} size={16} />
               </span>
             ))}
           </span>
         )}
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-row font-semibold text-[var(--strong-foreground)]">
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-row font-semibold text-default">
             <Inline text={names[k]} />
             {o.recommended === true && <RecommendedPill />}
           </span>
           {why && (
-            <span className="text-body text-[var(--shell-card-meta)]">
+            <span className="text-body text-subtle">
               <Inline text={why} />
             </span>
           )}
           {cost && (
-            <span className="text-small text-[var(--shell-card-meta)]">
-              <span className="font-medium text-[var(--state-attention-text)]">{t('questionDialog.cost')}</span> <Inline text={cost} />
+            <span className="text-small text-subtle">
+              <span className="font-medium text-warning-text">{t('questionDialog.cost')}</span> <Inline text={cost} />
             </span>
           )}
         </span>
@@ -351,7 +351,7 @@ function QuestionView({
   }
 
   const fieldClass =
-    'w-full rounded-control border border-shell-hairline bg-shell-side px-3 py-2.5 text-reading text-[var(--strong-foreground)] outline-none transition-colors duration-120 placeholder:text-muted-foreground focus:border-[var(--shell-card-line-strong)]'
+    'w-full rounded-control border border-muted bg-base-lower px-3 py-2.5 text-reading text-default outline-none transition-colors duration-120 placeholder:text-muted focus:border-active'
   const placeholder = q.input?.placeholder?.trim() || (q.input?.kind === 'link' ? t('questionCard.link') : t('questionCard.otherThing'))
   const body = (
     <div ref={box} tabIndex={-1} className="flex min-w-0 flex-col gap-4 outline-none">
@@ -361,12 +361,12 @@ function QuestionView({
         <div role={multi ? 'group' : 'radiogroup'} className={cn('flex flex-col', inWindow ? 'gap-1' : 'gap-0.5', !inWindow && '-mx-2.5')}>
           {families.map((g) => (
             <div key={g} className="flex flex-col gap-1">
-              {grouped && <span className="px-3 pt-2 text-caption font-semibold tracking-wide text-muted-foreground uppercase">{g}</span>}
+              {grouped && <span className="px-3 pt-2 text-caption font-semibold tracking-wide text-muted uppercase">{g}</span>}
               {shown.filter(({ o }) => !grouped || (o.group || t('questionDialog.otherGroup')) === g).map(row)}
             </div>
           ))}
           {cut && onMore && (
-            <button type="button" onClick={onMore} className="flex h-8 w-fit items-center gap-1.5 rounded-control px-2.5 text-small font-medium text-[var(--shell-card-meta)] transition-colors duration-120 hover:bg-shell-hover hover:text-[var(--strong-foreground)]">
+            <button type="button" onClick={onMore} className="flex h-8 w-fit items-center gap-1.5 rounded-control px-2.5 text-small font-medium text-subtle transition-colors duration-120 hover:bg-hover hover:text-default">
               {t('questionDialog.catalogue', { count: count - CARD_ROWS })}
               <ChevronRight className="size-3.5" />
             </button>
@@ -395,7 +395,7 @@ function QuestionView({
             />
           ))}
           {links[links.length - 1].trim() && (
-            <button type="button" onClick={() => setLinks((all) => [...all, ''])} className="flex h-7 w-fit items-center gap-1.5 text-small text-[var(--shell-card-meta)] transition-colors duration-120 hover:text-[var(--strong-foreground)]">
+            <button type="button" onClick={() => setLinks((all) => [...all, ''])} className="flex h-7 w-fit items-center gap-1.5 text-small text-subtle transition-colors duration-120 hover:text-default">
               <Plus className="size-3.5" />
               {t('questionCard.addLink')}
             </button>
@@ -430,8 +430,8 @@ function QuestionView({
       )}
       <Quiet onClick={onDecide}>{t('creation.question.decide')}</Quiet>
       <span className="flex-1" />
-      {inWindow && count > 0 && <span className="hidden text-small text-muted-foreground md:inline">{t('questionCard.keys', { count: Math.min(9, count) })}</span>}
-      <Button variant="ghost" size={inWindow ? 'sm' : 'xs'} className="text-[var(--shell-card-meta)]" onClick={onSkip}>
+      {inWindow && count > 0 && <span className="hidden text-small text-muted md:inline">{t('questionCard.keys', { count: Math.min(9, count) })}</span>}
+      <Button variant="ghost" size={inWindow ? 'sm' : 'xs'} className="text-subtle" onClick={onSkip}>
         {t('questionCard.skip')}
         {!inWindow && <Shortcut keys="Esc" />}
       </Button>
@@ -458,7 +458,7 @@ function Mark({ multi = false, on }: { multi?: boolean; on: boolean }): React.JS
         aria-hidden
         className={cn(
           'mt-0.5 grid size-[18px] shrink-0 place-items-center rounded-full border transition-colors duration-120',
-          on ? 'border-transparent bg-[var(--strong-foreground)] text-[var(--shell-rail)]' : 'border-[var(--shell-card-line-strong)]',
+          on ? 'border-transparent bg-text-default text-bg-base-lowest' : 'border-active',
         )}
       >
         {on && <Check className="size-3" />}
@@ -467,9 +467,9 @@ function Mark({ multi = false, on }: { multi?: boolean; on: boolean }): React.JS
   return (
     <span
       aria-hidden
-      className={cn('mt-0.5 grid size-[18px] shrink-0 place-items-center rounded-full border transition-colors duration-120', on ? 'border-[var(--strong-foreground)]' : 'border-[var(--shell-card-line-strong)]')}
+      className={cn('mt-0.5 grid size-[18px] shrink-0 place-items-center rounded-full border transition-colors duration-120', on ? 'border-text-default' : 'border-active')}
     >
-      {on && <span className="size-2 rounded-full bg-[var(--strong-foreground)]" />}
+      {on && <span className="size-2 rounded-full bg-text-default" />}
     </span>
   )
 }
@@ -477,7 +477,7 @@ function Mark({ multi = false, on }: { multi?: boolean; on: boolean }): React.JS
 /** A quiet text button: muted, brighter under the pointer. */
 function Quiet({ onClick, children }: { onClick: () => void; children: React.ReactNode }): React.JSX.Element {
   return (
-    <button type="button" onClick={onClick} className="flex h-7 items-center gap-1.5 rounded-control px-2 text-small text-[var(--shell-card-meta)] transition-colors duration-120 hover:bg-shell-hover hover:text-[var(--strong-foreground)]">
+    <button type="button" onClick={onClick} className="flex h-7 items-center gap-1.5 rounded-control px-2 text-small text-subtle transition-colors duration-120 hover:bg-hover hover:text-default">
       {children}
     </button>
   )
@@ -506,12 +506,12 @@ export function AnsweredQuestion({ item }: { item: Extract<ChatItem, { kind: 'qu
       : t('questionCard.answered')
   return (
     <Card waiting={false}>
-      <button type="button" onClick={() => setOpen((o) => !o)} className="group/asked -mx-2 -my-1 flex min-w-0 items-center gap-2.5 rounded-control px-2 py-1 text-left transition-colors duration-120 hover:bg-shell-hover">
-        <span className={cn('grid size-5 shrink-0 place-items-center rounded-full', reply ? 'bg-[color-mix(in_oklab,var(--state-success)_18%,transparent)] text-state-success-text' : 'bg-shell-hover text-muted-foreground')}>
+      <button type="button" onClick={() => setOpen((o) => !o)} className="group/asked -mx-2 -my-1 flex min-w-0 items-center gap-2.5 rounded-control px-2 py-1 text-left transition-colors duration-120 hover:bg-hover">
+        <span className={cn('grid size-5 shrink-0 place-items-center rounded-full', reply ? 'bg-success/18 text-success-text' : 'bg-hover text-muted')}>
           {reply ? <Check className="size-3.5" /> : <Minus className="size-3.5" />}
         </span>
-        <span className={cn('min-w-0 flex-1 truncate text-body font-semibold', reply ? 'text-[var(--strong-foreground)]' : 'font-normal text-[var(--shell-card-meta)]')}>{title}</span>
-        <span className="flex shrink-0 items-center gap-1 text-small text-muted-foreground transition-colors duration-120 group-hover/asked:text-[var(--shell-card-meta)]">
+        <span className={cn('min-w-0 flex-1 truncate text-body font-semibold', reply ? 'text-default' : 'font-normal text-subtle')}>{title}</span>
+        <span className="flex shrink-0 items-center gap-1 text-small text-muted transition-colors duration-120 group-hover/asked:text-subtle">
           {t(open ? 'questionCard.less' : 'questionCard.detail')}
           <ChevronRight className={cn('size-3 transition-transform duration-120', open && 'rotate-90')} />
         </span>
@@ -521,14 +521,14 @@ export function AnsweredQuestion({ item }: { item: Extract<ChatItem, { kind: 'qu
         <ul className="flex min-w-0 flex-col gap-3">
           {wrote ? (
             <li className="flex min-w-0 flex-col gap-0.5">
-              <span className="text-small text-[var(--shell-card-meta)]">{t('questionCard.wrote')}</span>
-              <span className="text-reading text-[var(--reading-foreground)]">« {reply} »</span>
+              <span className="text-small text-subtle">{t('questionCard.wrote')}</span>
+              <span className="text-reading text-default">« {reply} »</span>
             </li>
           ) : (
             qs.map((q, i) => (
               <li key={i} className="flex min-w-0 flex-col gap-0.5">
-                <span className="truncate text-small text-[var(--shell-card-meta)]">{q.header?.trim() || splitQuestion(q).question}</span>
-                <span className={cn('text-reading', givenOf(i) ? 'text-[var(--reading-foreground)]' : 'text-muted-foreground')}>
+                <span className="truncate text-small text-subtle">{q.header?.trim() || splitQuestion(q).question}</span>
+                <span className={cn('text-reading', givenOf(i) ? 'text-default' : 'text-muted')}>
                   <Inline text={givenOf(i) ? replyInOneLine(givenOf(i)) : t('questionCard.none')} />
                 </span>
               </li>
@@ -542,7 +542,7 @@ export function AnsweredQuestion({ item }: { item: Extract<ChatItem, { kind: 'qu
           const names = q.options.map((o) => optionLabel(o.label))
           const picks = given.split(' · ')
           return (
-            <div key={i} className="flex min-w-0 flex-col gap-2 border-t border-[var(--shell-card-line)] pt-3">
+            <div key={i} className="flex min-w-0 flex-col gap-2 border-t border-normal pt-3">
               <Head q={q} size="answered" muted />
               {q.options.length > 0 && (
                 <div className="-mx-2 flex flex-col">
@@ -552,10 +552,10 @@ export function AnsweredQuestion({ item }: { item: Extract<ChatItem, { kind: 'qu
                     return (
                       <span key={names[k]} className="flex min-w-0 items-start gap-2.5 px-2 py-[5px]">
                         <Mark multi={q.multiSelect === true} on={on} />
-                        <span className={cn('min-w-0 flex-1 text-body leading-[18px]', on ? 'text-[var(--reading-foreground)]' : 'text-[var(--shell-card-meta)]')}>
+                        <span className={cn('min-w-0 flex-1 text-body leading-[18px]', on ? 'text-default' : 'text-subtle')}>
                           <Inline text={names[k]} />
                           {why && (
-                            <span className="ml-2 text-small text-muted-foreground">
+                            <span className="ml-2 text-small text-muted">
                               <Inline text={why} />
                             </span>
                           )}
@@ -567,7 +567,7 @@ export function AnsweredQuestion({ item }: { item: Extract<ChatItem, { kind: 'qu
               )}
               {/* Words of your own, or none: said in one grey line. */}
               {given && !names.some((x) => picks.includes(x)) && (
-                <span className="text-small text-[var(--shell-card-meta)]">{t('chatView.msnAnswered', { reply: replyInOneLine(given) })}</span>
+                <span className="text-small text-subtle">{t('chatView.msnAnswered', { reply: replyInOneLine(given) })}</span>
               )}
             </div>
           )

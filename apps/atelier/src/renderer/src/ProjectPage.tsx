@@ -91,7 +91,7 @@ export default function ProjectPage({
         }
       />
       {f && !inRepo && section === 'foundation' && (
-        <div className="mx-4 mt-4 overflow-hidden rounded-card border border-[var(--bureau-ambre-bord)]">
+        <div className="mx-4 mt-4 overflow-hidden rounded-card border border-warning/45">
           <Banner
             title={underway ? t('projectBanner.underway') : t('projectBanner.none')}
             detail={underway ? t('projectBanner.underwayDetail') : t('projectBanner.noneDetail')}
@@ -133,11 +133,11 @@ export default function ProjectPage({
         <div className="-mx-2 flex flex-col">
           {project.scopes.length === 0 && <EmptyRow className="px-3">{t('projectPage.noScopes')}</EmptyRow>}
           {project.scopes.map((x) => (
-            <div key={x.path} className={cn('bureau-rang flex h-10 items-center gap-3 rounded-[var(--bureau-r-entree)] px-3', x.kind !== 'app' && 'opacity-60')}>
+            <div key={x.path} className={cn('bureau-rang flex h-10 items-center gap-3 rounded-sm px-3', x.kind !== 'app' && 'opacity-60')}>
               <span className="flex w-40 min-w-0 items-baseline gap-2">
                 <span className="truncate font-mono text-small">{x.path}</span>
                 {x.kind !== 'app' && (
-                  <span className="shrink-0 text-small text-muted-foreground" title={x.kindEvidence ?? undefined}>
+                  <span className="shrink-0 text-small text-muted" title={x.kindEvidence ?? undefined}>
                     {t(`projectPage.kind.${x.kind}`)}
                   </span>
                 )}
@@ -149,9 +149,9 @@ export default function ProjectPage({
                 <span className="truncate">{x.stacks.map((h) => h.stack).join(' + ')}</span>
               </span>
               <span className="flex min-w-0 flex-1 items-center gap-3">
-                <span className="text-small text-muted-foreground">{t(`setup.found.${x.kind}`)}</span>
+                <span className="text-small text-muted">{t(`setup.found.${x.kind}`)}</span>
               </span>
-              <span className="truncate text-right font-mono text-small text-muted-foreground">
+              <span className="truncate text-right font-mono text-small text-muted">
                 {[...x.stacks.map((h) => h.evidence), x.kindEvidence].filter(Boolean).join(' · ')}
               </span>
             </div>

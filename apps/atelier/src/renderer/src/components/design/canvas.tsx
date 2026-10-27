@@ -105,7 +105,7 @@ export function Canvas({
       className={cn('relative cursor-grab overflow-hidden select-none active:cursor-grabbing', className)}
       // A dotted board, like a design tool's: the eye knows it can move.
       style={{
-        backgroundImage: 'radial-gradient(circle, color-mix(in oklab, var(--foreground) 14%, transparent) 1px, transparent 1px)',
+        backgroundImage: 'radial-gradient(circle, color-mix(in oklab, var(--text-default) 14%, transparent) 1px, transparent 1px)',
         backgroundSize: `${20 * view.zoom}px ${20 * view.zoom}px`,
         backgroundPosition: `${view.x}px ${view.y}px`,
       }}
@@ -130,11 +130,11 @@ export function Canvas({
       >
         {children}
       </div>
-      <div className="absolute right-3 bottom-3 flex items-center gap-0.5 rounded-md border bg-surface-raised p-0.5 shadow-sm">
+      <div className="absolute right-3 bottom-3 flex items-center gap-0.5 rounded-md border bg-surface-high p-0.5 shadow-sm">
         <Button variant="ghost" size="icon" className="size-6" onClick={() => zoomBy(1 / 1.2)} aria-label={t('canvas.zoomOut')}>
           <Minus className="size-3" />
         </Button>
-        <span className="w-10 text-center font-mono text-caption tabular-nums text-muted-foreground">{Math.round(view.zoom * 100)} %</span>
+        <span className="w-10 text-center font-mono text-caption tabular-nums text-muted">{Math.round(view.zoom * 100)} %</span>
         <Button variant="ghost" size="icon" className="size-6" onClick={() => zoomBy(1.2)} aria-label={t('canvas.zoomIn')}>
           <Plus className="size-3" />
         </Button>

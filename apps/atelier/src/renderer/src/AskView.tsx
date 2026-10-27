@@ -76,7 +76,7 @@ export function RecommendedPill({ className }: { className?: string }): React.JS
   return (
     <span
       className={cn(
-        'inline-flex h-5 shrink-0 items-center rounded-full bg-[color-mix(in_oklab,var(--state-success)_16%,transparent)] px-2 align-middle text-caption font-medium text-state-success-text',
+        'inline-flex h-5 shrink-0 items-center rounded-full bg-success/16 px-2 align-middle text-caption font-medium text-success-text',
         className,
       )}
     >
@@ -92,7 +92,7 @@ export function Inline({ text }: { text: string }): React.JSX.Element {
       remarkPlugins={[remarkGfm]}
       components={{
         p: ({ children }) => <>{children}</>,
-        code: ({ children }) => <code className="rounded-xs bg-muted px-1 py-0.5 font-mono text-small">{children}</code>,
+        code: ({ children }) => <code className="rounded-xs bg-base-lower px-1 py-0.5 font-mono text-small">{children}</code>,
       }}
     >
       {text}

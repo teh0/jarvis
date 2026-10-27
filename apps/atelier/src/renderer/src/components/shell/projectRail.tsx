@@ -35,18 +35,18 @@ export function ProjectRail({
           <JarvisMark size={40} />
         </span>
       </RailItem>
-      <i aria-hidden className="h-0.5 w-8 shrink-0 rounded-full bg-shell-hairline" />
+      <i aria-hidden className="h-0.5 w-8 shrink-0 rounded-full bg-border-muted" />
       {projects.map((p) => {
         const n = waitingIn(p.path)
         return (
           <RailItem key={p.path} label={p.name} selected={selected === p.path} dot={n > 0} onClick={() => onProject(p.path)}>
             <ProjectSquare project={p.path} name={p.name} size={40} radius="var(--radius-square)" />
-            <CountBadge n={n} className="absolute -right-1 -bottom-1 h-[18px] min-w-[18px] ring-[3px] ring-shell-rail" />
+            <CountBadge n={n} className="absolute -right-1 -bottom-1 h-[18px] min-w-[18px] ring-[3px] ring-bg-base-lowest" />
           </RailItem>
         )
       })}
       <RailItem label={t('shell.addProject')} onClick={onAdd}>
-        <span className="grid size-10 place-items-center rounded-square bg-shell-raised text-muted-foreground transition-colors duration-150 group-hover/rail:bg-shell-selected group-hover/rail:text-[var(--strong-foreground)]">
+        <span className="grid size-10 place-items-center rounded-square bg-surface-higher text-muted transition-colors duration-150 group-hover/rail:bg-selected group-hover/rail:text-default">
           <Plus className="size-5" />
         </span>
       </RailItem>
@@ -61,11 +61,11 @@ function RailItem({ label, selected = false, dot = false, onClick, children }: {
       <span
         aria-hidden
         className={cn(
-          'absolute top-1/2 left-0 w-1 -translate-y-1/2 rounded-r-full bg-[var(--strong-foreground)] transition-[height,opacity] duration-150',
+          'absolute top-1/2 left-0 w-1 -translate-y-1/2 rounded-r-full bg-text-default transition-[height,opacity] duration-150',
           selected ? 'h-10' : dot ? 'h-2 group-hover/rail:h-5' : 'h-0 opacity-0 group-hover/rail:h-5 group-hover/rail:opacity-100',
         )}
       />
-      <button type="button" onClick={onClick} title={label} aria-label={label} aria-current={selected ? 'page' : undefined} className="relative rounded-square outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
+      <button type="button" onClick={onClick} title={label} aria-label={label} aria-current={selected ? 'page' : undefined} className="relative rounded-square outline-none focus-visible:ring-2 focus-visible:ring-focus/50">
         {children}
       </button>
     </div>

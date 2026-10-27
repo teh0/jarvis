@@ -46,7 +46,7 @@ export default function ProjectSecrets({ project }: { project: Project }): React
     <div className="flex flex-col gap-7">
       <section className="flex flex-col gap-2">
         <div className="flex min-h-8 items-center gap-2">
-          <h3 className="text-heading font-semibold text-[var(--bureau-ink-strong)]">{t('projectSecrets.project')}</h3>
+          <h3 className="text-heading font-semibold text-strong">{t('projectSecrets.project')}</h3>
           <span className="flex-1" />
           <Button size="sm" onClick={() => setAdding({ scope: 'project', name: '', value: '' })}>
             <Plus />
@@ -63,7 +63,7 @@ export default function ProjectSecrets({ project }: { project: Project }): React
 
       <section className="flex flex-col gap-2">
         <div className="flex min-h-8 items-center gap-2">
-          <h3 className="text-heading font-semibold text-[var(--bureau-ink-strong)]">{t('projectSecrets.studio')}</h3>
+          <h3 className="text-heading font-semibold text-strong">{t('projectSecrets.studio')}</h3>
           <span className="flex-1" />
           <Button size="sm" variant="outline" onClick={() => setAdding({ scope: 'studio', name: '', value: '' })}>
             <Plus />
@@ -88,11 +88,11 @@ export default function ProjectSecrets({ project }: { project: Project }): React
         <Dialog open onOpenChange={(open) => !open && setAdding(null)}>
           <DialogContent showCloseButton={false} className="w-[440px] gap-0" aria-describedby={undefined}>
             <DialogTitle className="mb-4 flex items-center gap-2.5 text-heading font-semibold">
-              <KeyRound className="size-5 text-[var(--bureau-ink-muted)]" aria-hidden />
+              <KeyRound className="size-5 text-muted" aria-hidden />
               {adding.scope === 'studio' ? t('projectSecrets.addStudio') : t('projectSecrets.add')}
             </DialogTitle>
             <label className="mb-4 flex flex-col gap-1.5">
-              <span className="text-body font-medium text-[var(--strong-foreground)]">{t('projectSecrets.nameLabel')}</span>
+              <span className="text-body font-medium text-default">{t('projectSecrets.nameLabel')}</span>
               <Input
                 autoFocus
                 value={adding.name}
@@ -102,7 +102,7 @@ export default function ProjectSecrets({ project }: { project: Project }): React
               />
             </label>
             <label className="flex flex-col gap-1.5">
-              <span className="text-body font-medium text-[var(--strong-foreground)]">{t('projectSecrets.value')}</span>
+              <span className="text-body font-medium text-default">{t('projectSecrets.value')}</span>
               <Input
                 type="password"
                 value={adding.value}
@@ -111,8 +111,8 @@ export default function ProjectSecrets({ project }: { project: Project }): React
                 className="h-9"
               />
             </label>
-            {error && <p className="mt-3 text-small text-state-danger-text">{error}</p>}
-            <p className="mt-3 text-small text-muted-foreground">{t('projectSecrets.never')}</p>
+            {error && <p className="mt-3 text-small text-danger-text">{error}</p>}
+            <p className="mt-3 text-small text-muted">{t('projectSecrets.never')}</p>
             <div className="mt-5 flex justify-end gap-2">
               <Button size="sm" variant="ghost" onClick={() => setAdding(null)}>
                 {t('common.cancel')}
@@ -142,22 +142,22 @@ function Row({
   return (
     <div className={cn(PANE_ROW, 'group', linkable && !s.linked && 'opacity-60')}>
       <RowIcon icon={KeyRound} />
-      <span className="font-mono text-body text-[var(--strong-foreground)]">{s.name}</span>
-      <span className="font-mono text-small tracking-widest text-muted-foreground">••••••••</span>
+      <span className="font-mono text-body text-default">{s.name}</span>
+      <span className="font-mono text-small tracking-widest text-muted">••••••••</span>
       {s.leaked_at && (
-        <span className="text-small text-state-danger-text" title={t('projectSecrets.leakedWhy')}>
+        <span className="text-small text-danger-text" title={t('projectSecrets.leakedWhy')}>
           {t('projectSecrets.leaked')}
         </span>
       )}
       <span className="flex-1" />
-      <RelativeTime date={s.updated_at} className="text-small text-muted-foreground" />
+      <RelativeTime date={s.updated_at} className="text-small text-muted" />
       {linkable && (
-        <label className="flex items-center gap-1.5 text-small text-muted-foreground">
+        <label className="flex items-center gap-1.5 text-small text-muted">
           <Checkbox checked={s.linked} onCheckedChange={(v) => onLink?.(v === true)} />
           {t('projectSecrets.linked')}
         </label>
       )}
-      <Button variant="ghost" size="icon-md" onClick={onRemove} className="invisible text-muted-foreground group-hover:visible" aria-label={t('projectSecrets.remove')}>
+      <Button variant="ghost" size="icon-md" onClick={onRemove} className="invisible text-muted group-hover:visible" aria-label={t('projectSecrets.remove')}>
         <Trash2 />
       </Button>
     </div>

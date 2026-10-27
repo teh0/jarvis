@@ -61,13 +61,13 @@ export function TicketPanel({
 }): React.JSX.Element {
   const id = shortId(ctx.projectName, x.number)
   const tabs = (['ticket', 'plan', 'demo', 'release'] as const).map((k) => ({ id: k, name: t(`missionSalon.ticket.tabs.${k}`) }))
-  const step = 'grid size-8 place-items-center rounded-control text-muted-foreground transition-colors duration-120 hover:bg-shell-hover hover:text-[var(--strong-foreground)] disabled:opacity-30 disabled:hover:bg-transparent'
+  const step = 'grid size-8 place-items-center rounded-control text-muted transition-colors duration-120 hover:bg-hover hover:text-default disabled:opacity-30 disabled:hover:bg-transparent'
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <header className="flex shrink-0 items-start gap-3 border-b border-shell-hairline py-4 pr-3 pl-8">
+      <header className="flex shrink-0 items-start gap-3 border-b border-muted py-4 pr-3 pl-8">
         <div className="flex min-w-0 flex-1 flex-col gap-1 pt-1">
-          <h2 className="text-[20px] leading-7 font-semibold text-[var(--strong-foreground)]">{x.title}</h2>
-          <p className="flex min-w-0 items-center gap-1.5 text-small text-[var(--shell-card-meta)]">
+          <h2 className="text-[20px] leading-7 font-semibold text-default">{x.title}</h2>
+          <p className="flex min-w-0 items-center gap-1.5 text-small text-subtle">
             <span className="font-mono">{id}</span>
             <span aria-hidden>·</span>
             <span className="truncate">{model(x.type).name}</span>
@@ -146,14 +146,14 @@ function StateBlock({ mission: m, ticket: x, now }: { mission: MissionView; tick
     <div className="flex flex-col gap-3 pt-5">
       <div className="flex min-w-0 items-baseline gap-2 text-body">
         <span className={cn('font-medium', TONE_TEXT[tone])}>{ticketWord(x)}</span>
-        {at >= 0 && x.status !== 'shipped' && x.status !== 'upcoming' && <span className="truncate text-[var(--shell-card-meta)]">{t('missionSalon.ticket.stepOf', { n: at + 1, total: TICKET_STEPS.length, step: stepWord(step) })}</span>}
+        {at >= 0 && x.status !== 'shipped' && x.status !== 'upcoming' && <span className="truncate text-subtle">{t('missionSalon.ticket.stepOf', { n: at + 1, total: TICKET_STEPS.length, step: stepWord(step) })}</span>}
       </div>
       {share > 0 && (
-        <div className="h-[3px] overflow-hidden rounded-full bg-[var(--shell-card-line)]" aria-hidden>
-          <i className="block h-full rounded-full" style={{ width: `${share * 100}%`, background: tone === 'neutral' ? 'var(--shell-card-meta)' : TONE[tone] }} />
+        <div className="h-[3px] overflow-hidden rounded-full bg-border-normal" aria-hidden>
+          <i className="block h-full rounded-full" style={{ width: `${share * 100}%`, background: tone === 'neutral' ? 'var(--text-subtle)' : TONE[tone] }} />
         </div>
       )}
-      {sentence && <p className="text-body text-[var(--reading-foreground)]">{sentence}</p>}
+      {sentence && <p className="text-body text-default">{sentence}</p>}
     </div>
   )
 }
@@ -170,8 +170,8 @@ function WaitBar({ ticket: x, ctx, tab, onTab, onAnswer }: { ticket: TicketRow; 
   const id = shortId(ctx.projectName, x.number)
   const text = x.wait_text ? plainText(x.wait_text) : ''
   return (
-    <footer className="flex min-h-16 shrink-0 items-center gap-6 bg-[var(--shell-side)] py-3 pr-4 pl-8">
-      <p className="line-clamp-2 min-w-0 flex-1 text-row text-[var(--reading-foreground)]" title={text}>{text}</p>
+    <footer className="flex min-h-16 shrink-0 items-center gap-6 bg-base-lower py-3 pr-4 pl-8">
+      <p className="line-clamp-2 min-w-0 flex-1 text-row text-default" title={text}>{text}</p>
       <span className="flex shrink-0 items-center gap-2">
         {kind === 'test' && (
           <>
@@ -183,7 +183,7 @@ function WaitBar({ ticket: x, ctx, tab, onTab, onAnswer }: { ticket: TicketRow; 
             )}
             <Button variant="secondary" size="sm" title={t('missionSalon.ticket.notOkHint')} onClick={onAnswer}>{t('missionSalon.ticket.notOk')}</Button>
             {ctx.say && (
-              <Button size="sm" title={t('missionSalon.ticket.okHint')} onClick={() => ctx.say?.(t('mission.action.ok', { id }))} className="border-transparent bg-[var(--wait-ok)] bg-none text-white [text-shadow:none] [--wait-ok:color-mix(in_oklab,var(--state-success)_72%,black)] hover:bg-[color-mix(in_oklab,var(--wait-ok),black_12%)] hover:brightness-100">
+              <Button size="sm" title={t('missionSalon.ticket.okHint')} onClick={() => ctx.say?.(t('mission.action.ok', { id }))} className="border-transparent bg-[var(--wait-ok)] bg-none text-on-accent [text-shadow:none] [--wait-ok:color-mix(in_oklab,var(--success)_72%,black)] hover:bg-[color-mix(in_oklab,var(--wait-ok),black_12%)] hover:brightness-100">
                 <Check />
                 {t('missionSalon.ticket.ok')}
               </Button>
@@ -209,16 +209,16 @@ function TicketAgents({ mission: m, ticket, ctx, now, selected, onOpen }: { miss
   const group = (title: string, list: RunRow[]): React.JSX.Element | null =>
     list.length === 0 ? null : (
       <section className="flex flex-col gap-0.5">
-        <h3 className="px-2 pt-4 pb-1 text-small font-medium text-[var(--shell-card-meta)]">{title}</h3>
+        <h3 className="px-2 pt-4 pb-1 text-small font-medium text-subtle">{title}</h3>
         {list.map((r) => (
           <RailMember key={r.id} run={r} ctx={ctx} now={now} selected={r.id === selected} onOpen={() => onOpen(r)} />
         ))}
       </section>
     )
   return (
-    <aside aria-label={t('missionSalon.members.title')} className="flex w-[272px] shrink-0 flex-col overflow-y-auto bg-[var(--shell-side)] px-2 pb-4">
+    <aside aria-label={t('missionSalon.members.title')} className="flex w-[272px] shrink-0 flex-col overflow-y-auto bg-base-lower px-2 pb-4">
       {runs.length === 0 ? (
-        <p className="px-2 pt-5 text-small text-[var(--shell-card-meta)]">{t('missionSalon.members.none')}</p>
+        <p className="px-2 pt-5 text-small text-subtle">{t('missionSalon.members.none')}</p>
       ) : (
         <>
           {group(t('missionSalon.members.working'), working)}
@@ -239,24 +239,24 @@ function RailMember({ run: r, ctx, now, selected, onOpen }: { run: RunRow; ctx: 
       onClick={onOpen}
       title={t('missionSalon.members.open')}
       aria-current={selected || undefined}
-      className={cn('flex w-full min-w-0 items-start gap-3 rounded-control px-2 py-2 text-left transition-colors duration-120 hover:bg-shell-hover', selected && 'bg-shell-selected hover:bg-shell-selected')}
+      className={cn('flex w-full min-w-0 items-start gap-3 rounded-control px-2 py-2 text-left transition-colors duration-120 hover:bg-hover', selected && 'bg-selected hover:bg-selected')}
     >
       <span className="relative mt-0.5 shrink-0">
         <AuthorAvatar author={author} size={32} className={cn(!running && 'opacity-55')} />
         {running && (
-          <span aria-hidden className="absolute -right-0.5 -bottom-0.5 grid size-3.5 place-items-center rounded-full bg-[var(--shell-side)]">
-            <i className="absolute size-2.5 animate-ping rounded-full bg-[var(--state-active)] opacity-40 [animation-duration:2.4s] motion-reduce:hidden" />
-            <i className="relative size-2.5 rounded-full bg-[var(--state-active)]" />
+          <span aria-hidden className="absolute -right-0.5 -bottom-0.5 grid size-3.5 place-items-center rounded-full bg-base-lower">
+            <i className="absolute size-2.5 animate-ping rounded-full bg-accent opacity-40 [animation-duration:2.4s] motion-reduce:hidden" />
+            <i className="relative size-2.5 rounded-full bg-accent" />
           </span>
         )}
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="flex min-w-0 items-baseline gap-2">
           <span className="min-w-0 flex-1 truncate text-row font-medium" style={{ color: authorColor(author) }}>{roleName(author.role)}</span>
-          <span className="shrink-0 text-small text-[var(--shell-card-meta)] tabular-nums">{formatDuration(ms)}</span>
+          <span className="shrink-0 text-small text-subtle tabular-nums">{formatDuration(ms)}</span>
         </span>
         {running ? <RailDoing run={r} ctx={ctx} /> : (
-          <span className={cn('line-clamp-2 text-small', r.outcome === 'failed' ? 'text-state-danger-text' : 'text-[var(--shell-card-meta)]')}>
+          <span className={cn('line-clamp-2 text-small', r.outcome === 'failed' ? 'text-danger-text' : 'text-subtle')}>
             {r.outcome === 'failed' || r.outcome === 'asks' || r.outcome === 'stopped' ? `${runWord(r)} · ${r.description}` : r.description}
           </span>
         )}
@@ -268,7 +268,7 @@ function RailMember({ run: r, ctx, now, selected, onOpen }: { run: RunRow; ctx: 
 /** What an agent at work does now, live; its task until it says. */
 function RailDoing({ run, ctx }: { run: RunRow; ctx: Ctx }): React.JSX.Element {
   const doing = useAgentNow(ctx.chatKey, ctx.project, ctx.cwd, run.id, true)
-  return <span className="line-clamp-2 text-small text-[var(--reading-foreground)]">{doing.text || run.description}</span>
+  return <span className="line-clamp-2 text-small text-default">{doing.text || run.description}</span>
 }
 
 /** An agent's state in words: at work, done, failed, gave a question back, stopped. */
@@ -290,7 +290,7 @@ export function MemberList({ mission: m, ctx, now }: { mission: MissionView; ctx
   const group = (title: string, list: RunRow[]): React.JSX.Element | null =>
     list.length === 0 ? null : (
       <section className="flex flex-col">
-        <h3 className="px-2 pt-4 pb-1 text-small font-medium text-[var(--shell-card-meta)]">{title}</h3>
+        <h3 className="px-2 pt-4 pb-1 text-small font-medium text-subtle">{title}</h3>
         {list.map((r) => (
           <Member key={r.id} run={r} ctx={ctx} now={now} ticketId={idOf(r)} />
         ))}
@@ -310,23 +310,23 @@ function Member({ run: r, ctx, now, ticketId }: { run: RunRow; ctx: Ctx; now: nu
   const ms = Math.max(0, (r.ended_at ? Date.parse(r.ended_at) : now) - Date.parse(r.started_at))
   const open = (): void => void navigation.current?.openAgent?.({ chatKey: ctx.chatKey, project: ctx.project, cwd: ctx.cwd, callId: r.id, type: r.agent, task: r.description, at: r.started_at })
   return (
-    <button type="button" onClick={open} title={t('missionSalon.members.open')} className={cn('flex min-h-[52px] w-full min-w-0 items-center gap-3 rounded-control px-2 py-1.5 text-left transition-colors duration-120 hover:bg-shell-hover', !running && 'opacity-90')}>
+    <button type="button" onClick={open} title={t('missionSalon.members.open')} className={cn('flex min-h-[52px] w-full min-w-0 items-center gap-3 rounded-control px-2 py-1.5 text-left transition-colors duration-120 hover:bg-hover', !running && 'opacity-90')}>
       <AuthorAvatar author={author} size={32} />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="flex min-w-0 items-baseline gap-2">
           <span className="truncate text-row font-medium" style={{ color: authorColor(author) }}>{roleName(author.role)}</span>
-          {ticketId && <span className="shrink-0 font-mono text-small text-[var(--shell-card-meta)]">{ticketId}</span>}
+          {ticketId && <span className="shrink-0 font-mono text-small text-subtle">{ticketId}</span>}
         </span>
-        <span className="flex min-w-0 items-center gap-1.5 text-small text-[var(--shell-card-meta)]">
-          {running && <i aria-hidden className="block size-1.5 shrink-0 animate-pulse rounded-full bg-[var(--state-active)] motion-reduce:animate-none" />}
+        <span className="flex min-w-0 items-center gap-1.5 text-small text-subtle">
+          {running && <i aria-hidden className="block size-1.5 shrink-0 animate-pulse rounded-full bg-accent motion-reduce:animate-none" />}
           <span className="min-w-0 truncate">{r.description}</span>
           <span aria-hidden>·</span>
-          <span className={cn('shrink-0', r.outcome === 'failed' && 'text-state-danger-text')}>{runWord(r)}</span>
+          <span className={cn('shrink-0', r.outcome === 'failed' && 'text-danger-text')}>{runWord(r)}</span>
           <span aria-hidden>·</span>
           <span className="shrink-0">{formatDuration(ms)}</span>
         </span>
       </span>
-      <span className="shrink-0 self-start pt-0.5 text-small text-[var(--shell-card-meta)]" title={r.started_at}>{ago(r.started_at, now)}</span>
+      <span className="shrink-0 self-start pt-0.5 text-small text-subtle" title={r.started_at}>{ago(r.started_at, now)}</span>
     </button>
   )
 }

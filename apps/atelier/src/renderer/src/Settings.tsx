@@ -136,17 +136,17 @@ export default function Settings({
   const name = gh?.account ?? t('shell.you')
 
   return (
-    <div className="flex min-h-0 flex-1 text-[var(--bureau-ink)]">
-      <nav aria-label={t('settings.nav')} className="flex w-[248px] shrink-0 flex-col overflow-y-auto border-r border-shell-hairline bg-shell-side px-3 pt-5 pb-4">
+    <div className="flex min-h-0 flex-1 text-default">
+      <nav aria-label={t('settings.nav')} className="flex w-[248px] shrink-0 flex-col overflow-y-auto border-r border-muted bg-base-lower px-3 pt-5 pb-4">
         {/* Who you are, as Discord's settings open on: your face, your name, the Jarvis you run. */}
         <div className="flex items-center gap-3 px-2 pb-4">
           <Avatar account={gh?.account ?? null} name={name} size={40} />
           <span className="flex min-w-0 flex-col">
-            <span className="truncate text-row leading-5 font-semibold text-[var(--strong-foreground)]">{name}</span>
-            {build && <span className="truncate font-mono text-caption text-[var(--bureau-ink-faint)]">{[`Jarvis ${build.version}`, build.commit?.slice(0, 7)].filter(Boolean).join(' · ')}</span>}
+            <span className="truncate text-row leading-5 font-semibold text-default">{name}</span>
+            {build && <span className="truncate font-mono text-caption text-faint">{[`Jarvis ${build.version}`, build.commit?.slice(0, 7)].filter(Boolean).join(' · ')}</span>}
           </span>
         </div>
-        <label className="mb-1 flex h-8 shrink-0 items-center gap-2 rounded-control bg-shell-rail px-2.5 text-muted-foreground focus-within:text-[var(--reading-foreground)]">
+        <label className="mb-1 flex h-8 shrink-0 items-center gap-2 rounded-control bg-base-lowest px-2.5 text-muted focus-within:text-default">
           <Search className="size-4 shrink-0" />
           <input
             value={query}
@@ -156,13 +156,13 @@ export default function Settings({
             }}
             placeholder={t('settings.search')}
             aria-label={t('settings.search')}
-            className="min-w-0 flex-1 bg-transparent text-body text-[var(--strong-foreground)] outline-none placeholder:text-muted-foreground"
+            className="min-w-0 flex-1 bg-transparent text-body text-default outline-none placeholder:text-muted"
           />
         </label>
-        {shown.length === 0 && <p className="px-2 py-3 text-body text-[var(--bureau-ink-faint)]">{t('settings.searchNone')}</p>}
+        {shown.length === 0 && <p className="px-2 py-3 text-body text-faint">{t('settings.searchNone')}</p>}
         {groups.map((g) => (
           <div key={g} className="flex flex-col gap-0.5 pt-4">
-            <span className="px-2.5 pb-1 text-small font-semibold text-[var(--bureau-ink-faint)]">{g}</span>
+            <span className="px-2.5 pb-1 text-small font-semibold text-faint">{g}</span>
             {shown
               .filter((x) => x.group === g)
               .map((x) => {
@@ -176,7 +176,7 @@ export default function Settings({
                       aria-current={on ? 'page' : undefined}
                       className={cn(
                         'flex h-9 w-full items-center gap-2.5 rounded-control px-2.5 text-left text-salon transition-colors duration-120',
-                        on ? 'bg-shell-selected font-medium text-[var(--strong-foreground)]' : 'text-muted-foreground hover:bg-shell-hover hover:text-[var(--reading-foreground)]',
+                        on ? 'bg-selected font-medium text-default' : 'text-muted hover:bg-hover hover:text-default',
                       )}
                     >
                       <x.icon className="size-[18px] shrink-0" aria-hidden />
@@ -184,7 +184,7 @@ export default function Settings({
                     </button>
                     {/* The selected entry's own parts, indented on a line: a click goes to that part. */}
                     {on && subs.length > 0 && (
-                      <div className="my-1 ml-[19px] flex flex-col border-l-2 border-shell-hairline">
+                      <div className="my-1 ml-[19px] flex flex-col border-l-2 border-muted">
                         {subs.map((y) => (
                           <button
                             key={y.id}
@@ -192,7 +192,7 @@ export default function Settings({
                             onClick={() => toSub(y.id)}
                             className={cn(
                               '-ml-0.5 flex h-8 items-center border-l-2 pl-3 text-left text-body transition-colors duration-120',
-                              sub === y.id ? 'border-[var(--strong-foreground)] text-[var(--strong-foreground)]' : 'border-transparent text-muted-foreground hover:text-[var(--reading-foreground)]',
+                              sub === y.id ? 'border-text-default text-default' : 'border-transparent text-muted hover:text-default',
                             )}
                           >
                             <span className="truncate">{y.title}</span>
@@ -206,9 +206,9 @@ export default function Settings({
           </div>
         ))}
       </nav>
-      <main className="flex min-h-0 min-w-0 flex-1 flex-col bg-shell-main">
+      <main className="flex min-h-0 min-w-0 flex-1 flex-col bg-base-low">
         <header className="shrink-0 px-10 pt-8 pb-5 pr-20">
-          <h1 className="text-[24px] leading-8 font-semibold tracking-[-0.01em] text-[var(--strong-foreground)]">{page?.title}</h1>
+          <h1 className="text-[24px] leading-8 font-semibold tracking-[-0.01em] text-default">{page?.title}</h1>
         </header>
         <SettingsPage.Provider value={page?.title ?? ''}>
           <div ref={content} className={cn('flex min-h-0 flex-1 flex-col', wide ? '' : 'overflow-y-auto')}>
@@ -333,7 +333,7 @@ function AgentChoice({
       {efforts.length > 0 && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="sm" className="text-muted-foreground" title={t('settings.agents.effort')}>
+            <Button variant="ghost" size="sm" className="text-muted" title={t('settings.agents.effort')}>
               <Brain />
               {t(`settings.agents.efforts.${agent.effort || 'auto'}`)}
               <ChevronDown className="size-3" />
@@ -353,11 +353,11 @@ function AgentChoice({
         <DropdownMenuTrigger asChild>
           <Button variant="outline" size="sm" className="w-[160px] justify-between gap-2">
             <span className="truncate">{model?.name ?? agent.model}</span>
-            <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
+            <ChevronDown className="size-3.5 shrink-0 text-muted" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="max-h-[360px] w-72 overflow-y-auto">
-          {models === null && <div className="px-2 py-1.5 text-small text-muted-foreground">{t('settings.agents.loading')}</div>}
+          {models === null && <div className="px-2 py-1.5 text-small text-muted">{t('settings.agents.loading')}</div>}
           {models?.map((m) => (
             <DropdownMenuItem
               key={m.value}
@@ -366,7 +366,7 @@ function AgentChoice({
             >
               <span className="min-w-0 flex-1">
                 <span className="block text-body">{m.name}</span>
-                <span className="block text-small text-muted-foreground">{m.description}</span>
+                <span className="block text-small text-muted">{m.description}</span>
               </span>
               {m.value === agent.model && <Check className="mt-0.5 size-3.5 shrink-0" />}
             </DropdownMenuItem>
@@ -388,8 +388,8 @@ function SkillMapSection(): React.JSX.Element {
   }, [])
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <h2 className="flex h-11 shrink-0 items-center gap-2.5 border-b border-[var(--bureau-filet)] px-5 text-heading font-semibold text-[var(--strong-foreground)]">
-        <Idea className="size-5 text-[var(--bureau-ink-muted)]" aria-hidden />
+      <h2 className="flex h-11 shrink-0 items-center gap-2.5 border-b border-subtle px-5 text-heading font-semibold text-default">
+        <Idea className="size-5 text-muted" aria-hidden />
         {t('settings.skills.mapTitle')}
       </h2>
       {map === undefined ? (
@@ -585,11 +585,11 @@ function JarvisSection(): React.JSX.Element {
             </span>
           }
         >
-          <span className="px-2 font-mono text-body text-[var(--bureau-ink-muted)] tabular-nums">{u.current.version}</span>
+          <span className="px-2 font-mono text-body text-muted tabular-nums">{u.current.version}</span>
         </SettingsRow>
         <SettingsRow
           label={t('settings.jarvis.updates')}
-          description={<span className={cn(u.phase === 'failed' && 'text-state-danger-text')}>{status}</span>}
+          description={<span className={cn(u.phase === 'failed' && 'text-danger-text')}>{status}</span>}
         >
           {u.phase === 'building' ? (
             <StateIcon state="active" />
@@ -609,7 +609,7 @@ function JarvisSection(): React.JSX.Element {
           )}
         </SettingsRow>
         {(u.phase === 'building' || u.phase === 'failed') && u.log.length > 0 && (
-          <pre className="mx-3 max-h-48 overflow-auto rounded-[var(--bureau-r-controle)] bg-[var(--bureau-creux)] px-3 py-2 font-mono text-small leading-4 text-[var(--bureau-ink-muted)]">
+          <pre className="mx-3 max-h-48 overflow-auto rounded-md bg-base-lower px-3 py-2 font-mono text-small leading-4 text-muted">
             {u.log.slice(-12).join('\n')}
           </pre>
         )}
@@ -681,7 +681,7 @@ function PhoneSection(): React.JSX.Element {
                   {t('settings.phone.saveToken')}
                 </Button>
               </div>
-              {refusal && <span className="text-small text-state-danger-text">{refusal}</span>}
+              {refusal && <span className="text-small text-danger-text">{refusal}</span>}
             </form>
           )}
           <SettingsRow label={t('settings.phone.on')} description={t('settings.phone.onHelp')}>
@@ -717,7 +717,7 @@ function PhoneSection(): React.JSX.Element {
             </div>
           )}
           {s.error && (
-            <EmptyRow className="text-state-danger-text">
+            <EmptyRow className="text-danger-text">
               <span className="flex items-center gap-1.5">
                 <StateIcon state="error" />
                 {t(`settings.phone.error.${s.error}`)}
@@ -730,8 +730,8 @@ function PhoneSection(): React.JSX.Element {
         <RowGroup>
           {(['step1', 'step2', 'step3', 'step4'] as const).map((k, i) => (
             <div key={k} className="flex min-h-9 items-center gap-3 px-3 py-1.5">
-              <CountCap count={i + 1} className="text-[var(--strong-foreground)]" />
-              <span className="text-body text-[var(--reading-foreground)]">{t(`settings.phone.${k}`)}</span>
+              <CountCap count={i + 1} className="text-default" />
+              <span className="text-body text-default">{t(`settings.phone.${k}`)}</span>
             </div>
           ))}
         </RowGroup>
@@ -773,7 +773,7 @@ function EditorsSection(): React.JSX.Element {
             }
           >
             {e.id === defaultEditor?.id ? (
-              <span className="flex h-8 items-center gap-1.5 px-2 text-body text-[var(--bureau-ink-muted)]">
+              <span className="flex h-8 items-center gap-1.5 px-2 text-body text-muted">
                 <Check className="size-4" aria-hidden />
                 {t('settings.editors.default')}
               </span>

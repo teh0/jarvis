@@ -20,7 +20,7 @@ function Command({
     <CommandPrimitive
       data-slot="command"
       className={cn(
-        "flex h-full w-full flex-col overflow-hidden bg-[var(--bureau-fenetre)] text-[var(--bureau-ink)]",
+        "flex h-full w-full flex-col overflow-hidden bg-surface-high text-default",
         className
       )}
       {...props}
@@ -51,7 +51,7 @@ function CommandDialog({
         className={cn("overflow-hidden p-0", className)}
         showCloseButton={showCloseButton}
       >
-        <Command className="**:data-[slot=command-input-wrapper]:h-12 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-group]]:px-2 [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 [&_[cmdk-input-wrapper]_svg]:h-5 [&_[cmdk-input-wrapper]_svg]:w-5 [&_[cmdk-input]]:h-12 [&_[cmdk-item]]:px-2 [&_[cmdk-item]]:py-3 [&_[cmdk-item]_svg]:h-5 [&_[cmdk-item]_svg]:w-5">
+        <Command className="**:data-[slot=command-input-wrapper]:h-12 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted [&_[cmdk-group]]:px-2 [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 [&_[cmdk-input-wrapper]_svg]:h-5 [&_[cmdk-input-wrapper]_svg]:w-5 [&_[cmdk-input]]:h-12 [&_[cmdk-item]]:px-2 [&_[cmdk-item]]:py-3 [&_[cmdk-item]_svg]:h-5 [&_[cmdk-item]_svg]:w-5">
           {children}
         </Command>
       </DialogContent>
@@ -66,13 +66,13 @@ function CommandInput({
   return (
     <div
       data-slot="command-input-wrapper"
-      className="flex h-11 items-center gap-3 border-b border-[var(--bureau-filet)] px-4"
+      className="flex h-11 items-center gap-3 border-b border-subtle px-4"
     >
-      <SearchIcon className="size-4 shrink-0 text-[var(--bureau-ink-muted)]" />
+      <SearchIcon className="size-4 shrink-0 text-muted" />
       <CommandPrimitive.Input
         data-slot="command-input"
         className={cn(
-          "flex h-11 w-full bg-transparent text-reading text-[var(--bureau-ink-strong)] outline-hidden placeholder:text-[var(--bureau-ink-faint)] disabled:cursor-not-allowed disabled:opacity-50",
+          "flex h-11 w-full bg-transparent text-reading text-strong outline-hidden placeholder:text-faint disabled:cursor-not-allowed disabled:opacity-50",
           className
         )}
         {...props}
@@ -103,7 +103,7 @@ function CommandEmpty({
   return (
     <CommandPrimitive.Empty
       data-slot="command-empty"
-      className="py-8 text-center text-body text-[var(--bureau-ink-muted)]"
+      className="py-8 text-center text-body text-muted"
       {...props}
     />
   )
@@ -118,7 +118,7 @@ function CommandGroup({
       data-slot="command-group"
       className={cn(
         // The group's heading is a menu's label (menu.ts, MENU_LABEL), written out: Tailwind only sees literal classes.
-        "overflow-hidden text-[var(--bureau-ink)] [&_[cmdk-group-heading]]:flex [&_[cmdk-group-heading]]:h-7 [&_[cmdk-group-heading]]:items-end [&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:pb-1.5 [&_[cmdk-group-heading]]:text-small [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-[var(--bureau-ink-muted)]",
+        "overflow-hidden text-default [&_[cmdk-group-heading]]:flex [&_[cmdk-group-heading]]:h-7 [&_[cmdk-group-heading]]:items-end [&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:pb-1.5 [&_[cmdk-group-heading]]:text-small [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted",
         className
       )}
       {...props}
@@ -149,7 +149,7 @@ function CommandItem({
       className={cn(
         MENU_ROW,
         // The chosen row lit as a menu's row under the pointer (menu.ts, MENU_ROW_LIT): cmdk marks it `data-selected`.
-        "data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 data-[selected=true]:bg-[var(--bureau-highlight)] data-[selected=true]:[&_svg:not([class*='text-'])]:text-[var(--bureau-ink)]",
+        "data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 data-[selected=true]:bg-active data-[selected=true]:[&_svg:not([class*='text-'])]:text-default",
         className
       )}
       {...props}
@@ -165,7 +165,7 @@ function CommandShortcut({
     <span
       data-slot="command-shortcut"
       className={cn(
-        "ml-auto pl-4 font-mono text-small text-[var(--bureau-ink-faint)]",
+        "ml-auto pl-4 font-mono text-small text-faint",
         className
       )}
       {...props}

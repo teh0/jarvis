@@ -42,8 +42,8 @@ export default function ProjectPiece({
       <RowGroup>
         <div className="flex flex-col items-center gap-1 px-6 py-10 text-center">
           <p className="text-body font-medium">{t('projectPiece.missing', { title: piece.title })}</p>
-          <p className="max-w-[56ch] text-small text-muted-foreground">{t(`projectPiece.why.${piece.id}` as 'projectPiece.why.guardrails')}</p>
-          <p className="mt-2 max-w-[56ch] text-small text-muted-foreground">
+          <p className="max-w-[56ch] text-small text-muted">{t(`projectPiece.why.${piece.id}` as 'projectPiece.why.guardrails')}</p>
+          <p className="mt-2 max-w-[56ch] text-small text-muted">
             {/* Written hands in the code (decision 022): said whatever the setup's state. */}
             {LATER.includes(piece.id)
               ? t(`projectPiece.later.${piece.id as 'signin'}`)
@@ -56,7 +56,7 @@ export default function ProjectPiece({
     )
   return (
     <article className={cn(cardClass, 'doc max-w-[820px] px-6 py-5 text-[14px] leading-[23px]')}>
-      <div className="mb-3 font-mono text-small text-muted-foreground">{piece.file}</div>
+      <div className="mb-3 font-mono text-small text-muted">{piece.file}</div>
       <ReactMarkdown>{text.replace(/<!--[\s\S]*?-->/g, '')}</ReactMarkdown>
     </article>
   )

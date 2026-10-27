@@ -36,11 +36,11 @@ const DEMO_STEP_STATE: Record<DemoStepStatus, { state: StateName; label: string 
  */
 function StepMark({ status, running = false }: { status: DemoStepStatus; running?: boolean }): React.JSX.Element {
   const box = 'grid size-[18px] shrink-0 place-items-center rounded-full'
-  if (running && status === 'todo') return <span aria-label={tr('demo.result.running')} className={cn(box, 'animate-spin border-2 border-[var(--state-active)] border-t-transparent motion-reduce:animate-none')} />
-  if (status === 'ok') return <span aria-label={DEMO_STEP_STATE.ok.label} className={cn(box, 'bg-[var(--state-success)] text-[var(--shell-main)]')}><Check className="size-3" /></span>
-  if (status === 'failed') return <span aria-label={DEMO_STEP_STATE.failed.label} className={cn(box, 'bg-[var(--state-danger)] text-[var(--shell-main)]')}><X className="size-3" /></span>
-  if (status === 'blocked') return <span aria-label={DEMO_STEP_STATE.blocked.label} className={cn(box, 'border-2 border-[var(--state-attention)]')}><i className="size-1.5 rounded-full bg-[var(--state-attention)]" /></span>
-  return <span aria-label={DEMO_STEP_STATE.todo.label} className={cn(box, 'border-[1.5px] border-[var(--shell-card-line-strong)]')} />
+  if (running && status === 'todo') return <span aria-label={tr('demo.result.running')} className={cn(box, 'animate-spin border-2 border-accent border-t-transparent motion-reduce:animate-none')} />
+  if (status === 'ok') return <span aria-label={DEMO_STEP_STATE.ok.label} className={cn(box, 'bg-success text-bg-base-low')}><Check className="size-3" /></span>
+  if (status === 'failed') return <span aria-label={DEMO_STEP_STATE.failed.label} className={cn(box, 'bg-danger text-bg-base-low')}><X className="size-3" /></span>
+  if (status === 'blocked') return <span aria-label={DEMO_STEP_STATE.blocked.label} className={cn(box, 'border-2 border-warning')}><i className="size-1.5 rounded-full bg-warning" /></span>
+  return <span aria-label={DEMO_STEP_STATE.todo.label} className={cn(box, 'border-[1.5px] border-active')} />
 }
 
 /**
@@ -95,7 +95,7 @@ export default function Demo({ ticket, plain = false, summary = false }: DemoPro
 
   // Read in a moment: nothing until then, then it fades in (no « reading » line swapped out).
   if (!d) return <></>
-  if (!a) return <p className="px-4 py-3 text-body text-muted-foreground">{tr('demo.none')}</p>
+  if (!a) return <p className="px-4 py-3 text-body text-muted">{tr('demo.none')}</p>
 
   const e = ATTEMPT_STATE[a.state]
   const count = (f: (x: DemoStep) => boolean): number => steps.filter(f).length
@@ -127,7 +127,7 @@ export default function Demo({ ticket, plain = false, summary = false }: DemoPro
         meta={
           <>
             <DropdownMenu>
-              <DropdownMenuTrigger className="flex items-center gap-1.5 outline-none hover:text-foreground">
+              <DropdownMenuTrigger className="flex items-center gap-1.5 outline-none hover:text-default">
                 {tr('demo.attempt', { n: a.attempt })}
                 {a.origin && <span>· {tr(`demo.origin.${a.origin}`)}</span>}
                 {attempts.length > 1 && <ChevronDown className="size-3" />}
@@ -138,7 +138,7 @@ export default function Demo({ ticket, plain = false, summary = false }: DemoPro
                     <DropdownMenuItem key={x.id} onSelect={() => { setAttemptId(x.id); setOpened({}) }}>
                       <StateIcon state={ATTEMPT_STATE[x.state].state} size={11} />
                       <span className="flex-1">{tr('demo.attempt', { n: x.attempt })}</span>
-                      <span className="text-small text-muted-foreground">{ATTEMPT_STATE[x.state].label}</span>
+                      <span className="text-small text-muted">{ATTEMPT_STATE[x.state].label}</span>
                     </DropdownMenuItem>
                   ))}
                 </DropdownMenuContent>
@@ -152,24 +152,24 @@ export default function Demo({ ticket, plain = false, summary = false }: DemoPro
       <div className="min-h-0 flex-1 overflow-y-auto">
         {summary && plain && attempts.length <= 1 && steps.length > 0 && (
           <div className="flex flex-col gap-2 px-3 pt-3 pb-2">
-            <p className="text-body text-[var(--reading-foreground)]">
+            <p className="text-body text-default">
               {tr('demo.summary', { count: passed, total: steps.length })}
-              {failedOnly > 0 && <span className="text-state-danger-text"> · {tr('demo.v3.failed', { count: failedOnly })}</span>}
+              {failedOnly > 0 && <span className="text-danger-text"> · {tr('demo.v3.failed', { count: failedOnly })}</span>}
             </p>
-            <div className="flex h-[3px] overflow-hidden rounded-full bg-[var(--shell-card-line)]" aria-hidden>
-              <i className="block h-full bg-[var(--state-success)]" style={{ width: `${(passed / steps.length) * 100}%` }} />
-              <i className="block h-full bg-[var(--state-danger)]" style={{ width: `${(failedOnly / steps.length) * 100}%` }} />
+            <div className="flex h-[3px] overflow-hidden rounded-full bg-border-normal" aria-hidden>
+              <i className="block h-full bg-success" style={{ width: `${(passed / steps.length) * 100}%` }} />
+              <i className="block h-full bg-danger" style={{ width: `${(failedOnly / steps.length) * 100}%` }} />
             </div>
           </div>
         )}
         {(a.summary || todo.length > 0) && (
-          <div className="border-b border-[var(--bureau-filet)] px-4 py-3 text-body leading-relaxed text-[var(--bureau-ink-muted)]">
-            {a.summary && <p className="max-w-[70ch] text-[var(--reading-foreground)]">{a.summary}</p>}
+          <div className="border-b border-subtle px-4 py-3 text-body leading-relaxed text-muted">
+            {a.summary && <p className="max-w-[70ch] text-default">{a.summary}</p>}
             {todo.length > 0 && (
               <ul className="mt-1 flex flex-col">
                 {todo.map((line, i) => (
                   <li key={i} className="flex items-start gap-2 py-0.5">
-                    <Circle className="mt-[5px] size-2 shrink-0 text-stroke" />
+                    <Circle className="mt-[5px] size-2 shrink-0 text-faint" />
                     <span>{line}</span>
                   </li>
                 ))}
@@ -179,7 +179,7 @@ export default function Demo({ ticket, plain = false, summary = false }: DemoPro
         )}
 
         {steps.length === 0 ? (
-          <p className="px-4 py-3 text-body text-muted-foreground">{a.state === 'running' ? tr('demo.planning') : tr('demo.none')}</p>
+          <p className="px-4 py-3 text-body text-muted">{a.state === 'running' ? tr('demo.planning') : tr('demo.none')}</p>
         ) : (
           groups.map((g) => (
             <SurfaceGroup key={g.name} name={g.name} steps={g.steps} running={running} current={g.steps.some((x) => x.status === 'failed' || x.id === running)} bare>
@@ -193,41 +193,41 @@ export default function Demo({ ticket, plain = false, summary = false }: DemoPro
                       type="button"
                       aria-expanded={open}
                       onClick={() => setOpened({ ...opened, [x.id]: !open })}
-                      className="flex w-full min-w-0 items-center gap-3 rounded-control px-3 py-2.5 text-left transition-colors duration-120 hover:bg-shell-hover"
+                      className="flex w-full min-w-0 items-center gap-3 rounded-control px-3 py-2.5 text-left transition-colors duration-120 hover:bg-hover"
                     >
                       <StepMark status={x.status} running={x.id === running} />
-                      <span className={cn('min-w-0 flex-1 text-[15px] leading-6 font-medium text-[var(--strong-foreground)]', !x.title && 'line-clamp-2')}>
+                      <span className={cn('min-w-0 flex-1 text-[15px] leading-6 font-medium text-default', !x.title && 'line-clamp-2')}>
                         <Inline text={x.title || g.label(x)} />
                       </span>
-                      {result && <span className={cn('shrink-0 text-small', x.status === 'failed' ? 'text-state-danger-text' : 'text-[var(--shell-card-meta)]')}>{result}</span>}
-                      <ChevronRight className={cn('size-4 shrink-0 text-[var(--shell-card-meta)] transition-transform duration-120', open && 'rotate-90')} />
+                      {result && <span className={cn('shrink-0 text-small', x.status === 'failed' ? 'text-danger-text' : 'text-subtle')}>{result}</span>}
+                      <ChevronRight className={cn('size-4 shrink-0 text-subtle transition-transform duration-120', open && 'rotate-90')} />
                     </button>
                     {open && (
                       <div className="flex flex-col gap-3 pt-0.5 pr-3 pb-4 pl-[42px] text-body leading-[1.55]">
                         {x.title && !plain && (
-                          <p className="text-[var(--reading-foreground)]">
+                          <p className="text-default">
                             <Inline text={g.label(x)} />
                           </p>
                         )}
                         <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-x-8 gap-y-3">
                           {(x.status !== 'ok' || !x.note) && (
                             <div className="flex flex-col gap-1">
-                              <span className="text-small text-[var(--shell-card-meta)]">{tr('demo.toTest.see')}</span>
-                              <p className="text-[var(--reading-foreground)]">
+                              <span className="text-small text-subtle">{tr('demo.toTest.see')}</span>
+                              <p className="text-default">
                                 <Inline text={x.expected} />
                               </p>
                             </div>
                           )}
                           {x.note && (
                             <div className="flex flex-col gap-1">
-                              <span className="text-small text-[var(--shell-card-meta)]">{tr('demo.seen')}</span>
-                              <p className={cn(x.status === 'failed' ? 'text-state-danger-text' : 'text-[var(--reading-foreground)]')}>{x.note}</p>
+                              <span className="text-small text-subtle">{tr('demo.seen')}</span>
+                              <p className={cn(x.status === 'failed' ? 'text-danger-text' : 'text-default')}>{x.note}</p>
                             </div>
                           )}
                         </div>
                         {x.screenshot && (
                           <div className="flex flex-col items-start gap-2">
-                            <button type="button" aria-expanded={!!output[x.id]} onClick={() => setOutput({ ...output, [x.id]: !output[x.id] })} className="-ml-1.5 flex h-7 items-center gap-1 rounded-control px-1.5 text-small text-[var(--shell-card-meta)] transition-colors duration-120 hover:bg-shell-hover hover:text-[var(--strong-foreground)]">
+                            <button type="button" aria-expanded={!!output[x.id]} onClick={() => setOutput({ ...output, [x.id]: !output[x.id] })} className="-ml-1.5 flex h-7 items-center gap-1 rounded-control px-1.5 text-small text-subtle transition-colors duration-120 hover:bg-hover hover:text-default">
                               <ChevronRight className={cn('size-3.5 transition-transform duration-120', output[x.id] && 'rotate-90')} />
                               {tr(terminal ? 'demo.showOutput' : 'demo.showCapture')}
                             </button>
@@ -312,10 +312,10 @@ function SurfaceGroup({ name, steps, running, current, children, bare = false }:
   return (
     <section className="flex flex-col pb-1">
       {/* The surface's title, as every group of rows: a mono grey word with where it stands, a chevron that folds it. */}
-      <button type="button" onClick={() => setOpen(!open)} className="flex h-9 w-full shrink-0 items-center gap-2 px-4 text-left text-body text-[var(--bureau-ink-muted)] transition-colors duration-120 hover:text-[var(--bureau-ink)]">
-        <ChevronRight className={cn('size-3.5 shrink-0 text-[var(--bureau-ink-faint)] transition-transform duration-120', open && 'rotate-90')} />
+      <button type="button" onClick={() => setOpen(!open)} className="flex h-9 w-full shrink-0 items-center gap-2 px-4 text-left text-body text-muted transition-colors duration-120 hover:text-default">
+        <ChevronRight className={cn('size-3.5 shrink-0 text-faint transition-transform duration-120', open && 'rotate-90')} />
         <span>{tr('demo.playedIn', { where: name })}</span>
-        <span className={cn(failed ? 'text-state-danger-text' : waiting ? 'text-state-attention-text' : 'text-[var(--bureau-ink-faint)]')}>
+        <span className={cn(failed ? 'text-danger-text' : waiting ? 'text-warning-text' : 'text-faint')}>
           · {failed ? tr('demo.v3.failed', { count: failed }) : waiting ? tr('demo.v3.waiting', { count: waiting }) : tr('demo.v3.allPassed', { count: steps.length })}
         </span>
       </button>

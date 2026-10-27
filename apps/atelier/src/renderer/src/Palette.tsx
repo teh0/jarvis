@@ -28,7 +28,7 @@ const SECRET = /xp|2001|messenger/i
 
 /** A result's kind, a word in grey at the end of its row. */
 function Kind({ children }: { children: React.ReactNode }): React.JSX.Element {
-  return <span className="ml-auto shrink-0 pl-4 text-small font-normal text-[var(--bureau-ink-faint)]">{children}</span>
+  return <span className="ml-auto shrink-0 pl-4 text-small font-normal text-faint">{children}</span>
 }
 
 export default function Palette({
@@ -74,10 +74,10 @@ export default function Palette({
     // Dialog + Command rather than CommandDialog: the latter forces 48 px rows
     // through descendant selectors that no class can undo.
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent showCloseButton={false} className="top-[14%] translate-y-0 gap-0 overflow-hidden rounded-[var(--bureau-r-menu)] p-0 font-[family-name:var(--bureau-ui)] sm:max-w-[560px]">
+      <DialogContent showCloseButton={false} className="top-[14%] translate-y-0 gap-0 overflow-hidden rounded-lg p-0 sm:max-w-[560px]">
         <DialogTitle className="sr-only">{tr('palette.title')}</DialogTitle>
         <DialogDescription className="sr-only">{tr('palette.description')}</DialogDescription>
-        <Command className="bg-[var(--bureau-fenetre)]">
+        <Command className="bg-surface-high">
           <CommandInput value={search} onValueChange={setSearch} placeholder={tr('palette.placeholder')} autoFocus />
           <CommandList className="max-h-[400px] p-2">
             <CommandEmpty>{tr('palette.noResults')}</CommandEmpty>
@@ -135,7 +135,7 @@ export default function Palette({
             </CommandGroup>
           </CommandList>
           {/* The foot: what the keyboard does here, on caps. */}
-          <div className="flex h-9 shrink-0 items-center gap-4 border-t border-[var(--bureau-filet)] bg-[var(--bureau-entete)] px-4 text-small text-[var(--bureau-ink-muted)]">
+          <div className="flex h-9 shrink-0 items-center gap-4 border-t border-subtle bg-base-lowest px-4 text-small text-muted">
             <span className="flex items-center gap-1.5">
               <Shortcut keys="↩" />
               {tr('palette.open')}

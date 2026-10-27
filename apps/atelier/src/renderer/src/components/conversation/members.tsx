@@ -24,15 +24,15 @@ export function roleOf(type: unknown): Role {
 /** Each role's colour: one per member, stable, from the tokens (never the red, kept for failures). */
 const COLOR: Record<Role, string> = {
   researcher: 'var(--phase-implement)',
-  planner: 'var(--viz-7)',
-  builder: 'var(--viz-2)',
-  implementer: 'var(--viz-3)',
-  reviewer: 'var(--viz-5)',
-  investigator: 'var(--viz-4)',
+  planner: 'var(--chart-7)',
+  builder: 'var(--chart-2)',
+  implementer: 'var(--chart-3)',
+  reviewer: 'var(--chart-5)',
+  investigator: 'var(--chart-4)',
   demo: 'var(--phase-demo)',
   'foundation-updater': 'var(--phase-plan)',
-  release: 'var(--viz-6)',
-  agent: 'var(--state-neutral)',
+  release: 'var(--chart-6)',
+  agent: 'var(--text-faint)',
 }
 
 export const roleColor = (role: Role): string => COLOR[role]
@@ -50,8 +50,8 @@ export function useAuthorName(a: Author): string {
 
 /** An author's name colour: yours in the strong ink as Discord's default, Jarvis's in its accent, an agent's in its role's. */
 export function authorColor(a: Author): string {
-  if (a.kind === 'you') return 'var(--strong-foreground)'
-  if (a.kind === 'jarvis') return 'var(--state-active)'
+  if (a.kind === 'you') return 'var(--text-default)'
+  if (a.kind === 'jarvis') return 'var(--accent)'
   // Lifted a step towards white: a dark chart colour stays readable as text.
   return `color-mix(in oklab, ${roleColor(a.role)}, white 22%)`
 }
@@ -78,7 +78,7 @@ export function AuthorAvatar({ author, size = 40, working = false, className }: 
   return (
     <span
       style={{ width: size, height: size, background: roleColor(author.role), fontSize: Math.round(size * 0.42) }}
-      className={cn('grid shrink-0 place-items-center rounded-full leading-none font-semibold text-[var(--shell-rail)] select-none', className)}
+      className={cn('grid shrink-0 place-items-center rounded-full leading-none font-semibold text-bg-base-lowest select-none', className)}
       aria-hidden
     >
       {roleName(author.role).charAt(0)}

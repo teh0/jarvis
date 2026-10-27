@@ -21,26 +21,26 @@ export function ComposerTools({ chatKey, session, onExport }: { chatKey: string;
       {session && (
         <HoverCard openDelay={150} closeDelay={120}>
           <HoverCardTrigger asChild>
-            <button type="button" aria-label={percent === null ? t('composer.context') : t('chatView.context', { percent })} className="grid size-8 shrink-0 place-items-center transition-colors duration-120 hover:bg-[var(--bureau-survol)]">
+            <button type="button" aria-label={percent === null ? t('composer.context') : t('chatView.context', { percent })} className="grid size-8 shrink-0 place-items-center transition-colors duration-120 hover:bg-hover">
               <ContextRing percent={percent ?? 0} />
             </button>
           </HoverCardTrigger>
           <HoverCardContent align="end" side="top" className="w-[400px] overflow-hidden p-0">
             <div className="flex flex-col gap-1.5 px-4 pt-3 pb-2">
-              <div className="flex items-baseline gap-2 text-body text-[var(--strong-foreground)]">
+              <div className="flex items-baseline gap-2 text-body text-default">
                 <span className="flex-1 font-medium">{t('composer.context')}</span>
                 <span className="font-mono text-small tabular-nums">{percent === null ? '—' : `${percent} %`}</span>
               </div>
-              <span className="h-1 overflow-hidden bg-[var(--bureau-creux)]" aria-hidden>
-                <i className={cn('block h-full', (percent ?? 0) >= 80 ? 'bg-[var(--state-attention)]' : 'bg-[var(--reading-foreground)]')} style={{ width: `${Math.min(100, percent ?? 0)}%` }} />
+              <span className="h-1 overflow-hidden bg-base-lower" aria-hidden>
+                <i className={cn('block h-full', (percent ?? 0) >= 80 ? 'bg-warning' : 'bg-text-default')} style={{ width: `${Math.min(100, percent ?? 0)}%` }} />
               </span>
-              <span className="text-small text-[var(--bureau-ink-muted)]">{t('composer.contextHint')}</span>
+              <span className="text-small text-muted">{t('composer.contextHint')}</span>
             </div>
             {usage && usage.total > 0 && <UsageBreakdown usage={usage} main={usage.main.input + usage.main.cache + usage.main.output} />}
-            {c && c.cost > 0 && <p className="px-4 pb-2 text-small text-[var(--bureau-ink-muted)]">{t('composer.cost', { cost: dollars(c.cost) })}</p>}
+            {c && c.cost > 0 && <p className="px-4 pb-2 text-small text-muted">{t('composer.cost', { cost: dollars(c.cost) })}</p>}
             {onExport && (
-              <button type="button" onClick={onExport} className="flex h-10 w-full items-center gap-2 border-t border-[var(--bureau-filet)] px-4 text-left text-body text-[var(--reading-foreground)] transition-colors duration-120 hover:bg-[var(--bureau-survol)] hover:text-[var(--strong-foreground)]">
-                <Download className="size-4 text-[var(--bureau-ink-muted)]" />
+              <button type="button" onClick={onExport} className="flex h-10 w-full items-center gap-2 border-t border-subtle px-4 text-left text-body text-default transition-colors duration-120 hover:bg-hover hover:text-default">
+                <Download className="size-4 text-muted" />
                 {t('chatView.export')}
               </button>
             )}
@@ -59,8 +59,8 @@ export function ContextRing({ percent }: { percent: number }): React.JSX.Element
   const p = Math.max(0, Math.min(100, percent))
   return (
     <svg width={16} height={16} viewBox="0 0 16 16" aria-hidden className="-rotate-90">
-      <circle cx={8} cy={8} r={r} fill="none" stroke="var(--bureau-filet-fort)" strokeWidth={2} />
-      {p > 0 && <circle cx={8} cy={8} r={r} fill="none" stroke={p >= 80 ? 'var(--state-attention)' : 'var(--bureau-ink-muted)'} strokeWidth={2} strokeDasharray={`${(round * Math.max(p, 4)) / 100} ${round}`} />}
+      <circle cx={8} cy={8} r={r} fill="none" stroke="var(--border-strong)" strokeWidth={2} />
+      {p > 0 && <circle cx={8} cy={8} r={r} fill="none" stroke={p >= 80 ? 'var(--warning)' : 'var(--text-muted)'} strokeWidth={2} strokeDasharray={`${(round * Math.max(p, 4)) / 100} ${round}`} />}
     </svg>
   )
 }
@@ -105,10 +105,10 @@ export function ModelButton({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button type="button" className="flex h-8 shrink-0 items-center gap-1.5 px-2 text-body transition-colors duration-120 hover:bg-[var(--bureau-survol)] data-[state=open]:bg-[var(--bureau-survol)]">
-          <span className="font-medium text-[var(--strong-foreground)]">{name}</span>
-          {effort && <span className="text-[var(--bureau-ink-muted)]">{t(`composer.effort.${effort}`)}</span>}
-          <ChevronDown className="size-3.5 text-[var(--bureau-ink-faint)]" />
+        <button type="button" className="flex h-8 shrink-0 items-center gap-1.5 px-2 text-body transition-colors duration-120 hover:bg-hover data-[state=open]:bg-hover">
+          <span className="font-medium text-default">{name}</span>
+          {effort && <span className="text-muted">{t(`composer.effort.${effort}`)}</span>}
+          <ChevronDown className="size-3.5 text-faint" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" side="top" className="min-w-[240px]">

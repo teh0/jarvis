@@ -101,13 +101,13 @@ export function ProjectOverview({
       {waiting.length > 0 && (
         <Panel title={t('overview.waiting')} count={waiting.length}>
           {waiting.map((w, k) => (
-            <button key={k} type="button" onClick={() => onOpen(w.session)} className="group flex min-h-14 w-full min-w-0 items-center gap-3 rounded-control px-2.5 py-2 text-left transition-colors duration-120 hover:bg-shell-hover">
-              <i aria-hidden className="mx-1.5 size-2.5 shrink-0 rounded-full bg-state-attention" />
+            <button key={k} type="button" onClick={() => onOpen(w.session)} className="group flex min-h-14 w-full min-w-0 items-center gap-3 rounded-control px-2.5 py-2 text-left transition-colors duration-120 hover:bg-hover">
+              <i aria-hidden className="mx-1.5 size-2.5 shrink-0 rounded-full bg-warning" />
               <span className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate text-row font-medium text-[var(--strong-foreground)]">{w.label}</span>
-                {w.detail && <span className="truncate text-small text-muted-foreground">{plainText(w.detail)}</span>}
+                <span className="truncate text-row font-medium text-default">{w.label}</span>
+                {w.detail && <span className="truncate text-small text-muted">{plainText(w.detail)}</span>}
               </span>
-              <span className="flex h-8 shrink-0 items-center gap-1.5 rounded-control border border-[var(--bureau-ambre-bord)] px-3 text-body font-medium text-state-attention-text transition-colors duration-120 group-hover:border-state-attention">
+              <span className="flex h-8 shrink-0 items-center gap-1.5 rounded-control border border-warning/45 px-3 text-body font-medium text-warning-text transition-colors duration-120 group-hover:border-warning">
                 {t(`overview.go.${w.kind}`)}
                 <ArrowRight className="size-3.5" />
               </span>
@@ -121,10 +121,10 @@ export function ProjectOverview({
         <Panel title={t('overview.running')} count={running.length}>
           {running.length === 0 ? (
             <div className="flex flex-col items-center gap-3 px-6 py-8 text-center">
-              <span className="grid size-11 place-items-center rounded-full bg-shell-raised text-muted-foreground">
+              <span className="grid size-11 place-items-center rounded-full bg-surface-higher text-muted">
                 <Rocket className="size-5" />
               </span>
-              <p className="max-w-[46ch] text-body text-muted-foreground">{t('overview.noMission')}</p>
+              <p className="max-w-[46ch] text-body text-muted">{t('overview.noMission')}</p>
               <Button size="sm" variant="outline" onClick={onStart}>
                 <Chat />
                 {t('overview.action.discussion')}
@@ -155,20 +155,18 @@ function Banner({ project, about, stacks, links }: { project: Project; about: st
   const icon = useProjectIcon(project.path)
   const h = hueOf(project.path)
   return (
-    <section className="overflow-hidden rounded-card border border-shell-hairline bg-shell-side">
+    <section className="overflow-hidden rounded-card border border-muted bg-base-lower">
       <div
         aria-hidden
-        className="relative h-[136px] overflow-hidden"
-        style={{
-          background: `radial-gradient(60% 120% at 12% 0%, oklch(0.5 0.12 ${h} / 0.9), transparent 70%), radial-gradient(50% 110% at 88% 100%, oklch(0.42 0.1 ${(h + 60) % 360} / 0.8), transparent 70%), linear-gradient(120deg, oklch(0.3 0.06 ${h}), oklch(0.24 0.04 ${(h + 60) % 360}))`,
-        }}
+        className="project-banner relative h-[136px] overflow-hidden"
+        style={{ '--hue': h, '--hue-2': (h + 60) % 360 } as React.CSSProperties}
       >
         {icon && <img src={icon.url} alt="" draggable={false} className="absolute inset-0 size-full scale-[1.8] object-cover opacity-80 blur-3xl saturate-150" />}
-        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[rgb(0_0_0/0.25)]" />
+        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-bg-scrim/40" />
       </div>
       <div className="flex flex-col gap-3 px-6 pb-6">
         <div className="-mt-11 flex items-end gap-4">
-          <span className="flex rounded-[20px] bg-shell-side p-1.5">
+          <span className="flex rounded-[20px] bg-base-lower p-1.5">
             <ProjectSquare project={project.path} name={project.name} size={84} radius="16px" />
           </span>
           <span className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2 pb-1">
@@ -179,13 +177,13 @@ function Banner({ project, about, stacks, links }: { project: Project; about: st
           </span>
         </div>
         <div className="flex flex-col gap-1.5">
-          <h1 className="text-[28px] leading-9 font-semibold tracking-[-0.02em] text-[var(--strong-foreground)]">{project.name}</h1>
-          <p className="line-clamp-2 max-w-[72ch] text-reading text-muted-foreground">{about ? plainText(about) : t('overview.noAbout')}</p>
+          <h1 className="text-[28px] leading-9 font-semibold tracking-[-0.02em] text-default">{project.name}</h1>
+          <p className="line-clamp-2 max-w-[72ch] text-reading text-muted">{about ? plainText(about) : t('overview.noAbout')}</p>
         </div>
         {stacks.length > 0 && (
           <span className="flex flex-wrap items-center gap-2 pt-1">
             {stacks.map((s) => (
-              <span key={s} className="flex h-7 items-center gap-1.5 rounded-full bg-shell-raised pr-3 pl-2 text-body text-[var(--reading-foreground)]">
+              <span key={s} className="flex h-7 items-center gap-1.5 rounded-full bg-surface-higher pr-3 pl-2 text-body text-default">
                 <StackLogo stack={s} size={14} />
                 {s}
               </span>
@@ -199,7 +197,7 @@ function Banner({ project, about, stacks, links }: { project: Project; about: st
 
 function LinkPill({ icon: Icon, label, mono = false, onClick }: { icon: LucideIcon; label: string; mono?: boolean; onClick: () => void }): React.JSX.Element {
   return (
-    <button type="button" onClick={onClick} className={cn('flex h-8 max-w-[240px] items-center gap-1.5 rounded-full bg-shell-raised px-3 text-[var(--reading-foreground)] transition-colors duration-120 hover:bg-shell-selected hover:text-[var(--strong-foreground)]', mono ? 'font-mono text-small' : 'text-body')}>
+    <button type="button" onClick={onClick} className={cn('flex h-8 max-w-[240px] items-center gap-1.5 rounded-full bg-surface-higher px-3 text-default transition-colors duration-120 hover:bg-selected hover:text-default', mono ? 'font-mono text-small' : 'text-body')}>
       <Icon className="size-3.5 shrink-0" />
       <span className="truncate">{label}</span>
     </button>
@@ -209,13 +207,13 @@ function LinkPill({ icon: Icon, label, mono = false, onClick }: { icon: LucideIc
 /** One thing to do from here: its icon on a round ground, its word, a grey line of what or where. */
 function Action({ icon: Icon, label, sub, mono = false, onClick }: { icon: LucideIcon; label: string; sub: string; mono?: boolean; onClick: () => void }): React.JSX.Element {
   return (
-    <button type="button" onClick={onClick} className="group flex min-w-0 items-center gap-3 rounded-card border border-shell-hairline bg-shell-side px-3.5 py-3 text-left transition-colors duration-120 hover:bg-shell-raised">
-      <span className="grid size-10 shrink-0 place-items-center rounded-full bg-shell-raised text-[var(--reading-foreground)] transition-colors duration-120 group-hover:bg-shell-selected group-hover:text-[var(--strong-foreground)]">
+    <button type="button" onClick={onClick} className="group flex min-w-0 items-center gap-3 rounded-card border border-muted bg-base-lower px-3.5 py-3 text-left transition-colors duration-120 hover:bg-surface-higher">
+      <span className="grid size-10 shrink-0 place-items-center rounded-full bg-surface-higher text-default transition-colors duration-120 group-hover:bg-selected group-hover:text-default">
         <Icon className="size-[18px]" />
       </span>
       <span className="flex min-w-0 flex-col">
-        <span className="truncate text-row font-medium text-[var(--strong-foreground)]">{label}</span>
-        <span className={cn('truncate text-muted-foreground', mono ? 'font-mono text-caption' : 'text-small')}>{sub}</span>
+        <span className="truncate text-row font-medium text-default">{label}</span>
+        <span className={cn('truncate text-muted', mono ? 'font-mono text-caption' : 'text-small')}>{sub}</span>
       </span>
     </button>
   )
@@ -234,43 +232,43 @@ function RepoHealth({ overview, branch: known, repo, pending }: { overview: Proj
   return (
     <Panel title={t('overview.repo.title')}>
       <Fact icon={GitBranch} label={t('overview.repo.branch')}>
-        <span className="truncate font-mono text-small text-[var(--strong-foreground)]">{branch || '—'}</span>
-        {repo?.accessible && repo.defaultBranch && repo.defaultBranch !== branch && <span className="shrink-0 text-small text-muted-foreground">{t('overview.repo.default', { branch: repo.defaultBranch })}</span>}
+        <span className="truncate font-mono text-small text-default">{branch || '—'}</span>
+        {repo?.accessible && repo.defaultBranch && repo.defaultBranch !== branch && <span className="shrink-0 text-small text-muted">{t('overview.repo.default', { branch: repo.defaultBranch })}</span>}
       </Fact>
       <Fact icon={Task} label={t('overview.repo.head')} wide>
         {head ? (
           <span className="flex min-w-0 flex-col items-end">
-            <span className="max-w-full truncate text-body text-[var(--strong-foreground)]" title={head.subject}>
+            <span className="max-w-full truncate text-body text-default" title={head.subject}>
               {head.subject}
             </span>
-            <span className="flex max-w-full items-center gap-1.5 text-small text-muted-foreground">
+            <span className="flex max-w-full items-center gap-1.5 text-small text-muted">
               <span className="font-mono">{head.hash}</span>·<span className="truncate">{head.author}</span>·<RelativeTime date={head.at} className="shrink-0 font-mono" />
             </span>
           </span>
         ) : (
-          <span className="text-body text-muted-foreground">{overview ? t('overview.repo.noCommit') : '…'}</span>
+          <span className="text-body text-muted">{overview ? t('overview.repo.noCommit') : '…'}</span>
         )}
       </Fact>
       <Fact icon={GitBranch} label={t('overview.repo.branches')}>
-        <span className="font-mono text-small text-[var(--strong-foreground)] tabular-nums">{overview?.branches === undefined ? '—' : others}</span>
+        <span className="font-mono text-small text-default tabular-nums">{overview?.branches === undefined ? '—' : others}</span>
       </Fact>
       {repo?.accessible && repo.openPrs !== null && (
         <Fact icon={GitPullRequest} label={t('overview.repo.prs')}>
-          <span className="font-mono text-small text-[var(--strong-foreground)] tabular-nums">{repo.openPrs}</span>
+          <span className="font-mono text-small text-default tabular-nums">{repo.openPrs}</span>
         </Fact>
       )}
       <Fact icon={Rocket} label={t('overview.repo.delivered')}>
         {last ? (
-          <span className="flex min-w-0 items-center gap-1.5 text-small text-[var(--strong-foreground)]">
-            <span className="truncate">{last.stage}</span>·<RelativeTime date={last.at} className="shrink-0 font-mono text-muted-foreground" />
+          <span className="flex min-w-0 items-center gap-1.5 text-small text-default">
+            <span className="truncate">{last.stage}</span>·<RelativeTime date={last.at} className="shrink-0 font-mono text-muted" />
           </span>
         ) : (
-          <span className="text-body text-muted-foreground">{overview?.delivery ? t('overview.repo.never') : '—'}</span>
+          <span className="text-body text-muted">{overview?.delivery ? t('overview.repo.never') : '—'}</span>
         )}
       </Fact>
       <Fact icon={Globe} label={t('overview.repo.pending')}>
         {/* the shipments on their way, and those waiting on your yes */}
-        <span className={cn('text-body', pending > 0 ? 'font-medium text-state-attention-text' : 'text-muted-foreground')}>{pending > 0 ? t('overview.repo.pendingCount', { count: pending }) : t('overview.repo.pendingNone')}</span>
+        <span className={cn('text-body', pending > 0 ? 'font-medium text-warning-text' : 'text-muted')}>{pending > 0 ? t('overview.repo.pendingCount', { count: pending }) : t('overview.repo.pendingNone')}</span>
       </Fact>
     </Panel>
   )
@@ -279,8 +277,8 @@ function RepoHealth({ overview, branch: known, repo, pending }: { overview: Proj
 function Fact({ icon: Icon, label, wide = false, children }: { icon: LucideIcon; label: string; wide?: boolean; children: React.ReactNode }): React.JSX.Element {
   return (
     <div className={cn('flex min-w-0 items-center gap-3 rounded-control px-2.5', wide ? 'min-h-14 py-2' : 'h-10')}>
-      <Icon className="size-4 shrink-0 text-muted-foreground" />
-      <span className="shrink-0 text-body text-[var(--reading-foreground)]">{label}</span>
+      <Icon className="size-4 shrink-0 text-muted" />
+      <span className="shrink-0 text-body text-default">{label}</span>
       <span className="flex min-w-0 flex-1 items-center justify-end gap-2">{children}</span>
     </div>
   )
@@ -321,7 +319,7 @@ function Fortnight({ project, overview, home, discussions }: { project: string; 
                 <i
                   key={k}
                   title={`${DAY_LABEL.format(days[k])} : ${t('overview.commits', { count: n })}`}
-                  className={cn('flex-1 rounded-t-[3px] rounded-b-[1px]', n > 0 ? 'bg-state-active' : 'bg-shell-hairline')}
+                  className={cn('flex-1 rounded-t-[3px] rounded-b-[1px]', n > 0 ? 'bg-accent' : 'bg-border-muted')}
                   style={{ height: n > 0 ? `${Math.max(18, (n / top) * 100)}%` : 2 }}
                 />
               ))}
@@ -337,11 +335,11 @@ function Fortnight({ project, overview, home, discussions }: { project: string; 
 }
 
 const GROUP_STATE: Record<Group, { dot: string; ink: string; word: Parameters<typeof t>[0] }> = {
-  waiting: { dot: 'bg-state-attention', ink: 'font-medium text-state-attention-text', word: 'mission.state.waiting' },
-  working: { dot: 'animate-pulse bg-state-active motion-reduce:animate-none', ink: 'text-state-active-text', word: 'mission.state.running' },
-  discussion: { dot: 'bg-muted-foreground/50', ink: 'text-muted-foreground', word: 'mission.state.discussion' },
-  paused: { dot: 'bg-muted-foreground/30', ink: 'text-muted-foreground', word: 'mission.state.paused' },
-  done: { dot: 'bg-state-success', ink: 'text-muted-foreground', word: 'mission.state.done' },
+  waiting: { dot: 'bg-warning', ink: 'font-medium text-warning-text', word: 'mission.state.waiting' },
+  working: { dot: 'animate-pulse bg-accent motion-reduce:animate-none', ink: 'text-accent-text', word: 'mission.state.running' },
+  discussion: { dot: 'bg-text-muted/50', ink: 'text-muted', word: 'mission.state.discussion' },
+  paused: { dot: 'bg-text-muted/30', ink: 'text-muted', word: 'mission.state.paused' },
+  done: { dot: 'bg-success', ink: 'text-muted', word: 'mission.state.done' },
 }
 
 /** A mission that runs: its state's dot, its title, what it does now, its tickets, the word of its state. */
@@ -349,11 +347,11 @@ function MissionRow({ mission: m, projectName, onOpen }: { mission: Mission; pro
   const group = groupOf(m)
   const s = GROUP_STATE[group]
   return (
-    <button type="button" onClick={onOpen} className="flex w-full min-w-0 items-center gap-3 rounded-control px-2.5 py-2.5 text-left transition-colors duration-120 hover:bg-shell-hover">
+    <button type="button" onClick={onOpen} className="flex w-full min-w-0 items-center gap-3 rounded-control px-2.5 py-2.5 text-left transition-colors duration-120 hover:bg-hover">
       <i aria-hidden className={cn('mx-1.5 size-2.5 shrink-0 self-start rounded-full mt-1.5', s.dot)} />
       <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="truncate text-row font-medium text-[var(--strong-foreground)]">{m.title || t('mission.untitled')}</span>
-        <span className="truncate text-small text-muted-foreground">{plainText(nowOf(m, group, projectName))}</span>
+        <span className="truncate text-row font-medium text-default">{m.title || t('mission.untitled')}</span>
+        <span className="truncate text-small text-muted">{plainText(nowOf(m, group, projectName))}</span>
         {m.tickets.length > 0 && <ProgressStrip tickets={m.tickets} />}
       </span>
       <span className={cn('shrink-0 self-start pt-0.5 text-small', s.ink)}>{t(s.word).toLowerCase()}</span>
@@ -379,26 +377,26 @@ function Recent({ commits, discussions, missions, onOpen, onMore }: { commits: {
       <span className="flex items-baseline justify-between gap-3 pr-1">
         <Title>{t('overview.recent')}</Title>
         {discussions.length > 0 && (
-          <button type="button" onClick={onMore} className="text-small text-muted-foreground transition-colors duration-120 hover:text-[var(--strong-foreground)]">
+          <button type="button" onClick={onMore} className="text-small text-muted transition-colors duration-120 hover:text-default">
             {t('overview.all')}
           </button>
         )}
       </span>
-      <ul className="flex flex-col gap-0.5 rounded-card border border-shell-hairline bg-shell-side p-1.5">
+      <ul className="flex flex-col gap-0.5 rounded-card border border-muted bg-base-lower p-1.5">
         {events.map((e, k) => {
           const Icon = ICON[e.kind]
           const row = (
             <>
-              <Icon className="size-4 shrink-0 text-muted-foreground" />
-              <span className="min-w-0 flex-1 truncate text-body text-[var(--reading-foreground)]">{e.title}</span>
-              {e.fact && <span className="shrink-0 font-mono text-small text-[var(--bureau-ink-faint)]">{e.fact}</span>}
-              <RelativeTime date={e.at} className="w-20 shrink-0 text-right font-mono text-small text-muted-foreground" />
+              <Icon className="size-4 shrink-0 text-muted" />
+              <span className="min-w-0 flex-1 truncate text-body text-default">{e.title}</span>
+              {e.fact && <span className="shrink-0 font-mono text-small text-faint">{e.fact}</span>}
+              <RelativeTime date={e.at} className="w-20 shrink-0 text-right font-mono text-small text-muted" />
             </>
           )
           return (
             <li key={k}>
               {e.session ? (
-                <button type="button" onClick={() => onOpen(e.session as string)} className="flex h-10 w-full min-w-0 items-center gap-3 rounded-control px-2.5 text-left transition-colors duration-120 hover:bg-shell-hover">
+                <button type="button" onClick={() => onOpen(e.session as string)} className="flex h-10 w-full min-w-0 items-center gap-3 rounded-control px-2.5 text-left transition-colors duration-120 hover:bg-hover">
                   {row}
                 </button>
               ) : (

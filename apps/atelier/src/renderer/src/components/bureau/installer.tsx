@@ -77,7 +77,7 @@ export function InstallerFrame({
     onEnter()
   }
   return (
-    <div className={cn('flex h-full min-h-0 flex-1 flex-col bg-[var(--bureau-fenetre)] text-[var(--bureau-ink)]', className)} aria-label={title} onKeyDown={onKeyDown}>
+    <div className={cn('flex h-full min-h-0 flex-1 flex-col bg-surface-high text-default', className)} aria-label={title} onKeyDown={onKeyDown}>
       <div className="flex min-h-0 flex-1">
         <InstallerColumn steps={steps} />
         <div className="flex min-w-0 flex-1 flex-col">
@@ -87,8 +87,8 @@ export function InstallerFrame({
           <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-7 py-6">
             {(heading || lead) && (
               <div className="flex flex-col gap-1.5">
-                {heading && <h2 className="text-title font-semibold text-[var(--strong-foreground)]">{heading}</h2>}
-                {lead && <p className="max-w-[64ch] text-body text-[var(--bureau-ink-muted)]">{lead}</p>}
+                {heading && <h2 className="text-title font-semibold text-default">{heading}</h2>}
+                {lead && <p className="max-w-[64ch] text-body text-muted">{lead}</p>}
               </div>
             )}
             {children}
@@ -97,8 +97,8 @@ export function InstallerFrame({
         </div>
         {aside}
       </div>
-      <footer className="flex h-14 shrink-0 items-center gap-3 border-t border-[var(--bureau-filet)] px-5">
-        {hint && <span className="min-w-0 truncate text-body text-[var(--bureau-ink-muted)]">{hint}</span>}
+      <footer className="flex h-14 shrink-0 items-center gap-3 border-t border-subtle px-5">
+        {hint && <span className="min-w-0 truncate text-body text-muted">{hint}</span>}
         {left}
         <span className="flex-1" />
         <span className="flex shrink-0 items-center gap-2">{buttons}</span>
@@ -122,27 +122,27 @@ export function InstallerColumn({ steps }: { steps: InstallerStep[] }): React.JS
     items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus()
   }
   return (
-    <nav ref={nav} onKeyDown={onKeyDown} aria-label={t('assistant.steps')} className="flex w-[220px] shrink-0 flex-col gap-px overflow-y-auto border-r border-[var(--bureau-filet)] bg-[var(--bureau-panneau)] p-2">
+    <nav ref={nav} onKeyDown={onKeyDown} aria-label={t('assistant.steps')} className="flex w-[220px] shrink-0 flex-col gap-px overflow-y-auto border-r border-subtle bg-base-low p-2">
       <ol className="contents">
         {steps.map((s, k) => {
           const inner = (
             <>
               {s.look === 'done' ? (
                 <span className="flex size-5 shrink-0 items-center justify-center" aria-label={t('assistant.done')}>
-                  <Check className="size-4 text-[var(--state-success)]" aria-hidden />
+                  <Check className="size-4 text-success" aria-hidden />
                 </span>
               ) : (
-                <CountCap count={k + 1} zero className={cn(s.look === 'current' ? 'text-[var(--strong-foreground)]' : 'text-[var(--bureau-ink-faint)]')} />
+                <CountCap count={k + 1} zero className={cn(s.look === 'current' ? 'text-default' : 'text-faint')} />
               )}
-              <span className={cn('min-w-0 flex-1 truncate text-body', s.look === 'current' ? 'font-medium text-[var(--strong-foreground)]' : s.look === 'done' ? 'text-[var(--bureau-ink-muted)]' : 'text-[var(--bureau-ink-faint)]')}>{s.name}</span>
+              <span className={cn('min-w-0 flex-1 truncate text-body', s.look === 'current' ? 'font-medium text-default' : s.look === 'done' ? 'text-muted' : 'text-faint')}>{s.name}</span>
               {s.waiting && <Dot state="attention" />}
             </>
           )
-          const row = 'flex h-9 w-full items-center gap-2.5 rounded-[var(--bureau-r-entree)] px-2.5 text-left'
+          const row = 'flex h-9 w-full items-center gap-2.5 rounded-sm px-2.5 text-left'
           return (
             <li key={`${k}:${s.name}`} className="contents" aria-current={s.look === 'current' ? 'step' : undefined}>
               {s.onGo ? (
-                <button type="button" onClick={s.onGo} className={cn('bureau-rang outline-none focus-visible:bg-[var(--bureau-survol)]', row)}>
+                <button type="button" onClick={s.onGo} className={cn('bureau-rang outline-none focus-visible:bg-hover', row)}>
                   {inner}
                 </button>
               ) : (
@@ -160,7 +160,7 @@ export function InstallerColumn({ steps }: { steps: InstallerStep[] }): React.JS
 
 /** The ↩ on a cap, inside the filled button: a lighter well on the blue, the mono glyph. */
 export function ReturnCap(): React.JSX.Element {
-  return <kbd aria-hidden className="ml-1 inline-flex h-5 min-w-5 items-center justify-center rounded-[var(--bureau-r-controle)] bg-[color-mix(in_oklab,currentColor_12%,transparent)] px-1 font-mono text-caption leading-none text-current">↩</kbd>
+  return <kbd aria-hidden className="ml-1 inline-flex h-5 min-w-5 items-center justify-center rounded-md bg-[color-mix(in_oklab,currentColor_12%,transparent)] px-1 font-mono text-caption leading-none text-current">↩</kbd>
 }
 
 /** « Précédent » (ghost) and « Suivant » (the one filled button, ↩ on a cap); « Fermer » before them when asked. */
@@ -186,11 +186,11 @@ export function InstallerButtons({
   return (
     <>
       {onClose && (
-        <Button variant="ghost" size="sm" className="text-[var(--bureau-ink-muted)]" onClick={onClose} title={closeTitle}>
+        <Button variant="ghost" size="sm" className="text-muted" onClick={onClose} title={closeTitle}>
           {closeLabel}
         </Button>
       )}
-      <Button variant="ghost" size="sm" className="text-[var(--bureau-ink-muted)]" disabled={!onBack} onClick={onBack}>
+      <Button variant="ghost" size="sm" className="text-muted" disabled={!onBack} onClick={onBack}>
         {t('assistant.back')}
       </Button>
       <Button size="sm" className="min-w-[96px] pr-2" disabled={nextDisabled || !onNext} onClick={onNext} title={nextTitle}>
@@ -204,7 +204,7 @@ export function InstallerButtons({
 /** A section's title on a page: a small uppercase mono word, as a menu's group, its count on a cap (« 3/8 » too). */
 export function PageTitle({ children, count }: { children: React.ReactNode; count?: number | string }): React.JSX.Element {
   return (
-    <span className="flex h-7 shrink-0 items-center gap-2 font-mono text-caption font-medium tracking-[0.08em] uppercase text-[var(--bureau-ink-faint)]">
+    <span className="flex h-7 shrink-0 items-center gap-2 font-mono text-caption font-medium tracking-[0.08em] uppercase text-faint">
       <span>{children}</span>
       {typeof count === 'number' && <CountCap count={count} />}
       {typeof count === 'string' && <span className="normal-case tracking-normal tabular-nums">{count}</span>}
@@ -226,9 +226,9 @@ export function FactRows({ rows, className }: { rows: FactRow[]; className?: str
     <dl className={cn('flex flex-col', className)}>
       {kept.map(([label, value, Icon]) => (
         <div key={label} className="flex h-9 min-w-0 items-center gap-3">
-          {Icon ? <Icon className="size-4 shrink-0 text-[var(--bureau-ink-muted)]" aria-hidden /> : <span className="size-4 shrink-0" aria-hidden />}
-          <dt className="w-[108px] shrink-0 truncate text-body text-[var(--bureau-ink-muted)]">{label}</dt>
-          <dd className="min-w-0 flex-1 truncate font-mono text-small text-[var(--reading-foreground)]" title={value}>
+          {Icon ? <Icon className="size-4 shrink-0 text-muted" aria-hidden /> : <span className="size-4 shrink-0" aria-hidden />}
+          <dt className="w-[108px] shrink-0 truncate text-body text-muted">{label}</dt>
+          <dd className="min-w-0 flex-1 truncate font-mono text-small text-default" title={value}>
             {value}
           </dd>
         </div>
@@ -244,7 +244,7 @@ export function LogoSquare({ size = 48 }: { size?: number }): React.JSX.Element 
     <span className="bureau-carre grid shrink-0 place-items-center" data-logo="" style={{ width: size, height: size }} aria-hidden>
       <span className="grid grid-cols-3" style={{ gap: Math.max(1, Math.round(cell / 4)) }}>
         {Array.from({ length: 9 }, (_, i) => (
-          <i key={i} style={{ width: cell, height: cell }} className={LOGO.some(([r, c]) => r * 3 + c === i) ? 'bg-[image:var(--bureau-logo)]' : 'bg-transparent'} />
+          <i key={i} style={{ width: cell, height: cell }} className={LOGO.some(([r, c]) => r * 3 + c === i) ? 'bg-text-strong' : 'bg-transparent'} />
         ))}
       </span>
     </span>

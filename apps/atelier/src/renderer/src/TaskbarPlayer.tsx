@@ -17,7 +17,7 @@ export function useSpotify(): [SpotifyState, (p: SpotifyState) => void] {
 
 /**
  * The record, 22 px: a disc with a thin rim and a hole in its middle, the cover on its face when there is one, else
- * grooves drawn by the skin (bureau.css, `.bureau-disque`); it turns slowly while the track plays and stays where it
+ * grooves drawn by the skin (index.css, `.bureau-disque`); it turns slowly while the track plays and stays where it
  * stopped on pause — still altogether when the Mac asks for less motion.
  */
 export function Record({ playing, artwork, size = 22 }: { playing: boolean; artwork?: string | null; size?: number }): React.JSX.Element {

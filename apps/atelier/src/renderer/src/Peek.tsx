@@ -52,8 +52,8 @@ function PrLine({ x }: { x: TicketRow }): React.JSX.Element {
   const merged = prsState(x.prs) === 'MERGED'
   const ci = merged ? '' : prsCi(x.prs)
   return (
-    <span className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-small text-muted-foreground">
-      <GitPullRequest className="size-3 shrink-0 self-center text-stroke" aria-hidden />
+    <span className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-small text-muted">
+      <GitPullRequest className="size-3 shrink-0 self-center text-faint" aria-hidden />
       <PrNumbers prs={x.prs} />
       <span>{merged ? t('tickets.prMergedWaiting') : t('tickets.prOpenToMerge')}</span>
       {ci === 'red' && <StateLabel state="error" label={t('tickets.ciRed')} />}
@@ -95,7 +95,7 @@ export function TicketHover({ id, children }: { id: string; children: React.Reac
     <HoverCard openDelay={250} closeDelay={100} onOpenChange={setOn}>
       <HoverCardTrigger asChild>{children}</HoverCardTrigger>
       <HoverCardContent side="top" align="start" className={CARD}>
-        {p && x ? <TicketCard p={p} x={x} /> : <span className="text-small text-muted-foreground">{t('peek.reading')}</span>}
+        {p && x ? <TicketCard p={p} x={x} /> : <span className="text-small text-muted">{t('peek.reading')}</span>}
       </HoverCardContent>
     </HoverCard>
   )
@@ -115,7 +115,7 @@ export function PrHover({ url, children }: { url: string; children: React.ReactN
         {p && x && pr && state ? (
           <div className="flex flex-col gap-2">
             <div className="flex items-center gap-2 text-small">
-              <GitPullRequest className="size-3 text-stroke" aria-hidden />
+              <GitPullRequest className="size-3 text-faint" aria-hidden />
               <span className="font-mono">{`${pr.repo.split('/').pop()}#${pr.number}`}</span>
               <StateLabel state={state.state} label={state.word} muted />
               {pr.state === 'OPEN' && pr.ci === 'red' && <StateLabel state="error" label={t('tickets.ciRed')} />}
@@ -125,7 +125,7 @@ export function PrHover({ url, children }: { url: string; children: React.ReactN
               <Ident>{identOf(p, x)}</Ident>
               <span className="truncate text-body">{x.title}</span>
             </button>
-            <a href={url} className="text-small text-muted-foreground underline underline-offset-2 hover:text-foreground">
+            <a href={url} className="text-small text-muted underline underline-offset-2 hover:text-default">
               {t('peek.openOnGithub')}
             </a>
           </div>

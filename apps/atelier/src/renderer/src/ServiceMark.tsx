@@ -26,11 +26,9 @@ export default function ServiceMark({
       <span
         aria-hidden
         style={{ width: size, height: size }}
-        className="inline-block shrink-0 rounded-xs bg-muted-foreground/30"
+        className="inline-block shrink-0 rounded-xs bg-text-muted/30"
       />
     )
-  const n = parseInt(b.hex, 16)
-  const dark = 0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255) < 60
   return (
     <svg
       width={size}
@@ -39,7 +37,7 @@ export default function ServiceMark({
       role="img"
       aria-label={b.title}
       style={{ '--brand': tint ?? `#${b.hex}` } as React.CSSProperties}
-      className={`shrink-0 fill-[var(--brand)] ${dark ? 'dark:fill-foreground' : ''}`}
+      className="shrink-0 fill-[var(--brand)]"
     >
       <path d={b.path} />
     </svg>

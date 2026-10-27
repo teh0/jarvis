@@ -165,15 +165,15 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
         <div className="flex max-w-[60ch] flex-col gap-6 pt-2">
           <LogoSquare size={56} />
           <div className="flex flex-col gap-1.5">
-            <h2 className="text-title font-semibold text-[var(--strong-foreground)]">{t('assistant.welcome.title')}</h2>
-            <p className="text-body text-[var(--bureau-ink-muted)]">{t('assistant.welcome.lead')}</p>
+            <h2 className="text-title font-semibold text-default">{t('assistant.welcome.title')}</h2>
+            <p className="text-body text-muted">{t('assistant.welcome.lead')}</p>
           </div>
           {/* The three things I do, an icon each: the folder I read, the questions I ask, the foundation I write. */}
-          <ol className="flex flex-col gap-4 text-body text-[var(--reading-foreground)]">
+          <ol className="flex flex-col gap-4 text-body text-default">
             {([['one', FolderOpen], ['two', Idea], ['three', Book]] as const).map(([k, Icon]) => (
               <li key={k} className="flex items-start gap-3">
-                <span className="flex size-7 shrink-0 items-center justify-center rounded-control border border-[var(--bureau-carre-bord)] bg-[var(--bureau-panneau)]">
-                  <Icon className="size-4 text-[var(--bureau-ink-muted)]" aria-hidden />
+                <span className="flex size-7 shrink-0 items-center justify-center rounded-control border border-normal bg-base-low">
+                  <Icon className="size-4 text-muted" aria-hidden />
                 </span>
                 <span className="pt-0.5">{t(`assistant.welcome.${k}`)}</span>
               </li>
@@ -198,16 +198,16 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
               aria-checked={kind === k}
               onClick={() => setKind(k)}
               onDoubleClick={() => (setKind(k), setPage(k === 'create' ? 'name' : 'source'))}
-              className={cn('flex min-h-[180px] flex-col gap-3 rounded-card border p-5 text-left transition-colors duration-120', kind === k ? 'border-[var(--bureau-filet-focus)] bg-[var(--bureau-bubble)]' : 'border-[var(--bureau-filet)] hover:border-[var(--bureau-filet-fort)]')}
+              className={cn('flex min-h-[180px] flex-col gap-3 rounded-card border p-5 text-left transition-colors duration-120', kind === k ? 'border-active bg-surface-highest' : 'border-subtle hover:border-strong')}
             >
               <span className="flex items-center justify-between">
-                <span className="flex size-10 items-center justify-center rounded-control border border-[var(--bureau-carre-bord)] bg-[var(--bureau-panneau)]">
-                  <Icon className="size-5 text-[var(--reading-foreground)]" aria-hidden />
+                <span className="flex size-10 items-center justify-center rounded-control border border-normal bg-base-low">
+                  <Icon className="size-5 text-default" aria-hidden />
                 </span>
                 <CheckBox state={kind === k ? 'done' : 'todo'} />
               </span>
-              <span className="text-[17px] leading-6 font-semibold text-[var(--strong-foreground)]">{t(`tunnel.type.${k}`)}</span>
-              <span className="text-body text-[var(--bureau-ink-muted)]">{t(`tunnel.type.${k}Lead`)}</span>
+              <span className="text-[17px] leading-6 font-semibold text-default">{t(`tunnel.type.${k}`)}</span>
+              <span className="text-body text-muted">{t(`tunnel.type.${k}Lead`)}</span>
             </button>
           ))}
         </div>
@@ -220,23 +220,23 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
       <InstallerFrame title={title} steps={steps} heading={t('tunnel.name.title')} lead={t('tunnel.name.lead')} onEnter={() => void createHere()} onEscape={onClose} buttons={<InstallerButtons onClose={onClose} onBack={() => setPage('type')} onNext={() => void createHere()} nextDisabled={!place?.empty || making} nextLabel={making ? t('assistant.making') : t('assistant.next')} />}>
         <div className="flex max-w-[60ch] flex-col gap-3">
           {place && (
-            <span className={cn('flex h-11 items-center gap-3 rounded-control border px-3', place.empty ? 'border-[var(--bureau-filet-focus)] bg-[var(--bureau-bubble)]' : 'border-[var(--state-danger)]')}>
-              <Folder className="size-4 shrink-0 text-[var(--bureau-ink-muted)]" aria-hidden />
-              <span className="shrink-0 text-body font-medium text-[var(--strong-foreground)]">{place.path.split('/').pop()}</span>
-              <span className="min-w-0 flex-1 truncate font-mono text-small text-[var(--bureau-ink-muted)]" title={place.path}>
+            <span className={cn('flex h-11 items-center gap-3 rounded-control border px-3', place.empty ? 'border-active bg-surface-highest' : 'border-danger')}>
+              <Folder className="size-4 shrink-0 text-muted" aria-hidden />
+              <span className="shrink-0 text-body font-medium text-default">{place.path.split('/').pop()}</span>
+              <span className="min-w-0 flex-1 truncate font-mono text-small text-muted" title={place.path}>
                 {home(place.path)}
               </span>
               {place.empty && <CheckBox state="done" />}
             </span>
           )}
-          {place && !place.empty && <p className="text-small text-state-danger-text">{t('tunnel.name.notEmpty')}</p>}
+          {place && !place.empty && <p className="text-small text-danger-text">{t('tunnel.name.notEmpty')}</p>}
           <span>
             <Button variant={place ? 'outline' : 'default'} size="sm" onClick={() => void pickPlace()}>
               <FolderOpen />
               {place ? t('tunnel.name.other') : t('tunnel.name.pick')}
             </Button>
           </span>
-          {error && <p className="text-small text-state-danger-text">{error}</p>}
+          {error && <p className="text-small text-danger-text">{error}</p>}
         </div>
       </InstallerFrame>
     )
@@ -252,7 +252,7 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
         onEscape={onClose}
         buttons={
           <>
-            <Button variant="ghost" size="sm" className="text-[var(--bureau-ink-muted)]" onClick={() => (setPrepared(null), setPage('source'))}>
+            <Button variant="ghost" size="sm" className="text-muted" onClick={() => (setPrepared(null), setPage('source'))}>
               {t('tunnel.prepared.cancel')}
             </Button>
             <Button variant="outline" size="sm" disabled={making} onClick={() => void make('revise')}>
@@ -266,7 +266,7 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
       >
         <section className="flex flex-col gap-2">
           <PageTitle>{t('tunnel.prepared.found')}</PageTitle>
-          <span className="flex items-center gap-2 font-mono text-small text-[var(--bureau-ink-muted)]">
+          <span className="flex items-center gap-2 font-mono text-small text-muted">
             <Folder className="size-3.5" aria-hidden />
             {home(chosen[0]?.path ?? '')}/.jarvis/
           </span>
@@ -278,7 +278,7 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
             ))}
           </CheckList>
         </section>
-        {error && <p className="text-small text-state-danger-text">{error}</p>}
+        {error && <p className="text-small text-danger-text">{error}</p>}
       </InstallerFrame>
     )
 
@@ -300,27 +300,27 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
           <PageTitle>{t('assistant.chosen')}</PageTitle>
           {(primary ? chosen.slice(0, 1) : chosen).map((c, i) => (
             <div key={c.path} className="group/row bureau-rang -mx-2 flex h-8 min-w-0 items-center gap-3 px-2">
-              <span className="shrink-0 text-body text-[var(--strong-foreground)]">{c.name}</span>
-              {i === 0 && <span className="shrink-0 font-mono text-small text-[var(--bureau-ink-faint)]">{t('tunnel.code.primary').toLowerCase()}</span>}
-              {c.stacks.length > 0 && <span className="shrink-0 font-mono text-small text-[var(--bureau-ink-muted)]">{c.stacks.join(' · ')}</span>}
-              <span className="min-w-0 flex-1 truncate font-mono text-small text-[var(--bureau-ink-muted)]" title={c.path}>
+              <span className="shrink-0 text-body text-default">{c.name}</span>
+              {i === 0 && <span className="shrink-0 font-mono text-small text-faint">{t('tunnel.code.primary').toLowerCase()}</span>}
+              {c.stacks.length > 0 && <span className="shrink-0 font-mono text-small text-muted">{c.stacks.join(' · ')}</span>}
+              <span className="min-w-0 flex-1 truncate font-mono text-small text-muted" title={c.path}>
                 {home(c.path)}
               </span>
               {!primary && i > 0 && (
-                <button type="button" className="shrink-0 text-small text-[var(--bureau-ink-muted)] opacity-0 transition-opacity duration-120 group-hover/row:opacity-100 hover:text-[var(--bureau-ink)]" onClick={() => setChosen((l) => [c, ...l.filter((x) => x.path !== c.path)])}>
+                <button type="button" className="shrink-0 text-small text-muted opacity-0 transition-opacity duration-120 group-hover/row:opacity-100 hover:text-default" onClick={() => setChosen((l) => [c, ...l.filter((x) => x.path !== c.path)])}>
                   {t('tunnel.code.makePrimary')}
                 </button>
               )}
-              <Button variant="ghost" size="icon-xs" className="text-[var(--bureau-ink-muted)]" aria-label={t('tunnel.code.remove')} title={t('tunnel.code.remove')} onClick={() => setChosen((l) => l.filter((x) => x.path !== c.path))}>
+              <Button variant="ghost" size="icon-xs" className="text-muted" aria-label={t('tunnel.code.remove')} title={t('tunnel.code.remove')} onClick={() => setChosen((l) => l.filter((x) => x.path !== c.path))}>
                 <X />
               </Button>
             </div>
           ))}
-          {!primary && chosen.length > 1 && <p className="mt-1 max-w-[64ch] text-small text-[var(--bureau-ink-muted)]">{t('tunnel.code.roles')}</p>}
+          {!primary && chosen.length > 1 && <p className="mt-1 max-w-[64ch] text-small text-muted">{t('tunnel.code.roles')}</p>}
         </section>
       )}
       <RepoList repos={repos} chosen={chosen} onChoose={(path) => choose(path, primary)} onBrowse={() => void pick(primary)} browseLabel={primary ? t('assistant.browse') : t('tunnel.others.add')} />
-      {error && <p className="text-small text-state-danger-text">{error}</p>}
+      {error && <p className="text-small text-danger-text">{error}</p>}
     </InstallerFrame>
   )
 }
@@ -341,14 +341,14 @@ function RepoList({ repos, chosen, onChoose, onBrowse, browseLabel }: { repos: R
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={t('tunnel.code.search')}
-          className="h-7 w-[220px] border-[var(--bureau-filet)] bg-[var(--bureau-creux)] text-small shadow-none focus-visible:border-[var(--bureau-filet-focus)] focus-visible:ring-0"
+          className="h-7 w-[220px] border-subtle bg-base-lower text-small shadow-none focus-visible:border-active focus-visible:ring-0"
         />
       </span>
       <div className="-mx-2 flex max-h-[240px] flex-col overflow-y-auto" role="listbox">
         {repos === null ? (
-          <span className="px-2 py-2 text-small text-[var(--bureau-ink-muted)]">{t('tunnel.code.looking')}</span>
+          <span className="px-2 py-2 text-small text-muted">{t('tunnel.code.looking')}</span>
         ) : shown.length === 0 ? (
-          <span className="px-2 py-2 text-small text-[var(--bureau-ink-muted)]">{t('tunnel.code.none')}</span>
+          <span className="px-2 py-2 text-small text-muted">{t('tunnel.code.none')}</span>
         ) : (
           shown.slice(0, 60).map((r) => (
             <button
@@ -359,11 +359,11 @@ function RepoList({ repos, chosen, onChoose, onBrowse, browseLabel }: { repos: R
               disabled={r.inJarvis !== null}
               onClick={() => onChoose(r.path)}
               title={r.inJarvis ? t('tunnel.code.inJarvis', { name: r.inJarvis }) : home(r.path)}
-              className={cn('bureau-rang flex h-7 shrink-0 items-center gap-3 px-2 text-left outline-none focus-visible:bg-[var(--bureau-survol)]', r.inJarvis && 'opacity-50')}
+              className={cn('bureau-rang flex h-7 shrink-0 items-center gap-3 px-2 text-left outline-none focus-visible:bg-hover', r.inJarvis && 'opacity-50')}
             >
-              <span className="w-[180px] shrink-0 truncate text-body text-[var(--reading-foreground)]">{r.name}</span>
-              <span className="min-w-0 flex-1 truncate font-mono text-small text-[var(--bureau-ink-muted)]">{r.inJarvis ? t('tunnel.code.inJarvis', { name: r.inJarvis }) : parentOf(r.path)}</span>
-              {r.touchedAt > 0 && <RelativeTime date={new Date(r.touchedAt).toISOString()} className="font-mono text-[var(--bureau-ink-faint)]" />}
+              <span className="w-[180px] shrink-0 truncate text-body text-default">{r.name}</span>
+              <span className="min-w-0 flex-1 truncate font-mono text-small text-muted">{r.inJarvis ? t('tunnel.code.inJarvis', { name: r.inJarvis }) : parentOf(r.path)}</span>
+              {r.touchedAt > 0 && <RelativeTime date={new Date(r.touchedAt).toISOString()} className="font-mono text-faint" />}
             </button>
           ))
         )}
@@ -421,9 +421,9 @@ export function SetupAssistant({ project, revision = false, onClose }: { project
       buttons={<InstallerButtons onClose={onClose} closeLabel={t('common.close')} />}
     >
       {failure ? (
-        <p className="text-small text-state-danger-text">{failure}</p>
+        <p className="text-small text-danger-text">{failure}</p>
       ) : (
-        <span className="flex h-8 items-center gap-2 font-mono text-small text-[var(--bureau-ink-muted)]" role="status">
+        <span className="flex h-8 items-center gap-2 font-mono text-small text-muted" role="status">
           <Dot state="active" className="animate-pulse motion-reduce:animate-none" />
           {t('assistant.starting')}
         </span>
@@ -506,7 +506,7 @@ function Journey({
         }}
         buttons={
           <>
-            <Button variant="ghost" size="sm" className="text-[var(--bureau-ink-muted)]" onClick={onClose}>
+            <Button variant="ghost" size="sm" className="text-muted" onClick={onClose}>
               {t('common.close')}
             </Button>
             <Button
@@ -525,12 +525,12 @@ function Journey({
       >
         <div className="flex max-w-[64ch] flex-col gap-6 pt-2">
           {/* The 48 px check on the success ground: the one piece of colour on the page. */}
-          <span className="flex size-12 shrink-0 items-center justify-center rounded-[var(--bureau-r-icone)] bg-[var(--state-success)]/15" aria-hidden>
-            <Check className="size-6 text-[var(--state-success)]" />
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-success/15" aria-hidden>
+            <Check className="size-6 text-success" />
           </span>
           <div className="flex flex-col gap-1.5">
-            <h2 className="text-title font-semibold text-[var(--strong-foreground)]">{t('assistant.end.title')}</h2>
-            <p className="text-body text-[var(--bureau-ink-muted)]">{t('setupView.readyTitle', { name: project.name })}</p>
+            <h2 className="text-title font-semibold text-default">{t('assistant.end.title')}</h2>
+            <p className="text-body text-muted">{t('setupView.readyTitle', { name: project.name })}</p>
           </div>
           {chapters.some((c) => c.state === 'done') && (
             <section className="flex flex-col">
@@ -542,7 +542,7 @@ function Journey({
             <section className="flex flex-col">
               <PageTitle count={sketch.todo.length}>{t('assistant.understood.todo')}</PageTitle>
               {sketch.todo.map((x) => (
-                <span key={x} className="flex min-h-6 items-center gap-2 text-body text-[var(--reading-foreground)]">
+                <span key={x} className="flex min-h-6 items-center gap-2 text-body text-default">
                   <Dot state="todo" />
                   <Inline text={x} />
                 </span>
@@ -576,7 +576,7 @@ function Journey({
               {t('setupView.resume')}
             </Button>
           )}
-          <Button variant="ghost" size="sm" className="text-[var(--bureau-ink-muted)]" onClick={onClose} title={t('assistant.closeWhy')}>
+          <Button variant="ghost" size="sm" className="text-muted" onClick={onClose} title={t('assistant.closeWhy')}>
             {t('common.close')}
           </Button>
         </>
@@ -595,15 +595,15 @@ function Journey({
 function SetupFiles({ project, cwd, sketch }: { project: Project; cwd: string; sketch: ProjectSketch }): React.JSX.Element {
   const [file, setFile] = useState<string | null>(null)
   return (
-    <aside className="bureau-arrivee flex w-[360px] shrink-0 flex-col border-l border-[var(--bureau-filet)] bg-[var(--bureau-panneau)]" aria-label={t('assistant.tracker')}>
-      <div className={cn('min-h-0 overflow-hidden', file ? 'h-1/2 border-b border-[var(--bureau-filet)]' : 'flex-1')}>
+    <aside className="bureau-arrivee flex w-[360px] shrink-0 flex-col border-l border-subtle bg-base-low" aria-label={t('assistant.tracker')}>
+      <div className={cn('min-h-0 overflow-hidden', file ? 'h-1/2 border-b border-subtle' : 'flex-1')}>
         <SetupExplorer project={project.path} s={sketch} open={file} onOpen={setFile} />
       </div>
       {file && (
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-          <div className="flex h-8 shrink-0 items-center gap-2 border-b border-[var(--bureau-filet)] bg-[var(--bureau-entete)] px-3">
-            <span className="min-w-0 flex-1 truncate font-mono text-small text-[var(--bureau-ink-muted)]">{file}</span>
-            <Button variant="ghost" size="icon-xs" className="text-[var(--bureau-ink-muted)]" onClick={() => setFile(null)} aria-label={t('common.close')}>
+          <div className="flex h-8 shrink-0 items-center gap-2 border-b border-subtle bg-base-lowest px-3">
+            <span className="min-w-0 flex-1 truncate font-mono text-small text-muted">{file}</span>
+            <Button variant="ghost" size="icon-xs" className="text-muted" onClick={() => setFile(null)} aria-label={t('common.close')}>
               <X />
             </Button>
           </div>
@@ -619,8 +619,8 @@ function Apply({ apply: a, changed, applied }: { apply: ReturnType<typeof useApp
   if (applied !== null && changed === 0)
     return (
       <p className="flex items-center gap-3 text-body">
-        <Check className="size-3.5 shrink-0 text-[var(--state-success)]" aria-hidden />
-        <span className="min-w-0 flex-1 text-[var(--reading-foreground)]">{applied ? t('setupView.applied') : t('setupView.appliedLocal')}</span>
+        <Check className="size-3.5 shrink-0 text-success" aria-hidden />
+        <span className="min-w-0 flex-1 text-default">{applied ? t('setupView.applied') : t('setupView.appliedLocal')}</span>
         {applied && (
           <Button variant="outline" size="xs" onClick={() => window.open(applied, '_blank')}>
             {t('setupView.openPr')}
@@ -629,13 +629,13 @@ function Apply({ apply: a, changed, applied }: { apply: ReturnType<typeof useApp
       </p>
     )
   return (
-    <section className="flex flex-col gap-2 rounded-[var(--bureau-r-carte)] border border-[var(--bureau-filet)] bg-[var(--bureau-panneau)] px-4 py-3 text-body">
+    <section className="flex flex-col gap-2 rounded-lg border border-subtle bg-base-low px-4 py-3 text-body">
       <PageTitle>{t('assistant.applyTitle')}</PageTitle>
       {a.step === 'confirm' && a.preview && !a.preview.remote && a.owners.length > 0 ? (
         <>
-          <span className="text-[var(--reading-foreground)]">{t('setupView.publishTitle')}</span>
+          <span className="text-default">{t('setupView.publishTitle')}</span>
           <RadioGroup value={a.owner} onValueChange={a.setOwner} className="flex flex-wrap items-center gap-3">
-            <span className="text-small text-[var(--bureau-ink-muted)]">{t('setupView.publishOwner')}</span>
+            <span className="text-small text-muted">{t('setupView.publishOwner')}</span>
             {a.owners.map((o) => (
               <label key={o} className="flex items-center gap-1.5">
                 <RadioGroupItem value={o} />
@@ -643,7 +643,7 @@ function Apply({ apply: a, changed, applied }: { apply: ReturnType<typeof useApp
               </label>
             ))}
           </RadioGroup>
-          <span className="font-mono text-small text-[var(--bureau-ink-muted)]">
+          <span className="font-mono text-small text-muted">
             github.com/{a.owner}/{a.name}
           </span>
           <RadioGroup value={a.visibility} onValueChange={(v) => a.setVisibility(v as 'private' | 'public')} className="flex flex-wrap items-center gap-3">
@@ -664,9 +664,9 @@ function Apply({ apply: a, changed, applied }: { apply: ReturnType<typeof useApp
         </>
       ) : a.step === 'confirm' && a.preview ? (
         <>
-          <span className="text-[var(--reading-foreground)]">{a.preview.dirty ? t('setupView.applyDirty') : t('setupView.applyConfirm', { count: a.preview.commits, folders: a.preview.folders.join(', '), base: a.preview.base })}</span>
+          <span className="text-default">{a.preview.dirty ? t('setupView.applyDirty') : t('setupView.applyConfirm', { count: a.preview.commits, folders: a.preview.folders.join(', '), base: a.preview.base })}</span>
           <span className="flex justify-end gap-2">
-            <Button variant="ghost" size="xs" className="text-[var(--bureau-ink-muted)]" onClick={() => a.setStep('idle')}>
+            <Button variant="ghost" size="xs" className="text-muted" onClick={() => a.setStep('idle')}>
               {t('common.cancel')}
             </Button>
             {!a.preview.dirty && (
@@ -678,11 +678,11 @@ function Apply({ apply: a, changed, applied }: { apply: ReturnType<typeof useApp
         </>
       ) : (
         <>
-          <span className={cn('text-[var(--reading-foreground)]', a.failure && 'text-state-danger-text')}>
+          <span className={cn('text-default', a.failure && 'text-danger-text')}>
             {a.step === 'applying' ? (a.preview && !a.preview.remote ? t('setupView.publishing') : t('setupView.applying')) : a.failure || t('setupView.changedCount', { count: changed })}
           </span>
           {a.step === 'applying' ? (
-            <span className="flex h-6 items-center gap-2 font-mono text-small text-[var(--bureau-ink-muted)]" role="status">
+            <span className="flex h-6 items-center gap-2 font-mono text-small text-muted" role="status">
               <Dot state="active" className="animate-pulse motion-reduce:animate-none" />
               {t('assistant.applying')}
             </span>

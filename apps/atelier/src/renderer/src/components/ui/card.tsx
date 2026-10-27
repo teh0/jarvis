@@ -6,9 +6,9 @@ import { cn } from "cn"
  * hairline shadow — no glass any more, the terrain under it is gone.
  */
 /** The frame itself, for what must stay its own element (a clickable card, an article). */
-const cardClass = "rounded-[var(--bureau-r-controle)] border border-[var(--bureau-filet)] bg-[var(--bureau-fenetre)] text-card-foreground shadow-[var(--bureau-ombre-carte)]"
+const cardClass = "rounded-[var(--radius-md)] border border-subtle bg-surface-high text-default"
 /** A whole panel's ground (the tool area, a column of the board): the window's pale blue. */
-const glassClass = "bg-[var(--bureau-panneau)]"
+const glassClass = "bg-base-low"
 
 /**
  * The panel: the glass, square. `thinking`: while Jarvis thinks, a very light pulse inside it, on the
@@ -35,7 +35,7 @@ function CardTitle({ className, ...props }: React.ComponentProps<"h2">) {
 }
 
 function CardDescription({ className, ...props }: React.ComponentProps<"span">) {
-  return <span data-slot="card-description" className={cn("truncate text-small text-muted-foreground", className)} {...props} />
+  return <span data-slot="card-description" className={cn("truncate text-small text-muted", className)} {...props} />
 }
 
 function CardContent({ className, ...props }: React.ComponentProps<"div">) {

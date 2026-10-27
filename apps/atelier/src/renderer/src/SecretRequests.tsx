@@ -57,7 +57,7 @@ export function SecretWindow({
     <AskWindow
       open
       onClose={onClose ?? (() => answer(null))}
-      face={<AskTile color="var(--state-attention)" icon={KeyRound} />}
+      face={<AskTile color="var(--warning)" icon={KeyRound} />}
       title={t('secretRequest.from', { project })}
       from={t('secretRequest.bar', { project })}
       closeLabel={t('secretRequest.refuse')}
@@ -65,7 +65,7 @@ export function SecretWindow({
       footer={
         <>
           <span className="flex-1" />
-          <Button variant="ghost" size="sm" className="text-[var(--shell-card-meta)]" onClick={() => answer(null)}>
+          <Button variant="ghost" size="sm" className="text-subtle" onClick={() => answer(null)}>
             {t('secretRequest.refuse')}
           </Button>
           <Button size="sm" className="min-w-[96px]" disabled={!value} onClick={() => answer(value)}>
@@ -76,14 +76,14 @@ export function SecretWindow({
       }
     >
       <div className="flex flex-col gap-4">
-        {r.why && <p className="text-reading text-[var(--reading-foreground)]">{r.why}</p>}
+        {r.why && <p className="text-reading text-default">{r.why}</p>}
         {/* The name as a fact, the value as a labelled field. */}
-        <div className="flex h-10 items-center gap-3 rounded-control border border-[var(--shell-card-line)] bg-[var(--shell-card)] px-3">
-          <span className="text-body text-[var(--shell-card-meta)]">{t('secretRequest.name')}</span>
-          <code className="min-w-0 flex-1 truncate font-mono text-body text-[var(--strong-foreground)]">{r.name}</code>
+        <div className="flex h-10 items-center gap-3 rounded-control border border-normal bg-surface-highest px-3">
+          <span className="text-body text-subtle">{t('secretRequest.name')}</span>
+          <code className="min-w-0 flex-1 truncate font-mono text-body text-default">{r.name}</code>
         </div>
         <label className="flex flex-col gap-1.5">
-          <span className="text-body font-medium text-[var(--strong-foreground)]">{t('secretRequest.value')}</span>
+          <span className="text-body font-medium text-default">{t('secretRequest.value')}</span>
           <input
             id="secret-value"
             autoFocus
@@ -92,13 +92,13 @@ export function SecretWindow({
             onChange={(e) => setValue(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && value && answer(value)}
             placeholder={t('secretRequest.paste')}
-            className="h-10 w-full rounded-control border border-shell-hairline bg-shell-side px-3 font-mono text-body text-[var(--strong-foreground)] outline-none transition-colors duration-120 placeholder:font-sans placeholder:text-muted-foreground focus:border-[var(--shell-card-line-strong)]"
+            className="h-10 w-full rounded-control border border-muted bg-base-lower px-3 font-mono text-body text-default outline-none transition-colors duration-120 placeholder:font-sans placeholder:text-muted focus:border-active"
           />
         </label>
         {r.inEnv.length > 0 && (
-          <div className="flex flex-col gap-2 rounded-card border border-[var(--shell-card-line)] bg-[var(--shell-card)] px-4 py-3">
-            <span className="text-small font-semibold text-[var(--strong-foreground)]">{t('secretRequest.inEnvTitle')}</span>
-            <p className="text-small leading-snug text-[var(--reading-foreground)]">
+          <div className="flex flex-col gap-2 rounded-card border border-normal bg-surface-highest px-4 py-3">
+            <span className="text-small font-semibold text-default">{t('secretRequest.inEnvTitle')}</span>
+            <p className="text-small leading-snug text-default">
               {r.inEnv.length === 1 ? t('secretRequest.inEnv', { name: r.name, file: r.inEnv[0] }) : t('secretRequest.inEnvMany', { name: r.name })}
             </p>
             <div className="flex flex-wrap gap-2">
@@ -110,7 +110,7 @@ export function SecretWindow({
             </div>
           </div>
         )}
-        <p className="text-small leading-snug text-[var(--shell-card-meta)]">{t('secretRequest.never')}</p>
+        <p className="text-small leading-snug text-subtle">{t('secretRequest.never')}</p>
       </div>
     </AskWindow>
   )

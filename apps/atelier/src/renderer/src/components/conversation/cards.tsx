@@ -92,14 +92,14 @@ export function Embed({
         <Icon className="size-4" />
       </span>
       <span className="flex min-w-0 flex-col">
-        <span className={cn('min-w-0 truncate text-row font-medium text-[var(--strong-foreground)]', (onClick || href) && 'group-hover/embed:underline')}>{title}</span>
-        {meta && <span className="min-w-0 truncate text-small text-[var(--shell-card-meta)]">{meta}</span>}
+        <span className={cn('min-w-0 truncate text-row font-medium text-default', (onClick || href) && 'group-hover/embed:underline')}>{title}</span>
+        {meta && <span className="min-w-0 truncate text-small text-subtle">{meta}</span>}
       </span>
     </span>
   )
   const frame = cn(
-    'group/embed flex w-fit max-w-[min(520px,100%)] min-w-[260px] flex-col gap-2 rounded-card bg-[var(--shell-card)] p-3 text-left',
-    (onClick || href) && 'transition-colors duration-120 hover:bg-[color-mix(in_oklab,var(--shell-card),white_4%)]',
+    'group/embed flex w-fit max-w-[min(520px,100%)] min-w-[260px] flex-col gap-2 rounded-card bg-surface-highest p-3 text-left',
+    (onClick || href) && 'transition-colors duration-120 hover:bg-[color-mix(in_oklab,var(--bg-surface-highest),var(--text-strong)_4%)]',
     className,
   )
   if (href)
@@ -129,13 +129,13 @@ export function ResultCard({ result: r, openInside }: { result: Result; openInsi
   switch (r.kind) {
     case 'commit':
       return (
-        <Embed color="var(--viz-3)" icon={Commit} title={r.subject} meta={<span className="font-mono">{r.branch ? t('conversation.card.commitMeta', { branch: r.branch, sha: r.sha }) : r.sha}{r.stat && ` · ${r.stat}`}</span>} />
+        <Embed color="var(--chart-3)" icon={Commit} title={r.subject} meta={<span className="font-mono">{r.branch ? t('conversation.card.commitMeta', { branch: r.branch, sha: r.sha }) : r.sha}{r.stat && ` · ${r.stat}`}</span>} />
       )
     case 'pr':
-      return <Embed color="var(--viz-7)" icon={GitPullRequest} href={r.url} title={r.title || t('conversation.card.pr', { number: r.number })} meta={<span className="font-mono">{t('conversation.card.prMeta', { repo: r.repo, number: r.number })}</span>} />
+      return <Embed color="var(--chart-7)" icon={GitPullRequest} href={r.url} title={r.title || t('conversation.card.pr', { number: r.number })} meta={<span className="font-mono">{t('conversation.card.prMeta', { repo: r.repo, number: r.number })}</span>} />
     case 'ticket':
-      return <Embed color="var(--viz-1)" icon={Ticket} title={t('conversation.card.ticket', { position: r.position, title: r.title })} meta={t('conversation.card.ticketMeta')} />
+      return <Embed color="var(--chart-1)" icon={Ticket} title={t('conversation.card.ticket', { position: r.position, title: r.title })} meta={t('conversation.card.ticketMeta')} />
     case 'preview':
-      return <Embed color="var(--viz-2)" icon={Globe} onClick={openInside ? () => openInside(r.url) : undefined} href={openInside ? undefined : r.url} title={r.title || t('conversation.card.preview')} meta={<span className="font-mono">{r.url}</span>} />
+      return <Embed color="var(--chart-2)" icon={Globe} onClick={openInside ? () => openInside(r.url) : undefined} href={openInside ? undefined : r.url} title={r.title || t('conversation.card.preview')} meta={<span className="font-mono">{r.url}</span>} />
   }
 }

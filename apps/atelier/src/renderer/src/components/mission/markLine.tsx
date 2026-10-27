@@ -26,15 +26,15 @@ function StepsLine({ run, projectName, onOpen }: { run: StepMark[]; projectName:
   const from = HOUR.format(new Date(run[0].at))
   const to = HOUR.format(new Date(run[run.length - 1].at))
   return (
-    <div className="flex min-h-6 items-center gap-3 pr-4 pl-[72px] text-small text-[var(--shell-card-meta)]">
-      <i aria-hidden className="-ml-[18px] block size-1.5 shrink-0 rounded-full" style={{ background: 'var(--shell-card-line-strong)' }} />
+    <div className="flex min-h-6 items-center gap-3 pr-4 pl-[72px] text-small text-subtle">
+      <i aria-hidden className="-ml-[18px] block size-1.5 shrink-0 rounded-full" style={{ background: 'var(--border-active)' }} />
       <span className="min-w-0 truncate">
-        <button type="button" onClick={() => onOpen(ticket.id)} className="font-mono text-[var(--reading-foreground)] hover:underline">
+        <button type="button" onClick={() => onOpen(ticket.id)} className="font-mono text-default hover:underline">
           {shortId(projectName, ticket.number)}
         </button>
         {' · '}
         {run.map((x) => stepWord(x.step)).join(' → ')}
-        <span className="text-[var(--reading-foreground)]"> · {ticket.title}</span>
+        <span className="text-default"> · {ticket.title}</span>
       </span>
       <span className="shrink-0 tabular-nums">{from === to ? from : `${from}–${to}`}</span>
     </div>
@@ -54,23 +54,23 @@ function MarkLine({ mark, projectName, onOpen }: { mark: MissionMark; projectNam
     : mark.kind === 'step' ? t('missionSalon.mark.step', { id, step: stepWord(mark.step) })
     : mark.kind === 'waiting' && ticket ? t('missionSalon.mark.waiting', { id, what: ticketWord(ticket).toLowerCase() })
     : t(`missionSalon.mark.${mark.kind}`, { id })
-  const dot = mark.kind === 'waiting' ? 'var(--state-attention)' : mark.kind === 'shipped' || mark.kind === 'done' ? 'var(--state-success)' : 'var(--shell-card-line-strong)'
+  const dot = mark.kind === 'waiting' ? 'var(--warning)' : mark.kind === 'shipped' || mark.kind === 'done' ? 'var(--success)' : 'var(--border-active)'
   // The id inside the words, a link to the ticket.
   const [before, after] = id ? words.split(id) : [words, undefined]
   return (
-    <div className="flex min-h-6 items-center gap-3 pr-4 pl-[72px] text-small text-[var(--shell-card-meta)]">
+    <div className="flex min-h-6 items-center gap-3 pr-4 pl-[72px] text-small text-subtle">
       <i aria-hidden className="-ml-[18px] block size-1.5 shrink-0 rounded-full" style={{ background: dot }} />
       <span className="min-w-0 truncate">
         {before}
         {ticket && after !== undefined && (
           <>
-            <button type="button" onClick={() => onOpen(ticket.id)} className="font-mono text-[var(--reading-foreground)] hover:underline">
+            <button type="button" onClick={() => onOpen(ticket.id)} className="font-mono text-default hover:underline">
               {id}
             </button>
             {after}
           </>
         )}
-        {ticket && <span className="text-[var(--reading-foreground)]"> · {ticket.title}</span>}
+        {ticket && <span className="text-default"> · {ticket.title}</span>}
       </span>
       <span className="shrink-0 tabular-nums">{HOUR.format(new Date(mark.at))}</span>
     </div>

@@ -3,7 +3,7 @@ import type { LucideIcon } from '@/components/design/icons'
 
 /**
  * The quiet text tabs of a window (langage.md, « La mission »): a word with its 14 px icon in the same ink — grey, the
- * shown one in the strong ink with a 1 px underline on the rule (`.bureau-onglet-texte`, bureau.css). The mission's
+ * shown one in the strong ink with a 1 px underline on the rule (`.bureau-onglet-texte`, index.css). The mission's
  * explorer and a ticket's sheet share them.
  */
 export type TextTab<T extends string> = { id: T; name: string; icon?: LucideIcon }

@@ -24,8 +24,8 @@ export { PlainTabs }
  */
 
 export type Tone = 'attention' | 'active' | 'success' | 'neutral'
-export const TONE: Record<Tone, string> = { attention: 'var(--state-attention)', active: 'var(--state-active)', success: 'var(--state-success)', neutral: 'var(--state-neutral)' }
-export const TONE_TEXT: Record<Tone, string> = { attention: 'text-state-attention-text', active: 'text-state-active-text', success: 'text-state-success-text', neutral: 'text-[var(--shell-card-meta)]' }
+export const TONE: Record<Tone, string> = { attention: 'var(--warning)', active: 'var(--accent)', success: 'var(--success)', neutral: 'var(--text-faint)' }
+export const TONE_TEXT: Record<Tone, string> = { attention: 'text-warning-text', active: 'text-accent-text', success: 'text-success-text', neutral: 'text-subtle' }
 
 /** A ticket's tone: amber when it waits on you, blue at work, green shipped, grey otherwise. */
 export function ticketTone(x: TicketRow): Tone {
@@ -73,9 +73,9 @@ export function MissionHead({
   const tone: Tone = state.attention ? 'attention' : running ? 'active' : m.status === 'done' ? 'success' : 'neutral'
   const title = m.title || t('mission.untitled')
   return (
-    <header className="flex h-12 shrink-0 items-center gap-3 border-b border-shell-hairline pr-2 pl-4 select-none">
-      <Rocket className="size-5 shrink-0 text-muted-foreground" />
-      <h1 className="min-w-0 shrink truncate text-row font-semibold text-[var(--strong-foreground)]" title={title}>
+    <header className="flex h-12 shrink-0 items-center gap-3 border-b border-muted pr-2 pl-4 select-none">
+      <Rocket className="size-5 shrink-0 text-muted" />
+      <h1 className="min-w-0 shrink truncate text-row font-semibold text-default" title={title}>
         {title}
       </h1>
       <StateChip tone={tone}>{state.word}</StateChip>
@@ -97,36 +97,36 @@ function MissionDetails({ mission: m, projectName, diff, onReleases }: { mission
   }, [copied])
   const tree = (m.folder ?? '').split('/').filter(Boolean).pop() ?? ''
   const row = 'flex min-h-9 min-w-0 items-center gap-3 rounded-control px-2'
-  const label = 'w-24 shrink-0 text-small text-[var(--shell-card-meta)]'
-  const act = 'grid size-7 shrink-0 place-items-center rounded-control text-muted-foreground transition-colors duration-120 hover:bg-shell-hover hover:text-[var(--strong-foreground)]'
+  const label = 'w-24 shrink-0 text-small text-subtle'
+  const act = 'grid size-7 shrink-0 place-items-center rounded-control text-muted transition-colors duration-120 hover:bg-hover hover:text-default'
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <button type="button" title={t('missionSalon.details.button')} aria-label={t('missionSalon.details.button')} className="grid size-8 shrink-0 place-items-center rounded-control text-muted-foreground transition-colors duration-120 outline-none hover:bg-shell-hover hover:text-[var(--strong-foreground)] data-[state=open]:bg-shell-selected data-[state=open]:text-[var(--strong-foreground)]">
+        <button type="button" title={t('missionSalon.details.button')} aria-label={t('missionSalon.details.button')} className="grid size-8 shrink-0 place-items-center rounded-control text-muted transition-colors duration-120 outline-none hover:bg-hover hover:text-default data-[state=open]:bg-selected data-[state=open]:text-default">
           <InfoIcon className="size-[18px]" />
         </button>
       </PopoverTrigger>
       <PopoverContent align="end" sideOffset={6} className="w-[360px] rounded-card p-2">
         <div className={row}>
           <span className={label}>{t('missionSalon.details.id')}</span>
-          <span className="min-w-0 flex-1 truncate font-mono text-small text-[var(--strong-foreground)]">{missionId(projectName, m.number)}</span>
+          <span className="min-w-0 flex-1 truncate font-mono text-small text-default">{missionId(projectName, m.number)}</span>
         </div>
         {m.branch ? (
           <div className={row}>
             <span className={label}>{t('missionSalon.details.branch')}</span>
-            <GitBranch className="size-3.5 shrink-0 text-muted-foreground" />
-            <span className="min-w-0 flex-1 truncate font-mono text-small text-[var(--strong-foreground)]" title={m.branch}>{copied ? t('missionSalon.details.copied') : m.branch}</span>
+            <GitBranch className="size-3.5 shrink-0 text-muted" />
+            <span className="min-w-0 flex-1 truncate font-mono text-small text-default" title={m.branch}>{copied ? t('missionSalon.details.copied') : m.branch}</span>
             <button type="button" className={act} title={t('missionSalon.details.copy')} aria-label={t('missionSalon.details.copy')} onClick={() => (window.atelier.copyToClipboard(m.branch ?? ''), setCopied(true))}>
               <Copy className="size-3.5" />
             </button>
           </div>
         ) : (
-          <p className="px-2 py-2 text-small text-[var(--shell-card-meta)]">{t('missionSalon.details.noBranch')}</p>
+          <p className="px-2 py-2 text-small text-subtle">{t('missionSalon.details.noBranch')}</p>
         )}
         {tree && (
           <div className={row}>
             <span className={label}>{t('missionSalon.details.folder')}</span>
-            <span className="min-w-0 flex-1 truncate font-mono text-small text-[var(--strong-foreground)]" title={m.folder}>{tree}</span>
+            <span className="min-w-0 flex-1 truncate font-mono text-small text-default" title={m.folder}>{tree}</span>
             <button type="button" className={act} title={t('missionSalon.details.reveal')} aria-label={t('missionSalon.details.reveal')} onClick={() => window.atelier.revealInFinder(m.folder ?? '')}>
               <FolderOpen className="size-3.5" />
             </button>
@@ -136,13 +136,13 @@ function MissionDetails({ mission: m, projectName, diff, onReleases }: { mission
           <div className={row}>
             <span className={label}>{t('missionSalon.details.diff')}</span>
             <span className="font-mono text-small tabular-nums">
-              <span className="text-diff-add-text">+{diff.plus}</span> <span className="text-diff-remove-text">−{diff.minus}</span>
+              <span className="text-success-text">+{diff.plus}</span> <span className="text-danger-text">−{diff.minus}</span>
             </span>
           </div>
         )}
-        <div className="mt-1 border-t border-shell-hairline pt-1">
-          <button type="button" onClick={onReleases} className={cn(row, 'w-full text-left text-body text-[var(--reading-foreground)] transition-colors duration-120 hover:bg-shell-hover hover:text-[var(--strong-foreground)]')}>
-            <Rocket className="size-4 shrink-0 text-muted-foreground" />
+        <div className="mt-1 border-t border-muted pt-1">
+          <button type="button" onClick={onReleases} className={cn(row, 'w-full text-left text-body text-default transition-colors duration-120 hover:bg-hover hover:text-default')}>
+            <Rocket className="size-4 shrink-0 text-muted" />
             {t('missionSalon.details.releases')}
           </button>
         </div>
@@ -207,10 +207,10 @@ export function TicketShelf({ mission: m, ctx, now, onOpen, selected = '' }: { m
   // Folded, the lanes in the order they ask something of you.
   const counts = (['waiting', 'running', 'upcoming', 'shipped'] as const).map((lane) => ({ lane, n: m.tickets.filter((x) => laneOf(x) === lane).length })).filter((c) => c.n > 0)
   return (
-    <section aria-label={t('missionSalon.board')} className={cn('flex shrink-0 flex-col border-b border-shell-hairline', !folded && 'h-1/3 min-h-[200px]')}>
+    <section aria-label={t('missionSalon.board')} className={cn('flex shrink-0 flex-col border-b border-muted', !folded && 'h-1/3 min-h-[200px]')}>
       <button type="button" onClick={() => fold(!folded)} aria-expanded={!folded} className="group flex h-10 shrink-0 items-center gap-2 px-4 text-left">
-        <ChevronDown className={cn('size-4 shrink-0 text-muted-foreground transition-transform duration-150 group-hover:text-[var(--strong-foreground)]', folded && '-rotate-90')} />
-        <span className="text-body font-medium text-[var(--strong-foreground)]">{t('missionSalon.tabs.tickets')}</span>
+        <ChevronDown className={cn('size-4 shrink-0 text-muted transition-transform duration-150 group-hover:text-default', folded && '-rotate-90')} />
+        <span className="text-body font-medium text-default">{t('missionSalon.tabs.tickets')}</span>
         {folded && (
           <span className="flex min-w-0 items-center gap-3 pl-2">
             {counts.map(({ lane, n }) => (
@@ -219,7 +219,7 @@ export function TicketShelf({ mission: m, ctx, now, onOpen, selected = '' }: { m
           </span>
         )}
         <span className="flex-1" />
-        {kept.length > 0 && <span className="shrink-0 text-small text-[var(--shell-card-meta)] tabular-nums">{t('mission.shipped', { shipped, total: kept.length })}</span>}
+        {kept.length > 0 && <span className="shrink-0 text-small text-subtle tabular-nums">{t('mission.shipped', { shipped, total: kept.length })}</span>}
       </button>
       {!folded && (
         <TicketLanes mission={m} ctx={ctx} now={now} onOpen={onOpen} selected={selected} />
@@ -252,7 +252,7 @@ function LanePill({ lane, count }: { lane: (typeof LANES)[number]; count: number
  * width scroll sideways.
  */
 export function TicketLanes({ mission: m, ctx, now, onOpen, selected = '' }: { mission: MissionView; ctx: Ctx; now: number; onOpen: (id: string, tab?: PeekTab) => void; selected?: string }): React.JSX.Element {
-  if (m.tickets.length === 0) return <p className="px-4 pb-3 text-body text-muted-foreground">{t('mission.noTickets')}</p>
+  if (m.tickets.length === 0) return <p className="px-4 pb-3 text-body text-muted">{t('mission.noTickets')}</p>
   return (
     <div className="grid min-h-0 flex-1 auto-cols-[minmax(232px,1fr)] grid-flow-col gap-2 overflow-x-auto px-4 pb-4">
       {LANES.map((lane) => {
@@ -292,14 +292,14 @@ function TicketTile({ ticket: x, mission: m, ctx, selected, onOpen }: { ticket: 
   return (
     <article
       className={cn(
-        'relative flex min-w-0 shrink-0 flex-col gap-1 rounded-[8px] bg-[color-mix(in_oklab,var(--lane)_12%,var(--shell-card))] px-3 pt-2.5 pb-2 transition-colors duration-120 hover:bg-[color-mix(in_oklab,var(--lane)_16%,var(--shell-card))]',
-        selected && 'bg-[color-mix(in_oklab,var(--lane)_18%,var(--shell-card))]',
+        'relative flex min-w-0 shrink-0 flex-col gap-1 rounded-[8px] bg-[color-mix(in_oklab,var(--lane)_12%,var(--bg-surface-highest))] px-3 pt-2.5 pb-2 transition-colors duration-120 hover:bg-[color-mix(in_oklab,var(--lane)_16%,var(--bg-surface-highest))]',
+        selected && 'bg-[color-mix(in_oklab,var(--lane)_18%,var(--bg-surface-highest))]',
       )}
     >
-      <button type="button" onClick={() => onOpen()} aria-label={x.title} className="absolute inset-0 rounded-[8px] outline-none focus-visible:ring-2 focus-visible:ring-[var(--state-active)]" />
-      <span className={cn('line-clamp-2 text-[14px] leading-5 font-semibold', x.status === 'dropped' ? 'text-[var(--shell-card-meta)] line-through' : 'text-[var(--strong-foreground)]')}>{x.title}</span>
-      {line && <span className="truncate text-small text-[var(--shell-card-meta)]">{line}</span>}
-      <span className="mt-1 flex h-6 min-w-0 items-center gap-1.5 text-small text-[var(--shell-card-meta)]">
+      <button type="button" onClick={() => onOpen()} aria-label={x.title} className="absolute inset-0 rounded-[8px] outline-none focus-visible:ring-2 focus-visible:ring-accent" />
+      <span className={cn('line-clamp-2 text-[14px] leading-5 font-semibold', x.status === 'dropped' ? 'text-subtle line-through' : 'text-default')}>{x.title}</span>
+      {line && <span className="truncate text-small text-subtle">{line}</span>}
+      <span className="mt-1 flex h-6 min-w-0 items-center gap-1.5 text-small text-subtle">
         <span className="font-mono text-caption">{shortId(ctx.projectName, x.number)}</span>
         <span aria-hidden>·</span>
         <RelativeTime date={x.updated_at} />
@@ -315,7 +315,7 @@ function TicketTile({ ticket: x, mission: m, ctx, selected, onOpen }: { ticket: 
           <button
             type="button"
             onClick={() => (kind === 'test' ? onOpen('demo') : kind === 'release' ? onOpen('release') : focusMissionComposer())}
-            className="relative -mr-1.5 h-6 shrink-0 rounded-[6px] px-1.5 text-small font-medium text-state-attention-text transition-colors duration-120 hover:bg-[color-mix(in_oklab,var(--state-attention)_14%,transparent)]"
+            className="relative -mr-1.5 h-6 shrink-0 rounded-[6px] px-1.5 text-small font-medium text-warning-text transition-colors duration-120 hover:bg-warning/14"
           >
             {t(kind === 'test' ? 'missionSalon.ticket.test' : kind === 'release' ? 'missionSalon.ticket.release' : 'missionSalon.ticket.answer')}
           </button>
@@ -334,7 +334,7 @@ function AgentDoing({ run, ctx }: { run: MissionView['runs'][number]; ctx: Ctx }
 /** A panel's × . */
 export function CloseButton({ onClick, label }: { onClick: () => void; label: string }): React.JSX.Element {
   return (
-    <button type="button" onClick={onClick} title={label} aria-label={label} className="grid size-8 shrink-0 place-items-center rounded-control text-muted-foreground transition-colors duration-120 hover:bg-shell-hover hover:text-[var(--strong-foreground)]">
+    <button type="button" onClick={onClick} title={label} aria-label={label} className="grid size-8 shrink-0 place-items-center rounded-control text-muted transition-colors duration-120 hover:bg-hover hover:text-default">
       <X className="size-4" />
     </button>
   )

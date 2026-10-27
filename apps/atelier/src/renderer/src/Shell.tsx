@@ -245,15 +245,15 @@ export default function Shell({
 
   return (
     <Me.Provider value={{ account }}>
-    <div ref={root} className="bureau light absolute inset-0 flex flex-col overflow-hidden">
+    <div ref={root} className="absolute inset-0 flex flex-col overflow-hidden">
       {/* The strip under the Mac's three buttons, as Discord's: it drags the window and says where you are, in a
           whisper — the header below says it in full. */}
-      <div className="flex h-10 shrink-0 items-center justify-center gap-1.5 bg-shell-rail text-caption text-[var(--bureau-ink-faint)] select-none" style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}>
+      <div className="flex h-10 shrink-0 items-center justify-center gap-1.5 bg-base-lowest text-caption text-faint select-none" style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}>
         {project ? <ProjectSquare project={project.path} name={project.name} size={14} radius="4px" /> : <JarvisMark size={14} />}
         <span className="truncate">{project ? project.name : t('shell.home')}</span>
       </div>
 
-      <div className="relative flex min-h-0 flex-1 bg-shell-rail">
+      <div className="relative flex min-h-0 flex-1 bg-base-lowest">
         <ProjectRail
           projects={projects}
           selected={place.kind === 'home' ? '' : here}
@@ -263,8 +263,8 @@ export default function Shell({
           onAdd={() => openApp('setup')}
         />
 
-        <div className="flex min-w-0 flex-1 overflow-hidden rounded-tl-control border-t border-l border-shell-hairline">
-          <aside className="flex w-[248px] shrink-0 flex-col border-r border-shell-hairline bg-shell-side select-none">
+        <div className="flex min-w-0 flex-1 overflow-hidden rounded-tl-control border-t border-l border-muted">
+          <aside className="flex w-[248px] shrink-0 flex-col border-r border-muted bg-base-lower select-none">
             {project ? (
               <ProjectColumn
                 project={project}
@@ -284,7 +284,7 @@ export default function Shell({
             )}
           </aside>
 
-          <main className="flex min-w-0 flex-1 flex-col bg-shell-main">
+          <main className="flex min-w-0 flex-1 flex-col bg-base-low">
             {place.kind === 'home' || !project ? (
               place.kind === 'app' ? (
                 <AppScreen app={place.app} />
@@ -354,10 +354,10 @@ export default function Shell({
           closes them. Drawn inside the shell, so its tokens hold. */}
       <DialogPrimitive.Root open={settings} onOpenChange={setSettings}>
         <DialogPrimitive.Portal container={root.current}>
-          <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-[rgb(0_0_0/0.6)] data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
+          <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-scrim data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
           <DialogPrimitive.Content
             aria-describedby={undefined}
-            className="fixed top-1/2 left-1/2 z-40 flex h-[min(900px,90%)] w-[min(1400px,90%)] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-card border border-shell-hairline bg-shell-main shadow-shell outline-none duration-150 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95"
+            className="fixed top-1/2 left-1/2 z-40 flex h-[min(900px,90%)] w-[min(1400px,90%)] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-card border border-muted bg-base-low shadow-low outline-none duration-150 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95"
           >
             <DialogPrimitive.Title className="sr-only">{t('shell.settings')}</DialogPrimitive.Title>
             {settings && renderApp('settings', undefined, () => setSettings(false))}
@@ -366,7 +366,7 @@ export default function Shell({
                 type="button"
                 title={`${t('shell.closeSettings')}  (Esc)`}
                 aria-label={t('shell.closeSettings')}
-                className="absolute top-6 right-6 grid size-9 place-items-center rounded-full border border-shell-hairline text-muted-foreground transition-colors duration-120 hover:bg-shell-hover hover:text-[var(--strong-foreground)]"
+                className="absolute top-6 right-6 grid size-9 place-items-center rounded-full border border-muted text-muted transition-colors duration-120 hover:bg-hover hover:text-default"
               >
                 <X className="size-4" />
               </button>
@@ -396,13 +396,13 @@ export default function Shell({
 /** The main area's head: 48 px, aligned with the side column's, a hairline under both. */
 function MainHeader({ icon, title, sub }: { icon: React.ReactNode; title: string; sub?: string }): React.JSX.Element {
   return (
-    <header className="flex h-12 shrink-0 items-center gap-2.5 border-b border-shell-hairline px-4 select-none">
-      <span className="grid size-5 shrink-0 place-items-center text-muted-foreground [&_svg]:size-5">{icon}</span>
-      <h1 className="truncate text-row font-semibold text-[var(--strong-foreground)]">{title}</h1>
+    <header className="flex h-12 shrink-0 items-center gap-2.5 border-b border-muted px-4 select-none">
+      <span className="grid size-5 shrink-0 place-items-center text-muted [&_svg]:size-5">{icon}</span>
+      <h1 className="truncate text-row font-semibold text-default">{title}</h1>
       {sub && (
         <>
-          <i aria-hidden className="h-5 w-px shrink-0 bg-shell-hairline" />
-          <span className="truncate text-row text-muted-foreground">{sub}</span>
+          <i aria-hidden className="h-5 w-px shrink-0 bg-border-muted" />
+          <span className="truncate text-row text-muted">{sub}</span>
         </>
       )}
     </header>
@@ -448,8 +448,8 @@ function HomeColumn({ home, talks, place, onSearch, onOpen }: { home: HomeData |
   )
   return (
     <>
-      <header className="flex h-12 shrink-0 items-center border-b border-shell-hairline px-2.5">
-        <button type="button" onClick={onSearch} className="flex h-8 w-full min-w-0 items-center gap-2 rounded-control bg-shell-rail px-2.5 text-left text-small text-muted-foreground transition-colors duration-120 hover:text-[var(--reading-foreground)]">
+      <header className="flex h-12 shrink-0 items-center border-b border-muted px-2.5">
+        <button type="button" onClick={onSearch} className="flex h-8 w-full min-w-0 items-center gap-2 rounded-control bg-base-lowest px-2.5 text-left text-small text-muted transition-colors duration-120 hover:text-default">
           <Search className="size-4 shrink-0" />
           <span className="min-w-0 flex-1 truncate">{t('shell.search')}</span>
           <Shortcut keys="⌘K" />
@@ -508,10 +508,10 @@ function ProjectColumn({
           <button
             type="button"
             title={t('shell.projectMenu', { name: project.name })}
-            className="flex h-12 shrink-0 items-center gap-2 border-b border-shell-hairline px-4 text-left transition-colors duration-120 outline-none hover:bg-shell-hover data-[state=open]:bg-shell-hover"
+            className="flex h-12 shrink-0 items-center gap-2 border-b border-muted px-4 text-left transition-colors duration-120 outline-none hover:bg-hover data-[state=open]:bg-hover"
           >
-            <span className="min-w-0 flex-1 truncate text-[16px] leading-6 font-semibold text-[var(--strong-foreground)]">{project.name}</span>
-            <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
+            <span className="min-w-0 flex-1 truncate text-[16px] leading-6 font-semibold text-default">{project.name}</span>
+            <ChevronDown className="size-4 shrink-0 text-muted" />
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" sideOffset={6} className="w-[232px] rounded-control">
@@ -534,7 +534,7 @@ function ProjectColumn({
       </DropdownMenu>
       <div className="min-h-0 flex-1 overflow-y-auto px-2 pt-2 pb-[76px]">
         <SalonRow mark={<LayoutDashboard />} name={t('shell.overview')} selected={place.kind === 'overview'} onClick={() => go({ kind: 'overview', project: project.path })} />
-        <hr className="mx-2 mt-2 border-shell-hairline" />
+        <hr className="mx-2 mt-2 border-muted" />
         <Category id="project.discussions" name={t('shell.group.discussions')} icon={<Chat />} onAdd={onStart} addLabel={t('shell.newDiscussion')}>
           {place.kind === 'new' && <SalonRow name={t('shell.starting')} selected onClick={() => undefined} />}
           {talks.map((d) => (
@@ -583,17 +583,17 @@ function SidePanel({ panel, projectName, projects, onChange, onClose }: { panel:
   // A subagent's thread brings its own head: its face, its task, who sent it.
   if (panel.kind === 'agent')
     return (
-      <aside className="flex w-[min(520px,42%)] shrink-0 flex-col border-l border-shell-hairline bg-shell-main">
+      <aside className="flex w-[min(520px,42%)] shrink-0 flex-col border-l border-muted bg-base-low">
         <AgentThread key={panel.callId} chatKey={panel.chatKey} project={panel.project} cwd={panel.cwd} callId={panel.callId} known={{ type: panel.type ?? '', task: panel.task ?? '', at: panel.at ?? '' }} onClose={onClose} />
       </aside>
     )
   return (
-    <aside className={cn('flex shrink-0 flex-col border-l border-shell-hairline bg-shell-main', panel.kind === 'device' ? 'w-[420px]' : 'w-[min(560px,45%)]')}>
-      <header className="flex h-12 shrink-0 items-center gap-2.5 border-b border-shell-hairline pr-2 pl-4 select-none">
-        <AppIcon app={panel.kind === 'page' ? 'browser' : panel.kind} className="size-4 shrink-0 text-muted-foreground" />
-        <span className="min-w-0 flex-1 truncate text-row font-semibold text-[var(--strong-foreground)]">{title}</span>
-        {projectName && <span className="max-w-[40%] shrink-0 truncate text-small text-muted-foreground">{projectName}</span>}
-        <button type="button" onClick={onClose} title={t('shell.panel.close')} aria-label={t('shell.panel.close')} className="grid size-8 shrink-0 place-items-center rounded-control text-muted-foreground transition-colors duration-120 hover:bg-shell-hover hover:text-[var(--strong-foreground)]">
+    <aside className={cn('flex shrink-0 flex-col border-l border-muted bg-base-low', panel.kind === 'device' ? 'w-[420px]' : 'w-[min(560px,45%)]')}>
+      <header className="flex h-12 shrink-0 items-center gap-2.5 border-b border-muted pr-2 pl-4 select-none">
+        <AppIcon app={panel.kind === 'page' ? 'browser' : panel.kind} className="size-4 shrink-0 text-muted" />
+        <span className="min-w-0 flex-1 truncate text-row font-semibold text-default">{title}</span>
+        {projectName && <span className="max-w-[40%] shrink-0 truncate text-small text-muted">{projectName}</span>}
+        <button type="button" onClick={onClose} title={t('shell.panel.close')} aria-label={t('shell.panel.close')} className="grid size-8 shrink-0 place-items-center rounded-control text-muted transition-colors duration-120 hover:bg-hover hover:text-default">
           <X className="size-4" />
         </button>
       </header>

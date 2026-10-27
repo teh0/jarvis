@@ -43,6 +43,8 @@
   --palette-ink-muted: oklch(0.6661 calc(0.0132 * var(--saturation-factor)) 286.04);
   --palette-ink-faint: oklch(0.5028 calc(0.0141 * var(--saturation-factor)) 285.88);
   --palette-ink-dark: oklch(0.2103 calc(0.0059 * var(--saturation-factor)) 285.89);
+  --palette-grey-900: oklch(0.9 calc(0 * var(--saturation-factor)) 0);
+  --palette-amber-ink: oklch(0.15 calc(0.02 * var(--saturation-factor)) 75);
   --palette-white: oklch(1 0 0);
   --palette-black: oklch(0 0 0);
 
@@ -89,6 +91,11 @@
   --palette-viz-7: oklch(0.4331 calc(0.1671 * var(--saturation-factor)) 283.62);
   --palette-viz-8: oklch(0.6226 calc(0.1909 * var(--saturation-factor)) 24.91);
   /* A ticket's phases, muted (chroma ≤ 0.09), far from the states' hues. */
+  /* Jarvis's mark as the app icon draws it (scripts/icon.py, components/design/jarvisMark.tsx): a near-black plate
+     lighter at its top, a faint cell texture, a thin light rim, five off-white squares with their glow. */
+  --palette-mark-top: oklch(0.2359 calc(0.0038 * var(--saturation-factor)) 286.11);
+  --palette-mark-bottom: oklch(0.1349 calc(0.0024 * var(--saturation-factor)) 286.07);
+  --palette-mark-cell: oklch(0.9606 calc(0.0027 * var(--saturation-factor)) 106.45);
   --palette-violet: oklch(0.58 calc(0.09 * var(--saturation-factor)) 295);
   --palette-teal: oklch(0.58 calc(0.075 * var(--saturation-factor)) 190);
   --palette-mauve: oklch(0.58 calc(0.09 * var(--saturation-factor)) 345);
@@ -117,21 +124,24 @@
   --interactive-active: color-mix(in oklab, var(--palette-layer) 6%, transparent);
   --interactive-selected: color-mix(in oklab, var(--palette-layer) 8.5%, transparent);
 
-  /* Inks, from what matters to a placeholder; and the ink on a coloured fill. */
+  /* Inks, from what matters to a placeholder; and the inks on a coloured fill. */
   --text-strong: var(--palette-ink-strong);
   --text-default: var(--palette-grey-870);
   --text-subtle: var(--palette-grey-740);
   --text-muted: var(--palette-ink-muted);
   --text-faint: var(--palette-ink-faint);
   --text-on-accent: var(--palette-white);
+  --text-on-warning: var(--palette-amber-ink);
 
-  /* Rules, from the faintest hairline to the one that lights up under the pointer or the focus; the focus ring. */
+  /* Rules, from the faintest hairline to the one that lights up under the pointer or the focus; the chosen tab's
+     underline; the focus ring. */
   --border-muted: var(--palette-grey-235);
   --border-subtle: var(--palette-grey-280);
   --border-normal: var(--palette-grey-310);
   --border-strong: var(--palette-grey-350);
   --border-active: var(--palette-grey-440);
   --border-focus: var(--palette-blue);
+  --border-selected: var(--palette-grey-900);
 
   /* The accent and the states: a fill, and an ink to write in it. */
   --accent: var(--palette-blue);
@@ -162,6 +172,13 @@
   --phase-implement: var(--palette-teal);
   --phase-review: var(--palette-mauve);
   --phase-demo: var(--palette-olive);
+  /* Jarvis's mark: its own colours, the same in every theme. */
+  --logo-plate-top: var(--palette-mark-top);
+  --logo-plate-bottom: var(--palette-mark-bottom);
+  --logo-cell: var(--palette-mark-cell);
+  --logo-texture: var(--palette-white);
+  --logo-rim: color-mix(in oklab, var(--palette-white) 8%, transparent);
+  --logo-shadow: color-mix(in oklab, var(--palette-black) 45%, transparent);
 
   /* Shadows, only under what floats. */
   --elevation-low: 0 6px 20px color-mix(in oklab, var(--palette-black) 35%, transparent), 0 1px 3px color-mix(in oklab, var(--palette-black) 30%, transparent);
@@ -189,12 +206,14 @@
   --text-muted: var(--palette-neutral-31);
   --text-faint: var(--palette-neutral-35);
   --text-on-accent: var(--palette-white);
+  --text-on-warning: var(--palette-amber-ink);
   --border-muted: color-mix(in oklab, var(--palette-layer-discord) 4%, transparent);
   --border-subtle: color-mix(in oklab, var(--palette-layer-discord) 12%, transparent);
   --border-normal: color-mix(in oklab, var(--palette-layer-discord) 20%, transparent);
   --border-strong: color-mix(in oklab, var(--palette-layer-discord) 44%, transparent);
   --border-active: color-mix(in oklab, var(--palette-layer-discord) 44%, transparent);
   --border-focus: var(--palette-blue);
+  --border-selected: var(--palette-white);
   --accent: var(--palette-blue);
   --accent-text: var(--palette-blue-light);
   --danger: var(--palette-red);
@@ -219,6 +238,12 @@
   --phase-implement: var(--palette-teal);
   --phase-review: var(--palette-mauve);
   --phase-demo: var(--palette-olive);
+  --logo-plate-top: var(--palette-mark-top);
+  --logo-plate-bottom: var(--palette-mark-bottom);
+  --logo-cell: var(--palette-mark-cell);
+  --logo-texture: var(--palette-white);
+  --logo-rim: color-mix(in oklab, var(--palette-white) 8%, transparent);
+  --logo-shadow: color-mix(in oklab, var(--palette-black) 45%, transparent);
   --elevation-low: 0 6px 20px color-mix(in oklab, var(--palette-black) 35%, transparent), 0 1px 3px color-mix(in oklab, var(--palette-black) 30%, transparent);
   --elevation-menu: 0 12px 24px color-mix(in oklab, var(--palette-black) 24%, transparent), 0 0 0 1px color-mix(in oklab, var(--palette-white) 8%, transparent);
   --elevation-float: 0 12px 24px color-mix(in oklab, var(--palette-black) 24%, transparent), 0 0 0 1px color-mix(in oklab, var(--palette-white) 8%, transparent);
@@ -244,12 +269,14 @@
   --text-muted: var(--palette-neutral-35);
   --text-faint: var(--palette-neutral-37);
   --text-on-accent: var(--palette-white);
+  --text-on-warning: var(--palette-amber-ink);
   --border-muted: color-mix(in oklab, var(--palette-layer-discord) 16%, transparent);
   --border-subtle: color-mix(in oklab, var(--palette-layer-discord) 20%, transparent);
   --border-normal: color-mix(in oklab, var(--palette-layer-discord) 24%, transparent);
   --border-strong: color-mix(in oklab, var(--palette-layer-discord) 44%, transparent);
   --border-active: color-mix(in oklab, var(--palette-layer-discord) 44%, transparent);
   --border-focus: var(--palette-blue);
+  --border-selected: var(--palette-white);
   --accent: var(--palette-blue);
   --accent-text: var(--palette-blue-light);
   --danger: var(--palette-red);
@@ -274,6 +301,12 @@
   --phase-implement: var(--palette-teal);
   --phase-review: var(--palette-mauve);
   --phase-demo: var(--palette-olive);
+  --logo-plate-top: var(--palette-mark-top);
+  --logo-plate-bottom: var(--palette-mark-bottom);
+  --logo-cell: var(--palette-mark-cell);
+  --logo-texture: var(--palette-white);
+  --logo-rim: color-mix(in oklab, var(--palette-white) 8%, transparent);
+  --logo-shadow: color-mix(in oklab, var(--palette-black) 45%, transparent);
   --elevation-low: 0 6px 20px color-mix(in oklab, var(--palette-black) 35%, transparent), 0 1px 3px color-mix(in oklab, var(--palette-black) 30%, transparent);
   --elevation-menu: 0 12px 24px color-mix(in oklab, var(--palette-black) 24%, transparent), 0 0 0 1px color-mix(in oklab, var(--palette-white) 8%, transparent);
   --elevation-float: 0 12px 24px color-mix(in oklab, var(--palette-black) 24%, transparent), 0 0 0 1px color-mix(in oklab, var(--palette-white) 8%, transparent);
@@ -339,8 +372,34 @@
   --color-phase-review: var(--phase-review);
   --color-phase-demo: var(--phase-demo);
 
+  /* An ink, a ground or a rule where another family needs it: `bg-text-default` (a dot in the ink), `text-bg-base-low`
+     (a glyph cut in the ground), `ring-bg-base-lowest`. */
+  --color-bg-frame: var(--bg-frame);
+  --color-bg-base-lowest: var(--bg-base-lowest);
+  --color-bg-base-low: var(--bg-base-low);
+  --color-bg-surface-higher: var(--bg-surface-higher);
+  --color-bg-scrim: var(--bg-scrim);
+  --color-text-strong: var(--text-strong);
+  --color-text-default: var(--text-default);
+  --color-text-muted: var(--text-muted);
+  --color-text-faint: var(--text-faint);
+  --color-text-on-accent: var(--text-on-accent);
+  --color-border-muted: var(--border-muted);
+  --color-border-subtle: var(--border-subtle);
+  --color-border-normal: var(--border-normal);
+  --color-border-strong: var(--border-strong);
+
   --shadow-low: var(--elevation-low);
   --shadow-menu: var(--elevation-menu);
   --shadow-float: var(--elevation-float);
   --shadow-high: var(--elevation-high);
+}
+
+/* A project's banner (ProjectOverview.tsx), drawn from the hue of its path (`--hue`, and `--hue-2` 60° on): two glows
+   over a slanted ground, the same in every theme. */
+.project-banner {
+  background:
+    radial-gradient(60% 120% at 12% 0%, oklch(0.5 calc(0.12 * var(--saturation-factor)) var(--hue) / 0.9), transparent 70%),
+    radial-gradient(50% 110% at 88% 100%, oklch(0.42 calc(0.1 * var(--saturation-factor)) var(--hue-2) / 0.8), transparent 70%),
+    linear-gradient(120deg, oklch(0.3 calc(0.06 * var(--saturation-factor)) var(--hue)), oklch(0.24 calc(0.04 * var(--saturation-factor)) var(--hue-2)));
 }
