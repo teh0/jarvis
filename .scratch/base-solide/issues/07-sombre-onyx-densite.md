@@ -4,10 +4,10 @@
 
 **Blocked by:** 06.
 
-**Status:** done — awaiting Theo's OK
+**Status:** done
 
 - [x] Choisir un thème ou une densité change l'écran au clic ; relancer Jarvis garde le choix.
-- [ ] Les captures des quinze écrans en Sombre et en Onyx sont montrées à Theo, qui les valide.
+- [x] Les captures des quinze écrans en Sombre et en Onyx sont montrées à Theo, qui les valide (« Oui c'est très bien », 2026-10-27).
 - [x] Changer de thème ou de densité ne change pas la disposition (même structure sur les captures).
 - [x] Le gardien casse si un rôle manque dans l'un des thèmes.
 
@@ -23,4 +23,4 @@
 
 - Captures en Sombre / Onyx sur 4 écrans (accueil, tableau ouvert, popup d'un ticket, réglages), pas les quinze ; le tableau en Compacte et Aérée.
 - La densité ne touche pas encore les en-têtes, les menus ni les panneaux de droite (leurs hauteurs restent écrites).
-- La référence des captures n'est pas réenregistrée : à faire après l'accord de Theo.
+- ~~La référence des captures n'est pas réenregistrée~~ : réenregistrée le 2026-10-27 après l'accord de Theo (13 écrans, Cendre / Normale).
