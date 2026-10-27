@@ -63,7 +63,6 @@ export function InstallerFrame({
   onEscape?: () => void
   className?: string
 }): React.JSX.Element {
-  const n = steps.findIndex((s) => s.look === 'current') + 1
   const onKeyDown = (e: React.KeyboardEvent): void => {
     if (e.defaultPrevented) return
     if (e.key === 'Escape' && onEscape) {
@@ -78,11 +77,7 @@ export function InstallerFrame({
     onEnter()
   }
   return (
-    <div className={cn('flex h-full min-h-0 flex-1 flex-col bg-[var(--bureau-fenetre)] text-[var(--bureau-ink)]', className)} onKeyDown={onKeyDown}>
-      <header className="flex h-11 shrink-0 items-center gap-3 border-b border-[var(--bureau-filet)] bg-[var(--bureau-entete)] px-5">
-        <b className="min-w-0 flex-1 truncate text-body font-medium text-[var(--strong-foreground)]">{title}</b>
-        {n > 0 && <span className="shrink-0 font-mono text-small text-[var(--bureau-ink-muted)] tabular-nums">{t('assistant.stepOf', { n, total: steps.length })}</span>}
-      </header>
+    <div className={cn('flex h-full min-h-0 flex-1 flex-col bg-[var(--bureau-fenetre)] text-[var(--bureau-ink)]', className)} aria-label={title} onKeyDown={onKeyDown}>
       <div className="flex min-h-0 flex-1">
         <InstallerColumn steps={steps} />
         <div className="flex min-w-0 flex-1 flex-col">

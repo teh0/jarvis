@@ -40,7 +40,6 @@
       "new": "Nouveau projet",
       "import": "Importer un projet"
     },
-    "stepOf": "étape {{n}} / {{total}}",
     "tracker": "Ce que j’ai établi",
     "step": {
       "welcome": "Bienvenue",
