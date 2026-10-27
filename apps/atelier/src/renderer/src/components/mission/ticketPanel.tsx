@@ -3,8 +3,9 @@ import { TICKET_STEPS, type MissionView, type RunRow, type TicketRow } from '../
 import { formatDuration, plainText, relativeTime, shortId } from '../../../../shared/format'
 import { t, type MessageKey } from '../../../../shared/i18n'
 import { model } from '../../../../shared/templates'
-import { PaneEmpty, TicketDemo, TicketDetail, TicketRelease, type Ctx, type PeekTab } from '../../MissionDashboard'
-import { useAgentNow } from '../../ChatThread'
+import { PaneEmpty, TicketDemo, TicketDetail, TicketRelease, type Ctx } from '../../MissionDashboard'
+import { AgentThread, useAgentNow } from '../../ChatThread'
+import type { TicketTab } from './ticketTab'
 import PlanView from '../../PlanView'
 import { desktopSurface } from '@/components/bureau/windows'
 import { Prose } from '@/components/design/prose'
@@ -18,15 +19,15 @@ export function ago(date: string | number, now = Date.now()): string {
   return r === t('format.justNow') ? r : t('missionSalon.ago', { time: r })
 }
 
-/** What a ticket's panel shows under its tabs: its agents, the ticket, its plan, its demo, its release. */
-export type TicketTab = 'work' | PeekTab
+export { ticketTab, type TicketTab } from './ticketTab'
 
 /**
- * A ticket opened over the salon (Theo, 2026-10-27), read like a page: its title, then its id, kind and age in grey; one
- * block — its state in words and where it is, a thin line of how far it went, what it waits on you for or what its
- * agent does, the one button that answers —; then plain tabs: its agents, the ticket, its plan, its demo, its release.
- * An agent picked in its list opens in its place (`onAgent`); « Répondre » and « Ça ne va pas… » go to the
- * conversation's box (`onAnswer`).
+ * A ticket opened over the salon (Theo, 2026-10-27), read like a page: its title, then its id, kind and age in grey.
+ * Under it two columns as a Discord channel: at the left one block — its state in words and where it is, a thin line
+ * of how far it went, what it waits on you for and the one button that answers —, then plain tabs: the ticket, its
+ * plan, its demo, its release; at the right its agents, always in view. An agent picked there opens its thread in the
+ * left column (`agent`), « ← » back to the tab; « Répondre » and « Ça ne va pas… » go to the conversation's box
+ * (`onAnswer`).
  */
 export function TicketPanel({
   mission: m,
@@ -35,8 +36,9 @@ export function TicketPanel({
   now,
   tab,
   onTab,
-  onClose,
+  agent,
   onAgent,
+  onClose,
   onAnswer,
   prev,
   next,
@@ -47,63 +49,84 @@ export function TicketPanel({
   now: number
   tab: TicketTab
   onTab: (tab: TicketTab) => void
+  /** the agent whose thread the left column shows, instead of the tabs */
+  agent: RunRow | null
+  onAgent: (run: RunRow | null) => void
   onClose?: () => void
-  onAgent?: (run: RunRow) => void
   onAnswer: () => void
   prev?: () => void
   next?: () => void
 }): React.JSX.Element {
   const id = shortId(ctx.projectName, x.number)
-  const tabs = (['work', 'ticket', 'plan', 'demo', 'release'] as const).map((k) => ({ id: k, name: t(`missionSalon.ticket.tabs.${k}`) }))
+  const tabs = (['ticket', 'plan', 'demo', 'release'] as const).map((k) => ({ id: k, name: t(`missionSalon.ticket.tabs.${k}`) }))
   const step = 'grid size-8 place-items-center rounded-control text-muted-foreground transition-colors duration-120 hover:bg-shell-hover hover:text-[var(--strong-foreground)] disabled:opacity-30 disabled:hover:bg-transparent'
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <header className="flex shrink-0 flex-col px-8 pt-6">
-        <div className="flex min-w-0 items-start gap-3">
-          <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <h2 className="text-[20px] leading-7 font-semibold text-[var(--strong-foreground)]">{x.title}</h2>
-            <p className="flex min-w-0 items-center gap-1.5 text-small text-[var(--shell-card-meta)]">
-              <span className="font-mono">{id}</span>
-              <span aria-hidden>·</span>
-              <span className="truncate">{model(x.type).name}</span>
-              <span aria-hidden>·</span>
-              <span className="shrink-0" title={x.updated_at}>{ago(x.updated_at, now)}</span>
-            </p>
-          </div>
-          <span className="-mr-3 flex shrink-0 items-center">
-            {(prev || next) && (
-              <>
-                <button type="button" disabled={!prev} onClick={prev} title={t('missionSalon.ticket.prev')} aria-label={t('missionSalon.ticket.prev')} className={step}>
-                  <ChevronUpIcon className="size-4" />
-                </button>
-                <button type="button" disabled={!next} onClick={next} title={t('missionSalon.ticket.next')} aria-label={t('missionSalon.ticket.next')} className={step}>
-                  <ChevronDown className="size-4" />
-                </button>
-              </>
-            )}
-            {onClose && <CloseButton onClick={onClose} label={t('missionSalon.ticket.close')} />}
-          </span>
+    <div className="flex min-h-0 flex-1 flex-col">
+      <header className="flex shrink-0 items-start gap-3 border-b border-shell-hairline py-4 pr-3 pl-8">
+        <div className="flex min-w-0 flex-1 flex-col gap-1 pt-1">
+          <h2 className="text-[20px] leading-7 font-semibold text-[var(--strong-foreground)]">{x.title}</h2>
+          <p className="flex min-w-0 items-center gap-1.5 text-small text-[var(--shell-card-meta)]">
+            <span className="font-mono">{id}</span>
+            <span aria-hidden>·</span>
+            <span className="truncate">{model(x.type).name}</span>
+            <span aria-hidden>·</span>
+            <span className="shrink-0" title={x.updated_at}>{ago(x.updated_at, now)}</span>
+          </p>
         </div>
-        <StateBlock mission={m} ticket={x} ctx={ctx} now={now} onTab={onTab} onAnswer={onAnswer} />
-        <div className="-ml-2.5 flex pt-5 pb-2">
-          <PlainTabs tabs={tabs} current={tab} onPick={onTab} label={x.title} />
-        </div>
+        <span className="flex shrink-0 items-center">
+          {(prev || next) && (
+            <>
+              <button type="button" disabled={!prev} onClick={prev} title={t('missionSalon.ticket.prev')} aria-label={t('missionSalon.ticket.prev')} className={step}>
+                <ChevronUpIcon className="size-4" />
+              </button>
+              <button type="button" disabled={!next} onClick={next} title={t('missionSalon.ticket.next')} aria-label={t('missionSalon.ticket.next')} className={step}>
+                <ChevronDown className="size-4" />
+              </button>
+            </>
+          )}
+          {onClose && <CloseButton onClick={onClose} label={t('missionSalon.ticket.close')} />}
+        </span>
       </header>
-      <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6">
-        {tab === 'work' && <MemberList mission={m} ctx={ctx} now={now} ticket={x.id} onOpen={onAgent} />}
-        {tab === 'ticket' && <TicketDetail ticket={x} />}
-        {tab === 'plan' && (x.plan?.trim() ? <PlanView text={x.plan} document={<div className="px-2 py-4"><Prose text={x.plan} /></div>} /> : <PaneEmpty text={t('mission.peek.noPlan')} />)}
-        {tab === 'demo' && <TicketDemo ticket={x} ctx={ctx} decision={false} />}
-        {tab === 'release' && <TicketRelease ticket={x} runs={m.runs} ctx={ctx} mission={m} />}
+      <div className="flex min-h-0 flex-1">
+        <div className="flex min-w-0 flex-1 flex-col">
+          {agent ? (
+            <AgentThread
+              key={agent.id}
+              chatKey={ctx.chatKey}
+              project={ctx.project}
+              cwd={ctx.cwd}
+              callId={agent.id}
+              known={{ type: agent.agent, task: agent.description, at: agent.started_at }}
+              onClose={() => onAgent(null)}
+              back={t('missionSalon.ticket.backTo', { tab: t(`missionSalon.ticket.tabs.${tab}`) })}
+            />
+          ) : (
+            <>
+              <div className="flex shrink-0 flex-col px-8">
+                <StateBlock mission={m} ticket={x} ctx={ctx} now={now} onTab={onTab} onAnswer={onAnswer} />
+                <div className="-ml-2.5 flex pt-4 pb-2">
+                  <PlainTabs tabs={tabs} current={tab} onPick={onTab} label={x.title} />
+                </div>
+              </div>
+              <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6">
+                {tab === 'ticket' && <TicketDetail ticket={x} />}
+                {tab === 'plan' && (x.plan?.trim() ? <PlanView text={x.plan} document={<div className="px-2 py-4"><Prose text={x.plan} /></div>} /> : <PaneEmpty text={t('mission.peek.noPlan')} />)}
+                {tab === 'demo' && <TicketDemo ticket={x} ctx={ctx} decision={false} />}
+                {tab === 'release' && <TicketRelease ticket={x} runs={m.runs} ctx={ctx} mission={m} />}
+              </div>
+            </>
+          )}
+        </div>
+        <TicketAgents mission={m} ticket={x.id} ctx={ctx} now={now} selected={agent?.id ?? ''} onOpen={onAgent} />
       </div>
     </div>
   )
 }
 
 /**
- * The ticket's one block, on a surface a step up with no line around it: its state in a word of its tone and where it
- * is (« Étape 5 sur 6 · ton test »), a thin line of how far it went, then in a sentence what it waits on you for — and
- * the buttons, one filled at most — or what its agent does, or that it is shipped.
+ * The ticket's state, with no surface of its own: its state in a word of its tone and where it is (« Étape 5 sur 6 ·
+ * ton test »), a thin line of how far it went, then in a sentence what it waits on you for — and the buttons, one
+ * filled at most —, or that it is shipped, dropped, not started. Its agent at work is in the column at the right.
  */
 function StateBlock({ mission: m, ticket: x, ctx, now, onTab, onAnswer }: { mission: MissionView; ticket: TicketRow; ctx: Ctx; now: number; onTab: (tab: TicketTab) => void; onAnswer: () => void }): React.JSX.Element {
   const tone = ticketTone(x)
@@ -116,28 +139,28 @@ function StateBlock({ mission: m, ticket: x, ctx, now, onTab, onAnswer }: { miss
   const action = 'h-8 shrink-0 rounded-control px-3 text-body font-medium transition-colors duration-120'
   const quiet = cn(action, 'text-[var(--reading-foreground)] hover:bg-shell-hover hover:text-[var(--strong-foreground)]')
   const primary = cn(action, 'bg-[var(--state-active)] text-white hover:bg-[color-mix(in_oklab,var(--state-active),black_12%)]')
+  const sentence =
+    x.status === 'shipped' ? t('missionSalon.ticket.shipped', { ago: ago(x.updated_at, now) })
+    : x.status === 'dropped' ? (x.drop_reason ? plainText(x.drop_reason) : t('missionSalon.ticket.dropped'))
+    : !x.status || x.status === 'upcoming' ? t('missionSalon.ticket.notStarted')
+    : null
   return (
-    <div className="mt-5 flex flex-col gap-3 rounded-[10px] bg-[var(--shell-card)] px-4 pt-3.5 pb-4">
+    <div className="flex flex-col gap-3 pt-5">
       <div className="flex min-w-0 items-baseline gap-2 text-body">
         <span className={cn('font-medium', TONE_TEXT[tone])}>{ticketWord(x)}</span>
-        {at >= 0 && x.status !== 'shipped' && <span className="truncate text-small text-[var(--shell-card-meta)]">{t('missionSalon.ticket.stepOf', { n: at + 1, total: TICKET_STEPS.length, step: stepWord(step) })}</span>}
+        {at >= 0 && x.status !== 'shipped' && x.status !== 'upcoming' && <span className="truncate text-[var(--shell-card-meta)]">{t('missionSalon.ticket.stepOf', { n: at + 1, total: TICKET_STEPS.length, step: stepWord(step) })}</span>}
       </div>
-      <div className="h-[3px] overflow-hidden rounded-full bg-[var(--shell-card-line)]" aria-hidden>
-        <i className="block h-full rounded-full" style={{ width: `${share * 100}%`, background: tone === 'neutral' ? 'var(--shell-card-meta)' : TONE[tone] }} />
-      </div>
-      {x.status === 'waiting' ? (
-        x.wait_text ? (
-          <div className="max-h-[132px] overflow-y-auto text-body text-[var(--reading-foreground)]">
-            <Prose text={x.wait_text} />
-          </div>
-        ) : null
-      ) : run ? (
-        <AgentSentence run={run} ctx={ctx} now={now} />
-      ) : (
-        <p className="text-body text-[var(--reading-foreground)]">
-          {x.status === 'shipped' ? t('missionSalon.ticket.shipped', { ago: ago(x.updated_at, now) }) : x.status === 'dropped' ? (x.drop_reason ? plainText(x.drop_reason) : t('missionSalon.ticket.dropped')) : x.demo ? t('mission.demoBadge', { ok: x.demo.ok, total: x.demo.total }) : t('missionSalon.ticket.notStarted')}
-        </p>
+      {share > 0 && (
+        <div className="h-[3px] overflow-hidden rounded-full bg-[var(--shell-card-line)]" aria-hidden>
+          <i className="block h-full rounded-full" style={{ width: `${share * 100}%`, background: tone === 'neutral' ? 'var(--shell-card-meta)' : TONE[tone] }} />
+        </div>
       )}
+      {x.status === 'waiting' && x.wait_text && (
+        <div className="max-h-[132px] overflow-y-auto text-body text-[var(--reading-foreground)]">
+          <Prose text={x.wait_text} />
+        </div>
+      )}
+      {sentence && <p className="text-body text-[var(--reading-foreground)]">{sentence}</p>}
       {x.status === 'waiting' && (
         <div className="-mb-1 flex flex-wrap items-center gap-1">
           {kind === 'test' && (
@@ -156,18 +179,78 @@ function StateBlock({ mission: m, ticket: x, ctx, now, onTab, onAnswer }: { miss
   )
 }
 
-/** The agent at work on it, in a sentence: its face, its role in its colour, what it does now, for how long. */
-function AgentSentence({ run, ctx, now }: { run: RunRow; ctx: Ctx; now: number }): React.JSX.Element {
-  const doing = useAgentNow(ctx.chatKey, ctx.project, ctx.cwd, run.id, true)
-  const author = { kind: 'agent' as const, role: roleOf(run.agent) }
+/**
+ * The ticket's agents at the right of its modal, as Discord's member list beside a channel: « Au travail », each its
+ * disc with a live dot, its role, what it does now and for how long; then « Ont travaillé », its disc dimmed as an
+ * offline member, its role, what it did, how long it took. A click opens its thread in the left column.
+ */
+function TicketAgents({ mission: m, ticket, ctx, now, selected, onOpen }: { mission: MissionView; ticket: string; ctx: Ctx; now: number; selected: string; onOpen: (run: RunRow) => void }): React.JSX.Element {
+  const runs = m.runs.filter((r) => r.ticket === ticket && !r.parent).sort((a, b) => b.started_at.localeCompare(a.started_at))
+  const working = runs.filter((r) => !r.ended_at)
+  const done = runs.filter((r) => r.ended_at)
+  const group = (title: string, list: RunRow[]): React.JSX.Element | null =>
+    list.length === 0 ? null : (
+      <section className="flex flex-col gap-0.5">
+        <h3 className="px-2 pt-4 pb-1 text-small font-medium text-[var(--shell-card-meta)]">{title}</h3>
+        {list.map((r) => (
+          <RailMember key={r.id} run={r} ctx={ctx} now={now} selected={r.id === selected} onOpen={() => onOpen(r)} />
+        ))}
+      </section>
+    )
   return (
-    <p className="flex min-w-0 items-center gap-2 text-body text-[var(--reading-foreground)]">
-      <AuthorAvatar author={author} size={20} />
-      <span className="shrink-0 font-medium" style={{ color: authorColor(author) }}>{roleName(author.role)}</span>
-      <span className="min-w-0 truncate">{doing.text || run.description}</span>
-      <span className="shrink-0 text-small text-[var(--shell-card-meta)]">{formatDuration(Math.max(0, now - Date.parse(run.started_at)))}</span>
-    </p>
+    <aside aria-label={t('missionSalon.members.title')} className="flex w-[272px] shrink-0 flex-col overflow-y-auto bg-[var(--shell-side)] px-2 pb-4">
+      {runs.length === 0 ? (
+        <p className="px-2 pt-5 text-small text-[var(--shell-card-meta)]">{t('missionSalon.members.none')}</p>
+      ) : (
+        <>
+          {group(t('missionSalon.members.working'), working)}
+          {group(t('missionSalon.members.done'), done)}
+        </>
+      )}
+    </aside>
   )
+}
+
+function RailMember({ run: r, ctx, now, selected, onOpen }: { run: RunRow; ctx: Ctx; now: number; selected: boolean; onOpen: () => void }): React.JSX.Element {
+  const author = { kind: 'agent' as const, role: roleOf(r.agent) }
+  const running = !r.ended_at
+  const ms = Math.max(0, (r.ended_at ? Date.parse(r.ended_at) : now) - Date.parse(r.started_at))
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      title={t('missionSalon.members.open')}
+      aria-current={selected || undefined}
+      className={cn('flex w-full min-w-0 items-start gap-3 rounded-control px-2 py-2 text-left transition-colors duration-120 hover:bg-shell-hover', selected && 'bg-shell-selected hover:bg-shell-selected')}
+    >
+      <span className="relative mt-0.5 shrink-0">
+        <AuthorAvatar author={author} size={32} className={cn(!running && 'opacity-55')} />
+        {running && (
+          <span aria-hidden className="absolute -right-0.5 -bottom-0.5 grid size-3.5 place-items-center rounded-full bg-[var(--shell-side)]">
+            <i className="absolute size-2.5 animate-ping rounded-full bg-[var(--state-active)] opacity-40 [animation-duration:2.4s] motion-reduce:hidden" />
+            <i className="relative size-2.5 rounded-full bg-[var(--state-active)]" />
+          </span>
+        )}
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="flex min-w-0 items-baseline gap-2">
+          <span className="min-w-0 flex-1 truncate text-row font-medium" style={{ color: authorColor(author) }}>{roleName(author.role)}</span>
+          <span className="shrink-0 text-small text-[var(--shell-card-meta)] tabular-nums">{formatDuration(ms)}</span>
+        </span>
+        {running ? <RailDoing run={r} ctx={ctx} /> : (
+          <span className={cn('line-clamp-2 text-small', r.outcome === 'failed' ? 'text-state-danger-text' : 'text-[var(--shell-card-meta)]')}>
+            {r.outcome === 'failed' || r.outcome === 'asks' || r.outcome === 'stopped' ? `${runWord(r)} · ${r.description}` : r.description}
+          </span>
+        )}
+      </span>
+    </button>
+  )
+}
+
+/** What an agent at work does now, live; its task until it says. */
+function RailDoing({ run, ctx }: { run: RunRow; ctx: Ctx }): React.JSX.Element {
+  const doing = useAgentNow(ctx.chatKey, ctx.project, ctx.cwd, run.id, true)
+  return <span className="line-clamp-2 text-small text-[var(--reading-foreground)]">{doing.text || run.description}</span>
 }
 
 /** An agent's state in words: at work, done, failed, gave a question back, stopped. */
@@ -177,12 +260,12 @@ function runWord(r: RunRow): string {
 
 /**
  * The agents as Discord's member list: « Au travail » then « Ont travaillé », each its face with its role's
- * colour, its role, under it one line — what it did, how it ended, how long —, when in words at the right; a click
- * opens its thread. Of one ticket, or of the whole mission (its ticket's id beside its name).
+ * colour, its role and its ticket's id, under it one line — what it did, how it ended, how long —, when in words at
+ * the right; a click opens its thread in the shell's panel.
  */
-export function MemberList({ mission: m, ctx, now, ticket, onOpen }: { mission: MissionView; ctx: Ctx; now: number; ticket?: string; /** where an agent opens; else in the shell's panel */ onOpen?: (run: RunRow) => void }): React.JSX.Element {
-  const runs = m.runs.filter((r) => (!ticket || r.ticket === ticket) && !r.parent).sort((a, b) => b.started_at.localeCompare(a.started_at))
-  if (runs.length === 0) return <PaneEmpty text={t(ticket ? 'mission.agents.noneTicket' : 'mission.agents.none')} />
+export function MemberList({ mission: m, ctx, now }: { mission: MissionView; ctx: Ctx; now: number }): React.JSX.Element {
+  const runs = m.runs.filter((r) => !r.parent).sort((a, b) => b.started_at.localeCompare(a.started_at))
+  if (runs.length === 0) return <PaneEmpty text={t('mission.agents.none')} />
   const working = runs.filter((r) => !r.ended_at)
   const done = runs.filter((r) => r.ended_at)
   const idOf = (r: RunRow): string => shortId(ctx.projectName, m.tickets.find((x) => x.id === r.ticket)?.number)
@@ -191,7 +274,7 @@ export function MemberList({ mission: m, ctx, now, ticket, onOpen }: { mission: 
       <section className="flex flex-col">
         <h3 className="px-2 pt-4 pb-1 text-small font-medium text-[var(--shell-card-meta)]">{title}</h3>
         {list.map((r) => (
-          <Member key={r.id} run={r} ctx={ctx} now={now} ticketId={ticket ? '' : idOf(r)} onOpen={onOpen} />
+          <Member key={r.id} run={r} ctx={ctx} now={now} ticketId={idOf(r)} />
         ))}
       </section>
     )
@@ -203,11 +286,11 @@ export function MemberList({ mission: m, ctx, now, ticket, onOpen }: { mission: 
   )
 }
 
-function Member({ run: r, ctx, now, ticketId, onOpen }: { run: RunRow; ctx: Ctx; now: number; ticketId: string; onOpen?: (run: RunRow) => void }): React.JSX.Element {
+function Member({ run: r, ctx, now, ticketId }: { run: RunRow; ctx: Ctx; now: number; ticketId: string }): React.JSX.Element {
   const author = { kind: 'agent' as const, role: roleOf(r.agent) }
   const running = !r.ended_at
   const ms = Math.max(0, (r.ended_at ? Date.parse(r.ended_at) : now) - Date.parse(r.started_at))
-  const open = (): void => (onOpen ? onOpen(r) : desktopSurface.current?.openAgent?.({ chatKey: ctx.chatKey, project: ctx.project, cwd: ctx.cwd, callId: r.id, type: r.agent, task: r.description, at: r.started_at }))
+  const open = (): void => void desktopSurface.current?.openAgent?.({ chatKey: ctx.chatKey, project: ctx.project, cwd: ctx.cwd, callId: r.id, type: r.agent, task: r.description, at: r.started_at })
   return (
     <button type="button" onClick={open} title={t('missionSalon.members.open')} className={cn('flex min-h-[52px] w-full min-w-0 items-center gap-3 rounded-control px-2 py-1.5 text-left transition-colors duration-120 hover:bg-shell-hover', !running && 'opacity-90')}>
       <AuthorAvatar author={author} size={32} />

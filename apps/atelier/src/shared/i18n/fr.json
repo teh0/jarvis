@@ -2186,7 +2186,9 @@
     "members": {
       "working": "Au travail",
       "done": "Ont travaillé",
-      "open": "Ouvrir son fil"
+      "open": "Ouvrir son fil",
+      "title": "Agents du ticket",
+      "none": "Aucun agent pour l'instant"
     },
     "ticket": {
       "close": "Fermer le fil",
@@ -2207,8 +2209,8 @@
       "doing": "{{role}} {{what}}",
       "prev": "Ticket précédent",
       "next": "Ticket suivant",
+      "backTo": "Revenir à {{tab}}",
       "tabs": {
-        "work": "Agents",
         "ticket": "Ticket",
         "plan": "Plan",
         "demo": "Démo",

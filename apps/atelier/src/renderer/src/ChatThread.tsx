@@ -5,7 +5,7 @@ import { richComponents, richRehype, richRemark } from '@/components/design/rich
 import { FileMenu } from '@/components/design/openWith'
 import remarkGfm from 'remark-gfm'
 import { cn } from 'cn'
-import { ArrowDown, ArrowUp, Check, ChevronRight, Code, Copy, FileJson, FileText, ImageIcon, Notification, Plus, Quotes, Reply, Stop, X, type LucideIcon } from '@/components/design/icons'
+import { ArrowDown, ArrowLeft, ArrowUp, Check, ChevronRight, Code, Copy, FileJson, FileText, ImageIcon, Notification, Plus, Quotes, Reply, Stop, X, type LucideIcon } from '@/components/design/icons'
 import type { Ask } from '../../shared/entities'
 import { categoryOf, chatOf, isJarvis, type Category, type ChatItem, type ChatState, type ToolCall } from '../../shared/chat'
 import { useChat } from './useChat'
@@ -1535,6 +1535,7 @@ export function AgentThread({
   callId,
   known: given = { type: '', task: '', at: '' },
   onClose,
+  back = '',
 }: {
   chatKey: string
   project: string
@@ -1543,6 +1544,8 @@ export function AgentThread({
   /** what its line knew: its type, its task, when it was sent — for an agent sent by another one */
   known?: { type: string; task: string; at: string }
   onClose: () => void
+  /** where `onClose` goes back to, when it does (a ticket's tab): « ← » before its face instead of × at the right */
+  back?: string
 }): React.JSX.Element {
   const { s } = useChat(chatKey, project)
   const item = s.agents.get(callId)
@@ -1576,6 +1579,11 @@ export function AgentThread({
     <div className="flex h-full min-h-0 flex-col">
       <header className="flex shrink-0 flex-col gap-1.5 border-b border-shell-hairline py-3 pr-2 pl-4">
         <div className="flex min-w-0 items-center gap-2.5">
+          {back && (
+            <button type="button" onClick={onClose} title={back} aria-label={back} className="-ml-2 grid size-8 shrink-0 place-items-center rounded-control text-muted-foreground transition-colors duration-120 hover:bg-shell-hover hover:text-[var(--strong-foreground)]">
+              <ArrowLeft className="size-4" />
+            </button>
+          )}
           <AuthorAvatar author={author} size={32} />
           <div className="flex min-w-0 flex-1 flex-col">
             <span className="flex min-w-0 items-baseline gap-2">
@@ -1586,11 +1594,13 @@ export function AgentThread({
             </span>
             <span className="truncate text-body text-[var(--reading-foreground)]">{str(item?.call.input.description) || given.task}</span>
           </div>
-          <button type="button" onClick={onClose} title={t('conversation.agent.close')} aria-label={t('conversation.agent.close')} className="grid size-8 shrink-0 place-items-center self-start rounded-control text-muted-foreground transition-colors duration-120 hover:bg-shell-hover hover:text-[var(--strong-foreground)]">
-            <X className="size-4" />
-          </button>
+          {!back && (
+            <button type="button" onClick={onClose} title={t('conversation.agent.close')} aria-label={t('conversation.agent.close')} className="grid size-8 shrink-0 place-items-center self-start rounded-control text-muted-foreground transition-colors duration-120 hover:bg-shell-hover hover:text-[var(--strong-foreground)]">
+              <X className="size-4" />
+            </button>
+          )}
         </div>
-        <span className="flex items-center gap-1.5 pl-[42px] text-small text-muted-foreground">
+        <span className={cn('flex items-center gap-1.5 text-small text-muted-foreground', back ? 'pl-[76px]' : 'pl-[42px]')}>
           {state.failed && <Dot state="danger" />}
           {sentAt && t('conversation.agent.sentBy', { time: sentAt })}
           {state.elapsed >= 1000 && <span className="font-mono tabular-nums">· {formatDuration(state.elapsed)}</span>}

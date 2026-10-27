@@ -39,9 +39,9 @@ export function sampleMission(): { mission: MissionView; ctx: Ctx; events: Trail
   })
   const tickets: TicketRow[] = [
     ticket(1, 't1', t('system.missionSample.t1'), { status: 'shipped', step: 'release', branch: 'feat/forfait', updated_at: at(11, 12), demo: { state: 'passed', ok: 3, total: 3 } }),
-    ticket(2, 't2', t('system.missionSample.t2'), { status: 'running', step: 'code', branch: 'feat/jauge', updated_at: at(13, 58) }),
+    ticket(2, 't2', t('system.missionSample.t2'), { status: 'running', step: 'code', plan: t('system.missionSample.plan'), branch: 'feat/jauge', updated_at: at(13, 58) }),
     ticket(3, 't3', t('system.missionSample.t3'), { status: 'waiting', step: 'test', wait_kind: 'test', wait_text: t('system.missionSample.t3wait'), plan: t('system.missionSample.plan'), branch: 'feat/carte-survol', updated_at: at(13, 21), demo: { state: 'passed', ok: 4, total: 4 } }),
-    ticket(5, 't5', t('system.missionSample.t5'), { status: 'running', step: 'review', branch: 'feat/pourcentage', updated_at: at(13, 49) }),
+    ticket(5, 't5', t('system.missionSample.t5'), { status: 'running', step: 'review', plan: t('system.missionSample.plan'), branch: 'feat/pourcentage', updated_at: at(13, 49) }),
     ticket(4, 't4', t('system.missionSample.t4'), { status: 'upcoming', detail: 'rough', updated_at: at(9, 40) }),
   ]
   const run = (id: string, more: Partial<RunRow>): RunRow => ({ id, session: 'apercu', mission: 'm-apercu', ticket: '', parent: '', step: '', agent: '', description: '', started_at: at(13, 0), ended_at: at(13, 10), outcome: 'done', summary: '', ...more })
