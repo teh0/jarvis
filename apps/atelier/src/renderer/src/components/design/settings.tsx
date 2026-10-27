@@ -111,24 +111,6 @@ export function SettingsRow({
   )
 }
 
-/** A list with nothing yet, or a message: one grey line (langage.md, « Une liste vide »), with the action if there is one. */
-export function EmptyRow({
-  children,
-  action,
-  className,
-}: {
-  children: React.ReactNode
-  action?: React.ReactNode
-  className?: string
-}): React.JSX.Element {
-  return (
-    <div className={cn('flex min-h-10 items-center gap-3 px-3 py-1.5 text-body text-muted', className)}>
-      <span className="min-w-0 flex-1">{children}</span>
-      {action}
-    </div>
-  )
-}
-
 /**
  * An account's square, 28 px at 6 px of radius on the panel surface with a rule: its initial at 500 in the strong ink
  * — before its name on a row of the settings (a Claude account, a Figma account, the GitHub one).

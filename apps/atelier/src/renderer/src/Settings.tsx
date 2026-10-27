@@ -17,7 +17,7 @@ import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'
 import { Input } from '@/components/ui/input'
 import { cn } from 'cn'
-import { RowGroup, SettingsRow, EmptyRow, SettingsSection, SettingsPage } from '@/components/design/settings'
+import { RowGroup, SettingsRow, SettingsSection, SettingsPage } from '@/components/design/settings'
 import { Tabs } from '@/components/ui/tabs'
 import { newer, type UpdateState } from '../../shared/update'
 import { StateIcon } from '@/components/design/state'
@@ -27,6 +27,7 @@ import type { TelegramStatus } from '../../shared/telegram'
 import { navigation } from '@/lib/navigation'
 import { Avatar, githubPicture } from '@/components/ui/avatar'
 import { Count } from '@/components/ui/pill'
+import { EmptyState } from '@/components/ui/empty-state'
 
 export type SectionId =
   | 'mcp'
@@ -217,7 +218,7 @@ export default function Settings({
             ) : (
               <div className={cn('flex flex-col', wide ? 'min-h-0 flex-1' : 'max-w-[820px] px-10 pb-12')}>
                 {section === 'mcp' &&
-                  (survey ? <McpInventory inv={survey} /> : <EmptyRow>{t('app.loadingMcp')}</EmptyRow>)}
+                  (survey ? <McpInventory inv={survey} /> : <EmptyState inline>{t('app.loadingMcp')}</EmptyState>)}
                 {section === 'appearance' && <AppearanceSection />}
                 {section === 'claude' && (
                   <SettingsSection icon={UserAvatar} title={t('settings.sections.claude')} lead={t('footer.accounts.note')}>
@@ -393,9 +394,9 @@ function SkillMapSection(): React.JSX.Element {
         {t('settings.skills.mapTitle')}
       </h2>
       {map === undefined ? (
-        <EmptyRow>{t('settings.reading')}</EmptyRow>
+        <EmptyState inline>{t('settings.reading')}</EmptyState>
       ) : map === null ? (
-        <EmptyRow>{t('settings.skills.mapNone')}</EmptyRow>
+        <EmptyState inline>{t('settings.skills.mapNone')}</EmptyState>
       ) : (
         <SkillTree root={map} />
       )}
@@ -435,8 +436,8 @@ function FoldersSection({ reloadProjects }: { reloadProjects: () => void }): Rea
             </Button>
           </SettingsRow>
         ))}
-        {roots && roots.length === 0 && <EmptyRow>{t('settings.folders.none')}</EmptyRow>}
-        {!roots && <EmptyRow>{t('settings.reading')}</EmptyRow>}
+        {roots && roots.length === 0 && <EmptyState inline>{t('settings.folders.none')}</EmptyState>}
+        {!roots && <EmptyState inline>{t('settings.reading')}</EmptyState>}
         <form
           className="mt-3 flex items-center gap-3 px-3"
           onSubmit={(e) => {
@@ -535,7 +536,7 @@ function JarvisSection(): React.JSX.Element {
   useEffect(() => {
     void window.atelier.language().then(setLanguage)
   }, [])
-  if (!u) return <SettingsSection icon={Bot} title={t('settings.sections.jarvis')}><RowGroup><EmptyRow>{t('settings.reading')}</EmptyRow></RowGroup></SettingsSection>
+  if (!u) return <SettingsSection icon={Bot} title={t('settings.sections.jarvis')}><RowGroup><EmptyState inline>{t('settings.reading')}</EmptyState></RowGroup></SettingsSection>
   const available = u.latest !== null && (u.dev || newer(u.latest, u.current.version))
   const v = u.latest ? `v${u.latest}` : ''
   const status =
@@ -632,7 +633,7 @@ function PhoneSection(): React.JSX.Element {
     void window.atelier.telegram.status().then(setS)
     return window.atelier.telegram.onStatus(setS)
   }, [])
-  if (!s) return <SettingsSection icon={Smartphone} title={t('settings.sections.phone')}><RowGroup><EmptyRow>{t('settings.reading')}</EmptyRow></RowGroup></SettingsSection>
+  if (!s) return <SettingsSection icon={Smartphone} title={t('settings.sections.phone')}><RowGroup><EmptyState inline>{t('settings.reading')}</EmptyState></RowGroup></SettingsSection>
   const save = (): void => {
     setBusy(true)
     setRefusal('')
@@ -717,12 +718,12 @@ function PhoneSection(): React.JSX.Element {
             </div>
           )}
           {s.error && (
-            <EmptyRow className="text-danger-text">
+            <EmptyState inline className="text-danger-text">
               <span className="flex items-center gap-1.5">
                 <StateIcon state="error" />
                 {t(`settings.phone.error.${s.error}`)}
               </span>
-            </EmptyRow>
+            </EmptyState>
           )}
         </RowGroup>
       </SettingsSection>
@@ -784,8 +785,8 @@ function EditorsSection(): React.JSX.Element {
             )}
           </SettingsRow>
         ))}
-        {loaded && editors.length === 0 && <EmptyRow>{t('settings.editors.none')}</EmptyRow>}
-        {!loaded && <EmptyRow>{t('settings.reading')}</EmptyRow>}
+        {loaded && editors.length === 0 && <EmptyState inline>{t('settings.editors.none')}</EmptyState>}
+        {!loaded && <EmptyState inline>{t('settings.reading')}</EmptyState>}
       </RowGroup>
     </SettingsSection>
   )

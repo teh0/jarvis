@@ -12,6 +12,7 @@ import { Kbd, Shortcut } from './kbd'
 import { Pressable } from './pressable'
 import { Tabs } from './tabs'
 import { Dialog, DialogSheet, Lightbox } from './dialog'
+import { EmptyState } from './empty-state'
 
 afterEach(cleanup)
 
@@ -250,5 +251,17 @@ describe('Lightbox', () => {
     expect(onClose).toHaveBeenCalledTimes(1)
     await userEvent.keyboard('{Escape}')
     expect(onClose).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('EmptyState', () => {
+  it('centres its sentence and its gesture, or says it on one grey line', () => {
+    const { container, getByText, rerender } = render(<EmptyState action={<button>Créer</button>}>Aucun ticket</EmptyState>)
+    expect(getByText('Aucun ticket').tagName).toBe('P')
+    expect(container.firstElementChild?.className).toContain('justify-center')
+    expect(nonRoles(container)).toEqual([])
+    rerender(<EmptyState inline>Rien ici</EmptyState>)
+    expect(container.firstElementChild?.className).toContain('min-h-10')
+    expect(container.firstElementChild?.className).toContain('text-muted')
   })
 })

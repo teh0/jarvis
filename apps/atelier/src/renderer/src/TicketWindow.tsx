@@ -3,9 +3,9 @@ import type { MissionView } from '../../shared/entities'
 import type { Project } from '../../shared/types'
 import { t } from '../../shared/i18n'
 import { TicketSheet, type Ctx, type PeekTab } from './MissionDashboard'
-import { PaneEmpty } from './MissionDashboard'
 import { navigation } from '@/lib/navigation'
 import { useNow } from './useSessionThread'
+import { EmptyState } from '@/components/ui/empty-state'
 
 /**
  * A mission's ticket in a desktop window of its own (langage.md, « Jarvis OS »: one window per thing): its sheet, read
@@ -28,7 +28,7 @@ export default function TicketWindow({ project, session, ticket }: { project: Pr
   }, [project.path, session])
   const now = useNow(!!mission?.runs.some((r) => !r.ended_at))
   const x = mission?.tickets.find((y) => y.id === ticket)
-  if (!mission || !x) return <PaneEmpty text={mission ? t('mission.ticketGone') : t('common.loading')} />
+  if (!mission || !x) return <EmptyState inline className="px-4">{mission ? t('mission.ticketGone') : t('common.loading')}</EmptyState>
   const ctx: Ctx = {
     chatKey: d?.key ?? '',
     project: project.path,

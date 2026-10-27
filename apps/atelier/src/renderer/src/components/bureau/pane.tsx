@@ -38,31 +38,6 @@ export function PaneHead({
 }
 
 /**
- * A list with nothing in it, as a composition rather than a grey line: the pane's icon at 32 px in the pale ink, a
- * sentence in grey on a reading measure, the one gesture under it when there is one. Centred in what is left of the
- * pane, never at its top-left (Theo: « on n'a pas envie de lire »).
- */
-export function EmptyState({
-  icon: Icon,
-  children,
-  action,
-  className,
-}: {
-  icon?: LucideIcon
-  children: React.ReactNode
-  action?: React.ReactNode
-  className?: string
-}): React.JSX.Element {
-  return (
-    <div className={cn('flex min-h-0 flex-1 flex-col items-center justify-center gap-4 px-6 py-12 text-center', className)}>
-      {Icon && <Icon className="size-8 shrink-0 text-faint" aria-hidden />}
-      <p className="max-w-[44ch] text-body text-muted">{children}</p>
-      {action}
-    </div>
-  )
-}
-
-/**
  * One row of a pane's list, 40 px (langage.md, « Aucun filet dans une liste »): a 16 px icon of its kind in the soft
  * ink when it has one, its words, what stands at its right. Lit under the pointer; chosen on the lifted surface.
  */

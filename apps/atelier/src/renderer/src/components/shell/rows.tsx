@@ -145,7 +145,3 @@ export function SalonRow({
   )
 }
 
-/** A category with nothing in it: one faint line. */
-export function EmptyRow(): React.JSX.Element {
-  return <p className="px-2 py-1.5 text-row text-faint">{t('shell.empty')}</p>
-}

@@ -3,11 +3,12 @@ import { Login, Logout, Plus, SquareArrowOutUpRight } from '@/components/design/
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { StateLabel } from '@/components/design/state'
-import { AccountSquare, RowGroup, SettingsRow, EmptyRow } from '@/components/design/settings'
+import { AccountSquare, RowGroup, SettingsRow } from '@/components/design/settings'
 import { Tabs } from '@/components/ui/tabs'
 import { daysLeft, TOKEN_DAYS, TOKEN_SCOPES, type FigmaAccount, type FigmaDisplayState } from '../../shared/figma'
 import { areFigmaAccountsAvailable, loadFigmaAccounts } from './lib/figma'
 import { t } from '../../shared/i18n'
+import { EmptyState } from '@/components/ui/empty-state'
 
 const errorText = (e: Error): string => e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
 
@@ -29,7 +30,7 @@ export default function FigmaAccounts(): React.JSX.Element {
   if (!areFigmaAccountsAvailable())
     return (
       <RowGroup>
-        <EmptyRow>{t('figmaAccounts.restart')}</EmptyRow>
+        <EmptyState inline>{t('figmaAccounts.restart')}</EmptyState>
       </RowGroup>
     )
 
@@ -46,8 +47,8 @@ export default function FigmaAccounts(): React.JSX.Element {
         />
       ))}
       <RowGroup>
-        {accounts && accounts.length === 0 && <EmptyRow>{t('figmaAccounts.none')}</EmptyRow>}
-        {!accounts && <EmptyRow>{t('settings.reading')}</EmptyRow>}
+        {accounts && accounts.length === 0 && <EmptyState inline>{t('figmaAccounts.none')}</EmptyState>}
+        {!accounts && <EmptyState inline>{t('settings.reading')}</EmptyState>}
         <form
           className="mt-3 flex items-center gap-3 px-3"
           onSubmit={(e) => {

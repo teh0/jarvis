@@ -6,9 +6,9 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { Check, FolderOpen, Recycle, Trash2 } from '@/components/design/icons'
-import { EmptyState } from '@/components/bureau/pane'
 import { StateDot } from '@/components/ui/state-dot'
 import { gigabytes } from '../../shared/format'
+import { EmptyState } from '@/components/ui/empty-state'
 
 const COLS = 'grid-cols-[20px_minmax(0,1.6fr)_minmax(0,0.8fr)_72px_minmax(0,1.3fr)]'
 

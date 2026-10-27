@@ -3,7 +3,7 @@ import { TICKET_STEPS, type MissionView, type RunRow, type TicketRow } from '../
 import { formatDuration, plainText, relativeTime, shortId } from '../../../../shared/format'
 import { t, type MessageKey } from '../../../../shared/i18n'
 import { model } from '../../../../shared/templates'
-import { PaneEmpty, TicketDemo, TicketDetail, TicketRelease, type Ctx } from '../../MissionDashboard'
+import { TicketDemo, TicketDetail, TicketRelease, type Ctx } from '../../MissionDashboard'
 import { AgentThread, useAgentNow } from '../../ChatThread'
 import type { TicketTab } from './ticketTab'
 import PlanView from '../../PlanView'
@@ -16,6 +16,7 @@ import { AuthorAvatar, authorColor, roleName, roleOf } from '@/components/conver
 import { Tabs } from '@/components/ui/tabs'
 import { CloseButton, stepWord, ticketTone, ticketWord, TONE, TONE_TEXT } from './parts'
 import { StateDot } from '@/components/ui/state-dot'
+import { EmptyState } from '@/components/ui/empty-state'
 
 /** « il y a 2 j », « à l'instant »: a time in words, in Geist. */
 export function ago(date: string | number, now = Date.now()): string {
@@ -114,7 +115,7 @@ export function TicketPanel({
               </div>
               <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6">
                 {tab === 'ticket' && <TicketDetail ticket={x} />}
-                {tab === 'plan' && (x.plan?.trim() ? <PlanView text={x.plan} document={<div className="px-2 py-4"><Prose text={x.plan} /></div>} /> : <PaneEmpty text={t('mission.peek.noPlan')} />)}
+                {tab === 'plan' && (x.plan?.trim() ? <PlanView text={x.plan} document={<div className="px-2 py-4"><Prose text={x.plan} /></div>} /> : <EmptyState inline className="px-4">{t('mission.peek.noPlan')}</EmptyState>)}
                 {tab === 'demo' && <TicketDemo ticket={x} ctx={ctx} decision={false} />}
                 {tab === 'release' && <TicketRelease ticket={x} runs={m.runs} ctx={ctx} mission={m} />}
               </div>
@@ -283,7 +284,7 @@ function runWord(r: RunRow): string {
  */
 export function MemberList({ mission: m, ctx, now }: { mission: MissionView; ctx: Ctx; now: number }): React.JSX.Element {
   const runs = m.runs.filter((r) => !r.parent).sort((a, b) => b.started_at.localeCompare(a.started_at))
-  if (runs.length === 0) return <PaneEmpty text={t('mission.agents.none')} />
+  if (runs.length === 0) return <EmptyState inline className="px-4">{t('mission.agents.none')}</EmptyState>
   const working = runs.filter((r) => !r.ended_at)
   const done = runs.filter((r) => r.ended_at)
   const idOf = (r: RunRow): string => shortId(ctx.projectName, m.tickets.find((x) => x.id === r.ticket)?.number)

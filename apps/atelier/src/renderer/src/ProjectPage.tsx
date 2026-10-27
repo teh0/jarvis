@@ -13,10 +13,10 @@ import ProjectFigmaFiles from './ProjectFigmaFiles'
 import { loadFigmaFiles } from './lib/figma'
 import { Button } from '@/components/ui/button'
 import { navigation, type ProjectTool } from '@/lib/navigation'
-import { EmptyRow } from '@/components/design/settings'
 import { PaneHead } from '@/components/bureau/pane'
 import { Book, Brain, KeyRound, LogoFigma, Plug, type LucideIcon } from '@/components/design/icons'
 import { Tabs } from '@/components/ui/tabs'
+import { EmptyState } from '@/components/ui/empty-state'
 
 /**
  * One of a project's tools, the pane at the right of the project's window: its head — its icon at
@@ -131,7 +131,7 @@ export default function ProjectPage({
       {/* The parts as the repo shows them today: detected, never kept in a config; rows without a rule between them. */}
       {tab === 'scopes' && (
         <div className="-mx-2 flex flex-col">
-          {project.scopes.length === 0 && <EmptyRow className="px-3">{t('projectPage.noScopes')}</EmptyRow>}
+          {project.scopes.length === 0 && <EmptyState inline className="px-3">{t('projectPage.noScopes')}</EmptyState>}
           {project.scopes.map((x) => (
             <div key={x.path} className={cn('bureau-rang flex h-10 items-center gap-3 rounded-sm px-3', x.kind !== 'app' && 'opacity-60')}>
               <span className="flex w-40 min-w-0 items-baseline gap-2">

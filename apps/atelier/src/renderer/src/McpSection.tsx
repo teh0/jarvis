@@ -26,11 +26,12 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { StateLabel } from '@/components/design/state'
-import { RowGroup, SettingsRow, EmptyRow, SettingsSection } from '@/components/design/settings'
+import { RowGroup, SettingsRow, SettingsSection } from '@/components/design/settings'
 import { openAtLine } from './lib/editors'
 import { cn } from 'cn'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { EmptyState } from '@/components/ui/empty-state'
 
 /**
  * A repo's MCP servers, as settings rows: name, command or URL in mono,
@@ -176,8 +177,8 @@ export default function McpSection({
           in mono, its credentials state. The file itself is one more row, at
           the bottom, which opens in the editor. */}
       <RowGroup>
-        {loaded && Object.keys(servers).length === 0 && <EmptyRow>{t('mcpSection.none')}</EmptyRow>}
-        {!loaded && <EmptyRow>{t('settings.reading')}</EmptyRow>}
+        {loaded && Object.keys(servers).length === 0 && <EmptyState inline>{t('mcpSection.none')}</EmptyState>}
+        {!loaded && <EmptyState inline>{t('settings.reading')}</EmptyState>}
         {Object.entries(servers).map(([name, s]) => {
           const c = catalogueOf(name)
           const v = varsOf(s)

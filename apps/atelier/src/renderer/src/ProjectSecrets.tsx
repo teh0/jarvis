@@ -5,11 +5,11 @@ import { cn } from 'cn'
 import type { Project } from '../../shared/types'
 import { t } from '../../shared/i18n'
 import { Button } from '@/components/ui/button'
-import { EmptyRow } from '@/components/design/settings'
 import { RelativeTime } from '@/components/design/misc'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Checkbox } from '@/components/ui/checkbox'
+import { EmptyState } from '@/components/ui/empty-state'
 
 type Secret = Awaited<ReturnType<typeof window.atelier.secrets.list>>[number]
 
@@ -54,7 +54,7 @@ export default function ProjectSecrets({ project }: { project: Project }): React
           </Button>
         </div>
         <div className="flex flex-col">
-          {own.length === 0 && <EmptyRow>{t('projectSecrets.none')}</EmptyRow>}
+          {own.length === 0 && <EmptyState inline>{t('projectSecrets.none')}</EmptyState>}
           {own.map((s) => (
             <Row key={s.name} s={s} onRemove={() => void window.atelier.secrets.remove('project', project.path, s.name).then(read)} />
           ))}
@@ -71,7 +71,7 @@ export default function ProjectSecrets({ project }: { project: Project }): React
           </Button>
         </div>
         <div className="flex flex-col">
-          {studio.length === 0 && <EmptyRow>{t('projectSecrets.noneStudio')}</EmptyRow>}
+          {studio.length === 0 && <EmptyState inline>{t('projectSecrets.noneStudio')}</EmptyState>}
           {studio.map((s) => (
             <Row
               key={s.name}

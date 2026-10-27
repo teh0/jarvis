@@ -23,6 +23,7 @@ import { IdentityRow } from '@/components/bureau/identityRow'
 import { Tabs } from '@/components/ui/tabs'
 import { model } from '../../shared/templates'
 import { Steps } from '@/components/ui/progress'
+import { EmptyState } from '@/components/ui/empty-state'
 
 /**
  * The mission's box, to write what doesn't go: the one on screen (the shell has a single mission salon at a time).
@@ -252,7 +253,7 @@ export function TicketSheet({
           (x.plan?.trim() ? (
             <PlanView text={x.plan} document={<div className="px-6 py-5"><Prose text={x.plan} /></div>} />
           ) : (
-            <PaneEmpty text={t('mission.peek.noPlan')} />
+            <EmptyState inline className="px-4">{t('mission.peek.noPlan')}</EmptyState>
           ))}
         {tab === 'demo' && <TicketDemo ticket={x} ctx={ctx} />}
         {tab === 'release' && <TicketRelease ticket={x} runs={m.runs} ctx={ctx} mission={m} />}
@@ -295,7 +296,7 @@ export function TicketDemo({ ticket: x, ctx, decision = true }: { ticket: Ticket
         </p>
       )}
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {state.played ? <Demo ticket={x.id} plain summary={!decision} /> : <PaneEmpty text={t(waitingTest && !decision ? 'mission.peek.noDemoTest' : 'mission.peek.noDemo')} />}
+        {state.played ? <Demo ticket={x.id} plain summary={!decision} /> : <EmptyState inline className="px-4">{t(waitingTest && !decision ? 'mission.peek.noDemoTest' : 'mission.peek.noDemo')}</EmptyState>}
       </div>
       {/* The foot: replay on the left, a quiet link; the decision on the right, when the ticket waits on your test. */}
       {ctx.say && decision && (state.played || waitingTest) && (
@@ -383,7 +384,7 @@ export function AgentsLive({ mission: m, ctx, events, ticket, focus = null }: { 
     ...runs.map((r) => ({ at: time(r.started_at), run: r, event: undefined })),
     ...brainAll.slice(-40).map((e) => ({ at: time(e.at), run: undefined, event: e })),
   ].sort((a, b) => b.at - a.at)
-  if (feed.length === 0) return <PaneEmpty text={t(ticket ? 'mission.agents.noneTicket' : 'mission.agents.none')} />
+  if (feed.length === 0) return <EmptyState inline className="px-4">{t(ticket ? 'mission.agents.noneTicket' : 'mission.agents.none')}</EmptyState>
   // The day too when it isn't today: a feed spans days, an hour alone would mislead its order.
   const hour = (at: string | number): string => noteDate(new Date(at).toISOString())
   return (
@@ -493,7 +494,7 @@ const shortPath = (p: string): string => p.replace(/^\/Users\/[^/]+\//, '~/').re
 
 function LiveFiles({ mission: m, events, cwd }: { mission: MissionView; events: TrailEvent[]; cwd: string }): React.JSX.Element {
   const files = useLiveFiles(m.folder || cwd, events, m.session)
-  if (files.length === 0) return <PaneEmpty text={t('mission.filesEmpty')} />
+  if (files.length === 0) return <EmptyState inline className="px-4">{t('mission.filesEmpty')}</EmptyState>
   return (
     <div className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto px-4 py-4">
       {files.map((x) => (
@@ -508,11 +509,6 @@ function LiveFiles({ mission: m, events, cwd }: { mission: MissionView; events: 
       ))}
     </div>
   )
-}
-
-/** A view with nothing yet: one grey line of what will come (langage.md, « Une liste vide »), never a paragraph. */
-export function PaneEmpty({ text }: { text: string }): React.JSX.Element {
-  return <p className="px-4 py-4 text-body text-subtle">{text}</p>
 }
 
 /**
@@ -534,7 +530,7 @@ export function PaneTitle({ children, count, className }: { children: React.Reac
  */
 export function LiveFileList({ mission: m, cwd, events, onOpen }: { mission: MissionView; cwd: string; events?: TrailEvent[]; onOpen: () => void }): React.JSX.Element {
   const files = useLiveFiles(m.folder || cwd, events, m.session)
-  if (files.length === 0) return <PaneEmpty text={t('mission.filesEmptyShort')} />
+  if (files.length === 0) return <EmptyState inline className="px-4">{t('mission.filesEmptyShort')}</EmptyState>
   return <FileRows files={files.map((x) => ({ path: x.outside ? shortPath(x.path) : x.path, title: x.path, plus: x.lines.filter((l) => l.sign === '+').length, minus: x.lines.filter((l) => l.sign === '-').length, at: x.at }))} onOpen={onOpen} />
 }
 
@@ -819,7 +815,7 @@ export function NoteTimeline({ mission: m }: { mission: MissionView }): React.JS
           className="text-default prose-p:my-2 prose-p:leading-6 prose-ul:my-2 prose-ul:pl-5 prose-li:my-1 prose-li:leading-6 prose-headings:mt-7 prose-headings:mb-2 prose-headings:text-[14px] [&>p:first-child]:text-[15px] [&>p:first-child]:leading-7 [&>p:first-child]:text-default"
         />
       )}
-      {sorted.length === 0 && !m.brief?.trim() && <PaneEmpty text={t('mission.nothing')} />}
+      {sorted.length === 0 && !m.brief?.trim() && <EmptyState inline className="px-4">{t('mission.nothing')}</EmptyState>}
       {sorted.length > 0 && (
         <div className="flex flex-col gap-6">
           <h3 className="text-[15px] font-semibold text-default">{t('mission.history')}</h3>

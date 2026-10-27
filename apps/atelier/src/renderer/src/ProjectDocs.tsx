@@ -4,7 +4,7 @@ import { cn } from 'cn'
 import type { Memory, Project } from '../../shared/types'
 import { t } from '../../shared/i18n'
 import { fullDate, relativeTime } from '../../shared/format'
-import { RowGroup, EmptyRow } from '@/components/design/settings'
+import { RowGroup } from '@/components/design/settings'
 import { Prose } from '@/components/design/prose'
 import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'
@@ -12,6 +12,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Book, Notebook, Pencil, Trash2 } from '@/components/design/icons'
 import { RowIcon } from '@/components/bureau/pane'
 import { cardClass } from '@/components/ui/card'
+import { EmptyState } from '@/components/ui/empty-state'
 
 type Decision = Awaited<ReturnType<typeof window.atelier.decisions>>[number]
 
@@ -35,7 +36,7 @@ export function ProjectDecisions({ project, onCount }: { project: Project; onCou
   if (list.length === 0)
     return (
       <RowGroup>
-        <EmptyRow>{t('projectDocs.noDecisions')}</EmptyRow>
+        <EmptyState inline>{t('projectDocs.noDecisions')}</EmptyState>
       </RowGroup>
     )
   const shown = list.find((d) => d.file === open) ?? list.at(-1)!
@@ -76,7 +77,7 @@ export function ProjectGlossary({ project }: { project: Project }): React.JSX.El
   if (g === null)
     return (
       <RowGroup>
-        <EmptyRow>{t('projectDocs.noGlossary')}</EmptyRow>
+        <EmptyState inline>{t('projectDocs.noGlossary')}</EmptyState>
       </RowGroup>
     )
   return (
@@ -114,7 +115,7 @@ export function ProjectMemory({ project, onCount }: { project: Project; onCount?
   if (list.length === 0)
     return (
       <RowGroup>
-        <EmptyRow>{t('projectDocs.noMemory')}</EmptyRow>
+        <EmptyState inline>{t('projectDocs.noMemory')}</EmptyState>
       </RowGroup>
     )
   const shown = list.find((m) => m.file === open) ?? list[0]

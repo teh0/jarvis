@@ -11,6 +11,7 @@ import type { Talk } from './lists'
 import { StateDot } from '@/components/ui/state-dot'
 import { Progress } from '@/components/ui/progress'
 import { Pressable } from '@/components/ui/pressable'
+import { EmptyState } from '@/components/ui/empty-state'
 
 const DAY = 86_400_000
 const DAY_LABEL = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric' })
@@ -126,7 +127,7 @@ export function HomeRecap({
           <div className="flex min-w-0 flex-col gap-8">
             <Panel title={t('shell.recap.missions')} count={missions.length}>
               {sorted.length === 0 ? (
-                <Empty>{t('shell.recap.noneRunning')}</Empty>
+                <EmptyState inline className="px-2.5">{t('shell.recap.noneRunning')}</EmptyState>
               ) : (
                 sorted.map((m) => <MissionRow key={m.id} mission={m} state={stateOf(m)} onClick={() => onOpen(m.project, m.session)} />)
               )}
@@ -297,6 +298,3 @@ function Zero(): React.JSX.Element {
   return <span className="text-muted/50">0</span>
 }
 
-function Empty({ children }: { children: React.ReactNode }): React.JSX.Element {
-  return <p className="px-2.5 py-3 text-row text-muted">{children}</p>
-}

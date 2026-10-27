@@ -4,10 +4,11 @@ import { t } from '../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { StateLabel } from '@/components/design/state'
-import { RowGroup, SettingsRow, EmptyRow } from '@/components/design/settings'
+import { RowGroup, SettingsRow } from '@/components/design/settings'
 import { nameOf, type PlanWindow } from './lib/plan'
 import { AccountSquare } from '@/components/design/settings'
 import { Login, Plus } from '@/components/design/icons'
+import { EmptyState } from '@/components/ui/empty-state'
 
 /**
  * The Claude accounts of this Mac (main/claudeAccounts.ts), as every screen that shows them reads them: each with its
@@ -82,8 +83,8 @@ export default function ClaudeAccounts(): React.JSX.Element {
   return (
     <div className="flex flex-col gap-3">
       <RowGroup>
-        {a.list === null && <EmptyRow>{t('settings.reading')}</EmptyRow>}
-        {a.list?.length === 0 && <EmptyRow>{t('claudeAccounts.none')}</EmptyRow>}
+        {a.list === null && <EmptyState inline>{t('settings.reading')}</EmptyState>}
+        {a.list?.length === 0 && <EmptyState inline>{t('claudeAccounts.none')}</EmptyState>}
         {a.list?.map((x) => (
           <SettingsRow
             key={x.slug || 'mac'}
@@ -139,7 +140,7 @@ export default function ClaudeAccounts(): React.JSX.Element {
             </form>
           </div>
         ) : (
-          <EmptyRow
+          <EmptyState inline
             action={
               <Button size="sm" onClick={a.add}>
                 <Plus />
@@ -148,7 +149,7 @@ export default function ClaudeAccounts(): React.JSX.Element {
             }
           >
             {a.login?.ended === false ? <span className="text-danger-text">{t('footer.accounts.failed')}</span> : t('claudeAccounts.addHelp')}
-          </EmptyRow>
+          </EmptyState>
         )}
       </RowGroup>
     </div>

@@ -3,7 +3,7 @@ import { cn } from 'cn'
 import { ArrowLeft, ArrowRight, ExternalLink, Globe, Loader2, RotateCw, TriangleAlert } from '@/components/design/icons'
 import { t } from '../../shared/i18n'
 import { Button } from '@/components/ui/button'
-import { EmptyState } from '@/components/bureau/pane'
+import { EmptyState } from '@/components/ui/empty-state'
 
 /**
  * A web page, inside the atelier, in a tab next to the ticket.

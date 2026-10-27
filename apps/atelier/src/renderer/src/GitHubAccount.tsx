@@ -4,8 +4,9 @@ import { t } from '../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { StateLabel } from '@/components/design/state'
-import { AccountSquare, RowGroup, SettingsRow, EmptyRow } from '@/components/design/settings'
+import { AccountSquare, RowGroup, SettingsRow } from '@/components/design/settings'
 import { Login, Locked, LogoGithub } from '@/components/design/icons'
+import { EmptyState } from '@/components/ui/empty-state'
 
 type Scope = { name: string; reason: string; required: boolean }
 
@@ -44,7 +45,7 @@ export default function GitHubAccount({
   if (!gh)
     return (
       <RowGroup>
-        <EmptyRow>{t('gitHubAccount.checking')}</EmptyRow>
+        <EmptyState inline>{t('gitHubAccount.checking')}</EmptyState>
       </RowGroup>
     )
 

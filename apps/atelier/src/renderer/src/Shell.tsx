@@ -8,7 +8,6 @@ import { PROJECT_TOOLS, navigation, isProjectTool, type AppId, type ProjectTool 
 import { DesktopToast } from '@/components/bureau/toast'
 import { ProjectSquare } from '@/components/bureau/projectSquare'
 import { JarvisMark } from '@/components/ui/jarvis-mark'
-import { EmptyState } from '@/components/bureau/pane'
 import { play } from '@/components/bureau/sounds'
 import { AppIcon } from '@/components/bureau/appIcon'
 import { ChartBar, Chat, ChevronDown, FolderOpen, LayoutDashboard, Rocket, Search, Trash2, X } from '@/components/design/icons'
@@ -16,7 +15,7 @@ import { Shortcut } from '@/components/ui/kbd'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Dialog, DialogClose, DialogContent, DialogSheet } from '@/components/ui/dialog'
 import { ProjectRail } from '@/components/shell/projectRail'
-import { Category, EmptyRow, SalonRow } from '@/components/shell/rows'
+import { Category, SalonRow } from '@/components/shell/rows'
 import { UserBar } from '@/components/shell/userBar'
 import { HomeRecap, greetingOf } from '@/components/shell/homeRecap'
 import { homeGroups, waitingIn, waitingOn, type HomeSalon, type Talk } from '@/components/shell/lists'
@@ -33,6 +32,7 @@ import TicketWindow from './TicketWindow'
 import Trash from './Trash'
 import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'
+import { EmptyState } from '@/components/ui/empty-state'
 
 /** Where the main area is: Accueil, a project's overview or one of its tools, a salon, a fresh discussion, a screen of Jarvis. */
 type Place =
@@ -463,7 +463,7 @@ function HomeColumn({ home, talks, place, onSearch, onOpen }: { home: HomeData |
           </Category>
         )}
         <Category id="home.recent" name={t('shell.group.recent')}>
-          {groups.recent.length > 0 ? groups.recent.map(row) : <EmptyRow />}
+          {groups.recent.length > 0 ? groups.recent.map(row) : <EmptyState inline className="px-2">{t('shell.empty')}</EmptyState>}
         </Category>
       </div>
     </>
@@ -535,7 +535,7 @@ function ProjectColumn({
           {talks.map((d) => (
             <SalonRow key={d.session} name={d.title || t('shell.untitled')} selected={isSalon(d.session)} waiting={waitingOn(d.session)} working={d.state === 'working'} onClick={() => go({ kind: 'salon', project: project.path, session: d.session })} />
           ))}
-          {talks.length === 0 && place.kind !== 'new' && <EmptyRow />}
+          {talks.length === 0 && place.kind !== 'new' && <EmptyState inline className="px-2">{t('shell.empty')}</EmptyState>}
         </Category>
         <Category id="project.missions" name={t('shell.group.missions')} icon={<Rocket />} onAdd={onStart} addLabel={t('shell.newMission')}>
           {sorted.map((m) => {
@@ -552,7 +552,7 @@ function ProjectColumn({
               />
             )
           })}
-          {missions && missions.length === 0 && <EmptyRow />}
+          {missions && missions.length === 0 && <EmptyState inline className="px-2">{t('shell.empty')}</EmptyState>}
           {/* A mission's salon on a mission of five tickets, one in each state: in development only. */}
           {SHOW_SAMPLE && <SalonRow name={t('missionSalon.sampleRow')} selected={place.kind === 'sample'} muted onClick={() => go({ kind: 'sample', project: project.path })} />}
         </Category>

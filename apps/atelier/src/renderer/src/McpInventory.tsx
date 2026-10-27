@@ -4,9 +4,10 @@ import { isExposed, type Survey, type Server } from '../../shared/types'
 import { t } from '../../shared/i18n'
 import { StateLabel } from '@/components/design/state'
 import { RelativeTime } from '@/components/design/misc'
-import { RowGroup, EmptyRow } from '@/components/design/settings'
+import { RowGroup } from '@/components/design/settings'
 import { Tabs } from '@/components/ui/tabs'
 import { Input } from '@/components/ui/input'
+import { EmptyState } from '@/components/ui/empty-state'
 
 /** A declaration's risk, in the state vocabulary: icon and word. */
 function ServerRisk({ s }: { s: Server }): React.JSX.Element {
@@ -92,7 +93,7 @@ export default function McpInventory({ inv }: { inv: Survey }): React.JSX.Elemen
             <span>{t('mcpInventory.columns.risk')}</span>
           </div>
           {visibleRows.length === 0 && (
-            <EmptyRow>{rows.length === 0 ? t('mcpInventory.noServers') : t('mcpInventory.noMatch')}</EmptyRow>
+            <EmptyState inline>{rows.length === 0 ? t('mcpInventory.noServers') : t('mcpInventory.noMatch')}</EmptyState>
           )}
           {visibleRows.map(({ project, s }) => (
             <div

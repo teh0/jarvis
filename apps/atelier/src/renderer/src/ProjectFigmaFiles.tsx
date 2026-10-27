@@ -3,13 +3,14 @@ import { LogoFigma, Plus, SquareArrowOutUpRight, X } from '@/components/design/i
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { RelativeTime } from '@/components/design/misc'
-import { RowGroup, SettingsRow, EmptyRow } from '@/components/design/settings'
+import { RowGroup, SettingsRow } from '@/components/design/settings'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import {
   accountOfLink, guessAccount, isFigmaLink, nameFromLink, targetsFrame, type FigmaAccount, type FigmaFile,
 } from '../../shared/figma'
 import { loadFigmaFiles, isFigmaAvailable, useFigmaAccounts } from './lib/figma'
 import { t } from '../../shared/i18n'
+import { EmptyState } from '@/components/ui/empty-state'
 
 /**
  * A project's Figma files (Réglages › Projet › Figma): one name and one link
@@ -70,7 +71,7 @@ export default function ProjectFigmaFiles({
   if (!isFigmaAvailable())
     return (
       <RowGroup>
-        <EmptyRow>{t('projectFigmaFiles.restart')}</EmptyRow>
+        <EmptyState inline>{t('projectFigmaFiles.restart')}</EmptyState>
       </RowGroup>
     )
 
@@ -129,8 +130,8 @@ export default function ProjectFigmaFiles({
           </Button>
         </SettingsRow>
       ))}
-      {files && files.length === 0 && <EmptyRow>{t('projectFigmaFiles.none')}</EmptyRow>}
-      {!files && <EmptyRow>{t('settings.reading')}</EmptyRow>}
+      {files && files.length === 0 && <EmptyState inline>{t('projectFigmaFiles.none')}</EmptyState>}
+      {!files && <EmptyState inline>{t('settings.reading')}</EmptyState>}
       {/* The form, after the rows: 36 px fields, the link in mono, « Ajouter » the one filled button. */}
       <form
         className="mt-4 flex items-center gap-3 px-3"

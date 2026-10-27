@@ -5,12 +5,12 @@ import type { MissionReleases as Releases, ReleaseStage, ShipmentState, Shipment
 import { shortId } from '../../shared/format'
 import { t } from '../../shared/i18n'
 import type { Ctx } from './MissionDashboard'
-import { PaneEmpty } from './MissionDashboard'
 import { proofTests } from './releaseProof'
 import { Check, ChevronRight, ExternalLink, X } from '@/components/design/icons'
 import { StateDot } from '@/components/ui/state-dot'
 import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'
+import { EmptyState } from '@/components/ui/empty-state'
 
 /**
  * A mission's releases (Theo, 2026-10-27: the same two shipments told three times, raw proofs): one list, the newest
@@ -53,7 +53,7 @@ export function ReleaseList({ r, mission: m, ctx, ticket = null, asking = false 
     return x ? shortId(ctx.projectName, x.number) : ''
   }
   const shipments = (r?.shipments ?? []).filter((s) => !ticket || s.tickets.includes(ticket)).sort((a, b) => b.updated_at.localeCompare(a.updated_at))
-  if (!r || shipments.length === 0) return <PaneEmpty text={t(ticket ? 'mission.releases.noneTicket' : 'mission.releases.none')} />
+  if (!r || shipments.length === 0) return <EmptyState inline className="px-4">{t(ticket ? 'mission.releases.noneTicket' : 'mission.releases.none')}</EmptyState>
   // The part named only when the project ships more than one.
   const parts = new Set(r.stages.map((s) => s.part)).size
   return (

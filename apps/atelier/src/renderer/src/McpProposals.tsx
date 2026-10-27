@@ -6,7 +6,8 @@ import { t } from '../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { StateLabel } from '@/components/design/state'
-import { RowGroup, EmptyRow } from '@/components/design/settings'
+import { RowGroup } from '@/components/design/settings'
+import { EmptyState } from '@/components/ui/empty-state'
 
 /**
  * Whether each variable reaches the project's sessions (its secrets, or the machine's environment),
@@ -43,7 +44,7 @@ export default function McpProposals({
   const env = useEnvHas(proposals.flatMap((p) => p.entry.vars), project, tick)
   return (
     <RowGroup>
-      {proposals.length === 0 && <EmptyRow>{t('mcpProposals.none')}</EmptyRow>}
+      {proposals.length === 0 && <EmptyState inline>{t('mcpProposals.none')}</EmptyState>}
       {proposals.map((p) => {
         const on = checked(p.entry.id)
         return (
