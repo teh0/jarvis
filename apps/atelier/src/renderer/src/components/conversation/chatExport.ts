@@ -1,5 +1,6 @@
 import type { ChatItem, ToolCall } from '../../../../shared/chat'
 import { answerOf } from '../../../../shared/reply'
+import { t } from '../../../../shared/i18n'
 
 /**
  * A conversation as plain text, to keep or pass on (Theo, 2026-10-26: « un bouton pour exporter une conversation, un
@@ -17,13 +18,13 @@ export function chatText(items: ChatItem[], title: string, call: (c: ToolCall) =
   for (const item of items) {
     switch (item.kind) {
       case 'you':
-        said('Toi', item.at, item.text + (item.images.length ? `\n[${item.images.length} image(s)]` : ''))
+        said(t('conversation.export.you'), item.at, item.text + (item.images.length ? `\n[${t('conversation.export.images', { count: item.images.length })}]` : ''))
         break
       case 'ai':
         said('Jarvis', item.at, item.text)
         break
       case 'tools':
-        for (const c of item.calls) aside(`· ${call(c)}${c.status === 'error' ? ' (échec)' : ''}`)
+        for (const c of item.calls) aside(`· ${call(c)}${c.status === 'error' ? t('conversation.export.callFailed') : ''}`)
         out.push('')
         break
       case 'agent':
@@ -31,7 +32,7 @@ export function chatText(items: ChatItem[], title: string, call: (c: ToolCall) =
         out.push('')
         break
       case 'agentDone':
-        aside(`[Agent ${item.failed ? 'en échec' : 'revenu'}] ${item.name} : ${item.summary}`)
+        aside(`[Agent ${t(item.failed ? 'conversation.export.agentFailed' : 'conversation.export.agentBack')}] ${item.name} : ${item.summary}`)
         out.push('')
         break
       case 'question': {
@@ -46,11 +47,11 @@ export function chatText(items: ChatItem[], title: string, call: (c: ToolCall) =
         out.push('')
         break
       case 'note':
-        aside(`[${item.tone === 'error' ? 'Erreur' : 'Note'}] ${item.text}`)
+        aside(`[${item.tone === 'error' ? t('conversation.export.error') : 'Note'}] ${item.text}`)
         out.push('')
         break
       case 'memory':
-        aside(`[Mémoire] ${item.text}`)
+        aside(`[${t('conversation.export.memory')}] ${item.text}`)
         out.push('')
         break
     }

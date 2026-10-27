@@ -109,7 +109,7 @@ export function WorktreesSection(): React.JSX.Element {
               setValue(e.target.value)
               setDirty(true)
             }}
-            placeholder="~/.jarvis/worktrees"
+            placeholder={t('settings.worktrees.placeholder')}
             aria-label={t('settings.worktrees.folder')}
             className="h-9 min-w-0 flex-1 font-mono text-small"
           />

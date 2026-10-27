@@ -70,7 +70,7 @@ export function Apply({ apply: a, changed, applied }: { apply: ReturnType<typeof
             ))}
           </RadioGroup>
           <span className="font-mono text-small text-muted">
-            github.com/{a.owner}/{a.name}
+            {t('setupView.repoPath', { owner: a.owner, name: a.name })}
           </span>
           <RadioGroup value={a.visibility} onValueChange={(v) => a.setVisibility(v as 'private' | 'public')} className="flex flex-wrap items-center gap-3">
             {(['private', 'public'] as const).map((v) => (

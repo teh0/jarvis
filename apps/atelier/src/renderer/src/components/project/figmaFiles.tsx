@@ -153,7 +153,7 @@ export default function ProjectFigmaFiles({
             setLink(e.target.value)
             setError('')
           }}
-          placeholder="https://www.figma.com/design/…"
+          placeholder={t('projectFigmaFiles.linkPlaceholder')}
           aria-label={t('projectFigmaFiles.link')}
           aria-invalid={(link.trim() !== '' && !linkValid) || undefined}
           className="h-9 min-w-0 flex-1 font-mono text-small"

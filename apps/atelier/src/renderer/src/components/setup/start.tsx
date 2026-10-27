@@ -225,7 +225,7 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
           <SectionHeader className="flex h-7 items-center px-0">{t('tunnel.prepared.found')}</SectionHeader>
           <span className="flex items-center gap-2 font-mono text-small text-muted">
             <Folder className="size-3.5" aria-hidden />
-            {home(chosen[0]?.path ?? '')}/.jarvis/
+            {t('tunnel.prepared.folder', { home: home(chosen[0]?.path ?? '') })}
           </span>
           <CheckList>
             {(prepared ?? []).map((piece) => (

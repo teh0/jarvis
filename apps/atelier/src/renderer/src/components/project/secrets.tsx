@@ -97,7 +97,7 @@ export default function ProjectSecrets({ project }: { project: Project }): React
                 autoFocus
                 value={adding.name}
                 onChange={(e) => setAdding({ ...adding, name: e.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, '_') })}
-                placeholder="TEST_PASSWORD"
+                placeholder={t('projectSecrets.namePlaceholder')}
                 className="h-9 font-mono"
               />
             </label>

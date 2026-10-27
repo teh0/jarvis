@@ -194,6 +194,7 @@
     "applyChanges": "Appliquer ces changements",
     "applyConfirm_one": "Une pull request de {{count}} commit s'ouvre vers {{base}} ({{folders}}). Rien n'est fusionné : tu la relis et la fusionnes sur GitHub.",
     "applyConfirm_other": "Une pull request de {{count}} commits s'ouvre vers {{base}} ({{folders}}). Rien n'est fusionné : tu la relis et la fusionnes sur GitHub.",
+    "repoPath": "github.com/{{owner}}/{{name}}",
     "applyDirty": "La session n’a pas fini : des changements ne sont pas encore commités. Attends qu’elle ait fini, ou demande-lui de commiter.",
     "apply": "Ouvrir la pull request",
     "applying": "Ouverture de la pull request…",
@@ -300,6 +301,7 @@
     "linked": "pour ce projet",
     "remove": "Retirer",
     "nameLabel": "Son nom",
+    "namePlaceholder": "TEST_PASSWORD",
     "value": "Sa valeur",
     "save": "Enregistrer",
     "never": "Chiffrée par le trousseau du Mac. Elle ne revient jamais à l’écran.",
@@ -469,7 +471,8 @@
       "title": "Worktrees",
       "folder": "Dossier des worktrees",
       "used": "Utilisé :",
-      "pathPattern": "/<dépôt>/<ticket>"
+      "pathPattern": "/<dépôt>/<ticket>",
+      "placeholder": "~/.jarvis/worktrees"
     },
     "editors": {
       "lead": "Les éditeurs installés sur ce Mac ; celui par défaut ouvre les fichiers depuis Jarvis.",
@@ -688,7 +691,8 @@
     "badLink": "Un lien figma.com/design, /file ou /proto.",
     "account": "Compte Figma",
     "accountOf": "Compte Figma de {{name}}",
-    "pickAccount": "Compte…"
+    "pickAccount": "Compte…",
+    "linkPlaceholder": "https://www.figma.com/design/…"
   },
   "changes": {
     "reading": "Lecture du dépôt…",
@@ -1273,6 +1277,15 @@
     "toPresent": "Revenir au présent",
     "newMessages": "Nouveaux messages",
     "attach": "Joindre un fichier",
+    "export": {
+      "you": "Toi",
+      "images": "{{count}} image(s)",
+      "callFailed": " (échec)",
+      "agentFailed": "en échec",
+      "agentBack": "revenu",
+      "error": "Erreur",
+      "memory": "Mémoire"
+    },
     "typing": {
       "jarvis": "Jarvis écrit",
       "one": "{{names}} travaille",
@@ -1642,6 +1655,7 @@
       "title": "Ce projet est déjà préparé pour Jarvis",
       "lead": "Son dépôt a déjà un dossier .jarvis/ : la fondation d'une mise en place précédente. Tu peux l'ajouter tel quel, refaire une passe pour la revoir, ou annuler si tu t'es trompé de dossier.",
       "found": "Ce que j'ai trouvé",
+      "folder": "{{home}}/.jarvis/",
       "asIs": "L'ajouter tel quel",
       "again": "Refaire une passe",
       "cancel": "Annuler"
@@ -1656,7 +1670,8 @@
   },
   "links": {
     "inJarvis": "Ouvrir dans Jarvis",
-    "outside": "Ouvrir dans le navigateur"
+    "outside": "Ouvrir dans le navigateur",
+    "cmdClick": "⌘ clic"
   },
   "mission": {
     "nothing": "Rien encore.",

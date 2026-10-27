@@ -92,20 +92,12 @@
     }
   },
   "jsxTextOutsideT": {
-    "total": 6,
-    "files": {
-      "apps/atelier/src/renderer/src/components/project/figmaFiles.tsx": 1,
-      "apps/atelier/src/renderer/src/components/project/secrets.tsx": 1,
-      "apps/atelier/src/renderer/src/components/settings/window.tsx": 1,
-      "apps/atelier/src/renderer/src/components/setup/wizard.tsx": 2,
-      "apps/atelier/src/renderer/src/components/shell/linkChooser.tsx": 1
-    }
+    "total": 0,
+    "files": {}
   },
   "frenchStrings": {
-    "total": 1,
-    "files": {
-      "apps/atelier/src/renderer/src/components/conversation/chatExport.ts": 1
-    }
+    "total": 0,
+    "files": {}
   },
   "nonRoleColorVars": {
     "total": 0,
