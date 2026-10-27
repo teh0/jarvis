@@ -15,7 +15,7 @@ const buttonVariants = cva(
     variants: {
       variant: {
         primary:
-          "border border-control-primary bg-control-primary font-medium text-control-primary hover:brightness-90 [&_kbd]:border-transparent [&_kbd]:bg-current/12 [&_kbd]:text-current",
+          "border border-control-primary bg-control-primary font-medium text-control-primary hover:border-accent-hover hover:bg-accent-hover active:border-accent-pressed active:bg-accent-pressed [&_kbd]:border-transparent [&_kbd]:bg-current/12 [&_kbd]:text-current",
         secondary:
           "border border-strong bg-control-secondary text-strong hover:border-active",
         danger:

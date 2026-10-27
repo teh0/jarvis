@@ -137,7 +137,7 @@ export function HomeRecap({
           </div>
           <section className="flex min-w-0 flex-col gap-3">
             <SectionHeader>{t('shell.recap.fortnight')}</SectionHeader>
-            <div className="flex flex-col gap-5 rounded-card border border-muted bg-base-lower px-4 pt-4 pb-2">
+            <div className="flex flex-col gap-5 rounded-card border border-muted bg-input px-4 pt-4 pb-2">
               <DayChart title={t('shell.recap.chart.shipped')} total={String(sum(shippedByDay))} days={days} data={shippedByDay} />
               <DayChart title={t('shell.recap.chart.tokens')} total={formatTokens(sum(tokensByDay))} days={days} data={tokensByDay} />
             </div>
@@ -164,12 +164,12 @@ function delta(now: number, before: number, share: boolean): string {
 /** A figure on its card: its word in Geist, the figure in Martian Mono, a grey line under it. */
 export function Tile({ label, value, foot, tone, live = false, children }: { label: string; value: string; foot: string; tone?: 'attention'; live?: boolean; children?: React.ReactNode }): React.JSX.Element {
   return (
-    <div className={cn('flex min-w-0 flex-col gap-1 rounded-card border bg-base-lower px-4 py-3.5', tone === 'attention' ? 'border-warning/45' : 'border-muted')}>
+    <div className={cn('flex min-w-0 flex-col gap-1 rounded-card border bg-input px-4 py-3.5', tone === 'attention' ? 'border-warning/45' : 'border-muted')}>
       <span className="flex items-center gap-2 truncate text-body text-muted">
         {label}
         {live && <StateDot state="active" size="md" pulse />}
       </span>
-      <span className={cn('mb-1 font-display text-display font-medium', tone === 'attention' ? 'text-warning-text' : 'text-default')}>{value}</span>
+      <span className={cn('mb-1 text-display font-semibold tabular-nums', tone === 'attention' ? 'text-warning-text' : 'text-default')}>{value}</span>
       {children}
       <span className="mt-auto truncate text-small text-muted">{foot}</span>
     </div>
@@ -181,7 +181,7 @@ export function Panel({ title, count, children }: { title: string; count?: numbe
   return (
     <section className="flex min-w-0 flex-col gap-3">
       <SectionHeader count={count}>{title}</SectionHeader>
-      <div className="flex flex-col gap-0.5 rounded-card border border-muted bg-base-lower p-1.5">{children}</div>
+      <div className="flex flex-col gap-0.5 rounded-card border border-muted bg-input p-1.5">{children}</div>
     </section>
   )
 }
@@ -192,7 +192,7 @@ function Row({ project, projectName, title, detail, onClick, children }: { proje
     <Pressable onClick={onClick} title={projectName} className="group flex min-h-14 w-full min-w-0 items-center gap-3 rounded-control px-2.5 py-2 text-left transition-colors duration-120 hover:bg-hover">
       <ProjectSquare project={project} name={projectName} size={32} radius="var(--radius-control)" />
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-row font-medium text-default">{title}</span>
+        <span className="truncate text-body font-medium text-default">{title}</span>
         <span className="truncate text-small text-muted">{plainText(detail)}</span>
       </span>
       {children}
@@ -250,7 +250,7 @@ function ByProject({ home, waiting, projects, since, onProject }: { home: HomeDa
   return (
     <section className="flex min-w-0 flex-col gap-3">
       <SectionHeader>{t('shell.recap.byProject')}</SectionHeader>
-      <div className="flex flex-col gap-0.5 rounded-card border border-muted bg-base-lower p-1.5">
+      <div className="flex flex-col gap-0.5 rounded-card border border-muted bg-input p-1.5">
         <div className={cn(PROJECT_GRID, 'h-8 px-2.5 text-small text-muted')}>
           <span>{t('shell.recap.col.project')}</span>
           <span className="text-right">{t('shell.recap.col.missions')}</span>
@@ -267,7 +267,7 @@ function ByProject({ home, waiting, projects, since, onProject }: { home: HomeDa
             <Pressable key={p.path} onClick={() => onProject(p.path)} className={cn(PROJECT_GRID, 'h-12 w-full rounded-control px-2.5 text-left transition-colors duration-120 hover:bg-hover')}>
               <span className="flex min-w-0 items-center gap-3">
                 <ProjectSquare project={p.path} name={p.name} size={28} radius="var(--radius-control)" />
-                <span className="truncate text-row font-medium text-default">{p.name}</span>
+                <span className="truncate text-body font-medium text-default">{p.name}</span>
               </span>
               <Cell n={active} />
               <Cell n={shipped} />

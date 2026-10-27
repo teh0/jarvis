@@ -34,7 +34,7 @@ function Figure({
   return (
     <figure className="rich-figure not-prose">
       <div className="flex h-8 items-center gap-2 border-b border-subtle pr-1.5 pl-3">
-        <span className="shrink-0 font-mono text-caption text-faint">{kind}</span>
+        <span className="shrink-0 font-mono text-small text-faint">{kind}</span>
         {title && <span className="min-w-0 truncate text-small font-medium text-default">{title}</span>}
         <span className="flex-1" />
         <span className="rich-actions flex items-center gap-0.5">{actions}</span>

@@ -22,8 +22,8 @@ export function Banner({
       className="flex h-9 shrink-0 items-center gap-2.5 border-b border-warning/30 bg-warning/10 px-3"
     >
       <StateIcon state="waitingOnYou" />
-      <span className="shrink-0 text-[12.5px] font-semibold text-warning-text">{title}</span>
-      {detail && <span className="min-w-0 flex-1 truncate text-[12.5px] text-muted">{detail}</span>}
+      <span className="shrink-0 text-small font-semibold text-warning-text">{title}</span>
+      {detail && <span className="min-w-0 flex-1 truncate text-small text-muted">{detail}</span>}
       {!detail && <span className="flex-1" />}
       {action}
     </div>

@@ -30,6 +30,8 @@ export const ROLES: readonly string[] = [
   '--border-selected',
   '--accent',
   '--accent-text',
+  '--accent-hover',
+  '--accent-pressed',
   '--danger',
   '--danger-text',
   '--success',

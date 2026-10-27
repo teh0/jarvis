@@ -82,7 +82,7 @@ export function MissionPage({ mission: m, projectName, asking, diff, ctx, events
         {pane && (
           <aside aria-label={t(`missionSalon.tabs.${pane.view}`)} className="flex w-[min(560px,46%)] shrink-0 flex-col border-l border-muted bg-base-low">
             <header className="flex h-12 shrink-0 items-center gap-2 pr-2 pl-5">
-              <h2 className="min-w-0 flex-1 truncate text-row font-semibold text-default">{t(`missionSalon.tabs.${pane.view}`)}</h2>
+              <h2 className="min-w-0 flex-1 truncate text-body font-semibold text-default">{t(`missionSalon.tabs.${pane.view}`)}</h2>
               <CloseButton onClick={() => open(null)} label={t('shell.panel.close')} />
             </header>
             <div className="min-h-0 flex-1 overflow-hidden">

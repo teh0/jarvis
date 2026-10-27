@@ -92,7 +92,7 @@ export function SecretWindow({
             onChange={(e) => setValue(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && value && answer(value)}
             placeholder={t('secretRequest.paste')}
-            className="h-10 w-full rounded-control border border-muted bg-base-lower px-3 font-mono text-body text-default outline-none transition-colors duration-120 placeholder:font-sans placeholder:text-muted focus:border-active"
+            className="h-10 w-full rounded-control border border-muted bg-input px-3 font-mono text-body text-default outline-none transition-colors duration-120 placeholder:font-sans placeholder:text-muted focus:border-active"
           />
         </label>
         {r.inEnv.length > 0 && (

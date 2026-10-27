@@ -1059,6 +1059,12 @@
       "plan": "# Plan\n\n## Tâches\n\n### Tâche 1 : Lire le forfait dans le renderer\n**Tu verras :** la barre connaît le forfait dès l'ouverture.\n- [x] **Lu** : `window.atelier.plan()` relu toutes les minutes\n- [x] **Committed**\n\n### Tâche 2 : La jauge dans la barre\n**Tu verras :** un creux de 28 px à droite de l'heure, rempli de ce qui reste.\n- [x] **Creux** : 28 × 10 px au filet de 1 px\n- [ ] **Rempli** depuis la gauche de ce qui reste\n- [ ] **Ambre** sous 20 %, rouge sous 5 %\n\n### Tâche 3 : La carte au survol dit le forfait\n- [ ] Chaque fenêtre du forfait, ce qui est consommé, quand ça repart\n\n### Tâche 4 : Sans forfait connu, un creux en pointillés\n- [ ] Le creux seul, rien à côté\n"
     }
   },
+  "kit": {
+    "theme": { "title": "Thème", "ash": "Cendre", "dark": "Sombre", "onyx": "Onyx" },
+    "pieces": "Pièces du kit",
+    "roles": "Rôles",
+    "sample": { "field": "Un champ", "check": "Un choix", "tab1": "Ticket", "tab2": "Plan", "row": "Un salon", "selected": "Le salon choisi", "sub": "Une seconde ligne", "empty": "Rien ici pour l’instant" }
+  },
   "palette": {
     "apps": "Applications",
     "title": "Rechercher dans Jarvis",
@@ -1866,7 +1872,7 @@
     "wall": { "colline": "Colline", "cases": "Cases vivantes", "ciel": "Ciel", "aurore": "Aurore", "uni": "Bleu uni" },
     "jump": { "missionsOf": "Missions de {{name}}", "newMission": "Nouvelle mission", "restore": "Restaurer", "closeWindow": "Fermer la fenêtre" },
     "activity": { "tickets": "Tickets", "releases": "Livraisons", "note": "Note", "feed": "Agents", "files": "Fichiers" },
-    "app": { "settings": "Réglages", "system": "Système", "tasks": "Gestionnaire des tâches", "foundation": "Fondation", "memory": "Mémoire", "figma": "Figma", "secrets": "Secrets", "mcp": "MCP", "browser": "Navigateur", "device": "Simulateur", "setup": "Ajout d’un projet", "revise": "Révision de la fondation", "trash": "Corbeille", "consumption": "Consommation" },
+    "app": { "settings": "Réglages", "system": "Système", "tasks": "Gestionnaire des tâches", "foundation": "Fondation", "memory": "Mémoire", "figma": "Figma", "secrets": "Secrets", "mcp": "MCP", "browser": "Navigateur", "device": "Simulateur", "setup": "Ajout d’un projet", "revise": "Révision de la fondation", "trash": "Corbeille", "consumption": "Consommation", "kit": "Kit (développement)" },
     "trashFull_one": "{{count}} dossier de travail fini peut être libéré",
     "trashFull_other": "{{count}} dossiers de travail finis peuvent être libérés",
     "trashEmpty": "La corbeille est vide",

@@ -414,7 +414,7 @@ export function AgentsLive({ mission: m, ctx, events, ticket, focus = null }: { 
  * ended it and how long. Mono only for the facts: an hour, an id, a duration, a command.
  */
 const JOURNAL_ROW = 'grid min-w-0 min-h-9 grid-cols-[96px_6px_minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-1.5 text-left text-body text-default'
-const JOURNAL_FACT = 'font-mono text-caption text-muted tabular-nums'
+const JOURNAL_FACT = 'font-mono text-small text-muted tabular-nums'
 
 /** An agent and, set in under it along a thin rule, the agents it sent, theirs under them. */
 function AgentTree({ run: r, depth, childrenOf, mission, ctx, now, focus, hour }: { run: RunRow; depth: number; childrenOf: (id: string) => RunRow[]; mission: MissionView; ctx: Ctx; now: number; focus: { id: string; n: number } | null; hour: (iso: string) => string }): React.JSX.Element {
@@ -462,7 +462,7 @@ function AgentRun({ run: r, mission: m, ctx, now, focus, hour }: { run: RunRow; 
         <span className="flex min-w-0 items-baseline gap-2">
           <span aria-hidden className="shrink-0">{agentEmoji(r.agent)}</span>
           <span className="shrink-0 font-medium text-strong">{r.agent}</span>
-          {x && <span className="shrink-0 font-mono text-caption text-muted">{shortId(ctx.projectName, x.number)}</span>}
+          {x && <span className="shrink-0 font-mono text-small text-muted">{shortId(ctx.projectName, x.number)}</span>}
           <span className="min-w-0 truncate">{r.description}</span>
         </span>
         <span className="flex shrink-0 items-baseline gap-2">
@@ -726,7 +726,7 @@ export function StepBar({ ticket: x, runs = [], now = Date.now(), className }: {
             <span key={s} className={cn('flex min-w-0 flex-col', current ? 'font-medium text-strong' : done ? 'text-default' : 'text-muted')} title={t(`mission.step.${s}`)}>
               <span className="truncate">{t(`mission.step.${s}`)}</span>
               {/* The time on the step, under its name: the cells stay as wide as their segments. */}
-              {current && elapsed && <span className="truncate font-mono text-caption font-normal text-muted tabular-nums">{elapsed}</span>}
+              {current && elapsed && <span className="truncate font-mono text-small font-normal text-muted tabular-nums">{elapsed}</span>}
             </span>
           )
         })}
@@ -748,7 +748,7 @@ function DoneStep({ run: r, ctx }: { run: RunRow; ctx: Ctx }): React.JSX.Element
         <span className="shrink-0 font-medium text-strong">{r.step ? t(`mission.step.${r.step}` as Parameters<typeof t>[0]) : r.agent}</span>
         <span className="min-w-0 flex-1 truncate">{r.description || r.agent}</span>
         {failed && <span className="shrink-0 text-small text-danger-text">{t('mission.agents.outcome.failed')}</span>}
-        <span className="shrink-0 font-mono text-caption text-muted tabular-nums">{formatDuration(Math.max(0, ms))}</span>
+        <span className="shrink-0 font-mono text-small text-muted tabular-nums">{formatDuration(Math.max(0, ms))}</span>
       </Pressable>
       {open && (
         <div className="anim-arrive mx-4 mb-3 ml-[26px] flex max-w-[70ch] flex-col gap-3 border-l border-subtle pl-3">
@@ -799,13 +799,13 @@ export function NoteTimeline({ mission: m }: { mission: MissionView }): React.JS
       {m.brief?.trim() && (
         <Prose
           text={m.brief}
-          className="text-default prose-p:my-2 prose-p:leading-6 prose-ul:my-2 prose-ul:pl-5 prose-li:my-1 prose-li:leading-6 prose-headings:mt-7 prose-headings:mb-2 prose-headings:text-[14px] [&>p:first-child]:text-[15px] [&>p:first-child]:leading-7 [&>p:first-child]:text-default"
+          className="text-default prose-p:my-2 prose-p:leading-6 prose-ul:my-2 prose-ul:pl-5 prose-li:my-1 prose-li:leading-6 prose-headings:mt-7 prose-headings:mb-2 prose-headings:text-body [&>p:first-child]:text-reading [&>p:first-child]:leading-7 [&>p:first-child]:text-default"
         />
       )}
       {sorted.length === 0 && !m.brief?.trim() && <EmptyState inline className="px-4">{t('mission.nothing')}</EmptyState>}
       {sorted.length > 0 && (
         <div className="flex flex-col gap-6">
-          <h3 className="text-[15px] font-semibold text-default">{t('mission.history')}</h3>
+          <h3 className="text-heading font-semibold text-default">{t('mission.history')}</h3>
           {days.map(({ day, list }) => (
             <div key={day || 'undated'} className="flex flex-col gap-3">
               {day && <h4 className="text-small font-medium text-subtle">{day}</h4>}

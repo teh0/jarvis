@@ -93,7 +93,7 @@ export default function QuestionCard({
         <span className="flex min-w-0 items-center gap-3">
           <AskTile color="var(--warning)" icon={Help} />
           <span className="flex min-w-0 flex-1 flex-col">
-            <span className="truncate text-row font-semibold text-default">{t('questionCard.asks')}</span>
+            <span className="truncate text-body font-semibold text-default">{t('questionCard.asks')}</span>
             <span className="truncate text-small text-subtle">
               {round ? t('questionCard.ofRound', { n: open + 1, count: qs.length }) : q.header?.trim() || t('questionCard.eyebrow')}
             </span>
@@ -163,7 +163,7 @@ function Head({ q, size, muted = false }: { q: AskQuestion; size: 'window' | 'ca
       <span
         className={cn(
           'font-semibold',
-          size === 'window' ? 'text-[21px] leading-[28px] tracking-[-0.01em]' : 'text-[16px] leading-6',
+          size === 'window' ? 'text-title' : 'text-heading',
           muted ? 'text-default' : 'text-default',
         )}
       >
@@ -324,14 +324,14 @@ function QuestionView({
         {stacks.length > 0 && (
           <span className="flex shrink-0 items-center -space-x-1">
             {stacks.slice(0, 3).map((st) => (
-              <span key={st} className="grid size-7 place-items-center rounded-control border border-muted bg-base-lower">
+              <span key={st} className="grid size-7 place-items-center rounded-control border border-muted bg-input">
                 <StackLogo stack={st} size={16} />
               </span>
             ))}
           </span>
         )}
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-row font-semibold text-default">
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-body font-semibold text-default">
             <Inline text={names[k]} />
             {o.recommended === true && <Pill tone="success" size="sm">{t('questionDialog.recommended')}</Pill>}
           </span>
@@ -352,7 +352,7 @@ function QuestionView({
   }
 
   const fieldClass =
-    'w-full rounded-control border border-muted bg-base-lower px-3 py-2.5 text-reading text-default outline-none transition-colors duration-120 placeholder:text-muted focus:border-active'
+    'w-full rounded-control border border-muted bg-input px-3 py-2.5 text-reading text-default outline-none transition-colors duration-120 placeholder:text-muted focus:border-active'
   const placeholder = q.input?.placeholder?.trim() || (q.input?.kind === 'link' ? t('questionCard.link') : t('questionCard.otherThing'))
   const body = (
     <div ref={box} tabIndex={-1} className="flex min-w-0 flex-col gap-4 outline-none">
@@ -362,7 +362,7 @@ function QuestionView({
         <div role={multi ? 'group' : 'radiogroup'} className={cn('flex flex-col', inWindow ? 'gap-1' : 'gap-0.5', !inWindow && '-mx-2.5')}>
           {families.map((g) => (
             <div key={g} className="flex flex-col gap-1">
-              {grouped && <span className="px-3 pt-2 text-caption font-semibold tracking-wide text-muted uppercase">{g}</span>}
+              {grouped && <span className="px-3 pt-2 text-small font-semibold tracking-wide text-muted uppercase">{g}</span>}
               {shown.filter(({ o }) => !grouped || (o.group || t('questionDialog.otherGroup')) === g).map(row)}
             </div>
           ))}

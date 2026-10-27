@@ -306,7 +306,7 @@ describe('Card', () => {
     const onClick = vi.fn()
     const { container, getByRole, rerender } = render(<Card tone="sunken">Note</Card>)
     const still = container.firstElementChild as HTMLElement
-    expect(still.className).toContain('bg-base-lower')
+    expect(still.className).toContain('bg-input')
     expect(still.className).not.toContain('shadow')
     expect(still.className).not.toContain('hover:')
     rerender(<Card tone="sunken" onClick={onClick}>Ouvrir</Card>)

@@ -9,7 +9,7 @@ import { Pressable } from "@/components/ui/pressable"
  * without a rule (an embed in the conversation). A clickable card lifts one step under the pointer.
  */
 const TONE = {
-  sunken: "border border-muted bg-base-lower",
+  sunken: "border border-muted bg-input",
   raised: "border border-subtle bg-surface-high text-default",
   top: "bg-surface-highest",
 } as const

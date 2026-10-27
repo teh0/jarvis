@@ -43,7 +43,7 @@ export function ProjectSquare({
         </span>
       )}
       {count > 0 && (
-        <span className="bureau-pastille absolute -top-1.5 -right-1.5 grid h-4 min-w-4 place-items-center px-1 font-mono text-caption leading-none font-medium tabular-nums">{count}</span>
+        <span className="bureau-pastille absolute -top-1.5 -right-1.5 grid h-4 min-w-4 place-items-center px-1 font-mono text-small leading-none font-medium tabular-nums">{count}</span>
       )}
     </span>
   )

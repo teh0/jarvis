@@ -10,10 +10,10 @@
  *    changes the layout.
  *
  * Every opaque ground goes through a mix toward `--tint`, at 0 % for now, so colour themes can come later without
- * touching a component. The list of roles is mirrored in guard/roles.ts: the guard fails when one misses in a theme.
+ * touching a component. The list of roles is mirrored in shared/roles.ts (the guard and the kit page read it): the guard fails when one misses in a theme.
  *
- * Ash still holds the colours Jarvis had before the roles (ticket 03, identical rendering); Discord's Ash comes with
- * ticket 06. Dark and Onyx carry Discord's values, provisionally: no setting shows them yet.
+ * Ash carries Discord's Ash since ticket 06 (the analysis, § 3–4); Dark and Onyx carry Discord's values, provisionally:
+ * no setting shows them yet. The accent is Jarvis's own, never Discord's blurple.
  */
 
 /* ── 1. The palette ─────────────────────────────────────────────────────── */
@@ -22,28 +22,7 @@
   --tint: oklch(0.2 0 0);
   --tint-amount: 0%;
 
-  /* Today's neutral greys, by lightness (× 1000). */
-  --palette-grey-100: oklch(0.1 calc(0 * var(--saturation-factor)) 0);
-  --palette-grey-135: oklch(0.135 calc(0 * var(--saturation-factor)) 0);
-  --palette-grey-170: oklch(0.17 calc(0 * var(--saturation-factor)) 0);
-  --palette-grey-190: oklch(0.19 calc(0 * var(--saturation-factor)) 0);
-  --palette-grey-210: oklch(0.21 calc(0 * var(--saturation-factor)) 0);
-  --palette-grey-225: oklch(0.225 calc(0 * var(--saturation-factor)) 0);
-  --palette-grey-235: oklch(0.235 calc(0 * var(--saturation-factor)) 0);
-  --palette-grey-250: oklch(0.25 calc(0 * var(--saturation-factor)) 0);
-  --palette-grey-270: oklch(0.27 calc(0 * var(--saturation-factor)) 0);
-  --palette-grey-280: oklch(0.28 calc(0 * var(--saturation-factor)) 0);
-  --palette-grey-310: oklch(0.31 calc(0 * var(--saturation-factor)) 0);
-  --palette-grey-350: oklch(0.35 calc(0 * var(--saturation-factor)) 0);
-  --palette-grey-440: oklch(0.44 calc(0 * var(--saturation-factor)) 0);
-  --palette-grey-740: oklch(0.74 calc(0 * var(--saturation-factor)) 0);
-  --palette-grey-870: oklch(0.87 calc(0 * var(--saturation-factor)) 0);
-  /* Today's inks, a touch of blue. */
-  --palette-ink-strong: oklch(0.9439 calc(0.004 * var(--saturation-factor)) 286.32);
-  --palette-ink-muted: oklch(0.6661 calc(0.0132 * var(--saturation-factor)) 286.04);
-  --palette-ink-faint: oklch(0.5028 calc(0.0141 * var(--saturation-factor)) 285.88);
-  --palette-ink-dark: oklch(0.2103 calc(0.0059 * var(--saturation-factor)) 285.89);
-  --palette-grey-900: oklch(0.9 calc(0 * var(--saturation-factor)) 0);
+  /* Ink on a fill of the states (the warning's amber). */
   --palette-amber-ink: oklch(0.15 calc(0.02 * var(--saturation-factor)) 75);
   --palette-white: oklch(1 0 0);
   --palette-black: oklch(0 0 0);
@@ -51,15 +30,24 @@
   /* Discord's neutral scale (the analysis, § 2), by its own numbers. */
   --palette-neutral-1: oklch(1 0 0);
   --palette-neutral-2: oklch(0.9881 0 0);
+  --palette-neutral-4: oklch(0.9644 calc(0.0013 * var(--saturation-factor)) 286.38);
   --palette-neutral-5: oklch(0.9527 calc(0.0027 * var(--saturation-factor)) 286.3);
   --palette-neutral-10: oklch(0.8954 calc(0.0041 * var(--saturation-factor)) 286.3);
   --palette-neutral-12: oklch(0.8731 calc(0.0042 * var(--saturation-factor)) 271.4);
+  --palette-neutral-16: oklch(0.827 calc(0.0057 * var(--saturation-factor)) 274.95);
   --palette-neutral-23: oklch(0.7455 calc(0.0086 * var(--saturation-factor)) 278.6);
+  --palette-neutral-28: oklch(0.6876 calc(0.0102 * var(--saturation-factor)) 279.61);
   --palette-neutral-31: oklch(0.6778 calc(0.0103 * var(--saturation-factor)) 279.6);
   --palette-neutral-35: oklch(0.6084 calc(0.012 * var(--saturation-factor)) 280.3);
   --palette-neutral-37: oklch(0.5847 calc(0.0122 * var(--saturation-factor)) 280.3);
+  --palette-neutral-60: oklch(0.3736 calc(0.0137 * var(--saturation-factor)) 280.05);
+  --palette-neutral-62: oklch(0.3621 calc(0.0138 * var(--saturation-factor)) 280.03);
+  --palette-neutral-64: oklch(0.3502 calc(0.0122 * var(--saturation-factor)) 279.28);
+  --palette-neutral-66: oklch(0.3385 calc(0.0123 * var(--saturation-factor)) 279.26);
+  --palette-neutral-69: oklch(0.3225 calc(0.0107 * var(--saturation-factor)) 278.25);
   --palette-neutral-73: oklch(0.2981 calc(0.0091 * var(--saturation-factor)) 276.8);
   --palette-neutral-76: oklch(0.2789 calc(0.0091 * var(--saturation-factor)) 285.8);
+  --palette-neutral-78: oklch(0.2692 calc(0.0075 * var(--saturation-factor)) 274.68);
   --palette-neutral-79: oklch(0.2624 calc(0.0093 * var(--saturation-factor)) 285.7);
   --palette-neutral-82: oklch(0.2452 calc(0.0075 * var(--saturation-factor)) 285.8);
   --palette-neutral-86: oklch(0.2195 calc(0.0077 * var(--saturation-factor)) 285.7);
@@ -67,19 +55,25 @@
   --palette-neutral-92: oklch(0.1831 calc(0.004 * var(--saturation-factor)) 286);
   --palette-neutral-96: oklch(0.1457 calc(0.0043 * var(--saturation-factor)) 285.9);
   --palette-neutral-97: oklch(0.1297 calc(0.005 * var(--saturation-factor)) 285.7);
-  /* The layer the interactive states and Discord's rules are made of: white today, Discord's #97979f later. */
-  --palette-layer: oklch(1 0 0);
-  --palette-layer-discord: oklch(0.6789 calc(0.0116 * var(--saturation-factor)) 286.1);
+  /* The layer the interactive states and the rules are made of: Discord's #97979f. */
+  --palette-layer: oklch(0.6789 calc(0.0116 * var(--saturation-factor)) 286.1);
 
-  /* The accent and the states. */
-  --palette-blue: oklch(0.6632 calc(0.1692 * var(--saturation-factor)) 255.92);
-  --palette-blue-light: oklch(0.7452 calc(0.1343 * var(--saturation-factor)) 253.23);
-  --palette-red: oklch(0.6651 calc(0.2046 * var(--saturation-factor)) 26.96);
-  --palette-red-light: oklch(0.7345 calc(0.1626 * var(--saturation-factor)) 25.78);
-  --palette-green: oklch(0.6951 calc(0.1809 * var(--saturation-factor)) 145.62);
-  --palette-green-light: oklch(0.7717 calc(0.188 * var(--saturation-factor)) 145.48);
-  --palette-amber: oklch(0.7513 calc(0.1552 * var(--saturation-factor)) 78.31);
-  --palette-amber-light: oklch(0.832 calc(0.1419 * var(--saturation-factor)) 85.07);
+  /* Jarvis's accent: the cyan of its mascot's glow (build/logo.png), the one hue in its icons (the app's J is white
+     cells on black, scripts/icon.py) — far from Discord's blurple and from the states' red, green and amber. A fill
+     takes the dark ink; on a dark ground the accent writes in its lighter tint. */
+  --palette-cyan: oklch(0.76 calc(0.115 * var(--saturation-factor)) 222);
+  --palette-cyan-hover: oklch(0.81 calc(0.1 * var(--saturation-factor)) 222);
+  --palette-cyan-pressed: oklch(0.7 calc(0.115 * var(--saturation-factor)) 222);
+  --palette-cyan-light: oklch(0.84 calc(0.085 * var(--saturation-factor)) 222);
+  --palette-cyan-ink: oklch(0.22 calc(0.035 * var(--saturation-factor)) 228);
+  /* The focus ring and the states, Discord's (blue-new-30, red-new-50 / 18, green-360 / new-22, yellow-300). */
+  --palette-blue: oklch(0.7217 calc(0.1288 * var(--saturation-factor)) 254.32);
+  --palette-red: oklch(0.5659 calc(0.1997 * var(--saturation-factor)) 23.11);
+  --palette-red-light: oklch(0.8004 calc(0.1141 * var(--saturation-factor)) 23.18);
+  --palette-green: oklch(0.6259 calc(0.1304 * var(--saturation-factor)) 152.47);
+  --palette-green-light: oklch(0.7773 calc(0.11 * var(--saturation-factor)) 152.28);
+  --palette-amber: oklch(0.8265 calc(0.158 * var(--saturation-factor)) 78.6);
+  --palette-amber-light: oklch(0.8193 calc(0.161 * var(--saturation-factor)) 78.24);
 
   /* A chart's series, in this order, never cycled (dataviz skill, validated palette: CVD-safe on adjacent pairs). */
   --palette-viz-1: oklch(0.5753 calc(0.1626 * var(--saturation-factor)) 255.53);
@@ -109,43 +103,45 @@
   color-scheme: dark;
 
   /* Grounds, from the window's frame to what floats highest. */
-  --bg-frame: color-mix(in oklab, var(--palette-grey-100) 100%, var(--tint) var(--tint-amount));
-  --bg-base-lowest: color-mix(in oklab, var(--palette-grey-135) 100%, var(--tint) var(--tint-amount));
-  --bg-base-lower: color-mix(in oklab, var(--palette-grey-170) 100%, var(--tint) var(--tint-amount));
-  --bg-base-low: color-mix(in oklab, var(--palette-grey-190) 100%, var(--tint) var(--tint-amount));
-  --bg-surface-high: color-mix(in oklab, var(--palette-grey-210) 100%, var(--tint) var(--tint-amount));
-  --bg-surface-higher: color-mix(in oklab, var(--palette-grey-225) 100%, var(--tint) var(--tint-amount));
-  --bg-surface-highest: color-mix(in oklab, var(--palette-grey-250) 100%, var(--tint) var(--tint-amount));
+  --bg-frame: color-mix(in oklab, var(--palette-neutral-78) 100%, var(--tint) var(--tint-amount));
+  --bg-base-lowest: color-mix(in oklab, var(--palette-neutral-73) 100%, var(--tint) var(--tint-amount));
+  --bg-base-lower: color-mix(in oklab, var(--palette-neutral-69) 100%, var(--tint) var(--tint-amount));
+  --bg-base-low: color-mix(in oklab, var(--palette-neutral-66) 100%, var(--tint) var(--tint-amount));
+  --bg-surface-high: color-mix(in oklab, var(--palette-neutral-64) 100%, var(--tint) var(--tint-amount));
+  --bg-surface-higher: color-mix(in oklab, var(--palette-neutral-62) 100%, var(--tint) var(--tint-amount));
+  --bg-surface-highest: color-mix(in oklab, var(--palette-neutral-60) 100%, var(--tint) var(--tint-amount));
   /* The veil behind a popup. */
-  --bg-scrim: color-mix(in oklab, var(--palette-black) 60%, transparent);
+  --bg-scrim: color-mix(in oklab, var(--palette-black) 72%, transparent);
 
   /* Hovered, pressed, selected: layers over any ground. */
-  --interactive-hover: color-mix(in oklab, var(--palette-layer) 4.5%, transparent);
-  --interactive-active: color-mix(in oklab, var(--palette-layer) 6%, transparent);
-  --interactive-selected: color-mix(in oklab, var(--palette-layer) 8.5%, transparent);
+  --interactive-hover: color-mix(in oklab, var(--palette-layer) 12%, transparent);
+  --interactive-active: color-mix(in oklab, var(--palette-layer) 16%, transparent);
+  --interactive-selected: color-mix(in oklab, var(--palette-layer) 20%, transparent);
 
   /* Inks, from what matters to a placeholder; and the inks on a coloured fill. */
-  --text-strong: var(--palette-ink-strong);
-  --text-default: var(--palette-grey-870);
-  --text-subtle: var(--palette-grey-740);
-  --text-muted: var(--palette-ink-muted);
-  --text-faint: var(--palette-ink-faint);
-  --text-on-accent: var(--palette-white);
+  --text-strong: var(--palette-white);
+  --text-default: var(--palette-neutral-4);
+  --text-subtle: var(--palette-neutral-16);
+  --text-muted: var(--palette-neutral-23);
+  --text-faint: var(--palette-neutral-28);
+  --text-on-accent: var(--palette-cyan-ink);
   --text-on-warning: var(--palette-amber-ink);
 
   /* Rules, from the faintest hairline to the one that lights up under the pointer or the focus; the chosen tab's
      underline; the focus ring. */
-  --border-muted: var(--palette-grey-235);
-  --border-subtle: var(--palette-grey-280);
-  --border-normal: var(--palette-grey-310);
-  --border-strong: var(--palette-grey-350);
-  --border-active: var(--palette-grey-440);
+  --border-muted: color-mix(in oklab, var(--palette-layer) 4%, transparent);
+  --border-subtle: color-mix(in oklab, var(--palette-layer) 12%, transparent);
+  --border-normal: color-mix(in oklab, var(--palette-layer) 20%, transparent);
+  --border-strong: color-mix(in oklab, var(--palette-layer) 44%, transparent);
+  --border-active: color-mix(in oklab, var(--palette-layer) 44%, transparent);
   --border-focus: var(--palette-blue);
-  --border-selected: var(--palette-grey-900);
+  --border-selected: var(--palette-white);
 
   /* The accent and the states: a fill, and an ink to write in it. */
-  --accent: var(--palette-blue);
-  --accent-text: var(--palette-blue-light);
+  --accent: var(--palette-cyan);
+  --accent-text: var(--palette-cyan-light);
+  --accent-hover: var(--palette-cyan-hover);
+  --accent-pressed: var(--palette-cyan-pressed);
   --danger: var(--palette-red);
   --danger-text: var(--palette-red-light);
   --success: var(--palette-green);
@@ -153,11 +149,11 @@
   --warning: var(--palette-amber);
   --warning-text: var(--palette-amber-light);
 
-  /* Controls: the main button is the ink, the others a faint layer; a field's ground. */
-  --control-primary-bg: var(--palette-ink-strong);
-  --control-primary-text: var(--palette-ink-dark);
-  --control-secondary-bg: color-mix(in oklab, var(--palette-layer) 3%, transparent);
-  --input-bg: var(--palette-grey-170);
+  /* Controls: the main button is the accent, the others a grey layer; a field's ground, a veil that works on any ground. */
+  --control-primary-bg: var(--palette-cyan);
+  --control-primary-text: var(--palette-cyan-ink);
+  --control-secondary-bg: color-mix(in oklab, var(--palette-layer) 12%, transparent);
+  --input-bg: color-mix(in oklab, var(--palette-black) 8%, transparent);
 
   /* A chart's series; a ticket's phases. */
   --chart-1: var(--palette-viz-1);
@@ -182,9 +178,9 @@
 
   /* Shadows, only under what floats. */
   --elevation-low: 0 6px 20px color-mix(in oklab, var(--palette-black) 35%, transparent), 0 1px 3px color-mix(in oklab, var(--palette-black) 30%, transparent);
-  --elevation-menu: 0 8px 24px color-mix(in oklab, var(--palette-black) 40%, transparent), 0 1px 3px color-mix(in oklab, var(--palette-black) 30%, transparent);
-  --elevation-float: 0 10px 28px color-mix(in oklab, var(--palette-black) 45%, transparent);
-  --elevation-high: 0 24px 64px color-mix(in oklab, var(--palette-black) 55%, transparent), 0 4px 12px color-mix(in oklab, var(--palette-black) 30%, transparent);
+  --elevation-menu: 0 12px 24px color-mix(in oklab, var(--palette-black) 24%, transparent), 0 0 0 1px color-mix(in oklab, var(--palette-white) 8%, transparent);
+  --elevation-float: 0 12px 24px color-mix(in oklab, var(--palette-black) 24%, transparent), 0 0 0 1px color-mix(in oklab, var(--palette-white) 8%, transparent);
+  --elevation-high: 0 12px 24px color-mix(in oklab, var(--palette-black) 24%, transparent), 0 0 0 1px color-mix(in oklab, var(--palette-white) 8%, transparent);
 }
 
 /* Dark: Discord's « Dark », provisional. */
@@ -197,34 +193,36 @@
   --bg-surface-higher: color-mix(in oklab, var(--palette-neutral-76) 100%, var(--tint) var(--tint-amount));
   --bg-surface-highest: color-mix(in oklab, var(--palette-neutral-73) 100%, var(--tint) var(--tint-amount));
   --bg-scrim: color-mix(in oklab, var(--palette-black) 72%, transparent);
-  --interactive-hover: color-mix(in oklab, var(--palette-layer-discord) 12%, transparent);
-  --interactive-active: color-mix(in oklab, var(--palette-layer-discord) 16%, transparent);
-  --interactive-selected: color-mix(in oklab, var(--palette-layer-discord) 20%, transparent);
+  --interactive-hover: color-mix(in oklab, var(--palette-layer) 12%, transparent);
+  --interactive-active: color-mix(in oklab, var(--palette-layer) 16%, transparent);
+  --interactive-selected: color-mix(in oklab, var(--palette-layer) 20%, transparent);
   --text-strong: var(--palette-neutral-2);
   --text-default: var(--palette-neutral-5);
   --text-subtle: var(--palette-neutral-23);
   --text-muted: var(--palette-neutral-31);
   --text-faint: var(--palette-neutral-35);
-  --text-on-accent: var(--palette-white);
+  --text-on-accent: var(--palette-cyan-ink);
   --text-on-warning: var(--palette-amber-ink);
-  --border-muted: color-mix(in oklab, var(--palette-layer-discord) 4%, transparent);
-  --border-subtle: color-mix(in oklab, var(--palette-layer-discord) 12%, transparent);
-  --border-normal: color-mix(in oklab, var(--palette-layer-discord) 20%, transparent);
-  --border-strong: color-mix(in oklab, var(--palette-layer-discord) 44%, transparent);
-  --border-active: color-mix(in oklab, var(--palette-layer-discord) 44%, transparent);
+  --border-muted: color-mix(in oklab, var(--palette-layer) 4%, transparent);
+  --border-subtle: color-mix(in oklab, var(--palette-layer) 12%, transparent);
+  --border-normal: color-mix(in oklab, var(--palette-layer) 20%, transparent);
+  --border-strong: color-mix(in oklab, var(--palette-layer) 44%, transparent);
+  --border-active: color-mix(in oklab, var(--palette-layer) 44%, transparent);
   --border-focus: var(--palette-blue);
   --border-selected: var(--palette-white);
-  --accent: var(--palette-blue);
-  --accent-text: var(--palette-blue-light);
+  --accent: var(--palette-cyan);
+  --accent-text: var(--palette-cyan-light);
+  --accent-hover: var(--palette-cyan-hover);
+  --accent-pressed: var(--palette-cyan-pressed);
   --danger: var(--palette-red);
   --danger-text: var(--palette-red-light);
   --success: var(--palette-green);
   --success-text: var(--palette-green-light);
   --warning: var(--palette-amber);
   --warning-text: var(--palette-amber-light);
-  --control-primary-bg: var(--palette-ink-strong);
-  --control-primary-text: var(--palette-ink-dark);
-  --control-secondary-bg: color-mix(in oklab, var(--palette-layer-discord) 12%, transparent);
+  --control-primary-bg: var(--palette-cyan);
+  --control-primary-text: var(--palette-cyan-ink);
+  --control-secondary-bg: color-mix(in oklab, var(--palette-layer) 12%, transparent);
   --input-bg: color-mix(in oklab, var(--palette-black) 8%, transparent);
   --chart-1: var(--palette-viz-1);
   --chart-2: var(--palette-viz-2);
@@ -260,34 +258,36 @@
   --bg-surface-higher: color-mix(in oklab, var(--palette-neutral-92) 100%, var(--tint) var(--tint-amount));
   --bg-surface-highest: color-mix(in oklab, var(--palette-neutral-89) 100%, var(--tint) var(--tint-amount));
   --bg-scrim: color-mix(in oklab, var(--palette-black) 72%, transparent);
-  --interactive-hover: color-mix(in oklab, var(--palette-layer-discord) 12%, transparent);
-  --interactive-active: color-mix(in oklab, var(--palette-layer-discord) 20%, transparent);
-  --interactive-selected: color-mix(in oklab, var(--palette-layer-discord) 24%, transparent);
+  --interactive-hover: color-mix(in oklab, var(--palette-layer) 12%, transparent);
+  --interactive-active: color-mix(in oklab, var(--palette-layer) 20%, transparent);
+  --interactive-selected: color-mix(in oklab, var(--palette-layer) 24%, transparent);
   --text-strong: var(--palette-neutral-10);
   --text-default: var(--palette-neutral-12);
   --text-subtle: var(--palette-neutral-31);
   --text-muted: var(--palette-neutral-35);
   --text-faint: var(--palette-neutral-37);
-  --text-on-accent: var(--palette-white);
+  --text-on-accent: var(--palette-cyan-ink);
   --text-on-warning: var(--palette-amber-ink);
-  --border-muted: color-mix(in oklab, var(--palette-layer-discord) 16%, transparent);
-  --border-subtle: color-mix(in oklab, var(--palette-layer-discord) 20%, transparent);
-  --border-normal: color-mix(in oklab, var(--palette-layer-discord) 24%, transparent);
-  --border-strong: color-mix(in oklab, var(--palette-layer-discord) 44%, transparent);
-  --border-active: color-mix(in oklab, var(--palette-layer-discord) 44%, transparent);
+  --border-muted: color-mix(in oklab, var(--palette-layer) 16%, transparent);
+  --border-subtle: color-mix(in oklab, var(--palette-layer) 20%, transparent);
+  --border-normal: color-mix(in oklab, var(--palette-layer) 24%, transparent);
+  --border-strong: color-mix(in oklab, var(--palette-layer) 44%, transparent);
+  --border-active: color-mix(in oklab, var(--palette-layer) 44%, transparent);
   --border-focus: var(--palette-blue);
   --border-selected: var(--palette-white);
-  --accent: var(--palette-blue);
-  --accent-text: var(--palette-blue-light);
+  --accent: var(--palette-cyan);
+  --accent-text: var(--palette-cyan-light);
+  --accent-hover: var(--palette-cyan-hover);
+  --accent-pressed: var(--palette-cyan-pressed);
   --danger: var(--palette-red);
   --danger-text: var(--palette-red-light);
   --success: var(--palette-green);
   --success-text: var(--palette-green-light);
   --warning: var(--palette-amber);
   --warning-text: var(--palette-amber-light);
-  --control-primary-bg: var(--palette-ink-strong);
-  --control-primary-text: var(--palette-ink-dark);
-  --control-secondary-bg: color-mix(in oklab, var(--palette-layer-discord) 12%, transparent);
+  --control-primary-bg: var(--palette-cyan);
+  --control-primary-text: var(--palette-cyan-ink);
+  --control-secondary-bg: color-mix(in oklab, var(--palette-layer) 12%, transparent);
   --input-bg: color-mix(in oklab, var(--palette-white) 4%, transparent);
   --chart-1: var(--palette-viz-1);
   --chart-2: var(--palette-viz-2);
@@ -352,6 +352,8 @@
 
   --color-accent: var(--accent);
   --color-accent-text: var(--accent-text);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-pressed: var(--accent-pressed);
   --color-danger: var(--danger);
   --color-danger-text: var(--danger-text);
   --color-success: var(--success);

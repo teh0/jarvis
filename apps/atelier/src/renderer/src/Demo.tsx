@@ -197,7 +197,7 @@ export default function Demo({ ticket, plain = false, summary = false }: DemoPro
                       className="flex w-full min-w-0 items-center gap-3 rounded-control px-3 py-2.5 text-left transition-colors duration-120 hover:bg-hover"
                     >
                       <StepMark status={x.status} running={x.id === running} />
-                      <span className={cn('min-w-0 flex-1 text-[15px] leading-6 font-medium text-default', !x.title && 'line-clamp-2')}>
+                      <span className={cn('min-w-0 flex-1 text-reading font-medium text-default', !x.title && 'line-clamp-2')}>
                         <Inline text={x.title || g.label(x)} />
                       </span>
                       {result && <span className={cn('shrink-0 text-small', x.status === 'failed' ? 'text-danger-text' : 'text-subtle')}>{result}</span>}

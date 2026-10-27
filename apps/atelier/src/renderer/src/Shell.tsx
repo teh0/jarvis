@@ -33,6 +33,7 @@ import Trash from './Trash'
 import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'
 import { EmptyState } from '@/components/ui/empty-state'
+import { KitPage } from '@/components/ui/kit-page'
 
 /** Where the main area is: Accueil, a project's overview or one of its tools, a salon, a fresh discussion, a screen of Jarvis. */
 type Place =
@@ -43,7 +44,7 @@ type Place =
   | { kind: 'new'; project: string; n: number }
   /** in development only: a sample mission in the salon, with its five tickets */
   | { kind: 'sample'; project: string }
-  | { kind: 'app'; app: 'trash' | 'consumption' }
+  | { kind: 'app'; app: 'trash' | 'consumption' | 'kit' }
 
 /** What the right-hand panel holds, one at a time: a web page, the device, a mission's ticket, a subagent's thread. */
 type Panel =
@@ -167,7 +168,7 @@ export default function Shell({
     if (app === 'setup' || app === 'revise') return setSetup({ app, project: path })
     if (path && isProjectTool(app)) return go({ kind: 'tool', project: path, tool: app })
     if (app === 'device') return setPanel({ kind: 'device', url: '' })
-    if (app === 'trash' || app === 'consumption') return go({ kind: 'app', app })
+    if (app === 'trash' || app === 'consumption' || app === 'kit') return go({ kind: 'app', app })
     // The task manager is gone with the desktop (GLOSSARY.md): Accueil says what runs.
     go({ kind: 'home' })
   }
@@ -249,7 +250,7 @@ export default function Shell({
     <div ref={root} className="absolute inset-0 flex flex-col overflow-hidden">
       {/* The strip under the Mac's three buttons, as Discord's: it drags the window and says where you are, in a
           whisper — the header below says it in full. */}
-      <div className="flex h-10 shrink-0 items-center justify-center gap-1.5 bg-base-lowest text-caption text-faint select-none" style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}>
+      <div className="flex h-10 shrink-0 items-center justify-center gap-1.5 bg-base-lowest text-small text-faint select-none" style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}>
         {project ? <ProjectSquare project={project.path} name={project.name} size={14} radius="4px" /> : <JarvisMark size={14} />}
         <span className="truncate">{project ? project.name : t('shell.home')}</span>
       </div>
@@ -285,7 +286,7 @@ export default function Shell({
             )}
           </aside>
 
-          <main className="flex min-w-0 flex-1 flex-col bg-base-low">
+          <main className="flex min-w-0 flex-1 flex-col bg-base-lower">
             {place.kind === 'home' || !project ? (
               place.kind === 'app' ? (
                 <AppScreen app={place.app} />
@@ -392,13 +393,13 @@ export default function Shell({
 /** The main area's head: 48 px, aligned with the side column's, a hairline under both. */
 function MainHeader({ icon, title, sub }: { icon: React.ReactNode; title: string; sub?: string }): React.JSX.Element {
   return (
-    <header className="flex h-12 shrink-0 items-center gap-2.5 border-b border-muted px-4 select-none">
+    <header className="flex h-12 shrink-0 items-center gap-2.5 border-b border-subtle px-4 select-none">
       <span className="grid size-5 shrink-0 place-items-center text-muted [&_svg]:size-5">{icon}</span>
-      <h1 className="truncate text-row font-semibold text-default">{title}</h1>
+      <h1 className="truncate text-body font-semibold text-default">{title}</h1>
       {sub && (
         <>
           <i aria-hidden className="h-5 w-px shrink-0 bg-border-muted" />
-          <span className="truncate text-row text-muted">{sub}</span>
+          <span className="truncate text-body text-muted">{sub}</span>
         </>
       )}
     </header>
@@ -406,12 +407,12 @@ function MainHeader({ icon, title, sub }: { icon: React.ReactNode; title: string
 }
 
 /** A screen of Jarvis that belongs to no project: the trash, the consumption. */
-function AppScreen({ app }: { app: 'trash' | 'consumption' }): React.JSX.Element {
+function AppScreen({ app }: { app: 'trash' | 'consumption' | 'kit' }): React.JSX.Element {
   return (
     <>
       <MainHeader icon={<AppIcon app={app} />} title={t(`bureau.app.${app}`)} />
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-        {app === 'trash' ? <Trash /> : <EmptyState icon={ChartBar}>{t('bureau.tokens.soon')}</EmptyState>}
+        {app === 'trash' ? <Trash /> : app === 'kit' ? <KitPage /> : <EmptyState icon={ChartBar}>{t('bureau.tokens.soon')}</EmptyState>}
       </div>
     </>
   )
@@ -444,7 +445,7 @@ function HomeColumn({ home, talks, place, onSearch, onOpen }: { home: HomeData |
   )
   return (
     <>
-      <header className="flex h-12 shrink-0 items-center border-b border-muted px-2.5">
+      <header className="flex h-12 shrink-0 items-center border-b border-subtle px-2.5">
         <Pressable onClick={onSearch} className="flex h-8 w-full min-w-0 items-center gap-2 rounded-control bg-base-lowest px-2.5 text-left text-small text-muted transition-colors duration-120 hover:text-default">
           <Search className="size-4 shrink-0" />
           <span className="min-w-0 flex-1 truncate">{t('shell.search')}</span>
@@ -503,9 +504,9 @@ function ProjectColumn({
         <DropdownMenuTrigger asChild>
           <Pressable
             title={t('shell.projectMenu', { name: project.name })}
-            className="flex h-12 shrink-0 items-center gap-2 border-b border-muted px-4 text-left transition-colors duration-120 outline-none hover:bg-hover data-[state=open]:bg-hover"
+            className="flex h-12 shrink-0 items-center gap-2 border-b border-subtle px-4 text-left transition-colors duration-120 outline-none hover:bg-hover data-[state=open]:bg-hover"
           >
-            <span className="min-w-0 flex-1 truncate text-[16px] leading-6 font-semibold text-default">{project.name}</span>
+            <span className="min-w-0 flex-1 truncate text-heading font-semibold text-default">{project.name}</span>
             <ChevronDown className="size-4 shrink-0 text-muted" />
           </Pressable>
         </DropdownMenuTrigger>
@@ -578,15 +579,15 @@ function SidePanel({ panel, projectName, projects, onChange, onClose }: { panel:
   // A subagent's thread brings its own head: its face, its task, who sent it.
   if (panel.kind === 'agent')
     return (
-      <aside className="flex w-[min(520px,42%)] shrink-0 flex-col border-l border-muted bg-base-low">
+      <aside className="flex w-[min(520px,42%)] shrink-0 flex-col border-l border-muted bg-base-lower">
         <AgentThread key={panel.callId} chatKey={panel.chatKey} project={panel.project} cwd={panel.cwd} callId={panel.callId} known={{ type: panel.type ?? '', task: panel.task ?? '', at: panel.at ?? '' }} onClose={onClose} />
       </aside>
     )
   return (
-    <aside className={cn('flex shrink-0 flex-col border-l border-muted bg-base-low', panel.kind === 'device' ? 'w-[420px]' : 'w-[min(560px,45%)]')}>
-      <header className="flex h-12 shrink-0 items-center gap-2.5 border-b border-muted pr-2 pl-4 select-none">
+    <aside className={cn('flex shrink-0 flex-col border-l border-muted bg-base-lower', panel.kind === 'device' ? 'w-[420px]' : 'w-[min(560px,45%)]')}>
+      <header className="flex h-12 shrink-0 items-center gap-2.5 border-b border-subtle pr-2 pl-4 select-none">
         <AppIcon app={panel.kind === 'page' ? 'browser' : panel.kind} className="size-4 shrink-0 text-muted" />
-        <span className="min-w-0 flex-1 truncate text-row font-semibold text-default">{title}</span>
+        <span className="min-w-0 flex-1 truncate text-body font-semibold text-default">{title}</span>
         {projectName && <span className="max-w-[40%] shrink-0 truncate text-small text-muted">{projectName}</span>}
         <Button variant="quiet" size="icon-sm" type="button" onClick={onClose} title={t('shell.panel.close')} aria-label={t('shell.panel.close')} >
           <X className="size-4" />

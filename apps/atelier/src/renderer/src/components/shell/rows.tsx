@@ -63,7 +63,7 @@ export function Category({
           onClick={toggle}
           aria-expanded={!folded}
           title={t('shell.fold', { name })}
-          className="flex min-w-0 flex-1 items-center gap-1 text-[12px] leading-4 font-semibold tracking-[0.04em] text-muted uppercase transition-colors duration-120 hover:text-default"
+          className="flex min-w-0 flex-1 items-center gap-1 text-small font-semibold tracking-[0.04em] text-muted uppercase transition-colors duration-120 hover:text-default"
         >
           {icon && <span className="mr-1 grid size-4 shrink-0 place-items-center [&_svg]:size-3.5">{icon}</span>}
           <span className="truncate">{name}</span>

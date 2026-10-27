@@ -210,7 +210,7 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
                 </span>
                 <CheckBox state={kind === k ? 'done' : 'todo'} />
               </span>
-              <span className="text-[17px] leading-6 font-semibold text-default">{t(`tunnel.type.${k}`)}</span>
+              <span className="text-heading font-semibold text-default">{t(`tunnel.type.${k}`)}</span>
               <span className="text-body text-muted">{t(`tunnel.type.${k}Lead`)}</span>
             </Pressable>
           ))}
@@ -345,7 +345,7 @@ function RepoList({ repos, chosen, onChoose, onBrowse, browseLabel }: { repos: R
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={t('tunnel.code.search')}
-          className="h-7 w-[220px] border-subtle bg-base-lower text-small shadow-none focus-visible:border-active focus-visible:ring-0"
+          className="h-7 w-[220px] border-subtle bg-input text-small shadow-none focus-visible:border-active focus-visible:ring-0"
         />
       </span>
       <div className="-mx-2 flex max-h-[240px] flex-col overflow-y-auto" role="listbox">

@@ -146,7 +146,7 @@ function Lightbox({ label, onClose, children, className }: { label: string; onCl
   return (
     <DialogPrimitive.Root open onOpenChange={(o) => !o && onClose()}>
       <DialogPortal container={shellRoot()}>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-frame/80 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
+        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-scrim data-[state=open]:animate-in data-[state=open]:fade-in-0" />
         <DialogPrimitive.Content
           aria-describedby={undefined}
           onClick={onClose}

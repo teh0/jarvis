@@ -69,7 +69,7 @@ export function TicketPanel({
     <div className="flex min-h-0 flex-1 flex-col">
       <header className="flex shrink-0 items-start gap-3 border-b border-muted py-4 pr-3 pl-8">
         <div className="flex min-w-0 flex-1 flex-col gap-1 pt-1">
-          <h2 className="text-[20px] leading-7 font-semibold text-default">{x.title}</h2>
+          <h2 className="text-title font-semibold text-default">{x.title}</h2>
           <p className="flex min-w-0 items-center gap-1.5 text-small text-subtle">
             <span className="font-mono">{id}</span>
             <span aria-hidden>·</span>
@@ -174,7 +174,7 @@ function WaitBar({ ticket: x, ctx, tab, onTab, onAnswer }: { ticket: TicketRow; 
   const text = x.wait_text ? plainText(x.wait_text) : ''
   return (
     <footer className="flex min-h-16 shrink-0 items-center gap-6 bg-base-lower py-3 pr-4 pl-8">
-      <p className="line-clamp-2 min-w-0 flex-1 text-row text-default" title={text}>{text}</p>
+      <p className="line-clamp-2 min-w-0 flex-1 text-body text-default" title={text}>{text}</p>
       <span className="flex shrink-0 items-center gap-2">
         {kind === 'test' && (
           <>
@@ -186,7 +186,7 @@ function WaitBar({ ticket: x, ctx, tab, onTab, onAnswer }: { ticket: TicketRow; 
             )}
             <Button variant="secondary" size="sm" title={t('missionSalon.ticket.notOkHint')} onClick={onAnswer}>{t('missionSalon.ticket.notOk')}</Button>
             {ctx.say && (
-              <Button size="sm" title={t('missionSalon.ticket.okHint')} onClick={() => ctx.say?.(t('mission.action.ok', { id }))} className="border-transparent bg-[var(--wait-ok)] bg-none text-on-accent [text-shadow:none] [--wait-ok:color-mix(in_oklab,var(--success)_72%,black)] hover:bg-[color-mix(in_oklab,var(--wait-ok),black_12%)] hover:brightness-100">
+              <Button size="sm" title={t('missionSalon.ticket.okHint')} onClick={() => ctx.say?.(t('mission.action.ok', { id }))} className="border-transparent bg-[var(--wait-ok)] bg-none text-strong [text-shadow:none] [--wait-ok:color-mix(in_oklab,var(--success)_72%,black)] hover:bg-[color-mix(in_oklab,var(--wait-ok),black_12%)] hover:brightness-100">
                 <Check />
                 {t('missionSalon.ticket.ok')}
               </Button>
@@ -253,7 +253,7 @@ function RailMember({ run: r, ctx, now, selected, onOpen }: { run: RunRow; ctx: 
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="flex min-w-0 items-baseline gap-2">
-          <span className="min-w-0 flex-1 truncate text-row font-medium" style={{ color: authorColor(author) }}>{roleName(author.role)}</span>
+          <span className="min-w-0 flex-1 truncate text-body font-medium" style={{ color: authorColor(author) }}>{roleName(author.role)}</span>
           <span className="shrink-0 text-small text-subtle tabular-nums">{formatDuration(ms)}</span>
         </span>
         {running ? <RailDoing run={r} ctx={ctx} /> : (
@@ -315,7 +315,7 @@ function Member({ run: r, ctx, now, ticketId }: { run: RunRow; ctx: Ctx; now: nu
       <AuthorAvatar author={author} size={32} />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="flex min-w-0 items-baseline gap-2">
-          <span className="truncate text-row font-medium" style={{ color: authorColor(author) }}>{roleName(author.role)}</span>
+          <span className="truncate text-body font-medium" style={{ color: authorColor(author) }}>{roleName(author.role)}</span>
           {ticketId && <span className="shrink-0 font-mono text-small text-subtle">{ticketId}</span>}
         </span>
         <span className="flex min-w-0 items-center gap-1.5 text-small text-subtle">

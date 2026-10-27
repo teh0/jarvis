@@ -127,7 +127,7 @@ function ShipmentRow({ s, stage, withPart, idOf, prs, open, onToggle, ctx, ask }
       <Pressable onClick={more ? onToggle : undefined} aria-expanded={more ? open : undefined} className={cn('group flex min-h-14 w-full min-w-0 items-center gap-3 rounded-md px-2 py-2 text-left transition-colors duration-120', more && 'hover:bg-hover', open && 'bg-hover')}>
         <StateMark state={s.state} />
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-row font-medium text-default">
+          <span className="truncate text-body font-medium text-default">
             {stage?.label ?? s.stage}
             {withPart && <span className="font-normal text-subtle"> · {s.part}</span>}
           </span>

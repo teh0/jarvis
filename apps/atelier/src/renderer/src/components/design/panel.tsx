@@ -27,18 +27,18 @@ export function PanelHead({
   return (
     <div className="bureau-bandeau flex shrink-0 flex-col gap-2 px-4 py-3">
       <div className="flex min-h-7 items-center gap-2.5">
-        <span className="min-w-0 flex-1 text-[13.5px] font-semibold text-default">{title}</span>
+        <span className="min-w-0 flex-1 text-body font-semibold text-default">{title}</span>
         {action}
       </div>
       {parts && total ? (
         <div className="flex items-center gap-3">
           <Progress className="flex-1" parts={parts.map((p) => ({ value: (p.n / total) * 100, tone: p.tone === 'done' ? 'success' : p.tone }))} />
-          <span className="shrink-0 text-[12px] font-semibold text-muted tabular-nums">
+          <span className="shrink-0 text-small font-semibold text-muted tabular-nums">
             {counted}/{total}
           </span>
         </div>
       ) : null}
-      {meta && <div className="flex items-center gap-2 text-[12px] text-muted">{meta}</div>}
+      {meta && <div className="flex items-center gap-2 text-small text-muted">{meta}</div>}
     </div>
   )
 }

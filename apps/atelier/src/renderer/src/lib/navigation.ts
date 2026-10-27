@@ -1,5 +1,5 @@
 /** A screen of Jarvis that belongs to no project, or one of a project's pages, asked for by name. */
-export type AppId = 'settings' | 'tasks' | 'foundation' | 'memory' | 'figma' | 'secrets' | 'mcp' | 'device' | 'setup' | 'revise' | 'trash' | 'consumption'
+export type AppId = 'settings' | 'tasks' | 'foundation' | 'memory' | 'figma' | 'secrets' | 'mcp' | 'device' | 'setup' | 'revise' | 'trash' | 'consumption' | 'kit'
 /** A project's tools, the entries of its column after « Missions »: asked for by their AppId, they open the project on that entry. */
 export type ProjectTool = 'foundation' | 'memory' | 'figma' | 'secrets' | 'mcp'
 export const PROJECT_TOOLS: ProjectTool[] = ['foundation', 'memory', 'figma', 'secrets', 'mcp']

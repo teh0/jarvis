@@ -134,7 +134,7 @@ export function Canvas({
         <Button variant="ghost" size="icon" className="size-6" onClick={() => zoomBy(1 / 1.2)} aria-label={t('canvas.zoomOut')}>
           <Minus className="size-3" />
         </Button>
-        <span className="w-10 text-center font-mono text-caption tabular-nums text-muted">{Math.round(view.zoom * 100)} %</span>
+        <span className="w-10 text-center font-mono text-small tabular-nums text-muted">{Math.round(view.zoom * 100)} %</span>
         <Button variant="ghost" size="icon" className="size-6" onClick={() => zoomBy(1.2)} aria-label={t('canvas.zoomIn')}>
           <Plus className="size-3" />
         </Button>

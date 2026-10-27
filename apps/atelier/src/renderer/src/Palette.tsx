@@ -125,6 +125,13 @@ export default function Palette({
                 <span className="min-w-0 flex-1 truncate">{tr('creation.open')}</span>
                 <Kind>{tr('palette.kind.command')}</Kind>
               </CommandItem>
+              {import.meta.env.DEV && (
+                <CommandItem value={`kit ${tr('bureau.app.kit')}`} onSelect={run(() => app('kit'))}>
+                  <AppIcon app="kit" />
+                  <span className="min-w-0 flex-1 truncate">{tr('bureau.app.kit')}</span>
+                  <Kind>{tr('palette.kind.app')}</Kind>
+                </CommandItem>
+              )}
               {SECRET.test(search) && (
                 <CommandItem value="xp 2001 messenger windows easter egg" onSelect={run(switchSkin)}>
                   <AppIcon app="system" />

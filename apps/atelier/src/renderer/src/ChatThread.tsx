@@ -272,7 +272,7 @@ export default function ChatThread({
           )}
           <div className={COLUMN}>
             {/* A conversation not yet begun: one grey line, before anyone spoke. */}
-            {s.items.length === 0 && !s.streaming && !ask && <p className="px-4 text-row text-muted">{t('chatView.msnIntro')}</p>}
+            {s.items.length === 0 && !s.streaming && !ask && <p className="px-4 text-body text-muted">{t('chatView.msnIntro')}</p>}
             <Stream s={s} known={known} ctx={ctx} streamed={streamed.current} unread={unread.current ?? ''} marks={marks} />
             {ask && (
               <div className={INDENT}>
@@ -632,7 +632,7 @@ function UnreadLine(): React.JSX.Element {
   return (
     <div data-unread role="separator" aria-label={t('conversation.unread')} className="relative mt-4 mr-4 ml-4 flex h-0 items-center">
       <span className="h-px flex-1 bg-danger" aria-hidden />
-      <span className="rounded-r-[4px] bg-danger py-px pr-1.5 pl-1 text-caption leading-[14px] font-semibold text-default">{t('conversation.unread')}</span>
+      <span className="rounded-r-[4px] bg-danger py-px pr-1.5 pl-1 text-small leading-[14px] font-semibold text-default">{t('conversation.unread')}</span>
     </div>
   )
 }
@@ -683,11 +683,11 @@ function BlockLine({
         <>
           <AuthorAvatar author={author} working={working} className="absolute top-1 left-4" />
           <div className="flex min-w-0 items-baseline gap-2">
-            <span className="truncate text-[16px] leading-[22px] font-medium" style={{ color: authorColor(author) }}>
+            <span className="truncate text-reading font-medium" style={{ color: authorColor(author) }}>
               {name}
             </span>
             {head && (
-              <time dateTime={head} title={FULL.format(new Date(head))} className="shrink-0 text-caption text-muted">
+              <time dateTime={head} title={FULL.format(new Date(head))} className="shrink-0 text-small text-muted">
                 {headTime(head)}
               </time>
             )}
@@ -695,7 +695,7 @@ function BlockLine({
         </>
       ) : (
         at && (
-          <time dateTime={at} title={FULL.format(new Date(at))} className="absolute top-1 left-0 w-[64px] text-right text-caption leading-5 text-muted opacity-0 group-hover/line:opacity-100">
+          <time dateTime={at} title={FULL.format(new Date(at))} className="absolute top-1 left-0 w-[64px] text-right text-small leading-5 text-muted opacity-0 group-hover/line:opacity-100">
             {HOUR.format(new Date(at))}
           </time>
         )
@@ -853,7 +853,7 @@ function YourWords({ item, ctx, jarvis = false }: { item: Extract<ChatItem, { ki
   return (
     <div className={cn('flex min-w-0 flex-col gap-1', item.pending && 'opacity-60')}>
       {quoted && (
-        <blockquote className="my-0.5 flex w-fit max-w-full items-start gap-2 rounded-control bg-base-lower px-3 py-1.5 text-body whitespace-pre-wrap text-muted">
+        <blockquote className="my-0.5 flex w-fit max-w-full items-start gap-2 rounded-control bg-input px-3 py-1.5 text-body whitespace-pre-wrap text-muted">
           <Quotes className="mt-0.5 size-3.5 shrink-0" aria-hidden />
           <span className="min-w-0">{quoted}</span>
         </blockquote>
@@ -1458,10 +1458,10 @@ function AgentLine({ item, ctx }: { item: Extract<ChatItem, { kind: 'agent' }>; 
       >
         <span className="flex min-w-0 items-center gap-2">
           <AuthorAvatar author={author} size={24} />
-          <span className="shrink-0 text-row font-medium" style={{ color: authorColor(author) }}>
+          <span className="shrink-0 text-body font-medium" style={{ color: authorColor(author) }}>
             {roleName(role)}
           </span>
-          <span className="min-w-0 truncate text-row text-default">{s(c.input.description)}</span>
+          <span className="min-w-0 truncate text-body text-default">{s(c.input.description)}</span>
           <span className="flex-1" />
           {elapsed >= 1000 && <span className="shrink-0 font-mono text-small text-subtle tabular-nums">{formatDuration(elapsed)}</span>}
         </span>
@@ -1542,7 +1542,7 @@ export function AgentThread({
   const sentAt = sent ? HOUR.format(new Date(sent)) : ''
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <header className="flex shrink-0 flex-col gap-1.5 border-b border-muted py-3 pr-2 pl-4">
+      <header className="flex shrink-0 flex-col gap-1.5 border-b border-subtle py-3 pr-2 pl-4">
         <div className="flex min-w-0 items-center gap-2.5">
           {back && (
             <Button variant="quiet" size="icon-sm" type="button" onClick={onClose} title={back} aria-label={back} className="-ml-2">
@@ -1552,7 +1552,7 @@ export function AgentThread({
           <AuthorAvatar author={author} size={32} />
           <div className="flex min-w-0 flex-1 flex-col">
             <span className="flex min-w-0 items-baseline gap-2">
-              <span className="truncate text-row font-semibold" style={{ color: authorColor(author) }}>
+              <span className="truncate text-body font-semibold" style={{ color: authorColor(author) }}>
                 {roleName(role)}
               </span>
               <span className="shrink-0 font-mono text-small text-muted">{str(item?.call.input.subagent_type) || given.type}</span>
@@ -1956,7 +1956,7 @@ function Composer({
           </Pressable>
           <span className="min-w-0 flex-1">
             <b className="font-medium text-default">{t(offer.copied ? 'chatView.copiedTitle' : 'chatView.screenshotTitle')}</b>
-            <span className="block text-caption text-muted">{t(offer.copied ? 'chatView.copiedHint' : 'chatView.screenshotHint')}</span>
+            <span className="block text-small text-muted">{t(offer.copied ? 'chatView.copiedHint' : 'chatView.screenshotHint')}</span>
           </span>
           <Button variant="secondary" size="xs" onClick={takeOffer}>
             {t('chatView.screenshotAdd')}
@@ -1976,7 +1976,7 @@ function Composer({
       >
         {/* The quote waiting, joined to the top of the bar as Discord's « Réponse à … ». */}
         {quote && (
-          <div className="flex min-w-0 items-start gap-2.5 rounded-t-control bg-base-lower py-2 pr-2 pl-2.5">
+          <div className="flex min-w-0 items-start gap-2.5 rounded-t-control bg-input py-2 pr-2 pl-2.5">
             <Pill tone="plain" className="gap-1 px-2">
               <Quotes />
               {t('conversation.quote')}
@@ -1987,7 +1987,7 @@ function Composer({
             </Button>
           </div>
         )}
-        <div className={cn('flex min-w-0 flex-col bg-surface-higher', quote ? 'rounded-b-control' : 'rounded-control')}>
+        <div className={cn('flex min-w-0 flex-col bg-surface-high', quote ? 'rounded-b-control' : 'rounded-control')}>
           <input
             ref={picker}
             type="file"

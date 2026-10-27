@@ -3,7 +3,7 @@
 import ts from 'typescript'
 import { frenchWordsOf, isFrenchSentence } from './french'
 import { RENDERER, deadExports, unreachableFiles } from './reach'
-import { ROLES } from './roles'
+import { ROLES } from '../shared/roles'
 
 /** A source file, its path from the repository's root. */
 export type Source = { path: string; text: string }

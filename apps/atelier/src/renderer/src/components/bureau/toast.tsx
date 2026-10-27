@@ -4,24 +4,29 @@ import type { Skin } from '../theme'
 import { WindowButton } from './window'
 import { JarvisMark } from '@/components/ui/jarvis-mark'
 import { Pressable } from '@/components/ui/pressable'
+import { CheckFilled, TriangleAlert } from '@/components/design/icons'
 
-/** The hue of a toast's rail: amber, it waits on you; green, something is done; none, a plain word from Jarvis. */
+/** What a toast tells: it waits on you (amber sign), something is done (green check), a plain word from Jarvis (no sign). */
 export type ToastTone = 'attention' | 'succes' | 'neutre'
 
 /**
- * A toast (langage.md, « Le bureau »; it replaces XP's balloon): a 360 px card bottom right, above the bar — a 2 px
- * rail on its left in the hue of what it tells (amber only for what waits on you), a 28 px square (the project's,
- * else Jarvis's mark), the verb in white at 500, one grey line under it (two at most), a small × —, 8 px corners, the
- * shadow of what floats. Sonner slides it in over 160 ms and keeps it a few seconds; a click anywhere on it does what
+ * A toast (langage.md, « Le bureau »; it replaces XP's balloon): a 360 px card bottom right, above the bar — a plain
+ * floating surface with its subtle rule, a 28 px square (the project's, else Jarvis's mark), the verb in white at 500
+ * after a small sign of what it tells (amber only for what waits on you, no left rail), one grey line under it (two
+ * at most), a small × —, 12 px corners, the shadow of what floats. Sonner slides it in over 160 ms and keeps it a few seconds; a click anywhere on it does what
  * it says, the × only closes it. No pointer, no sound of its own.
  */
 export function DesktopToast({ square, title, line, tone = 'neutre', onOpen, onClose }: { square?: React.ReactNode; title: string; line: React.ReactNode; tone?: ToastTone; onOpen: () => void; onClose: () => void }): React.JSX.Element {
   return (
-    <div className="bureau-toast relative w-[360px] text-body text-default" data-ton={tone === 'neutre' ? undefined : tone}>
+    <div className="relative w-[360px] rounded-lg border border-subtle bg-surface-high text-body text-default shadow-float">
       <Pressable onClick={onOpen} className="grid w-full grid-cols-[28px_minmax(0,1fr)] items-start gap-3 p-3.5 pr-10 text-left">
         {square ?? <JarvisMark size={28} />}
         <span className="min-w-0">
-          <b className="block truncate text-body font-medium text-strong">{title}</b>
+          <span className="flex min-w-0 items-center gap-1.5">
+            {tone === 'attention' && <TriangleAlert aria-hidden className="size-4 shrink-0 text-warning-text" />}
+            {tone === 'succes' && <CheckFilled aria-hidden className="size-4 shrink-0 text-success-text" />}
+            <b className="block truncate text-body font-medium text-strong">{title}</b>
+          </span>
           <span className="line-clamp-2 text-small text-muted">{line}</span>
         </span>
       </Pressable>

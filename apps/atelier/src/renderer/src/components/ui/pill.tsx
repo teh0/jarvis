@@ -16,7 +16,7 @@ const TONE: Record<PillTone, string> = {
 const DOT: Record<Exclude<PillTone, 'plain'>, DotState> = { neutral: 'neutral', active: 'active', attention: 'attention', success: 'success', danger: 'danger' }
 
 const SIZE = {
-  sm: 'h-5 gap-1 px-2 text-caption',
+  sm: 'h-5 gap-1 px-2 text-small',
   md: 'h-6 gap-1.5 px-2.5 text-small',
 } as const
 
@@ -40,6 +40,6 @@ export function Pill({ tone = 'neutral', dot = false, size = 'md', className, ch
 export function Count({ n, tone = 'quiet', zero = false, className }: { n: number; tone?: 'alert' | 'quiet'; zero?: boolean; className?: string }): React.JSX.Element | null {
   if (n <= 0 && !(zero && tone === 'quiet')) return null
   if (tone === 'alert')
-    return <span className={cn('grid h-4 min-w-4 shrink-0 place-items-center rounded-full bg-danger px-1 text-caption leading-none font-semibold text-on-accent tabular-nums', className)}>{n > 99 ? '99+' : n}</span>
-  return <span className={cn('inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-md bg-base-lower px-1.5 font-mono text-caption text-muted tabular-nums', className)}>{n}</span>
+    return <span className={cn('grid h-4 min-w-4 shrink-0 place-items-center rounded-full bg-danger px-1 text-small leading-none font-semibold text-strong tabular-nums', className)}>{n > 99 ? '99+' : n}</span>
+  return <span className={cn('inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-md bg-input px-1.5 font-mono text-small text-muted tabular-nums', className)}>{n}</span>
 }

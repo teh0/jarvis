@@ -78,7 +78,7 @@ export default function SkillTree({ root }: { root: SkillNode }): React.JSX.Elem
       return (
         <Pressable
           onClick={() => open(target)}
-          className="rounded-xs bg-base-lower px-1 py-0.5 font-mono text-small text-default underline decoration-text-faint decoration-dotted underline-offset-2 hover:decoration-text-default"
+          className="rounded-xs bg-input px-1 py-0.5 font-mono text-small text-default underline decoration-text-faint decoration-dotted underline-offset-2 hover:decoration-text-default"
         >
           {said}
         </Pressable>

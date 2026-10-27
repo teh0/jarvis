@@ -74,7 +74,7 @@ export function Inline({ text }: { text: string }): React.JSX.Element {
       remarkPlugins={[remarkGfm]}
       components={{
         p: ({ children }) => <>{children}</>,
-        code: ({ children }) => <code className="rounded-xs bg-base-lower px-1 py-0.5 font-mono text-small">{children}</code>,
+        code: ({ children }) => <code className="rounded-xs bg-input px-1 py-0.5 font-mono text-small">{children}</code>,
       }}
     >
       {text}

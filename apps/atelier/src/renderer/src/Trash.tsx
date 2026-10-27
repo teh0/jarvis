@@ -65,7 +65,7 @@ export default function Trash(): React.JSX.Element {
       </div>
       {/* The head row only over rows: nothing in the trash, nothing to head. */}
       {items !== null && items.length > 0 && (
-      <div className={cn('grid h-8 shrink-0 items-center gap-3 px-5 font-mono text-caption font-medium tracking-[0.08em] uppercase text-faint', COLS)}>
+      <div className={cn('grid h-8 shrink-0 items-center gap-3 px-5 font-mono text-small font-medium tracking-[0.08em] uppercase text-faint', COLS)}>
         <span />
         <span>{t('trash.col.name')}</span>
         <span>{t('trash.col.project')}</span>

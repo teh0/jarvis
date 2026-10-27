@@ -108,7 +108,7 @@ export function ProjectOverview({
             <Pressable key={k} onClick={() => onOpen(w.session)} className="group flex min-h-14 w-full min-w-0 items-center gap-3 rounded-control px-2.5 py-2 text-left transition-colors duration-120 hover:bg-hover">
               <StateDot state="attention" size="lg" className="mx-1.5" />
               <span className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate text-row font-medium text-default">{w.label}</span>
+                <span className="truncate text-body font-medium text-default">{w.label}</span>
                 {w.detail && <span className="truncate text-small text-muted">{plainText(w.detail)}</span>}
               </span>
               <span className="flex h-8 shrink-0 items-center gap-1.5 rounded-control border border-warning/45 px-3 text-body font-medium text-warning-text transition-colors duration-120 group-hover:border-warning">
@@ -159,7 +159,7 @@ function Banner({ project, about, stacks, links }: { project: Project; about: st
   const icon = useProjectIcon(project.path)
   const h = hueOf(project.path)
   return (
-    <section className="overflow-hidden rounded-card border border-muted bg-base-lower">
+    <section className="overflow-hidden rounded-card border border-muted bg-input">
       <div
         aria-hidden
         className="project-banner relative h-[136px] overflow-hidden"
@@ -170,7 +170,7 @@ function Banner({ project, about, stacks, links }: { project: Project; about: st
       </div>
       <div className="flex flex-col gap-3 px-6 pb-6">
         <div className="-mt-11 flex items-end gap-4">
-          <span className="flex rounded-2xl bg-base-lower p-1.5">
+          <span className="flex rounded-2xl bg-input p-1.5">
             <ProjectSquare project={project.path} name={project.name} size={84} radius="16px" />
           </span>
           <span className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2 pb-1">
@@ -181,7 +181,7 @@ function Banner({ project, about, stacks, links }: { project: Project; about: st
           </span>
         </div>
         <div className="flex flex-col gap-1.5">
-          <h1 className="text-[28px] leading-9 font-semibold tracking-[-0.02em] text-default">{project.name}</h1>
+          <h1 className="text-display font-semibold text-default">{project.name}</h1>
           <p className="line-clamp-2 max-w-[72ch] text-reading text-muted">{about ? plainText(about) : t('overview.noAbout')}</p>
         </div>
         {stacks.length > 0 && (
@@ -216,8 +216,8 @@ function Action({ icon: Icon, label, sub, mono = false, onClick }: { icon: Lucid
         <Icon className="size-[18px]" />
       </span>
       <span className="flex min-w-0 flex-col">
-        <span className="truncate text-row font-medium text-default">{label}</span>
-        <span className={cn('truncate text-muted', mono ? 'font-mono text-caption' : 'text-small')}>{sub}</span>
+        <span className="truncate text-body font-medium text-default">{label}</span>
+        <span className={cn('truncate text-muted', mono ? 'font-mono text-small' : 'text-small')}>{sub}</span>
       </span>
     </Card>
   )
@@ -354,7 +354,7 @@ function MissionRow({ mission: m, projectName, onOpen }: { mission: Mission; pro
     <Pressable onClick={onOpen} className="flex w-full min-w-0 items-center gap-3 rounded-control px-2.5 py-2.5 text-left transition-colors duration-120 hover:bg-hover">
       <StateDot state={s.dot} pulse={group === 'working'} size="lg" className="mx-1.5 mt-1.5 self-start" />
       <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="truncate text-row font-medium text-default">{m.title || t('mission.untitled')}</span>
+        <span className="truncate text-body font-medium text-default">{m.title || t('mission.untitled')}</span>
         <span className="truncate text-small text-muted">{plainText(nowOf(m, group, projectName))}</span>
         {m.tickets.length > 0 && <ProgressStrip tickets={m.tickets} />}
       </span>
@@ -386,7 +386,7 @@ function Recent({ commits, discussions, missions, onOpen, onMore }: { commits: {
           </Button>
         )}
       </span>
-      <ul className="flex flex-col gap-0.5 rounded-card border border-muted bg-base-lower p-1.5">
+      <ul className="flex flex-col gap-0.5 rounded-card border border-muted bg-input p-1.5">
         {events.map((e, k) => {
           const Icon = ICON[e.kind]
           const row = (

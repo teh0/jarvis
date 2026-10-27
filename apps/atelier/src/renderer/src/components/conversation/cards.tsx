@@ -93,7 +93,7 @@ export function Embed({
         <Icon className="size-4" />
       </span>
       <span className="flex min-w-0 flex-col">
-        <span className={cn('min-w-0 truncate text-row font-medium text-default', (onClick || href) && 'group-hover/embed:underline')}>{title}</span>
+        <span className={cn('min-w-0 truncate text-body font-medium text-default', (onClick || href) && 'group-hover/embed:underline')}>{title}</span>
         {meta && <span className="min-w-0 truncate text-small text-subtle">{meta}</span>}
       </span>
     </span>

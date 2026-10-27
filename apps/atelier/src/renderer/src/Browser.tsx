@@ -129,7 +129,7 @@ export default function Browser({
         <Button variant="quiet" size="icon-sm" className="disabled:opacity-30" disabled={!canGoForward} onClick={() => webviewRef.current?.goForward()} title={t('browser.forward')} aria-label={t('browser.forward')}>
           <ArrowRight />
         </Button>
-        <span className="mx-1 flex h-8 min-w-0 flex-1 items-center gap-2 rounded-sm border border-subtle bg-base-lower pl-2.5 transition-colors duration-120 focus-within:border-active">
+        <span className="mx-1 flex h-8 min-w-0 flex-1 items-center gap-2 rounded-sm border border-subtle bg-input pl-2.5 transition-colors duration-120 focus-within:border-active">
           <Globe className="size-4 shrink-0 text-faint" aria-hidden />
           <input
             autoFocus={!mounted}

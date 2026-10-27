@@ -205,7 +205,7 @@ function Builder({ text }: { text: string }): React.JSX.Element {
         {t('planView.builder')}
       </CollapsibleTrigger>
       <CollapsibleContent>
-        <Md text={text} className="mt-1 rounded-control bg-base-lower px-3 py-2 text-body text-subtle [&_pre]:my-1.5" />
+        <Md text={text} className="mt-1 rounded-control bg-input px-3 py-2 text-body text-subtle [&_pre]:my-1.5" />
       </CollapsibleContent>
     </Collapsible>
   )

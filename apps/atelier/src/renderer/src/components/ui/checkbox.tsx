@@ -15,7 +15,7 @@ function Checkbox({
       className={cn(
         // XP's box: a white square with its navy edge, a green tick in it once checked — never filled (Theo,
         // 2026-10-20: « garde le carré mais pas plein »).
-        "peer size-[14px] shrink-0 rounded-xs border border-strong bg-base-lower shadow-none transition-colors outline-none focus-visible:border-focus focus-visible:ring-[3px] focus-visible:ring-focus/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-danger aria-invalid:ring-danger/20 data-[state=checked]:text-success [&_svg]:size-3",
+        "peer size-[14px] shrink-0 rounded-xs border border-strong bg-input shadow-none transition-colors outline-none focus-visible:border-focus focus-visible:ring-[3px] focus-visible:ring-focus/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-danger aria-invalid:ring-danger/20 data-[state=checked]:text-success [&_svg]:size-3",
         className
       )}
       {...props}

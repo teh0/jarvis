@@ -49,7 +49,7 @@ export default function LinkChooser(): React.JSX.Element {
         <DropdownMenuItem onSelect={() => link && void window.open(link.url)}>
           <ExternalLink />
           {t('links.outside')}
-          <span className="ml-auto font-mono text-caption text-muted">⌘ clic</span>
+          <span className="ml-auto font-mono text-small text-muted">⌘ clic</span>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

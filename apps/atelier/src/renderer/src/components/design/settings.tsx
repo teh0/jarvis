@@ -44,7 +44,7 @@ export function SettingsSection({
         <header className="flex flex-col gap-1.5">
           {(title !== page || action) && (
             <span className="flex min-h-7 items-center gap-3">
-              {title !== page && <h2 className="min-w-0 flex-1 text-[18px] leading-7 font-semibold text-default">{title}</h2>}
+              {title !== page && <h2 className="min-w-0 flex-1 text-title font-semibold text-default">{title}</h2>}
               {action}
             </span>
           )}

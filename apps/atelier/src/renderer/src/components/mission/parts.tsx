@@ -65,9 +65,9 @@ export function MissionHead({
   const tone: Tone = state.attention ? 'attention' : running ? 'active' : m.status === 'done' ? 'success' : 'neutral'
   const title = m.title || t('mission.untitled')
   return (
-    <header className="flex h-12 shrink-0 items-center gap-3 border-b border-muted pr-2 pl-4 select-none">
+    <header className="flex h-12 shrink-0 items-center gap-3 border-b border-subtle pr-2 pl-4 select-none">
       <Rocket className="size-5 shrink-0 text-muted" />
-      <h1 className="min-w-0 shrink truncate text-row font-semibold text-default" title={title}>
+      <h1 className="min-w-0 shrink truncate text-body font-semibold text-default" title={title}>
         {title}
       </h1>
       <Pill tone={tone} dot>{state.word}</Pill>
@@ -285,10 +285,10 @@ function TicketTile({ ticket: x, mission: m, ctx, selected, onOpen }: { ticket: 
       )}
     >
       <Pressable onClick={() => onOpen()} aria-label={x.title} className="absolute inset-0 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-accent" />
-      <span className={cn('line-clamp-2 text-[14px] leading-5 font-semibold', x.status === 'dropped' ? 'text-subtle line-through' : 'text-default')}>{x.title}</span>
+      <span className={cn('line-clamp-2 text-body font-semibold', x.status === 'dropped' ? 'text-subtle line-through' : 'text-default')}>{x.title}</span>
       {line && <span className="truncate text-small text-subtle">{line}</span>}
       <span className="mt-1 flex h-6 min-w-0 items-center gap-1.5 text-small text-subtle">
-        <span className="font-mono text-caption">{shortId(ctx.projectName, x.number)}</span>
+        <span className="font-mono text-small">{shortId(ctx.projectName, x.number)}</span>
         <span aria-hidden>·</span>
         <RelativeTime date={x.updated_at} />
         <span className="flex-1" />

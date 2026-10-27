@@ -146,8 +146,8 @@ export default function Settings({
         <div className="flex items-center gap-3 px-2 pb-4">
           <Avatar name={name} src={githubPicture(gh?.account ?? null)} size={40} />
           <span className="flex min-w-0 flex-col">
-            <span className="truncate text-row leading-5 font-semibold text-default">{name}</span>
-            {build && <span className="truncate font-mono text-caption text-faint">{[`Jarvis ${build.version}`, build.commit?.slice(0, 7)].filter(Boolean).join(' · ')}</span>}
+            <span className="truncate text-body leading-5 font-semibold text-default">{name}</span>
+            {build && <span className="truncate font-mono text-small text-faint">{[`Jarvis ${build.version}`, build.commit?.slice(0, 7)].filter(Boolean).join(' · ')}</span>}
           </span>
         </div>
         <label className="mb-1 flex h-8 shrink-0 items-center gap-2 rounded-control bg-base-lowest px-2.5 text-muted focus-within:text-default">
@@ -202,7 +202,7 @@ export default function Settings({
       </nav>
       <main className="flex min-h-0 min-w-0 flex-1 flex-col bg-base-low">
         <header className="shrink-0 px-10 pt-8 pb-5 pr-20">
-          <h1 className="text-[24px] leading-8 font-semibold tracking-[-0.01em] text-default">{page?.title}</h1>
+          <h1 className="text-display font-semibold text-default">{page?.title}</h1>
         </header>
         <SettingsPage.Provider value={page?.title ?? ''}>
           <div ref={content} className={cn('flex min-h-0 flex-1 flex-col', wide ? '' : 'overflow-y-auto')}>
@@ -603,7 +603,7 @@ function JarvisSection(): React.JSX.Element {
           )}
         </SettingsRow>
         {(u.phase === 'building' || u.phase === 'failed') && u.log.length > 0 && (
-          <pre className="mx-3 max-h-48 overflow-auto rounded-md bg-base-lower px-3 py-2 font-mono text-small leading-4 text-muted">
+          <pre className="mx-3 max-h-48 overflow-auto rounded-md bg-input px-3 py-2 font-mono text-small leading-4 text-muted">
             {u.log.slice(-12).join('\n')}
           </pre>
         )}

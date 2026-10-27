@@ -97,7 +97,7 @@ export function UsageBreakdown({ usage, main }: { usage: SessionUsage; main: num
   const Row = ({ name, tokens, sub = false }: { name: string; tokens: number; sub?: boolean }): React.JSX.Element => (
     <div className={cn('flex items-center gap-3 px-4', sub ? 'h-6' : 'h-7')} title={`${name} · ${formatTokens(tokens)} · ${share(tokens)}`}>
       <span className={cn('w-[120px] shrink-0 truncate', sub ? 'pl-3 text-small text-muted' : 'text-body text-default')}>{name}</span>
-      <span className={cn('min-w-0 flex-1 overflow-hidden rounded-xs bg-base-lower', sub ? 'h-1' : 'h-1.5')} aria-hidden>
+      <span className={cn('min-w-0 flex-1 overflow-hidden rounded-xs bg-input', sub ? 'h-1' : 'h-1.5')} aria-hidden>
         <i className={cn('block h-full rounded-xs bg-accent', sub && 'opacity-60')} style={{ width: `${Math.min(100, (100 * tokens) / total)}%` }} />
       </span>
       <span className="w-12 shrink-0 text-right font-mono text-small text-muted tabular-nums">{formatTokens(tokens)}</span>
