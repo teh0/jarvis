@@ -55,7 +55,7 @@
     }
   },
   "arbitraryColorValues": {
-    "total": 857,
+    "total": 853,
     "files": {
       "apps/atelier/src/renderer/src/AskView.tsx": 1,
       "apps/atelier/src/renderer/src/Browser.tsx": 18,
@@ -65,7 +65,7 @@
       "apps/atelier/src/renderer/src/components/bureau/aiGauge.tsx": 17,
       "apps/atelier/src/renderer/src/components/bureau/errorDialog.tsx": 2,
       "apps/atelier/src/renderer/src/components/bureau/identityRow.tsx": 6,
-      "apps/atelier/src/renderer/src/components/bureau/installer.tsx": 27,
+      "apps/atelier/src/renderer/src/components/bureau/installer.tsx": 23,
       "apps/atelier/src/renderer/src/components/bureau/missionHeader.tsx": 8,
       "apps/atelier/src/renderer/src/components/bureau/pane.tsx": 9,
       "apps/atelier/src/renderer/src/components/bureau/toast.tsx": 3,
@@ -215,7 +215,7 @@
     }
   },
   "frenchIdentifiers": {
-    "total": 1624,
+    "total": 1621,
     "files": {
       "apps/atelier/src/main/db.ts": 35,
       "apps/atelier/src/main/pr.test.ts": 2,
@@ -233,7 +233,7 @@
       "apps/atelier/src/renderer/src/components/bureau/appIcon.tsx": 1,
       "apps/atelier/src/renderer/src/components/bureau/errorDialog.tsx": 4,
       "apps/atelier/src/renderer/src/components/bureau/identityRow.tsx": 6,
-      "apps/atelier/src/renderer/src/components/bureau/installer.tsx": 26,
+      "apps/atelier/src/renderer/src/components/bureau/installer.tsx": 23,
       "apps/atelier/src/renderer/src/components/bureau/missionHeader.tsx": 13,
       "apps/atelier/src/renderer/src/components/bureau/pane.tsx": 12,
       "apps/atelier/src/renderer/src/components/bureau/projectSquare.tsx": 7,
@@ -653,7 +653,7 @@
     }
   },
   "nonRoleColorVarRefs": {
-    "total": 902,
+    "total": 898,
     "files": {
       "apps/atelier/src/renderer/src/AskView.tsx": 1,
       "apps/atelier/src/renderer/src/Browser.tsx": 18,
@@ -663,7 +663,7 @@
       "apps/atelier/src/renderer/src/components/bureau/aiGauge.tsx": 17,
       "apps/atelier/src/renderer/src/components/bureau/errorDialog.tsx": 2,
       "apps/atelier/src/renderer/src/components/bureau/identityRow.tsx": 6,
-      "apps/atelier/src/renderer/src/components/bureau/installer.tsx": 26,
+      "apps/atelier/src/renderer/src/components/bureau/installer.tsx": 22,
       "apps/atelier/src/renderer/src/components/bureau/missionHeader.tsx": 8,
       "apps/atelier/src/renderer/src/components/bureau/pane.tsx": 9,
       "apps/atelier/src/renderer/src/components/bureau/toast.tsx": 3,
