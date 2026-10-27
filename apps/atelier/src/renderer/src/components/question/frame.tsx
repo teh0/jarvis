@@ -7,6 +7,7 @@ import { Prose } from '@/components/content/prose'
 import { Button } from '@/components/ui/button'
 import { cardClass } from '@/components/ui/card'
 import { Check, ChevronRight } from '@/components/ui/icons'
+import './frame.css'
 
 /** The question's frame in the stream: the kit's top card with a hairline, breathing to a faint amber while it waits. */
 export function QuestionFrame({ waiting, children }: { waiting: boolean; children: React.ReactNode }): React.JSX.Element {

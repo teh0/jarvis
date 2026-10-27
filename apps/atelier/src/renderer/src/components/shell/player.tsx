@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { SpotifyState } from '../../../../shared/types'
+import './player.css'
 
 /** What the Mac's Spotify plays, read every five seconds; null while nothing does. The setter takes a command's answer. */
 export function useSpotify(): [SpotifyState, (p: SpotifyState) => void] {

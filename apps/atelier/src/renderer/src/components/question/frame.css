@@ -1,0 +1,11 @@
+/* A question waiting on you (2026-10-26: not a yellow border but a subtler,
+   animated one that pulses, kept fine): its 1 px rule breathes from the plain rule to a faint amber, 2.4 s; under
+   reduced motion, the faint amber stays. */
+@keyframes question-waiting {
+  0%, 100% { border-color: var(--border-normal); }
+  50% { border-color: color-mix(in oklab, var(--warning) 55%, var(--border-normal)); }
+}
+.question-waiting { animation: question-waiting 2.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .question-waiting { animation: none; border-color: color-mix(in oklab, var(--warning) 35%, var(--border-normal)); }
+}

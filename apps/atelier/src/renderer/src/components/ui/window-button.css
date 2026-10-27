@@ -1,0 +1,4 @@
+/* A window's controls: thin glyphs in the muted ink, lighter under the pointer, the close one on a faint red. */
+.window-control { color: var(--text-muted); background: transparent; transition: color 120ms ease, background-color 120ms ease; }
+.window-control:hover, .window-control:focus-visible { background: var(--interactive-hover); color: var(--text-default); }
+.window-control[data-ctl='close']:hover { background: color-mix(in oklab, var(--danger) 32%, transparent); }

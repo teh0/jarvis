@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Help, Maximize2 } from '@/components/ui/icons'
 import { QuestionFrame } from '@/components/question/frame'
 import { QuestionView } from '@/components/question/view'
+import './card.css'
 
 /** The questions whose window was closed (« plus tard »): it doesn't open again by itself when the card remounts. */
 const later = new Set<string>()

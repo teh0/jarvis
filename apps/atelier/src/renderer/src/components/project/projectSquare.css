@@ -1,0 +1,6 @@
+/* The square: a project, the trash. A 1 px rule, the floating surface, its initial or its picture
+   inside, its corners following its size (`--square-radius`). */
+.project-square { border: 1px solid var(--border-normal); border-radius: var(--square-radius, 12px); background: var(--bg-surface-high); color: var(--text-default); text-shadow: none; transition: transform 120ms ease, border-color 120ms ease; }
+.project-square > img { border-radius: max(0px, calc(var(--square-radius, 12px) - 1px)); }
+/* A count, a pill in amber. */
+.count-pill { border-radius: 999px; background: var(--warning); color: var(--text-on-warning); text-shadow: none; }

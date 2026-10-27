@@ -1,0 +1,11 @@
+/* A call's detail unfolding in its row (`ToolRow`; its keyframes, `stream-unfold`, are the stream's, in index.css): its height and its light over 200 ms, at once. */
+.call-detail[data-state='open'] { display: grid; animation: stream-unfold 200ms ease-out both; }
+.call-detail > * { min-height: 0; overflow: hidden; }
+/* A call at work: its verb shimmers, a light crossing it from the left every 1.8 s, as one reads "at work" in Codex or
+   Claude; plain grey under reduced motion. */
+@keyframes shimmer-text { from { background-position: 100% 0; } to { background-position: 0% 0; } }
+.shimmer-text { background: linear-gradient(90deg, var(--text-muted) 35%, var(--text-default) 50%, var(--text-muted) 65%) 0 0 / 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: shimmer-text 1.8s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .call-detail[data-state='open'], .shimmer-text { animation: none; }
+  .shimmer-text { color: var(--text-muted); background: none; }
+}

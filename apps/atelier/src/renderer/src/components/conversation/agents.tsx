@@ -14,6 +14,7 @@ import { StateDot } from '@/components/ui/state-dot'
 import { AuthorAvatar, authorColor, roleName, roleOf, roleThe, type Author } from '@/components/conversation/members'
 import { verbOf, targetOf } from '@/components/conversation/tools'
 import type { Ctx } from '@/components/conversation/blocks'
+import './agents.css'
 
 /**
  * A subagent's thread, in the right panel (GLOSSARY.md, « Fil »). What its line knows goes with it: an agent sent by

@@ -1,0 +1,7 @@
+/* Jarvis's mark at work: its squares breathe in the glider's order, a square and
+   its glow brightening together, 2.4 s a cycle; still under reduced motion. */
+@keyframes jarvis-mark-square { 0%, 100% { opacity: 0.74; } 40% { opacity: 1; } }
+@keyframes jarvis-mark-glow { 0%, 100% { opacity: calc(var(--glow) * 0.6); } 40% { opacity: calc(var(--glow) * 2); } }
+.jarvis-mark[data-working] .jarvis-mark-square { animation: jarvis-mark-square 2.4s ease-in-out var(--d) infinite both; }
+.jarvis-mark[data-working] .jarvis-mark-glow { animation: jarvis-mark-glow 2.4s ease-in-out var(--d) infinite both; }
+@media (prefers-reduced-motion: reduce) { .jarvis-mark[data-working] :is(.jarvis-mark-square, .jarvis-mark-glow) { animation: none; } }

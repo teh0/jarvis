@@ -158,14 +158,6 @@
   .doc ul[data-type="taskList"] li > div > p { margin: 0; }
 }
 
-/* Someone at work, as Discord's "… is typing": three dots rising in turn (conversation/thread.tsx, `TypingDots`). */
-.typing-dots { display: inline-flex; align-items: center; gap: 3px; flex-shrink: 0; }
-.typing-dots i { width: 5px; height: 5px; border-radius: 9999px; background: currentColor; animation: typing-dot 1.4s ease-in-out infinite both; }
-.typing-dots i:nth-child(2) { animation-delay: 0.2s; }
-.typing-dots i:nth-child(3) { animation-delay: 0.4s; }
-@keyframes typing-dot { 0%, 60%, 100% { opacity: 0.3; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-2px); } }
-@media (prefers-reduced-motion: reduce) { .typing-dots i { animation: none; opacity: 0.6; } }
-
 @keyframes appear {
   from { opacity: 0; transform: translateY(4px); }
   to   { opacity: 1; transform: none; }
@@ -360,52 +352,8 @@
 @keyframes stream-unfold { from { grid-template-rows: 0fr; opacity: 0; } to { grid-template-rows: 1fr; opacity: 1; } }
 .stream-unfold { display: grid; animation: stream-unfold 240ms ease-out 120ms both; }
 .stream-unfold > * { min-height: 0; overflow: hidden; }
-/* A call's detail unfolding in its row (ChatThread `ToolRow`): its height and its light over 200 ms, at once. */
-.call-detail[data-state='open'] { display: grid; animation: stream-unfold 200ms ease-out both; }
-.call-detail > * { min-height: 0; overflow: hidden; }
-/* A call at work: its verb shimmers, a light crossing it from the left every 1.8 s, as one reads "at work" in Codex or
-   Claude; plain grey under reduced motion. */
-@keyframes shimmer-text { from { background-position: 100% 0; } to { background-position: 0% 0; } }
-.shimmer-text { background: linear-gradient(90deg, var(--text-muted) 35%, var(--text-default) 50%, var(--text-muted) 65%) 0 0 / 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: shimmer-text 1.8s linear infinite; }
 @media (prefers-reduced-motion: reduce) {
-  .chat-prose[data-streaming] > :last-child::after, .chat-prose[data-streaming] > :is(ul, ol):last-child > li:last-child::after, .stream-in, .stream-fade, .stream-unfold, .call-detail[data-state='open'], .shimmer-text, .chat-prose[data-streaming] > *, .chat-prose[data-streaming] > :is(ul, ol) > li { animation: none; }
-  .shimmer-text { color: var(--text-muted); background: none; }
-}
-
-/* Jarvis's mark at work (components/ui/jarvis-mark.tsx): its squares breathe in the glider's order, a square and
-   its glow brightening together, 2.4 s a cycle; still under reduced motion. */
-@keyframes jarvis-mark-square { 0%, 100% { opacity: 0.74; } 40% { opacity: 1; } }
-@keyframes jarvis-mark-glow { 0%, 100% { opacity: calc(var(--glow) * 0.6); } 40% { opacity: calc(var(--glow) * 2); } }
-.jarvis-mark[data-working] .jarvis-mark-square { animation: jarvis-mark-square 2.4s ease-in-out var(--d) infinite both; }
-.jarvis-mark[data-working] .jarvis-mark-glow { animation: jarvis-mark-glow 2.4s ease-in-out var(--d) infinite both; }
-@media (prefers-reduced-motion: reduce) { .jarvis-mark[data-working] :is(.jarvis-mark-square, .jarvis-mark-glow) { animation: none; } }
-
-/* A round's question coming in (question/card.tsx): from the right when the round goes on, from the left when it goes
-   back; 240 ms, eased out; nothing under reduced motion. */
-@keyframes question-in-next {
-  from { opacity: 0; transform: translateX(32px); }
-  to { opacity: 1; transform: none; }
-}
-@keyframes question-in-back {
-  from { opacity: 0; transform: translateX(-32px); }
-  to { opacity: 1; transform: none; }
-}
-.question-in-next { animation: question-in-next 240ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
-.question-in-back { animation: question-in-back 240ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
-@media (prefers-reduced-motion: reduce) {
-  .question-in-next, .question-in-back { animation: none; }
-}
-
-/* A question waiting on you (question/card.tsx; 2026-10-26: not a yellow border but a subtler,
-   animated one that pulses, kept fine): its 1 px rule breathes from the plain rule to a faint amber, 2.4 s; under
-   reduced motion, the faint amber stays. */
-@keyframes question-waiting {
-  0%, 100% { border-color: var(--border-normal); }
-  50% { border-color: color-mix(in oklab, var(--warning) 55%, var(--border-normal)); }
-}
-.question-waiting { animation: question-waiting 2.4s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) {
-  .question-waiting { animation: none; border-color: color-mix(in oklab, var(--warning) 35%, var(--border-normal)); }
+  .chat-prose[data-streaming] > :last-child::after, .chat-prose[data-streaming] > :is(ul, ol):last-child > li:last-child::after, .stream-in, .stream-fade, .stream-unfold, .chat-prose[data-streaming] > *, .chat-prose[data-streaming] > :is(ul, ol) > li { animation: none; }
 }
 
 /* ───────────────────────────────────────────────────────────────────────────
@@ -422,30 +370,9 @@
 .list-row[data-tone='attention'] { background: color-mix(in oklab, var(--warning) 12%, transparent); box-shadow: inset 0 1px 0 color-mix(in oklab, var(--warning) 30%, transparent), inset 0 -1px 0 color-mix(in oklab, var(--warning) 30%, transparent); }
 /* A dialog: its rule, radius and shadow on one surface (ui/dialog.tsx draws its title and its ×). */
 .dialog-surface { border-radius: 12px; box-shadow: var(--elevation-high); overflow: hidden; background: var(--bg-surface-high); border: 1px solid var(--border-subtle); }
-/* A window's controls (ui/window-button.tsx): thin glyphs in the muted ink, lighter under the pointer, the close one on a faint red. */
-.window-control { color: var(--text-muted); background: transparent; transition: color 120ms ease, background-color 120ms ease; }
-.window-control:hover, .window-control:focus-visible { background: var(--interactive-hover); color: var(--text-default); }
-.window-control[data-ctl='close']:hover { background: color-mix(in oklab, var(--danger) 32%, transparent); }
-/* The AI gauge (components/shell/aiGauge.tsx): a 40 × 6 px pill, its well faint, what is left filled from the left —
-   the ink, amber under 20 %, red under 5 %. Unknown, the well at its faintest. */
-/* The square (projectSquare.tsx): a project, the trash. A 1 px rule, the floating surface, its initial or its picture
-   inside, its corners following its size (`--square-radius`). */
-.project-square { border: 1px solid var(--border-normal); border-radius: var(--square-radius, 12px); background: var(--bg-surface-high); color: var(--text-default); text-shadow: none; transition: transform 120ms ease, border-color 120ms ease; }
-.project-square > img { border-radius: max(0px, calc(var(--square-radius, 12px) - 1px)); }
 /* The toast (components/ui/toast.tsx): a card that floats, so a rule and a shadow; Sonner slides it in. Its rail:
    2 px on the left in the hue of what it tells — amber, it waits on you; green, done. */
 [data-sonner-toaster] [data-sonner-toast] { transition-duration: 160ms; }
-/* A key cap (`Shortcut`): 20 px, a well a step under the panel, a 1 px rule, mono at 11 px. Inside the filled button,
-   it takes the button's ink on a faint fill of it, no rule. */
-/* A count, a pill in amber. */
-.count-pill { border-radius: 999px; background: var(--warning); color: var(--text-on-warning); text-shadow: none; }
-/* The record in the player (shell/player.tsx): its grooves, a 1 px rim, the ground showing through its hole; one
-   turn in four seconds while it plays. `transform` alone: the compositor's. */
-.player-disc { background: conic-gradient(var(--bg-surface-higher), var(--border-active) 25%, var(--bg-surface-higher) 50%, var(--border-active) 75%, var(--bg-surface-higher)); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--text-strong) 20%, transparent); animation: player-disc 4s linear infinite; animation-play-state: paused; will-change: transform; }
-.player-disc[data-playing] { animation-play-state: running; }
-.player-disc-hole { background: var(--bg-surface-high); box-shadow: 0 0 0 1px color-mix(in oklab, var(--text-strong) 20%, transparent); }
-@keyframes player-disc { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .player-disc { animation: none; } }
 /* A menu's line under the pointer or the keyboard. */
 [data-slot='context-menu-item'], [data-slot='dropdown-menu-item'] { transition: background-color 120ms ease, color 120ms ease; }
 [data-slot='context-menu-item']:focus, [data-slot='dropdown-menu-item']:focus { background: var(--interactive-active); color: var(--text-strong); }

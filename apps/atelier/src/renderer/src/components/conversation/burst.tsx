@@ -10,6 +10,7 @@ import { StateDot } from '@/components/ui/state-dot'
 import { verbOf, targetOf, shownTarget, burstSentence, editStat, editLines } from '@/components/conversation/tools'
 import type { Ctx } from '@/components/conversation/blocks'
 import { ROW, ROW_HOVER, Chevron } from '@/components/conversation/rows'
+import './burst.css'
 
 /** An agent's work shown at a glance (a ticket's card): only its changes stand, the rest folds into one sentence. */
 export const CompactWork = createContext(false)

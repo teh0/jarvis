@@ -1,5 +1,6 @@
 import { useId } from 'react'
 import { cn } from 'cn'
+import './jarvis-mark.css'
 
 /** The plate of the app icon (scripts/icon.py), in its own units: 824 across, corners of 186. */
 const PLATE = 824

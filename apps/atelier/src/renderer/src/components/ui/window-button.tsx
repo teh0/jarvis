@@ -1,5 +1,6 @@
 import { cn } from 'cn'
 import { Pressable } from '@/components/ui/pressable'
+import './window-button.css'
 
 /**
  * One of a window's three controls: in the Jarvis skin a 32 px quiet button with a thin 14 px glyph (−, +, ×) in soft
