@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { claimed } from './ticketClaims'
-import type { Survey, Project, RepoLink, GhState } from '../../shared/types'
+import type { Survey, Project, GhState } from '../../shared/types'
 import LinkChooser from './LinkChooser'
-import Desktop from './Desktop'
+import Shell from './Shell'
 import { DesktopToast } from '@/components/bureau/toast'
 import { ErrorDialog } from '@/components/bureau/errorDialog'
-import { BAR, desktopSurface, isProjectTool } from '@/components/bureau/windows'
+import { desktopSurface, isProjectTool } from '@/components/bureau/windows'
 import { gigabytes } from '../../shared/format'
 import { Toaster } from '@/components/ui/sonner'
 import { toast } from 'sonner'
@@ -55,9 +55,9 @@ const rememberUpdate = (version: string): void => {
 }
 
 /**
- * Jarvis is its desktop (langage.md, « Le bureau »; Theo, 2026-10-24: « il faut que le bureau soit la seule
- * interface »): this reads the projects, listens to what the main process says, and draws the desktop, every screen
- * in a window of it, with what floats over it — ⌘K, the balloons, the error box, a session's secret request.
+ * Jarvis in one window shaped as Discord (GLOSSARY.md, « L'écran », 2026-10-27; the desktop of 2026-10-24 is no longer
+ * mounted): this reads the projects, listens to what the main process says, and draws the shell (Shell.tsx), with what
+ * floats over it — ⌘K, the balloons, the error box, a session's secret request.
  */
 export default function App(): React.JSX.Element {
   // A newer Jarvis.app to install: a toast over the bar,
@@ -254,7 +254,6 @@ export default function App(): React.JSX.Element {
   // The command palette, ⌘K.
   const [palette, setPalette] = useState(false)
   const [gh, setGh] = useState<GhState | null>(null)
-  const [repoLinks, setRepoLinks] = useState<Map<string, RepoLink>>(new Map())
   const projectsNow = useRef(projects)
   projectsNow.current = projects
 
@@ -298,20 +297,13 @@ export default function App(): React.JSX.Element {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  // repoLinks follow the project list, without blocking it.
-  useEffect(() => {
-    const slugs = (projects ?? []).map((p) => p.slug)
-    if (slugs.length === 0) return
-    window.atelier.repoLinks(slugs).then((l) => setRepoLinks(new Map(l.map((x) => [x.slug, x]))))
-  }, [projects])
-
   return (
     <div className="relative h-full">
       <LinkChooser />
 
-      <Desktop
+      <Shell
         projects={projects ?? []}
-        links={repoLinks}
+        account={gh?.account ?? null}
         onSearch={() => setPalette(true)}
         removeProject={(p) => {
           setProjects((l) => (l ?? []).filter((x) => x.path !== p.path))
@@ -348,8 +340,7 @@ export default function App(): React.JSX.Element {
       {/* A session asked for a secret: its card, wherever you are. */}
       <SecretRequests projectName={(path) => (projects ?? []).find((p) => p.path === path)?.name ?? path.split('/').pop() ?? path} />
 
-      {/* Above the bar, not over it. */}
-      <Toaster offset={{ bottom: BAR + 12, right: 16 }} />
+      <Toaster offset={{ bottom: 16, right: 16 }} />
 
       <Palette open={palette} onClose={() => setPalette(false)} onNewProject={newProject} projects={projects ?? []} />
     </div>

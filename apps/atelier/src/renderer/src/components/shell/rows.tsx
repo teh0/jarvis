@@ -1,0 +1,139 @@
+import { useState } from 'react'
+import { cn } from 'cn'
+import { t } from '../../../../shared/i18n'
+import { ChevronDown, Plus } from '@/components/design/icons'
+
+/**
+ * The pieces of the shell's columns (GLOSSARY.md, « L'écran »), at Discord's proportions: a category — a small word in
+ * lower case, its « ⌄ » folding it, a « + » at its right —; a salon's row — 34 px, 8 px corners, a soft ground under
+ * the pointer, a lifted one for the salon on screen, its name in bold while something in it waits on you —; the red
+ * count, the one red of the screen.
+ */
+
+/** What waits on you, counted in red on a square's or a row's corner. */
+export function CountBadge({ n, className }: { n: number; className?: string }): React.JSX.Element | null {
+  if (n <= 0) return null
+  return (
+    <span className={cn('grid h-4 min-w-4 shrink-0 place-items-center rounded-full bg-shell-badge px-1 text-caption leading-none font-semibold text-[var(--bureau-sur-couleur)] tabular-nums', className)}>
+      {n > 99 ? '99+' : n}
+    </span>
+  )
+}
+
+/** A category folded or not, remembered under its key. */
+export function useFolded(key: string): [boolean, () => void] {
+  const storeKey = `jarvis.shell.folded.${key}`
+  const [folded, setFolded] = useState(() => {
+    try {
+      return localStorage.getItem(storeKey) === '1'
+    } catch {
+      return false
+    }
+  })
+  const toggle = (): void =>
+    setFolded((f) => {
+      try {
+        localStorage.setItem(storeKey, f ? '0' : '1')
+      } catch {
+        /* not remembered */
+      }
+      return !f
+    })
+  return [folded, toggle]
+}
+
+/** A category: its word and its « ⌄ », a click folds it; its « + » at the right when it can start something. */
+export function Category({
+  id,
+  name,
+  onAdd,
+  addLabel,
+  children,
+}: {
+  /** what its folding is remembered under */
+  id: string
+  name: string
+  onAdd?: () => void
+  addLabel?: string
+  children: React.ReactNode
+}): React.JSX.Element {
+  const [folded, toggle] = useFolded(id)
+  return (
+    <section className="flex flex-col pt-4">
+      <div className="group/category flex h-6 items-center pr-1 pl-2">
+        <button
+          type="button"
+          onClick={toggle}
+          aria-expanded={!folded}
+          title={t('shell.fold', { name })}
+          className="flex min-w-0 flex-1 items-center gap-1 text-small font-semibold text-muted-foreground transition-colors duration-120 hover:text-[var(--strong-foreground)]"
+        >
+          <span className="truncate">{name}</span>
+          <ChevronDown className={cn('size-3 shrink-0 transition-transform duration-150', folded && '-rotate-90')} />
+        </button>
+        {onAdd && (
+          <button
+            type="button"
+            onClick={onAdd}
+            title={addLabel}
+            aria-label={addLabel}
+            className="grid size-5 shrink-0 place-items-center rounded-control text-muted-foreground transition-colors duration-120 hover:text-[var(--strong-foreground)]"
+          >
+            <Plus className="size-4" />
+          </button>
+        )}
+      </div>
+      {!folded && <div className="mt-1 flex flex-col gap-0.5">{children}</div>}
+    </section>
+  )
+}
+
+/**
+ * A salon's row: its mark (an icon, or a project's square on Accueil), its name, then at the right the red count
+ * when something waits on you in it, else its state's dot — blue while I work, nothing at rest.
+ */
+export function SalonRow({
+  mark,
+  name,
+  selected = false,
+  waiting = 0,
+  working = false,
+  muted = false,
+  title,
+  onClick,
+}: {
+  mark: React.ReactNode
+  name: string
+  selected?: boolean
+  /** how many things wait on you in it */
+  waiting?: number
+  working?: boolean
+  /** done, at rest: its name a step fainter */
+  muted?: boolean
+  title?: string
+  onClick: () => void
+}): React.JSX.Element {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={title ?? name}
+      aria-current={selected ? 'page' : undefined}
+      className={cn(
+        'flex h-[34px] w-full min-w-0 items-center gap-2.5 rounded-control px-2 text-left text-row transition-colors duration-120',
+        selected ? 'bg-shell-selected text-[var(--strong-foreground)]' : 'text-muted-foreground hover:bg-shell-hover hover:text-[var(--reading-foreground)]',
+        waiting > 0 && !selected && 'font-semibold text-[var(--strong-foreground)]',
+        muted && !selected && waiting === 0 && 'text-[var(--bureau-ink-faint)]',
+      )}
+    >
+      <span className="grid size-5 shrink-0 place-items-center [&_svg]:size-4">{mark}</span>
+      <span className="min-w-0 flex-1 truncate">{name}</span>
+      {waiting > 0 ? <CountBadge n={waiting} /> : working ? <i aria-hidden className="size-2 shrink-0 rounded-full bg-state-active" /> : null}
+    </button>
+  )
+}
+
+/** A category with nothing in it: one faint line. */
+export function EmptyRow(): React.JSX.Element {
+  return <p className="px-2 py-1.5 text-small text-[var(--bureau-ink-faint)]">{t('shell.empty')}</p>
+}

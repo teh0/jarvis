@@ -1921,5 +1921,58 @@
       "release": "dire oui à la mise en ligne « {{label}} » ({{part}})",
       "page": "regarder la page {{url}}"
     }
+  },
+  "shell": {
+    "home": "Accueil",
+    "projects": "Projets",
+    "addProject": "Ajouter un projet",
+    "search": "Rechercher ou lancer…",
+    "group": {
+      "waiting": "t'attend",
+      "running": "en cours",
+      "recent": "récent",
+      "discussions": "discussions",
+      "missions": "missions"
+    },
+    "overview": "aperçu",
+    "fold": "Replier {{name}}",
+    "newDiscussion": "Nouvelle discussion",
+    "newMission": "Nouvelle mission",
+    "starting": "Nouvelle discussion",
+    "untitled": "Sans titre",
+    "empty": "Rien ici pour l'instant.",
+    "projectMenu": "Le menu de {{name}}",
+    "reveal": "Afficher dans le Finder",
+    "remove": "Retirer de Jarvis",
+    "settings": "Réglages",
+    "closeSettings": "Fermer les réglages",
+    "escape": "Échap",
+    "you": "Toi",
+    "version": "Jarvis {{version}}",
+    "waitingCount_one": "{{count}} chose t'attend",
+    "waitingCount_other": "{{count}} choses t'attendent",
+    "player": {
+      "open": "{{track}} — {{artist}} : ouvrir Spotify",
+      "toggle": "Lecture ou pause"
+    },
+    "recap": {
+      "lead": "Ce que je fais pour toi, tous projets confondus.",
+      "waiting": "T'attend",
+      "running": "En cours",
+      "week": "Cette semaine",
+      "noneWaiting": "Rien ne t'attend. Je te préviens dès que j'ai besoin de toi.",
+      "noneRunning": "Je ne travaille sur rien en ce moment.",
+      "answer": "Répondre",
+      "atWork": "au travail",
+      "shipped": "livrés en 7 jours",
+      "working": "au travail",
+      "waitingYou": "t'attendent"
+    },
+    "panel": {
+      "browser": "Navigateur",
+      "device": "Simulateur",
+      "ticket": "Ticket",
+      "close": "Fermer le panneau"
+    }
   }
 }
