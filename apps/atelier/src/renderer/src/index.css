@@ -177,17 +177,17 @@
 @keyframes typing-dot { 0%, 60%, 100% { opacity: 0.3; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-2px); } }
 @media (prefers-reduced-motion: reduce) { .typing-dots i { animation: none; opacity: 0.6; } }
 
-@keyframes apparait {
+@keyframes appear {
   from { opacity: 0; transform: translateY(4px); }
   to   { opacity: 1; transform: none; }
 }
 
 /* Ce qui arrive une fois lu (la démo d'un ticket) : un fondu court, pas un remplacement sec. */
-.anim-fondu { animation: fondu-entre .25s ease-out both; }
-@media (prefers-reduced-motion: reduce) { .anim-fondu { animation: none; } }
+.anim-fade { animation: fade-enter .25s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .anim-fade { animation: none; } }
 
 /* Un simple fondu (Theo, 2026-10-21 : « une apparition classique, un petit fondu simple »). */
-@keyframes fondu-entre {
+@keyframes fade-enter {
   from {
     opacity: 0;
   }
@@ -197,20 +197,20 @@
 }
 
 /* Le plan : une case qui se coche saute un peu, une tâche finie s'allume en vert une fois. */
-@keyframes coche {
+@keyframes check-pop {
   0%   { transform: scale(0.6); }
   60%  { transform: scale(1.18); }
   100% { transform: scale(1); }
 }
-@keyframes tache-faite {
+@keyframes task-done {
   0%   { box-shadow: 0 0 0 0 var(--success); }
   100% { box-shadow: 0 0 0 10px transparent; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .anim-coche, .anim-tache-faite { animation: none !important; }
+  .anim-check, .anim-task-done { animation: none !important; }
 }
-.anim-coche { animation: coche 0.32s ease-out; }
-.anim-tache-faite { animation: tache-faite 0.9s ease-out; }
+.anim-check { animation: check-pop 0.32s ease-out; }
+.anim-task-done { animation: task-done 0.9s ease-out; }
 
 /* Code blocks (components/content/code.tsx): our frame, Shiki's colours, light or dark with the theme. */
 .code-block { margin: 8px 0; max-width: 100%; overflow: hidden; border: 1px solid var(--border-subtle); border-radius: 8px; background: var(--input-bg); }
@@ -234,8 +234,8 @@
 }
 
 /* Ce qui arrive se pose en douceur : une proposition au-dessus du champ de saisie. */
-.anim-apparait { animation: apparait 0.25s ease-out both; }
-@media (prefers-reduced-motion: reduce) { .anim-apparait { animation: none; } }
+.anim-appear { animation: appear 0.25s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .anim-appear { animation: none; } }
 
 /* Ce qui arrive dans le chat entre en fondu, en glissant de quelques pixels (d'après Factory). */
 @keyframes arrive {
@@ -284,7 +284,7 @@
 
 /* Code inside a sentence of the plan, without its own box: mono and a touch brighter, so a step
    reads as one line rather than a row of chips (PlanView, Theo 2026-10-17). */
-.plat :not(pre) > code {
+.flat-code :not(pre) > code {
   background: transparent;
   border: 0;
   padding: 0;
@@ -394,7 +394,7 @@
    the files card under it slides open. */
 @keyframes stream-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 .stream-in { animation: stream-in 160ms ease-out both; }
-.stream-fade { animation: fondu-entre 240ms ease-out both; }
+.stream-fade { animation: fade-enter 240ms ease-out both; }
 @keyframes stream-unfold { from { grid-template-rows: 0fr; opacity: 0; } to { grid-template-rows: 1fr; opacity: 1; } }
 .stream-unfold { display: grid; animation: stream-unfold 240ms ease-out 120ms both; }
 .stream-unfold > * { min-height: 0; overflow: hidden; }

@@ -218,7 +218,7 @@ export function Composer({
         </Lightbox>
       )}
       {offer && (
-        <div className="anim-apparait flex items-center gap-2 rounded-control border border-warning/50 bg-warning/12 px-2 py-1.5 text-small">
+        <div className="anim-appear flex items-center gap-2 rounded-control border border-warning/50 bg-warning/12 px-2 py-1.5 text-small">
           <Pressable onClick={() => setEnlarged(offer.url)} title={t('chatView.enlarge')} className="shrink-0 cursor-zoom-in">
             <img src={offer.url} alt="" className="h-9 w-14 rounded-sm border border-strong object-cover" />
           </Pressable>

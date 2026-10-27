@@ -116,7 +116,7 @@ export default function Demo({ ticket, plain = false, summary = false }: DemoPro
   ].filter(Boolean).join(' · ')
 
   return (
-    <div className="anim-fondu flex min-h-0 flex-1 flex-col">
+    <div className="anim-fade flex min-h-0 flex-1 flex-col">
       {/* Where it stands, as every panel's head (PanelHead): a sentence, one bar, the one thing to do. */}
       {!(plain && attempts.length <= 1) && <PanelHead
         title={said || e.label}

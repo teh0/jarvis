@@ -158,17 +158,17 @@ function TaskRow({
   return (
     <CheckRow
       id={`plan-task-${x.n}`}
-      className={cn('animate-[apparait_.35s_ease-out] scroll-mt-4', glow && 'anim-tache-faite')}
+      className={cn('animate-[appear_.35s_ease-out] scroll-mt-4', glow && 'anim-task-done')}
       state={done ? 'done' : current ? 'running' : 'todo'}
       fact={`${x.done}/${x.total}`}
       open={open}
       onToggle={toggle}
       detail={
         <>
-          {x.shows && <Md text={x.shows} className="plat text-body text-muted [&_p]:my-0" />}
+          {x.shows && <Md text={x.shows} className="flat-code text-body text-muted [&_p]:my-0" />}
           {blocked && <p className="text-small text-subtle">{t('planView.blockedBy', { tasks: x.blockedBy })}</p>}
           {x.files && <p className="font-mono text-small text-subtle">{x.files.replace(/`/g, '')}</p>}
-          {x.notes && <Md text={x.notes} className="plat text-body text-muted [&_p]:my-0.5" />}
+          {x.notes && <Md text={x.notes} className="flat-code text-body text-muted [&_p]:my-0.5" />}
           {x.steps.length > 0 && (
             <ul className="flex flex-col gap-1.5">
               {x.steps.map((step, k) => (
@@ -216,8 +216,8 @@ function StepLine({ step }: { step: PlanStep }): React.JSX.Element {
   const text = step.label && step.text ? `**${step.label}** — ${step.text}` : step.label ? `**${step.label}**` : step.text
   return (
     <li className="grid grid-cols-[12px_minmax(0,1fr)] gap-x-2.5" aria-label={step.checked ? t('planView.state.done') : t('planView.state.todo')}>
-      <CheckBox state={step.checked ? 'done' : 'todo'} size={12} className={cn('mt-[3px]', step.checked && 'anim-coche')} />
-      <Md text={text} className={cn('plat text-body text-default [&_p]:my-0 [&_pre]:my-1.5', step.checked && 'text-muted')} />
+      <CheckBox state={step.checked ? 'done' : 'todo'} size={12} className={cn('mt-[3px]', step.checked && 'anim-check')} />
+      <Md text={text} className={cn('flat-code text-body text-default [&_p]:my-0 [&_pre]:my-1.5', step.checked && 'text-muted')} />
     </li>
   )
 }
