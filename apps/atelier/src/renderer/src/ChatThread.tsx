@@ -167,6 +167,14 @@ export default function ChatThread({
   // « Citer » over a selection in a message.
   const [cite, setCite] = useState<{ text: string; x: number; y: number } | null>(null)
   const thread = useRef<HTMLDivElement>(null)
+  // The selection gone (a click elsewhere, a key), its « Citer » goes with it.
+  useEffect(() => {
+    const gone = (): void => {
+      if (!window.getSelection()?.toString().trim()) setCite(null)
+    }
+    document.addEventListener('selectionchange', gone)
+    return () => document.removeEventListener('selectionchange', gone)
+  }, [])
   const onSelect = (): void =>
     void requestAnimationFrame(() => {
       const sel = window.getSelection()
