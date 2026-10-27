@@ -1,0 +1,25 @@
+MINT_APPLE           l.NJ.LIGHT linear-gradient(180deg, #56b69f 6.15%, #63bc61 48.7%, #9eca67 93.07%) mid=27 
+CITRUS_SHERBERT      l.NJ.LIGHT linear-gradient(180deg, #f3b336 31.1%, #ee8558 67.09%) mid=27 
+RETRO_RAINCLOUD      l.NJ.LIGHT linear-gradient(148.71deg, #3a7ca1 5.64%, #7f7eb9 26.38%, #7f7eb9 49.92%, #3a7ca1 73.12%) mid=50 
+HANAMI               l.NJ.LIGHT linear-gradient(38.08deg, #efaab3 3.56%, #efd696 35.49%, #a6daa2 68.78%) mid=50 
+SUNRISE              l.NJ.LIGHT linear-gradient(154.19deg, #9f4175 8.62%, #c49064 48.07%, #a6953d 76.04%) mid=50 
+COTTON_CANDY         l.NJ.LIGHT linear-gradient(180.14deg, #f4abb8 8.5%, #b1c2fc 94.28%) mid=50 
+LOFI_VIBES           l.NJ.LIGHT linear-gradient(179.52deg, #a4c0f7 7.08%, #a9e4e8 34.94%, #b0e2b8 65.12%, #cfdfa2 96.23%) mid=27 
+DESERT_KHAKI         l.NJ.LIGHT linear-gradient(38.99deg, #e7dbd0 12.92%, #dfd0b2 32.92%, #e0d6a3 52.11%) mid=50 
+SUNSET               E          linear-gradient(141.68deg, #48288c 27.57%, #db7f4b 71.25%) mid=35 
+CHROMA_GLOW          E          linear-gradient(128.92deg, #0eb5bf 3.94%, #4c0ce0 26.1%, #a308a7 39.82%, #9a53ff 56.89%, #218be0 76.45%) mid=15 
+FOREST               E          linear-gradient(162.27deg, #142215 11.2%, #2d4d39 29.93%, #454c32 48.64%, #5a7c58 67.85%, #a98e4b 83.54%) mid=50 
+CRIMSON_MOON         E          linear-gradient(64.92deg, #950909 16.17%, #000000 72%) mid=30 
+MIDNIGHT_BLURPLE     E          linear-gradient(48.17deg, #5348ca 11.21%, #140730 61.92%) mid=24 
+MARS                 E          linear-gradient(170.82deg, #895240 14.61%, #8f4343 74.62%) mid=50 
+DUSK                 E          linear-gradient(180deg, #665069 12.84%, #91a3d1 85.99%) mid=50 
+UNDER_THE_SEA        E          linear-gradient(179.14deg, #647962 1.91%, #588575 48.99%, #6a8482 96.35%) mid=50 
+RETRO_STORM          E          linear-gradient(148.71deg, #3a7ca1 5.64%, #58579a 26.38%, #58579a 49.92%, #3a7ca1 73.12%) mid=61 
+NEON_NIGHTS          E          linear-gradient(180deg, #01a89e 0%, #7d60ba 50%, #b43898 100%) mid=50 
+STRAWBERRY_LEMONADE  E          linear-gradient(161.03deg, #af1a6c 18.79%, #c26b20 49.76%, #e7a525 80.72%) mid=32 
+AURORA               E          linear-gradient(239.16deg, #062053 10.39%, #191fbb 26.87%, #13929a 48.31%, #218573 64.98%, #051a81 92.5%) mid=34 
+SEPIA                E          linear-gradient(69.98deg, #857664 14.14%, #5b4421 60.35%) mid=50 
+BLURPLE_TWILIGHT     E          linear-gradient(47.61deg, #2c3fe7 11.18%, #261d83 64.54%) mid=50 
+EASTER_EGG           l.NJ.LIGHT linear-gradient(180deg, #7289da 4%, #4e5d94 96%) mid=50 
+HEXAGON              E          linear-gradient(135deg, #4645ff 0%, #af01f3 33.33%, #ff6698 66.67%, #f89a03 100%) mid=35 overlayMult=.8
+SETTINGS_PROTO_UPDATE:F,SYSTEM_THEME_CHANGE:x,UPDATE_SYNCED_CLIENT_THEME:x,SET_SAME_AS_DEVICE_THEME_ENABLED:k,CLEAR_SYNCED_CLIENT_THEMES:k})},385803(e,t,n){"use strict";n.d(t,{G$:()=>_,Jm:()=>p,Qm:()=>u,ag:()=>T,f5:()=>c,iA:()=>A,ni:()=>m});var i,r=n(435558),a=n(873298),s=n(335542),l=n(818348),o=n(105292),d=n(328389);let c=[l.NJ.ASH,l.NJ.DARK,l.NJ.ONYX];function u(e){return e.id!==a.ju.EASTER_EGG}
