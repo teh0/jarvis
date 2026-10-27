@@ -534,20 +534,19 @@ function ProjectColumn({
       </DropdownMenu>
       <div className="min-h-0 flex-1 overflow-y-auto px-2 pt-2 pb-[76px]">
         <SalonRow mark={<LayoutDashboard />} name={t('shell.overview')} selected={place.kind === 'overview'} onClick={() => go({ kind: 'overview', project: project.path })} />
-        <Category id="project.discussions" name={t('shell.group.discussions')} onAdd={onStart} addLabel={t('shell.newDiscussion')}>
-          {place.kind === 'new' && <SalonRow mark={<Chat />} name={t('shell.starting')} selected onClick={() => undefined} />}
+        <Category id="project.discussions" name={t('shell.group.discussions')} icon={<Chat />} onAdd={onStart} addLabel={t('shell.newDiscussion')}>
+          {place.kind === 'new' && <SalonRow name={t('shell.starting')} selected onClick={() => undefined} />}
           {talks.map((d) => (
-            <SalonRow key={d.session} mark={<Chat />} name={d.title || t('shell.untitled')} selected={isSalon(d.session)} waiting={waitingOn(d.session)} working={d.state === 'working'} onClick={() => go({ kind: 'salon', project: project.path, session: d.session })} />
+            <SalonRow key={d.session} name={d.title || t('shell.untitled')} selected={isSalon(d.session)} waiting={waitingOn(d.session)} working={d.state === 'working'} onClick={() => go({ kind: 'salon', project: project.path, session: d.session })} />
           ))}
           {talks.length === 0 && place.kind !== 'new' && <EmptyRow />}
         </Category>
-        <Category id="project.missions" name={t('shell.group.missions')} onAdd={onStart} addLabel={t('shell.newMission')}>
+        <Category id="project.missions" name={t('shell.group.missions')} icon={<Rocket />} onAdd={onStart} addLabel={t('shell.newMission')}>
           {sorted.map((m) => {
             const group = groupOf(m)
             return (
               <SalonRow
                 key={m.id}
-                mark={<Rocket />}
                 name={m.title || t('shell.untitled')}
                 selected={isSalon(m.session)}
                 waiting={Math.max(waitingOn(m.session), group === 'waiting' ? 1 : 0)}
@@ -559,7 +558,7 @@ function ProjectColumn({
           })}
           {missions && missions.length === 0 && <EmptyRow />}
           {/* A mission's salon on a mission of five tickets, one in each state: in development only. */}
-          {SHOW_SAMPLE && <SalonRow mark={<Rocket />} name={t('missionSalon.sampleRow')} selected={place.kind === 'sample'} muted onClick={() => go({ kind: 'sample', project: project.path })} />}
+          {SHOW_SAMPLE && <SalonRow name={t('missionSalon.sampleRow')} selected={place.kind === 'sample'} muted onClick={() => go({ kind: 'sample', project: project.path })} />}
         </Category>
       </div>
     </>

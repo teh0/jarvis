@@ -46,6 +46,7 @@ export function useFolded(key: string): [boolean, () => void] {
 export function Category({
   id,
   name,
+  icon,
   onAdd,
   addLabel,
   children,
@@ -53,6 +54,8 @@ export function Category({
   /** what its folding is remembered under */
   id: string
   name: string
+  /** what its salons are, said once before its word rather than on each row */
+  icon?: React.ReactNode
   onAdd?: () => void
   addLabel?: string
   children: React.ReactNode
@@ -68,6 +71,7 @@ export function Category({
           title={t('shell.fold', { name })}
           className="flex min-w-0 flex-1 items-center gap-1 text-row font-medium text-muted-foreground transition-colors duration-120 hover:text-[var(--strong-foreground)]"
         >
+          {icon && <span className="mr-1.5 grid size-5 shrink-0 place-items-center [&_svg]:size-4">{icon}</span>}
           <span className="truncate">{name}</span>
           <ChevronDown className={cn('size-3.5 shrink-0 transition-transform duration-150', folded && '-rotate-90')} />
         </button>
@@ -104,7 +108,8 @@ export function SalonRow({
   title,
   onClick,
 }: {
-  mark: React.ReactNode
+  /** its icon; none in a category that says it once (its name then stays aligned) */
+  mark?: React.ReactNode
   name: string
   /** a second line, small and muted: what kind of salon it is and where */
   sub?: React.ReactNode
@@ -126,12 +131,13 @@ export function SalonRow({
       className={cn(
         'flex w-full min-w-0 items-center rounded-control px-2 text-left text-salon transition-colors duration-120',
         sub ? 'h-11 gap-3' : 'h-[34px] gap-2.5',
+        !mark && 'pl-[38px]',
         selected ? 'bg-shell-selected text-[var(--strong-foreground)]' : 'text-muted-foreground hover:bg-shell-hover hover:text-[var(--reading-foreground)]',
         waiting > 0 && !selected && 'font-semibold text-[var(--strong-foreground)]',
         muted && !selected && waiting === 0 && 'text-[var(--bureau-ink-faint)]',
       )}
     >
-      <span className={cn('grid shrink-0 place-items-center [&_svg]:size-4', sub ? 'size-8' : 'size-5')}>{mark}</span>
+      {mark && <span className={cn('grid shrink-0 place-items-center [&_svg]:size-4', sub ? 'size-8' : 'size-5')}>{mark}</span>}
       {sub ? (
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate leading-5">{name}</span>
