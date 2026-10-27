@@ -9,8 +9,9 @@ crochets renvoient aux sources de [la recherche](../recherche/ux-outils-dev.md).
 Le code vit dans `apps/atelier/src/renderer/src/index.css` (l'échelle, les surfaces, les tons d'état, les phases,
 les trois pas d'espace, `--radius: 0`), `jarvis.css` (les jetons du bureau sous `[data-os='jarvis']` : sols,
 fenêtres, filets, encres, boutons, barre, la texture de cases), `bureau.css` (les règles communes du bureau),
-`components/bureau/` (la fenêtre, la colonne, la tête d'une mission, l'installeur, le toast, la jauge, le carré,
-la scène, les règles du fenêtrage), `components/design/` (les pièces communes : états, faits, prose, code, icônes)
+`components/` rangé par ce que montre l'écran (`ui/` le kit et les pièces communes : états, faits, icônes, toast ;
+`content/` la prose, le code, ce que l'IA dessine ; `shell/`, `conversation/`, `mission/`, `project/`, `settings/`,
+`setup/`, `question/`)
 et `src/shared/format.ts` (les formats). **La page Système** (menu Jarvis › Système) joue chaque pièce avec les
 vrais composants sur un échantillon ; une pièce neuve y vient d'abord.
 
@@ -99,7 +100,7 @@ distinguer des séries dans un graphique : elles échouent au contrôle daltonie
 **et** son mot. Le signe seul n'est permis que dans une ligne dense dont le mot est lu juste à côté (une ligne
 d'outil, une carte de ticket sous sa colonne) ; il garde alors son mot en info-bulle et pour les lecteurs
 d'écran. Le type d'un ticket n'a pas de couleur : un bug n'est pas une erreur de l'outil (`TicketTypeLabel`,
-`components/design/type.tsx`).
+`components/ui/ticket-type.tsx`).
 
 ## Surfaces
 
@@ -140,8 +141,8 @@ aux couleurs d'état.
 
 ## États : un vocabulaire fermé
 
-Composants : `StateIcon` et `StateLabel` (`components/design/state.tsx`), `Dot` (le point de 6 px des lignes
-denses, `ChatThread.tsx`). Un état qui n'est pas dans ces listes n'existe pas ; en ajouter un est une décision, pas
+Composants : `StateIcon` et `StateLabel` (`components/ui/state.tsx`), `Dot` (le point de 6 px des lignes
+denses, `conversation/thread.tsx`). Un état qui n'est pas dans ces listes n'existe pas ; en ajouter un est une décision, pas
 un détail d'écran (Sentry, Linear : chaque état a une condition testable [38][7]).
 
 **Une mission** (`missionState`, `missionHeader.tsx`) — le mot de sa tête, de sa ligne, de son onglet :
@@ -255,7 +256,7 @@ GitHub, Conductor et Ghostty (le vivant à un endroit, le reste sobre).
 ## Icônes
 
 Un seul jeu : **Carbon** (IBM, depuis le 2026-10-16) — des formes droites, techniques, de la même famille que les
-cases. Un écran les prend dans `components/design/icons.tsx`, jamais dans une bibliothèque : changer de jeu, c'est
+cases. Un écran les prend dans `components/ui/icons.tsx`, jamais dans une bibliothèque : changer de jeu, c'est
 ce seul fichier. 16 px dans une colonne, une barre, la zone de saisie ; 14 px devant un onglet texte et dans une
 ligne dense ; 12 px dans les métadonnées ; dans l'encre du mot qu'elle accompagne. Une icône est neutre, sauf
 l'icône d'état. Une icône complète un mot, elle ne le remplace pas (Primer [13]) ; moins d'icônes, plus petites
@@ -267,7 +268,7 @@ ligne (une clé pour un secret, un livre pour une décision).
 dégradés, tout ce qui signale « IA » plutôt qu'un état [8].
 
 **Une exception, voulue** : **un emoji par rôle d'agent**, dans le journal d'une mission et devant un agent dans
-la conversation (`agentEmoji`, `components/design/agentEmoji.ts` : 🧠 cerveau, 🧭 planner, 🛠️ implementer, 🧱
+la conversation (`agentEmoji`, `components/mission/agentEmoji.ts` : 🧠 cerveau, 🧭 planner, 🛠️ implementer, 🧱
 builder, 🔍 reviewer, 🎬 demo, 🚀 release, 📚 researcher, 🤖 sinon). Theo l'a demandé le 26 octobre : le rôle se
 reconnaît d'un coup d'œil dans un fil mêlé. Il ne dit pas un état et ne sert nulle part ailleurs.
 
@@ -302,7 +303,7 @@ reconnaît d'un coup d'œil dans un fil mêlé. Il ne dit pas un état et ne ser
   son filet s'éclaircit. Ce qui t'attend y est compté une fois, en ambre, sur son coin (`.bureau-pastille`).
   Double-clic : sa fenêtre. « Ajouter un projet » est un carré comme les autres, en pointillés avec le +. Le même
   carré sert dans le menu de la barre, dans un toast, dans la vue d'ensemble.
-- **La corbeille** (`Trash.tsx`) : un carré avec un bac dessiné, gris quand elle est vide, en encre quand un
+- **La corbeille** (`shell/trash.tsx`) : un carré avec un bac dessiné, gris quand elle est vide, en encre quand un
   dossier peut partir (une mission finie, un ticket livré, une mise en place faite : `purge.ts`). Sa fenêtre : une
   barre de 44 px où chaque geste a son icône (Vider la corbeille au verre, Supprimer, Ouvrir dans le Finder), des
   lignes `.bureau-rang` de 40 px (ce que c'était à 500, le projet, la taille en mono, l'état en un mot — ambre
@@ -324,7 +325,7 @@ reconnaît d'un coup d'œil dans un fil mêlé. Il ne dit pas un état et ne ser
     réduire, fermer) ;
   - **les bureaux** : une touche par bureau (`.bureau-touche`), un point sous celles qui ont des fenêtres, « + »
     jusqu'à quatre ;
-  - **le lecteur** (`TaskbarPlayer.tsx`) : un disque de 22 px (rond : c'est un disque), un trou au centre, la
+  - **le lecteur** (`shell/player.tsx`) : un disque de 22 px (rond : c'est un disque), un trou au centre, la
     pochette dessus quand Spotify la donne ; un tour en quatre secondes pendant la lecture, arrêté sur place en
     pause ; le titre en encre et l'artiste en gris sur 160 px, coupés par des points de suspension ; lecture/pause
     et suivant ; un clic sur les mots ramène Spotify. Rien quand rien ne joue ;
@@ -380,7 +381,7 @@ travail.
 **Un dialogue** est une petite fenêtre : le même filet, à angles droits, 16 à 20 px d'air, l'ombre de ce qui
 flotte, son titre en `text-heading` avec l'icône de ce qu'il demande, au plus une ligne grise dessous, ses champs
 de 36 px sur un creux sous une étiquette à 500, ses boutons de 32 px au pied avec leur raccourci — `Esc` pour
-renoncer, `⌘↵` pour valider (`components/design/dialog.tsx`, marche depuis un champ). Le bouton de validation
+renoncer, `⌘↵` pour valider (`components/ui/dialog.tsx`, marche depuis un champ). Le bouton de validation
 est plein à l'encre ; il n'est rouge (`--bureau-bouton-danger`) que si l'action détruit. Le voile, `--bureau-voile`,
 noir à 50 %.
 
@@ -408,7 +409,7 @@ les Spaces, ⌃1…⌃4 ; **⌘D** réduit tout puis ramène tout.
 
 ## Les icônes illustrées
 
-`components/design/illustrations.tsx`, de la main de la corbeille (`Trash.tsx`) — Theo, 2026-10-26 : « des icônes dans
+`components/design/illustrations.tsx`, de la main de la corbeille (`shell/trash.tsx`) — Theo, 2026-10-26 : « des icônes dans
 cette DA, qui remplaceraient certains Carbon ». Un corps sombre éclairé de la gauche, du métal clair, du papier blanc,
 **une seule touche ambre**, un filet noir à 45 %, une ombre douce dessous ; dessinées sur 48 × 48 en grandes formes pour
 se lire encore à 22 px. **Elles disent un lieu ou une chose, jamais une action** : le bureau, la colonne d'un projet
@@ -417,7 +418,7 @@ Les boutons, menus, lignes et barres gardent Carbon : deux vocabulaires, chacun 
 
 ## L'aperçu d'un projet
 
-`ProjectOverview.tsx`, la page sur laquelle s'ouvre la fenêtre d'un projet (Theo, 2026-10-26 : « plus jolie et plus
+`project/overview.tsx`, la page sur laquelle s'ouvre la fenêtre d'un projet (Theo, 2026-10-26 : « plus jolie et plus
 parlante ») : **qui il est** — son carré à 64 px, son nom en Martian Mono, ce qu'il est en une phrase lue dans son
 README, son dépôt ; la branche et la dernière livraison restent à la bande du haut, jamais deux fois — ; **ce qui
 t'attend**, dit en mots sur le fond ambre, avec le verbe qui y mène (« Répondre », « Tester », « Valider ») ; **en
@@ -428,7 +429,7 @@ elle ne les répète pas.
 
 ## La conversation
 
-`ChatThread.tsx`, d'après l'app de bureau de Claude Code et Codex, que les collègues connaissent. **Deux voix
+`conversation/thread.tsx`, d'après l'app de bureau de Claude Code et Codex, que les collègues connaissent. **Deux voix
 seulement**, Jarvis et toi ; un agent est une ligne. La même session que le terminal, lue dans son transcript. Sa
 tête (`ConversationHeader`) est la bande d'identité sur un rang : le carré du projet, son nom, « › Discussion »,
 et sur la même ligne sa branche en mono gris ; rien d'autre.
@@ -447,7 +448,7 @@ et sur la même ligne sa branche en mono gris ; rien d'autre.
 - **Le travail se lit d'un bloc** : les lignes qui se suivent sans que je parle (appels, réflexion, agents, mémoire,
   événements) se serrent à 2 px l'une de l'autre ; 24 px les séparent de la prose. Jamais une ligne d'outil aussi
   aérée qu'un paragraphe.
-- **Ce que je dessine** (`components/design/rich.tsx`) : un bloc de ma réponse que l'écran dessine, sans outil —
+- **Ce que je dessine** (`components/content/rich.tsx`) : un bloc de ma réponse que l'écran dessine, sans outil —
   ` ```mermaid ` un schéma (angles droits, les couleurs de la fenêtre, Geist), ` ```chart ` un graphique en JSON
   (barres, courbe, aire ; la palette validée de la skill dataviz, `--viz-1…8`, dans cet ordre ; légende dès deux
   séries, valeurs au survol, « Tableau » pour les lire), `$…$` une formule (KaTeX), `> [!NOTE]`, `[!TIP]`,
@@ -495,9 +496,9 @@ et sur la même ligne sa branche en mono gris ; rien d'autre.
   gauche (le Wizz demande au cerveau où il en est, en deux lignes), l'envoi à droite, 32 px, plein à l'encre dès
   qu'il y a quelque chose à envoyer, fantôme sinon ; un filet de 1 px qui **s'éclaircit** au focus, jamais bleu.
   **Plus rien dessous** (Theo, 2026-10-26 : « pas fan de cet affichage des infos en bas du textarea », montrant
-  ChatGPT) : à droite de la barre, avant l'envoi (`ComposerTools.tsx`), **l'anneau du contexte** (16 px, son arc à
+  ChatGPT) : à droite de la barre, avant l'envoi (`conversation/composerTools.tsx`), **l'anneau du contexte** (16 px, son arc à
   l'encre douce, ambre passé 80 %) qui ouvre au survol la part du contexte, où sont partis les jetons, le coût si
-  c'était l'API et « Exporter la conversation en texte » (`chatExport.ts`) ; puis **le modèle et sa réflexion**
+  c'était l'API et « Exporter la conversation en texte » (`conversation/chatExport.ts`) ; puis **le modèle et sa réflexion**
   (« Opus 5.5 Élevée ⌄ », le nom à 500, la réflexion en encre douce), un vrai menu : les modèles du compte, puis
   les niveaux de réflexion du modèle choisi ; un choix vaut pour cette conversation dès sa prochaine réponse. Ce
   que tu écris est gardé par conversation, d'un écran à l'autre et après un rechargement.
@@ -516,8 +517,8 @@ et sur la même ligne sa branche en mono gris ; rien d'autre.
 
 ## La question
 
-`QuestionCard.tsx`, la même dans le fil d'une conversation, d'une mission et de l'installeur ; une question plus
-riche (stacks, catalogue, un lien) garde son écran (`AskView.tsx`) sous la même tête et les mêmes choix. La
+`question/card.tsx`, la même dans le fil d'une conversation, d'une mission et de l'installeur ; une question plus
+riche (stacks, catalogue, un lien) garde son écran (`question/ask.tsx`) sous la même tête et les mêmes choix. La
 question est **une carte dans le flux**, là où je l'ai posée, large comme la prose, sur la surface du cadre avec
 un filet de 1 px qui **respire vers un ambre pâle** tant qu'elle t'attend (2,4 s, fixe si le Mac réduit les animations) — pas de rail.
 
@@ -603,7 +604,7 @@ elle parle.
 - **Les livraisons** : les tickets avec leurs PR et leur CI en liens texte ; chaque partie du projet en groupe,
   une ligne par étape (signe et mot d'état dans une seule teinte, la dernière preuve et ses liens) ; l'historique
   des envois ligne par ligne.
-- **Le plan** (`PlanView.tsx`) : une liste numérotée — numéro en mono pâle, ✓ vert pour une tâche faite en gris,
+- **Le plan** (`mission/plan.tsx`) : une liste numérotée — numéro en mono pâle, ✓ vert pour une tâche faite en gris,
   le point bleu pour la tâche en cours en encre forte sur la surface levée, ses cases en ✓ et · —, une ligne mono
   en tête (« 1 tâche sur 4 faite »), le choix Tâches / Texte. **La note**, comme le 22 : 20 px de côté, « Brief » en
   étiquette mono grise puis sa prose ; sous un filet, « En route » en étiquette mono avec son compte, puis ses
@@ -666,7 +667,7 @@ mesure : 1 200 px au plus, alignée à gauche, ses actions près de son titre.
 
 ## L'installeur
 
-`SetupWizard.tsx`, `installer.tsx` : la structure du programme d'installation d'époque, gardée (Theo : « il faut
+`setup/wizard.tsx`, `installer.tsx` : la structure du programme d'installation d'époque, gardée (Theo : « il faut
 envisager plus d'étapes »), dans la peau du bureau. Une fenêtre de 880 × 600 :
 
 **Étape par étape, trois chemins** (Theo, 2026-10-26 : « reprendre les codes de l'installation d'une app sur un OS ») :
@@ -714,13 +715,13 @@ prêt », ce qui est écrit coché en vert, ce qui reste à compléter, « Ouvri
 
 ## Les réglages
 
-`Settings.tsx` : le cadre de la fenêtre d'un projet. Pas de bande : la barre de la fenêtre dit « Réglages » et,
+`settings/window.tsx` : le cadre de la fenêtre d'un projet. Pas de bande : la barre de la fenêtre dit « Réglages » et,
 en mono gris, le Jarvis qui tourne et son commit ; une colonne de 200 px groupée sous de petits titres en sans à
 500 gris (Jarvis, Comptes, Agents, Machine), une icône par entrée ; la section à droite sur 800 px au plus, 32 px
 de côté, comme le 22 octobre : son nom en `text-heading` à 600 en encre forte, sans icône, une amorce grise d'une
 ligne ; ses champs et ses listes en lignes de 40 px — 44 sur deux lignes, l'étiquette à 500 en encre forte, la
 description en `text-small` grise d'une ligne, l'icône de leur sorte, le contrôle à droite — **réunies dans un
-cadre** au filet de 1 px, un filet fin entre deux (`components/design/settings.tsx`), des segments texte de
+cadre** au filet de 1 px, un filet fin entre deux (`components/settings/section.tsx`), des segments texte de
 28 px sur un creux pour un choix parmi deux à quatre, sans couleur. Un compte (Claude, GitHub, Figma) est une
 ligne avec son carré de 28 px à l'initiale (`AccountSquare`), son nom à 500, son forfait ou son état en gris, et
 des boutons qui disent leur verbe avec une icône (Utiliser, Connecter, Se déconnecter, Ajouter plein). Un état
@@ -751,7 +752,7 @@ quand c'est long.
 **Code dans une phrase** — `calc.js`, `divide` : une pastille mono, un fond doux (l'encre à 8 %), sans bordure ni
 rayon — vingt dans un paragraphe ne font pas un damier (`.prose code`).
 
-**Bloc de code** — `CodeBlock` (`components/design/code.tsx`), dans tout le Markdown que Jarvis affiche : coloré
+**Bloc de code** — `CodeBlock` (`components/content/code.tsx`), dans tout le Markdown que Jarvis affiche : coloré
 par Shiki (grammaires de VS Code, couleurs sombres), dans notre cadre — le fond du bloc, un filet, angles droits,
 mono 12 px ; une ligne trop longue défile dans le bloc, jamais la fenêtre. Sans langage nommé, le bloc reste en
 mono sans couleur.
@@ -777,7 +778,7 @@ dis à Jarvis ce que tu veux faire. » Jamais un paragraphe ni une illustration.
 
 ## Formats
 
-`src/shared/format.ts`, testés. Composants : `Ident`, `RelativeTime`, `Facts` (`components/design/misc.tsx`).
+`src/shared/format.ts`, testés. Composants : `Ident`, `RelativeTime`, `Facts` (`components/ui/misc.tsx`).
 
 | Donnée | Format | Source |
 |---|---|---|
@@ -810,7 +811,7 @@ fichiers »), en cours au présent (« Lit ») ; la ligne vivante à la premièr
 ## Raccourcis
 
 Un raccourci s'affiche à côté de l'action qu'il déclenche — entrée de menu, bouton, info-bulle d'un contrôle — pour
-qu'on l'apprenne en le voyant [14][34] (`Shortcut`, `components/design/misc.tsx` ; `Key` dans les menus, en mono
+qu'on l'apprenne en le voyant [14][34] (`Shortcut`, `components/ui/misc.tsx` ; `Key` dans les menus, en mono
 pâle sur une touche), et la liste entière vit dans le menu « Jarvis », sous « Raccourcis ». Jamais quand on écrit
 dans un champ.
 
