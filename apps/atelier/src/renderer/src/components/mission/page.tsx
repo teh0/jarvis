@@ -104,7 +104,6 @@ export function MissionPage({ mission: m, projectName, asking, diff, ctx, events
  */
 function MissionTicketSheet({ mission: m, ctx, now, sheet, onSheet }: { mission: MissionView; ctx: Ctx; now: number; sheet: Sheet | null; onSheet: (s: Sheet | null) => void }): React.JSX.Element {
   // Drawn inside the shell, so its tokens hold.
-  const [root, setRoot] = useState<HTMLElement | null>(null)
   const ticket = sheet ? m.tickets.find((x) => x.id === sheet.id) : undefined
   const order = boardOrder(m)
   const neighbour = (d: number): (() => void) | undefined => {
@@ -118,10 +117,8 @@ function MissionTicketSheet({ mission: m, ctx, now, sheet, onSheet }: { mission:
   }
   return (
     <>
-      <span ref={(el) => setRoot(el?.closest<HTMLElement>('.bureau') ?? null)} hidden />
       <Dialog open={!!sheet} onOpenChange={(o) => !o && onSheet(null)}>
         <DialogSheet
-          container={root}
           title={ticket?.title ?? t('shell.panel.ticket')}
           // No ring on its first button when it opens: the sheet itself takes the focus, Escape still closes it.
           onOpenAutoFocus={(e) => (e.preventDefault(), (e.currentTarget as HTMLElement | null)?.focus())}

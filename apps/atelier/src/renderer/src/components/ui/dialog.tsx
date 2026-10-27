@@ -101,11 +101,6 @@ function DialogContent({
   )
 }
 
-/** Where a modal is drawn: inside the shell (`.bureau`), so its tokens hold; anywhere else, over the page. */
-function shellRoot(): HTMLElement | undefined {
-  return typeof document === "undefined" ? undefined : (document.querySelector<HTMLElement>(".bureau") ?? undefined)
-}
-
 const SHEET =
   "fixed top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-card border border-muted bg-base-low shadow-low outline-none duration-150 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95"
 
@@ -128,7 +123,7 @@ function DialogSheet({
   above?: boolean
 }) {
   return (
-    <DialogPortal container={container ?? shellRoot()}>
+    <DialogPortal container={container ?? undefined}>
       <DialogOverlay className={cn("bg-scrim", above ? "z-50" : "z-40")} />
       <DialogPrimitive.Content aria-describedby={undefined} className={cn(SHEET, above ? "z-50" : "z-40", className)} {...props}>
         {title !== undefined && <DialogPrimitive.Title className="sr-only">{title}</DialogPrimitive.Title>}
@@ -145,7 +140,7 @@ function DialogSheet({
 function Lightbox({ label, onClose, children, className }: { label: string; onClose: () => void; children: React.ReactNode; className?: string }) {
   return (
     <DialogPrimitive.Root open onOpenChange={(o) => !o && onClose()}>
-      <DialogPortal container={shellRoot()}>
+      <DialogPortal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-scrim data-[state=open]:animate-in data-[state=open]:fade-in-0" />
         <DialogPrimitive.Content
           aria-describedby={undefined}

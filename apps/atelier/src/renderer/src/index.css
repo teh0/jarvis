@@ -357,7 +357,7 @@
 }
 
 /* ───────────────────────────────────────────────────────────────────────────
-   The pieces shadcn has no equivalent for, from the old bureau (its skin's values, now roles).
+   The pieces shadcn has no equivalent for, from the old XP desktop (its skin's values, now roles).
    ─────────────────────────────────────────────────────────────────────────── */
 /* A panel's head band, a page's ground. */
 .panel-head { background: var(--bg-base-lowest); border-bottom: 1px solid var(--border-subtle); }

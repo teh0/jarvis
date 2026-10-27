@@ -7,7 +7,7 @@
  * 1 px rule with 6 px of margin. The shadcn components (components/ui) wear these classes, and nothing else does.
  */
 
-/** The panel: surface, rule, radius, air, shadow, the desktop's (`.bureau`) tokens and font. */
+/** The panel: surface, rule, radius, air, shadow, the shell's tokens and font. */
 export const MENU_PANEL =
   'rounded-lg border border-subtle bg-surface-high p-2 text-default shadow-menu'
 
