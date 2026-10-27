@@ -1,6 +1,6 @@
 /*
- * Jarvis's colours, in three layers as Discord builds its themes (.scratch/discord-theme/analysis.md, spec « base
- * solide », « Les couleurs, en trois couches »):
+ * Jarvis's colours, in three layers as Discord builds its themes (.scratch/discord-theme/analysis.md, the base-solide
+ * spec, its colour layers section):
  *
  * 1. The palette: raw colours, on :root, never named by a component. Greys in oklch whose chroma follows
  *    `--saturation-factor`; the accent; danger, success, warning; the layer colour the interactive states are made of.
@@ -13,7 +13,7 @@
  * touching a component. The list of roles is mirrored in shared/roles.ts (the guard and the kit page read it): the guard fails when one misses in a theme.
  *
  * Ash carries Discord's Ash since ticket 06 (the analysis, § 3–4); Dark and Onyx carry Discord's values, chosen in
- * Réglages › Apparence since ticket 07 (components/theme.tsx sets the class). The accent is Jarvis's own, never
+ * Settings › Appearance since ticket 07 (components/theme.tsx sets the class). The accent is Jarvis's own, never
  * Discord's blurple.
  */
 
@@ -184,7 +184,7 @@
   --elevation-high: 0 12px 24px color-mix(in oklab, var(--palette-black) 24%, transparent), 0 0 0 1px color-mix(in oklab, var(--palette-white) 8%, transparent);
 }
 
-/* Sombre: Discord's « Dark ». */
+/* Dark: Discord's "Dark". */
 .theme-dark {
   --bg-frame: color-mix(in oklab, var(--palette-neutral-97) 100%, var(--tint) var(--tint-amount));
   --bg-base-lowest: color-mix(in oklab, var(--palette-neutral-92) 100%, var(--tint) var(--tint-amount));
@@ -249,7 +249,7 @@
   --elevation-high: 0 12px 24px color-mix(in oklab, var(--palette-black) 24%, transparent), 0 0 0 1px color-mix(in oklab, var(--palette-white) 8%, transparent);
 }
 
-/* Onyx: Discord's « Onyx ». */
+/* Onyx: Discord's "Onyx". */
 .theme-onyx {
   --bg-frame: color-mix(in oklab, var(--palette-black) 100%, var(--tint) var(--tint-amount));
   --bg-base-lowest: color-mix(in oklab, var(--palette-black) 100%, var(--tint) var(--tint-amount));

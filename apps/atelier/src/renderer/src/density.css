@@ -1,7 +1,7 @@
 /*
- * Jarvis's density (Réglages › Apparence, ticket 07 of « base solide »), as Discord's `density-*` classes on <html>
+ * Jarvis's density (Settings › Appearance, ticket 07 of base-solide), as Discord's `density-*` classes on <html>
  * (.scratch/discord-theme/analysis.md, § 5): compact, default, cozy only remap the named spacing and the heights of a
- * list's rows — never the layout. « default » is Jarvis as it was drawn; the scale is Discord's (xs 6 / 8 / 10, sm
+ * list's rows — never the layout. "default" is Jarvis as it was drawn; the scale is Discord's (xs 6 / 8 / 10, sm
  * 10 / 12 / 16, md 12 / 16 / 20, lg 16 / 20 / 24, xl 20 / 24 / 30, xxl 26 / 32 / 40), the rows Jarvis's own heights
  * moved as Discord's list rows (38 / 42 / 48: −4, +6).
  *

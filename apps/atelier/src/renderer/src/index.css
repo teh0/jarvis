@@ -9,17 +9,17 @@
 
 /* The interface's own measures; its colours are roles (tokens.css). */
 :root {
-  --radius: 8px;                 /* arrondi, aux formes de Discord (Theo, 2026-10-27 : l'angulaire « cubique » ne va pas avec) */
+  --radius: 8px;                 /* rounded, as Discord's forms (2026-10-27: square corners clashed with them) */
 }
 
-/* A selection reads as one, the accent's blue, focused or not (Theo, 2026-10-27, took the window-unfocused grey left
-   on a paragraph for a dark highlight style). */
+/* A selection reads as one, the accent's blue, focused or not (2026-10-27: the window-unfocused grey left on a
+   paragraph read as a dark highlight style). */
 ::selection { background: color-mix(in oklab, var(--interactive-hover) 40%, transparent); color: var(--text-default); }
 
 @theme inline {
   --font-sans: "Geist", system-ui, sans-serif;
   --font-mono: 'Google Sans Code', 'Geist Mono Variable', ui-monospace, monospace;
-  /* Square letters for a big figure, a fact (Theo, 2026-10-16): never a title, never running text (2026-10-27). */
+  /* Square letters for a big figure, a fact (2026-10-16): never a title, never running text (2026-10-27). */
   --font-display: "Martian Mono", ui-monospace, monospace;
 
   /* ── The type scale ──────────────────────────────────────────────────────
@@ -45,15 +45,15 @@
   --text-display--line-height: 30px;
   --text-display--letter-spacing: -0.02em;
 
-  /* ── Space, three steps (langage.md, « Ce qui tient tout ») ─────────────────
+  /* ── Space, three steps (langage.md, the spacing section) ─────────────────
    * Inside a line, between two lines, between two sections; a title sits
    * `inline` from what it names and a `section` away from what came before. */
   --spacing-inline: 8px;
   --spacing-row: 12px;
   --spacing-section: 32px;
 
-  /* Every corner, in one place so every rounded-* follows: rounded as Discord since 2026-10-27 (Theo: the square
-     corners of 2026-10-16 read « cubiques » beside its forms). One scale, 4 / 8 / 12 / 16: rows, controls and fields at 8,
+  /* Every corner, in one place so every rounded-* follows: rounded as Discord since 2026-10-27 (the square
+     corners of 2026-10-16 looked blocky beside its forms). One scale, 4 / 8 / 12 / 16: rows, controls and fields at 8,
      panels, cards and menus at 12, large popups at 16. */
   --radius-card: 12px;
   --radius-xs: 4px;
@@ -62,7 +62,7 @@
   --radius-lg: 12px;
   --radius-xl: 12px;
   --radius-2xl: 16px;
-  /* The shell's forms (GLOSSARY.md, « L'écran »): a control, a project's square. */
+  /* The shell's forms (GLOSSARY.md, the screen section): a control, a project's square. */
   --radius-control: 8px;
   --radius-square: 12px;
 
@@ -71,27 +71,25 @@
 @layer base {
   * { @apply border-subtle outline-focus/50; }
   html, body, #root { height: 100%; }
-  /* Les chiffres se comparent en colonne : chiffres tabulaires partout (Geist). */
+  /* Figures compare in a column: tabular figures everywhere (Geist). */
   .font-mono, kbd, time { font-variant-numeric: tabular-nums; }
   body {
     @apply bg-frame text-default;
     margin: 0;
     font-family: var(--font-sans);
     letter-spacing: 0;
-    /* PAS d'« antialiased ». Sur macOS il AMINCIT le texte, et sur fond sombre
-       il s'ajoute à l'illusion qui fait déjà paraître le clair sur foncé plus
-       maigre qu'il n'est. C'était la vraie cause de la police trop fine, avant
-       le choix de la fonte.
-       Et « Inter » plutôt qu'« Inter Tight » : la seconde est la coupe
-       resserrée, étroite par construction. Avec l'axe de taille optique, les
-       petits corps sont dessinés plus épais tout seuls — c'est exactement le
-       réglage qu'on cherchait à faire à la main. */
+    /* NO "antialiased". On macOS it THINS the text, and on a dark ground it
+       adds to the illusion that already makes light-on-dark look thinner than
+       it is. It was the real cause of the too-thin font, before the typeface
+       was chosen.
+       With the optical size axis, small sizes are drawn heavier on their own —
+       exactly the adjustment we were trying to make by hand. */
     -webkit-font-smoothing: auto;
     font-optical-sizing: auto;
     font-synthesis: none;
   }
-  /* Le preflight de Tailwind pose « cursor: default » sur les boutons. Sur une
-     app de bureau ça donne une interface qui n'a l'air de rien de cliquable. */
+  /* Tailwind's preflight sets "cursor: default" on buttons. In a desktop app
+     that makes an interface where nothing looks clickable. */
   button:not(:disabled),
   summary,
   select,
@@ -102,11 +100,11 @@
   input[type="radio"] { cursor: pointer; }
   button:disabled { cursor: not-allowed; }
 
-  /* La bande de glissement de la fenêtre est gérée par le système, pas par le
-     DOM : tout ce qui la recouvre perd ses clics, même peint par-dessus. Les
-     surfaces qui sortent en portail — dialogues, menus, listes — passent donc
-     explicitement en « no-drag », sinon un bouton posé en haut d'une boîte de
-     dialogue n'est cliquable que sur la moitié qui dépasse de l'en-tête. */
+  /* The window's drag strip is handled by the system, not the DOM: whatever
+     covers it loses its clicks, even painted on top. Surfaces that render in a
+     portal — dialogs, menus, lists — are therefore explicitly "no-drag",
+     otherwise a button at the top of a dialog is clickable only on the half
+     that sticks out below the header. */
   [data-slot='dialog-content'],
   [data-slot='dialog-overlay'],
   [data-slot='alert-dialog-content'],
@@ -120,13 +118,13 @@
 }
 
 /* ───────────────────────────────────────────────────────────────────────────
-   Un document — ticket, plan, journal — en typographie de documentation dense,
-   comme le Markdown de GitHub ou une issue Linear : des titres à 18 / 16 / 14 px
-   semi-gras, une section ouverte par un filet, qui se lisent à part du corps sans crier, un corps à 14 px, du mono propre pour
-   le code. Voir docs/design/langage.md, « Document ».
+   A document — ticket, plan, log — in dense documentation typography, like
+   GitHub's Markdown or a Linear issue: semibold headings at 18 / 16 / 14 px, a
+   section opened by a hairline, reading apart from the body without shouting, a
+   14 px body, clean mono for code. See docs/design/langage.md, the document section.
    ─────────────────────────────────────────────────────────────────────────── */
 @layer components {
-  /* The same reading text as the conversation and the panels (Theo, 2026-10-21: « ramener une cohérence visuelle »). */
+  /* The same reading text as the conversation and the panels (2026-10-21: one visual consistency). */
   .doc { font-size: var(--text-body); line-height: 1.65; color: var(--text-default); overflow-wrap: anywhere; }
   .doc > :first-child { margin-top: 0; }
   .doc h1, .doc h2, .doc h3, .doc h4 { font-weight: 600; letter-spacing: 0; color: var(--text-default); }
@@ -160,7 +158,7 @@
   .doc ul[data-type="taskList"] li > div > p { margin: 0; }
 }
 
-/* Someone at work, as Discord's « … écrit »: three dots rising in turn (conversation/thread.tsx, `TypingDots`). */
+/* Someone at work, as Discord's "… is typing": three dots rising in turn (conversation/thread.tsx, `TypingDots`). */
 .typing-dots { display: inline-flex; align-items: center; gap: 3px; flex-shrink: 0; }
 .typing-dots i { width: 5px; height: 5px; border-radius: 9999px; background: currentColor; animation: typing-dot 1.4s ease-in-out infinite both; }
 .typing-dots i:nth-child(2) { animation-delay: 0.2s; }
@@ -173,11 +171,11 @@
   to   { opacity: 1; transform: none; }
 }
 
-/* Ce qui arrive une fois lu (la démo d'un ticket) : un fondu court, pas un remplacement sec. */
+/* What arrives once read (a ticket's demo): a short fade, not a hard swap. */
 .anim-fade { animation: fade-enter .25s ease-out both; }
 @media (prefers-reduced-motion: reduce) { .anim-fade { animation: none; } }
 
-/* Un simple fondu (Theo, 2026-10-21 : « une apparition classique, un petit fondu simple »). */
+/* A plain fade (2026-10-21: a classic entrance, a small simple fade). */
 @keyframes fade-enter {
   from {
     opacity: 0;
@@ -187,7 +185,7 @@
   }
 }
 
-/* Le plan : une case qui se coche saute un peu, une tâche finie s'allume en vert une fois. */
+/* The plan: a box being checked pops a little, a finished task glows green once. */
 @keyframes check-pop {
   0%   { transform: scale(0.6); }
   60%  { transform: scale(1.18); }
@@ -213,11 +211,11 @@
 /* A file read in Jarvis (ProjectFiles): its tokens, coloured the same way. */
 .tok { color: var(--shiki-dark); }
 
-/* Ce qui arrive se pose en douceur : une proposition au-dessus du champ de saisie. */
+/* What arrives settles softly: a suggestion above the input. */
 .anim-appear { animation: appear 0.25s ease-out both; }
 @media (prefers-reduced-motion: reduce) { .anim-appear { animation: none; } }
 
-/* Ce qui arrive dans le chat entre en fondu, en glissant de quelques pixels (d'après Factory). */
+/* What arrives in the chat fades in, sliding a few pixels (after Factory). */
 @keyframes arrive {
   from { opacity: 0; transform: translateY(6px); }
   to   { opacity: 1; transform: none; }
@@ -225,9 +223,9 @@
 .anim-arrive { animation: arrive 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 @media (prefers-reduced-motion: reduce) { .anim-arrive { animation: none; } }
 
-/* Le code dans une phrase (`calc.js`, `divide`) : une pastille mono, fine et douce — repérable d'un
-   coup d'œil sans peser plus que le texte autour. Une seule règle pour le chat et les documents ;
-   les blocs de code ont la leur (.code-shiki). */
+/* Code inside a sentence (`calc.js`, `divide`): a thin, soft mono chip — spotted at a glance without
+   weighing more than the text around it. One rule for the chat and the documents; code blocks have
+   their own (.code-shiki). */
 .prose code:not(pre code) {
   font-family: var(--font-mono);
   font-size: 0.86em;
@@ -247,7 +245,7 @@
 .prose a code:not(pre code) { color: inherit; }
 
 /* Code inside a sentence of the plan, without its own box: mono and a touch brighter, so a step
-   reads as one line rather than a row of chips (PlanView, Theo 2026-10-17). */
+   reads as one line rather than a row of chips (PlanView, 2026-10-17). */
 .flat-code :not(pre) > code {
   background: transparent;
   border: 0;
@@ -256,10 +254,10 @@
 }
 
 /* ───────────────────────────────────────────────────────────────────────────
-   The conversation's prose (ChatThread `Prose`, langage.md « Les pièces de la conversation »): what Jarvis writes,
+   The conversation's prose (ChatThread `Prose`, langage.md, the conversation's pieces): what Jarvis writes,
    on a reading measure, with a rhythm — 12 px between paragraphs, a heading never bigger than the interface, a small
    square for a bullet, code as a chip on the well, a quote as a note on a rail. Its own rules: a document (`.doc`)
-   keeps its, a wall of grey was the complaint (Theo, 2026-10-25: « très brut de décoffrage »).
+   keeps its, a wall of grey read as raw and unfinished (2026-10-25).
    ─────────────────────────────────────────────────────────────────────────── */
 @layer components {
   .chat-prose { position: relative; max-width: none; font-size: var(--text-reading); line-height: 1.7; color: var(--text-default); overflow-wrap: anywhere; }
@@ -286,7 +284,7 @@
   .chat-prose a:hover { text-decoration: underline; text-underline-offset: 2px; }
   .chat-prose code:not(pre code) { font-family: var(--font-mono); font-size: 0.86em; font-weight: 400; padding: 2px 5px; border-radius: 4px; background: color-mix(in oklab, var(--text-default) 9%, transparent); color: var(--text-default); overflow-wrap: anywhere; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
   .chat-prose a code:not(pre code) { color: inherit; }
-  /* A quote: a quiet rounded surface a step off the page, its words muted — no rail at its left (Theo, 2026-10-27: « ce genre de border gauche, toutes les IA l'utilisent »). */
+  /* A quote: a quiet rounded surface a step off the page, its words muted — no rail at its left (2026-10-27: a left border is an AI-looking cliché). */
   .chat-prose blockquote { margin: 12px 0; padding: 6px 12px; border-radius: 8px; background: var(--input-bg); color: var(--text-muted); }
   .chat-prose blockquote p { margin: 6px 0; }
   .chat-prose hr { border: 0; border-top: 1px solid var(--border-subtle); margin: 28px 0; }
@@ -294,13 +292,13 @@
   .chat-prose table { font-size: var(--text-body); line-height: 20px; border-collapse: collapse; margin: 16px 0; border: 1px solid var(--border-subtle); }
   .chat-prose th, .chat-prose td { padding: 9px 14px; text-align: left; vertical-align: top; }
   .chat-prose tr + tr td, .chat-prose tbody tr:first-child td { border-top: 1px solid var(--border-subtle); }
-  /* A heading cell never breaks inside a word (« Fichie / rs » in a narrow window). */
+  /* A heading cell never breaks inside a word ("Fichie / rs" in a narrow window). */
   .chat-prose th { white-space: nowrap; overflow-wrap: normal; }
   .chat-prose th { font-weight: 600; color: var(--text-default); background: color-mix(in oklab, var(--text-default) 5%, transparent); }
   /* A cell that is a number (ChatThread `tableCells`): mono, on the right, so a column compares. */
   .chat-prose td[data-number] { font-family: var(--font-mono); font-size: var(--text-small); text-align: right; }
   .chat-prose .code-block { max-width: 800px; margin: 16px 0; overflow: hidden; border-color: var(--border-subtle); border-radius: var(--radius-md); background: var(--bg-surface-highest); }
-  /* Its « Copier » waits under the pointer. */
+  /* Its copy button waits under the pointer. */
   .chat-prose .code-block button { opacity: 0; transition: opacity 120ms; }
   .chat-prose .code-block:hover button, .chat-prose .code-block button:focus-visible, [data-hover] .chat-prose .code-block button { opacity: 1; }
   .chat-prose img { max-width: 100%; margin: 12px 0; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); }
@@ -325,7 +323,7 @@
 .rich-figure table { width: 100%; }
 .katex { font-size: 1.08em; }
 /* A callout: a rounded surface tinted by its tone, a hairline of it all round, its word in its tone, the text in the
-   reading ink — the tone says what kind, not more; no rail at its left (Theo, 2026-10-27). */
+   reading ink — the tone says what kind, not more; no rail at its left (2026-10-27). */
 .rich-callout { border: 1px solid color-mix(in oklab, var(--accent) 22%, transparent); border-radius: 8px; background: color-mix(in oklab, var(--accent) 6%, transparent); padding: 10px 14px; }
 .rich-callout[data-tone='tip'] { border-color: color-mix(in oklab, var(--success) 22%, transparent); background: color-mix(in oklab, var(--success) 6%, transparent); }
 .rich-callout[data-tone='important'] { border-color: color-mix(in oklab, var(--chart-7) 22%, transparent); background: color-mix(in oklab, var(--chart-7) 6%, transparent); }
@@ -344,7 +342,7 @@
 .chat-prose[data-streaming] > :last-child:not(ul, ol, div, table)::after,
 .chat-prose[data-streaming] > :is(ul, ol):last-child > li:last-child::after { content: ''; display: inline-block; width: 2px; height: 14px; margin-left: 3px; vertical-align: -2px; background: var(--accent); animation: chat-prose-caret 1s steps(2, jump-none) infinite; }
 @keyframes chat-prose-caret { 50% { opacity: 0; } }
-/* A reply as I write it (Theo, 2026-10-26: « une petite anim sympa, léger fade in + translate y »): each paragraph, item
+/* A reply as I write it (2026-10-26: a light fade-in with a small upward slide): each paragraph, item
    or block comes in once, from 6 px below, over 320 ms; the words that follow in it simply land. */
 @keyframes chat-prose-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .chat-prose[data-streaming] > *, .chat-prose[data-streaming] > :is(ul, ol) > li { animation: chat-prose-rise 320ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
@@ -365,7 +363,7 @@
 /* A call's detail unfolding in its row (ChatThread `ToolRow`): its height and its light over 200 ms, at once. */
 .call-detail[data-state='open'] { display: grid; animation: stream-unfold 200ms ease-out both; }
 .call-detail > * { min-height: 0; overflow: hidden; }
-/* A call at work: its verb shimmers, a light crossing it from the left every 1.8 s, as one reads « at work » in Codex or
+/* A call at work: its verb shimmers, a light crossing it from the left every 1.8 s, as one reads "at work" in Codex or
    Claude; plain grey under reduced motion. */
 @keyframes shimmer-text { from { background-position: 100% 0; } to { background-position: 0% 0; } }
 .shimmer-text { background: linear-gradient(90deg, var(--text-muted) 35%, var(--text-default) 50%, var(--text-muted) 65%) 0 0 / 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: shimmer-text 1.8s linear infinite; }
@@ -398,8 +396,8 @@
   .question-in-next, .question-in-back { animation: none; }
 }
 
-/* A question waiting on you (question/card.tsx; Theo, 2026-10-26: « pas le border jaune, plus subtil et animé, le border
-   qui pulse, toujours dans la finesse »): its 1 px rule breathes from the plain rule to a faint amber, 2.4 s; under
+/* A question waiting on you (question/card.tsx; 2026-10-26: not a yellow border but a subtler,
+   animated one that pulses, kept fine): its 1 px rule breathes from the plain rule to a faint amber, 2.4 s; under
    reduced motion, the faint amber stays. */
 @keyframes question-waiting {
   0%, 100% { border-color: var(--border-normal); }
