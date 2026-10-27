@@ -124,7 +124,7 @@ export function TicketHead({ ticket: x, mission: m, ctx, now = Date.now(), tools
           {(x.worktree || x.branch || pr) && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon-xs" className="text-muted" aria-label={t('mission.ticketMenu.actions')}>
+                <Button variant="quiet" size="icon-xs" aria-label={t('mission.ticketMenu.actions')}>
                   <MoreHorizontal />
                 </Button>
               </DropdownMenuTrigger>
@@ -298,14 +298,14 @@ export function TicketDemo({ ticket: x, ctx, decision = true }: { ticket: Ticket
           {waitingTest && (
             <>
               <Button
-                variant="outline"
+                variant="secondary"
                 size="xs"
                 title={t('mission.action.notOkHint')}
                 onClick={() => focusMissionComposer()}
               >
                 {t('mission.action.notOk')}
               </Button>
-              <Button variant="default" size="xs" title={t('mission.action.okHint')} onClick={() => ctx.say?.(t('mission.action.ok', { id }))}>
+              <Button variant="primary" size="xs" title={t('mission.action.okHint')} onClick={() => ctx.say?.(t('mission.action.ok', { id }))}>
                 {t('mission.action.okButton')}
               </Button>
             </>

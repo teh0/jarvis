@@ -333,7 +333,7 @@ function AgentChoice({
       {efforts.length > 0 && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="sm" className="text-muted" title={t('settings.agents.effort')}>
+            <Button variant="quiet" size="sm" title={t('settings.agents.effort')}>
               <Brain />
               {t(`settings.agents.efforts.${agent.effort || 'auto'}`)}
               <ChevronDown className="size-3" />
@@ -351,7 +351,7 @@ function AgentChoice({
       )}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline" size="sm" className="w-[160px] justify-between gap-2">
+          <Button variant="secondary" size="sm" className="w-[160px] justify-between gap-2">
             <span className="truncate">{model?.name ?? agent.model}</span>
             <ChevronDown className="size-3.5 shrink-0 text-muted" />
           </Button>
@@ -512,7 +512,7 @@ function WorktreesSection(): React.JSX.Element {
             aria-label={t('settings.worktrees.folder')}
             className="h-9 min-w-0 flex-1 font-mono text-small"
           />
-          <Button type="submit" size="sm" variant="outline" disabled={!dirty}>
+          <Button type="submit" size="sm" variant="secondary" disabled={!dirty}>
             {t('settings.save')}
           </Button>
         </form>
@@ -602,7 +602,7 @@ function JarvisSection(): React.JSX.Element {
               {u.dev ? t('settings.jarvis.installBuild', { version: v }) : t('settings.jarvis.update', { version: v })}
             </Button>
           ) : (
-            <Button variant="outline" size="sm" disabled={u.phase === 'checking'} onClick={() => void window.atelier.checkUpdate()}>
+            <Button variant="secondary" size="sm" disabled={u.phase === 'checking'} onClick={() => void window.atelier.checkUpdate()}>
               <RotateCw />
               {t('settings.jarvis.check')}
             </Button>
@@ -702,7 +702,7 @@ function PhoneSection(): React.JSX.Element {
                   <StateIcon state={s.error ? 'error' : 'done'} />
                   {t('settings.phone.pairedTo', { group: s.group })}
                 </span>
-                <Button variant="outline" size="sm" onClick={() => void window.atelier.telegram.unlink().then(() => window.atelier.telegram.status().then(setS))}>
+                <Button variant="secondary" size="sm" onClick={() => void window.atelier.telegram.unlink().then(() => window.atelier.telegram.status().then(setS))}>
                   {t('settings.phone.unlink')}
                 </Button>
               </>
@@ -711,7 +711,7 @@ function PhoneSection(): React.JSX.Element {
           {!s.paired && s.hasToken && s.on && s.code && (
             <div className="mt-3 flex items-center gap-3 px-3">
               <Input readOnly value={command} aria-label={t('settings.phone.codeHelp')} onFocus={(e) => e.target.select()} className="h-9 min-w-0 flex-1 font-mono text-small tracking-wider" />
-              <Button variant="outline" size="sm" onClick={() => window.atelier.copyToClipboard(command)}>
+              <Button variant="secondary" size="sm" onClick={() => window.atelier.copyToClipboard(command)}>
                 {t('settings.phone.copy')}
               </Button>
             </div>

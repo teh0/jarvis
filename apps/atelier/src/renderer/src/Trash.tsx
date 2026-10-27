@@ -50,15 +50,15 @@ export default function Trash(): React.JSX.Element {
     <div className="flex h-full min-h-0 flex-col bg-surface-high text-body text-default">
       {/* The toolbar, 44 px: each gesture a word with its icon; « Vider la corbeille » is the only one that stands out. */}
       <div className="flex h-11 shrink-0 items-center gap-1.5 border-b border-subtle bg-base-lowest px-3">
-        <Button variant="outline" size="sm" disabled={safe.length === 0 || running} onClick={() => setConfirm(safe)}>
+        <Button variant="secondary" size="sm" disabled={safe.length === 0 || running} onClick={() => setConfirm(safe)}>
           <Recycle />
           {t('trash.empty')}
         </Button>
-        <Button variant="ghost" size="sm" className="text-muted" disabled={chosen.length === 0 || running} onClick={() => setConfirm(chosen)}>
+        <Button variant="quiet" size="sm" disabled={chosen.length === 0 || running} onClick={() => setConfirm(chosen)}>
           <Trash2 />
           {t('trash.remove')}
         </Button>
-        <Button variant="ghost" size="sm" className="text-muted" disabled={chosen.length !== 1} onClick={() => chosen[0] && window.atelier.revealInFinder(chosen[0].path)}>
+        <Button variant="quiet" size="sm" disabled={chosen.length !== 1} onClick={() => chosen[0] && window.atelier.revealInFinder(chosen[0].path)}>
           <FolderOpen />
           {t('trash.finder')}
         </Button>
@@ -146,7 +146,7 @@ export default function Trash(): React.JSX.Element {
           <AlertDialogFooter>
             <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
             <AlertDialogAction
-              variant="destructive"
+              variant="danger"
               onClick={() => {
                 if (confirm) remove(confirm)
                 setConfirm(null)

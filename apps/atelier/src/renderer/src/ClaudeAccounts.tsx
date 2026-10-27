@@ -96,7 +96,7 @@ export default function ClaudeAccounts(): React.JSX.Element {
             ) : x.active ? (
               <StateLabel state="done" label={t('claudeAccounts.inUse')} />
             ) : (
-              <Button variant="outline" size="sm" onClick={() => a.use(x.slug)}>
+              <Button variant="secondary" size="sm" onClick={() => a.use(x.slug)}>
                 <Login />
                 {t('claudeAccounts.use')}
               </Button>

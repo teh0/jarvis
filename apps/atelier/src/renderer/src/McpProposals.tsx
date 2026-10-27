@@ -74,13 +74,13 @@ export default function McpProposals({
             )}
             {p.entry.docs && (
               <Button
-                variant="ghost"
-                size="icon-sm"
-                className="shrink-0 text-muted"
-                title={t('mcpProposals.docs')}
-                aria-label={t('mcpProposals.docsOf', { name: p.entry.name })}
-                onClick={() => window.open(p.entry.docs)}
-              >
+        variant="quiet"
+        size="icon-sm"
+        className="shrink-0"
+        title={t('mcpProposals.docs')}
+        aria-label={t('mcpProposals.docsOf', { name: p.entry.name })}
+        onClick={() => window.open(p.entry.docs)}
+       >
                 <SquareArrowOutUpRight />
               </Button>
             )}

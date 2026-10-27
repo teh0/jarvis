@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Check, type LucideIcon } from '@/components/design/icons'
 import { Count } from '@/components/ui/pill'
 import { StateDot } from '@/components/ui/state-dot'
+import { Kbd } from '@/components/ui/kbd'
 
 /**
  * The installer's frame (langage.md, « L'installeur »; Theo kept the setup program's structure — « il faut envisager
@@ -157,11 +158,6 @@ export function InstallerColumn({ steps }: { steps: InstallerStep[] }): React.JS
   )
 }
 
-/** The ↩ on a cap, inside the filled button: a lighter well on the blue, the mono glyph. */
-export function ReturnCap(): React.JSX.Element {
-  return <kbd aria-hidden className="ml-1 inline-flex h-5 min-w-5 items-center justify-center rounded-md bg-[color-mix(in_oklab,currentColor_12%,transparent)] px-1 font-mono text-caption leading-none text-current">↩</kbd>
-}
-
 /** « Précédent » (ghost) and « Suivant » (the one filled button, ↩ on a cap); « Fermer » before them when asked. */
 export function InstallerButtons({
   onBack,
@@ -185,16 +181,16 @@ export function InstallerButtons({
   return (
     <>
       {onClose && (
-        <Button variant="ghost" size="sm" className="text-muted" onClick={onClose} title={closeTitle}>
+        <Button variant="quiet" size="sm" onClick={onClose} title={closeTitle}>
           {closeLabel}
         </Button>
       )}
-      <Button variant="ghost" size="sm" className="text-muted" disabled={!onBack} onClick={onBack}>
+      <Button variant="quiet" size="sm" disabled={!onBack} onClick={onBack}>
         {t('assistant.back')}
       </Button>
       <Button size="sm" className="min-w-[96px] pr-2" disabled={nextDisabled || !onNext} onClick={onNext} title={nextTitle}>
         {nextLabel}
-        <ReturnCap />
+        <Kbd aria-hidden className="ml-1">↩</Kbd>
       </Button>
     </>
   )

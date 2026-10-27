@@ -504,9 +504,6 @@
 [data-sonner-toaster] [data-sonner-toast] { transition-duration: 160ms; }
 /* A key cap (`Shortcut`): 20 px, a well a step under the panel, a 1 px rule, mono at 11 px. Inside the filled button,
    it takes the button's ink on a faint fill of it, no rule. */
-.bureau-touche { display: inline-flex; height: 20px; min-width: 20px; align-items: center; justify-content: center; padding: 0 5px; border: 1px solid var(--border-subtle); border-radius: 8px; background: var(--bg-base-lower); font-family: var(--font-mono); font-size: var(--text-caption); line-height: 1; color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-[data-slot='button'][data-variant='default'] .bureau-touche { border-color: transparent; background: color-mix(in oklab, currentColor 12%, transparent); color: inherit; }
-.bureau-touche[data-on] { color: var(--text-strong); border-color: var(--border-strong); background: var(--interactive-active); }
 /* A count, a pill in amber. */
 .bureau-pastille { border-radius: 999px; background: var(--warning); color: var(--text-on-warning); text-shadow: none; }
 /* The record in the player (TaskbarPlayer.tsx): its grooves, a 1 px rim, the ground showing through its hole; one

@@ -204,25 +204,25 @@ export default function McpSection({
                 (v.every((x) => env[x]) ? (
                   <StateLabel state="done" label={t('mcpSection.tokenReady')} muted />
                 ) : (
-                  <Button variant="outline" size="sm" onClick={() => setAsking(v.filter((x) => !env[x]))}>
+                  <Button variant="secondary" size="sm" onClick={() => setAsking(v.filter((x) => !env[x]))}>
                     <KeyRound />
                     {t('mcpSection.pasteToken')}
                   </Button>
                 ))}
               {['inline', 'argv'].includes(secretKind(s)) && (
-                <Button variant="outline" size="sm" onClick={() => toVariable(name, s)}>
+                <Button variant="secondary" size="sm" onClick={() => toVariable(name, s)}>
                   {t('mcpStep.toVariable')}
                 </Button>
               )}
               {['inline', 'argv'].includes(secretKind(s)) && <SecretRisk k={secretKind(s)} />}
               <Button
-                variant="ghost"
-                size="icon-sm"
-                className="text-muted"
-                onClick={() => drop(name)}
-                title={t('mcpSection.remove')}
-                aria-label={t('mcpSection.removeNamed', { name: c?.name ?? name })}
-              >
+        variant="quiet"
+        size="icon-sm"
+        
+        onClick={() => drop(name)}
+        title={t('mcpSection.remove')}
+        aria-label={t('mcpSection.removeNamed', { name: c?.name ?? name })}
+       >
                 <Trash2 />
               </Button>
             </SettingsRow>

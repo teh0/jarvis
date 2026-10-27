@@ -47,10 +47,9 @@
     }
   },
   "arbitraryColorValues": {
-    "total": 12,
+    "total": 11,
     "files": {
       "apps/atelier/src/renderer/src/ChatThread.tsx": 3,
-      "apps/atelier/src/renderer/src/components/bureau/installer.tsx": 1,
       "apps/atelier/src/renderer/src/components/conversation/cards.tsx": 1,
       "apps/atelier/src/renderer/src/components/mission/parts.tsx": 3,
       "apps/atelier/src/renderer/src/components/mission/ticketPanel.tsx": 2,
@@ -141,7 +140,7 @@
     }
   },
   "frenchIdentifiers": {
-    "total": 288,
+    "total": 283,
     "files": {
       "apps/atelier/src/main/db.ts": 35,
       "apps/atelier/src/main/pr.test.ts": 2,
@@ -164,7 +163,6 @@
       "apps/atelier/src/renderer/src/components/bureau/toast.tsx": 3,
       "apps/atelier/src/renderer/src/components/bureau/window.tsx": 2,
       "apps/atelier/src/renderer/src/components/design/conversationSample.ts": 1,
-      "apps/atelier/src/renderer/src/components/design/misc.tsx": 1,
       "apps/atelier/src/renderer/src/components/design/missionSample.ts": 1,
       "apps/atelier/src/renderer/src/components/design/panel.tsx": 1,
       "apps/atelier/src/renderer/src/components/design/rich.tsx": 1,
@@ -172,14 +170,13 @@
       "apps/atelier/src/renderer/src/components/ui/alert-dialog.tsx": 1,
       "apps/atelier/src/renderer/src/components/ui/dialog.tsx": 1,
       "apps/atelier/src/renderer/src/components/ui/tabs.tsx": 2,
-      "apps/atelier/src/renderer/src/index.css": 111,
+      "apps/atelier/src/renderer/src/index.css": 108,
       "apps/atelier/src/renderer/src/McpInventory.tsx": 1,
       "apps/atelier/src/renderer/src/McpProposals.tsx": 1,
       "apps/atelier/src/renderer/src/MissionDashboard.tsx": 4,
       "apps/atelier/src/renderer/src/PlanView.tsx": 2,
       "apps/atelier/src/renderer/src/ProjectDocs.tsx": 2,
       "apps/atelier/src/renderer/src/ProjectPage.tsx": 1,
-      "apps/atelier/src/renderer/src/QuestionCard.tsx": 1,
       "apps/atelier/src/renderer/src/SetupWizard.tsx": 3,
       "apps/atelier/src/renderer/src/TaskbarPlayer.tsx": 2,
       "apps/atelier/src/renderer/src/Trash.tsx": 1,

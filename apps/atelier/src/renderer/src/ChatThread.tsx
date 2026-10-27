@@ -1737,7 +1737,7 @@ function fileKindIcon(file: string): LucideIcon {
 /** The Wizz, on the box's toolbar: it asks the brain, right now, where it stands — in two lines, what it does and what it waits for. */
 function Wizz({ chatKey }: { chatKey: string }): React.JSX.Element {
   return (
-    <Button variant="ghost" size="icon-sm" type="button" className="text-muted" title={t('chatView.msnWizzTitle')} aria-label={t('chatView.msnWizz')} onClick={() => chatKey && void window.atelier.chat.send(chatKey, t('chatView.msnWizzMessage'))}>
+    <Button variant="quiet" size="icon-sm" type="button" title={t('chatView.msnWizzTitle')} aria-label={t('chatView.msnWizz')} onClick={() => chatKey && void window.atelier.chat.send(chatKey, t('chatView.msnWizzMessage'))}>
       <Notification />
     </Button>
   )
@@ -1956,7 +1956,7 @@ function Composer({
           <button type="button" onClick={() => setEnlarged(img.url)} title={t('chatView.enlarge')} className="cursor-zoom-in">
             <img src={img.url} alt="" className="size-14 rounded-md border border-strong object-cover" />
           </button>
-          <Button variant="outline" size="icon-xs" type="button" title={t('chatView.removeImage')} onClick={() => setImages((x) => x.filter((_, n) => n !== k))} className="absolute -top-1.5 -right-1.5 size-4 bg-surface-high text-faint">
+          <Button variant="secondary" size="icon-xs" type="button" title={t('chatView.removeImage')} onClick={() => setImages((x) => x.filter((_, n) => n !== k))} className="absolute -top-1.5 -right-1.5 size-4 bg-surface-high text-faint">
             <X className="size-2.5" />
           </Button>
         </div>
@@ -1975,7 +1975,7 @@ function Composer({
             <b className="font-medium text-default">{t(offer.copied ? 'chatView.copiedTitle' : 'chatView.screenshotTitle')}</b>
             <span className="block text-caption text-muted">{t(offer.copied ? 'chatView.copiedHint' : 'chatView.screenshotHint')}</span>
           </span>
-          <Button variant="outline" size="xs" onClick={takeOffer}>
+          <Button variant="secondary" size="xs" onClick={takeOffer}>
             {t('chatView.screenshotAdd')}
           </Button>
           <Button variant="ghost" size="icon-xs" onClick={() => setOffer(null)} aria-label={t('common.close')} className="text-faint">

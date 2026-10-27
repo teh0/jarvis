@@ -65,7 +65,7 @@ export default function ProjectSecrets({ project }: { project: Project }): React
         <div className="flex min-h-8 items-center gap-2">
           <h3 className="text-heading font-semibold text-strong">{t('projectSecrets.studio')}</h3>
           <span className="flex-1" />
-          <Button size="sm" variant="outline" onClick={() => setAdding({ scope: 'studio', name: '', value: '' })}>
+          <Button size="sm" variant="secondary" onClick={() => setAdding({ scope: 'studio', name: '', value: '' })}>
             <Plus />
             {t('projectSecrets.addStudio')}
           </Button>
@@ -157,7 +157,7 @@ function Row({
           {t('projectSecrets.linked')}
         </label>
       )}
-      <Button variant="ghost" size="icon-md" onClick={onRemove} className="invisible text-muted group-hover:visible" aria-label={t('projectSecrets.remove')}>
+      <Button variant="quiet" size="icon-md" onClick={onRemove} className="invisible group-hover:visible" aria-label={t('projectSecrets.remove')}>
         <Trash2 />
       </Button>
     </div>

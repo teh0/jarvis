@@ -106,25 +106,25 @@ export default function ProjectFigmaFiles({
             />
           )}
           <Button
-            variant="ghost"
-            size="icon-sm"
-            className="text-muted"
-            title={t('projectFigmaFiles.open')}
-            aria-label={t('projectFigmaFiles.openNamed', { name: f.name })}
-            onClick={() => window.open(f.link, '_blank')}
-          >
+      variant="quiet"
+      size="icon-sm"
+      
+      title={t('projectFigmaFiles.open')}
+      aria-label={t('projectFigmaFiles.openNamed', { name: f.name })}
+      onClick={() => window.open(f.link, '_blank')}
+     >
             <SquareArrowOutUpRight />
           </Button>
           <Button
-            variant="ghost"
-            size="icon-sm"
-            className="text-muted"
-            title={t('projectFigmaFiles.remove')}
-            aria-label={t('projectFigmaFiles.removeNamed', { name: f.name })}
-            onClick={() =>
-              void window.atelier.removeFigmaFile(f.id).then(() => showFiles((files ?? []).filter((x) => x.id !== f.id)))
-            }
-          >
+      variant="quiet"
+      size="icon-sm"
+      
+      title={t('projectFigmaFiles.remove')}
+      aria-label={t('projectFigmaFiles.removeNamed', { name: f.name })}
+      onClick={() =>
+       void window.atelier.removeFigmaFile(f.id).then(() => showFiles((files ?? []).filter((x) => x.id !== f.id)))
+      }
+     >
             <X />
           </Button>
         </SettingsRow>

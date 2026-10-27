@@ -146,7 +146,7 @@ function AlertDialogMedia({
 
 function AlertDialogAction({
   className,
-  variant = "default",
+  variant = "primary",
   size = "sm",
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Action> &

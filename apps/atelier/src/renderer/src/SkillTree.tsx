@@ -94,7 +94,7 @@ export default function SkillTree({ root }: { root: SkillNode }): React.JSX.Elem
       {/* The skill being read, on the left; ← goes back to the one before. */}
       <section className="flex w-[min(560px,46%)] shrink-0 flex-col border-r border-subtle">
         <div className="flex h-11 shrink-0 items-center gap-2 border-b border-subtle bg-base-lowest px-2">
-          <Button variant="ghost" size="icon-sm" className="text-muted" disabled={trail.length < 2} onClick={back} aria-label={t('settings.skills.back')}>
+          <Button variant="quiet" size="icon-sm" disabled={trail.length < 2} onClick={back} aria-label={t('settings.skills.back')}>
             <ArrowLeft />
           </Button>
           <Idea className="size-4 shrink-0 text-muted" aria-hidden />

@@ -123,10 +123,10 @@ export default function Browser({
       {/* The toolbar (langage.md, « Jarvis OS »): back and forward as quiet icon buttons, the address on a well with
           its globe, reload at its end; the page in the Mac's browser at the right. */}
       <div className="flex h-11 shrink-0 items-center gap-1 border-b border-subtle bg-base-lowest px-2">
-        <Button variant="ghost" size="icon-sm" className="text-muted disabled:opacity-30" disabled={!canGoBack} onClick={() => webviewRef.current?.goBack()} title={t('browser.back')} aria-label={t('browser.back')}>
+        <Button variant="quiet" size="icon-sm" className="disabled:opacity-30" disabled={!canGoBack} onClick={() => webviewRef.current?.goBack()} title={t('browser.back')} aria-label={t('browser.back')}>
           <ArrowLeft />
         </Button>
-        <Button variant="ghost" size="icon-sm" className="text-muted disabled:opacity-30" disabled={!canGoForward} onClick={() => webviewRef.current?.goForward()} title={t('browser.forward')} aria-label={t('browser.forward')}>
+        <Button variant="quiet" size="icon-sm" className="disabled:opacity-30" disabled={!canGoForward} onClick={() => webviewRef.current?.goForward()} title={t('browser.forward')} aria-label={t('browser.forward')}>
           <ArrowRight />
         </Button>
         <span className="mx-1 flex h-8 min-w-0 flex-1 items-center gap-2 rounded-sm border border-subtle bg-base-lower pl-2.5 transition-colors duration-120 focus-within:border-active">
@@ -147,7 +147,7 @@ export default function Browser({
             {loading ? <Loader2 className="size-4 animate-spin motion-reduce:animate-none" /> : <RotateCw className="size-4" />}
           </button>
         </span>
-        <Button variant="ghost" size="icon-sm" className="text-muted disabled:opacity-30" disabled={!mounted} onClick={() => window.open(address, '_blank')} title={t('browser.openInSystem')} aria-label={t('browser.openInSystem')}>
+        <Button variant="quiet" size="icon-sm" className="disabled:opacity-30" disabled={!mounted} onClick={() => window.open(address, '_blank')} title={t('browser.openInSystem')} aria-label={t('browser.openInSystem')}>
           <ExternalLink />
         </Button>
       </div>
@@ -174,7 +174,7 @@ export default function Browser({
               icon={TriangleAlert}
               action={
                 <Button
-                  variant="outline"
+                  variant="secondary"
                   size="sm"
                   onClick={() => {
                     setLoadError('')

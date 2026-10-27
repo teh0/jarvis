@@ -160,7 +160,7 @@ export function ProjectMemory({ project, onCount }: { project: Project; onCount?
                 </Button>
                 {removing ? (
                   <Button
-                    variant="destructive"
+                    variant="danger"
                     size="sm"
                     className="h-7 text-body"
                     onClick={() =>
@@ -174,7 +174,7 @@ export function ProjectMemory({ project, onCount }: { project: Project; onCount?
                     {t('projectDocs.confirmRemove')}
                   </Button>
                 ) : (
-                  <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-body text-muted" onClick={() => setRemoving(true)}>
+                  <Button variant="quiet" size="sm" className="h-7 gap-1.5 text-body" onClick={() => setRemoving(true)}>
                     <Trash2 className="size-3.5" />
                     {t('projectDocs.remove')}
                   </Button>

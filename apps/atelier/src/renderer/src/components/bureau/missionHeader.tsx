@@ -71,7 +71,7 @@ export function StopAll({ onStop }: { onStop: () => void }): React.JSX.Element {
   const [open, setOpen] = useState(false)
   return (
     <>
-      <Button variant="ghost" size="xs" className="text-muted" title={t('mission.stopAll.why')} onClick={() => setOpen(true)}>
+      <Button variant="quiet" size="xs" title={t('mission.stopAll.why')} onClick={() => setOpen(true)}>
         {t('mission.stopAll.button')}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
@@ -81,11 +81,11 @@ export function StopAll({ onStop }: { onStop: () => void }): React.JSX.Element {
             <DialogDescription className="text-small leading-snug text-muted">{t('mission.stopAll.body')}</DialogDescription>
           </div>
           <div className="flex justify-end gap-2 pt-1">
-            <Button variant="outline" size="xs" autoFocus onClick={() => setOpen(false)}>
+            <Button variant="secondary" size="xs" autoFocus onClick={() => setOpen(false)}>
               {t('common.cancel')}
             </Button>
             <Button
-              variant="destructive"
+              variant="danger"
               size="xs"
               onClick={() => {
                 setOpen(false)

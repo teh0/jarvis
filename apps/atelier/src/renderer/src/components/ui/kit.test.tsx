@@ -1,11 +1,14 @@
 // @vitest-environment happy-dom
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { StateDot } from './state-dot'
 import { Count, Pill } from './pill'
 import { JarvisMark } from './jarvis-mark'
 import { Avatar } from './avatar'
 import { Progress, Steps } from './progress'
+import { Button } from './button'
+import { Kbd, Shortcut } from './kbd'
 
 afterEach(cleanup)
 
@@ -134,5 +137,48 @@ describe('Steps', () => {
     const { container } = render(<Steps steps={['done', 'active', 'todo']} />)
     expect([...container.querySelectorAll('i')].map((i) => i.dataset.state)).toEqual(['done', 'active', 'todo'])
     expect(nonRoles(container)).toEqual([])
+  })
+})
+
+describe('Button', () => {
+  it('answers a click and the keyboard, in roles only', async () => {
+    const onClick = vi.fn()
+    const { getByRole, container } = render(<><Button onClick={onClick}>Envoyer</Button><Button variant="secondary">Annuler</Button><Button variant="danger">Supprimer</Button><Button variant="quiet" size="icon-sm" aria-label="Fermer" /></>)
+    const send = getByRole('button', { name: 'Envoyer' })
+    const user = userEvent.setup()
+    await user.click(send)
+    expect(onClick).toHaveBeenCalledTimes(1)
+    await user.keyboard('{Enter}')
+    await user.keyboard(' ')
+    expect(onClick).toHaveBeenCalledTimes(3)
+    expect(send.className).toContain('rounded-control')
+    expect(send.className).toContain('focus-visible:ring-focus')
+    expect(nonRoles(container)).toEqual([])
+  })
+
+  it('has fixed heights, and does nothing disabled', () => {
+    const onClick = vi.fn()
+    const { getByRole } = render(<><Button size="xs">Petit</Button><Button size="sm" disabled onClick={onClick}>Moyen</Button></>)
+    expect(getByRole('button', { name: 'Petit' }).className).toContain('h-7')
+    const off = getByRole('button', { name: 'Moyen' })
+    expect(off.className).toContain('h-8')
+    fireEvent.click(off)
+    expect(onClick).not.toHaveBeenCalled()
+  })
+
+  it('takes no box of its own inside a line', () => {
+    const { getByRole } = render(<p>Voir <Button variant="link" size="inline">le ticket</Button></p>)
+    const link = getByRole('button', { name: 'le ticket' })
+    expect(link.className).not.toMatch(/\bh-\d/)
+    expect(link.className).toContain('inline')
+  })
+})
+
+describe('Kbd', () => {
+  it('puts each modifier on its own cap', () => {
+    const { container } = render(<Shortcut keys="⌘⇧K ↩" />)
+    expect([...container.querySelectorAll('kbd')].map((k) => k.textContent)).toEqual(['⌘', '⇧', 'K', '↩'])
+    expect(nonRoles(container)).toEqual([])
+    expect(nonRoles(render(<Kbd>1</Kbd>).container)).toEqual([])
   })
 })

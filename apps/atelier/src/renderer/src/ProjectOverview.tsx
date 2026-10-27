@@ -126,7 +126,7 @@ export function ProjectOverview({
                 <Rocket className="size-5" />
               </span>
               <p className="max-w-[46ch] text-body text-muted">{t('overview.noMission')}</p>
-              <Button size="sm" variant="outline" onClick={onStart}>
+              <Button size="sm" variant="secondary" onClick={onStart}>
                 <Chat />
                 {t('overview.action.discussion')}
               </Button>

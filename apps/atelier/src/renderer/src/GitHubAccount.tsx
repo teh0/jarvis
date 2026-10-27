@@ -72,7 +72,7 @@ export default function GitHubAccount({
         }
       >
         <StateLabel state={state} label={state === 'done' ? t('gitHubAccount.connected') : state === 'waitingOnYou' ? t('gitHubAccount.missingRights') : t('gitHubAccount.disconnected')} />
-        <Button variant={gh.connected ? 'outline' : 'default'} size="sm" onClick={() => setInput((v) => !v)}>
+        <Button variant={gh.connected ? 'secondary' : 'primary'} size="sm" onClick={() => setInput((v) => !v)}>
           <Login />
           {gh.connected ? t('gitHubAccount.change') : t('gitHubAccount.connectMore')}
         </Button>

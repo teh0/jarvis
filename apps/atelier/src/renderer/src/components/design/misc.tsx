@@ -142,31 +142,3 @@ export function RelativeTime({
     </time>
   )
 }
-
-/**
- * A keyboard shortcut as key caps (`.bureau-touche`, langage.md « Raccourcis »): `<Shortcut keys="⌘K" />` draws ⌘ and K
- * on two caps; a modifier (⌘ ⌥ ⇧ ⌃) is always on its own; a space makes a second group (« ⌘← ⌘→ »). At the end of a
- * menu line, in a tooltip, in the ⌘K's foot: learnt by being seen, never typed.
- */
-export function Shortcut({
-  keys,
-  className,
-}: {
-  keys: string
-  className?: string
-}): React.JSX.Element {
-  const groups = keys.trim().split(/\s+/)
-  return (
-    <span className={cn('inline-flex shrink-0 items-center gap-1.5', className)} aria-label={keys}>
-      {groups.map((g, i) => (
-        <span key={i} className="inline-flex items-center gap-0.5">
-          {(g.match(/[⌘⌥⇧⌃]|[^⌘⌥⇧⌃]+/g) ?? [g]).map((k, j) => (
-            <kbd key={j} className="bureau-touche">
-              {k}
-            </kbd>
-          ))}
-        </span>
-      ))}
-    </span>
-  )
-}

@@ -28,7 +28,7 @@ export function DeviceStart({ onStarted }: { onStarted: (url: string) => void })
           {busy === 'ios' ? <Loader2 className="size-3.5 animate-spin" /> : <Smartphone className="size-3.5" />}
           {t('toolArea.startIos')}
         </Button>
-        <Button size="sm" variant="outline" className="h-7 text-body" disabled={busy !== null} onClick={() => start('android')}>
+        <Button size="sm" variant="secondary" className="h-7 text-body" disabled={busy !== null} onClick={() => start('android')}>
           {busy === 'android' && <Loader2 className="size-3.5 animate-spin" />}
           {t('toolArea.startAndroid')}
         </Button>

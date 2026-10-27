@@ -121,7 +121,7 @@ function Account({
               {t('common.cancel')}
             </Button>
             <Button
-              variant="outline"
+              variant="secondary"
               size="sm"
               className="text-danger-text"
               onClick={() => void window.atelier.removeFigmaAccount(a.id).then(onRemoved)}
@@ -158,7 +158,7 @@ function Account({
           </Button>
         ) : (
           <Button
-            variant="outline"
+            variant="secondary"
             size="sm"
             disabled={display === 'checking'}
             onClick={() => void window.atelier.figmaSignIn(a.id).then(readDisplay)}
@@ -192,7 +192,7 @@ function Account({
         ) : (
           <StateLabel state="done" label={t('figmaAccounts.active')} />
         )}
-        <Button variant="outline" size="sm" onClick={() => setTokenForm((v) => !v)}>
+        <Button variant="secondary" size="sm" onClick={() => setTokenForm((v) => !v)}>
           {a.token ? t('figmaAccounts.changeToken') : t('figmaAccounts.addToken')}
         </Button>
         {a.token && (

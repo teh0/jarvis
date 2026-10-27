@@ -12,9 +12,10 @@ import { Book, Check, CheckFilled, Folder, FolderOpen, Idea, X } from '@/compone
 import { RelativeTime } from '@/components/design/misc'
 import { CheckBox, CheckList, CheckRow } from '@/components/design/checkList'
 import { navigation } from '@/lib/navigation'
-import { FactRows, InstallerButtons, InstallerFrame, PageTitle, ReturnCap, type InstallerStep, type StepLook } from '@/components/bureau/installer'
+import { FactRows, InstallerButtons, InstallerFrame, PageTitle, type InstallerStep, type StepLook } from '@/components/bureau/installer'
 import ChatThread from './ChatThread'
 import { JarvisMark } from '@/components/ui/jarvis-mark'
+import { Kbd } from '@/components/ui/kbd'
 import { StateDot } from '@/components/ui/state-dot'
 import { Inline } from './AskView'
 import { FileReader } from './ProjectFiles'
@@ -233,7 +234,7 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
           )}
           {place && !place.empty && <p className="text-small text-danger-text">{t('tunnel.name.notEmpty')}</p>}
           <span>
-            <Button variant={place ? 'outline' : 'default'} size="sm" onClick={() => void pickPlace()}>
+            <Button variant={place ? 'secondary' : 'primary'} size="sm" onClick={() => void pickPlace()}>
               <FolderOpen />
               {place ? t('tunnel.name.other') : t('tunnel.name.pick')}
             </Button>
@@ -254,10 +255,10 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
         onEscape={onClose}
         buttons={
           <>
-            <Button variant="ghost" size="sm" className="text-muted" onClick={() => (setPrepared(null), setPage('source'))}>
+            <Button variant="quiet" size="sm" onClick={() => (setPrepared(null), setPage('source'))}>
               {t('tunnel.prepared.cancel')}
             </Button>
-            <Button variant="outline" size="sm" disabled={making} onClick={() => void make('revise')}>
+            <Button variant="secondary" size="sm" disabled={making} onClick={() => void make('revise')}>
               {t('tunnel.prepared.again')}
             </Button>
             <Button size="sm" disabled={making} onClick={() => void make('project')}>
@@ -313,7 +314,7 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
                   {t('tunnel.code.makePrimary')}
                 </button>
               )}
-              <Button variant="ghost" size="icon-xs" className="text-muted" aria-label={t('tunnel.code.remove')} title={t('tunnel.code.remove')} onClick={() => setChosen((l) => l.filter((x) => x.path !== c.path))}>
+              <Button variant="quiet" size="icon-xs" aria-label={t('tunnel.code.remove')} title={t('tunnel.code.remove')} onClick={() => setChosen((l) => l.filter((x) => x.path !== c.path))}>
                 <X />
               </Button>
             </div>
@@ -371,7 +372,7 @@ function RepoList({ repos, chosen, onChoose, onBrowse, browseLabel }: { repos: R
         )}
       </div>
       <span className="flex flex-wrap items-center gap-2 pt-2">
-        <Button variant="outline" size="xs" onClick={onBrowse}>
+        <Button variant="secondary" size="xs" onClick={onBrowse}>
           {browseLabel}
         </Button>
       </span>
@@ -508,7 +509,7 @@ function Journey({
         }}
         buttons={
           <>
-            <Button variant="ghost" size="sm" className="text-muted" onClick={onClose}>
+            <Button variant="quiet" size="sm" onClick={onClose}>
               {t('common.close')}
             </Button>
             <Button
@@ -520,7 +521,7 @@ function Journey({
               }}
             >
               {t('setupView.toProject')}
-              <ReturnCap />
+              <Kbd aria-hidden className="ml-1">↩</Kbd>
             </Button>
           </>
         }
@@ -574,11 +575,11 @@ function Journey({
       buttons={
         <>
           {!alive && (
-            <Button variant="outline" size="sm" onClick={onResume}>
+            <Button variant="secondary" size="sm" onClick={onResume}>
               {t('setupView.resume')}
             </Button>
           )}
-          <Button variant="ghost" size="sm" className="text-muted" onClick={onClose} title={t('assistant.closeWhy')}>
+          <Button variant="quiet" size="sm" onClick={onClose} title={t('assistant.closeWhy')}>
             {t('common.close')}
           </Button>
         </>
@@ -605,7 +606,7 @@ function SetupFiles({ project, cwd, sketch }: { project: Project; cwd: string; s
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
           <div className="flex h-8 shrink-0 items-center gap-2 border-b border-subtle bg-base-lowest px-3">
             <span className="min-w-0 flex-1 truncate font-mono text-small text-muted">{file}</span>
-            <Button variant="ghost" size="icon-xs" className="text-muted" onClick={() => setFile(null)} aria-label={t('common.close')}>
+            <Button variant="quiet" size="icon-xs" onClick={() => setFile(null)} aria-label={t('common.close')}>
               <X />
             </Button>
           </div>
@@ -624,7 +625,7 @@ function Apply({ apply: a, changed, applied }: { apply: ReturnType<typeof useApp
         <Check className="size-3.5 shrink-0 text-success" aria-hidden />
         <span className="min-w-0 flex-1 text-default">{applied ? t('setupView.applied') : t('setupView.appliedLocal')}</span>
         {applied && (
-          <Button variant="outline" size="xs" onClick={() => window.open(applied, '_blank')}>
+          <Button variant="secondary" size="xs" onClick={() => window.open(applied, '_blank')}>
             {t('setupView.openPr')}
           </Button>
         )}
@@ -656,7 +657,7 @@ function Apply({ apply: a, changed, applied }: { apply: ReturnType<typeof useApp
               </label>
             ))}
             <span className="flex-1" />
-            <Button variant="outline" size="xs" onClick={a.apply}>
+            <Button variant="secondary" size="xs" onClick={a.apply}>
               {t('setupView.localOnly')}
             </Button>
             <Button size="xs" disabled={!a.owner} onClick={a.publish}>
@@ -668,7 +669,7 @@ function Apply({ apply: a, changed, applied }: { apply: ReturnType<typeof useApp
         <>
           <span className="text-default">{a.preview.dirty ? t('setupView.applyDirty') : t('setupView.applyConfirm', { count: a.preview.commits, folders: a.preview.folders.join(', '), base: a.preview.base })}</span>
           <span className="flex justify-end gap-2">
-            <Button variant="ghost" size="xs" className="text-muted" onClick={() => a.setStep('idle')}>
+            <Button variant="quiet" size="xs" onClick={() => a.setStep('idle')}>
               {t('common.cancel')}
             </Button>
             {!a.preview.dirty && (

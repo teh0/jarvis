@@ -8,7 +8,7 @@ import { t } from '../../shared/i18n'
 import { Inline, optionLabel, skippedAnswer, splitContext, splitCost, splitQuestion, withOptions, type AskQuestion } from './AskView'
 import StackLogo, { hasLogo } from './StackLogo'
 import { Prose } from '@/components/design/prose'
-import { Shortcut } from '@/components/design/misc'
+import { Kbd, Shortcut } from '@/components/ui/kbd'
 import { AskTile, AskWindow, RoundSteps } from '@/components/design/askWindow'
 import { AuthorAvatar } from '@/components/conversation/members'
 import { Button } from '@/components/ui/button'
@@ -346,7 +346,7 @@ function QuestionView({
             </span>
           )}
         </span>
-        {k < 9 && <kbd className="bureau-touche mt-0.5 shrink-0">{k + 1}</kbd>}
+        {k < 9 && <Kbd className="mt-0.5 shrink-0">{k + 1}</Kbd>}
       </button>
     )
   }

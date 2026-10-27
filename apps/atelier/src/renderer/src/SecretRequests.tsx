@@ -103,7 +103,7 @@ export function SecretWindow({
             </p>
             <div className="flex flex-wrap gap-2">
               {r.inEnv.map((file) => (
-                <Button key={file} variant="outline" size="sm" onClick={() => fromEnv(file)}>
+                <Button key={file} variant="secondary" size="sm" onClick={() => fromEnv(file)}>
                   {t('secretRequest.fromEnv', { file })}
                 </Button>
               ))}

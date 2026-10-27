@@ -85,7 +85,7 @@ export default function ProjectPage({
         lead={t(`projectWindow.lead.${section}`)}
         right={
           inRepo && section === 'foundation' ? (
-            <Button variant="outline" size="sm" title={t('projectBanner.reviseHint')} onClick={() => setUp(true)}>
+            <Button variant="secondary" size="sm" title={t('projectBanner.reviseHint')} onClick={() => setUp(true)}>
               {t('projectBanner.revise')}
             </Button>
           ) : undefined
