@@ -34,6 +34,7 @@ import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'
 import { EmptyState } from '@/components/ui/empty-state'
 import { KitPage } from '@/components/ui/kit-page'
+import { PageHeader } from '@/components/ui/section-header'
 
 /** Where the main area is: Accueil, a project's overview or one of its tools, a salon, a fresh discussion, a screen of Jarvis. */
 type Place =
@@ -292,13 +293,13 @@ export default function Shell({
                 <AppScreen app={place.app} />
               ) : (
                 <>
-                  <MainHeader icon={<JarvisMark size={20} />} title={t('shell.home')} sub={home ? greetingOf(home, talks) : undefined} />
+                  <PageHeader size="shell" mark={<JarvisMark size={20} />} title={t('shell.home')} sub={home ? greetingOf(home, talks) : undefined} />
                   <HomeRecap home={home} talks={talks} projects={projects} onOpen={openSalon} onProject={openProject} />
                 </>
               )
             ) : place.kind === 'overview' ? (
               <>
-                <MainHeader icon={<LayoutDashboard />} title={t('shell.overview')} sub={project.name} />
+                <PageHeader size="shell" mark={<LayoutDashboard />} title={t('shell.overview')} sub={project.name} />
                 <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
                   <div className="mx-auto flex min-h-full w-full max-w-[1200px] flex-col">
                     <ProjectOverview
@@ -319,7 +320,7 @@ export default function Shell({
               </>
             ) : place.kind === 'tool' ? (
               <>
-                <MainHeader icon={<AppIcon app={place.tool} />} title={t(`bureau.app.${place.tool}`)} sub={project.name} />
+                <PageHeader size="shell" mark={<AppIcon app={place.tool} />} title={t(`bureau.app.${place.tool}`)} sub={project.name} />
                 <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">{renderApp(place.tool, project, () => go({ kind: 'overview', project: project.path }))}</div>
               </>
             ) : place.kind === 'sample' ? (
@@ -390,27 +391,11 @@ export default function Shell({
   )
 }
 
-/** The main area's head: 48 px, aligned with the side column's, a hairline under both. */
-function MainHeader({ icon, title, sub }: { icon: React.ReactNode; title: string; sub?: string }): React.JSX.Element {
-  return (
-    <header className="flex h-12 shrink-0 items-center gap-2.5 border-b border-subtle px-4 select-none">
-      <span className="grid size-5 shrink-0 place-items-center text-muted [&_svg]:size-5">{icon}</span>
-      <h1 className="truncate text-body font-semibold text-default">{title}</h1>
-      {sub && (
-        <>
-          <i aria-hidden className="h-5 w-px shrink-0 bg-border-muted" />
-          <span className="truncate text-body text-muted">{sub}</span>
-        </>
-      )}
-    </header>
-  )
-}
-
 /** A screen of Jarvis that belongs to no project: the trash, the consumption. */
 function AppScreen({ app }: { app: 'trash' | 'consumption' | 'kit' }): React.JSX.Element {
   return (
     <>
-      <MainHeader icon={<AppIcon app={app} />} title={t(`bureau.app.${app}`)} />
+      <PageHeader size="shell" mark={<AppIcon app={app} />} title={t(`bureau.app.${app}`)} />
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
         {app === 'trash' ? <Trash /> : app === 'kit' ? <KitPage /> : <EmptyState icon={ChartBar}>{t('bureau.tokens.soon')}</EmptyState>}
       </div>

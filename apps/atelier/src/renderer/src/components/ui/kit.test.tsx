@@ -342,6 +342,17 @@ describe('SectionHeader and PageHeader', () => {
     expect(container.querySelector('header')?.getAttribute('title')).toBe('Ce que Jarvis sait du projet')
     expect(nonRoles(container)).toEqual([])
   })
+  it('heads the main area at 48 px: its mark, its title, a hairline and its grey words', () => {
+    const { getByRole, container, rerender } = render(<PageHeader size="shell" mark={<svg />} title="Accueil" sub="Bonsoir Theo" />)
+    const head = container.querySelector('header')
+    expect(head?.className).toContain('h-12')
+    expect(getByRole('heading', { level: 1 }).textContent).toBe('Accueil')
+    expect(head?.querySelector('i[aria-hidden]')).not.toBeNull()
+    expect(head?.textContent).toBe('AccueilBonsoir Theo')
+    rerender(<PageHeader size="shell" title="Corbeille" />)
+    expect(container.querySelector('i')).toBeNull()
+    expect(nonRoles(container)).toEqual([])
+  })
 })
 
 describe('Card', () => {
