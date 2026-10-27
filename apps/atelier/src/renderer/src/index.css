@@ -574,7 +574,8 @@
   .bureau-prose a:hover { text-decoration: underline; text-underline-offset: 2px; }
   .bureau-prose code:not(pre code) { font-family: var(--font-mono); font-size: 0.86em; font-weight: 400; padding: 2px 5px; border-radius: 4px; background: color-mix(in oklab, var(--reading-foreground) 9%, transparent); color: var(--strong-foreground); overflow-wrap: anywhere; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
   .bureau-prose a code:not(pre code) { color: inherit; }
-  .bureau-prose blockquote { margin: 12px 0; padding: 0 0 0 12px; border-left: 2px solid var(--bureau-filet-fort); color: var(--bureau-ink-muted); }
+  /* A quote: a quiet rounded surface a step off the page, its words muted — no rail at its left (Theo, 2026-10-27: « ce genre de border gauche, toutes les IA l'utilisent »). */
+  .bureau-prose blockquote { margin: 12px 0; padding: 6px 12px; border-radius: 8px; background: var(--shell-side); color: var(--bureau-ink-muted); }
   .bureau-prose blockquote p { margin: 6px 0; }
   .bureau-prose hr { border: 0; border-top: 1px solid var(--bureau-filet); margin: 28px 0; }
   /* A table: one frame, its head a shade lighter, rows parted by a hairline — no grid of boxes. */
@@ -611,8 +612,9 @@
 .rich-label { font-family: var(--font-sans); font-size: 13px; fill: var(--reading-foreground); }
 .rich-figure table { width: 100%; }
 .katex { font-size: 1.08em; }
-/* A callout: a 2 px rail and its word in its tone, the text in the reading ink — the tone says what kind, not more. */
-.rich-callout { --tone: var(--state-active); --tone-text: var(--state-active-text); border-left: 2px solid var(--tone); background: color-mix(in oklab, var(--tone) 5%, transparent); padding: 10px 14px; }
+/* A callout: a rounded surface tinted by its tone, a hairline of it all round, its word in its tone, the text in the
+   reading ink — the tone says what kind, not more; no rail at its left (Theo, 2026-10-27). */
+.rich-callout { --tone: var(--state-active); --tone-text: var(--state-active-text); border: 1px solid color-mix(in oklab, var(--tone) 22%, transparent); border-radius: 8px; background: color-mix(in oklab, var(--tone) 6%, transparent); padding: 10px 14px; }
 .rich-callout[data-tone='tip'] { --tone: var(--state-success); --tone-text: var(--state-success-text); }
 .rich-callout[data-tone='important'] { --tone: var(--viz-7); --tone-text: var(--viz-7); }
 .rich-callout[data-tone='warning'] { --tone: var(--state-attention); --tone-text: var(--state-attention-text); }

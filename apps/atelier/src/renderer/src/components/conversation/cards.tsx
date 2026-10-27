@@ -5,7 +5,7 @@ import { Commit, Globe, GitPullRequest, Ticket } from '@/components/design/icons
 
 /**
  * Result cards (GLOSSARY.md, « Carte de résultat »), as Discord's embeds: what a turn produced, set apart from the
- * words — a rounded card on the side column's grey, a coloured bar at its left, a title, a small line of facts. Only
+ * words — a quiet rounded card, its kind in a tinted tile, a title, a small line of facts. Only
  * what the calls say for sure: a commit's own line printed by git, a PR's link printed by gh or linked to a ticket, a
  * mission's ticket written on its map, a page opened in the preview. Nothing guessed from prose.
  */
@@ -60,7 +60,12 @@ export function resultsOf(calls: ToolCall[], seen: Set<number>): Result[] {
   return out
 }
 
-/** The embed's frame: the bar of its colour, its icon and title, its line of facts, what it holds under them. */
+/**
+ * The card's frame: a quiet rounded surface a step lighter than the page, no rail at its side (Theo, 2026-10-27: « ce
+ * genre de border gauche, toutes les IA l'utilisent ») — what kind it is said by a small rounded tile at the start of
+ * its head, tinted with its colour, the icon in that colour; then its title and a muted line of facts, what it holds
+ * under them.
+ */
 export function Embed({
   color,
   icon: Icon,
@@ -72,7 +77,7 @@ export function Embed({
   className,
 }: {
   color: string
-  icon?: React.ComponentType<{ className?: string }>
+  icon: React.ComponentType<{ className?: string }>
   title: React.ReactNode
   meta?: React.ReactNode
   onClick?: () => void
@@ -81,32 +86,37 @@ export function Embed({
   className?: string
 }): React.JSX.Element {
   const head = (
-    <>
-      <span className="flex min-w-0 items-center gap-2">
-        {Icon && <Icon className="size-4 shrink-0 text-muted-foreground" />}
-        <span className={cn('min-w-0 truncate text-row font-semibold text-[var(--strong-foreground)]', (onClick || href) && 'group-hover/embed:underline')}>{title}</span>
+    <span className="flex min-w-0 items-center gap-3">
+      <span className="grid size-9 shrink-0 place-items-center rounded-[10px]" style={{ background: `color-mix(in oklab, ${color} 16%, transparent)`, color }}>
+        <Icon className="size-[18px]" />
       </span>
-      {meta && <span className="min-w-0 truncate text-small text-muted-foreground">{meta}</span>}
-    </>
+      <span className="flex min-w-0 flex-col">
+        <span className={cn('min-w-0 truncate text-row font-semibold text-[var(--strong-foreground)]', (onClick || href) && 'group-hover/embed:underline')}>{title}</span>
+        {meta && <span className="min-w-0 truncate text-small text-muted-foreground">{meta}</span>}
+      </span>
+    </span>
   )
-  const frame = cn('group/embed flex w-fit max-w-[min(520px,100%)] min-w-[260px] flex-col gap-1 rounded-control border-l-4 bg-shell-side py-2.5 pr-4 pl-3 text-left', className)
-  const style = { borderLeftColor: color }
+  const frame = cn(
+    'group/embed flex w-fit max-w-[min(520px,100%)] min-w-[260px] flex-col gap-2 rounded-card bg-shell-raised p-3 text-left',
+    (onClick || href) && 'transition-colors duration-120 hover:bg-[color-mix(in_oklab,var(--shell-raised),white_4%)]',
+    className,
+  )
   if (href)
     return (
-      <a href={href} style={style} className={cn(frame, 'no-underline')}>
+      <a href={href} className={cn(frame, 'no-underline')}>
         {head}
         {children}
       </a>
     )
   if (onClick)
     return (
-      <button type="button" onClick={onClick} style={style} className={frame}>
+      <button type="button" onClick={onClick} className={frame}>
         {head}
         {children}
       </button>
     )
   return (
-    <div style={style} className={frame}>
+    <div className={frame}>
       {head}
       {children}
     </div>

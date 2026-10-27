@@ -840,7 +840,12 @@ function YourWords({ item, ctx, jarvis = false }: { item: Extract<ChatItem, { ki
   const rest = lines.slice(n).join('\n').trim()
   return (
     <div className={cn('flex min-w-0 flex-col gap-1', item.pending && 'opacity-60')}>
-      {quoted && <blockquote className="my-0.5 border-l-4 border-shell-hairline pl-3 text-reading whitespace-pre-wrap text-muted-foreground">{quoted}</blockquote>}
+      {quoted && (
+        <blockquote className="my-0.5 flex w-fit max-w-full items-start gap-2 rounded-control bg-shell-side px-3 py-1.5 text-body whitespace-pre-wrap text-muted-foreground">
+          <Quotes className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+          <span className="min-w-0">{quoted}</span>
+        </blockquote>
+      )}
       {item.images.length > 0 && <Thumbnails images={item.images} />}
       {rest && <p className="text-reading whitespace-pre-wrap text-[var(--strong-foreground)]">{rest}</p>}
       {item.pending && (
@@ -1151,6 +1156,10 @@ function ToolRow({ call, ctx }: { call: ToolCall; ctx: Ctx }): React.JSX.Element
 /** A dark well for what the machine answered: mono, a 1 px rule, scrolled inside, never the window. */
 const WELL = 'my-1 max-h-[260px] overflow-auto rounded-[var(--bureau-r-controle)] border border-[var(--bureau-filet)] bg-[var(--bureau-bloc)] px-3 py-2 font-mono text-small leading-[18px] whitespace-pre-wrap break-all'
 
+/** A well that failed: its whole frame in a soft red, its words red — no rail at its left. */
+const FAILED_FRAME = 'border-[color-mix(in_oklab,var(--state-danger),transparent_55%)]'
+const FAILED = `${FAILED_FRAME} text-[var(--state-danger-text)]`
+
 /** What a call did: a command's terminal, an edit as a diff, else its answer. */
 function Output({ call }: { call: ToolCall }): React.JSX.Element {
   const i = call.input
@@ -1175,11 +1184,11 @@ function Output({ call }: { call: ToolCall }): React.JSX.Element {
             </div>
           ))}
         </div>
-        {call.status === 'error' && <div className={cn(WELL, 'border-l-2 border-l-[var(--state-danger)] text-[var(--state-danger-text)]')}>{call.result}</div>}
+        {call.status === 'error' && <div className={cn(WELL, FAILED)}>{call.result}</div>}
       </div>
     )
   }
-  return <div className={cn(WELL, call.status === 'error' && 'border-l-2 border-l-[var(--state-danger)] text-[var(--state-danger-text)]')}>{call.status === 'running' ? '…' : call.result.trim() || t('chatView.noOutput')}</div>
+  return <div className={cn(WELL, call.status === 'error' && FAILED)}>{call.status === 'running' ? '…' : call.result.trim() || t('chatView.noOutput')}</div>
 }
 
 /**
@@ -1194,7 +1203,7 @@ function Terminal({ call }: { call: ToolCall }): React.JSX.Element {
   }, [running, call.result])
   const command = typeof call.input.command === 'string' ? call.input.command : ''
   return (
-    <div ref={box} className={cn(WELL, 'bg-[var(--bureau-console)] text-[var(--bureau-console-encre)]', call.status === 'error' && 'border-l-2 border-l-[var(--state-danger)]')}>
+    <div ref={box} className={cn(WELL, 'bg-[var(--bureau-console)] text-[var(--bureau-console-encre)]', call.status === 'error' && FAILED_FRAME)}>
       <span className="text-[var(--bureau-ink-muted)]">$ {command}</span>
       {'\n'}
       {running ? '…' : call.result.trim() || t('chatView.noOutput')}
@@ -1283,7 +1292,7 @@ export function ChangeCard({
           )}
         </div>
       )}
-      {state === 'error' && <div className={cn(WELL, 'border-l-2 border-l-[var(--state-danger)] text-[var(--state-danger-text)]')}>{error}</div>}
+      {state === 'error' && <div className={cn(WELL, FAILED)}>{error}</div>}
     </div>
   )
 }
@@ -1434,7 +1443,7 @@ function AgentLine({ item, ctx }: { item: Extract<ChatItem, { kind: 'agent' }>; 
       <button
         type="button"
         onClick={() => openAgentThread(ctx, item)}
-        className="group/agent @container flex min-w-0 flex-1 flex-col gap-1 rounded-control border border-shell-hairline bg-shell-side px-3 py-2 text-left transition-colors duration-120 hover:border-[color-mix(in_oklab,var(--shell-hairline),white_8%)] hover:bg-[color-mix(in_oklab,var(--shell-side),white_2%)]"
+        className="group/agent @container flex min-w-0 flex-1 flex-col gap-1 rounded-card bg-shell-raised px-3 py-2.5 text-left transition-colors duration-120 hover:bg-[color-mix(in_oklab,var(--shell-raised),white_4%)]"
       >
         <span className="flex min-w-0 items-center gap-2">
           <AuthorAvatar author={author} size={24} />
@@ -1644,7 +1653,7 @@ function RunEnd({ durationMs, files, source = 'edits', fresh = false }: { durati
   return (
     <div className={cn('my-1', fresh && 'bureau-deplie')}>
       <Embed
-        color="var(--state-neutral)"
+        color="var(--reading-foreground)"
         icon={Code}
         title={
           <>
@@ -1994,12 +2003,12 @@ function Composer({
       >
         {/* The quote waiting, joined to the top of the bar as Discord's « Réponse à … ». */}
         {quote && (
-          <div className="flex min-w-0 items-start gap-2 rounded-t-control border-b border-shell-hairline bg-shell-side py-2 pr-2 pl-3">
-            <Quotes className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span className="text-small text-muted-foreground">{t('conversation.quoting')}</span>
-              <span className="line-clamp-2 border-l-2 border-shell-hairline pl-2 text-body whitespace-pre-wrap text-[var(--reading-foreground)]">{quote}</span>
+          <div className="flex min-w-0 items-start gap-2.5 rounded-t-control bg-shell-side py-2 pr-2 pl-2.5">
+            <span className="flex h-6 shrink-0 items-center gap-1 rounded-full bg-shell-raised px-2 text-small font-medium text-[var(--reading-foreground)]">
+              <Quotes className="size-3.5" />
+              {t('conversation.quote')}
             </span>
+            <span className="line-clamp-2 min-w-0 flex-1 pt-0.5 text-body whitespace-pre-wrap text-muted-foreground">{quote}</span>
             <button type="button" onClick={() => onQuote?.('')} title={t('conversation.removeQuote')} aria-label={t('conversation.removeQuote')} className="grid size-6 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors duration-120 hover:bg-shell-hover hover:text-[var(--strong-foreground)]">
               <X className="size-3.5" />
             </button>
