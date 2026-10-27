@@ -796,9 +796,10 @@ export function missionLead(m: Pick<MissionView, 'goal' | 'brief'>): string {
 const NOTE_LABEL = { decision: 'mission.noteDecision', learned: 'mission.noteLearned', followup: 'mission.noteFollowup', pending: 'mission.notePending' } as const
 
 /**
- * The mission's note (langage.md, « Jarvis OS »): the brief as prose on the panel, 70 ch wide, rewritten whole as the
- * scope moves; under it the dated lines — a decision, a lesson, a follow-up, what waits —, newest first, each its
- * kind and its time in mono grey then its words; the newest types on as it arrives. No post-it, no icon.
+ * The mission's note (Theo, 2026-10-27: « ça fonctionne, mais c'est pas sexy »), read as a page: a column of 680 px at
+ * most; the brief first, its opening paragraph as a lead, its parts (Dedans, Dehors, Fini quand) under small headings;
+ * then what came on the way, day by day, newest first: the hour in grey, the kind in a grey word, the sentence — who
+ * decided it, in grey at its end. The newest types on as it arrives. No pill, no colour, no count.
  */
 export function NoteTimeline({ mission: m }: { mission: MissionView }): React.JSX.Element {
   let entries: NoteEntry[] = []
@@ -812,50 +813,60 @@ export function NoteTimeline({ mission: m }: { mission: MissionView }): React.JS
     for (const [kind, md] of [['decision', m.decisions], ['learned', m.learned], ['followup', m.followups ?? ''], ['pending', m.pending ?? '']] as const)
       for (const l of md.split('\n').map((x) => x.replace(/^\s*(?:[-*+]|\d+[.)])\s+/, '').trim()).filter(Boolean)) entries.push({ kind, text: l, at: '' })
   const sorted = [...entries].sort((a, b) => b.at.localeCompare(a.at))
-  // As on 2026-10-22: the brief under a mono grey label, then what came on the way under its own, after a rule.
+  const days: { day: string; list: NoteEntry[] }[] = []
+  for (const e of sorted) {
+    const day = e.at ? noteDay(e.at) : ''
+    if (days.at(-1)?.day === day) days.at(-1)?.list.push(e)
+    else days.push({ day, list: [e] })
+  }
+  const newest = sorted[0]
   return (
-    <section className="flex flex-col gap-6 px-5 py-4">
+    <section className="flex max-w-[680px] flex-col gap-10 px-6 pt-4 pb-10">
       {m.brief?.trim() && (
-        <div className="flex flex-col gap-2">
-          <NoteLabel>{t('mission.brief')}</NoteLabel>
-          <Prose text={m.brief} />
-        </div>
+        <Prose
+          text={m.brief}
+          className="text-[var(--reading-foreground)] prose-p:my-2 prose-p:leading-6 prose-ul:my-2 prose-ul:pl-5 prose-li:my-1 prose-li:leading-6 prose-headings:mt-7 prose-headings:mb-2 prose-headings:text-[14px] [&>p:first-child]:text-[15px] [&>p:first-child]:leading-7 [&>p:first-child]:text-[var(--strong-foreground)]"
+        />
       )}
       {sorted.length === 0 && !m.brief?.trim() && <PaneEmpty text={t('mission.nothing')} />}
       {sorted.length > 0 && (
-        <div className="flex flex-col gap-3">
-          <NoteLabel count={sorted.length}>{t('mission.history')}</NoteLabel>
-          <ol className="flex flex-col gap-4">
-            {sorted.map((e, i) => (
-              <li key={`${e.kind}:${e.text}`} className="flex flex-col gap-0.5">
-                <span className="flex items-center gap-2 text-small text-[var(--shell-card-meta)]">
-                  <span className="inline-flex h-5 items-center rounded-full px-2 font-medium" style={{ background: `color-mix(in oklab, ${NOTE_TONE[e.kind] ?? 'var(--state-neutral)'} 16%, transparent)`, color: `color-mix(in oklab, ${NOTE_TONE[e.kind] ?? 'var(--state-neutral)'}, white 35%)` }}>
-                    {t(NOTE_LABEL[e.kind] ?? 'mission.noteLearned')}
-                  </span>
-                  {e.at && <time className="tabular-nums" title={new Date(e.at).toLocaleString('fr-FR')}>{noteDate(e.at)}</time>}
-                </span>
-                <span className="text-reading text-[var(--reading-foreground)]">{i === 0 ? <Typed text={e.text} /> : <Inline text={e.text} />}</span>
-              </li>
-            ))}
-          </ol>
+        <div className="flex flex-col gap-6">
+          <h3 className="text-[15px] font-semibold text-[var(--strong-foreground)]">{t('mission.history')}</h3>
+          {days.map(({ day, list }) => (
+            <div key={day || 'undated'} className="flex flex-col gap-3">
+              {day && <h4 className="text-small font-medium text-[var(--shell-card-meta)]">{day}</h4>}
+              <ol className="flex flex-col gap-3.5">
+                {list.map((e) => {
+                  const [said, who] = splitWho(e.text)
+                  return (
+                    <li key={`${e.kind}:${e.at}:${e.text}`} className="grid grid-cols-[44px_minmax(0,1fr)] gap-x-3 text-body leading-6">
+                      <time className="text-small leading-6 text-[var(--shell-card-meta)] tabular-nums" title={e.at ? new Date(e.at).toLocaleString('fr-FR') : undefined}>
+                        {e.at ? HOUR.format(new Date(e.at)) : ''}
+                      </time>
+                      <p className="text-[var(--reading-foreground)]">
+                        <span className="mr-2 text-small font-medium text-[var(--shell-card-meta)]">{t(NOTE_LABEL[e.kind] ?? 'mission.noteLearned')}</span>
+                        {e === newest ? <Typed text={said} /> : <Inline text={said} />}
+                        {who && <span className="text-[var(--shell-card-meta)]"> — {who}</span>}
+                      </p>
+                    </li>
+                  )
+                })}
+              </ol>
+            </div>
+          ))}
         </div>
       )}
     </section>
   )
 }
 
-/** A label of the note, as Discord's categories: small capitals in the meta ink, its count after a dash. */
-function NoteLabel({ children, count }: { children: React.ReactNode; count?: number }): React.JSX.Element {
-  return (
-    <span className="flex items-baseline gap-1 text-caption font-semibold tracking-[0.02em] text-[var(--shell-card-meta)] uppercase">
-      {children}
-      {count !== undefined && <span className="tabular-nums">— {count}</span>}
-    </span>
-  )
-}
+const HOUR = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' })
 
-/** Each kind of line of the note in its tone: a decision in the accent, a lesson green, what waits amber. */
-const NOTE_TONE: Record<string, string> = { decision: 'var(--state-active)', learned: 'var(--state-success)', followup: 'var(--viz-7)', pending: 'var(--state-attention)' }
+/** Who said it, when a line ends on it (« … — la personne. », « … — la personne (feu vert du 24/10). »): set apart. */
+export function splitWho(text: string): [string, string] {
+  const m = /\s+—\s+(la personne(?:\s*\([^)]*\))?)\.?\s*$/i.exec(text)
+  return m ? [text.slice(0, m.index).replace(/[.\s]+$/, ''), m[1]] : [text, '']
+}
 
 /** « 16:20 » today, « hier 16:20 », else « 21 oct. 16:20 ». */
 function noteDate(iso: string): string {
@@ -868,6 +879,18 @@ function noteDate(iso: string): string {
   y.setDate(now.getDate() - 1)
   if (day(d) === day(y)) return `${t('mission.yesterday')} ${hour}`
   return `${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} ${hour}`
+}
+
+/** A day of the note: « Aujourd'hui », « Hier », else « 24 oct. ». */
+function noteDay(iso: string): string {
+  const d = new Date(iso)
+  const day = (x: Date): string => x.toDateString()
+  const now = new Date()
+  if (day(d) === day(now)) return t('mission.today')
+  const y = new Date(now)
+  y.setDate(now.getDate() - 1)
+  if (day(d) === day(y)) return t('mission.yesterdayDay')
+  return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
 }
 
 /** The newest line, typed on when it arrives. */

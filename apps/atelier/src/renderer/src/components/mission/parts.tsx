@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react'
 import { cn } from 'cn'
-import { TICKET_STEPS, type MissionView, type TicketRow } from '../../../../shared/entities'
+import type { MissionView, TicketRow } from '../../../../shared/entities'
 import type { TrailEvent } from '../../../../shared/trail'
-import { formatDuration, plainText, shortId } from '../../../../shared/format'
+import { plainText, shortId } from '../../../../shared/format'
 import { t, type MessageKey } from '../../../../shared/i18n'
 import { focusMissionComposer, MissionDashboard, type Ctx, type PeekTab } from '../../MissionDashboard'
 import { missionId, missionState, StopAll } from '@/components/bureau/missionHeader'
 import { useAgentNow, type FeedMark } from '../../ChatThread'
 import { RelativeTime } from '@/components/design/misc'
-import { ChevronDown, Copy, FolderOpen, GitBranch, InfoIcon, Rocket, Ticket, X, type LucideIcon } from '@/components/design/icons'
+import { AuthorAvatar, roleOf } from '@/components/conversation/members'
+import { ChevronDown, Copy, FolderOpen, GitBranch, InfoIcon, Rocket, X } from '@/components/design/icons'
 import { MemberList } from './ticketPanel'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { PlainTabs } from '@/components/design/plainTabs'
@@ -42,15 +43,6 @@ export function StateChip({ tone, children, className }: { tone: Tone; children:
     <span className={cn('inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-small font-medium whitespace-nowrap', TONE_TEXT[tone], className)} style={{ background: `color-mix(in oklab, ${TONE[tone]} 15%, transparent)` }}>
       <i aria-hidden className="block size-1.5 rounded-full" style={{ background: TONE[tone] }} />
       {children}
-    </span>
-  )
-}
-
-/** A tile tinted with its colour, the icon in that colour: what kind a card is. */
-export function Tile({ color, icon: Icon, size = 32 }: { color: string; icon: LucideIcon; size?: number }): React.JSX.Element {
-  return (
-    <span className="grid shrink-0 place-items-center rounded-[10px]" style={{ width: size, height: size, background: `color-mix(in oklab, ${color} 16%, transparent)`, color }}>
-      <Icon className={size >= 32 ? 'size-[18px]' : 'size-4'} />
     </span>
   )
 }
@@ -276,49 +268,47 @@ export function TicketLanes({ mission: m, ctx, now, onOpen, selected = '' }: { m
 }
 
 /**
- * A ticket as a card: its tile tinted with its state, its id and age in mono, its title; in grey what its agent does
- * now, what it waits for or its demo's count; at the foot its six steps and its state, and the one action when it
- * waits on you.
+ * A ticket as a card, a step lighter than the salon (Theo, 2026-10-27: « on voit trop que c'est l'IA qui l'a fait »):
+ * its title first; under it in one grey line what its agent does now, what it waits on you for, its demo's count; at
+ * its foot its id in mono and its age, and the faces of the agents at work on it — or, when it waits on you, the word
+ * that answers. Its lane already says its state. The whole card opens it.
  */
-function TicketTile({ ticket: x, mission: m, ctx, now, selected, onOpen }: { ticket: TicketRow; mission: MissionView; ctx: Ctx; now: number; selected: boolean; onOpen: (tab?: PeekTab) => void }): React.JSX.Element {
-  const tone = ticketTone(x)
-  const waiting = x.status === 'waiting'
+function TicketTile({ ticket: x, mission: m, ctx, selected, onOpen }: { ticket: TicketRow; mission: MissionView; ctx: Ctx; now: number; selected: boolean; onOpen: (tab?: PeekTab) => void }): React.JSX.Element {
   const kind = x.wait_kind || 'question'
-  const run = m.runs.filter((r) => r.ticket === x.id && !r.ended_at && !r.parent).at(-1)
-  const facts = waiting ? (
-    <span className="min-w-0 truncate">{x.wait_text ? plainText(x.wait_text) : ticketWord(x)}</span>
-  ) : run ? (
-    <RunFacts run={run} ctx={ctx} now={now} step={x.step || run.step} />
-  ) : x.demo ? (
-    <span className="min-w-0 truncate">{t('mission.demoBadge', { ok: x.demo.ok, total: x.demo.total })}</span>
-  ) : x.status === 'dropped' && x.drop_reason ? (
-    <span className="min-w-0 truncate">{plainText(x.drop_reason)}</span>
-  ) : null
+  const runs = m.runs.filter((r) => r.ticket === x.id && !r.ended_at && !r.parent)
+  const line =
+    x.status === 'waiting' ? (x.wait_text ? plainText(x.wait_text) : ticketWord(x))
+    : runs.length > 0 ? <AgentDoing run={runs[runs.length - 1]} ctx={ctx} />
+    : x.demo ? t('mission.demoBadge', { ok: x.demo.ok, total: x.demo.total })
+    : x.status === 'dropped' && x.drop_reason ? plainText(x.drop_reason)
+    : null
   return (
     <article
       className={cn(
-        'flex min-w-0 shrink-0 flex-col rounded-card border bg-[var(--shell-card)] transition-colors duration-120 hover:bg-[color-mix(in_oklab,var(--shell-card),white_4%)]',
-        selected ? 'border-[var(--shell-card-line-strong)]' : 'border-[var(--shell-card-line)]',
+        'relative flex min-w-0 shrink-0 flex-col gap-1 rounded-[8px] bg-[var(--shell-card)] px-3 pt-2.5 pb-2 transition-colors duration-120 hover:bg-[color-mix(in_oklab,var(--shell-card),white_5%)]',
+        selected && 'bg-[color-mix(in_oklab,var(--shell-card),white_7%)]',
       )}
     >
-      <button type="button" onClick={() => onOpen()} className="flex min-w-0 flex-col gap-2 px-3 pt-3 pb-2.5 text-left outline-none">
-        <span className="flex min-w-0 items-center gap-2.5">
-          <Tile color={TONE[tone]} icon={Ticket} size={28} />
-          <span className="min-w-0 flex-1 truncate font-mono text-small text-[var(--shell-card-meta)]">{shortId(ctx.projectName, x.number)}</span>
-          <RelativeTime date={x.updated_at} className="text-small text-[var(--shell-card-meta)]" />
-        </span>
-        <span className={cn('line-clamp-2 text-row font-medium', x.status === 'dropped' ? 'text-[var(--shell-card-meta)] line-through' : 'text-[var(--strong-foreground)]')}>{x.title}</span>
-        {facts && <span className="flex min-w-0 items-center gap-1.5 text-small text-[var(--shell-card-meta)]">{facts}</span>}
-      </button>
-      <span className="flex min-h-10 min-w-0 items-center gap-2 border-t border-[var(--shell-card-line)] px-3 py-1.5">
-        <Steps ticket={x} />
-        <span className={cn('min-w-0 truncate text-small font-medium', TONE_TEXT[tone])}>{ticketWord(x)}</span>
+      <button type="button" onClick={() => onOpen()} aria-label={x.title} className="absolute inset-0 rounded-[8px] outline-none focus-visible:ring-2 focus-visible:ring-[var(--state-active)]" />
+      <span className={cn('line-clamp-2 text-[14px] leading-5 font-semibold', x.status === 'dropped' ? 'text-[var(--shell-card-meta)] line-through' : 'text-[var(--strong-foreground)]')}>{x.title}</span>
+      {line && <span className="truncate text-small text-[var(--shell-card-meta)]">{line}</span>}
+      <span className="mt-1 flex h-6 min-w-0 items-center gap-1.5 text-small text-[var(--shell-card-meta)]">
+        <span className="font-mono text-caption">{shortId(ctx.projectName, x.number)}</span>
+        <span aria-hidden>·</span>
+        <RelativeTime date={x.updated_at} />
         <span className="flex-1" />
-        {waiting && (
+        {runs.length > 0 && (
+          <span className="flex shrink-0 items-center -space-x-1">
+            {runs.slice(-3).map((r) => (
+              <AuthorAvatar key={r.id} author={{ kind: 'agent', role: roleOf(r.agent) }} size={18} className="ring-2 ring-[var(--shell-card)]" />
+            ))}
+          </span>
+        )}
+        {x.status === 'waiting' && (
           <button
             type="button"
             onClick={(e) => (kind === 'test' ? onOpen('demo') : kind === 'release' ? onOpen('release') : focusMissionComposer(e.currentTarget))}
-            className="h-7 shrink-0 rounded-control bg-[color-mix(in_oklab,var(--state-attention)_18%,transparent)] px-2.5 text-small font-medium text-state-attention-text transition-colors duration-120 hover:bg-[color-mix(in_oklab,var(--state-attention)_28%,transparent)]"
+            className="relative -mr-1.5 h-6 shrink-0 rounded-[6px] px-1.5 text-small font-medium text-state-attention-text transition-colors duration-120 hover:bg-[color-mix(in_oklab,var(--state-attention)_14%,transparent)]"
           >
             {t(kind === 'test' ? 'missionSalon.ticket.test' : kind === 'release' ? 'missionSalon.ticket.release' : 'missionSalon.ticket.answer')}
           </button>
@@ -328,32 +318,10 @@ function TicketTile({ ticket: x, mission: m, ctx, now, selected, onOpen }: { tic
   )
 }
 
-/** The agent at work on a card, in Geist: its step, what it does now, for how long. */
-function RunFacts({ run, ctx, now, step }: { run: MissionView['runs'][number]; ctx: Ctx; now: number; step: string }): React.JSX.Element {
+/** What the agent at work on a card does now, live; its task until it says. */
+function AgentDoing({ run, ctx }: { run: MissionView['runs'][number]; ctx: Ctx }): React.JSX.Element {
   const doing = useAgentNow(ctx.chatKey, ctx.project, ctx.cwd, run.id, true)
-  return (
-    <>
-      {step && <span className="shrink-0">{stepWord(step)}</span>}
-      {step && <span aria-hidden>·</span>}
-      <span className="min-w-0 truncate">{doing.text || run.description}</span>
-      <span className="shrink-0 tabular-nums">{formatDuration(Math.max(0, now - Date.parse(run.started_at)))}</span>
-    </>
-  )
-}
-
-/** A ticket's six steps in dots: passed in the meta ink, the current one in its tone, the rest unlit. */
-export function Steps({ ticket: x }: { ticket: TicketRow }): React.JSX.Element {
-  const at = x.step ? TICKET_STEPS.indexOf(x.step) : -1
-  const tone = ticketTone(x)
-  return (
-    <span className="flex shrink-0 items-center gap-1" aria-hidden>
-      {TICKET_STEPS.map((step, i) => {
-        const done = x.status === 'shipped' || (i < at && x.status !== 'upcoming')
-        const current = x.status !== 'shipped' && i === at && (x.status === 'running' || x.status === 'waiting')
-        return <i key={step} className="block size-1.5 rounded-full" style={{ background: done ? 'var(--shell-card-meta)' : current ? TONE[tone] : 'var(--shell-card-line-strong)' }} />
-      })}
-    </span>
-  )
+  return <>{doing.text || run.description}</>
 }
 
 /** A panel's × . */
