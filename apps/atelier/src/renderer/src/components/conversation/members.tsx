@@ -2,7 +2,7 @@ import { createContext, useContext } from 'react'
 import { cn } from 'cn'
 import { t, type MessageKey } from '../../../../shared/i18n'
 import { JarvisMark } from '@/components/ui/jarvis-mark'
-import { Avatar } from '@/components/shell/userBar'
+import { Avatar, githubPicture } from '@/components/ui/avatar'
 
 /**
  * Who speaks in a conversation (GLOSSARY.md, « Message »): you, Jarvis, and each subagent as a member of the team —
@@ -66,7 +66,7 @@ export function AuthorAvatar({ author, size = 40, working = false, className }: 
   if (author.kind === 'you')
     return (
       <span className={cn('flex shrink-0', className)}>
-        <Avatar account={me.account} name={name} size={size} />
+        <Avatar name={name} src={githubPicture(me.account)} size={size} />
       </span>
     )
   if (author.kind === 'jarvis')
@@ -75,13 +75,5 @@ export function AuthorAvatar({ author, size = 40, working = false, className }: 
         <JarvisMark size={size} working={working} />
       </span>
     )
-  return (
-    <span
-      style={{ width: size, height: size, background: roleColor(author.role), fontSize: Math.round(size * 0.42) }}
-      className={cn('grid shrink-0 place-items-center rounded-full leading-none font-semibold text-bg-base-lowest select-none', className)}
-      aria-hidden
-    >
-      {roleName(author.role).charAt(0)}
-    </span>
-  )
+  return <Avatar name={roleName(author.role)} color={roleColor(author.role)} size={size} className={className} />
 }

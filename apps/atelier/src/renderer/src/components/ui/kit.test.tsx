@@ -1,9 +1,10 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it } from 'vitest'
-import { cleanup, render } from '@testing-library/react'
+import { cleanup, fireEvent, render } from '@testing-library/react'
 import { StateDot } from './state-dot'
 import { Count, Pill } from './pill'
 import { JarvisMark } from './jarvis-mark'
+import { Avatar } from './avatar'
 
 afterEach(cleanup)
 
@@ -87,5 +88,26 @@ describe('JarvisMark', () => {
     const [a, b] = container.querySelectorAll('svg')
     expect(a.hasAttribute('data-working')).toBe(true)
     expect(a.querySelector('linearGradient')?.id).not.toBe(b.querySelector('linearGradient')?.id)
+  })
+})
+
+describe('Avatar', () => {
+  it('shows the picture, then the initial when it fails to load', () => {
+    const { container } = render(<Avatar name="theo" src="https://github.com/theo.png" size={40} />)
+    const img = container.querySelector('img') as HTMLImageElement
+    expect(img).not.toBeNull()
+    fireEvent.error(img)
+    expect(container.querySelector('img')).toBeNull()
+    expect(container.textContent).toBe('T')
+    expect(nonRoles(container)).toEqual([])
+  })
+
+  it('paints an agent\'s disc in its colour role, the initial sized to the disc', () => {
+    const { container } = render(<Avatar name="Chercheur" color="var(--series-2)" size={40} />)
+    const disc = container.firstElementChild as HTMLElement
+    expect(disc.style.width).toBe('40px')
+    expect(disc.style.fontSize).toBe('17px')
+    expect(disc.textContent).toBe('C')
+    expect(nonRoles(container)).toEqual([])
   })
 })

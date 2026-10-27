@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Avatar, githubPicture } from '@/components/ui/avatar'
 import { t } from '../../../../shared/i18n'
 import { Settings } from '@/components/design/icons'
 import { AiGauge } from '@/components/bureau/aiGauge'
@@ -19,7 +20,7 @@ export function UserBar({ account, onSettings }: { account: string | null; onSet
   const name = account ?? t('shell.you')
   return (
     <div className="absolute bottom-2 left-2 z-20 flex h-14 w-[304px] items-center gap-1 rounded-control bg-surface-higher pr-1.5 pl-2 shadow-low select-none">
-      <Avatar account={account} name={name} />
+      <Avatar name={name} src={githubPicture(account)} />
       <div className="flex min-w-0 flex-1 flex-col pl-1.5">
         <span className="truncate text-row leading-5 font-semibold text-default">{name}</span>
         {song ? (
@@ -52,15 +53,5 @@ export function UserBar({ account, onSettings }: { account: string | null; onSet
         <Settings className="size-[18px]" />
       </button>
     </div>
-  )
-}
-
-/** Your face: GitHub's picture of your account, round, 32 px by default; your initial on the lifted ground without one. */
-export function Avatar({ account, name, size = 32 }: { account: string | null; name: string; size?: number }): React.JSX.Element {
-  const [failed, setFailed] = useState(false)
-  return (
-    <span style={{ width: size, height: size }} className="grid shrink-0 place-items-center overflow-hidden rounded-full bg-selected text-body font-semibold text-default" aria-hidden>
-      {account && !failed ? <img src={`https://github.com/${account}.png?size=64`} alt="" draggable={false} className="size-full object-cover" onError={() => setFailed(true)} /> : name.charAt(0).toUpperCase()}
-    </span>
   )
 }

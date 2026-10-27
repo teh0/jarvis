@@ -23,7 +23,7 @@ import { SESSION_KINDS, type Effort, type ModelChoice, type SessionAgent, type S
 import { Checkbox } from '@/components/ui/checkbox'
 import type { TelegramStatus } from '../../shared/telegram'
 import { navigation } from '@/lib/navigation'
-import { Avatar } from '@/components/shell/userBar'
+import { Avatar, githubPicture } from '@/components/ui/avatar'
 import { Count } from '@/components/ui/pill'
 
 export type SectionId =
@@ -140,7 +140,7 @@ export default function Settings({
       <nav aria-label={t('settings.nav')} className="flex w-[248px] shrink-0 flex-col overflow-y-auto border-r border-muted bg-base-lower px-3 pt-5 pb-4">
         {/* Who you are, as Discord's settings open on: your face, your name, the Jarvis you run. */}
         <div className="flex items-center gap-3 px-2 pb-4">
-          <Avatar account={gh?.account ?? null} name={name} size={40} />
+          <Avatar name={name} src={githubPicture(gh?.account ?? null)} size={40} />
           <span className="flex min-w-0 flex-col">
             <span className="truncate text-row leading-5 font-semibold text-default">{name}</span>
             {build && <span className="truncate font-mono text-caption text-faint">{[`Jarvis ${build.version}`, build.commit?.slice(0, 7)].filter(Boolean).join(' · ')}</span>}
