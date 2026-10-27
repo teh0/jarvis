@@ -310,6 +310,25 @@ describe('Row', () => {
     expect(chosen.className).toContain('h-row-sub')
     expect(nonRoles(chosen)).toEqual([])
   })
+
+  it('draws the rich variant: its title over its grey detail, at least the rich height, lit under the pointer', async () => {
+    const onClick = vi.fn()
+    const { getByRole, getByText, rerender } = render(<Row variant="rich" mark={<svg />} detail="jarvis · 3 tickets" trailing={<span>2</span>} onClick={onClick}>Export PDF</Row>)
+    const row = getByRole('button', { name: 'Export PDF jarvis · 3 tickets 2' })
+    expect(row.className).toContain('min-h-row-rich')
+    expect(row.className).toContain('hover:bg-hover')
+    expect(row.className).not.toContain('active:bg-active')
+    expect(getByText('Export PDF').className).toContain('font-medium')
+    expect(getByText('jarvis · 3 tickets').className).toContain('text-muted')
+    await userEvent.click(row)
+    expect(onClick).toHaveBeenCalledTimes(1)
+    rerender(<Row variant="rich" selected onClick={onClick}>Export PDF</Row>)
+    const chosen = getByRole('button')
+    expect(chosen.getAttribute('aria-current')).toBe('page')
+    expect(chosen.className).toContain('bg-selected')
+    expect(chosen.querySelectorAll('span span')).toHaveLength(1)
+    expect(nonRoles(chosen)).toEqual([])
+  })
 })
 
 describe('SectionHeader and PageHeader', () => {

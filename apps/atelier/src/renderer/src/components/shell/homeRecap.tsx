@@ -11,6 +11,7 @@ import type { Talk } from './lists'
 import { StateDot } from '@/components/ui/state-dot'
 import { Progress } from '@/components/ui/progress'
 import { Pressable } from '@/components/ui/pressable'
+import { Row } from '@/components/ui/row'
 import { EmptyState } from '@/components/ui/empty-state'
 import { SectionHeader } from '@/components/ui/section-header'
 
@@ -113,13 +114,13 @@ export function HomeRecap({
         {waiting.length > 0 && (
           <Panel title={t('shell.recap.waiting')} count={waiting.length}>
             {waiting.map((w) => (
-              <Row key={w.key} project={w.project} projectName={w.projectName} title={w.title} detail={w.detail || w.projectName} onClick={() => onOpen(w.project, w.session)}>
+              <RecapRow key={w.key} project={w.project} projectName={w.projectName} title={w.title} detail={w.detail || w.projectName} onClick={() => onOpen(w.project, w.session)}>
                 {/* The verb that leads there, as a button would say it: the row is the button. */}
                 <span className="flex h-8 shrink-0 items-center gap-1.5 rounded-control border border-warning/45 bg-warning/12 px-3 text-body font-medium text-warning-text transition-colors duration-120 group-hover:border-warning">
                   {w.verb}
                   <ArrowRight className="size-3.5 transition-transform duration-120 group-hover:translate-x-0.5" />
                 </span>
-              </Row>
+              </RecapRow>
             ))}
           </Panel>
         )}
@@ -187,16 +188,11 @@ export function Panel({ title, count, children }: { title: string; count?: numbe
 }
 
 /** A row of the recap: the project's square, what it is and where, then what ends it; a click opens it. */
-function Row({ project, projectName, title, detail, onClick, children }: { project: string; projectName: string; title: string; detail: string; onClick: () => void; children: React.ReactNode }): React.JSX.Element {
+function RecapRow({ project, projectName, title, detail, onClick, children }: { project: string; projectName: string; title: string; detail: string; onClick: () => void; children: React.ReactNode }): React.JSX.Element {
   return (
-    <Pressable onClick={onClick} title={projectName} className="group flex min-h-14 w-full min-w-0 items-center gap-3 rounded-control px-2.5 py-2 text-left transition-colors duration-120 hover:bg-hover">
-      <ProjectSquare project={project} name={projectName} size={32} radius="var(--radius-control)" />
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-body font-medium text-default">{title}</span>
-        <span className="truncate text-small text-muted">{plainText(detail)}</span>
-      </span>
-      {children}
-    </Pressable>
+    <Row variant="rich" onClick={onClick} title={projectName} mark={<ProjectSquare project={project} name={projectName} size={32} radius="var(--radius-control)" />} detail={plainText(detail)} trailing={children}>
+      {title}
+    </Row>
   )
 }
 
@@ -209,7 +205,7 @@ function MissionRow({ mission: m, state, onClick }: { mission: HomeMission; stat
   const where = t(`shell.recap.state.${state}`)
   const detail = state === 'discussion' || !m.current ? m.projectName : [m.current, step].filter(Boolean).join(' · ')
   return (
-    <Row project={m.project} projectName={m.projectName} title={m.title || t('shell.untitled')} detail={detail} onClick={onClick}>
+    <RecapRow project={m.project} projectName={m.projectName} title={m.title || t('shell.untitled')} detail={detail} onClick={onClick}>
       <span className={cn('hidden shrink-0 items-center gap-1.5 text-small font-medium @lg:flex', state === 'waiting' ? 'text-warning-text' : state === 'working' ? 'text-accent-text' : 'font-normal text-muted')}>
         <StateDot state={state === 'waiting' ? 'attention' : state === 'working' ? 'active' : 'neutral'} pulse={state === 'working'} size="md" />
         {where}
@@ -223,7 +219,7 @@ function MissionRow({ mission: m, state, onClick }: { mission: HomeMission; stat
         </span>
       </span>
       <span className="w-14 shrink-0 text-right font-mono text-small text-muted tabular-nums">{m.tokens > 0 ? formatTokens(m.tokens) : '—'}</span>
-    </Row>
+    </RecapRow>
   )
 }
 

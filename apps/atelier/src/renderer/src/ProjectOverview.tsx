@@ -13,6 +13,7 @@ import { navigation } from '@/lib/navigation'
 import { Panel, Tile } from '@/components/shell/homeRecap'
 import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'
+import { Row } from '@/components/ui/row'
 import { Card } from '@/components/ui/card'
 import { ArrowRight, ChartBar, Chat, FolderOpen, GitBranch, GitPullRequest, Globe, LogoGithub, Rocket, Smartphone, Task, type LucideIcon } from '@/components/design/icons'
 import StackLogo from './StackLogo'
@@ -105,17 +106,21 @@ export function ProjectOverview({
       {waiting.length > 0 && (
         <Panel title={t('overview.waiting')} count={waiting.length}>
           {waiting.map((w, k) => (
-            <Pressable key={k} onClick={() => onOpen(w.session)} className="group flex min-h-14 w-full min-w-0 items-center gap-3 rounded-control px-2.5 py-2 text-left transition-colors duration-120 hover:bg-hover">
-              <StateDot state="attention" size="lg" className="mx-1.5" />
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate text-body font-medium text-default">{w.label}</span>
-                {w.detail && <span className="truncate text-small text-muted">{plainText(w.detail)}</span>}
-              </span>
-              <span className="flex h-8 shrink-0 items-center gap-1.5 rounded-control border border-warning/45 px-3 text-body font-medium text-warning-text transition-colors duration-120 group-hover:border-warning">
-                {t(`overview.go.${w.kind}`)}
-                <ArrowRight className="size-3.5" />
-              </span>
-            </Pressable>
+            <Row
+              key={k}
+              variant="rich"
+              onClick={() => onOpen(w.session)}
+              mark={<StateDot state="attention" size="lg" className="mx-1.5" />}
+              detail={w.detail && plainText(w.detail)}
+              trailing={
+                <span className="flex h-8 shrink-0 items-center gap-1.5 rounded-control border border-warning/45 px-3 text-body font-medium text-warning-text transition-colors duration-120 group-hover:border-warning">
+                  {t(`overview.go.${w.kind}`)}
+                  <ArrowRight className="size-3.5" />
+                </span>
+              }
+            >
+              {w.label}
+            </Row>
           ))}
         </Panel>
       )}

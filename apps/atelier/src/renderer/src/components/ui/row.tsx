@@ -11,10 +11,15 @@ const HEIGHT = { sm: "h-row-sm", md: "h-row-md", lg: "h-row-lg", xl: "h-row-xl" 
  * (`sub`, 44 px then), what stands at its right (`trailing`: a count, a dot). Heights: `sm` 32, `md` 34, `lg` 36,
  * `xl` 40 at the normal density — the density classes move them (density.css); its text size and side padding follow
  * the list (`className`).
+ *
+ * `variant="rich"`: a recap's row — a large mark (a project's square, a dot), its title at 500 in the default ink over
+ * one grey line of `detail`, then what stands at its right; 56 px at least (`min-h-row-rich`), lit under the pointer.
  */
 function Row({
+  variant = "list",
   mark,
   sub,
+  detail,
   trailing,
   selected = false,
   size = "md",
@@ -22,13 +27,36 @@ function Row({
   children,
   ...props
 }: Omit<React.ComponentProps<"button">, "children"> & {
+  variant?: "list" | "rich"
   mark?: React.ReactNode
   sub?: React.ReactNode
+  /** the rich row's grey line under its title */
+  detail?: React.ReactNode
   trailing?: React.ReactNode
   selected?: boolean
   size?: keyof typeof HEIGHT
   children: React.ReactNode
 }): React.JSX.Element {
+  if (variant === "rich")
+    return (
+      <Pressable
+        data-slot="row"
+        aria-current={selected ? "page" : undefined}
+        className={cn(
+          "group flex min-h-row-rich w-full min-w-0 items-center gap-3 rounded-control px-2.5 py-2 text-left transition-colors duration-120",
+          selected ? "bg-selected" : "hover:bg-hover",
+          className,
+        )}
+        {...props}
+      >
+        {mark}
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate text-body font-medium text-default">{children}</span>
+          {detail && <span className="truncate text-small text-muted">{detail}</span>}
+        </span>
+        {trailing}
+      </Pressable>
+    )
   return (
     <Pressable
       data-slot="row"

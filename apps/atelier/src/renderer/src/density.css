@@ -23,6 +23,8 @@
   --row-xl: 40px;
   /* A row with a second line. */
   --row-sub: 44px;
+  /* A rich row: a title over its detail, beside a large mark (a project's square, an avatar). */
+  --row-rich: 56px;
 }
 
 .density-compact {
@@ -38,6 +40,7 @@
   --row-lg: 32px;
   --row-xl: 36px;
   --row-sub: 40px;
+  --row-rich: 52px;
 }
 
 .density-cozy {
@@ -53,6 +56,7 @@
   --row-lg: 42px;
   --row-xl: 46px;
   --row-sub: 50px;
+  --row-rich: 62px;
 }
 
 @theme inline {
@@ -68,4 +72,5 @@
   --spacing-row-lg: var(--row-lg);
   --spacing-row-xl: var(--row-xl);
   --spacing-row-sub: var(--row-sub);
+  --spacing-row-rich: var(--row-rich);
 }
