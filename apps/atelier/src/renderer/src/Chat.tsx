@@ -1,20 +1,15 @@
-import { useEffect, useRef, useState } from 'react'
-import { cn } from 'cn'
+import { useEffect, useState } from 'react'
 import type { Ask, MissionView } from '../../shared/entities'
 import type { Project } from '../../shared/types'
 import { t } from '../../shared/i18n'
 import { Dot } from './ChatThread'
-import ChatThread, { ConversationHeader } from './ChatThread'
+import ChatThread, { ConversationHeader, type FeedMark } from './ChatThread'
 import { desktopSurface } from '@/components/bureau/windows'
-import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
-import { useGroupRef } from 'react-resizable-panels'
-import { MissionDashboard } from './MissionDashboard'
-import { claimTickets } from './ticketClaims'
+import type { Ctx } from './MissionDashboard'
 import { useTrail } from './LiveTrail'
-import { MissionHeader } from '@/components/bureau/missionHeader'
-import { MissionExplorer, type Place } from './MissionExplorer'
-import { TextTabs } from '@/components/bureau/textTabs'
-import { Chat as ChatIcon, Notebook } from '@/components/design/icons'
+import { MissionPageA } from '@/components/mission/pageA'
+import { MissionSalonB } from '@/components/mission/salonB'
+import { SHOW_SWITCHER, useMissionVariant, VariantSwitcher } from '@/components/mission/variant'
 
 type SessionState = { key: string; folder: string; session: string; alive: boolean; cwd: string }
 
@@ -78,102 +73,19 @@ export default function Chat({
   const openInside = (u: string): void => desktopSurface.current?.openUrl(u, target?.project)
   const { events: trail } = useTrail(d?.folder ?? '')
 
-  // Turned into a mission, the discussion is its brain: the map it declares (mission_write) beside it.
+  // Turned into a mission, the discussion is its brain: the map it declares (mission_write) around it.
   const [mission, setMission] = useState<MissionView | null>(null)
-  // The discussion becoming its mission, seen live (Theo, 2026-10-23: « bosser la transition entre la discussion et
-  // la page de mission »): the conversation, read as a discussion a moment ago, makes room and the mission's page
-  // comes in beside it. Only when it happens on screen — a mission opened later just shows.
-  const [born, setBorn] = useState(false)
   useEffect(() => {
     setMission(null)
-    setBorn(false)
     const session = d?.session
     if (!session) return
-    // Born on screen: the first time this page sees it, it was made a few seconds ago — often within the
-    // discussion's very first turn, before the page ever showed it as a plain discussion.
-    let seen = false
-    const read = (): void =>
-      void window.atelier.mission
-        .ofSession(session)
-        .then((m) => {
-          if (m && !seen) {
-            seen = true
-            const fresh = Date.now() - Date.parse(m.created_at) < 45_000
-            if (fresh && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) setBorn(true)
-          }
-          setMission(m)
-        })
-        .catch(() => undefined)
+    const read = (): void => void window.atelier.mission.ofSession(session).then(setMission).catch(() => undefined)
     read()
     const timer = setInterval(read, 1500)
     return () => clearInterval(timer)
   }, [d?.session])
-  // The room made: the conversation goes from the whole width to its place, the page's other panels from nothing to
-  // theirs, eased, then the panels get their limits back.
-  const missionGroup = useGroupRef()
-  // The note takes its own pane at the right only when the window is wide enough for three (as on 2026-10-22, a
-  // full screen); narrower, it is a tab of the explorer again.
-  const body = useRef<HTMLDivElement>(null)
-  const [wide, setWide] = useState(false)
-  useEffect(() => {
-    const el = body.current
-    if (!el) return
-    const observer = new ResizeObserver(() => setWide(el.clientWidth >= 1200))
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [])
-  useEffect(() => {
-    if (!born) return
-    let frame = 0
-    const start = performance.now()
-    const ease = (x: number): number => 1 - Math.pow(1 - x, 3)
-    // The explorer beside the conversation takes its share.
-    const share = 70
-    const step = (now: number): void => {
-      const k = ease(Math.min(1, Math.max(0, now - start) / 620))
-      try {
-        missionGroup.current?.setLayout({ conversation: 100 - share * k, work: share * k })
-      } catch {
-        /* the pane closed meanwhile */
-      }
-      if (k < 1) frame = requestAnimationFrame(step)
-      else setTimeout(() => setBorn(false), 120)
-    }
-    frame = requestAnimationFrame(step)
-    return () => cancelAnimationFrame(frame)
-  }, [born, missionGroup])
-  // The mission's side is an explorer (MissionExplorer): one view at a time, its history to go back and forth (Theo, 2026-10-23: « je n'aime pas les multi-fenêtres qui s'emboîtent »).
-  const [history, setHistory] = useState<{ stack: Place[]; i: number }>({ stack: [{ kind: 'home' }], i: 0 })
-  useEffect(() => setHistory({ stack: [{ kind: 'home' }], i: 0 }), [mission?.id])
-  const place = history.stack[history.i] ?? { kind: 'home' as const }
-  const go = (p: Place): void =>
-    setHistory((h) => {
-      const here = h.stack[h.i]
-      // A tab changed on the same ticket replaces its place rather than piling up.
-      if (here?.kind === 'ticket' && p.kind === 'ticket' && here.id === p.id) return { stack: [...h.stack.slice(0, h.i), p], i: h.i }
-      return { stack: [...h.stack.slice(0, h.i + 1), p], i: h.i + 1 }
-    })
-  const back = (): void => setHistory((h) => ({ ...h, i: Math.max(0, h.i - 1) }))
-  const forward = (): void => setHistory((h) => ({ ...h, i: Math.min(h.stack.length - 1, h.i + 1) }))
-  const openTicketHere = (id: string): void => go({ kind: 'ticket', id, tab: 'ticket' })
-  // An agent asked for from the conversation: the feed, following it.
-  const showFeed = (): void => go({ kind: 'view', view: 'feed' })
-
-  // A ticket of this mission named anywhere — a « LAR-4 » in the conversation, its preview, the terminal — opens
-  // here, in its explorer (Theo, 2026-10-22): the window claims it (ticketClaims.ts).
-  const missionTickets = useRef<Set<string>>(new Set())
-  missionTickets.current = new Set(mission?.tickets.map((x) => x.id) ?? [])
-  useEffect(
-    () =>
-      claimTickets((id) => {
-        if (!missionTickets.current.has(id)) return false
-        openTicketHere(id)
-        return true
-      }),
-    [],
-  )
-  // An agent's line in the conversation opens it « En direct »: which one, and a count so the same one opens again.
-  const [agentFocus, setAgentFocus] = useState<{ id: string; n: number } | null>(null)
+  // Two proposals of a mission's salon until one wins (components/mission/variant.tsx).
+  const [variant, setVariant] = useMissionVariant()
 
   // The facts of the head: a discussion's branch, read where it works; a mission's diff, read from git every fifteen
   // seconds (langage.md: « les faits à côté des affirmations »).
@@ -204,87 +116,48 @@ export default function Chat({
   if (!project)
     return <div className="grid h-full place-items-center p-8 text-center text-body text-muted-foreground">{t('chat.noProject')}</div>
 
+  // A mission's salon, in the version chosen: its own head, its conversation, its board and its panel.
+  if (mission && d) {
+    const ctx: Ctx = { chatKey: d.key, project: project.path, projectName: project.name, cwd: mission.folder || d.cwd, openInside, say: (text) => void window.atelier.chat.send(d.key, text) }
+    const props = {
+      mission,
+      projectName: project.name,
+      asking: !!pendingAsk,
+      diff,
+      ctx,
+      events: trail,
+      onStopAll: d.alive ? () => void window.atelier.chat.halt(d.key) : undefined,
+      conversation: (marks: FeedMark[] = []) => (
+        <div id="mission-conversation" className="relative h-full min-h-0">
+          {d.alive ? (
+            <ChatThread key={`${d.key}:${d.session}`} chatKey={d.key} project={project.path} cwd={d.cwd} folder={d.folder} ask={pendingAsk ?? null} onOpenInside={openInside} title={mission.title || title} seenKey={d.session} marks={marks} />
+          ) : (
+            <p className="p-4 text-body text-muted-foreground">{t('chat.starting')}</p>
+          )}
+        </div>
+      ),
+    }
+    return (
+      <div className="relative flex h-full flex-col">
+        {variant === 'a' ? <MissionPageA {...props} /> : <MissionSalonB {...props} />}
+        {SHOW_SWITCHER && <VariantSwitcher value={variant} onChange={setVariant} />}
+      </div>
+    )
+  }
+
   return (
     <div className="flex h-full flex-col bg-surface-work">
-      {/* The window's head (langage.md, « Jarvis OS »): the identity row — the project's square, its name, « › » and
-          the thing — ; a discussion adds its branch on the line, a mission its state in one word, its goal, its
-          progress and its facts — said here, once; the title bar carries the title. */}
-      {mission && d ? (
-        <MissionHeader
-          mission={mission}
-          projectName={project.name}
-          asking={!!pendingAsk}
-          diff={diff}
-          onStopAll={d.alive ? () => void window.atelier.chat.halt(d.key) : undefined}
-          onShowReleases={() => go({ kind: 'view', view: 'releases' })}
-        />
-      ) : (
-        <ConversationHeader project={project.path} name={project.name} facts={[where]} />
-      )}
+      <ConversationHeader project={project.path} name={project.name} facts={[where]} />
       {failure && (
         <div className="flex min-h-8 shrink-0 items-center gap-2 border-b border-[var(--bureau-filet)] px-4 font-mono text-small text-[var(--bureau-ink-muted)]">
           <Dot state="danger" />
           <span className="min-w-0 truncate">{failure}</span>
         </div>
       )}
-      <div ref={body} className="relative min-h-0 flex-1">
-        {mission && d ? (
-          // A mission's window is Messenger's conversation window (Theo, 2026-10-23: « n'hésite pas à partir sur qqch de
-          // complètement différent pour la page d'une mission »): the conversation first, wide; beside it, the activity
-          // chosen in the toolbar — the tickets, the releases, the note, the feed, the files —, or nothing.
-          <ResizablePanelGroup groupRef={missionGroup} orientation="horizontal" className="h-full">
-            <ResizablePanel id="conversation" defaultSize={born ? '100' : '28'} minSize={born ? '0' : '340px'} className="min-h-0 overflow-hidden">
-              <div id="mission-conversation" className="relative flex h-full min-h-0 flex-col overflow-hidden">
-                {/* Each pane under its titled tab, as on 2026-10-22: « Conversation », « Tickets », « Note de mission ». */}
-                {!born && <TextTabs tabs={[{ id: 'conversation', name: t('mission.talk.title'), icon: ChatIcon }]} current="conversation" label={t('mission.talk.title')} />}
-                <div className="relative min-h-0 flex-1">
-                <ChatThread key={`${d.key}:${d.session}:left`} chatKey={d.key} project={project.path} cwd={d.cwd} folder={d.folder} ask={pendingAsk ?? null} onOpenInside={openInside} title={mission.title || title} seenKey={d.session} />
-                </div>
-              </div>
-            </ResizablePanel>
-            <ResizableHandle />
-            <ResizablePanel id="work" defaultSize={born ? '0' : '50'} minSize={born ? '0' : '260px'} className="min-h-0 overflow-hidden">
-              <div className={cn('bureau-volet h-full min-h-0', born && 'mission-arrive')}>
-                <MissionExplorer
-                  notePane={wide}
-                  mission={mission}
-                  events={trail}
-                  ctx={{ chatKey: d.key, project: project.path, projectName: project.name, cwd: mission.folder || d.cwd, openInside, showAgent: (id) => (showFeed(), setAgentFocus((f) => ({ id, n: (f?.n ?? 0) + 1 }))), say: (text) => void window.atelier.chat.send(d.key, text) }}
-                  place={place}
-                  go={go}
-                  back={back}
-                  forward={forward}
-                  canBack={history.i > 0}
-                  canForward={history.i < history.stack.length - 1}
-                  view={(a) => (
-                    <MissionDashboard view={a} mission={mission} asking={!!pendingAsk} agentFocus={agentFocus} events={trail} ctx={{ chatKey: d.key, project: project.path, projectName: project.name, cwd: mission.folder || d.cwd, openInside, showAgent: (id) => (showFeed(), setAgentFocus((f) => ({ id, n: (f?.n ?? 0) + 1 }))), say: (text) => void window.atelier.chat.send(d.key, text) }} />
-                  )}
-                />
-              </div>
-            </ResizablePanel>
-            {!born && wide && (
-              <>
-                <ResizableHandle />
-                <ResizablePanel id="note" defaultSize="22" minSize="240px" className="min-h-0 overflow-hidden">
-                  <div className="flex h-full min-h-0 flex-col overflow-hidden">
-                    <TextTabs tabs={[{ id: 'note', name: t('bureau.tab.note'), icon: Notebook }]} current="note" label={t('bureau.tab.note')} />
-                    <div className="min-h-0 flex-1 overflow-hidden">
-                      <MissionDashboard view="note" mission={mission} asking={!!pendingAsk} agentFocus={agentFocus} events={trail} ctx={{ chatKey: d.key, project: project.path, projectName: project.name, cwd: mission.folder || d.cwd, openInside, showAgent: (id) => (showFeed(), setAgentFocus((f) => ({ id, n: (f?.n ?? 0) + 1 }))), say: (text) => void window.atelier.chat.send(d.key, text) }} />
-                    </div>
-                  </div>
-                </ResizablePanel>
-              </>
-            )}
-          </ResizablePanelGroup>
-        ) : (
-          conversation
-        )}
-      </div>
-
+      <div className="relative min-h-0 flex-1">{conversation}</div>
     </div>
   )
 }
-
 
 /** The branch a folder is on, read once a minute; '' until known or when the folder has none. */
 function useBranch(cwd: string): string {

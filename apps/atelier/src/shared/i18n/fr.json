@@ -2161,5 +2161,72 @@
       "ticket": "Ticket",
       "close": "Fermer le panneau"
     }
+  },
+  "missionSalon": {
+    "variant": {
+      "label": "Maquette à comparer",
+      "a": "Version A · La page de mission",
+      "b": "Version B · Le salon",
+      "prev": "Version précédente (←)",
+      "next": "Version suivante (→)"
+    },
+    "details": {
+      "button": "Détails de la mission",
+      "id": "Mission",
+      "branch": "Branche",
+      "folder": "Dossier",
+      "diff": "Changements",
+      "copy": "Copier la branche",
+      "copied": "Copié",
+      "reveal": "Ouvrir le dossier",
+      "releases": "Voir les livraisons",
+      "noBranch": "Pas encore de branche : elle naît au feu vert."
+    },
+    "board": "Tableau",
+    "boardHint": "Les tickets, le journal, les fichiers, les livraisons et la note",
+    "backToBoard": "Revenir au tableau",
+    "tickets": "Les tickets de la mission",
+    "tabs": {
+      "tickets": "Tickets",
+      "feed": "Journal",
+      "files": "Fichiers",
+      "releases": "Livraisons",
+      "note": "Note"
+    },
+    "laneEmpty": "Rien ici.",
+    "live": {
+      "open": "Voir le journal des agents"
+    },
+    "ticket": {
+      "close": "Fermer le fil",
+      "back": "Tableau",
+      "step": "étape {{step}}",
+      "waits": "T'attend · {{what}}",
+      "test": "Tester",
+      "ok": "C'est bon",
+      "okHint": "Le test est bon : je fusionne le ticket dans main, puis je te redemande ton accord avant la mise en production.",
+      "notOk": "Ça ne va pas…",
+      "notOkHint": "Écris-moi ce qui ne va pas : je corrige avant de te redemander.",
+      "answer": "Répondre",
+      "release": "Voir la livraison",
+      "now": "En ce moment",
+      "tabs": {
+        "work": "Agents",
+        "ticket": "Ticket",
+        "plan": "Plan",
+        "demo": "Démo",
+        "release": "Livraison"
+      }
+    },
+    "mark": {
+      "created": "J'ai écrit {{id}}",
+      "step": "Je lance l'étape {{step}} de {{id}}",
+      "waiting": "{{id}} t'attend · {{what}}",
+      "shipped": "J'ai livré {{id}}",
+      "dropped": "J'ai abandonné {{id}}",
+      "go": "Feu vert : je lance la mission",
+      "done": "J'ai terminé la mission",
+      "open": "Ouvrir le fil"
+    }
   }
 }

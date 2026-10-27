@@ -26,6 +26,7 @@ import { ProjectOverview } from './ProjectOverview'
 import Conversation from './Chat'
 import { AgentThread } from './ChatThread'
 import { Me } from '@/components/conversation/members'
+import { ShellPanel } from '@/components/shell/panelSlot'
 import Browser from './Browser'
 import { DeviceStart } from './DeviceStart'
 import TicketWindow from './TicketWindow'
@@ -318,6 +319,7 @@ export default function Shell({
               </>
             ) : place.kind === 'salon' || place.kind === 'new' ? (
               <div className="flex min-h-0 flex-1 flex-col">
+                <ShellPanel.Provider value={{ open: panel !== null, close: () => setPanel(null) }}>
                 <Conversation
                   key={place.kind === 'salon' ? `${project.path}:${place.session}` : `${project.path}:new:${place.n}`}
                   projects={projects}
@@ -328,6 +330,7 @@ export default function Shell({
                     if (place.kind === 'new' && session) go({ kind: 'salon', project: project.path, session })
                   }}
                 />
+                </ShellPanel.Provider>
               </div>
             ) : null}
           </main>
