@@ -3,7 +3,7 @@ import { cn } from 'cn'
 import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import { Check, type LucideIcon } from '@/components/design/icons'
-import { CountCap } from './pane'
+import { Count } from '@/components/ui/pill'
 import { StateDot } from '@/components/ui/state-dot'
 import { LOGO } from './window'
 
@@ -132,7 +132,7 @@ export function InstallerColumn({ steps }: { steps: InstallerStep[] }): React.JS
                   <Check className="size-4 text-success" aria-hidden />
                 </span>
               ) : (
-                <CountCap count={k + 1} zero className={cn(s.look === 'current' ? 'text-default' : 'text-faint')} />
+                <Count n={k + 1} zero className={cn(s.look === 'current' ? 'text-default' : 'text-faint')} />
               )}
               <span className={cn('min-w-0 flex-1 truncate text-body', s.look === 'current' ? 'font-medium text-default' : s.look === 'done' ? 'text-muted' : 'text-faint')}>{s.name}</span>
               {s.waiting && <StateDot state="attention" />}
@@ -206,7 +206,7 @@ export function PageTitle({ children, count }: { children: React.ReactNode; coun
   return (
     <span className="flex h-7 shrink-0 items-center gap-2 font-mono text-caption font-medium tracking-[0.08em] uppercase text-faint">
       <span>{children}</span>
-      {typeof count === 'number' && <CountCap count={count} />}
+      {typeof count === 'number' && <Count n={count} />}
       {typeof count === 'string' && <span className="normal-case tracking-normal tabular-nums">{count}</span>}
     </span>
   )

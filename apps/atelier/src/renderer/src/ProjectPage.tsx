@@ -14,7 +14,8 @@ import { loadFigmaFiles } from './lib/figma'
 import { Button } from '@/components/ui/button'
 import { navigation, type ProjectTool } from '@/lib/navigation'
 import { EmptyRow } from '@/components/design/settings'
-import { PaneHead, CountCap } from '@/components/bureau/pane'
+import { PaneHead } from '@/components/bureau/pane'
+import { Count } from '@/components/ui/pill'
 import { Book, Brain, KeyRound, LogoFigma, Plug, type LucideIcon } from '@/components/design/icons'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
@@ -121,7 +122,7 @@ export default function ProjectPage({
           ).filter(([id]) => sectionTabs.includes(id)).map(([id, label, n]) => (
             <TabsTrigger key={id} value={id}>
               {label}
-              {n !== null && <CountCap count={n} />}
+              {n !== null && <Count n={n} />}
             </TabsTrigger>
           ))}
         </TabsList>

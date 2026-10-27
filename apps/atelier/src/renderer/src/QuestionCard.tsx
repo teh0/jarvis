@@ -5,7 +5,7 @@ import type { ChatItem } from '../../shared/chat'
 import { answerOf, formatReply, readReply, replyInOneLine } from '../../shared/reply'
 import { keptCardOf } from '../../shared/keptAsk'
 import { t } from '../../shared/i18n'
-import { Inline, RecommendedPill, optionLabel, skippedAnswer, splitContext, splitCost, splitQuestion, withOptions, type AskQuestion } from './AskView'
+import { Inline, optionLabel, skippedAnswer, splitContext, splitCost, splitQuestion, withOptions, type AskQuestion } from './AskView'
 import StackLogo, { hasLogo } from './StackLogo'
 import { Prose } from '@/components/design/prose'
 import { Shortcut } from '@/components/design/misc'
@@ -13,6 +13,7 @@ import { AskTile, AskWindow, RoundSteps } from '@/components/design/askWindow'
 import { AuthorAvatar } from '@/components/conversation/members'
 import { Button } from '@/components/ui/button'
 import { ArrowLeft, Check, ChevronRight, Help, Maximize2, Minus, Plus } from '@/components/design/icons'
+import { Pill } from '@/components/ui/pill'
 
 /** The questions whose window was closed (« plus tard »): it doesn't open again by itself when the card remounts. */
 const later = new Set<string>()
@@ -332,7 +333,7 @@ function QuestionView({
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-row font-semibold text-default">
             <Inline text={names[k]} />
-            {o.recommended === true && <RecommendedPill />}
+            {o.recommended === true && <Pill tone="success" size="sm">{t('questionDialog.recommended')}</Pill>}
           </span>
           {why && (
             <span className="text-body text-subtle">

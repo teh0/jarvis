@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Clipboard, ClipboardCheck, FolderOpen } from '@/components/design/icons'
 import { OpenWithItems } from '@/components/design/openWith'
-import { Badge } from '@/components/ui/badge'
+import { Pill } from '@/components/ui/pill'
 import { t } from '../../shared/i18n'
 import {
   DropdownMenu,
@@ -32,13 +32,13 @@ export default function PathChip({
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger asChild>
-        <Badge
-          variant="secondary"
+        <Pill
+          tone="plain"
           title={t('pathChip.openFolder')}
           className={mono ? 'cursor-pointer font-mono font-normal' : 'cursor-pointer font-normal'}
         >
           {shown}
-        </Badge>
+        </Pill>
       </DropdownMenuTrigger>
 
       <DropdownMenuContent align="start" className="w-62">

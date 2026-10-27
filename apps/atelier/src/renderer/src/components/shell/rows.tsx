@@ -3,6 +3,7 @@ import { cn } from 'cn'
 import { t } from '../../../../shared/i18n'
 import { ChevronDown, Plus } from '@/components/design/icons'
 import { StateDot } from '@/components/ui/state-dot'
+import { Count } from '@/components/ui/pill'
 
 /**
  * The pieces of the shell's columns (GLOSSARY.md, « L'écran »), at Discord's proportions: a category — a word at 14 px in
@@ -10,16 +11,6 @@ import { StateDot } from '@/components/ui/state-dot'
  * the pointer, a lifted one for the salon on screen, its name in bold while something in it waits on you —; the red
  * count, the one red of the screen.
  */
-
-/** What waits on you, counted in red on a square's or a row's corner. */
-export function CountBadge({ n, className }: { n: number; className?: string }): React.JSX.Element | null {
-  if (n <= 0) return null
-  return (
-    <span className={cn('grid h-4 min-w-4 shrink-0 place-items-center rounded-full bg-danger px-1 text-caption leading-none font-semibold text-on-accent tabular-nums', className)}>
-      {n > 99 ? '99+' : n}
-    </span>
-  )
-}
 
 /** A category folded or not, remembered under its key. */
 export function useFolded(key: string): [boolean, () => void] {
@@ -147,7 +138,7 @@ export function SalonRow({
       ) : (
         <span className="min-w-0 flex-1 truncate">{name}</span>
       )}
-      {waiting > 0 ? <CountBadge n={waiting} /> : working ? <StateDot state="active" size="md" /> : null}
+      {waiting > 0 ? <Count n={waiting} tone="alert" /> : working ? <StateDot state="active" size="md" /> : null}
     </button>
   )
 }

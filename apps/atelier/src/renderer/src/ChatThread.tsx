@@ -28,6 +28,7 @@ import { JarvisMark } from '@/components/design/jarvisMark'
 import { StateDot } from '@/components/ui/state-dot'
 import { AuthorAvatar, authorColor, roleName, roleOf, roleThe, useAuthorName, type Author } from '@/components/conversation/members'
 import { Embed, ResultCard, resultsOf } from '@/components/conversation/cards'
+import { Pill } from '@/components/ui/pill'
 
 /**
  * Jarvis in a chat (decision 024), with Discord's codes (GLOSSARY.md, « Message », 2026-10-27): every message on the
@@ -1993,10 +1994,10 @@ function Composer({
         {/* The quote waiting, joined to the top of the bar as Discord's « Réponse à … ». */}
         {quote && (
           <div className="flex min-w-0 items-start gap-2.5 rounded-t-control bg-base-lower py-2 pr-2 pl-2.5">
-            <span className="flex h-6 shrink-0 items-center gap-1 rounded-full bg-surface-higher px-2 text-small font-medium text-default">
-              <Quotes className="size-3.5" />
+            <Pill tone="plain" className="gap-1 px-2">
+              <Quotes />
               {t('conversation.quote')}
-            </span>
+            </Pill>
             <span className="line-clamp-2 min-w-0 flex-1 pt-0.5 text-body whitespace-pre-wrap text-muted">{quote}</span>
             <button type="button" onClick={() => onQuote?.('')} title={t('conversation.removeQuote')} aria-label={t('conversation.removeQuote')} className="grid size-6 shrink-0 place-items-center rounded-full text-muted transition-colors duration-120 hover:bg-hover hover:text-default">
               <X className="size-3.5" />

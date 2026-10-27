@@ -38,19 +38,6 @@ export function PaneHead({
 }
 
 /**
- * A count on a cap, as a key cap without its rule (`.bureau-touche`): 20 px, mono micro, tabular — beside « Missions »
- * in a column, after a group's title, on a tab. Nothing when the count is zero and `zero` is not asked.
- */
-export function CountCap({ count, zero = false, className }: { count: number; zero?: boolean; className?: string }): React.JSX.Element | null {
-  if (count === 0 && !zero) return null
-  return (
-    <span className={cn('inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-md bg-base-lower px-1.5 font-mono text-caption text-muted tabular-nums', className)}>
-      {count}
-    </span>
-  )
-}
-
-/**
  * A list with nothing in it, as a composition rather than a grey line: the pane's icon at 32 px in the pale ink, a
  * sentence in grey on a reading measure, the one gesture under it when there is one. Centred in what is left of the
  * pane, never at its top-left (Theo: « on n'a pas envie de lire »).

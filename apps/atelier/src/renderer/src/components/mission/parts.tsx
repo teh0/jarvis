@@ -13,6 +13,7 @@ import { ChevronDown, Copy, FolderOpen, GitBranch, InfoIcon, Rocket, X } from '@
 import { MemberList } from './ticketPanel'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { PlainTabs } from '@/components/design/plainTabs'
+import { Pill } from '@/components/ui/pill'
 
 export { PlainTabs }
 
@@ -36,16 +37,6 @@ export function ticketWord(x: TicketRow): string {
   return x.status === 'waiting' ? t(`mission.wait.${x.wait_kind || 'question'}` as MessageKey) : t(`mission.ticketState.${x.status || 'upcoming'}` as MessageKey)
 }
 export const stepWord = (step: string): string => t(`mission.step.${step}` as MessageKey)
-
-/** A word in a rounded chip of its tone: a dot, the word. */
-export function StateChip({ tone, children, className }: { tone: Tone; children: React.ReactNode; className?: string }): React.JSX.Element {
-  return (
-    <span className={cn('inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-small font-medium whitespace-nowrap', TONE_TEXT[tone], className)} style={{ background: `color-mix(in oklab, ${TONE[tone]} 15%, transparent)` }}>
-      <i aria-hidden className="block size-1.5 rounded-full" style={{ background: TONE[tone] }} />
-      {children}
-    </span>
-  )
-}
 
 /**
  * The head of a mission's salon, 48 px as the shell's other heads: the rocket, its title, its state in a chip; at the
@@ -78,7 +69,7 @@ export function MissionHead({
       <h1 className="min-w-0 shrink truncate text-row font-semibold text-default" title={title}>
         {title}
       </h1>
-      <StateChip tone={tone}>{state.word}</StateChip>
+      <Pill tone={tone} dot>{state.word}</Pill>
       <span className="min-w-0 flex-1" />
       {right}
       {onStopAll && running && <StopAll onStop={onStopAll} />}
@@ -231,16 +222,13 @@ export function TicketShelf({ mission: m, ctx, now, onOpen, selected = '' }: { m
 /** A lane's colour: grey to come, blue at work, amber waiting on you, green shipped. */
 const laneColor = (lane: (typeof LANES)[number]): string => TONE[LANE_TONE[lane]]
 
-/** A lane's name in a pill of its colour — a dot, the word — and its count beside it, in its colour too. */
+/** A lane's name in a pill of its tone — a dot, the word — and its count beside it, in its tone too. */
 function LanePill({ lane, count }: { lane: (typeof LANES)[number]; count: number }): React.JSX.Element {
-  const c = laneColor(lane)
+  const tone = LANE_TONE[lane]
   return (
     <span className="flex shrink-0 items-center gap-2 text-small font-medium">
-      <span className="flex h-6 items-center gap-1.5 rounded-full px-2.5" style={{ background: `color-mix(in oklab, ${c} 18%, transparent)`, color: `color-mix(in oklab, ${c}, white 45%)` }}>
-        <i aria-hidden className="block size-1.5 rounded-full" style={{ background: c }} />
-        {t(`mission.home.group.${lane}`)}
-      </span>
-      <span className="tabular-nums" style={{ color: `color-mix(in oklab, ${c}, white 30%)` }}>{count}</span>
+      <Pill tone={tone} dot>{t(`mission.home.group.${lane}`)}</Pill>
+      <span className={cn('tabular-nums', TONE_TEXT[tone])}>{count}</span>
     </span>
   )
 }

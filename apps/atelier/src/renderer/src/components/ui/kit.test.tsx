@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, render } from '@testing-library/react'
 import { StateDot } from './state-dot'
+import { Count, Pill } from './pill'
 
 afterEach(cleanup)
 
@@ -38,5 +39,34 @@ describe('StateDot', () => {
     expect(container.innerHTML).not.toContain('animate-pulse')
     rerender(<StateDot state="active" pulse />)
     expect(container.innerHTML).toContain('animate-pulse')
+  })
+})
+
+describe('Pill', () => {
+  it('says its word on the ground of its tone, with the tone\'s dot when asked', () => {
+    const { container, getByText } = render(<Pill tone="attention" dot>T'attend</Pill>)
+    expect(getByText("T'attend").className).toContain('bg-warning/18')
+    expect(container.querySelector('[data-state="attention"]')).not.toBeNull()
+    expect(nonRoles(container)).toEqual([])
+  })
+
+  it('has no dot unless asked, nor on a plain tag', () => {
+    const { container } = render(<><Pill tone="success">Recommandé</Pill><Pill tone="plain" dot>~/jarvis</Pill></>)
+    expect(container.querySelector('[data-state]')).toBeNull()
+    expect(nonRoles(container)).toEqual([])
+  })
+})
+
+describe('Count', () => {
+  it('shows nothing at zero, 99+ past 99 in red', () => {
+    expect(render(<Count n={0} tone="alert" />).container.innerHTML).toBe('')
+    const { getByText, container } = render(<Count n={120} tone="alert" />)
+    expect(getByText('99+').className).toContain('bg-danger')
+    expect(nonRoles(container)).toEqual([])
+  })
+
+  it('shows a quiet zero only when asked', () => {
+    expect(render(<Count n={0} />).container.innerHTML).toBe('')
+    expect(render(<Count n={0} zero />).container.textContent).toBe('0')
   })
 })

@@ -1,6 +1,5 @@
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
-import { cn } from 'cn'
 import { t } from '../../shared/i18n'
 
 export type AskQuestion = {
@@ -66,23 +65,6 @@ export function splitQuestion(q: AskQuestion): { question: string; context: stri
 export function splitContext(md: string): { lead: string; rest: string } {
   const blocks = md.trim().split(/\n\s*\n/)
   return { lead: blocks[0] ?? '', rest: blocks.slice(1).join('\n\n') }
-}
-
-/**
- * Jarvis's recommendation on a choice, the same everywhere a question shows: a small rounded chip in the success green
- * (Theo, 2026-10-17: « pas très distinct »).
- */
-export function RecommendedPill({ className }: { className?: string }): React.JSX.Element {
-  return (
-    <span
-      className={cn(
-        'inline-flex h-5 shrink-0 items-center rounded-full bg-success/16 px-2 align-middle text-caption font-medium text-success-text',
-        className,
-      )}
-    >
-      {t('questionDialog.recommended')}
-    </span>
-  )
 }
 
 /** Inline Markdown (backticks, bold) in a label or an option's text. */

@@ -24,7 +24,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import type { TelegramStatus } from '../../shared/telegram'
 import { navigation } from '@/lib/navigation'
 import { Avatar } from '@/components/shell/userBar'
-import { CountCap } from '@/components/bureau/pane'
+import { Count } from '@/components/ui/pill'
 
 export type SectionId =
   | 'mcp'
@@ -730,7 +730,7 @@ function PhoneSection(): React.JSX.Element {
         <RowGroup>
           {(['step1', 'step2', 'step3', 'step4'] as const).map((k, i) => (
             <div key={k} className="flex min-h-9 items-center gap-3 px-3 py-1.5">
-              <CountCap count={i + 1} className="text-default" />
+              <Count n={i + 1} className="text-default" />
               <span className="text-body text-default">{t(`settings.phone.${k}`)}</span>
             </div>
           ))}

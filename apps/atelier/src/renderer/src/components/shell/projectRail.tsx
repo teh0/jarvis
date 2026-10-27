@@ -4,7 +4,7 @@ import { t } from '../../../../shared/i18n'
 import { Plus } from '@/components/design/icons'
 import { JarvisMark } from '@/components/design/jarvisMark'
 import { ProjectSquare } from '@/components/bureau/projectSquare'
-import { CountBadge } from './rows'
+import { Count } from '@/components/ui/pill'
 
 /**
  * The column of projects (GLOSSARY.md, « L'écran »), as Discord's servers: 72 px, Jarvis's face at the top for
@@ -41,7 +41,7 @@ export function ProjectRail({
         return (
           <RailItem key={p.path} label={p.name} selected={selected === p.path} dot={n > 0} onClick={() => onProject(p.path)}>
             <ProjectSquare project={p.path} name={p.name} size={40} radius="var(--radius-square)" />
-            <CountBadge n={n} className="absolute -right-1 -bottom-1 h-[18px] min-w-[18px] ring-[3px] ring-bg-base-lowest" />
+            <Count n={n} tone="alert" className="absolute -right-1 -bottom-1 h-[18px] min-w-[18px] ring-[3px] ring-bg-base-lowest" />
           </RailItem>
         )
       })}
