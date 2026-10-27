@@ -1,14 +1,10 @@
-import { cn } from 'cn'
-import { TitleMark } from './window'
-
 /**
- * The one language of everything that floats over the desktop (langage.md, « Le bureau »; Theo, 2026-10-26: « il
+ * The one language of everything that floats over a screen (langage.md; Theo, 2026-10-26: « il
  * n'y a rien de soigné… peu d'espace, peu de contraste, aucune icône »): a menu, a right click, a select, the ⌘K, a
  * popover. A panel on the window's surface, a 1 px rule, 8 px corners, 8 px of air inside, a soft shadow; it comes in
  * a 120 ms fade with a 4 px rise. Inside, rows of 36 px with a 16 px icon slot at the left, the label in the strong
  * ink at 500, the shortcut on a key cap at the right; a group opens on a small uppercase mono label; a separator is a
- * 1 px rule with 6 px of margin. The shadcn components (components/ui) wear these classes; the design system page
- * draws the same look on a still sample with them.
+ * 1 px rule with 6 px of margin. The shadcn components (components/ui) wear these classes, and nothing else does.
  */
 
 /** The panel: surface, rule, radius, air, shadow, the bureau's tokens and font. */
@@ -32,21 +28,3 @@ export const MENU_SEPARATOR = '-mx-2 my-1.5 h-px bg-[var(--bureau-filet)]'
 
 /** A group's label: a small word at 500 in the soft ink, sat on the row under it — a label, not a fact: never mono. */
 export const MENU_LABEL = 'flex h-7 items-end px-2.5 pb-1.5 text-small font-medium text-[var(--bureau-ink-muted)]'
-
-export function MenuLabel({ children, className }: { children: React.ReactNode; className?: string }): React.JSX.Element {
-  return <div className={cn(MENU_LABEL, className)}>{children}</div>
-}
-
-/**
- * The head of the « Jarvis » menu: the mark at 16 px, « Jarvis » at 500 in the strong ink, the version in mono grey
- * at the right — the panel says what it is before it lists what it does.
- */
-export function MenuHead({ version, className }: { version?: string; className?: string }): React.JSX.Element {
-  return (
-    <div className={cn('flex h-9 items-center gap-2.5 px-2.5', className)}>
-      <TitleMark size={16} />
-      <span className="text-body font-medium text-[var(--bureau-ink-strong)]">Jarvis</span>
-      {version && <span className="ml-auto font-mono text-small text-[var(--bureau-ink-faint)] tabular-nums">{version}</span>}
-    </div>
-  )
-}

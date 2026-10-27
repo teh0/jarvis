@@ -14,14 +14,6 @@ export function isMuted(): boolean {
   }
 }
 
-export function setMuted(m: boolean): void {
-  try {
-    localStorage.setItem(KEY, m ? '1' : '0')
-  } catch {
-    /* not remembered */
-  }
-}
-
 let ctx: AudioContext | null = null
 const audio = (): AudioContext | null => {
   try {

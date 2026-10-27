@@ -24,14 +24,11 @@ import {
   ColorPalette as CColorPalette,
   Copy as CCopy,
   Dashboard as CDashboard,
-  DataBase as CDataBase,
   Debug as CDebug,
   Document as CDocument,
-  Draggable as CDraggable,
   Earth as CEarth,
   Edit as CEdit,
   Error as CError,
-  Flash as CFlash,
   Folder as CFolder,
   FolderOpen as CFolderOpen,
   Grid as CGrid,
@@ -58,15 +55,12 @@ import {
   Password as CPassword,
   Paste as CPaste,
   Pause as CPause,
-  Pen as CPen,
   Plug as CPlug,
   Play as CPlay,
   PullRequest as CPullRequest,
   Renew as CRenew,
-  Reset as CReset,
   Return as CReturn,
   Rocket as CRocket,
-  Scales as CScales,
   Screen as CScreen,
   Search as CSearch,
   ServerProxy as CServerProxy,
@@ -78,7 +72,6 @@ import {
   Tag as CTag,
   Task as CTask,
   TaskComplete as CTaskComplete,
-  Time as CTime,
   TrashCan as CTrashCan,
   UserAvatar as CUserAvatar,
   UserMultiple as CUserMultiple,
@@ -92,7 +85,6 @@ import {
   Logout as CLogout,
   Meter as CMeter,
   Recycle as CRecycle,
-  SendAlt as CSendAlt,
   Terminal as CTerminal,
   Tree as CTree,
   Download as CDownload,
@@ -163,9 +155,7 @@ export const CircleCheckIcon = icon(CCheckmarkOutline)
 export const CircleIcon = icon(CCircleSolid)
 export const Clipboard = icon(CPaste)
 export const ClipboardCheck = icon(CTaskComplete)
-export const Clock = icon(CTime)
 export const Copy = icon(CCopy)
-export const Database = icon(CDataBase)
 export const ExternalLink = icon(CLaunch)
 export const FileJson = icon(CJson)
 export const FileText = icon(CDocument)
@@ -174,7 +164,6 @@ export const FolderOpen = icon(CFolderOpen)
 export const GitBranch = icon(CBranch)
 export const GitPullRequest = icon(CPullRequest)
 export const Globe = icon(CEarth)
-export const GripVerticalIcon = icon(CDraggable)
 export const ImageIcon = icon(CImage)
 export const InfoIcon = icon(CInformation)
 export const KeyRound = icon(CPassword)
@@ -190,13 +179,10 @@ export const MoreHorizontal = icon(COverflowMenuHorizontal)
 export const OctagonXIcon = icon(CError)
 export const Palette = icon(CColorPalette)
 export const Pause = icon(CPause)
-export const PenLine = icon(CPen)
 export const Pencil = icon(CEdit)
 export const Play = icon(CPlay)
 export const Plus = icon(CAdd)
-export const RotateCcw = icon(CReset)
 export const RotateCw = icon(CRenew)
-export const Scale = icon(CScales)
 export const Search = icon(CSearch)
 export const SearchIcon = icon(CSearch)
 export const Server = icon(CServerProxy)
@@ -211,7 +197,6 @@ export const Trash2 = icon(CTrashCan)
 export const TriangleAlert = icon(CWarningAlt)
 export const TriangleAlertIcon = icon(CWarningAlt)
 export const X = icon(CClose)
-export const Zap = icon(CFlash)
 export const Grid = icon(CGrid)
 export const Help = icon(CHelp)
 export const Keyboard = icon(CKeyboard)
@@ -228,6 +213,5 @@ export const Login = icon(CLogin)
 export const Logout = icon(CLogout)
 export const Meter = icon(CMeter)
 export const Recycle = icon(CRecycle)
-export const Send = icon(CSendAlt)
 export const Terminal = icon(CTerminal)
 export const Tree = icon(CTree)

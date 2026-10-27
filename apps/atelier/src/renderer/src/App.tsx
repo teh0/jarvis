@@ -5,12 +5,11 @@ import LinkChooser from './LinkChooser'
 import Shell from './Shell'
 import { DesktopToast } from '@/components/bureau/toast'
 import { ErrorDialog } from '@/components/bureau/errorDialog'
-import { desktopSurface, isProjectTool } from '@/components/bureau/windows'
+import { navigation, isProjectTool } from '@/lib/navigation'
 import { gigabytes } from '../../shared/format'
 import { Toaster } from '@/components/ui/sonner'
 import { toast } from 'sonner'
 import ProjectPage from './ProjectPage'
-import System from './System'
 import { FOUNDATION_VERSION } from '../../shared/foundationVersion'
 import { SetupAssistant, SetupStart } from './SetupWizard'
 import SecretRequests from './SecretRequests'
@@ -109,7 +108,7 @@ export default function App(): React.JSX.Element {
       /* private window: not remembered */
     }
     projectPath.current = project
-    const desk = desktopSurface.current
+    const desk = navigation.current
     if (!desk) return
     if (session && !fresh) desk.openMission(project, session)
     else desk.startMission(project)
@@ -118,8 +117,8 @@ export default function App(): React.JSX.Element {
   const [projects, setProjects] = useState<Project[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   // Bringing a project in, or analysing it again, is the setup assistant's window (langage.md, « Le bureau »).
-  const newProject = (): void => desktopSurface.current?.openApp('setup')
-  const setUp = (p: Project, revision = false): void => desktopSurface.current?.openApp(revision ? 'revise' : 'setup', p.path)
+  const newProject = (): void => navigation.current?.openApp('setup')
+  const setUp = (p: Project, revision = false): void => navigation.current?.openApp(revision ? 'revise' : 'setup', p.path)
   // « Fais la mise en place » in a discussion: its setup opens.
   useEffect(
     () =>
@@ -177,7 +176,7 @@ export default function App(): React.JSX.Element {
       const claim = (): void => {
         if (claimed(id)) return
         if (++tries <= 20) return void setTimeout(claim, 200)
-        const desk = desktopSurface.current
+        const desk = navigation.current
         if (!desk) return
         // Its name for the window's title: the ticket's own, read from its mission.
         void window.atelier.mission
@@ -202,7 +201,7 @@ export default function App(): React.JSX.Element {
       window.atelier.onScreenOpen((r) => {
         if (r.what === 'mission' && r.project && r.session) return showMission(r.project, r.session)
         if ((r.what !== 'url' && r.what !== 'device') || !r.url) return
-        const desk = desktopSurface.current
+        const desk = navigation.current
         if (!desk) return
         if (r.what === 'device') desk.showDevice(r.url, r.project ?? '')
         else desk.openUrl(r.url, r.project ?? '')
@@ -220,7 +219,7 @@ export default function App(): React.JSX.Element {
               line={t('bureau.trashBalloonLine', { count: o.count, size: gigabytes(o.bytes) })}
               onOpen={() => {
                 toast.dismiss(id)
-                desktopSurface.current?.openApp('trash')
+                navigation.current?.openApp('trash')
               }}
               onClose={() => toast.dismiss(id)}
             />
@@ -241,7 +240,7 @@ export default function App(): React.JSX.Element {
               line={m.text}
               onOpen={() => {
                 toast.dismiss(id)
-                desktopSurface.current?.openApp('memory', m.project)
+                navigation.current?.openApp('memory', m.project)
               }}
               onClose={() => toast.dismiss(id)}
             />
@@ -290,7 +289,7 @@ export default function App(): React.JSX.Element {
       } else if (k === ',') {
         // ⌘, : the settings' window, as any of the desktop's applications.
         e.preventDefault()
-        desktopSurface.current?.openApp('settings')
+        navigation.current?.openApp('settings')
       }
     }
     window.addEventListener('keydown', onKey)
@@ -312,8 +311,6 @@ export default function App(): React.JSX.Element {
         renderApp={(app, p, close) =>
           app === 'settings' ? (
             <Settings gh={gh} reloadGh={() => window.atelier.gh().then(setGh)} reloadProjects={reload} survey={survey} />
-          ) : app === 'system' ? (
-            <System />
           ) : app === 'setup' && !p ? (
             // The assistant's first page, the code; the project made, the same window goes on to its interview.
             <SetupStart
@@ -322,8 +319,8 @@ export default function App(): React.JSX.Element {
                 close()
                 reload()
                 // Added as it is (a repo already set up): its window; a pass again: the revision; else the setup.
-                if (then === 'project') desktopSurface.current?.openProject(made.path)
-                else desktopSurface.current?.openApp(then === 'revise' ? 'revise' : 'setup', made.path)
+                if (then === 'project') navigation.current?.openProject(made.path)
+                else navigation.current?.openApp(then === 'revise' ? 'revise' : 'setup', made.path)
               }}
             />
           ) : (app === 'setup' || app === 'revise') && p ? (

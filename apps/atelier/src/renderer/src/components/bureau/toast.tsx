@@ -12,7 +12,7 @@ export type ToastTone = 'attention' | 'succes' | 'neutre'
  * rail on its left in the hue of what it tells (amber only for what waits on you), a 28 px square (the project's,
  * else Jarvis's mark), the verb in white at 500, one grey line under it (two at most), a small × —, 8 px corners, the
  * shadow of what floats. Sonner slides it in over 160 ms and keeps it a few seconds; a click anywhere on it does what
- * it says, the × only closes it. No pointer, no sound of its own: Desktop.tsx plays the one chime for what waits.
+ * it says, the × only closes it. No pointer, no sound of its own.
  */
 export function DesktopToast({ square, title, line, tone = 'neutre', onOpen, onClose }: { square?: React.ReactNode; title: string; line: React.ReactNode; tone?: ToastTone; onOpen: () => void; onClose: () => void }): React.JSX.Element {
   return (

@@ -121,7 +121,6 @@
   --bureau-bandeau-b: var(--bureau-entete);
   --bureau-titre: linear-gradient(color-mix(in oklab, var(--bureau-entete) 72%, transparent), color-mix(in oklab, var(--bureau-entete) 72%, transparent));
   --bureau-titre-inactif: none;
-  --bureau-titre-dialogue: linear-gradient(var(--bureau-fenetre), var(--bureau-fenetre));
   --bureau-bandeau: linear-gradient(oklch(0.14 0 0), oklch(0.14 0 0));
   --bureau-statut-bord: var(--bureau-bord);
   --bureau-haut: linear-gradient(transparent, transparent);
@@ -259,7 +258,6 @@
  * The few gestures a value can't carry. The focused window alone casts its shadow and reads its title in white; the bar
  * and the windows have no glass, no blur; a bar button lifts a little under the pointer; menus hover grey, not blue.
  */
-[data-os='jarvis'] .bureau-fenetre[data-inactive] .bureau-titre { color: var(--bureau-ink-muted); }
 /* A window's title bar is see-through, as the widgets (Theo, 2026-10-26: « applique les niveaux de transparence aux
    fenêtres, au moins leurs headers »): the bar's surface at 72 % over a blur, the window's own 44 px left clear
    (`--bureau-verre`) so the living floor shows through it. */
@@ -288,7 +286,6 @@
 [data-os='jarvis'] .bureau-feux .bureau-feu[data-ctl], [data-os='jarvis'] .bureau-feux:hover .bureau-feu[data-ctl], [data-os='jarvis'] .bureau-feux[data-hover] .bureau-feu[data-ctl] { background: transparent; box-shadow: none; color: var(--bureau-ink-muted); }
 [data-os='jarvis'] .bureau-feux .bureau-feu[data-ctl]:hover, [data-os='jarvis'] .bureau-feux .bureau-feu[data-ctl]:focus-visible { background: var(--bureau-survol); color: var(--bureau-ink); }
 [data-os='jarvis'] .bureau-feux .bureau-feu[data-ctl='close']:hover { background: color-mix(in oklab, var(--bureau-danger) 32%, transparent); }
-[data-os='jarvis'] .bureau-fenetre[data-inactive] .bureau-feux .bureau-feu[data-ctl] { color: var(--bureau-ink-faint); }
 /* The tab that is up reads its name at 500; a project's « + » in the Jarvis menu waits under the pointer. */
 [data-os='jarvis'] .bureau-tache[data-on] { font-weight: 500; }
 /* The gauge, round (Theo, 2026-10-27: the cells read « cubiques » beside Discord's forms): a 40 × 6 px pill, its
@@ -297,17 +294,5 @@
 [data-os='jarvis'] .bureau-jauge > i { border-radius: 999px; }
 [data-os='jarvis'] .bureau-jauge[data-vide] { background: var(--bureau-jauge-creux); }
 [data-os='jarvis'] .bureau-jauge[data-vide='expire'] { background: color-mix(in oklab, var(--bureau-jauge-expire) 45%, transparent); }
-/* Jarvis's mark on the desktop (components/bureau/logoCells.tsx): white cells at rest, lifted whole by a slow pulse
-   that leaves the centre, then settling; still under reduced motion. */
-@keyframes logo-cell-pulse {
-  0%, 100% { opacity: 0.26; }
-  45% { opacity: 0.26; }
-  60% { opacity: 0.88; }
-  80% { opacity: 0.4; }
-}
-.logo-cell { opacity: 0.26; animation: logo-cell-pulse 4.8s ease-in-out infinite; }
-/* Under a maximised window, nothing to see: its cells stop rather than repaint at each frame. */
-.logo-cells[data-paused] .logo-cell { animation-play-state: paused; }
-@media (prefers-reduced-motion: reduce) { .logo-cell { animation: none; opacity: 0.5; } }
 /* A count is a pill, as Discord's (2026-10-27). */
 [data-os='jarvis'] .bureau-pastille { border-radius: 999px; }

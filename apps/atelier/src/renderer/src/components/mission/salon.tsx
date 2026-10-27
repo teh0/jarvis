@@ -11,11 +11,11 @@ export function MissionSalon(props: MissionSalonProps): React.JSX.Element {
   return <MissionPage {...props} />
 }
 
-/** Whether the System page's sample mission is listed in a project's column: never in a built Jarvis. */
+/** Whether the sample mission is listed in a project's column: never in a built Jarvis. */
 export const SHOW_SAMPLE = !import.meta.env.PROD
 
 /**
- * The System page's mission (missionSample.ts: five tickets, one in each state, agents at work) in the salon, to see
+ * The sample mission (missionSample.ts: five tickets, one in each state, agents at work) in the salon, to see
  * every state of a ticket without a real session (Theo, 2026-10-27: « dans ta démo il faudrait mettre plusieurs tickets »). Its
  * conversation is the sample's, its box sends nowhere.
  */

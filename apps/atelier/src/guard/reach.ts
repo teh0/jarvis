@@ -4,7 +4,9 @@ import type { Source } from './measure'
 
 export const RENDERER = 'apps/atelier/src/renderer/src/'
 const ENTRY = `${RENDERER}main.tsx`
-const IMPORT = /(?:import|export)\s+(?:type\s+)?([\s\S]*?)\s*from\s*['"]([^'"]+)['"]|import\s*\(\s*['"]([^'"]+)['"]\s*\)|import\s+['"]([^'"]+)['"]/g
+// The clause stops at a statement's marks (`(`, `=`, `;`): a lazy match must not run from an `export function` to the
+// `from` of a later re-export.
+const IMPORT = /(?:import|export)\s+(?:type\s+)?([^;()=]*?)\s*from\s*['"]([^'"]+)['"]|import\s*\(\s*['"]([^'"]+)['"]\s*\)|import\s+['"]([^'"]+)['"]/g
 const isTest = (path: string): boolean => /\.test\.tsx?$/.test(path)
 const isCode = (path: string): boolean => /\.tsx?$/.test(path) && !path.endsWith('.d.ts')
 

@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
 import { Shortcut } from '@/components/design/misc'
 import { Rocket } from '@/components/design/icons'
-import { desktopSurface, type AppId } from '@/components/bureau/windows'
+import { navigation, type AppId } from '@/lib/navigation'
 import { AppIcon, type AppIconId } from '@/components/bureau/appIcon'
 import { ProjectSquare } from '@/components/bureau/projectSquare'
 import { toastSkin } from '@/components/bureau/toast'
@@ -61,21 +61,20 @@ export default function Palette({
     onClose()
     f()
   }
-  const desk = desktopSurface.current
+  const desk = navigation.current
   const app = (a: AppId): void => desk?.openApp(a)
   const missions = (home?.missions ?? []).filter((m) => m.status !== 'done')
   const apps: [AppIconId, AppId | 'browser', string][] = [
     ['browser', 'browser', tr('bureau.app.browser')],
     ['device', 'device', tr('bureau.app.device')],
     ['tasks', 'tasks', tr('bureau.app.tasks')],
-    ['system', 'system', tr('bureau.app.system')],
     ['settings', 'settings', tr('bureau.app.settings')],
   ]
   return (
     // Dialog + Command rather than CommandDialog: the latter forces 48 px rows
     // through descendant selectors that no class can undo.
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent showCloseButton={false} className="sans-tete top-[14%] translate-y-0 gap-0 overflow-hidden rounded-[var(--bureau-r-menu)] p-0 font-[family-name:var(--bureau-ui)] sm:max-w-[560px]">
+      <DialogContent showCloseButton={false} className="top-[14%] translate-y-0 gap-0 overflow-hidden rounded-[var(--bureau-r-menu)] p-0 font-[family-name:var(--bureau-ui)] sm:max-w-[560px]">
         <DialogTitle className="sr-only">{tr('palette.title')}</DialogTitle>
         <DialogDescription className="sr-only">{tr('palette.description')}</DialogDescription>
         <Command className="bg-[var(--bureau-fenetre)]">

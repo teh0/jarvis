@@ -4,7 +4,7 @@ import type { Project } from '../../shared/types'
 import { t } from '../../shared/i18n'
 import { Dot } from './ChatThread'
 import ChatThread, { ConversationHeader, type FeedMark } from './ChatThread'
-import { desktopSurface } from '@/components/bureau/windows'
+import { navigation } from '@/lib/navigation'
 import type { Ctx } from './MissionDashboard'
 import { useTrail } from './LiveTrail'
 import { MissionSalon } from '@/components/mission/salon'
@@ -68,7 +68,7 @@ export default function Chat({
   useEffect(() => onSession(d?.session || null), [d?.session])
 
   // The links it gives open in a browser window of the desktop.
-  const openInside = (u: string): void => desktopSurface.current?.openUrl(u, target?.project)
+  const openInside = (u: string): void => navigation.current?.openUrl(u, target?.project)
   const { events: trail } = useTrail(d?.folder ?? '')
 
   // Turned into a mission, the discussion is its brain: the map it declares (mission_write) around it.

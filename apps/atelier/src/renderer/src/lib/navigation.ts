@@ -1,0 +1,25 @@
+/** A screen of Jarvis that belongs to no project, or one of a project's pages, asked for by name. */
+export type AppId = 'settings' | 'tasks' | 'foundation' | 'memory' | 'figma' | 'secrets' | 'mcp' | 'device' | 'setup' | 'revise' | 'trash' | 'consumption'
+/** A project's tools, the entries of its column after « Missions »: asked for by their AppId, they open the project on that entry. */
+export type ProjectTool = 'foundation' | 'memory' | 'figma' | 'secrets' | 'mcp'
+export const PROJECT_TOOLS: ProjectTool[] = ['foundation', 'memory', 'figma', 'secrets', 'mcp']
+export const isProjectTool = (app: string): app is ProjectTool => (PROJECT_TOOLS as string[]).includes(app)
+
+/**
+ * The shell's gestures, for what lives outside it (a session's page, a link clicked in a conversation, a notification,
+ * the ⌘K): the shell (Shell.tsx) sets them while it is on screen, null otherwise.
+ */
+export const navigation: {
+  current: null | {
+    openUrl: (url: string, project?: string) => void
+    showDevice: (url: string, project?: string) => void
+    /** a mission's ticket */
+    openTicket: (project: string, session: string, ticket: string, label: string) => void
+    openProject: (project: string) => void
+    openMission: (project: string, session: string) => void
+    startMission: (project: string) => void
+    openApp: (app: AppId, project?: string) => void
+    /** a subagent's thread, in the right panel (GLOSSARY.md, « Fil ») */
+    openAgent?: (a: { chatKey: string; project: string; cwd: string; callId: string; type?: string; task?: string; at?: string }) => void
+  }
+} = { current: null }

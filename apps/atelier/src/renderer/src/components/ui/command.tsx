@@ -2,7 +2,7 @@ import * as React from "react"
 import { Command as CommandPrimitive } from "cmdk"
 import { cn } from "cn"
 import { SearchIcon } from "@/components/design/icons"
-import { MENU_ROW, MENU_SEPARATOR } from "@/components/bureau/menu"
+import { MENU_ROW, MENU_SEPARATOR } from "@/components/ui/menu"
 
 import {
   Dialog,
@@ -117,8 +117,8 @@ function CommandGroup({
     <CommandPrimitive.Group
       data-slot="command-group"
       className={cn(
-        // The group's heading as a menu's label (menu.tsx, MENU_LABEL), written out: Tailwind only sees literal classes.
-        "overflow-hidden text-[var(--bureau-ink)] [&_[cmdk-group-heading]]:flex [&_[cmdk-group-heading]]:h-7 [&_[cmdk-group-heading]]:items-end [&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:pb-1.5 [&_[cmdk-group-heading]]:text-caption [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:tracking-[0.04em] [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:text-[var(--bureau-ink-faint)]",
+        // The group's heading is a menu's label (menu.ts, MENU_LABEL), written out: Tailwind only sees literal classes.
+        "overflow-hidden text-[var(--bureau-ink)] [&_[cmdk-group-heading]]:flex [&_[cmdk-group-heading]]:h-7 [&_[cmdk-group-heading]]:items-end [&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:pb-1.5 [&_[cmdk-group-heading]]:text-small [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-[var(--bureau-ink-muted)]",
         className
       )}
       {...props}
@@ -148,7 +148,8 @@ function CommandItem({
       data-slot="command-item"
       className={cn(
         MENU_ROW,
-        "data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 data-[selected=true]:bg-[image:var(--bureau-liste-choisie)] data-[selected=true]:[&_svg:not([class*='text-'])]:text-[var(--bureau-ink)]",
+        // The chosen row lit as a menu's row under the pointer (menu.ts, MENU_ROW_LIT): cmdk marks it `data-selected`.
+        "data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 data-[selected=true]:bg-[var(--bureau-highlight)] data-[selected=true]:[&_svg:not([class*='text-'])]:text-[var(--bureau-ink)]",
         className
       )}
       {...props}

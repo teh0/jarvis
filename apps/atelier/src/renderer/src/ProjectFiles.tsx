@@ -1,14 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ChevronRight, FileText, Folder } from '@/components/design/icons'
 import { cn } from 'cn'
-import { PanelHead } from '@/components/design/panel'
 import { t } from '../../shared/i18n'
 import StackLogo, { hasLogo } from './StackLogo'
 import { parseDiff, type DiffLine } from './lib/diff'
 import { langOfFile, useTokens, type Token } from '@/components/design/code'
 import { openAtLine, useEditors } from './lib/editors'
-import type { BranchDiff, ChangedFile, DiffRange } from '../../shared/types'
-import { StateIcon } from '@/components/design/state'
+import type { DiffRange } from '../../shared/types'
 
 /** A file of the explorer: its path, its git mark (U new, M modified, D deleted, nothing), its time. */
 export type FolderFile = { path: string; mark: 'U' | 'M' | 'D' | ''; changedAt: number; /** lines added and removed, in Modifs */ stat?: [number, number] }
@@ -146,151 +144,6 @@ export function Explorer({
       <div className="min-h-0 flex-1 overflow-y-auto py-1.5">
         {/* With a head of its own, the head already says it's empty. */}
         {files.length === 0 ? (head ? null : <p className="px-4 py-2 text-body text-muted-foreground">{empty}</p>) : rows(root, 0)}
-      </div>
-    </div>
-  )
-}
-
-const MARK_OF = { A: 'U', '?': 'U', M: 'M', D: 'D' } as const
-
-/**
- * The Modifs tool: what changed, as a tree of files with their +/−, a file read with its changes in
- * place — the same form as Fichiers. Counted from the screen's base (a ticket's branch from where it
- * left), or for the project's folder what isn't committed yet (an IDE's « Local Changes »).
- */
-type Touch = { path: string; kind: 'U' | 'M' | 'D'; stat: [number, number]; at: number }
-
-export function ChangesTool({
-  cwd,
-  range,
-  local,
-  live = false,
-}: {
-  cwd: string
-  range?: DiffRange
-  local?: boolean
-  /** the session writes now: the files as they're created, changed, deleted, one after the other (Theo, 2026-10-19) */
-  live?: boolean
-}): React.JSX.Element {
-  const [d, setD] = useState<BranchDiff | null | undefined>(undefined)
-  const [open, setOpen] = useState<string | null>(null)
-  const [commitsOpen, setCommitsOpen] = useState(false)
-  // What moved since the last reading: when each file changed, and the latest moves, newest first.
-  const seen = useRef<Map<string, string> | null>(null)
-  const touchedAt = useRef(new Map<string, number>())
-  const [touches, setTouches] = useState<Touch[]>([])
-  useEffect(() => {
-    setOpen(null)
-    seen.current = null
-    setTouches([])
-    const read = (): void =>
-      void window.atelier
-        .repoBranchDiff(cwd, range, local)
-        .then((x) => {
-          setD(x)
-          if (!x) return
-          const now = new Map<string, string>()
-          const all = new Map<string, ChangedFile>()
-          for (const f of [...x.files, ...x.uncommitted]) all.set(f.path, f)
-          for (const f of all.values()) now.set(f.path, `${f.status}:${f.additions}:${f.deletions}`)
-          const before = seen.current
-          seen.current = now
-          if (!before) return
-          const at = Date.now()
-          const fresh: Touch[] = []
-          for (const f of all.values())
-            if (before.get(f.path) !== now.get(f.path)) {
-              touchedAt.current.set(f.path, at)
-              fresh.push({ path: f.path, kind: f.status === 'D' ? 'D' : before.has(f.path) ? 'M' : MARK_OF[f.status] === 'U' ? 'U' : 'M', stat: [f.additions, f.deletions], at })
-            }
-          if (fresh.length) setTouches((t) => [...fresh, ...t].slice(0, 6))
-        })
-        .catch(() => setD(null))
-    read()
-    const timer = setInterval(read, live ? 1500 : 4000)
-    return () => clearInterval(timer)
-  }, [cwd, range?.from, range?.to, local, live])
-  if (d === undefined) return <p className="p-4 text-body text-muted-foreground">{t('changes.reading')}</p>
-  if (d === null) return <p className="p-4 text-body text-muted-foreground">{t('changes.noRepo')}</p>
-  // One row per file: what isn't committed wins over what the commits did to it.
-  const byPath = new Map<string, FolderFile>()
-  for (const f of [...d.files, ...d.uncommitted]) byPath.set(f.path, { path: f.path, mark: MARK_OF[f.status], changedAt: touchedAt.current.get(f.path) ?? 0, stat: [f.additions, f.deletions] })
-  const files = [...byPath.values()]
-  const loose = new Set(d.uncommitted.map((f) => f.path))
-  if (open)
-    return (
-      <div className="flex h-full min-h-0 flex-col">
-        <FileReader cwd={cwd} path={open} against={loose.has(open) ? 'travail' : 'branche'} range={range} local={local} onBack={() => setOpen(null)} />
-      </div>
-    )
-  const base = d.base.replace(/^origin\//, 'origin/')
-  return (
-    <div className="flex h-full min-h-0 flex-col">
-      {d.commits.length > 0 && (
-        <div className="shrink-0 border-b">
-          <button type="button" onClick={() => setCommitsOpen((v) => !v)} className="flex h-9 w-full items-center gap-1.5 px-2 text-left text-small hover:bg-accent/50">
-            <ChevronRight className={cn('size-3 shrink-0 text-muted-foreground transition-transform', commitsOpen && 'rotate-90')} />
-            <span className="font-medium text-foreground">{t('changes.commits')}</span>
-            <span className="font-mono text-muted-foreground">{d.commits.length}</span>
-          </button>
-          {commitsOpen && (
-            <div className="max-h-48 overflow-y-auto pb-1.5">
-              {d.commits.map((c) => (
-                <div key={c.hash} className="flex h-7 items-center gap-2 px-4 text-body" title={c.subject}>
-                  <span className="shrink-0 font-mono text-small text-muted-foreground">{c.short}</span>
-                  <span className="min-w-0 truncate">{c.subject}</span>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-      {/* Live: the files as the session touches them, one after the other, the newest on top. */}
-      {live && touches.length > 0 && (
-        <div className="shrink-0 border-b px-3 py-2">
-          <div className="mb-1 flex items-center gap-1.5 text-small text-muted-foreground">
-            <StateIcon state="active" size={10} />
-            {t('changes.live')}
-          </div>
-          {touches.map((x) => (
-            <button key={`${x.path}:${x.at}`} type="button" onClick={() => setOpen(x.path)} className="anim-arrive flex h-6 w-full items-center gap-2 text-left text-body hover:bg-accent/50" title={x.path}>
-              <span className={cn('w-16 shrink-0 text-small', x.kind === 'U' ? 'text-diff-add-text' : x.kind === 'D' ? 'text-diff-remove-text' : 'text-state-active-text')}>{t(`changes.touch.${x.kind}`)}</span>
-              <span className={cn('min-w-0 flex-1 truncate', x.kind === 'D' && 'line-through text-muted-foreground')}>{x.path.split('/').pop()}</span>
-              {x.kind !== 'D' && (
-                <span className="shrink-0 font-mono text-small tabular-nums">
-                  <span className="text-diff-add-text">+{x.stat[0]}</span> <span className="text-diff-remove-text">−{x.stat[1]}</span>
-                </span>
-              )}
-            </button>
-          ))}
-        </div>
-      )}
-      <div className="min-h-0 flex-1">
-        <Explorer
-          files={files}
-          title={t('changes.changedFiles')}
-          summary={<span className="truncate text-muted-foreground">{local ? t('changes.local') : t('changes.since', { base })}</span>}
-          head={
-            // The head every panel has (panel.tsx): how many files, since when, what it adds and removes.
-            <PanelHead
-              title={files.length === 0 ? (local ? t('changes.nothingLocal') : t('changes.nothingChanged', { base })) : t('changes.count', { count: files.length })}
-              meta={
-                files.length > 0 ? (
-                  <>
-                    <span>{local ? t('changes.local') : t('changes.since', { base })}</span>
-                    <span className="font-mono tabular-nums">
-                      · <span className="text-diff-add-text">+{files.reduce((n, f) => n + (f.stat?.[0] ?? 0), 0)}</span>{' '}
-                      <span className="text-diff-remove-text">−{files.reduce((n, f) => n + (f.stat?.[1] ?? 0), 0)}</span>
-                    </span>
-                  </>
-                ) : undefined
-              }
-            />
-          }
-          empty={local ? t('changes.nothingLocal') : t('changes.nothingChanged', { base })}
-          open={open}
-          onOpen={setOpen}
-        />
       </div>
     </div>
   )

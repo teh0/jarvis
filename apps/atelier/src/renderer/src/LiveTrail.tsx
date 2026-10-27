@@ -50,16 +50,3 @@ export function outcomeOf(c: { state?: 'running' | 'done' | 'failed'; output?: s
   if (/BUILD FAILED/.test(out)) return { tone: 'ko', text: t('ticketStory.v2.director.buildFailed') }
   return failed ? { tone: 'ko', text: t('ticketStory.v2.director.failed') } : { tone: 'ok', text: t('ticketStory.v2.director.done') }
 }
-
-/** The line that says why a run failed: the first error the output names, else its last words. */
-export function errorLineOf(output: string): string {
-  const lines = output.split('\n').map((l) => l.trim()).filter((l) => l && !/^Exit code \d+$/.test(l) && !l.startsWith('Shell cwd was reset'))
-  // Not the counts (« # fail 1 », « 2 failed »): the test that failed, or the error itself.
-  const counts = (l: string): boolean => /\d+ (passed|failed)|^(#|ℹ) (tests|pass|fail|suites|cancelled|skipped|todo|duration_ms)\b/.test(l)
-  return (
-    lines.find((l) => /^not ok\b|^FAIL\b|✗|×|Error\b|Exception\b/.test(l) && !counts(l)) ??
-    lines.find((l) => /error|exception|assert|fail/i.test(l) && !counts(l)) ??
-    // Only counts left (the output was cut to its end): they're said already, above.
-    (lines.some(counts) ? '' : (lines[lines.length - 1] ?? ''))
-  )
-}

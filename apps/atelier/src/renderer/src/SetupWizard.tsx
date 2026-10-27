@@ -11,7 +11,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Book, Check, CheckFilled, Folder, FolderOpen, Idea, X } from '@/components/design/icons'
 import { RelativeTime } from '@/components/design/misc'
 import { CheckBox, CheckList, CheckRow } from '@/components/design/checkList'
-import { desktopSurface } from '@/components/bureau/windows'
+import { navigation } from '@/lib/navigation'
 import { FactRows, InstallerButtons, InstallerFrame, LogoSquare, PageTitle, ReturnCap, type InstallerStep, type StepLook } from '@/components/bureau/installer'
 import ChatThread, { Dot } from './ChatThread'
 import { Inline } from './AskView'
@@ -501,7 +501,7 @@ function Journey({
         hint={t('assistant.hint.end')}
         onEscape={onClose}
         onEnter={() => {
-          desktopSurface.current?.openProject(project.path)
+          navigation.current?.openProject(project.path)
           onClose()
         }}
         buttons={
@@ -513,7 +513,7 @@ function Journey({
               size="sm"
               className="pr-2"
               onClick={() => {
-                desktopSurface.current?.openProject(project.path)
+                navigation.current?.openProject(project.path)
                 onClose()
               }}
             >
@@ -582,7 +582,7 @@ function Journey({
         </>
       }
     >
-      <ChatThread chatKey={chatKey} project={project.path} cwd={cwd} folder={folder} ask={ask} onOpenInside={(u) => desktopSurface.current?.openUrl(u, project.path)} />
+      <ChatThread chatKey={chatKey} project={project.path} cwd={cwd} folder={folder} ask={ask} onOpenInside={(u) => navigation.current?.openUrl(u, project.path)} />
     </InstallerFrame>
   )
 }

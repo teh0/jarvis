@@ -22,7 +22,7 @@ import { StateIcon } from '@/components/design/state'
 import { SESSION_KINDS, type Effort, type ModelChoice, type SessionAgent, type SessionAgents } from '../../shared/models'
 import { Checkbox } from '@/components/ui/checkbox'
 import type { TelegramStatus } from '../../shared/telegram'
-import { desktopSurface } from '@/components/bureau/windows'
+import { navigation } from '@/lib/navigation'
 import { Avatar } from '@/components/shell/userBar'
 import { CountCap } from '@/components/bureau/pane'
 
@@ -79,7 +79,7 @@ let asked: SectionId | null = null
 export function openSettings(section: SectionId): void {
   asked = section
   window.dispatchEvent(new CustomEvent('jarvis:settings-section', { detail: section }))
-  desktopSurface.current?.openApp('settings')
+  navigation.current?.openApp('settings')
 }
 
 /**

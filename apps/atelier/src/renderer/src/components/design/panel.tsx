@@ -1,5 +1,4 @@
 import { cn } from 'cn'
-import { StateIcon } from './state'
 
 /** A share of the bar: how many, in which state's colour. */
 export type BarPart = { n: number; tone: 'done' | 'active' | 'attention' | 'danger' }
@@ -101,10 +100,4 @@ function Steps({ steps }: { steps: Step[] }): React.JSX.Element {
       </span>
     </div>
   )
-}
-
-/** A row's state, as a list shows it: the bureau's jewel — ✓ done, ▶ at work, ! waits, × failed, hollow to do. */
-export function RowCell({ state, className }: { state: 'done' | 'active' | 'attention' | 'danger' | 'todo'; className?: string }): React.JSX.Element {
-  const name = state === 'done' ? 'done' : state === 'active' ? 'active' : state === 'attention' ? 'waitingOnYou' : state === 'danger' ? 'error' : 'todo'
-  return <StateIcon state={name} size={14} className={className} />
 }

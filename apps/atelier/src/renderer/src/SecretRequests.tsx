@@ -35,7 +35,7 @@ export default function SecretRequests({ projectName }: { projectName: (path: st
   )
 }
 
-/** The window of one request, on what it is given (the System page shows it on a sample). */
+/** The window of one request, on what it is given. */
 export function SecretWindow({
   request: r,
   project,

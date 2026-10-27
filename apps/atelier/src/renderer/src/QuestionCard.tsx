@@ -38,11 +38,11 @@ export default function QuestionCard({
   folderId: string
   /** where the answer goes; Jarvis's drafts folder when not given */
   onReply?: (text: string) => void
-  /** answers already given in the round (the System page's sample) */
+  /** answers already given in the round (a sample's) */
   answered?: Record<number, string>
   /** where it comes from: the project and the salon */
   from?: string
-  /** the window opens by itself when the question arrives (not on the System page's samples) */
+  /** the window opens by itself when the question arrives (not on a sample) */
   window?: boolean
 }): React.JSX.Element {
   const reply = onReply ?? ((text: string) => void window.atelier.replyAsk(folderId, ask.qid, text))

@@ -2,7 +2,7 @@ import * as React from "react"
 import { cn } from "cn"
 import { CheckIcon, ChevronRightIcon, CircleIcon } from "@/components/design/icons"
 import { DropdownMenu as DropdownMenuPrimitive } from "radix-ui"
-import { MENU_ENTER, MENU_LABEL, MENU_PANEL, MENU_ROW, MENU_ROW_LIT, MENU_SEPARATOR } from "@/components/bureau/menu"
+import { MENU_ENTER, MENU_LABEL, MENU_PANEL, MENU_ROW, MENU_ROW_LIT, MENU_SEPARATOR } from "@/components/ui/menu"
 
 function DropdownMenu({
   ...props

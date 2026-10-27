@@ -314,7 +314,7 @@ function TicketTile({ ticket: x, mission: m, ctx, selected, onOpen }: { ticket: 
         {x.status === 'waiting' && (
           <button
             type="button"
-            onClick={(e) => (kind === 'test' ? onOpen('demo') : kind === 'release' ? onOpen('release') : focusMissionComposer(e.currentTarget))}
+            onClick={() => (kind === 'test' ? onOpen('demo') : kind === 'release' ? onOpen('release') : focusMissionComposer())}
             className="relative -mr-1.5 h-6 shrink-0 rounded-[6px] px-1.5 text-small font-medium text-state-attention-text transition-colors duration-120 hover:bg-[color-mix(in_oklab,var(--state-attention)_14%,transparent)]"
           >
             {t(kind === 'test' ? 'missionSalon.ticket.test' : kind === 'release' ? 'missionSalon.ticket.release' : 'missionSalon.ticket.answer')}

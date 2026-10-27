@@ -643,15 +643,6 @@
 .rich-callout-body > :last-child { margin-bottom: 0; }
 .rich-callout-body p { margin: 6px 0; }
 
-/* Jarvis's mark on the live line (ChatThread `VoiceMark`), alive: its cells light in turn, 40 % to 90 %, 1.2 s a cycle. */
-.bureau-voix { width: 10px; height: 10px; color: var(--state-active); }
-.bureau-voix[data-live] rect { opacity: 0.4; animation: bureau-souffle 1.2s ease-in-out infinite; }
-.bureau-voix[data-live] rect:nth-child(2) { animation-delay: 0.24s; }
-.bureau-voix[data-live] rect:nth-child(3) { animation-delay: 0.48s; }
-.bureau-voix[data-live] rect:nth-child(4) { animation-delay: 0.72s; }
-.bureau-voix[data-live] rect:nth-child(5) { animation-delay: 0.96s; }
-@keyframes bureau-souffle { 0%, 50%, 100% { opacity: 0.4; } 15% { opacity: 0.9; } }
-
 /* While I write, a 2 × 14 px caret in the active hue at the end of the growing paragraph, blinking slowly. */
 .bureau-prose[data-streaming] > :last-child:not(ul, ol, div, table)::after,
 .bureau-prose[data-streaming] > :is(ul, ol):last-child > li:last-child::after { content: ''; display: inline-block; width: 2px; height: 14px; margin-left: 3px; vertical-align: -2px; background: var(--state-active); animation: bureau-clignote 1s steps(2, jump-none) infinite; }
@@ -682,9 +673,8 @@
 @keyframes bureau-luit { from { background-position: 100% 0; } to { background-position: 0% 0; } }
 .bureau-luit { background: linear-gradient(90deg, var(--bureau-ink-muted) 35%, var(--strong-foreground) 50%, var(--bureau-ink-muted) 65%) 0 0 / 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: bureau-luit 1.8s linear infinite; }
 @media (prefers-reduced-motion: reduce) {
-  .bureau-voix[data-live] rect, .bureau-prose[data-streaming] > :last-child::after, .bureau-prose[data-streaming] > :is(ul, ol):last-child > li:last-child::after, .bureau-arrivee, .bureau-fondu, .bureau-deplie, .bureau-ouvre[data-state='open'], .bureau-luit, .bureau-prose[data-streaming] > *, .bureau-prose[data-streaming] > :is(ul, ol) > li { animation: none; }
+  .bureau-prose[data-streaming] > :last-child::after, .bureau-prose[data-streaming] > :is(ul, ol):last-child > li:last-child::after, .bureau-arrivee, .bureau-fondu, .bureau-deplie, .bureau-ouvre[data-state='open'], .bureau-luit, .bureau-prose[data-streaming] > *, .bureau-prose[data-streaming] > :is(ul, ol) > li { animation: none; }
   .bureau-luit { color: var(--bureau-ink-muted); background: none; }
-  .bureau-voix[data-live] rect { opacity: 0.9; }
 }
 
 /* Jarvis's mark at work (components/design/jarvisMark.tsx): its squares breathe in the glider's order, a square and

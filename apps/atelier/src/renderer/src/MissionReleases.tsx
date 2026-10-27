@@ -42,7 +42,7 @@ export default function MissionReleases({
   return <ReleaseList r={r} mission={m} ctx={ctx} ticket={ticket} asking={asking} />
 }
 
-/** The releases as one list, on what was read (see MissionReleases); the System page gives it a sample. */
+/** The releases as one list, on what was read (see MissionReleases). */
 export function ReleaseList({ r, mission: m, ctx, ticket = null, asking = false }: { r: Releases | null; mission: MissionView; ctx: Ctx; ticket?: string | null; asking?: boolean }): React.JSX.Element {
   const [open, setOpen] = useState<string | null>(null)
   const idOf = (id: string): string => {

@@ -23,8 +23,7 @@ import { refsPlugin, useRefs, type Refs } from './refs'
 import { PrHover, TicketHover } from './Peek'
 import { Facts, type Fact } from '@/components/design/misc'
 import { IdentityBand } from '@/components/bureau/identityRow'
-import { LOGO } from '@/components/bureau/window'
-import { desktopSurface } from '@/components/bureau/windows'
+import { navigation } from '@/lib/navigation'
 import { JarvisMark } from '@/components/design/jarvisMark'
 import { AuthorAvatar, authorColor, roleName, roleOf, roleThe, useAuthorName, type Author } from '@/components/conversation/members'
 import { Embed, ResultCard, resultsOf } from '@/components/conversation/cards'
@@ -363,20 +362,6 @@ function BackToPresent({ onClick, fresh }: { onClick: () => void; fresh: boolean
         <ArrowDown className="size-3.5" />
       </button>
     </div>
-  )
-}
-
-/**
- * Jarvis's mark at 10 px — the logo's cells (window.tsx `LOGO`) — breathing on the live line while I work (index.css).
- * Never in a message's margin any more (Theo, 2026-10-26: « ce logo collé comme ça, illisible »).
- */
-export function VoiceMark({ className }: { className?: string }): React.JSX.Element {
-  return (
-    <svg viewBox="0 0 3 3" className={cn('bureau-voix shrink-0', className)} data-live="" aria-hidden>
-      {LOGO.map(([r, c]) => (
-        <rect key={`${r}${c}`} x={c + 0.1} y={r + 0.1} width={0.8} height={0.8} fill="currentColor" />
-      ))}
-    </svg>
   )
 }
 
@@ -789,7 +774,7 @@ function LineActions({ text, agent, ctx }: { text: string; agent: Extract<ChatIt
  */
 function openAgentThread(ctx: Ctx, item: Extract<ChatItem, { kind: 'agent' }>): void {
   const str = (v: unknown): string => (typeof v === 'string' ? v : '')
-  desktopSurface.current?.openAgent?.({ chatKey: ctx.chatKey, project: ctx.project, cwd: ctx.cwd, callId: item.call.id, type: str(item.call.input.subagent_type), task: str(item.call.input.description), at: item.at ?? '' })
+  navigation.current?.openAgent?.({ chatKey: ctx.chatKey, project: ctx.project, cwd: ctx.cwd, callId: item.call.id, type: str(item.call.input.subagent_type), task: str(item.call.input.description), at: item.at ?? '' })
 }
 
 function Item({ item, ctx }: { item: ChatItem; ctx: Ctx }): React.JSX.Element | null {
@@ -1349,7 +1334,7 @@ export function ChangeCard({
 function useAgentLog(chatKey: string, project: string, callId: string, running: boolean, wanted: boolean): ChatState | null {
   const [log, setLog] = useState<ChatState | null>(null)
   useEffect(() => {
-    // No chat (the System page's sample): nothing to read.
+    // No chat (a sample): nothing to read.
     if (typeof window.atelier.chat.agent !== 'function' || !callId || !chatKey) return
     let alive = true
     const read = (): void =>
@@ -1552,7 +1537,7 @@ export function AgentThread({
   const tick = useNow(!!item && (item.call.status === 'running' || item.working === true))
   const state = item ? agentState(item, tick) : { running: false, failed: false, asks: false, elapsed: 0 }
   const log = useAgentLog(chatKey, project, callId, state.running, true)
-  const openInside = (url: string): void => desktopSurface.current?.openUrl(url, project)
+  const openInside = (url: string): void => navigation.current?.openUrl(url, project)
   const links = useLinks(openInside)
   const refs = useRefs(project)
   const ctx: Ctx = { cwd, links, chatKey, project, openInside, refs }
@@ -1765,40 +1750,6 @@ function fileKindIcon(file: string): LucideIcon {
   if (['json', 'jsonc', 'yaml', 'yml', 'toml'].includes(ext)) return FileJson
   if (['ts', 'tsx', 'js', 'jsx', 'mjs', 'cjs', 'css', 'html', 'py', 'rs', 'go', 'sh', 'sql', 'swift', 'kt', 'java', 'rb', 'php'].includes(ext)) return Code
   return FileText
-}
-
-/**
- * The live line (langage.md, « Les pièces de la conversation »): what I do right now, in the first person, how long
- * since this turn began, the mark breathing. The only thing on screen that says « running ».
- */
-export function NowLine({ s, since, cwd, className }: { s: ChatState; since: number | null; cwd: string; className?: string }): React.JSX.Element {
-  const now = useNow(true)
-  const calls = [...s.calls.values()]
-  const last = calls.reverse().find((c) => c.status === 'running' && !['Agent', 'Task'].includes(c.name) && !/(^AskUserQuestion$|__ask$)/.test(c.name))
-  const agent = [...s.agents.values()].find((a) => a.call.status === 'running' || a.working === true)
-  const s_ = (v: unknown): string => (typeof v === 'string' ? v : '')
-  const text = last
-    ? nowOf(last, cwd)
-    : agent
-      ? t('chatView.now.agent', { name: s_(agent.call.input.description) || s_(agent.call.input.subagent_type) || 'Agent' })
-      : s.streaming
-        ? t('chatView.now.writing')
-        : t('chatView.now.thinking')
-  return (
-    <div className={cn('flex h-8 w-full shrink-0 flex-row items-center gap-2 px-4 font-mono text-small text-[var(--bureau-ink-muted)]', className)} role="status">
-      <VoiceMark />
-      <span className="min-w-0 truncate">{text}</span>
-      {since !== null && <span className="shrink-0 text-[var(--bureau-ink-faint)] tabular-nums">{formatDuration(Math.max(0, now - since))}</span>}
-    </div>
-  )
-}
-
-/** « Je lis apps/atelier/src/Chat.tsx »: a running call in the first person. */
-function nowOf(c: ToolCall, cwd: string): string {
-  const cat = categoryOf(c.name)
-  const target = shownTarget(c, cwd)
-  if (cat === 'jarvis' || cat === 'other') return t(`chatView.now.${cat}`, { target: `${verbOf(c.name)} ${target}`.trim().toLowerCase() })
-  return t(`chatView.now.${cat}`, { target })
 }
 
 /** The Wizz, on the box's toolbar: it asks the brain, right now, where it stands — in two lines, what it does and what it waits for. */
@@ -2192,7 +2143,7 @@ export function ConversationHeader({ project, name, facts = [] }: { project: str
 }
 
 /**
- * The conversation on a state given to it, nothing live behind: the System page shows every piece on a sample. Its
+ * The conversation on a state given to it, nothing live behind: a sample mission shows it. Its
  * composer sends nowhere, its question answers through `onReply`.
  */
 export function ConversationPreview({

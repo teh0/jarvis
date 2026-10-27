@@ -30,8 +30,7 @@ function remainingOf(plan: PlanWindow[] | null): { left: number | null; tone: 'o
  * starts over. With no plan known (no Claude login read yet), the well alone is drawn, dashed and faint, nothing beside
  * it (Theo, 2026-10-25: an empty well with « — » read as a bug), and the card says so. The account's token expired:
  * the dashed rule turns amber — said once, there — and the card says whose token, since when, and the command that
- * refreshes it, to copy. The endpoint refusing: the last windows stay, the card says it in grey. The bar's, and the
- * design system page's sample (`plan` alone).
+ * refreshes it, to copy. The endpoint refusing: the last windows stay, the card says it in grey. The bar's.
  */
 export function AiGaugeView({ plan, reading = null }: { plan: PlanWindow[] | null; reading?: PlanReading | null }): React.JSX.Element {
   const { left, tone } = remainingOf(plan)

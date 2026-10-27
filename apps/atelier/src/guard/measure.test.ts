@@ -40,6 +40,15 @@ describe('what the guard counts', () => {
     expect(COUNTERS.deadExports(files)).toEqual([`${R}lib/util.ts: unused`])
   })
 
+  it('follows a re-export written after other exports of the same file', () => {
+    const files = [
+      src(`${R}main.tsx`, "import { tab } from './panel'\nconsole.log(tab)"),
+      src(`${R}panel.tsx`, "export function ago(d: number) {\n  return { d }\n}\nconsole.log(ago)\nexport { tab } from './tab'"),
+      src(`${R}tab.ts`, 'export const tab = 1'),
+    ]
+    expect(COUNTERS.deadExports(files)).toEqual([])
+  })
+
   it('counts the files over 400 lines', () => {
     expect(count('filesOver400Lines', [src(`${R}Big.tsx`, 'x\n'.repeat(401)), src(`${R}Small.tsx`, 'x\n'.repeat(400))])).toBe(1)
   })

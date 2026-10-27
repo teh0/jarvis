@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { ExternalLink, Globe } from '@/components/design/icons'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { t } from '../../shared/i18n'
-import { desktopSurface } from '@/components/bureau/windows'
+import { navigation } from '@/lib/navigation'
 
 /**
  * A web link clicked anywhere in Jarvis (Theo, 2026-10-19: « ça aurait dû me proposer de l'ouvrir dans le
@@ -42,7 +42,7 @@ export default function LinkChooser(): React.JSX.Element {
         <DropdownMenuLabel className="truncate font-mono text-small font-normal text-muted-foreground" title={link?.url}>
           {link?.url}
         </DropdownMenuLabel>
-        <DropdownMenuItem onSelect={() => link && desktopSurface.current?.openUrl(link.url)}>
+        <DropdownMenuItem onSelect={() => link && navigation.current?.openUrl(link.url)}>
           <Globe />
           {t('links.inJarvis')}
         </DropdownMenuItem>

@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import type { Ask } from '../../shared/entities'
 import type { ChatItem } from '../../shared/chat'
 import { EMPTY_SKETCH, type ProjectSketch } from '../../shared/sketch'
-import { readReply } from '../../shared/reply'
 import { targetOf, verbOf } from './ChatThread'
 
 /**
@@ -74,20 +73,6 @@ export function nowOf(items: ChatItem[], cwd: string): { said: string; doing: st
     if (c) doing = why || [verbOf(c.name), targetOf(c, cwd)].filter(Boolean).join(' ')
   } else if (tools?.kind === 'agent') doing = String((tools.call.input as Record<string, unknown>).description ?? '')
   return { said: said?.kind === 'ai' ? said.text : '', doing, helpers }
-}
-
-export type Answered = { header: string; question: string; answer: string; box?: string }
-
-/**
- * Every question asked and its answer, in order: the recap that builds up as the interview goes.
- * A round's answer comes back as one text, a « Réponse : » line per question.
- */
-export function answersOf(items: ChatItem[]): Answered[] {
-  return items.flatMap((i) => {
-    if (i.kind !== 'question' || i.call.status === 'running' || !i.call.result) return []
-    const said = readReply(i.call.result)
-    return i.questions.map((q, k) => ({ header: q.header, question: q.question, box: q.box, answer: said[k] ?? (i.questions.length === 1 ? i.call.result.trim() : '') }))
-  })
 }
 
 /**

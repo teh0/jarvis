@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { formatTokens } from '../../shared/format'
 import { t } from '../../shared/i18n'
-import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
 import { cn } from 'cn'
 import { PaneTitle } from './MissionDashboard'
 
@@ -75,32 +74,6 @@ export function useSessionUsage(session: string): SessionUsage | null {
     }
   }, [session])
   return c
-}
-
-/**
- * A discussion's spend, in its window's status bar (Theo, 2026-10-19): the tokens it consumed, subagents included,
- * and what the API would have billed — the same numbers as a ticket's, in the same words.
- */
-export function DiscussionUsage({ session }: { session: string }): React.JSX.Element | null {
-  const usage = useSessionUsage(session)
-  const c = useContextWindow(session)
-  if (!usage || usage.total <= 0) return null
-  const fresh = (u: { input: number; cache: number; output: number }): number => u.input + u.cache + u.output
-  // Simpler (Theo, 2026-10-20: « simplifier l'affichage de consommation ; pour le moment, enlève la
-  // limite »): what it consumed and what it would have cost, one quiet line; the context gauge stays off.
-  return (
-    <div className="flex items-center gap-x-1.5 whitespace-nowrap tabular-nums">
-      <HoverCard openDelay={200}>
-        <HoverCardTrigger asChild>
-          <span className="cursor-default underline decoration-border decoration-dotted underline-offset-4">{t('sessionUsage.tokens', { tokens: formatTokens(usage.total) })}</span>
-        </HoverCardTrigger>
-        <HoverCardContent align="end" className="w-[400px] overflow-hidden p-0">
-          <UsageBreakdown usage={usage} main={fresh(usage.main)} />
-        </HoverCardContent>
-      </HoverCard>
-      {c && c.cost > 0 && <span title={t('sessionUsage.ifApi')}>· {dollars(c.cost)}</span>}
-    </div>
-  )
 }
 
 /**

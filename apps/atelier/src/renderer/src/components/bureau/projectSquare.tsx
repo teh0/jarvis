@@ -15,8 +15,6 @@ export const squareRadius = (size: number): string => (size >= 48 ? 'var(--burea
  * an 80 px column, as a Mac lays out its desktop. The project, « Ajouter un projet » and the trash share it.
  */
 export const DESKTOP_SQUARE = 48
-export const DESKTOP_ICON = 'bureau-icone grid w-20 justify-items-center gap-1.5 px-1 pt-2 pb-1.5 text-center'
-export const DESKTOP_LABEL = 'max-w-full truncate text-small font-medium leading-tight'
 
 export function ProjectSquare({
   project,

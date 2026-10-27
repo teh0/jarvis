@@ -4,7 +4,7 @@ import { formatReply } from '../../../../shared/reply'
 import { t } from '../../../../shared/i18n'
 
 /**
- * A conversation for the System page, played through the chat's own reducer (shared/chat.ts) from transcript records
+ * A sample conversation, played through the chat's own reducer (shared/chat.ts) from transcript records
  * written here: what a real session writes, in the same shape — so the page shows the pieces as the window draws
  * them, never a drawing of them. `working`: a turn under way after a first one closed; `asking`: a question waiting
  * (`ask`, three choices); `round`: two questions in one card, the first already answered; `answered`: the same question

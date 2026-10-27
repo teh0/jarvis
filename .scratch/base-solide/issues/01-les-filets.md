@@ -34,3 +34,5 @@ Référence du 2026-10-27 : boutons faits main 132, couleurs en dur 92, couleurs
 - La détection d'un changement de couleur est prouvée par les tests de `pixels.test.mjs` et par les passages de mise au point, pas par un test rejoué à chaque fois.
 - Le contrôle « un rôle manque dans Cendre, Sombre ou Onyx » viendra avec les rôles (ticket 03).
 - Le français dans les noms est compté par lexique : un mot absent du lexique passe.
+- Après un rechargement de la fenêtre, la durée de la mission d'exemple (en bas à droite des écrans de mission, 113 × 19 px) change : l'exemple date ses tickets au chargement, avant que l'horloge ne soit figée. Réenregistrer la référence après un rechargement, ou lire cette zone comme du bruit.
+- Le renderer du Jarvis d'essai ne prend pas toujours un changement à chaud : recharger la fenêtre avant de comparer.

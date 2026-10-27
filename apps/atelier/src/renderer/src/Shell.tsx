@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 import type { HomeData } from '../../shared/home'
 import type { Project } from '../../shared/types'
 import { t } from '../../shared/i18n'
-import { PROJECT_TOOLS, desktopSurface, isProjectTool, type AppId, type ProjectTool } from '@/components/bureau/windows'
+import { PROJECT_TOOLS, navigation, isProjectTool, type AppId, type ProjectTool } from '@/lib/navigation'
 import { DesktopToast } from '@/components/bureau/toast'
 import { ProjectSquare } from '@/components/bureau/projectSquare'
 import { JarvisMark } from '@/components/design/jarvisMark'
@@ -40,9 +40,9 @@ type Place =
   | { kind: 'tool'; project: string; tool: ProjectTool }
   | { kind: 'salon'; project: string; session: string }
   | { kind: 'new'; project: string; n: number }
-  /** in development only: the System page's mission in the salon, with its five tickets */
+  /** in development only: a sample mission in the salon, with its five tickets */
   | { kind: 'sample'; project: string }
-  | { kind: 'app'; app: 'system' | 'trash' | 'consumption' }
+  | { kind: 'app'; app: 'trash' | 'consumption' }
 
 /** What the right-hand panel holds, one at a time: a web page, the device, a mission's ticket, a subagent's thread. */
 type Panel =
@@ -79,7 +79,7 @@ const projectOf = (p: Place): string | null => ('project' in p ? p.project : nul
  * window. At the left the column of projects, then the side column — Accueil's salons of every project by state, or
  * the project's own: its overview, its discussions, its missions —, the user bar floating over the bottom of both;
  * the main area in the middle; the browser or the device in a panel at the right. The settings are a large modal
- * over it, adding a project is a dialog. It answers `desktopSurface` as the desktop did, so a notification, the ⌘K or
+ * over it, adding a project is a dialog. It answers `navigation` as the desktop did, so a notification, the ⌘K or
  * the main process still lead somewhere: a mission to its salon, a ticket to its mission's salon and its panel.
  */
 export default function Shell({
@@ -93,7 +93,7 @@ export default function Shell({
   /** your GitHub account, for the user bar */
   account: string | null
   onSearch: () => void
-  /** one of Jarvis's screens: the settings, the design system, a project's tool, the setup */
+  /** one of Jarvis's screens: the settings, a project's tool, the setup */
   renderApp: (app: AppId, project: Project | undefined, close: () => void) => React.ReactNode
   removeProject: (project: Project) => void
 }): React.JSX.Element {
@@ -166,7 +166,7 @@ export default function Shell({
     if (app === 'setup' || app === 'revise') return setSetup({ app, project: path })
     if (path && isProjectTool(app)) return go({ kind: 'tool', project: path, tool: app })
     if (app === 'device') return setPanel({ kind: 'device', url: '' })
-    if (app === 'system' || app === 'trash' || app === 'consumption') return go({ kind: 'app', app })
+    if (app === 'trash' || app === 'consumption') return go({ kind: 'app', app })
     // The task manager is gone with the desktop (GLOSSARY.md): Accueil says what runs.
     go({ kind: 'home' })
   }
@@ -175,7 +175,7 @@ export default function Shell({
   const surface = useRef({ openProject, openSalon, startMission, openApp, setPanel })
   surface.current = { openProject, openSalon, startMission, openApp, setPanel }
   useEffect(() => {
-    desktopSurface.current = {
+    navigation.current = {
       openUrl: (url, project = '') => surface.current.setPanel({ kind: 'page', url, project }),
       showDevice: (url) => surface.current.setPanel({ kind: 'device', url }),
       openTicket: (project, session, ticket, label) => {
@@ -194,7 +194,7 @@ export default function Shell({
       openAgent: (a) => surface.current.setPanel({ kind: 'agent', ...a }),
     }
     return () => {
-      desktopSurface.current = null
+      navigation.current = null
     }
   }, [])
 
@@ -287,7 +287,7 @@ export default function Shell({
           <main className="flex min-w-0 flex-1 flex-col bg-shell-main">
             {place.kind === 'home' || !project ? (
               place.kind === 'app' ? (
-                <AppScreen app={place.app} renderApp={renderApp} />
+                <AppScreen app={place.app} />
               ) : (
                 <>
                   <MainHeader icon={<JarvisMark size={20} />} title={t('shell.home')} sub={home ? greetingOf(home, talks) : undefined} />
@@ -379,7 +379,7 @@ export default function Shell({
       <Dialog open={setup !== null} onOpenChange={(o) => !o && setSetup(null)}>
         {setup && (
           <DialogContent
-            bar={setupProject ? `${t(`bureau.app.${setup.app}`)} - ${setupProject.name}` : t('bureau.app.setup')}
+            heading={setupProject ? `${t(`bureau.app.${setup.app}`)} - ${setupProject.name}` : t('bureau.app.setup')}
             className="h-[min(780px,calc(100%-4rem))] w-[min(1240px,calc(100%-4rem))] max-w-none overflow-hidden rounded-control sm:max-w-none"
             bodyClassName="flex min-h-0 flex-1 flex-col gap-0 overflow-y-auto p-0"
             onInteractOutside={(e) => e.preventDefault()}
@@ -409,13 +409,13 @@ function MainHeader({ icon, title, sub }: { icon: React.ReactNode; title: string
   )
 }
 
-/** A screen of Jarvis that belongs to no project: the design system, the trash, the consumption. */
-function AppScreen({ app, renderApp }: { app: 'system' | 'trash' | 'consumption'; renderApp: (app: AppId, project: Project | undefined, close: () => void) => React.ReactNode }): React.JSX.Element {
+/** A screen of Jarvis that belongs to no project: the trash, the consumption. */
+function AppScreen({ app }: { app: 'trash' | 'consumption' }): React.JSX.Element {
   return (
     <>
       <MainHeader icon={<AppIcon app={app} />} title={t(`bureau.app.${app}`)} />
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-        {app === 'trash' ? <Trash /> : app === 'consumption' ? <EmptyState icon={ChartBar}>{t('bureau.tokens.soon')}</EmptyState> : renderApp(app, undefined, () => undefined)}
+        {app === 'trash' ? <Trash /> : <EmptyState icon={ChartBar}>{t('bureau.tokens.soon')}</EmptyState>}
       </div>
     </>
   )

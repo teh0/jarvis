@@ -4,7 +4,7 @@ import type { Project } from '../../shared/types'
 import { t } from '../../shared/i18n'
 import { TicketSheet, type Ctx, type PeekTab } from './MissionDashboard'
 import { PaneEmpty } from './MissionDashboard'
-import { desktopSurface } from '@/components/bureau/windows'
+import { navigation } from '@/lib/navigation'
 import { useNow } from './useSessionThread'
 
 /**
@@ -34,7 +34,7 @@ export default function TicketWindow({ project, session, ticket }: { project: Pr
     project: project.path,
     projectName: project.name,
     cwd: mission.folder || d?.cwd || project.path,
-    openInside: (u) => desktopSurface.current?.openUrl(u, project.path),
+    openInside: (u) => navigation.current?.openUrl(u, project.path),
     say: d ? (text) => void window.atelier.chat.send(d.key, text) : undefined,
   }
   return <TicketSheet mission={mission} ticket={x} ctx={ctx} now={now} tab={tab} onTab={setTab} />

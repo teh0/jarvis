@@ -7,7 +7,7 @@ import { PaneEmpty, TicketDemo, TicketDetail, TicketRelease, type Ctx } from '..
 import { AgentThread, useAgentNow } from '../../ChatThread'
 import type { TicketTab } from './ticketTab'
 import PlanView from '../../PlanView'
-import { desktopSurface } from '@/components/bureau/windows'
+import { navigation } from '@/lib/navigation'
 import { Prose } from '@/components/design/prose'
 import { Check, ChevronDown, ChevronUpIcon, Play } from '@/components/design/icons'
 import { Button } from '@/components/ui/button'
@@ -308,7 +308,7 @@ function Member({ run: r, ctx, now, ticketId }: { run: RunRow; ctx: Ctx; now: nu
   const author = { kind: 'agent' as const, role: roleOf(r.agent) }
   const running = !r.ended_at
   const ms = Math.max(0, (r.ended_at ? Date.parse(r.ended_at) : now) - Date.parse(r.started_at))
-  const open = (): void => void desktopSurface.current?.openAgent?.({ chatKey: ctx.chatKey, project: ctx.project, cwd: ctx.cwd, callId: r.id, type: r.agent, task: r.description, at: r.started_at })
+  const open = (): void => void navigation.current?.openAgent?.({ chatKey: ctx.chatKey, project: ctx.project, cwd: ctx.cwd, callId: r.id, type: r.agent, task: r.description, at: r.started_at })
   return (
     <button type="button" onClick={open} title={t('missionSalon.members.open')} className={cn('flex min-h-[52px] w-full min-w-0 items-center gap-3 rounded-control px-2 py-1.5 text-left transition-colors duration-120 hover:bg-shell-hover', !running && 'opacity-90')}>
       <AuthorAvatar author={author} size={32} />

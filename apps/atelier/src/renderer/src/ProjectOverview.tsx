@@ -9,7 +9,7 @@ import { RelativeTime } from '@/components/design/misc'
 import { ProgressStrip } from '@/components/bureau/missionHeader'
 import { ProjectSquare } from '@/components/bureau/projectSquare'
 import { useProjectIcon } from '@/components/design/projectIcon'
-import { desktopSurface } from '@/components/bureau/windows'
+import { navigation } from '@/lib/navigation'
 import { Panel, Tile, Title } from '@/components/shell/homeRecap'
 import { Button } from '@/components/ui/button'
 import { ArrowRight, ChartBar, Chat, FolderOpen, GitBranch, GitPullRequest, Globe, LogoGithub, Rocket, Smartphone, Task, type LucideIcon } from '@/components/design/icons'
@@ -93,7 +93,7 @@ export function ProjectOverview({
         ) : (
           <Action icon={FolderOpen} label={t('overview.action.repo')} sub={t('overview.action.finder')} onClick={() => window.atelier.revealInFinder(project.path)} />
         )}
-        {prod && <Action icon={Globe} label={t('overview.action.prod')} sub={prod.label} onClick={() => desktopSurface.current?.openUrl(prod.url, project.path)} />}
+        {prod && <Action icon={Globe} label={t('overview.action.prod')} sub={prod.label} onClick={() => navigation.current?.openUrl(prod.url, project.path)} />}
         {mobile && <Action icon={Smartphone} label={t('overview.action.device')} sub={t('overview.action.deviceSub')} onClick={onDevice} />}
       </div>
 
@@ -173,7 +173,7 @@ function Banner({ project, about, stacks, links }: { project: Project; about: st
           </span>
           <span className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2 pb-1">
             {links.map((l) => (
-              <LinkPill key={l.url} icon={l.kind === 'monitor' ? ChartBar : Globe} label={l.label} onClick={() => desktopSurface.current?.openUrl(l.url, project.path)} />
+              <LinkPill key={l.url} icon={l.kind === 'monitor' ? ChartBar : Globe} label={l.label} onClick={() => navigation.current?.openUrl(l.url, project.path)} />
             ))}
             {project.slug && <LinkPill icon={LogoGithub} label={project.slug} mono onClick={() => window.open(`https://github.com/${project.slug}`)} />}
           </span>

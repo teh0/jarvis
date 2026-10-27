@@ -1,9 +1,7 @@
-import { useContext, useEffect, useMemo, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { cn } from 'cn'
 import { CheckList, CheckRow } from '@/components/design/checkList'
 import { agentEmoji } from '@/components/design/agentEmoji'
-import { CountCap } from '@/components/bureau/pane'
 import type { TrailEvent } from '../../shared/trail'
 import { TICKET_STEPS, type MissionView, type NoteEntry, type RunRow, type TicketRow } from '../../shared/entities'
 import { Inline } from './AskView'
@@ -20,17 +18,14 @@ import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { ArrowLeft, ChevronDown, ChevronUpIcon, Copy, FileText, FolderOpen, GitPullRequest, ListChecked, MoreHorizontal, Play, Rocket, type LucideIcon } from '@/components/design/icons'
 import { IdentityRow } from '@/components/bureau/identityRow'
-import { TitleSlot } from '@/components/bureau/window'
 import { TextTabs } from '@/components/bureau/textTabs'
 import { model } from '../../shared/templates'
 
 /**
- * The mission's box, to write what doesn't go: in a desktop window its own, else the one on screen (the shell has a
- * single mission salon at a time).
+ * The mission's box, to write what doesn't go: the one on screen (the shell has a single mission salon at a time).
  */
-export function focusMissionComposer(from: HTMLElement): void {
-  const root: ParentNode = from.closest('.bureau-fenetre') ?? document
-  root.querySelector<HTMLTextAreaElement>('#mission-conversation textarea')?.focus()
+export function focusMissionComposer(): void {
+  document.querySelector<HTMLTextAreaElement>('#mission-conversation textarea')?.focus()
 }
 
 /** Where the mission's conversation is: what a ticket's live work is read from. */
@@ -96,7 +91,6 @@ function ticketState(x: TicketRow): { word: string; attention: boolean } {
  */
 export function TicketHead({ ticket: x, mission: m, ctx, now = Date.now(), tools, onBack }: { ticket: TicketRow; mission: MissionView; ctx: Ctx; now?: number; /** buttons of its own, at the right */ tools?: React.ReactNode; /** in its mission's window: « ← Tickets », back to the board */ onBack?: () => void }): React.JSX.Element {
   const state = ticketState(x)
-  const slot = useContext(TitleSlot)
   const run = m.runs.filter((r) => r.ticket === x.id && !r.ended_at && !r.parent).at(-1)
   const step = x.step || run?.step || ''
   const pr = x.prs.find((p) => p.own) ?? x.prs[0]
@@ -117,11 +111,7 @@ export function TicketHead({ ticket: x, mission: m, ctx, now = Date.now(), tools
   const identity = <IdentityRow project={x.project} name={ctx.projectName} crumb={id} />
   return (
     <header className="@container flex shrink-0 flex-col border-b border-[var(--bureau-filet)] px-6 pt-4 pb-4">
-      {onBack ? null : slot ? (
-        createPortal(identity, slot)
-      ) : (
-        <div className="mb-4">{identity}</div>
-      )}
+      {onBack ? null : <div className="mb-4">{identity}</div>}
       <div className="flex min-w-0 items-start gap-4">
         <h1 className={cn('min-w-0 flex-1 truncate font-semibold text-[var(--strong-foreground)]', onBack ? 'text-title' : 'text-display')} title={x.title}>
           {x.title}
@@ -309,7 +299,7 @@ export function TicketDemo({ ticket: x, ctx, decision = true }: { ticket: Ticket
                 variant="outline"
                 size="xs"
                 title={t('mission.action.notOkHint')}
-                onClick={(e) => focusMissionComposer(e.currentTarget)}
+                onClick={() => focusMissionComposer()}
               >
                 {t('mission.action.notOk')}
               </Button>
@@ -522,16 +512,6 @@ export function PaneTitle({ children, count, className }: { children: React.Reac
       <span>{children}</span>
       {count !== undefined && <span className="tabular-nums">— {count}</span>}
     </h3>
-  )
-}
-
-/** The title of a section of a page (the note's brief, what came on the way): 16 px at 500, a section away from what came before. */
-export function SectionTitle({ children, count }: { children: React.ReactNode; count?: number }): React.JSX.Element {
-  return (
-    <h2 className="flex items-center gap-2 text-heading font-semibold text-[var(--bureau-ink-strong)]">
-      <span>{children}</span>
-      {count !== undefined && <CountCap count={count} zero />}
-    </h2>
   )
 }
 

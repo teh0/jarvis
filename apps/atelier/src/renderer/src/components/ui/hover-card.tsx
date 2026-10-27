@@ -1,7 +1,7 @@
 import * as React from "react"
 import { cn } from "cn"
 import { HoverCard as HoverCardPrimitive } from "radix-ui"
-import { MENU_ENTER, MENU_PANEL } from "@/components/bureau/menu"
+import { MENU_ENTER, MENU_PANEL } from "@/components/ui/menu"
 
 function HoverCard({
   ...props

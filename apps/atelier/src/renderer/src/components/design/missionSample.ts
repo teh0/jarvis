@@ -5,7 +5,7 @@ import { t } from '../../../../shared/i18n'
 import type { Ctx } from '../../MissionDashboard'
 
 /**
- * A mission for the System page, in the rows a real one is read from (shared/entities.ts): its map, five tickets
+ * A sample mission, in the rows a real one is read from (shared/entities.ts): its map, five tickets
  * across every state, the agents it ran, what they changed, where it shipped — so the page shows the pieces of a
  * mission's window as they draw themselves, never a drawing of them. Beside conversationSample.ts.
  */

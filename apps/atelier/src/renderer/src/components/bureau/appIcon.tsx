@@ -1,8 +1,8 @@
 import { Activity, Brain, ChartBar, FileText, Globe, ImageIcon, KeyRound, Palette, Plus, RotateCw, Server, Settings, Smartphone, Tag, Trash2, type LucideIcon } from '@/components/design/icons'
-import type { AppId } from './windows'
+import type { AppId } from '@/lib/navigation'
 
-/** What a window shows before its name when it belongs to no project: a Carbon icon per screen of Jarvis, a globe for a web page, a tag for a ticket. */
-export type AppIconId = AppId | 'browser' | 'ticket'
+/** What a screen shows before its name when it belongs to no project: a Carbon icon per screen of Jarvis, a globe for a web page, a tag for a ticket, a palette for the skin. */
+export type AppIconId = AppId | 'browser' | 'ticket' | 'system'
 
 const ICONS: Record<AppIconId, LucideIcon> = {
   settings: Settings,

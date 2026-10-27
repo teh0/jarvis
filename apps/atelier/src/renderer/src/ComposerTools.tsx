@@ -87,7 +87,7 @@ function ModelMenu({ chatKey }: { chatKey: string }): React.JSX.Element | null {
   return <ModelButton name={model?.name ?? now.model} effort={now.effort} models={models} model={now.model} onChoose={choose} />
 }
 
-/** The button and its menu: the models, then the efforts of the one chosen. Drawn alone on the System page. */
+/** The button and its menu: the models, then the efforts of the one chosen. */
 export function ModelButton({
   name,
   effort,

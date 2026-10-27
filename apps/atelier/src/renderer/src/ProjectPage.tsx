@@ -12,14 +12,14 @@ import { ProjectDecisions, ProjectGlossary, ProjectMemory } from './ProjectDocs'
 import ProjectFigmaFiles from './ProjectFigmaFiles'
 import { loadFigmaFiles } from './lib/figma'
 import { Button } from '@/components/ui/button'
-import { desktopSurface, type ProjectTool } from '@/components/bureau/windows'
+import { navigation, type ProjectTool } from '@/lib/navigation'
 import { EmptyRow } from '@/components/design/settings'
 import { PaneHead, CountCap } from '@/components/bureau/pane'
 import { Book, Brain, KeyRound, LogoFigma, Plug, type LucideIcon } from '@/components/design/icons'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
 /**
- * One of a project's tools, the pane at the right of the project's window (ProjectWindow.tsx): its head — its icon at
+ * One of a project's tools, the pane at the right of the project's window: its head — its icon at
  * 20 px, its name in `text-heading`, one grey line of what it holds (`PaneHead`) —, then a single level of text tabs,
  * then the tool. The project itself — its icon, its facts, its gestures — is said once, in the window's header band,
  * never here.
@@ -50,7 +50,7 @@ export default function ProjectPage({
   // The foundation's pieces are the tabs; a banner says when there's none yet, or a setup under way.
   const [f, setF] = useState<Awaited<ReturnType<typeof window.atelier.foundation>> | null>(null)
   // The setup, or its revision: the assistant's window on the desktop, beside this one.
-  const setUp = (revision: boolean): void => desktopSurface.current?.openApp(revision ? 'revise' : 'setup', project.path)
+  const setUp = (revision: boolean): void => navigation.current?.openApp(revision ? 'revise' : 'setup', project.path)
   useEffect(() => {
     const read = (): void => {
       void window.atelier.foundation(project.path).then(setF)

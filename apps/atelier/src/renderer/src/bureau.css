@@ -121,7 +121,6 @@
   --bureau-entete: var(--bureau-bandeau-b);              /* the header surface under a title bar (facts line, toolbar) */
   --bureau-titre: linear-gradient(#fdfeff, #dbe9f8 55%, var(--bureau-bandeau-b));
   --bureau-titre-inactif: saturate(0.4) brightness(1.04);   /* the filter on an inactive window's title bar */
-  --bureau-titre-dialogue: var(--bureau-titre);             /* a dialog's title strip: never see-through */
   --bureau-bandeau: linear-gradient(var(--bureau-bandeau-a), #d6e6f7);
   --bureau-statut-bord: #c3d3e6;
   --bureau-haut: linear-gradient(#f6f9fd, #d7e5f5);         /* the top bar */
@@ -339,41 +338,6 @@
 .bureau[data-wall='uni'] { background: var(--bureau-fond-uni); }
 .bureau .font-mono, .bureau code, .bureau kbd { font-family: var(--bureau-mono); }
 
-/* ── A window ── */
-.bureau-fenetre {
-  background: var(--bureau-verre);
-  border: 1px solid var(--bureau-fenetre-bord);
-  border-radius: var(--bureau-r-fenetre);
-  box-shadow: var(--bureau-ombre-fenetre);
-}
-.bureau-fenetre[data-inactive] { box-shadow: var(--bureau-ombre-fenetre-inactive); }
-.bureau-fenetre[data-inactive] .bureau-titre { filter: var(--bureau-titre-inactif); }
-/* Where a dragged window will snap (windows.ts, rule 3): a 1 px rule in the active hue on a faint fond, in 120 ms,
-   moving in 120 ms from one zone to the next. */
-.bureau-aimant {
-  position: absolute;
-  border: 1px solid var(--state-active);
-  background: var(--bureau-aimant);
-  pointer-events: none;
-  animation: bureau-aimant 120ms ease-out;
-  transition: left 120ms ease-out, top 120ms ease-out, width 120ms ease-out, height 120ms ease-out;
-}
-@keyframes bureau-aimant { from { opacity: 0; } }
-/* A window the keyboard brought to the front: a 1 px rule of the focus hue inside its frame, gone in 600 ms. */
-.bureau-focus-clavier {
-  position: absolute;
-  inset: 0;
-  border: 1px solid var(--bureau-filet-focus);
-  pointer-events: none;
-  animation: bureau-focus-clavier 600ms ease-out forwards;
-}
-@keyframes bureau-focus-clavier { 0%, 50% { opacity: 1; } 100% { opacity: 0; } }
-.bureau-titre {
-  background: var(--bureau-titre);
-  backdrop-filter: var(--bureau-flou);
-  border-bottom: 1px solid var(--bureau-bord-clair);
-  color: var(--bureau-ink-banner);
-}
 .bureau-bandeau { background: var(--bureau-bandeau); border-bottom: 1px solid var(--bureau-filet); }
 .bureau-volet { background: var(--bureau-fenetre); border-left: 1px solid var(--bureau-filet); }
 .bureau-console { background: var(--bureau-console); color: var(--bureau-console-encre); box-shadow: var(--bureau-console-ombre); }
@@ -399,14 +363,8 @@
 .bureau-rang:hover { background: var(--bureau-survol); }
 .bureau-rang[data-on] { background: var(--bureau-liste-choisie); }
 .bureau-rang[data-ton='attention'] { background: var(--state-attention-bg); box-shadow: inset 0 1px 0 var(--bureau-ambre-filet), inset 0 -1px 0 var(--bureau-ambre-filet); }
-/* A dialog is a small window: the window's border, radius and shadow; `sans-tete` (every dialog now) draws its own
-   header band or title bar, the XP strip stays for a dialog without it. */
+/* A dialog: the window's border, radius and shadow on one surface (ui/dialog.tsx draws its title and its ×). */
 .bureau-dialogue { border-radius: var(--bureau-r-fenetre); box-shadow: var(--bureau-ombre-dialogue); overflow: hidden; background: var(--bureau-fenetre); border: 1px solid var(--bureau-fenetre-bord); }
-.bureau-dialogue:not(.sans-tete) {
-  border-top: 28px solid transparent;
-  background: var(--bureau-titre-dialogue) border-box top / 100% 28px no-repeat, linear-gradient(var(--bureau-fenetre), var(--bureau-fenetre)) padding-box;
-  box-shadow: inset 0 1px 0 var(--bureau-bord-clair), 0 0 0 1px var(--bureau-fenetre-bord), var(--bureau-ombre-dialogue);
-}
 /* The bureau is light whatever the Mac's theme: code takes its light colours there, never the dark ones (Theo,
    2026-10-24: « problème de lisibilité »). The console keeps its dark ground and its dark colours. */
 .dark .bureau .tok, .dark .bureau .code-shiki .shiki span, .dark .bureau-tokens .tok, .dark .bureau-tokens .code-shiki .shiki span { color: var(--shiki-light); }
@@ -435,7 +393,6 @@ html:not([data-os='jarvis']) .bureau-feu { width: 12px; height: 12px; border-rad
 .bureau-feu[data-ctl='close'] { background: var(--bureau-feu-fermer); }
 .bureau-feu[data-ctl='minimise'] { background: var(--bureau-feu-reduire); }
 .bureau-feu[data-ctl='maximise'] { background: var(--bureau-feu-agrandir); }
-.bureau-fenetre[data-inactive] .bureau-feu { background: var(--bureau-feu-inactif); }
 .bureau-feux:hover .bureau-feu, .bureau-feux[data-hover] .bureau-feu, .bureau-feu:focus-visible { color: var(--bureau-feu-encre); }
 .bureau-feux:hover .bureau-feu[data-ctl='close'], .bureau-feux[data-hover] .bureau-feu[data-ctl='close'] { background: var(--bureau-feu-fermer); }
 .bureau-feux:hover .bureau-feu[data-ctl='minimise'], .bureau-feux[data-hover] .bureau-feu[data-ctl='minimise'] { background: var(--bureau-feu-reduire); }
@@ -452,9 +409,6 @@ html:not([data-os='jarvis']) .bureau-feu { width: 12px; height: 12px; border-rad
 .bureau-progres { height: 6px; border-radius: var(--bureau-r-controle); overflow: hidden; background: var(--bureau-progres); box-shadow: var(--bureau-progres-ombre); }
 .bureau-progres > i { display: block; height: 100%; border-radius: var(--bureau-r-controle); background: var(--bureau-brillant-succes); }
 .bureau-progres > i[data-attention] { background: var(--bureau-brillant-attention); }
-
-/* ── The top bar, under the Mac's buttons ── */
-.bureau-haut { background: var(--bureau-haut); border-bottom: 1px solid var(--bureau-haut-bord); box-shadow: var(--bureau-haut-ombre); }
 
 /* ── The desktop's icons ── */
 .bureau-icone { color: var(--bureau-sur-fond); text-shadow: var(--bureau-ombre-texte-icone); border: 1px dashed transparent; border-radius: var(--bureau-r-selection); }

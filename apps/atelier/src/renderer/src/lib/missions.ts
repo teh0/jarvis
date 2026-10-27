@@ -35,9 +35,3 @@ export function nowOf(m: Mission, group: Group, projectName: string): string {
   if (group === 'done') return t('missions.now.done', { count: m.tickets.filter((x) => x.status === 'shipped').length })
   return missionLead(m)
 }
-
-/** How many of a mission's tickets shipped, out of those kept: `n/m`. */
-export function shippedOf(m: Pick<MissionView, 'tickets'>): { shipped: number; total: number } {
-  const kept = m.tickets.filter((x) => x.status !== 'dropped')
-  return { shipped: kept.filter((x) => x.status === 'shipped').length, total: kept.length }
-}

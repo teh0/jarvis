@@ -3,7 +3,8 @@ import { cn } from "cn"
 import { Dialog as DialogPrimitive } from "radix-ui"
 
 import { Button } from "@/components/ui/button"
-import { TitleBar, TitleMark, WindowButton } from "@/components/bureau/window"
+import { X } from "@/components/design/icons"
+import { t } from "../../../../shared/i18n"
 
 function Dialog({
   ...props
@@ -45,65 +46,56 @@ function DialogOverlay({
   )
 }
 
+/** The × that closes a dialog, a quiet icon button: its meaning in its label and tooltip (Échap closes it too). */
+function DialogCloseButton({ className }: { className?: string }) {
+  return (
+    <DialogPrimitive.Close asChild>
+      <Button variant="ghost" size="icon-sm" aria-label={t("common.close")} title={`${t("common.close")}  (Esc)`} className={cn("text-[var(--bureau-ink-muted)] hover:text-[var(--bureau-ink-strong)]", className)}>
+        <X className="size-4" />
+      </Button>
+    </DialogPrimitive.Close>
+  )
+}
+
+const FRAME =
+  "bureau-tokens light bureau-dialogue fixed top-[50%] left-[50%] z-50 w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] font-[family-name:var(--bureau-ui)] text-[var(--bureau-ink)] duration-150 outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 sm:max-w-lg"
+
 /**
- * A dialog is a small window (langage.md, « Jarvis OS »): the window's rule, radius and shadow, a `DialogHeader` on the
- * header surface, its buttons at the foot. `bar`: a title bar as a window's (its icon, its title, the × that closes),
- * the content then sits in a body whose classes are `bodyClassName`; without it, the × alone at the top right.
+ * A dialog, framed as Discord's: one surface, its radius and shadow, no title bar. `heading`: its title at the top
+ * left and the × at the top right on one row, the content under them in a body whose classes are `bodyClassName`;
+ * without it, the × alone at the top right over the content.
  */
 function DialogContent({
   className,
   children,
   showCloseButton = true,
-  bar,
-  barIcon,
+  heading,
   bodyClassName,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
-  bar?: React.ReactNode
-  barIcon?: React.ReactNode
+  heading?: React.ReactNode
   bodyClassName?: string
 }) {
-  if (bar)
+  if (heading)
     return (
       <DialogPortal data-slot="dialog-portal">
         <DialogOverlay />
-        <DialogPrimitive.Content
-          data-slot="dialog-content"
-          className={cn(
-            "bureau-tokens light bureau-dialogue sans-tete fixed top-[50%] left-[50%] z-50 flex w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] flex-col font-[family-name:var(--bureau-ui)] text-[var(--bureau-ink)] duration-150 outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 sm:max-w-lg",
-            className
-          )}
-          {...props}
-        >
-          <TitleBar icon={barIcon ?? <TitleMark />} title={bar}>
-            {showCloseButton && (
-              <DialogPrimitive.Close asChild>
-                <WindowButton role="close" label="Fermer" title="Fermer  (Esc)" className="outline-none focus-visible:ring-2 focus-visible:ring-ring/50" />
-              </DialogPrimitive.Close>
-            )}
-          </TitleBar>
-          <div className={cn("grid gap-4 p-5", bodyClassName)}>{children}</div>
+        <DialogPrimitive.Content data-slot="dialog-content" className={cn(FRAME, "flex flex-col", className)} {...props}>
+          <div className="flex shrink-0 items-center gap-3 pt-4 pr-3 pl-5">
+            <span className="min-w-0 flex-1 truncate text-heading font-semibold text-[var(--strong-foreground)]">{heading}</span>
+            {showCloseButton && <DialogCloseButton className="-my-1" />}
+          </div>
+          <div className={cn("grid gap-4 px-5 pt-3 pb-5", bodyClassName)}>{children}</div>
         </DialogPrimitive.Content>
       </DialogPortal>
     )
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay />
-      <DialogPrimitive.Content
-        data-slot="dialog-content"
-        className={cn(
-          "bureau-tokens light bureau-dialogue sans-tete fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 p-5 font-[family-name:var(--bureau-ui)] text-[var(--bureau-ink)] duration-150 outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 sm:max-w-lg",
-          className
-        )}
-        {...props}
-      >
+      <DialogPrimitive.Content data-slot="dialog-content" className={cn(FRAME, "grid gap-4 p-5", className)} {...props}>
         {children}
-        {showCloseButton && (
-          <DialogPrimitive.Close asChild>
-            <WindowButton role="close" label="Fermer" title="Fermer  (Esc)" className="bureau-feux absolute top-3 right-3 outline-none focus-visible:ring-2 focus-visible:ring-ring/50" />
-          </DialogPrimitive.Close>
-        )}
+        {showCloseButton && <DialogCloseButton className="absolute top-3 right-3" />}
       </DialogPrimitive.Content>
     </DialogPortal>
   )
@@ -113,7 +105,7 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="dialog-header"
-      className={cn("-mx-5 -mt-5 flex flex-col gap-1 border-b border-[var(--bureau-filet)] bg-[var(--bureau-entete)] px-5 py-4 pr-12 text-left", className)}
+      className={cn("flex flex-col gap-1 pr-10 text-left", className)}
       {...props}
     />
   )
@@ -139,7 +131,7 @@ function DialogFooter({
       {children}
       {showCloseButton && (
         <DialogPrimitive.Close asChild>
-          <Button variant="ghost" size="sm">Annuler</Button>
+          <Button variant="ghost" size="sm">{t("common.cancel")}</Button>
         </DialogPrimitive.Close>
       )}
     </div>

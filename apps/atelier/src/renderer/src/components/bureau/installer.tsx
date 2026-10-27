@@ -1,11 +1,10 @@
-import { useEffect, useRef } from 'react'
+import { useRef } from 'react'
 import { cn } from 'cn'
-import type { ChatItem } from '../../../../shared/chat'
 import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import { Check, type LucideIcon } from '@/components/design/icons'
 import { CountCap } from './pane'
-import { Dot, targetOf, verbOf } from '../../ChatThread'
+import { Dot } from '../../ChatThread'
 import { LOGO } from './window'
 
 /**
@@ -15,7 +14,7 @@ import { LOGO } from './window'
  * the current one on the lifted surface at 500, the done ones grey with a check in the cap's place, the ones to come
  * pale, an amber dot on the step that waits on you —, the page at the right under its title (`text-title` 600) and its
  * lead, and a footer under a rule: what happens next in grey at the left, « Précédent » and « Suivant » (the one
- * filled button, its ↩ on a cap) at the right. Nothing live behind it: the System page draws it on a sample.
+ * filled button, its ↩ on a cap) at the right.
  */
 
 export type StepLook = 'done' | 'current' | 'later'
@@ -240,31 +239,6 @@ export function FactRows({ rows, className }: { rows: FactRow[]; className?: str
         </div>
       ))}
     </dl>
-  )
-}
-
-/** The log of what Jarvis reads and writes: a mono row per tool call, its dot grey once done, blue while it runs. */
-export function ToolRows({ items, cwd, max = 40, className }: { items: ChatItem[]; cwd: string; max?: number; className?: string }): React.JSX.Element {
-  const lines = items
-    .flatMap((i) => (i.kind === 'tools' ? i.calls : []))
-    .filter((c) => !c.name.startsWith('mcp__') && !['Skill', 'ToolSearch', 'TodoWrite', 'TaskCreate', 'TaskUpdate'].includes(c.name))
-    .slice(-max)
-  const box = useRef<HTMLDivElement>(null)
-  // The newest at the bottom, kept in sight.
-  useEffect(() => {
-    if (box.current) box.current.scrollTop = box.current.scrollHeight
-  }, [lines.length])
-  if (lines.length === 0) return <span className={cn('text-small text-[var(--bureau-ink-faint)]', className)}>{t('assistant.logEmpty')}</span>
-  return (
-    <div ref={box} className={cn('flex max-h-[220px] flex-col overflow-y-auto', className)}>
-      {lines.map((c) => (
-        <span key={c.id} className="flex h-[22px] min-w-0 shrink-0 items-center gap-2 font-mono text-small text-[var(--bureau-ink-muted)]">
-          <Dot state={c.status === 'running' ? 'active' : c.status === 'error' ? 'danger' : 'neutral'} />
-          <span className="shrink-0">{verbOf(c.name)}</span>
-          <span className={cn('min-w-0 truncate', c.status === 'running' && 'text-[var(--reading-foreground)]')}>{targetOf(c, cwd)}</span>
-        </span>
-      ))}
-    </div>
   )
 }
 
