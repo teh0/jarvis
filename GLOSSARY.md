@@ -184,3 +184,49 @@ la livraison, pas la livraison). Version : seulement pour le numéro.
 `Leçon: …` à la fin de son résumé ; tu la retrouves dans le dialogue de la PR, case décochée.
 Cochée, elle part au bout du `CLAUDE.md` du projet, dans un commit `docs:` avant le push. Rare par
 principe.
+
+## L'écran (refonte façon Discord, en cadrage depuis le 2026-10-27)
+
+Jarvis prend la structure de Discord en une seule fenêtre. Il n'y a plus de bureau, de barre des
+tâches ni de fenêtres flottantes : l'OS façon Windows est abandonné. La forme se rapproche de Discord,
+avec une identité propre à Jarvis.
+
+**Accueil** — l'écran hors de tout projet. Au centre, le récap : ce qui t'attend (avec le verbe
+qui y mène), en cours, la semaine en chiffres, devant le logo de Jarvis vivant en cellules. À
+gauche, les discussions et missions de tous les projets, rangées par état : T'attend, En cours,
+Récent.
+_À éviter_ : bureau, messages privés.
+
+**Colonne des projets** — tout à gauche, un carré par projet, comme les serveurs de Discord.
+_À éviter_ : serveur.
+
+**Salon** — une entrée dans la colonne d'un projet : l'aperçu en premier, puis une catégorie
+Discussions (une discussion par salon) et une catégorie Missions (une mission par salon).
+_À éviter_ : canal, onglet.
+
+**Menu du projet** — ce qui s'ouvre au clic sur le nom du projet : fondation, mémoire, Figma,
+secrets, MCP. Ce n'est plus une suite de salons.
+
+**Barre de l'utilisateur** — en bas à gauche : toi, la jauge d'IA et la musique.
+
+**Panneau de droite** — le navigateur ou le simulateur s'ouvre à droite de la conversation, un à la
+fois. Le gestionnaire de tâches et la corbeille disparaissent.
+
+**Personnage** — un agent a un visage : un personnage maison, un par rôle, inspiré de l'univers
+de J.A.R.V.I.S. sans reprendre de héros Marvel. Jarvis, le cerveau, garde son nom. L'identité
+de Jarvis, ce sont les personnages, la couleur d'accent et Martian Mono pour les faits ; tout le
+reste suit les proportions de Discord, relevées sur de vraies captures.
+
+**Fil** — un ticket d'une mission, ouvert dans le panneau de droite (à essayer face à la page de
+mission actuelle ; Theo tranche sur les deux).
+
+**Agent dans le fil** — dans tout salon (mission ou discussion), un agent qui travaille, même en
+fond, poste sous son nom et son avatar, et sa ligne bouge en direct, comme un membre qui parle sur
+Discord. Il n'y a pas de colonne des membres à droite.
+
+**Pastille** — un chiffre rouge sur le carré d'un projet ou d'un salon, comme dans Discord : ce qui
+attend ta réponse. Le salon concerné passe en gras.
+
+**Ajout d'un projet** — le « + » en bas de la colonne des projets ouvre l'installation actuelle en
+fenêtre (à repenser façon Discord plus tard). La roue dentée de la barre de l'utilisateur ouvre les
+réglages en plein écran ; ⌘K reste la recherche rapide.
