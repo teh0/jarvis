@@ -4,6 +4,9 @@ import { t } from '../../../../shared/i18n'
 import { shortDate } from '../../../../shared/format'
 import { nameOf, planFact, refreshCommand, resetIn, usePlan, type PlanReading, type PlanWindow } from '../../lib/plan'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
+import { Progress, type ProgressTone } from '@/components/ui/progress'
+
+const TONE: Record<'ok' | 'attention' | 'danger', ProgressTone> = { ok: 'default', attention: 'attention', danger: 'danger' }
 
 /**
  * The AI's consumption in the bar (Theo, 2026-10-23: « rajouter dès maintenant la consommation IA »; 2026-10-25:
@@ -40,9 +43,7 @@ export function AiGaugeView({ plan, reading = null }: { plan: PlanWindow[] | nul
     <HoverCard openDelay={300} closeDelay={80}>
       <HoverCardTrigger asChild>
         <span className={cn('flex h-7 shrink-0 cursor-default items-center gap-2 rounded-md px-1.5 font-mono text-small whitespace-nowrap tabular-nums transition-colors duration-120 hover:bg-hover hover:text-default', ink)} aria-label={t('bureau.aiTitle')}>
-          <span className="bureau-jauge" data-ton={tone} data-vide={left === null ? (expired ? 'expire' : '') : undefined} aria-hidden>
-            <i style={{ width: `${left ?? 0}%` }} />
-          </span>
+          <Progress value={left ?? 0} tone={TONE[tone]} track={left === null ? (expired ? 'expired' : 'empty') : 'normal'} className="w-10" />
           {left !== null && t('bureau.aiShare', { percent: left })}
         </span>
       </HoverCardTrigger>
@@ -64,9 +65,7 @@ export function AiGaugeView({ plan, reading = null }: { plan: PlanWindow[] | nul
                     <b className="font-medium">{nameOf(w)}</b>
                     <span className="ml-auto font-mono text-small tabular-nums text-muted">{t('footer.used', { percent: w.percent })}</span>
                   </span>
-                  <span className="bureau-jauge block !w-full" data-ton={t2} aria-hidden>
-                    <i style={{ width: `${100 - used}%` }} />
-                  </span>
+                  <Progress value={100 - used} tone={TONE[t2]} />
                   {w.resetsAt && <span className="font-mono text-small text-muted">{t('bureau.aiReset', { reset: resetIn(w.resetsAt) })}</span>}
                 </div>
               )

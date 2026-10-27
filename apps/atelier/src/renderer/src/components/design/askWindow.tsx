@@ -2,6 +2,7 @@ import { Dialog as DialogPrimitive } from 'radix-ui'
 import { cn } from 'cn'
 import { t } from '../../../../shared/i18n'
 import { X } from '@/components/design/icons'
+import { StateDot } from '@/components/ui/state-dot'
 
 /**
  * The window I open when I need you (a question, a secret): a medium modal centred over the shell, the veil dimming it,
@@ -89,13 +90,7 @@ export function RoundSteps({ at, count, done, bare = false }: { at: number; coun
       )}
       <span className="flex gap-1.5" aria-hidden>
         {Array.from({ length: count }, (_, k) => (
-          <i
-            key={k}
-            className={cn(
-              'block size-2 rounded-full transition-colors duration-300',
-              k === at ? 'bg-warning' : done(k) ? 'bg-success' : 'bg-selected',
-            )}
-          />
+          <StateDot key={k} size="md" state={k === at ? 'attention' : done(k) ? 'success' : 'idle'} />
         ))}
       </span>
     </span>

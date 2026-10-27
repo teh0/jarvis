@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
-import { cn } from 'cn'
 import { t } from '../../shared/i18n'
 import type { Effort, ModelChoice } from '../../shared/models'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Check, ChevronDown, Download } from '@/components/design/icons'
 import { UsageBreakdown, dollars, useContextWindow, useSessionUsage } from './SessionUsage'
+import { Progress } from '@/components/ui/progress'
 
 /**
  * What the composer says of the conversation, in its own bar at the right of the send, as ChatGPT and Codex put it
@@ -31,9 +31,7 @@ export function ComposerTools({ chatKey, session, onExport }: { chatKey: string;
                 <span className="flex-1 font-medium">{t('composer.context')}</span>
                 <span className="font-mono text-small tabular-nums">{percent === null ? '—' : `${percent} %`}</span>
               </div>
-              <span className="h-1 overflow-hidden bg-base-lower" aria-hidden>
-                <i className={cn('block h-full', (percent ?? 0) >= 80 ? 'bg-warning' : 'bg-text-default')} style={{ width: `${Math.min(100, percent ?? 0)}%` }} />
-              </span>
+              <Progress value={percent ?? 0} tone={(percent ?? 0) >= 80 ? 'attention' : 'default'} />
               <span className="text-small text-muted">{t('composer.contextHint')}</span>
             </div>
             {usage && usage.total > 0 && <UsageBreakdown usage={usage} main={usage.main.input + usage.main.cache + usage.main.output} />}

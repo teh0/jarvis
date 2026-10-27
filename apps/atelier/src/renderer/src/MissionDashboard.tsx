@@ -21,6 +21,7 @@ import { ArrowLeft, ChevronDown, ChevronUpIcon, Copy, FileText, FolderOpen, GitP
 import { IdentityRow } from '@/components/bureau/identityRow'
 import { TextTabs } from '@/components/bureau/textTabs'
 import { model } from '../../shared/templates'
+import { Steps } from '@/components/ui/progress'
 
 /**
  * The mission's box, to write what doesn't go: the one on screen (the shell has a single mission salon at a time).
@@ -718,13 +719,11 @@ export function StepBar({ ticket: x, runs = [], now = Date.now(), className }: {
   const elapsed = since && (x.status === 'running' || waiting) ? relativeTime(since, now) : ''
   return (
     <span className={cn('flex w-full min-w-0 shrink flex-col gap-1.5', className)} aria-label={x.step ? t(`mission.step.${x.step}` as Parameters<typeof t>[0]) : undefined}>
-      <span className="flex gap-0.5" aria-hidden>
-        {TICKET_STEPS.map((s, i) => {
-          const done = shipped || (i < at && x.status !== 'upcoming')
-          const current = !shipped && i === at && (x.status === 'running' || waiting)
-          return <i key={s} className={cn('h-1.5 flex-1 rounded-md transition-colors duration-120', done && 'bg-success', current && (waiting ? 'bg-warning' : 'bg-accent'), !done && !current && 'border border-text-faint opacity-60')} />
-        })}
-      </span>
+      <Steps
+        steps={TICKET_STEPS.map((_, i) =>
+          shipped || (i < at && x.status !== 'upcoming') ? 'done' : i === at && (x.status === 'running' || waiting) ? (waiting ? 'attention' : 'active') : 'todo',
+        )}
+      />
       <span className="grid grid-cols-6 gap-0.5 text-small leading-tight">
         {TICKET_STEPS.map((s, i) => {
           const done = shipped || (i < at && x.status !== 'upcoming')

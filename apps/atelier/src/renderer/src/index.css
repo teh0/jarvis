@@ -491,15 +491,6 @@
 .bureau-feu[data-ctl='close']:hover { background: color-mix(in oklab, var(--danger) 32%, transparent); }
 /* The AI gauge (components/bureau/aiGauge.tsx): a 40 × 6 px pill, its well faint, what is left filled from the left —
    the ink, amber under 20 %, red under 5 %. Unknown, the well at its faintest. */
-.bureau-jauge { display: inline-block; width: 40px; height: 6px; overflow: hidden; border-radius: 999px; background: color-mix(in oklab, var(--text-strong) 12%, transparent); }
-.bureau-jauge > i { display: block; height: 100%; border-radius: 999px; background: var(--text-default); transition: width 120ms ease; }
-.bureau-jauge[data-ton='attention'] > i { background: var(--warning); }
-.bureau-jauge[data-ton='danger'] > i { background: var(--danger); }
-.bureau-jauge[data-vide] { background: color-mix(in oklab, var(--text-strong) 4%, transparent); }
-.bureau-jauge[data-vide='expire'] { background: color-mix(in oklab, var(--warning) 45%, transparent); }
-.bureau-progres { height: 6px; border-radius: 8px; overflow: hidden; background: color-mix(in oklab, var(--text-strong) 10%, transparent); }
-.bureau-progres > i { display: block; height: 100%; border-radius: 8px; background: var(--success); }
-.bureau-progres > i[data-attention] { background: var(--warning); }
 /* The square (projectSquare.tsx): a project, the trash. A 1 px rule, the floating surface, its initial or its picture
    inside, its corners following its size (`--carre-r`). */
 .bureau-carre { border: 1px solid var(--border-normal); border-radius: var(--carre-r, 12px); background: var(--bg-surface-high); color: var(--text-default); text-shadow: none; transition: transform 120ms ease, border-color 120ms ease; }

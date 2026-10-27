@@ -9,6 +9,7 @@ import { formatTokens, plainText } from '../../../../shared/format'
 import { resetIn, usePlan } from '../../lib/plan'
 import type { Talk } from './lists'
 import { StateDot } from '@/components/ui/state-dot'
+import { Progress } from '@/components/ui/progress'
 
 const DAY = 86_400_000
 const DAY_LABEL = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric' })
@@ -101,7 +102,7 @@ export function HomeRecap({
           <Tile label={t('shell.recap.kpi.tokens')} value={formatTokens(tokens7)} foot={delta(tokens7, sum(tokensByDay.slice(0, 7)), true)} />
           {week && (
             <Tile label={t('shell.recap.kpi.plan')} value={t('shell.recap.kpi.percent', { percent: Math.round(week.percent) })} foot={week.resetsAt ? t('shell.recap.kpi.resets', { when: resetIn(week.resetsAt) }) : ''}>
-              <Meter percent={week.percent} />
+              <Progress value={week.percent} tone={week.percent > 80 ? 'attention' : 'default'} className="my-1" />
             </Tile>
           )}
         </div>
@@ -169,16 +170,6 @@ export function Tile({ label, value, foot, tone, live = false, children }: { lab
       {children}
       <span className="mt-auto truncate text-small text-muted">{foot}</span>
     </div>
-  )
-}
-
-/** The plan's week, used: a rounded well filled from the left, amber past 80 %. */
-function Meter({ percent }: { percent: number }): React.JSX.Element {
-  const used = Math.max(0, Math.min(100, percent))
-  return (
-    <span aria-hidden className="my-1 block h-1.5 overflow-hidden rounded-full bg-border-muted">
-      <i className={cn('block h-full rounded-full', used > 80 ? 'bg-warning' : 'bg-text-default')} style={{ width: `${used}%` }} />
-    </span>
   )
 }
 

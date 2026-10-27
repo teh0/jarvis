@@ -5,6 +5,7 @@ import { StateDot } from './state-dot'
 import { Count, Pill } from './pill'
 import { JarvisMark } from './jarvis-mark'
 import { Avatar } from './avatar'
+import { Progress, Steps } from './progress'
 
 afterEach(cleanup)
 
@@ -108,6 +109,30 @@ describe('Avatar', () => {
     expect(disc.style.width).toBe('40px')
     expect(disc.style.fontSize).toBe('17px')
     expect(disc.textContent).toBe('C')
+    expect(nonRoles(container)).toEqual([])
+  })
+})
+
+describe('Progress', () => {
+  it('fills its share in its tone, never past the end', () => {
+    const { container } = render(<Progress value={140} tone="attention" />)
+    const fill = container.querySelector('i') as HTMLElement
+    expect(fill.style.width).toBe('100%')
+    expect(fill.className).toContain('bg-warning')
+    expect(nonRoles(container)).toEqual([])
+  })
+
+  it('stacks its parts and leaves out the empty ones', () => {
+    const { container } = render(<Progress parts={[{ value: 50, tone: 'success' }, { value: 0, tone: 'danger' }, { value: 25, tone: 'active' }]} />)
+    expect([...container.querySelectorAll('i')].map((i) => i.style.width)).toEqual(['50%', '25%'])
+    expect(nonRoles(container)).toEqual([])
+  })
+})
+
+describe('Steps', () => {
+  it('cuts the line in one segment per step, in its state', () => {
+    const { container } = render(<Steps steps={['done', 'active', 'todo']} />)
+    expect([...container.querySelectorAll('i')].map((i) => i.dataset.state)).toEqual(['done', 'active', 'todo'])
     expect(nonRoles(container)).toEqual([])
   })
 })

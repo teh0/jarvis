@@ -141,7 +141,7 @@
     }
   },
   "frenchIdentifiers": {
-    "total": 301,
+    "total": 288,
     "files": {
       "apps/atelier/src/main/db.ts": 35,
       "apps/atelier/src/main/pr.test.ts": 2,
@@ -151,7 +151,7 @@
       "apps/atelier/src/mcp/server.mjs": 2,
       "apps/atelier/src/renderer/src/chatExport.test.ts": 1,
       "apps/atelier/src/renderer/src/ChatThread.tsx": 10,
-      "apps/atelier/src/renderer/src/components/bureau/aiGauge.tsx": 4,
+      "apps/atelier/src/renderer/src/components/bureau/aiGauge.tsx": 1,
       "apps/atelier/src/renderer/src/components/bureau/appIcon.tsx": 1,
       "apps/atelier/src/renderer/src/components/bureau/errorDialog.tsx": 1,
       "apps/atelier/src/renderer/src/components/bureau/identityRow.tsx": 1,
@@ -166,13 +166,13 @@
       "apps/atelier/src/renderer/src/components/design/conversationSample.ts": 1,
       "apps/atelier/src/renderer/src/components/design/misc.tsx": 1,
       "apps/atelier/src/renderer/src/components/design/missionSample.ts": 1,
-      "apps/atelier/src/renderer/src/components/design/panel.tsx": 2,
+      "apps/atelier/src/renderer/src/components/design/panel.tsx": 1,
       "apps/atelier/src/renderer/src/components/design/rich.tsx": 1,
       "apps/atelier/src/renderer/src/components/design/settings.tsx": 1,
       "apps/atelier/src/renderer/src/components/ui/alert-dialog.tsx": 1,
       "apps/atelier/src/renderer/src/components/ui/dialog.tsx": 1,
       "apps/atelier/src/renderer/src/components/ui/tabs.tsx": 2,
-      "apps/atelier/src/renderer/src/index.css": 120,
+      "apps/atelier/src/renderer/src/index.css": 111,
       "apps/atelier/src/renderer/src/McpInventory.tsx": 1,
       "apps/atelier/src/renderer/src/McpProposals.tsx": 1,
       "apps/atelier/src/renderer/src/MissionDashboard.tsx": 4,
