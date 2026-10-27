@@ -2182,7 +2182,6 @@
       "releases": "Livraisons",
       "note": "Note"
     },
-    "laneEmpty": "Rien ici.",
     "ago": "il y a {{time}}",
     "members": {
       "working": "Au travail",

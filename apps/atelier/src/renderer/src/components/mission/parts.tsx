@@ -212,13 +212,9 @@ export function TicketShelf({ mission: m, ctx, now, onOpen, selected = '' }: { m
         <ChevronDown className={cn('size-4 shrink-0 text-muted-foreground transition-transform duration-150 group-hover:text-[var(--strong-foreground)]', folded && '-rotate-90')} />
         <span className="text-body font-semibold text-[var(--strong-foreground)]">{t('missionSalon.tabs.tickets')}</span>
         {folded && (
-          <span className="flex min-w-0 items-center gap-4 pl-2 text-body text-[var(--reading-foreground)]">
+          <span className="flex min-w-0 items-center gap-3 pl-2">
             {counts.map(({ lane, n }) => (
-              <span key={lane} className="flex shrink-0 items-center gap-1.5">
-                <LaneDot lane={lane} />
-                {t(`mission.home.group.${lane}`)}
-                <span className="text-[var(--shell-card-meta)] tabular-nums">{n}</span>
-              </span>
+              <LanePill key={lane} lane={lane} count={n} />
             ))}
           </span>
         )}
@@ -232,33 +228,44 @@ export function TicketShelf({ mission: m, ctx, now, onOpen, selected = '' }: { m
   )
 }
 
-/** A lane's dot: amber when it waits on you, blue at work, green shipped, unlit to come. */
-function LaneDot({ lane }: { lane: (typeof LANES)[number] }): React.JSX.Element {
-  return <i aria-hidden className="block size-2 shrink-0 rounded-full" style={{ background: LANE_TONE[lane] === 'neutral' ? 'var(--shell-card-line-strong)' : TONE[LANE_TONE[lane]] }} />
+/** A lane's colour: grey to come, blue at work, amber waiting on you, green shipped. */
+const laneColor = (lane: (typeof LANES)[number]): string => TONE[LANE_TONE[lane]]
+
+/** A lane's name in a pill of its colour — a dot, the word — and its count beside it, in its colour too. */
+function LanePill({ lane, count }: { lane: (typeof LANES)[number]; count: number }): React.JSX.Element {
+  const c = laneColor(lane)
+  return (
+    <span className="flex shrink-0 items-center gap-2 text-small font-medium">
+      <span className="flex h-6 items-center gap-1.5 rounded-full px-2.5" style={{ background: `color-mix(in oklab, ${c} 18%, transparent)`, color: `color-mix(in oklab, ${c}, white 45%)` }}>
+        <i aria-hidden className="block size-1.5 rounded-full" style={{ background: c }} />
+        {t(`mission.home.group.${lane}`)}
+      </span>
+      <span className="tabular-nums" style={{ color: `color-mix(in oklab, ${c}, white 30%)` }}>{count}</span>
+    </span>
+  )
 }
 
 /**
- * The tickets in four lanes side by side — to come, at work, waiting on you, shipped —, each a name and its count over
- * its cards, on the salon's own ground; a lane too full scrolls in itself, too many for the width scroll sideways.
+ * The tickets in four lanes side by side — to come, at work, waiting on you, shipped — as Notion's board (Theo,
+ * 2026-10-27: « mettre en évidence les colonnes »): each a tall rounded column faintly tinted with its colour, its name in
+ * a pill over its cards, which carry the same tint a step stronger. A lane too full scrolls in itself, too many for the
+ * width scroll sideways.
  */
 export function TicketLanes({ mission: m, ctx, now, onOpen, selected = '' }: { mission: MissionView; ctx: Ctx; now: number; onOpen: (id: string, tab?: PeekTab) => void; selected?: string }): React.JSX.Element {
   if (m.tickets.length === 0) return <p className="px-4 pb-3 text-body text-muted-foreground">{t('mission.noTickets')}</p>
   return (
-    <div className="grid auto-cols-[minmax(232px,1fr)] grid-flow-col items-start gap-4 overflow-x-auto px-4 pb-3">
+    <div className="grid auto-cols-[minmax(232px,1fr)] grid-flow-col gap-2 overflow-x-auto px-4 pb-4">
       {LANES.map((lane) => {
         const list = m.tickets.filter((x) => laneOf(x) === lane).sort((a, b) => (a.number ?? 0) - (b.number ?? 0))
         return (
-          <section key={lane} aria-label={t(`mission.home.group.${lane}`)} className="flex min-w-0 flex-col">
-            <h3 className="flex h-7 shrink-0 items-center gap-2 text-small font-medium text-[var(--reading-foreground)]">
-              <LaneDot lane={lane} />
-              {t(`mission.home.group.${lane}`)}
-              <span className="text-[var(--shell-card-meta)] tabular-nums">{list.length}</span>
+          <section key={lane} aria-label={t(`mission.home.group.${lane}`)} className="flex min-h-[132px] min-w-0 flex-col gap-2 rounded-[10px] p-2" style={{ background: `color-mix(in oklab, ${laneColor(lane)} 6%, transparent)`, ['--lane' as string]: laneColor(lane) }}>
+            <h3 className="flex h-7 shrink-0 items-center px-1">
+              <LanePill lane={lane} count={list.length} />
             </h3>
-            <div className="flex max-h-[228px] flex-col gap-2 overflow-y-auto [scrollbar-width:thin]">
+            <div className="flex max-h-[220px] flex-col gap-2 overflow-y-auto [scrollbar-width:thin]">
               {list.map((x) => (
                 <TicketTile key={x.id} ticket={x} mission={m} ctx={ctx} now={now} selected={x.id === selected} onOpen={(tab) => onOpen(x.id, tab)} />
               ))}
-              {list.length === 0 && <p className="py-1 text-small text-[var(--shell-card-meta)]">{t('missionSalon.laneEmpty')}</p>}
             </div>
           </section>
         )
@@ -285,8 +292,8 @@ function TicketTile({ ticket: x, mission: m, ctx, selected, onOpen }: { ticket: 
   return (
     <article
       className={cn(
-        'relative flex min-w-0 shrink-0 flex-col gap-1 rounded-[8px] bg-[var(--shell-card)] px-3 pt-2.5 pb-2 transition-colors duration-120 hover:bg-[color-mix(in_oklab,var(--shell-card),white_5%)]',
-        selected && 'bg-[color-mix(in_oklab,var(--shell-card),white_7%)]',
+        'relative flex min-w-0 shrink-0 flex-col gap-1 rounded-[8px] bg-[color-mix(in_oklab,var(--lane)_12%,var(--shell-card))] px-3 pt-2.5 pb-2 transition-colors duration-120 hover:bg-[color-mix(in_oklab,var(--lane)_16%,var(--shell-card))]',
+        selected && 'bg-[color-mix(in_oklab,var(--lane)_18%,var(--shell-card))]',
       )}
     >
       <button type="button" onClick={() => onOpen()} aria-label={x.title} className="absolute inset-0 rounded-[8px] outline-none focus-visible:ring-2 focus-visible:ring-[var(--state-active)]" />
@@ -300,7 +307,7 @@ function TicketTile({ ticket: x, mission: m, ctx, selected, onOpen }: { ticket: 
         {runs.length > 0 && (
           <span className="flex shrink-0 items-center -space-x-1">
             {runs.slice(-3).map((r) => (
-              <AuthorAvatar key={r.id} author={{ kind: 'agent', role: roleOf(r.agent) }} size={18} className="ring-2 ring-[var(--shell-card)]" />
+              <AuthorAvatar key={r.id} author={{ kind: 'agent', role: roleOf(r.agent) }} size={18} />
             ))}
           </span>
         )}
