@@ -24,7 +24,7 @@ const ticketTab = (index) => async (s, t) => {
 export const screens = [
   { name: 'home', open: (s) => s.go({ kind: 'home' }) },
   { name: 'project-overview', open: (s, t) => s.go({ kind: 'overview', project: t.project }) },
-  { name: 'discussion', open: (s, t) => s.go({ kind: 'salon', project: t.project, session: t.discussion }) },
+  { name: 'discussion', open: (s, t) => s.go({ kind: 'channel', project: t.project, session: t.discussion }) },
   { name: 'mission-board-open', open: board('open') },
   { name: 'mission-board-folded', open: board('folded') },
   { name: 'ticket-ticket', open: ticketTab(0) },
