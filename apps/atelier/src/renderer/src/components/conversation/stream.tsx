@@ -20,7 +20,7 @@ export function BackToPresent({ onClick, fresh }: { onClick: () => void; fresh: 
     <div className="pointer-events-none relative z-30 flex justify-center">
       <Pressable
         onClick={onClick}
-        className="bureau-arrivee pointer-events-auto absolute -top-11 flex h-8 items-center gap-1.5 rounded-full bg-surface-higher px-3.5 text-body font-medium text-default shadow-low transition-colors duration-120 hover:bg-[color-mix(in_oklab,var(--bg-surface-higher),var(--text-strong)_6%)]"
+        className="stream-in pointer-events-auto absolute -top-11 flex h-8 items-center gap-1.5 rounded-full bg-surface-higher px-3.5 text-body font-medium text-default shadow-low transition-colors duration-120 hover:bg-[color-mix(in_oklab,var(--bg-surface-higher),var(--text-strong)_6%)]"
       >
         {t(fresh ? 'conversation.newMessages' : 'conversation.toPresent')}
         <ArrowDown className="size-3.5" />
@@ -173,7 +173,7 @@ function BlockLine({
     <div
       data-line
       data-you={b.kind === 'item' && b.item.kind === 'you' ? b.item.id : undefined}
-      className={cn('group/line relative min-w-0', INDENT, work ? 'py-px' : 'py-0.5', !work && 'transition-colors duration-75 hover:bg-hover', head !== null && 'mt-0', fresh && 'bureau-arrivee')}
+      className={cn('group/line relative min-w-0', INDENT, work ? 'py-px' : 'py-0.5', !work && 'transition-colors duration-75 hover:bg-hover', head !== null && 'mt-0', fresh && 'stream-in')}
     >
       {head !== null ? (
         <>

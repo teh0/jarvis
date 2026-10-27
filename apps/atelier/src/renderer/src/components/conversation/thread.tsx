@@ -244,7 +244,7 @@ export default function ChatThread({
               <Pressable
                 onClick={() => scroller.current?.querySelector(`[data-you="${CSS.escape(lastYou.id)}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' })}
                 title={t('chatView.toYourMessage')}
-                className="bureau-arrivee flex h-10 w-full items-center border-b border-muted bg-base-low text-left shadow-low transition-colors duration-120 hover:bg-surface-higher"
+                className="stream-in flex h-10 w-full items-center border-b border-muted bg-base-low text-left shadow-low transition-colors duration-120 hover:bg-surface-higher"
               >
                 <span className="flex w-full min-w-0 items-center gap-2.5 px-4">
                   <ArrowUp className="size-3.5 shrink-0 text-muted" />

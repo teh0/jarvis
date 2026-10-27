@@ -217,7 +217,7 @@ compare des nombres (`.font-mono`, `kbd`, `time` les ont d'office) [32].
 
 - **Des lignes sans filet dans une liste** : 36 px (40 dans le volet d'un outil, 44 quand une ligne porte deux
   lignes de texte, 28 pour une ligne d'outil dans la conversation). Le survol éclaire, la ligne choisie est sur
-  la surface levée, celle qui t'attend sur le fond ambre (`.bureau-rang`).
+  la surface levée, celle qui t'attend sur le fond ambre (`.list-row`).
 - **Barres** : la barre de titre d'une fenêtre 44 px, une bande d'onglets 36 à 40 px, une ligne de faits 28 px, la
   barre du bas 44 px. Une seule ligne chacune.
 - **Une colonne de fenêtre** : 200 px, des entrées de 36 px, texte `text-body`, icône 16 px.
@@ -296,17 +296,17 @@ reconnaît d'un coup d'œil dans un fil mêlé. Il ne dit pas un état et ne ser
   n'est pas encore faite et le dit. Les tokens comptés comme le total d'une session : entrée, écritures de cache et
   sortie, sans les relectures de cache, sous-agents compris (`home.ts`, `tokensOf`). Pas d'autre widget sans un
   vrai besoin.
-- **Un projet, un carré** (`projectSquare.tsx`, `.bureau-carre`) : 48 px, à angles droits (Theo, le 26 octobre,
+- **Un projet, un carré** (`projectSquare.tsx`, `.project-square`) : 48 px, à angles droits (Theo, le 26 octobre,
   sur les 64 px : « très gros, très grossiers »), un filet de 1 px (`--bureau-carre-bord`), la surface de la
   fenêtre, son image dedans sinon son initiale en mono ; son nom en encre forte, `text-body` à 500, dessous, sur
   une colonne de 80 px (`DESKTOP_ICON`, `DESKTOP_LABEL`) ; sélectionné, sur la surface levée. Sous le pointeur
-  son filet s'éclaircit. Ce qui t'attend y est compté une fois, en ambre, sur son coin (`.bureau-pastille`).
+  son filet s'éclaircit. Ce qui t'attend y est compté une fois, en ambre, sur son coin (`.count-pill`).
   Double-clic : sa fenêtre. « Ajouter un projet » est un carré comme les autres, en pointillés avec le +. Le même
   carré sert dans le menu de la barre, dans un toast, dans la vue d'ensemble.
 - **La corbeille** (`shell/trash.tsx`) : un carré avec un bac dessiné, gris quand elle est vide, en encre quand un
   dossier peut partir (une mission finie, un ticket livré, une mise en place faite : `purge.ts`). Sa fenêtre : une
   barre de 44 px où chaque geste a son icône (Vider la corbeille au verre, Supprimer, Ouvrir dans le Finder), des
-  lignes `.bureau-rang` de 40 px (ce que c'était à 500, le projet, la taille en mono, l'état en un mot — ambre
+  lignes `.list-row` de 40 px (ce que c'était à 500, le projet, la taille en mono, l'état en un mot — ambre
   seulement pour ce qui garde du travail non commité, qui ne se coche pas) ; vide : la composition centrée ; les
   faits au pied. Supprimer demande d'abord.
 - **Le clic droit sur le bureau** : ajouter un projet, F3, ⌘D, la cascade, les réglages.
@@ -442,7 +442,7 @@ et sur la même ligne sa branche en mono gris ; rien d'autre.
 - **La prose de Jarvis** : nue, pleine largeur sur 70 ch, `text-reading`, en encre de lecture ; pas de « Jarvis
   dit : », pas d'avatar, pas de marque dans la marge. Sous un message, au survol, sur 20 px qui ne prennent pas
   de place : copier, et l'heure (« 20 oct. 14:32 » un autre jour).
-- **Le rythme de la prose** (`.bureau-prose`) : interligne 1,7, 14 px entre les paragraphes ; les titres plus bas ; des puces carrées de 4 px à 40 % ; le code en ligne en pastille sur le creux ; les liens au
+- **Le rythme de la prose** (`.chat-prose`) : interligne 1,7, 14 px entre les paragraphes ; les titres plus bas ; des puces carrées de 4 px à 40 % ; le code en ligne en pastille sur le creux ; les liens au
   bleu de lien, soulignés au survol seulement ; une citation avec un rail de 2 px ; un tableau à filets de 1 px,
   ses nombres en mono à droite ; un bloc de code avec son en-tête (le langage en mono gris, « Copier » au survol).
 - **Le travail se lit d'un bloc** : les lignes qui se suivent sans que je parle (appels, réflexion, agents, mémoire,
@@ -656,7 +656,7 @@ mesure : 1 200 px au plus, alignée à gauche, ses actions près de son titre.
   carte pointillée « + Nouvelle mission » ferme la grille. Sans mission : la composition centrée (`EmptyState`).
   Un clic ouvre la fenêtre de la mission.
 - **Un outil** s'ouvre dans le volet de droite sous **une barre de 40 px** (`PaneHead` : son icône et son nom à
-  600, « Réviser la fondation » à droite, l'amorce au survol), ses onglets texte de 36 px avec leur compte sur une touche, ses listes en lignes `.bureau-rang` de 40 px avec
+  600, « Réviser la fondation » à droite, l'amorce au survol), ses onglets texte de 36 px avec leur compte sur une touche, ses listes en lignes `.list-row` de 40 px avec
   l'icône de leur sorte (une clé pour un secret, le glyphe Figma pour un fichier, un livre pour une décision, un
   carnet pour une mémoire), ses formulaires en champs de 36 px sous une étiquette à 500, son geste principal
   plein. Un titre de section dans une page (`SectionTitle`) en `text-heading`, Geist à 600.

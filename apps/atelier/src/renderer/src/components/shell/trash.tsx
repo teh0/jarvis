@@ -14,7 +14,7 @@ const COLS = 'grid-cols-[20px_minmax(0,1.6fr)_minmax(0,0.8fr)_72px_minmax(0,1.3f
 
 /**
  * The trash's window (langage.md, « Jarvis OS »): a quiet toolbar — « Vider la corbeille », « Supprimer », « Ouvrir
- * dans le Finder » in plain words —, a head row in mono grey, then one list of `.bureau-rang` rows (what it was, its
+ * dans le Finder » in plain words —, a head row in mono grey, then one list of `.list-row` rows (what it was, its
  * project, its size, its state in a word: what holds uncommitted work keeps its amber dot and can't be ticked, git
  * would refuse it), and a line of facts at the foot. Removing asks first.
  */
@@ -89,7 +89,7 @@ export default function Trash(): React.JSX.Element {
                 key={x.path}
                 title={x.path}
                 data-on={picked.has(x.path) ? '' : undefined}
-                className={cn('bureau-rang grid h-10 shrink-0 items-center gap-3 rounded-sm px-3 transition-opacity duration-200', COLS, locked ? 'cursor-default' : 'cursor-pointer', freed && 'opacity-40')}
+                className={cn('list-row grid h-10 shrink-0 items-center gap-3 rounded-sm px-3 transition-opacity duration-200', COLS, locked ? 'cursor-default' : 'cursor-pointer', freed && 'opacity-40')}
               >
                 <Checkbox disabled={locked} checked={picked.has(x.path)} onCheckedChange={() => toggle(x.path)} />
                 <span className="min-w-0 truncate">

@@ -143,11 +143,11 @@ export function InstallerColumn({ steps }: { steps: InstallerStep[] }): React.JS
           return (
             <li key={`${k}:${s.name}`} className="contents" aria-current={s.look === 'current' ? 'step' : undefined}>
               {s.onGo ? (
-                <Pressable onClick={s.onGo} className={cn('bureau-rang outline-none focus-visible:bg-hover', row)}>
+                <Pressable onClick={s.onGo} className={cn('list-row outline-none focus-visible:bg-hover', row)}>
                   {inner}
                 </Pressable>
               ) : (
-                <span className={cn('bureau-rang', row)} data-on={s.look === 'current' ? '' : undefined}>
+                <span className={cn('list-row', row)} data-on={s.look === 'current' ? '' : undefined}>
                   {inner}
                 </span>
               )}

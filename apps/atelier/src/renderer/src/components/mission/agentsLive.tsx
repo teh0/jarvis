@@ -122,7 +122,7 @@ function AgentRun({ run: r, mission: m, ctx, now, focus, hour }: { run: RunRow; 
   const doing = useAgentNow(ctx.chatKey, ctx.project, ctx.cwd, r.id, running)
   return (
     <div ref={box} className="flex min-w-0 flex-col">
-      <Pressable onClick={() => setOpen((o) => !o)} className={cn(JOURNAL_ROW, 'bureau-rang w-full')} data-on={open ? '' : undefined}>
+      <Pressable onClick={() => setOpen((o) => !o)} className={cn(JOURNAL_ROW, 'list-row w-full')} data-on={open ? '' : undefined}>
         <span className={JOURNAL_FACT}>{hour}</span>
         <StateDot state={running ? 'active' : failed ? 'danger' : r.outcome === 'stopped' ? 'neutral' : 'success'} pulse={running} />
         <span className="flex min-w-0 items-baseline gap-2">

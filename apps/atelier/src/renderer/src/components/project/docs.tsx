@@ -47,7 +47,7 @@ export function ProjectDecisions({ project, onCount }: { project: Project; onCou
           <Pressable
             key={d.file}
             onClick={() => setOpen(d.file)}
-            className="bureau-rang flex min-h-11 w-full items-center gap-3 rounded-sm px-3 py-1.5 text-left"
+            className="list-row flex min-h-11 w-full items-center gap-3 rounded-sm px-3 py-1.5 text-left"
             data-on={d.file === shown.file ? '' : undefined}
           >
             <RowIcon icon={Book} />
@@ -133,7 +133,7 @@ export function ProjectMemory({ project, onCount }: { project: Project; onCount?
             <Pressable
               key={m.file}
               onClick={() => pick(m.file)}
-              className="bureau-rang flex min-h-11 w-full items-center gap-3 rounded-sm px-3 py-1.5 text-left"
+              className="list-row flex min-h-11 w-full items-center gap-3 rounded-sm px-3 py-1.5 text-left"
               data-on={m.file === shown.file ? '' : undefined}
             >
               <RowIcon icon={Notebook} />

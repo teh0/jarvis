@@ -99,9 +99,9 @@ export function RunEnd({ durationMs, files, source = 'edits', fresh = false }: {
   const worked = t('chatView.worked', { duration: formatDuration(durationMs) })
   // Files outside the conversation's folder (a mission's worktree) read from their common folder, not from the disk's root.
   const common = files.length > 1 && files.every((f) => f.file.startsWith('/')) ? commonFolder(files.map((f) => f.file)) : ''
-  if (files.length === 0) return <p className={cn('py-0.5 text-small text-muted', fresh && 'bureau-fondu')}>{worked}</p>
+  if (files.length === 0) return <p className={cn('py-0.5 text-small text-muted', fresh && 'stream-fade')}>{worked}</p>
   return (
-    <div className={cn('my-1', fresh && 'bureau-deplie')}>
+    <div className={cn('my-1', fresh && 'stream-unfold')}>
       <Embed
         color="var(--text-default)"
         icon={Code}

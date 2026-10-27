@@ -190,7 +190,7 @@ export function TicketSheet({
       {onBack && <TabBar lead={lead}><Tabs tabs={tabs} value={tab} onChange={onTab} label={x.title} /></TabBar>}
       <TicketHead ticket={x} mission={m} ctx={ctx} now={now} tools={tools} onBack={onBack} />
       {!onBack && <TabBar lead={<span className="mr-2 self-center border-r border-subtle pr-3 font-mono text-small text-muted">{model(x.type).name}</span>}><Tabs tabs={tabs} value={tab} onChange={onTab} label={x.title} /></TabBar>}
-      <div className="bureau-page min-h-0 flex-1 overflow-y-auto">
+      <div className="page-surface min-h-0 flex-1 overflow-y-auto">
         {tab === 'ticket' && <TicketDetail key={x.id} ticket={x} />}
         {tab === 'plan' &&
           (x.plan?.trim() ? (

@@ -53,7 +53,7 @@ export function FileRows({ files, onOpen }: { files: { path: string; title?: str
   return (
     <div className="flex h-full min-h-0 flex-col overflow-y-auto py-1">
       {files.map((x) => (
-        <Pressable key={x.path} onClick={onOpen} title={x.title ?? x.path} className="bureau-rang anim-arrive flex h-7 min-w-0 items-center gap-2 px-4 text-left font-mono text-small text-default">
+        <Pressable key={x.path} onClick={onOpen} title={x.title ?? x.path} className="list-row anim-arrive flex h-7 min-w-0 items-center gap-2 px-4 text-left font-mono text-small text-default">
           <span className="min-w-0 flex-1 truncate">{x.path}</span>
           <span className="shrink-0 tabular-nums">
             <span className="text-success-text">+{x.plus}</span> <span className="text-danger-text">−{x.minus}</span>

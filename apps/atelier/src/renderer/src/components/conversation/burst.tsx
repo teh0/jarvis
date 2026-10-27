@@ -112,7 +112,7 @@ function ToolRow({ call, ctx }: { call: ToolCall; ctx: Ctx }): React.JSX.Element
     <Collapsible open={open} onOpenChange={setChosen} className="flex min-w-0 flex-col">
       <CollapsibleTrigger className={cn(ROW, ROW_HOVER, 'group/row')}>
         <StateDot state={running ? 'active' : call.status === 'error' ? 'danger' : 'neutral'} />
-        <span className={cn('shrink-0 font-sans text-body', running ? 'bureau-luit' : 'text-muted')}>{verbOf(call.name)}</span>
+        <span className={cn('shrink-0 font-sans text-body', running ? 'shimmer-text' : 'text-muted')}>{verbOf(call.name)}</span>
         <span className={cn('min-w-0 truncate transition-colors duration-200', running ? 'text-default' : call.status === 'error' ? 'text-default' : 'text-muted')} title={(typeof call.input.description === 'string' && call.input.description) || targetOf(call, ctx.cwd)}>
           {shownTarget(call, ctx.cwd)}
         </span>
@@ -125,7 +125,7 @@ function ToolRow({ call, ctx }: { call: ToolCall; ctx: Ctx }): React.JSX.Element
         {running && elapsed >= 1000 && <span className="shrink-0 text-faint tabular-nums">{formatDuration(elapsed)}</span>}
         <Chevron className="group-data-[state=open]/row:rotate-90" />
       </CollapsibleTrigger>
-      <CollapsibleContent className="bureau-ouvre pl-[18px]">
+      <CollapsibleContent className="call-detail pl-[18px]">
         <div>
           <Output call={call} />
         </div>

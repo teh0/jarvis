@@ -21,7 +21,7 @@ import { SectionHeader } from '@/components/ui/section-header'
 export function SetupFiles({ project, cwd, sketch }: { project: Project; cwd: string; sketch: ProjectSketch }): React.JSX.Element {
   const [file, setFile] = useState<string | null>(null)
   return (
-    <aside className="bureau-arrivee flex w-[360px] shrink-0 flex-col border-l border-subtle bg-base-low" aria-label={t('assistant.tracker')}>
+    <aside className="stream-in flex w-[360px] shrink-0 flex-col border-l border-subtle bg-base-low" aria-label={t('assistant.tracker')}>
       <div className={cn('min-h-0 overflow-hidden', file ? 'h-1/2 border-b border-subtle' : 'flex-1')}>
         <SetupExplorer project={project.path} s={sketch} open={file} onOpen={setFile} />
       </div>

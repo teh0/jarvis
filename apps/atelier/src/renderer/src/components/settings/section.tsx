@@ -73,7 +73,7 @@ export function RowGroup({ children, className }: { children: React.ReactNode; c
 }
 
 /**
- * One row of settings (`.bureau-rang`): 40 px, 44 on two lines — an icon of its kind at 16 px in the soft ink when it
+ * One row of settings (`.list-row`): 40 px, 44 on two lines — an icon of its kind at 16 px in the soft ink when it
  * has one, the label at 500 in the strong ink, a short grey description under it, the control at the right; lit under
  * the pointer, nothing else. `mono` for a label that comes from the machine: a path, a skill name.
  */
@@ -99,7 +99,7 @@ export function SettingsRow({
   className?: string
 }): React.JSX.Element {
   return (
-    <div className={cn('bureau-rang flex items-center gap-3 rounded-sm px-3 py-1.5', description ? 'min-h-11' : 'min-h-10', className)}>
+    <div className={cn('list-row flex items-center gap-3 rounded-sm px-3 py-1.5', description ? 'min-h-11' : 'min-h-10', className)}>
       {Icon && <Icon className="size-4 shrink-0 text-muted" aria-hidden />}
       {before}
       <div className="min-w-0 flex-1">

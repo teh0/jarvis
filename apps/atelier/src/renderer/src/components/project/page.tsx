@@ -133,7 +133,7 @@ export default function ProjectPage({
         <div className="-mx-2 flex flex-col">
           {project.scopes.length === 0 && <EmptyState inline className="px-3">{t('projectPage.noScopes')}</EmptyState>}
           {project.scopes.map((x) => (
-            <div key={x.path} className={cn('bureau-rang flex h-10 items-center gap-3 rounded-sm px-3', x.kind !== 'app' && 'opacity-60')}>
+            <div key={x.path} className={cn('list-row flex h-10 items-center gap-3 rounded-sm px-3', x.kind !== 'app' && 'opacity-60')}>
               <span className="flex w-40 min-w-0 items-baseline gap-2">
                 <span className="truncate font-mono text-small">{x.path}</span>
                 {x.kind !== 'app' && (

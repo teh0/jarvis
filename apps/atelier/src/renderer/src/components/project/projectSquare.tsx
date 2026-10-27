@@ -7,7 +7,7 @@ export const squareRadius = (size: number): string => (size >= 48 ? 'var(--radiu
 /**
  * A project as a drawn square (langage.md, « Jarvis OS »: the logo's square is the motif): 48 px on the desktop, a
  * 1 px rule, its picture inside when it has one, else its initial in mono; smaller in the bar's menu, in a toast, on
- * a tab, with a corner that follows its size (`--carre-r`). What waits on you in it is counted once, in amber, on
+ * a tab, with a corner that follows its size (`--square-radius`). What waits on you in it is counted once, in amber, on
  * its corner — the only place the square says it.
  */
 /**
@@ -34,7 +34,7 @@ export function ProjectSquare({
 }): React.JSX.Element {
   const icon = useProjectIcon(project)
   return (
-    <span className={cn('bureau-carre relative grid shrink-0 place-items-center', className)} style={{ width: size, height: size, '--carre-r': radius ?? squareRadius(size) } as React.CSSProperties} aria-hidden>
+    <span className={cn('project-square relative grid shrink-0 place-items-center', className)} style={{ width: size, height: size, '--square-radius': radius ?? squareRadius(size) } as React.CSSProperties} aria-hidden>
       {icon ? (
         <img src={icon.url} alt="" draggable={false} className="size-full object-cover" />
       ) : (
@@ -43,7 +43,7 @@ export function ProjectSquare({
         </span>
       )}
       {count > 0 && (
-        <span className="bureau-pastille absolute -top-1.5 -right-1.5 grid h-4 min-w-4 place-items-center px-1 font-mono text-small leading-none font-medium tabular-nums">{count}</span>
+        <span className="count-pill absolute -top-1.5 -right-1.5 grid h-4 min-w-4 place-items-center px-1 font-mono text-small leading-none font-medium tabular-nums">{count}</span>
       )}
     </span>
   )

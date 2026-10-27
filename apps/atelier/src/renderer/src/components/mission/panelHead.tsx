@@ -25,7 +25,7 @@ export function PanelHead({
 }): React.JSX.Element {
   const counted = parts?.reduce((n, p) => n + (p.tone === 'done' ? p.n : 0), 0) ?? 0
   return (
-    <div className="bureau-bandeau flex shrink-0 flex-col gap-2 px-4 py-3">
+    <div className="panel-head flex shrink-0 flex-col gap-2 px-4 py-3">
       <div className="flex min-h-7 items-center gap-2.5">
         <span className="min-w-0 flex-1 text-body font-semibold text-default">{title}</span>
         {action}

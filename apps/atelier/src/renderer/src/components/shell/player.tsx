@@ -17,14 +17,14 @@ export function useSpotify(): [SpotifyState, (p: SpotifyState) => void] {
 
 /**
  * The record, 22 px: a disc with a thin rim and a hole in its middle, the cover on its face when there is one, else
- * grooves drawn by the skin (index.css, `.bureau-disque`); it turns slowly while the track plays and stays where it
+ * grooves drawn by the skin (index.css, `.player-disc`); it turns slowly while the track plays and stays where it
  * stopped on pause — still altogether when the Mac asks for less motion.
  */
 export function Record({ playing, artwork, size = 22 }: { playing: boolean; artwork?: string | null; size?: number }): React.JSX.Element {
   return (
-    <span className="bureau-disque relative grid shrink-0 place-items-center overflow-hidden rounded-full" style={{ width: size, height: size }} data-playing={playing ? '' : undefined} aria-hidden>
+    <span className="player-disc relative grid shrink-0 place-items-center overflow-hidden rounded-full" style={{ width: size, height: size }} data-playing={playing ? '' : undefined} aria-hidden>
       {artwork && <img src={artwork} alt="" draggable={false} className="absolute inset-0 size-full object-cover" />}
-      <span className="bureau-disque-trou relative size-1.5 rounded-full" />
+      <span className="player-disc-hole relative size-1.5 rounded-full" />
     </span>
   )
 }

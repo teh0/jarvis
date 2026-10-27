@@ -48,7 +48,7 @@ export default function McpProposals({
       {proposals.map((p) => {
         const on = checked(p.entry.id)
         return (
-          <div key={p.entry.id} className="bureau-rang flex min-h-10 items-center gap-3 rounded-sm px-3 py-1.5">
+          <div key={p.entry.id} className="list-row flex min-h-10 items-center gap-3 rounded-sm px-3 py-1.5">
             <Checkbox checked={on} onCheckedChange={(v) => onToggle(p, v === true)} aria-label={p.entry.name} />
             <ServiceMark icon={p.entry.icon} tint={p.entry.tint} size={14} />
             <span className="min-w-0 flex-1">

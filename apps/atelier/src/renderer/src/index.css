@@ -298,52 +298,52 @@
    keeps its, a wall of grey was the complaint (Theo, 2026-10-25: « très brut de décoffrage »).
    ─────────────────────────────────────────────────────────────────────────── */
 @layer components {
-  .bureau-prose { position: relative; max-width: none; font-size: var(--text-reading); line-height: 1.7; color: var(--text-default); overflow-wrap: anywhere; }
-  .bureau-prose > :first-child { margin-top: 0; }
-  .bureau-prose > :last-child { margin-bottom: 0; }
-  .bureau-prose p { margin: 14px 0; }
+  .chat-prose { position: relative; max-width: none; font-size: var(--text-reading); line-height: 1.7; color: var(--text-default); overflow-wrap: anywhere; }
+  .chat-prose > :first-child { margin-top: 0; }
+  .chat-prose > :last-child { margin-bottom: 0; }
+  .chat-prose p { margin: 14px 0; }
   /* Headings inside a reply: three steps, as ChatGPT and Claude grade them — a section at 18, a part at 16, a label at
      the reading size — semibold in the strong ink, far from what precedes, close to what they name; never a poster. */
-  .bureau-prose h1, .bureau-prose h2, .bureau-prose h3, .bureau-prose h4 { font-weight: 600; letter-spacing: -0.005em; color: var(--text-default); }
-  .bureau-prose h1, .bureau-prose h2 { font-size: var(--text-title); line-height: 24px; margin: 32px 0 10px; }
-  .bureau-prose h3 { font-size: var(--text-heading); line-height: 24px; margin: 24px 0 8px; }
-  .bureau-prose h4 { font-size: var(--text-reading); line-height: 24px; margin: 20px 0 6px; }
-  .bureau-prose ul, .bureau-prose ol { margin: 14px 0; padding-left: 20px; }
-  .bureau-prose ul { list-style: none; }
-  .bureau-prose ol { list-style: decimal; }
-  .bureau-prose li { position: relative; margin: 8px 0; }
-  .bureau-prose ul > li::before { content: ''; position: absolute; left: -14px; top: 0.8em; width: 4px; height: 4px; margin-top: -2px; background: var(--text-default); opacity: 0.4; }
-  .bureau-prose li::marker { color: var(--text-muted); font-variant-numeric: tabular-nums; }
-  .bureau-prose li > p { margin: 0; }
-  .bureau-prose li ul, .bureau-prose li ol { margin: 4px 0; }
-  .bureau-prose li li { margin: 3px 0; }
-  .bureau-prose strong { font-weight: 600; color: var(--text-default); }
-  .bureau-prose a { color: var(--accent-text); text-decoration: none; }
-  .bureau-prose a:hover { text-decoration: underline; text-underline-offset: 2px; }
-  .bureau-prose code:not(pre code) { font-family: var(--font-mono); font-size: 0.86em; font-weight: 400; padding: 2px 5px; border-radius: 4px; background: color-mix(in oklab, var(--text-default) 9%, transparent); color: var(--text-default); overflow-wrap: anywhere; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
-  .bureau-prose a code:not(pre code) { color: inherit; }
+  .chat-prose h1, .chat-prose h2, .chat-prose h3, .chat-prose h4 { font-weight: 600; letter-spacing: -0.005em; color: var(--text-default); }
+  .chat-prose h1, .chat-prose h2 { font-size: var(--text-title); line-height: 24px; margin: 32px 0 10px; }
+  .chat-prose h3 { font-size: var(--text-heading); line-height: 24px; margin: 24px 0 8px; }
+  .chat-prose h4 { font-size: var(--text-reading); line-height: 24px; margin: 20px 0 6px; }
+  .chat-prose ul, .chat-prose ol { margin: 14px 0; padding-left: 20px; }
+  .chat-prose ul { list-style: none; }
+  .chat-prose ol { list-style: decimal; }
+  .chat-prose li { position: relative; margin: 8px 0; }
+  .chat-prose ul > li::before { content: ''; position: absolute; left: -14px; top: 0.8em; width: 4px; height: 4px; margin-top: -2px; background: var(--text-default); opacity: 0.4; }
+  .chat-prose li::marker { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+  .chat-prose li > p { margin: 0; }
+  .chat-prose li ul, .chat-prose li ol { margin: 4px 0; }
+  .chat-prose li li { margin: 3px 0; }
+  .chat-prose strong { font-weight: 600; color: var(--text-default); }
+  .chat-prose a { color: var(--accent-text); text-decoration: none; }
+  .chat-prose a:hover { text-decoration: underline; text-underline-offset: 2px; }
+  .chat-prose code:not(pre code) { font-family: var(--font-mono); font-size: 0.86em; font-weight: 400; padding: 2px 5px; border-radius: 4px; background: color-mix(in oklab, var(--text-default) 9%, transparent); color: var(--text-default); overflow-wrap: anywhere; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  .chat-prose a code:not(pre code) { color: inherit; }
   /* A quote: a quiet rounded surface a step off the page, its words muted — no rail at its left (Theo, 2026-10-27: « ce genre de border gauche, toutes les IA l'utilisent »). */
-  .bureau-prose blockquote { margin: 12px 0; padding: 6px 12px; border-radius: 8px; background: var(--input-bg); color: var(--text-muted); }
-  .bureau-prose blockquote p { margin: 6px 0; }
-  .bureau-prose hr { border: 0; border-top: 1px solid var(--border-subtle); margin: 28px 0; }
+  .chat-prose blockquote { margin: 12px 0; padding: 6px 12px; border-radius: 8px; background: var(--input-bg); color: var(--text-muted); }
+  .chat-prose blockquote p { margin: 6px 0; }
+  .chat-prose hr { border: 0; border-top: 1px solid var(--border-subtle); margin: 28px 0; }
   /* A table: one frame, its head a shade lighter, rows parted by a hairline — no grid of boxes. */
-  .bureau-prose table { font-size: var(--text-body); line-height: 20px; border-collapse: collapse; margin: 16px 0; border: 1px solid var(--border-subtle); }
-  .bureau-prose th, .bureau-prose td { padding: 9px 14px; text-align: left; vertical-align: top; }
-  .bureau-prose tr + tr td, .bureau-prose tbody tr:first-child td { border-top: 1px solid var(--border-subtle); }
+  .chat-prose table { font-size: var(--text-body); line-height: 20px; border-collapse: collapse; margin: 16px 0; border: 1px solid var(--border-subtle); }
+  .chat-prose th, .chat-prose td { padding: 9px 14px; text-align: left; vertical-align: top; }
+  .chat-prose tr + tr td, .chat-prose tbody tr:first-child td { border-top: 1px solid var(--border-subtle); }
   /* A heading cell never breaks inside a word (« Fichie / rs » in a narrow window). */
-  .bureau-prose th { white-space: nowrap; overflow-wrap: normal; }
-  .bureau-prose th { font-weight: 600; color: var(--text-default); background: color-mix(in oklab, var(--text-default) 5%, transparent); }
+  .chat-prose th { white-space: nowrap; overflow-wrap: normal; }
+  .chat-prose th { font-weight: 600; color: var(--text-default); background: color-mix(in oklab, var(--text-default) 5%, transparent); }
   /* A cell that is a number (ChatThread `tableCells`): mono, on the right, so a column compares. */
-  .bureau-prose td[data-number] { font-family: var(--font-mono); font-size: var(--text-small); text-align: right; }
-  .bureau-prose .code-block { max-width: 800px; margin: 16px 0; overflow: hidden; border-color: var(--border-subtle); border-radius: var(--radius-md); background: var(--bg-surface-highest); }
+  .chat-prose td[data-number] { font-family: var(--font-mono); font-size: var(--text-small); text-align: right; }
+  .chat-prose .code-block { max-width: 800px; margin: 16px 0; overflow: hidden; border-color: var(--border-subtle); border-radius: var(--radius-md); background: var(--bg-surface-highest); }
   /* Its « Copier » waits under the pointer. */
-  .bureau-prose .code-block button { opacity: 0; transition: opacity 120ms; }
-  .bureau-prose .code-block:hover button, .bureau-prose .code-block button:focus-visible, [data-hover] .bureau-prose .code-block button { opacity: 1; }
-  .bureau-prose img { max-width: 100%; margin: 12px 0; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); }
+  .chat-prose .code-block button { opacity: 0; transition: opacity 120ms; }
+  .chat-prose .code-block:hover button, .chat-prose .code-block button:focus-visible, [data-hover] .chat-prose .code-block button { opacity: 1; }
+  .chat-prose img { max-width: 100%; margin: 12px 0; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); }
   /* What the AI draws (components/content/rich.tsx): a diagram, a chart in the code block's frame; a formula; a callout. */
-  .bureau-prose .rich-figure { margin: 16px 0; border: 1px solid var(--border-subtle); }
-  .bureau-prose .katex-display { margin: 16px 0; overflow-x: auto; overflow-y: hidden; padding: 4px 0; }
-  .bureau-prose .rich-callout { margin: 16px 0; }
+  .chat-prose .rich-figure { margin: 16px 0; border: 1px solid var(--border-subtle); }
+  .chat-prose .katex-display { margin: 16px 0; overflow-x: auto; overflow-y: hidden; padding: 4px 0; }
+  .chat-prose .rich-callout { margin: 16px 0; }
 }
 .rich-figure { margin: 8px 0; border: 1px solid var(--border-subtle); background: transparent; }
 .rich-figure .code-block { margin: 0; border: 0; }
@@ -377,37 +377,37 @@
 .rich-callout-body p { margin: 6px 0; }
 
 /* While I write, a 2 × 14 px caret in the active hue at the end of the growing paragraph, blinking slowly. */
-.bureau-prose[data-streaming] > :last-child:not(ul, ol, div, table)::after,
-.bureau-prose[data-streaming] > :is(ul, ol):last-child > li:last-child::after { content: ''; display: inline-block; width: 2px; height: 14px; margin-left: 3px; vertical-align: -2px; background: var(--accent); animation: bureau-clignote 1s steps(2, jump-none) infinite; }
-@keyframes bureau-clignote { 50% { opacity: 0; } }
+.chat-prose[data-streaming] > :last-child:not(ul, ol, div, table)::after,
+.chat-prose[data-streaming] > :is(ul, ol):last-child > li:last-child::after { content: ''; display: inline-block; width: 2px; height: 14px; margin-left: 3px; vertical-align: -2px; background: var(--accent); animation: chat-prose-caret 1s steps(2, jump-none) infinite; }
+@keyframes chat-prose-caret { 50% { opacity: 0; } }
 /* A reply as I write it (Theo, 2026-10-26: « une petite anim sympa, léger fade in + translate y »): each paragraph, item
    or block comes in once, from 6 px below, over 320 ms; the words that follow in it simply land. */
-@keyframes bureau-monte { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-.bureau-prose[data-streaming] > *, .bureau-prose[data-streaming] > :is(ul, ol) > li { animation: bureau-monte 320ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@keyframes chat-prose-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.chat-prose[data-streaming] > *, .chat-prose[data-streaming] > :is(ul, ol) > li { animation: chat-prose-rise 320ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 /* Blocks that land together (a reply that came whole) rise one after another, 70 ms apart, at most 280 ms late. */
-.bureau-prose[data-streaming] > :nth-child(2) { animation-delay: 70ms; }
-.bureau-prose[data-streaming] > :nth-child(3) { animation-delay: 140ms; }
-.bureau-prose[data-streaming] > :nth-child(4) { animation-delay: 210ms; }
-.bureau-prose[data-streaming] > :nth-child(n + 5) { animation-delay: 280ms; }
+.chat-prose[data-streaming] > :nth-child(2) { animation-delay: 70ms; }
+.chat-prose[data-streaming] > :nth-child(3) { animation-delay: 140ms; }
+.chat-prose[data-streaming] > :nth-child(4) { animation-delay: 210ms; }
+.chat-prose[data-streaming] > :nth-child(n + 5) { animation-delay: 280ms; }
 
 /* What arrives in the stream: a fade over 160 ms with a 4 px rise, once, when it appears. A run's divider fades in,
    the files card under it slides open. */
-@keyframes bureau-arrivee { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-.bureau-arrivee { animation: bureau-arrivee 160ms ease-out both; }
-.bureau-fondu { animation: fondu-entre 240ms ease-out both; }
-@keyframes bureau-deplie { from { grid-template-rows: 0fr; opacity: 0; } to { grid-template-rows: 1fr; opacity: 1; } }
-.bureau-deplie { display: grid; animation: bureau-deplie 240ms ease-out 120ms both; }
-.bureau-deplie > * { min-height: 0; overflow: hidden; }
+@keyframes stream-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.stream-in { animation: stream-in 160ms ease-out both; }
+.stream-fade { animation: fondu-entre 240ms ease-out both; }
+@keyframes stream-unfold { from { grid-template-rows: 0fr; opacity: 0; } to { grid-template-rows: 1fr; opacity: 1; } }
+.stream-unfold { display: grid; animation: stream-unfold 240ms ease-out 120ms both; }
+.stream-unfold > * { min-height: 0; overflow: hidden; }
 /* A call's detail unfolding in its row (ChatThread `ToolRow`): its height and its light over 200 ms, at once. */
-.bureau-ouvre[data-state='open'] { display: grid; animation: bureau-deplie 200ms ease-out both; }
-.bureau-ouvre > * { min-height: 0; overflow: hidden; }
+.call-detail[data-state='open'] { display: grid; animation: stream-unfold 200ms ease-out both; }
+.call-detail > * { min-height: 0; overflow: hidden; }
 /* A call at work: its verb shimmers, a light crossing it from the left every 1.8 s, as one reads « at work » in Codex or
    Claude; plain grey under reduced motion. */
-@keyframes bureau-luit { from { background-position: 100% 0; } to { background-position: 0% 0; } }
-.bureau-luit { background: linear-gradient(90deg, var(--text-muted) 35%, var(--text-default) 50%, var(--text-muted) 65%) 0 0 / 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: bureau-luit 1.8s linear infinite; }
+@keyframes shimmer-text { from { background-position: 100% 0; } to { background-position: 0% 0; } }
+.shimmer-text { background: linear-gradient(90deg, var(--text-muted) 35%, var(--text-default) 50%, var(--text-muted) 65%) 0 0 / 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: shimmer-text 1.8s linear infinite; }
 @media (prefers-reduced-motion: reduce) {
-  .bureau-prose[data-streaming] > :last-child::after, .bureau-prose[data-streaming] > :is(ul, ol):last-child > li:last-child::after, .bureau-arrivee, .bureau-fondu, .bureau-deplie, .bureau-ouvre[data-state='open'], .bureau-luit, .bureau-prose[data-streaming] > *, .bureau-prose[data-streaming] > :is(ul, ol) > li { animation: none; }
-  .bureau-luit { color: var(--text-muted); background: none; }
+  .chat-prose[data-streaming] > :last-child::after, .chat-prose[data-streaming] > :is(ul, ol):last-child > li:last-child::after, .stream-in, .stream-fade, .stream-unfold, .call-detail[data-state='open'], .shimmer-text, .chat-prose[data-streaming] > *, .chat-prose[data-streaming] > :is(ul, ol) > li { animation: none; }
+  .shimmer-text { color: var(--text-muted); background: none; }
 }
 
 /* Jarvis's mark at work (components/ui/jarvis-mark.tsx): its squares breathe in the glider's order, a square and
@@ -461,40 +461,40 @@
    The pieces shadcn has no equivalent for, from the old bureau (its skin's values, now roles).
    ─────────────────────────────────────────────────────────────────────────── */
 /* A panel's head band, a page's ground. */
-.bureau-bandeau { background: var(--bg-base-lowest); border-bottom: 1px solid var(--border-subtle); }
-.bureau-page { background: var(--bg-surface-high); }
+.panel-head { background: var(--bg-base-lowest); border-bottom: 1px solid var(--border-subtle); }
+.page-surface { background: var(--bg-surface-high); }
 /* A row of a list: a lift under the pointer, the chosen one on a lifted surface; the one that waits on you on the
    amber ground with its rule, said once. */
-.bureau-rang { transition: background-color 120ms ease; }
-.bureau-rang:hover { background: var(--interactive-hover); }
-.bureau-rang[data-on] { background: var(--bg-surface-highest); }
-.bureau-rang[data-ton='attention'] { background: color-mix(in oklab, var(--warning) 12%, transparent); box-shadow: inset 0 1px 0 color-mix(in oklab, var(--warning) 30%, transparent), inset 0 -1px 0 color-mix(in oklab, var(--warning) 30%, transparent); }
+.list-row { transition: background-color 120ms ease; }
+.list-row:hover { background: var(--interactive-hover); }
+.list-row[data-on] { background: var(--bg-surface-highest); }
+.list-row[data-tone='attention'] { background: color-mix(in oklab, var(--warning) 12%, transparent); box-shadow: inset 0 1px 0 color-mix(in oklab, var(--warning) 30%, transparent), inset 0 -1px 0 color-mix(in oklab, var(--warning) 30%, transparent); }
 /* A dialog: its rule, radius and shadow on one surface (ui/dialog.tsx draws its title and its ×). */
-.bureau-dialogue { border-radius: 12px; box-shadow: var(--elevation-high); overflow: hidden; background: var(--bg-surface-high); border: 1px solid var(--border-subtle); }
+.dialog-surface { border-radius: 12px; box-shadow: var(--elevation-high); overflow: hidden; background: var(--bg-surface-high); border: 1px solid var(--border-subtle); }
 /* A window's controls (ui/window-button.tsx): thin glyphs in the muted ink, lighter under the pointer, the close one on a faint red. */
-.bureau-feu { color: var(--text-muted); background: transparent; transition: color 120ms ease, background-color 120ms ease; }
-.bureau-feu:hover, .bureau-feu:focus-visible { background: var(--interactive-hover); color: var(--text-default); }
-.bureau-feu[data-ctl='close']:hover { background: color-mix(in oklab, var(--danger) 32%, transparent); }
+.window-control { color: var(--text-muted); background: transparent; transition: color 120ms ease, background-color 120ms ease; }
+.window-control:hover, .window-control:focus-visible { background: var(--interactive-hover); color: var(--text-default); }
+.window-control[data-ctl='close']:hover { background: color-mix(in oklab, var(--danger) 32%, transparent); }
 /* The AI gauge (components/shell/aiGauge.tsx): a 40 × 6 px pill, its well faint, what is left filled from the left —
    the ink, amber under 20 %, red under 5 %. Unknown, the well at its faintest. */
 /* The square (projectSquare.tsx): a project, the trash. A 1 px rule, the floating surface, its initial or its picture
-   inside, its corners following its size (`--carre-r`). */
-.bureau-carre { border: 1px solid var(--border-normal); border-radius: var(--carre-r, 12px); background: var(--bg-surface-high); color: var(--text-default); text-shadow: none; transition: transform 120ms ease, border-color 120ms ease; }
-.bureau-carre > img { border-radius: max(0px, calc(var(--carre-r, 12px) - 1px)); }
+   inside, its corners following its size (`--square-radius`). */
+.project-square { border: 1px solid var(--border-normal); border-radius: var(--square-radius, 12px); background: var(--bg-surface-high); color: var(--text-default); text-shadow: none; transition: transform 120ms ease, border-color 120ms ease; }
+.project-square > img { border-radius: max(0px, calc(var(--square-radius, 12px) - 1px)); }
 /* The toast (components/ui/toast.tsx): a card that floats, so a rule and a shadow; Sonner slides it in. Its rail:
    2 px on the left in the hue of what it tells — amber, it waits on you; green, done. */
 [data-sonner-toaster] [data-sonner-toast] { transition-duration: 160ms; }
 /* A key cap (`Shortcut`): 20 px, a well a step under the panel, a 1 px rule, mono at 11 px. Inside the filled button,
    it takes the button's ink on a faint fill of it, no rule. */
 /* A count, a pill in amber. */
-.bureau-pastille { border-radius: 999px; background: var(--warning); color: var(--text-on-warning); text-shadow: none; }
+.count-pill { border-radius: 999px; background: var(--warning); color: var(--text-on-warning); text-shadow: none; }
 /* The record in the player (shell/player.tsx): its grooves, a 1 px rim, the ground showing through its hole; one
    turn in four seconds while it plays. `transform` alone: the compositor's. */
-.bureau-disque { background: conic-gradient(var(--bg-surface-higher), var(--border-active) 25%, var(--bg-surface-higher) 50%, var(--border-active) 75%, var(--bg-surface-higher)); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--text-strong) 20%, transparent); animation: bureau-disque 4s linear infinite; animation-play-state: paused; will-change: transform; }
-.bureau-disque[data-playing] { animation-play-state: running; }
-.bureau-disque-trou { background: var(--bg-surface-high); box-shadow: 0 0 0 1px color-mix(in oklab, var(--text-strong) 20%, transparent); }
-@keyframes bureau-disque { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .bureau-disque { animation: none; } }
+.player-disc { background: conic-gradient(var(--bg-surface-higher), var(--border-active) 25%, var(--bg-surface-higher) 50%, var(--border-active) 75%, var(--bg-surface-higher)); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--text-strong) 20%, transparent); animation: player-disc 4s linear infinite; animation-play-state: paused; will-change: transform; }
+.player-disc[data-playing] { animation-play-state: running; }
+.player-disc-hole { background: var(--bg-surface-high); box-shadow: 0 0 0 1px color-mix(in oklab, var(--text-strong) 20%, transparent); }
+@keyframes player-disc { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .player-disc { animation: none; } }
 /* A menu's line under the pointer or the keyboard. */
 [data-slot='context-menu-item'], [data-slot='dropdown-menu-item'] { transition: background-color 120ms ease, color 120ms ease; }
 [data-slot='context-menu-item']:focus, [data-slot='dropdown-menu-item']:focus { background: var(--interactive-active); color: var(--text-strong); }

@@ -100,7 +100,7 @@ export default function McpInventory({ inv }: { inv: Survey }): React.JSX.Elemen
               key={`${project}:${s.name}:${s.scope}`}
               role="row"
               title={SECRET_HINT[s.secret] || undefined}
-              className="bureau-rang grid h-9 grid-cols-[minmax(140px,1.2fr)_minmax(120px,1fr)_minmax(160px,1.2fr)_minmax(150px,1fr)] items-center gap-3 rounded-sm px-3"
+              className="list-row grid h-9 grid-cols-[minmax(140px,1.2fr)_minmax(120px,1fr)_minmax(160px,1.2fr)_minmax(150px,1fr)] items-center gap-3 rounded-sm px-3"
             >
               <span className="truncate font-mono text-small text-default">{s.name}</span>
               <span className="truncate text-body">{project}</span>

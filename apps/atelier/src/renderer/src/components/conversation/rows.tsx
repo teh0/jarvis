@@ -119,9 +119,9 @@ export const MessageProse = memo(function MessageProse({
   streaming?: boolean
 }): React.JSX.Element {
   return (
-    // Bare, the feed's whole width as Discord's (Theo, 2026-10-27), with a rhythm (index.css `.bureau-prose`): a long
+    // Bare, the feed's whole width as Discord's (Theo, 2026-10-27), with a rhythm (index.css `.chat-prose`): a long
     // answer reads as paragraphs, not as a block (Theo, 2026-10-14, then 2026-10-25: « très brut de décoffrage »).
-    <div className={cn('bureau-prose min-w-0', className)} data-streaming={streaming ? '' : undefined}>
+    <div className={cn('chat-prose min-w-0', className)} data-streaming={streaming ? '' : undefined}>
       <Markdown remarkPlugins={[remarkGfm, ...richRemark, [refsPlugin, { refs }]]} rehypePlugins={richRehype} components={{ ...links, ...codeComponents, ...richComponents, ...tableCells }} urlTransform={keepJarvisLinks}>
         {text}
       </Markdown>
