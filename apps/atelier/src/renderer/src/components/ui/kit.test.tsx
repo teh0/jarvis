@@ -7,6 +7,8 @@ import { Count, Pill } from './pill'
 import { JarvisMark } from './jarvis-mark'
 import { Avatar } from './avatar'
 import { Milestones, Progress, ProgressRing, Steps } from './progress'
+import { Gauge } from './gauge'
+import { Donut } from './donut'
 import { Button } from './button'
 import { Kbd, Shortcut } from './kbd'
 import { Pressable } from './pressable'
@@ -150,6 +152,49 @@ describe('Progress', () => {
     const { container } = render(<Progress parts={[{ value: 50, tone: 'success' }, { value: 0, tone: 'danger' }, { value: 25, tone: 'active' }]} />)
     expect([...container.querySelectorAll('i')].map((i) => i.style.width)).toEqual(['50%', '25%'])
     expect(nonRoles(container)).toEqual([])
+  })
+})
+
+describe('Gauge', () => {
+  it('reads as a meter, in the tone of the zone its value falls in, in roles only', () => {
+    const { container } = render(<Gauge value={96} label="Fable">96</Gauge>)
+    const meter = container.querySelector('[role=meter]') as HTMLElement
+    expect(meter.getAttribute('aria-valuenow')).toBe('96')
+    expect(meter.getAttribute('aria-label')).toBe('Fable')
+    expect(meter.dataset.tone).toBe('danger')
+    expect(container.querySelectorAll('[data-zone]')).toHaveLength(3)
+    expect(container.textContent).toContain('96')
+    expect(nonRoles(container)).toEqual([])
+  })
+
+  it('stays calm under its first bound, and keeps its needle at rest for whoever turned motion off', () => {
+    const { container } = render(<Gauge value={40} size="sm" />)
+    expect((container.querySelector('[role=meter]') as HTMLElement).dataset.tone).toBe('calm')
+    expect(container.querySelector('[data-slot=gauge-needle]')?.getAttribute('class')).toContain('motion-reduce:transition-none')
+  })
+})
+
+describe('Donut', () => {
+  const data = [
+    { key: 'a', value: 3, color: 'var(--chart-2)', label: 'A' },
+    { key: 'b', value: 1, color: 'var(--chart-5)', label: 'B' },
+    { key: 'c', value: 0, color: 'var(--chart-6)', label: 'C' },
+  ]
+
+  it('draws a slice for each share but an empty one, the active one set apart', () => {
+    const { container } = render(<Donut data={data} active="b" />)
+    expect([...container.querySelectorAll('[data-slice]')].map((x) => x.getAttribute('data-slice'))).toEqual(['a', 'b'])
+    expect(container.querySelector('[data-slice=b]')?.hasAttribute('data-active')).toBe(true)
+    expect(container.querySelector('[data-slice=a]')?.getAttribute('class')).toContain('opacity-35')
+  })
+
+  it('says which slice the pointer is on', () => {
+    const onActive = vi.fn()
+    const { container } = render(<Donut data={data} onActive={onActive} />)
+    fireEvent.pointerEnter(container.querySelector('[data-slice=a]') as Element)
+    expect(onActive).toHaveBeenLastCalledWith('a')
+    fireEvent.pointerLeave(container.querySelector('[data-slice=a]') as Element)
+    expect(onActive).toHaveBeenLastCalledWith(null)
   })
 })
 

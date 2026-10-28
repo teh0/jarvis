@@ -13,6 +13,8 @@ import { Avatar } from '@/components/ui/avatar'
 import { Plate } from '@/components/ui/plate'
 import { Count, Pill, type PillTone } from '@/components/ui/pill'
 import { Progress, ProgressRing } from '@/components/ui/progress'
+import { Gauge } from '@/components/ui/gauge'
+import { Donut } from '@/components/ui/donut'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Row } from '@/components/ui/row'
 import { SectionHeader } from '@/components/ui/section-header'
@@ -106,6 +108,19 @@ function Column({ theme }: { theme: (typeof THEMES)[number] }): React.JSX.Elemen
           ))}
           <Progress value={60} tone="active" className="flex-1" />
           <ProgressRing value={3} total={5} tone="active" />
+        </div>
+        <div className="flex items-end gap-4">
+          <Gauge value={72} size="sm" />
+          <Gauge value={88} size="sm" />
+          <Donut
+            size={88}
+            thickness={10}
+            data={[
+              { key: 'a', value: 5, color: 'var(--chart-2)', label: 'a' },
+              { key: 'b', value: 3, color: 'var(--chart-5)', label: 'b' },
+              { key: 'c', value: 2, color: 'var(--text-muted)', label: 'c' },
+            ]}
+          />
         </div>
         <div className="flex flex-col">
           <Row mark={<Grid />}>{t('kit.sample.row')}</Row>
