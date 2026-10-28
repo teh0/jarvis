@@ -24,7 +24,7 @@ function blinkDelay(face: FaceDrawing): number {
  * An agent's face, a little character of the mascot's family: a glossy shell in the agent's colour, lighter at its
  * top, and inside it a dark screen where its expression glows in the logo's off-white, haloed by its colour. Its eyes
  * blink now and then, as someone there. `tint`: a colour role (`var(--chart-7)`); `working`: while it works;
- * `flowing`: the shell is the logo's near-black, no screen, and its expression is drawn in the mascot's gradient turning
+ * `flowing`: the shell is the logo's near-black, no screen, and its expression is drawn in the mascot's cyan and violet turning
  * slowly, glowing, instead of off-white (Jarvis's alone).
  */
 export function AgentFace({

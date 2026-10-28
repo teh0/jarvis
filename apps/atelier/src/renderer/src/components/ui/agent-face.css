@@ -16,11 +16,11 @@
 }
 @media (prefers-reduced-motion: reduce) { .agent-face-eyes { animation: none; } }
 
-/* Jarvis (jarvis-mark.tsx): the mascot itself — the logo's near-black plate, its `>_` in the mascot's gradient, cyan,
-   violet and pink, turning slowly through it (twice as fast while it works). Still under reduced motion. */
+/* Jarvis (jarvis-mark.tsx): the mascot itself — the logo's near-black plate, its `>_` in the cyan and violet of the mascot,
+   no pink (Theo, 2026-10-28), turning slowly through it (twice as fast while it works). Still under reduced motion. */
 .agent-face-flow-1 { stop-color: var(--frame-fable-1); }
 .agent-face-flow-2 { stop-color: var(--frame-fable-2); }
-.agent-face-flow-3 { stop-color: var(--frame-fable-3); }
+.agent-face-flow-3 { stop-color: var(--accent); }
 .agent-face-stencil { fill: white; stroke: white; }
 .agent-face-jarvis .agent-face-shell-gloss, .agent-face-jarvis .agent-face-shell-top { stop-color: var(--logo-plate-top); }
 .agent-face-jarvis .agent-face-shell-bottom { stop-color: var(--logo-plate-bottom); }
