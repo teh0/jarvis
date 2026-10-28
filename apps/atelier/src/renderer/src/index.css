@@ -13,9 +13,9 @@
   --radius: 8px;                 /* rounded, as Discord's forms (2026-10-27: square corners clashed with them) */
 }
 
-/* A selection reads as one, the accent's blue, focused or not (2026-10-27: the window-unfocused grey left on a
-   paragraph read as a dark highlight style). */
-::selection { background: color-mix(in oklab, var(--interactive-hover) 40%, transparent); color: var(--text-default); }
+/* One selection everywhere, fields and code blocks too: the accent through, the text in its strongest ink, focused
+   or not (Theo, 2026-10-28: « la sélection est presque invisible »). */
+::selection { background: var(--selection-bg); color: var(--text-strong); }
 
 @theme inline {
   --font-sans: 'Figtree Variable', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;

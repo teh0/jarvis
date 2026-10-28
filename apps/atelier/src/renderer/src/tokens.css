@@ -144,6 +144,8 @@
   --accent-text: var(--palette-cyan-light);
   --accent-hover: var(--palette-cyan-hover);
   --accent-pressed: var(--palette-cyan-pressed);
+  /* Selected text: the accent through, strong enough to find on any ground, a card or a code block. */
+  --selection-bg: color-mix(in oklab, var(--palette-cyan) 40%, transparent);
   --danger: var(--palette-red);
   --danger-text: var(--palette-red-light);
   --success: var(--palette-green);
@@ -231,6 +233,8 @@
   --accent-text: var(--palette-cyan-light);
   --accent-hover: var(--palette-cyan-hover);
   --accent-pressed: var(--palette-cyan-pressed);
+  /* Selected text: the accent through, strong enough to find on any ground, a card or a code block. */
+  --selection-bg: color-mix(in oklab, var(--palette-cyan) 42%, transparent);
   --danger: var(--palette-red);
   --danger-text: var(--palette-red-light);
   --success: var(--palette-green);
@@ -305,6 +309,8 @@
   --accent-text: var(--palette-cyan-light);
   --accent-hover: var(--palette-cyan-hover);
   --accent-pressed: var(--palette-cyan-pressed);
+  /* Selected text: the accent through, strong enough to find on any ground, a card or a code block. */
+  --selection-bg: color-mix(in oklab, var(--palette-cyan) 46%, transparent);
   --danger: var(--palette-red);
   --danger-text: var(--palette-red-light);
   --success: var(--palette-green);

@@ -14,7 +14,7 @@ function Input({ className, type, variant = "field", ...props }: React.Component
       type={type}
       data-slot="input"
       className={cn(
-        "h-8 w-full min-w-0 rounded-md border border-subtle bg-input text-sm px-2.5 py-1 transition-[color,border-color] duration-120 outline-none selection:bg-control-primary selection:text-on-accent file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-default placeholder:text-faint disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50",
+        "h-8 w-full min-w-0 rounded-md border border-subtle bg-input text-sm px-2.5 py-1 transition-[color,border-color] duration-120 outline-none file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-default placeholder:text-faint disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50",
         "hover:border-strong focus-visible:border-active",
         "aria-invalid:border-danger aria-invalid:ring-danger/20",
         variant === "bare" && BARE,
