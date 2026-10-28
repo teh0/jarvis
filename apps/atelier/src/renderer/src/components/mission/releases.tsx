@@ -6,6 +6,7 @@ import { missionTicketTag } from '../../../../shared/missionNumber'
 import { t } from '../../../../shared/i18n'
 import type { Ctx } from '@/components/mission/types'
 import { proofTests } from './releaseProof'
+import { latestAt, releasesOf, trackOf, type Release } from './releaseTrack'
 import { Check, ChevronRight, ExternalLink, GitCommitFill, RocketLaunchFill, X } from '@/components/ui/icons'
 import { Pipeline, type PipelineNode, type PipelineState } from '@/components/ui/pipeline'
 import { Card } from '@/components/ui/card'
@@ -48,23 +49,6 @@ export default function MissionReleases({
   }, [m.id, ctx.releases])
   if (r === undefined) return null
   return <ReleaseList r={r} mission={m} ctx={ctx} ticket={ticket} asking={asking} />
-}
-
-/** One release: the shipments that carried the same tickets of one part, stage after stage. */
-type Release = { key: string; part: string; tickets: string[]; shipments: ShipmentWithTickets[]; updated: string }
-
-/** The shipments as releases, the latest first: those that carried the same tickets of the same part go together. */
-export function releasesOf(shipments: ShipmentWithTickets[]): Release[] {
-  const by = new Map<string, Release>()
-  for (const s of shipments) {
-    const tickets = [...s.tickets].sort()
-    const key = `${s.part}\u0000${tickets.join(',')}`
-    const r = by.get(key) ?? { key, part: s.part, tickets, shipments: [], updated: '' }
-    r.shipments.push(s)
-    if (s.updated_at > r.updated) r.updated = s.updated_at
-    by.set(key, r)
-  }
-  return [...by.values()].sort((a, b) => b.updated.localeCompare(a.updated))
 }
 
 const NODE: Record<ShipmentState, PipelineState> = { done: 'done', running: 'running', waiting_person: 'waiting', waiting_external: 'external', failed: 'failed', rolled_back: 'failed' }
@@ -116,15 +100,17 @@ export function ReleaseList({ r, mission: m, ctx, ticket = null, asking = false 
 }
 
 /**
- * One release as its pipeline: what it carries and when over it, then its part's stages in their order (a retired
- * one only if it reached it), each the latest shipment of the release there — the last one a rocket, the others a
- * commit —; a stage that ran opens its proof, commit and links under the pipeline.
+ * One release as its pipeline: what it carries and when over it, then its part's stages in their order (`trackOf`: a
+ * retired one only if it reached it, one reached but declared nowhere after them), each the latest shipment of the
+ * release there — the last one a rocket, the others a commit —; a stage that ran opens its proof, commit and links
+ * under the pipeline.
  */
 function ReleasePipeline({ release: x, stages, withPart, idOf, prsOf, ctx, ask }: { release: Release; stages: ReleaseStage[]; withPart: boolean; idOf: (id: string) => string; prsOf: (s: ShipmentWithTickets) => { url: string; repo: string; number: number }[]; ctx: Ctx; ask: boolean }): React.JSX.Element {
   const [open, setOpen] = useState<string | null>(null)
-  const latest = (key: string): ShipmentWithTickets | undefined => x.shipments.filter((s) => s.stage === key).sort((a, b) => b.updated_at.localeCompare(a.updated_at))[0]
-  const track = stages.filter((s) => s.part === x.part && (!s.retired || latest(s.key))).sort((a, b) => a.position - b.position)
-  const last = track.filter((s) => !s.retired).at(-1)?.key
+  const latest = (key: string): ShipmentWithTickets | undefined => latestAt(x, key)
+  const track = trackOf(x, stages)
+  // The rocket on the last stage release.md declares; on the last one reached when it declares none.
+  const last = (track.filter((s) => s.declared && !s.retired).at(-1) ?? track.at(-1))?.key
   const going = x.shipments.some((s) => s.state !== 'done')
   const nodes: PipelineNode[] = track.map((st) => {
     const s = latest(st.key)
