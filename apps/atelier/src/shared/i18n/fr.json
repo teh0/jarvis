@@ -1861,16 +1861,5 @@
       "go": "Feu vert : je lance la mission",
       "done": "J'ai terminé la mission"
     }
-  },
-  "typePrototype": {
-    "label": "Police",
-    "previous": "Police précédente",
-    "next": "Police suivante",
-    "variant": {
-      "a": "A · Geist, celle d’aujourd’hui : nette, un peu géométrique",
-      "b": "B · SF Pro, celle du Mac : neutre, très lisible en petit",
-      "c": "C · Inter, la référence des interfaces : ouverte et régulière",
-      "d": "D · Figtree, plus chaleureuse, proche de la police de Discord"
-    }
   }
 }

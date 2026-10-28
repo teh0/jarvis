@@ -4,10 +4,9 @@
 @import "./tokens.css";
 @import "./density.css";
 
-@import '@fontsource-variable/geist/index.css';
+/* Figtree, the text face (Theo, 2026-10-28: warmer than Geist, near Discord's gg sans), bundled: no network needed. */
+@import '@fontsource-variable/figtree/index.css';
 @import '@fontsource-variable/geist-mono/index.css';
-/* PROTOTYPE: the app's text face in four variants, inert without their class on <html> (components/shell/typePrototype.tsx). */
-@import './components/shell/typePrototype.css';
 
 /* The interface's own measures; its colours are roles (tokens.css). */
 :root {
@@ -19,7 +18,7 @@
 ::selection { background: color-mix(in oklab, var(--interactive-hover) 40%, transparent); color: var(--text-default); }
 
 @theme inline {
-  --font-sans: "Geist", system-ui, sans-serif;
+  --font-sans: 'Figtree Variable', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   --font-mono: 'Google Sans Code', 'Geist Mono Variable', ui-monospace, monospace;
   /* Square letters for a big figure, a fact (2026-10-16): never a title, never running text (2026-10-27). */
   --font-display: "Martian Mono", ui-monospace, monospace;
@@ -38,7 +37,7 @@
    *   font-normal 400 · font-medium 500 (a card's title, a choice, a name) · font-semibold 600 (an unread name, a badge)
    *   heading-sm 14/18 · heading-md 16/20 · heading-lg 18/24 (a dialog's, a question's title) · heading-xl 22/28 (a page's)
    *
-   * Geist for the text, Martian Mono (`font-display`) only for a big figure, an id, a path — never a title.
+   * Figtree for the text, Martian Mono (`font-display`) only for a big figure, an id, a path — never a title.
    */
   --text-*: initial;
   --text-xs: 12px;
@@ -100,7 +99,7 @@
   ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
   ::-webkit-scrollbar-thumb { background: var(--border-strong); background-clip: padding-box; border: 2px solid transparent; border-radius: 8px; min-height: 40px; }
   ::-webkit-scrollbar-thumb:hover { background-color: var(--text-faint); }
-  /* Figures compare in a column: tabular figures everywhere (Geist). */
+  /* Figures compare in a column: tabular figures wherever the machine writes. */
   .font-mono, kbd, time { font-variant-numeric: tabular-nums; }
   body {
     @apply bg-frame text-default;

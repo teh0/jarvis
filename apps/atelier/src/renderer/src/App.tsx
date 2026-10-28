@@ -18,7 +18,6 @@ import SettingsWindow, { openSettings } from './components/settings/window'
 import { useUpdateState } from '@/components/settings/jarvis'
 import { newer } from '../../shared/update'
 import CommandPalette from './components/shell/commandPalette'
-import { TypePrototypePill } from './components/shell/typePrototype'
 import { nameToGreet } from './components/shell/homeSay'
 import { t } from '../../shared/i18n'
 
@@ -347,7 +346,6 @@ export default function App(): React.JSX.Element {
       <CommandPalette open={palette} onClose={() => setPalette(false)} onNewProject={newProject} projects={projects ?? []} />
 
       {/* PROTOTYPE: the message text's variants, to compare live (development only). */}
-      {import.meta.env.DEV && <TypePrototypePill />}
     </div>
   )
 }

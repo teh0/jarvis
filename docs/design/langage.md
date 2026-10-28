@@ -186,22 +186,19 @@ de halo ni de pulsation au repos (Geist [15], VS Code [16]).
 
 ## Typographie
 
-**Geist** pour l'interface (`--bureau-ui`), **Google Sans Code** pour la machine (`--bureau-mono`), **Martian
-Mono** (`--font-display`) pour **les quelques grands titres et grands chiffres qui donnent le ton** — `text-display`
-seul la porte d'office, l'interlettrage serré dans le jeton (−0,025 em) —, jamais pour du texte courant ni pour le
-titre d'une section ou d'un ticket, qui restent en Geist à 600 comme le 22 octobre (Theo, 2026-10-16 ; repris le
-26). Pas de police en pixels : les cases sont dans les dessins, pas dans les lettres. Échelle serrée (Geist
-label-13 / copy-13 [31]) :
+**Figtree** pour l'interface et la lecture (`--font-sans`, embarquée ; Theo, 2026-10-28 : « J'aime beaucoup la
+police D », plus chaleureuse que Geist, proche de la police de Discord), **Google Sans Code** pour la machine
+(`--font-mono`), **Martian Mono** (`--font-display`) pour un grand chiffre, un identifiant, un chemin — jamais un
+titre ni du texte courant. Pas de police en pixels : les cases sont dans les dessins, pas dans les lettres. L'échelle,
+celle de Discord (2026-10-28), est dans `index.css` ; le garde-fou compte toute autre taille :
 
-| Jeton | Taille / interligne | Police | Usage |
-|---|---|---|---|
-| `text-caption` | 11 / 16 | Geist | touches de clavier, compteurs minuscules, pastilles |
-| `text-small` | 12 / 16 | Geist ou mono | métadonnées : identifiant, heure, branche, progression ; une ligne seconde |
-| `text-body` | 13 / 20 | Geist | **le corps de l'interface** : listes, boutons, menus, colonnes |
-| `text-reading` | 15 / 24 | Geist | ce qu'on lit vraiment : la conversation, un ticket, un plan, la note ; dans une réponse, interligne 1,7, 14 px entre paragraphes (2026-10-26, « pas aussi agréable à lire que Codex ou Claude ») |
-| `text-heading` | 15 / 22 | Geist 600 | le titre d'une section, le titre d'un dialogue |
-| `text-title` | 20 / 28 | Geist 600 | le titre d'un ticket dans sa mission, d'une section des réglages, d'une étape de l'installeur |
-| `text-display` | 26 / 36 | Martian Mono | le grand titre d'une page qui donne le ton, un grand chiffre, un ticket seul dans sa fenêtre |
+| Jeton | Taille / interligne | Usage |
+|---|---|---|
+| `text-xs` | 12 / 16 | secondaire : une heure, un identifiant, une étiquette sur une valeur, un compteur |
+| `text-sm` | 14 / 18 | l'interface : lignes, boutons, menus, champs, le contenu d'une carte (par défaut) |
+| `text-md` | 15 / 22 | ce qu'on lit longtemps : les messages d'une conversation, un nom d'auteur |
+| `text-lg` | 18 / 24 | un grand chiffre en mots |
+| `heading-sm` · `-md` · `-lg` · `-xl` | 14/18 · 16/20 · 18/24 · 22/28, à 600 | un titre : section, dialogue ou question, page |
 
 Les titres sont à 600 (500 en Martian Mono) ; le texte à 400 ; 500 aussi pour un nom, ce qui se clique, une étiquette. Le gras
 pour un titre, jamais dans une phrase pour attirer l'œil. Pas de phrase d'accroche sous un titre [2] : une amorce
@@ -449,7 +446,7 @@ et sur la même ligne sa branche en mono gris ; rien d'autre.
   événements) se serrent à 2 px l'une de l'autre ; 24 px les séparent de la prose. Jamais une ligne d'outil aussi
   aérée qu'un paragraphe.
 - **Ce que je dessine** (`components/content/rich.tsx`) : un bloc de ma réponse que l'écran dessine, sans outil —
-  ` ```mermaid ` un schéma (angles droits, les couleurs de la fenêtre, Geist), ` ```chart ` un graphique en JSON
+  ` ```mermaid ` un schéma (angles droits, les couleurs de la fenêtre, Figtree), ` ```chart ` un graphique en JSON
   (barres, courbe, aire ; la palette validée de la skill dataviz, `--viz-1…8`, dans cet ordre ; légende dès deux
   séries, valeurs au survol, « Tableau » pour les lire), `$…$` une formule (KaTeX), `> [!NOTE]`, `[!TIP]`,
   `[!WARNING]` un encadré (rail de 2 px et son mot dans le ton de l'état). Schéma et graphique dans le cadre du bloc
@@ -463,7 +460,7 @@ et sur la même ligne sa branche en mono gris ; rien d'autre.
 - **Un appel d'outil, une ligne** de 28 px, en mono gris `text-small` : un **point de 6 px** (gris fini, bleu en
   cours, rouge en échec, creux à faire, ambre s'il t'attend), le verbe au présent (« Lit », « Lance »,
   « Cherche "worktree" »), la cible en quelques caractères, le `+n −m` d'une modification, un chevron vers le
-  détail brut. Pas d'icône. Le verbe en mots (Geist), la cible en mono ; pendant l'appel le verbe **luit** (une
+  détail brut. Pas d'icône. Le verbe en mots (Figtree), la cible en mono ; pendant l'appel le verbe **luit** (une
   lumière le traverse en 1,8 s) et la cible prend l'encre forte, puis tous deux repassent en gris ; le temps écoulé
   n'apparaît qu'après une seconde.
 - **Une rafale** : trois appels de suite ou plus se replient en une phrase — « A lu 4 fichiers, fait 2
@@ -613,7 +610,7 @@ elle parle.
   énormément d'information […] on ne voit pas vraiment de clarté dans la liste des éléments ») : dans la fenêtre
   de sa mission, **une seule barre** — « ← Tickets » (Échap y revient), « › », son id en mono à 500 et sa sorte
   (`· Feature`), ↑ ↓ vers le ticket voisin, un filet, puis ses onglets Ticket, Plan, Démo, Livraison. Dessous,
-  **sa tête** : son titre en Geist à 600 (`text-title` dans la mission, `text-display` seul) avec à droite son
+  **sa tête** : son titre en Figtree à 600 (`text-title` dans la mission, `text-display` seul) avec à droite son
   état en un mot et ses gestes dans un menu « … » (dossier, branche, PR), puis ses six étapes en barre de
   progression (`StepBar`, toute la largeur). Rien d'autre : ni ligne ambre (la tête de la mission dit ce qui
   t'attend ; seul dans sa fenêtre, l'encadré ambre reste), ni pastilles, ni « Ses étapes » (le journal les a).
@@ -659,7 +656,7 @@ mesure : 1 200 px au plus, alignée à gauche, ses actions près de son titre.
   600, « Réviser la fondation » à droite, l'amorce au survol), ses onglets texte de 36 px avec leur compte sur une touche, ses listes en lignes `.list-row` de 40 px avec
   l'icône de leur sorte (une clé pour un secret, le glyphe Figma pour un fichier, un livre pour une décision, un
   carnet pour une mémoire), ses formulaires en champs de 36 px sous une étiquette à 500, son geste principal
-  plein. Un titre de section dans une page (`SectionTitle`) en `text-heading`, Geist à 600.
+  plein. Un titre de section dans une page (`SectionTitle`) en `text-heading`, Figtree à 600.
 - **Mémoire** : ce que ses sessions ont retenu (une mémoire par projet, dans son dépôt) ; « Modifier » ouvre son
   fichier, « Supprimer » demande une seconde fois. Quand une session retient quelque chose, un toast « Mémorisé »
   ouvre la fenêtre du projet sur Mémoire ; l'index (`MEMORY.md`) ne se montre jamais. `openApp('memory', projet)`
@@ -700,7 +697,7 @@ Tout fini et rien n'attend : la fin, comme avant. La fenêtre s'ouvre en 1 240 �
   touche : l'étape en cours sur la surface levée en encre forte à 500, les faites en gris avec une coche verte à
   la place du numéro (un clic y revient), les suivantes pâles, **un point ambre sur le chapitre où une question
   attend** ;
-- **la page** : le titre de l'étape en `text-title` (Geist à 600), une amorce grise, puis les faits lus en
+- **la page** : le titre de l'étape en `text-title` (Figtree à 600), une amorce grise, puis les faits lus en
   lignes de 36 px avec l'icône de leur sorte, la valeur en mono, « Ce que j'ai compris » en prose, les points
   d'un chapitre en lignes (coche, mot, valeur, d'où ça vient) ; là où je travaille, la ligne vivante et le journal
   de ce que je lis en lignes mono ; une question vient **dans la carte de la conversation**, sous ce que je sais,

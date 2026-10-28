@@ -25,7 +25,7 @@ import type { Phase } from '@/components/ui/row'
 import { StateDot } from '@/components/ui/state-dot'
 import { EmptyState } from '@/components/ui/empty-state'
 
-/** '2 d ago', 'just now': a time in words, in Geist. */
+/** '2 d ago', 'just now': a time in words, in the text face. */
 export function ago(date: string | number, now = Date.now()): string {
   const r = relativeTime(date, now)
   return r === t('format.justNow') ? r : t('missionChannel.ago', { time: r })
