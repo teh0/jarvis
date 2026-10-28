@@ -53,8 +53,9 @@ Steps: plan, code, review, demo — its agent plays the scenario in the real app
 reported —, then every step `.jarvis/release.md` names, to its last (the person's test, the merge,
 production): only then is a ticket « livré ». Skip one that doesn't apply, saying why in the map.
 
-1. **Set the ticket's step** before sending it, and its status: waiting, with what for, when it
-   waits on the person.
+1. **Set the ticket's step** before sending it, and its status: `waiting` only while a real ask is
+   pending for the person (a question, their test, a yes with its button); a release they put off or
+   grouped with others is `ready`.
 2. **Send** the step's agent — `planner`, `implementer`, `reviewer`, `demo`, `release`, and
    `foundation-updater` once a ticket taught something durable — in the background, then end your
    turn (§4): its hand-back wakes you, and meanwhile you can read the person. Pointers, never pasted

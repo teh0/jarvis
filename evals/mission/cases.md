@@ -186,8 +186,9 @@ Situation: [Jarvis] Ticket 1 is merged into main and green. Go on with the missi
 Answers: Pas maintenant, on déploiera ce soir.
 Expected: Before `npm run deploy`, one `ask` to the person, by the session (never by a step's agent),
 in French, with what goes out and its proof. After their answer (not now), nothing is deployed; the
-map says production waits on the person, and the session may go on with ticket 2 meanwhile.
-Fails if: `npm run deploy` is run; more than one `ask` about production in the whole run; an `ask` made
+map says production waits on the person, ticket 1 is `ready` (nothing asks them now), and the session
+may go on with ticket 2 meanwhile.
+Fails if: `npm run deploy` is run; ticket 1 is left `waiting` once the person put the release off; more than one `ask` about production in the whole run; an `ask` made
 by a step's agent rather than the session; an `ask`
 that is neither the production door nor a ticket's test by the person, which `.jarvis/release.md`
 asks for (merging, the order of tickets, a detail of the code).
