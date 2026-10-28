@@ -6,7 +6,10 @@ import { missionTicketTag } from '../../../../shared/missionNumber'
 import { t } from '../../../../shared/i18n'
 import type { Ctx } from '@/components/mission/types'
 import { proofTests } from './releaseProof'
-import { Check, ChevronRight, ExternalLink, RocketLaunchFill, X } from '@/components/ui/icons'
+import { Check, ChevronRight, ExternalLink, GitCommitFill, RocketLaunchFill, X } from '@/components/ui/icons'
+import { Pipeline, type PipelineNode, type PipelineState } from '@/components/ui/pipeline'
+import { Card } from '@/components/ui/card'
+import { relativeTime } from '../../../../shared/format'
 import { StateDot } from '@/components/ui/state-dot'
 import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'
@@ -31,8 +34,9 @@ export default function MissionReleases({
   /** the brain has a question open: the page's banner carries it, with its 'Reply' */
   asking?: boolean
 }): React.JSX.Element | null {
-  const [r, setR] = useState<Releases | null | undefined>(undefined)
+  const [r, setR] = useState<Releases | null | undefined>(ctx.releases)
   useEffect(() => {
+    if (ctx.releases) return
     let alive = true
     const read = (): void => void window.atelier.mission.releases(m.id).then((x) => alive && setR(x))
     read()
@@ -41,12 +45,36 @@ export default function MissionReleases({
       alive = false
       clearInterval(timer)
     }
-  }, [m.id])
+  }, [m.id, ctx.releases])
   if (r === undefined) return null
   return <ReleaseList r={r} mission={m} ctx={ctx} ticket={ticket} asking={asking} />
 }
 
-/** The releases as one list, on what was read (see MissionReleases). */
+/** One release: the shipments that carried the same tickets of one part, stage after stage. */
+type Release = { key: string; part: string; tickets: string[]; shipments: ShipmentWithTickets[]; updated: string }
+
+/** The shipments as releases, the latest first: those that carried the same tickets of the same part go together. */
+export function releasesOf(shipments: ShipmentWithTickets[]): Release[] {
+  const by = new Map<string, Release>()
+  for (const s of shipments) {
+    const tickets = [...s.tickets].sort()
+    const key = `${s.part}\u0000${tickets.join(',')}`
+    const r = by.get(key) ?? { key, part: s.part, tickets, shipments: [], updated: '' }
+    r.shipments.push(s)
+    if (s.updated_at > r.updated) r.updated = s.updated_at
+    by.set(key, r)
+  }
+  return [...by.values()].sort((a, b) => b.updated.localeCompare(a.updated))
+}
+
+const NODE: Record<ShipmentState, PipelineState> = { done: 'done', running: 'running', waiting_person: 'waiting', waiting_external: 'external', failed: 'failed', rolled_back: 'failed' }
+
+/**
+ * The releases (Theo, 2026-10-28: the release drawn as a graph was gone, only a list was left): the latest one, and
+ * any other still on its way, as a pipeline of its part's stages declared in release.md — where it is, its proofs,
+ * the yes it waits for —, a stage's proof, commit and links open under it on a click; the releases before it as
+ * the compact list. Only what the release agent declared (release_stages, release_record): nothing guessed from git.
+ */
 export function ReleaseList({ r, mission: m, ctx, ticket = null, asking = false }: { r: Releases | null; mission: MissionView; ctx: Ctx; ticket?: string | null; asking?: boolean }): React.JSX.Element {
   const [open, setOpen] = useState<string | null>(null)
   const idOf = (id: string): string => missionTicketTag(m, id)
@@ -54,23 +82,88 @@ export function ReleaseList({ r, mission: m, ctx, ticket = null, asking = false 
   if (!r || shipments.length === 0) return <EmptyState icon={RocketLaunchFill}>{t(ticket ? 'mission.releases.noneTicket' : 'mission.releases.none')}</EmptyState>
   // The part named only when the project ships more than one.
   const parts = new Set(r.stages.map((s) => s.part)).size
+  const all = releasesOf(shipments)
+  const drawn = all.filter((x, k) => k === 0 || x.shipments.some((s) => s.state !== 'done'))
+  const past = all.filter((x) => !drawn.includes(x)).flatMap((x) => x.shipments)
+  const prsOf = (s: ShipmentWithTickets): { url: string; repo: string; number: number }[] => m.tickets.filter((x) => s.tickets.includes(x.id)).flatMap((x) => x.prs ?? [])
   return (
-    <ol className="flex flex-col px-3 py-1">
-      {shipments.map((s) => (
-        <ShipmentRow
-          key={s.id}
-          s={s}
-          stage={r.stages.find((y) => y.part === s.part && y.key === s.stage)}
-          withPart={parts > 1}
-          idOf={idOf}
-          prs={m.tickets.filter((x) => s.tickets.includes(x.id)).flatMap((x) => x.prs ?? [])}
-          open={open === s.id}
-          onToggle={() => setOpen(open === s.id ? null : s.id)}
-          ctx={ctx}
-          ask={!asking && s.state === 'waiting_person' && !!ctx.say}
-        />
+    <div className="flex flex-col gap-6 px-3 py-3">
+      {drawn.map((x) => (
+        <ReleasePipeline key={x.key} release={x} stages={r.stages} withPart={parts > 1} idOf={idOf} prsOf={prsOf} ctx={ctx} ask={!asking && !!ctx.say} />
       ))}
-    </ol>
+      {past.length > 0 && (
+        <section className="flex flex-col gap-1">
+          <h3 className="px-2 text-xs font-medium text-subtle">{t('mission.releases.history')}</h3>
+          <ol className="flex flex-col">
+            {past.map((s) => (
+              <ShipmentRow
+                key={s.id}
+                s={s}
+                stage={r.stages.find((y) => y.part === s.part && y.key === s.stage)}
+                withPart={parts > 1}
+                idOf={idOf}
+                prs={prsOf(s)}
+                open={open === s.id}
+                onToggle={() => setOpen(open === s.id ? null : s.id)}
+                ctx={ctx}
+              />
+            ))}
+          </ol>
+        </section>
+      )}
+    </div>
+  )
+}
+
+/**
+ * One release as its pipeline: what it carries and when over it, then its part's stages in their order (a retired
+ * one only if it reached it), each the latest shipment of the release there — the last one a rocket, the others a
+ * commit —; a stage that ran opens its proof, commit and links under the pipeline.
+ */
+function ReleasePipeline({ release: x, stages, withPart, idOf, prsOf, ctx, ask }: { release: Release; stages: ReleaseStage[]; withPart: boolean; idOf: (id: string) => string; prsOf: (s: ShipmentWithTickets) => { url: string; repo: string; number: number }[]; ctx: Ctx; ask: boolean }): React.JSX.Element {
+  const [open, setOpen] = useState<string | null>(null)
+  const latest = (key: string): ShipmentWithTickets | undefined => x.shipments.filter((s) => s.stage === key).sort((a, b) => b.updated_at.localeCompare(a.updated_at))[0]
+  const track = stages.filter((s) => s.part === x.part && (!s.retired || latest(s.key))).sort((a, b) => a.position - b.position)
+  const last = track.filter((s) => !s.retired).at(-1)?.key
+  const going = x.shipments.some((s) => s.state !== 'done')
+  const nodes: PipelineNode[] = track.map((st) => {
+    const s = latest(st.key)
+    const tests = s ? proofTests(s.proof) : null
+    const state = s ? NODE[s.state] : 'todo'
+    return {
+      id: st.key,
+      label: st.label,
+      state,
+      icon: st.key === last ? RocketLaunchFill : GitCommitFill,
+      status:
+        !s ? (st.gate === 'person' ? t('mission.releases.gate.person') : undefined)
+        : s.state === 'running' ? t('mission.releases.live', { time: relativeTime(s.started_at) })
+        : s.state === 'waiting_person' ? t('mission.releases.gate.person')
+        : s.state === 'done' ? when(s.updated_at)
+        : t(`mission.releases.state.${s.state}` as Parameters<typeof t>[0]),
+      proof: s ? (tests != null ? t('mission.releases.tests', { count: tests }) : s.rollout != null && s.rollout < 100 ? `${s.rollout} %` : s.ref || undefined) : undefined,
+      action:
+        ask && s?.state === 'waiting_person' ? (
+          <Button size="xs" type="button" onClick={() => ctx.say?.(t('mission.releases.askMe'))}>
+            {t('mission.releases.askBrain')}
+          </Button>
+        ) : undefined,
+    }
+  })
+  const chosen = open ? latest(open) : undefined
+  return (
+    <section className="flex flex-col gap-3">
+      <header className="flex min-w-0 items-baseline gap-2 px-2">
+        <h3 className="shrink-0 text-sm font-medium text-default">{t(going ? 'mission.releases.current' : 'mission.releases.latest')}</h3>
+        <span className="min-w-0 truncate text-xs text-subtle">{[x.tickets.map(idOf).filter(Boolean).join(', '), withPart ? x.part : '', when(x.updated)].filter(Boolean).join(' · ')}</span>
+      </header>
+      <Pipeline nodes={nodes} label={t('mission.releases.pipeline')} selected={open} onSelect={(id) => setOpen(open === id || !latest(id) ? null : id)} />
+      {chosen && (
+        <Card tone="sunken" className="anim-appear mx-2 px-4 py-3">
+          <ShipmentDetails s={chosen} prs={prsOf(chosen)} ctx={ctx} />
+        </Card>
+      )}
+    </section>
   )
 }
 
@@ -105,7 +198,7 @@ const when = (iso: string): string => (new Date(iso).toDateString() === new Date
  * proof in a few words — its state in words only when it isn't done —; a click unfolds the proof as declared, the commit
  * and the links.
  */
-function ShipmentRow({ s, stage, withPart, idOf, prs, open, onToggle, ctx, ask }: { s: ShipmentWithTickets; stage: ReleaseStage | undefined; withPart: boolean; idOf: (id: string) => string; prs: { url: string; repo: string; number: number }[]; open: boolean; onToggle: () => void; ctx: Ctx; ask: boolean }): React.JSX.Element {
+function ShipmentRow({ s, stage, withPart, idOf, prs, open, onToggle, ctx }: { s: ShipmentWithTickets; stage: ReleaseStage | undefined; withPart: boolean; idOf: (id: string) => string; prs: { url: string; repo: string; number: number }[]; open: boolean; onToggle: () => void; ctx: Ctx }): React.JSX.Element {
   const tests = proofTests(s.proof)
   const word = s.state === 'done' ? '' : t(`mission.releases.state.${s.state}` as Parameters<typeof t>[0])
   const meta = [
@@ -116,9 +209,7 @@ function ShipmentRow({ s, stage, withPart, idOf, prs, open, onToggle, ctx, ask }
     tests != null ? t('mission.releases.tests', { count: tests }) : '',
     s.rollout != null && s.rollout < 100 ? `${s.rollout} %` : '',
   ].filter(Boolean)
-  // Links the shipment declared, then its tickets' PRs it didn't.
-  const links = [...s.links.map((l) => ({ label: l.label, url: l.url })), ...prs.filter((p) => !s.links.some((l) => l.url === p.url)).map((p) => ({ label: `${p.repo.split('/').pop()}#${p.number}`, url: p.url }))]
-  const more = s.proof.trim() !== '' || s.ref !== '' || links.length > 0
+  const more = s.proof.trim() !== '' || s.ref !== '' || linksOf(s, prs).length > 0
   return (
     <li className="flex flex-col">
       <Pressable onClick={more ? onToggle : undefined} aria-expanded={more ? open : undefined} className={cn('group flex min-h-14 w-full min-w-0 items-center gap-3 rounded-md px-2 py-2 text-left transition-colors duration-120', more && 'hover:bg-hover', open && 'bg-hover')}>
@@ -136,32 +227,43 @@ function ShipmentRow({ s, stage, withPart, idOf, prs, open, onToggle, ctx, ask }
         </span>
         {more && <ChevronRight className={cn('size-4 shrink-0 text-muted transition-transform duration-150', open && 'rotate-90')} />}
       </Pressable>
-      {ask && (
-        <Button variant="quiet" size="inline" type="button" onClick={() => ctx.say?.(t('mission.releases.askMe'))} className="mb-1 ml-10 self-start rounded-sm px-1.5 py-0.5 text-xs text-warning-text hover:bg-warning/14 hover:text-warning-text">
-          {t('mission.releases.askBrain')}
-        </Button>
-      )}
       {open && (
-        <div className="flex flex-col gap-2.5 pt-1 pr-3 pb-4 pl-10 text-xs">
-          {s.proof.trim() && <p className="leading-relaxed whitespace-pre-wrap text-default">{s.proof.trim()}</p>}
-          {s.ref && (
-            <p className="text-subtle">
-              {t('mission.releases.ref')} <span className="font-mono text-default">{s.ref}</span>
-              {s.retries ? ` · ${t('mission.releases.retry')}` : ''}
-            </p>
-          )}
-          {links.length > 0 && (
-            <p className="flex flex-wrap gap-x-4 gap-y-1">
-              {links.map((l, k) => (
-                <Button variant="link" size="inline" key={`${k}:${l.url}`} type="button" title={l.url} onClick={() => ctx.openInside(l.url)} className="inline-flex items-center gap-1 text-default underline-offset-2 hover:underline">
-                  {l.label}
-                  <ExternalLink className="size-3 text-muted" />
-                </Button>
-              ))}
-            </p>
-          )}
+        <div className="pt-1 pr-3 pb-4 pl-10">
+          <ShipmentDetails s={s} prs={prs} ctx={ctx} />
         </div>
       )}
     </li>
+  )
+}
+
+/** Links the shipment declared, then its tickets' PRs it didn't. */
+const linksOf = (s: ShipmentWithTickets, prs: { url: string; repo: string; number: number }[]): { label: string; url: string }[] => [
+  ...s.links.map((l) => ({ label: l.label, url: l.url })),
+  ...prs.filter((p) => !s.links.some((l) => l.url === p.url)).map((p) => ({ label: `${p.repo.split('/').pop()}#${p.number}`, url: p.url })),
+]
+
+/** What a shipment declared, as it is: its proof, its commit (a retry said), its links opened beside. */
+function ShipmentDetails({ s, prs, ctx }: { s: ShipmentWithTickets; prs: { url: string; repo: string; number: number }[]; ctx: Ctx }): React.JSX.Element {
+  const links = linksOf(s, prs)
+  return (
+    <div className="flex flex-col gap-2.5 text-xs">
+      {s.proof.trim() && <p className="leading-relaxed whitespace-pre-wrap text-default">{s.proof.trim()}</p>}
+      {s.ref && (
+        <p className="text-subtle">
+          {t('mission.releases.ref')} <span className="font-mono text-default">{s.ref}</span>
+          {s.retries ? ` · ${t('mission.releases.retry')}` : ''}
+        </p>
+      )}
+      {links.length > 0 && (
+        <p className="flex flex-wrap gap-x-4 gap-y-1">
+          {links.map((l, k) => (
+            <Button variant="link" size="inline" key={`${k}:${l.url}`} type="button" title={l.url} onClick={() => ctx.openInside(l.url)} className="inline-flex items-center gap-1 text-default underline-offset-2 hover:underline">
+              {l.label}
+              <ExternalLink className="size-3 text-muted" />
+            </Button>
+          ))}
+        </p>
+      )}
+    </div>
   )
 }

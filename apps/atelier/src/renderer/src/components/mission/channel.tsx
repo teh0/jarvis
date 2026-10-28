@@ -29,7 +29,7 @@ export function MissionSampleChannel(): React.JSX.Element {
       projectName={sample.ctx.projectName}
       asking={false}
       diff={{ plus: 124, minus: 9 }}
-      ctx={{ ...sample.ctx, say: () => undefined }}
+      ctx={{ ...sample.ctx, say: () => undefined, releases: sample.releases }}
       events={sample.events}
       conversation={(marks: FeedMark[] = []) => (
         <div id="mission-conversation" className="relative h-full min-h-0" aria-label={t('missionChannel.sample')}>

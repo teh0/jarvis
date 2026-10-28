@@ -91,18 +91,19 @@ export function sampleMission(): { mission: MissionView; ctx: Ctx; events: Trail
     { path: 'apps/atelier/src/preload/index.ts', plus: 4, minus: 1, at: 0 },
   ]
   const stage = (key: string, label: string, position: number, gate: ReleaseStage['gate'] = 'auto'): ReleaseStage => ({ project, part: t('system.missionSample.partApp'), position, key, label, gate, irreversible: 0, retired: 0, updated_at: at(11, 0) })
-  const stages = [stage('staging', t('system.missionSample.stageStaging'), 1), stage('prod', t('system.missionSample.stageProd'), 2, 'person')]
+  const stages = [stage('main', t('system.missionSample.stageMain'), 1), stage('staging', t('system.missionSample.stageStaging'), 2), stage('prod', t('system.missionSample.stageProd'), 3, 'person')]
   const shipment = (id: string, key: string, more: Partial<ShipmentWithTickets>): ShipmentWithTickets => ({ id, project, part: t('system.missionSample.partApp'), stage: key, state: 'done', ref: 'a41f2c9', rollout: null, proof: '', links: [], retries: null, session: 'preview', run: null, started_at: at(11, 0), updated_at: at(11, 4), ended_at: at(11, 4), tickets: ['t1'], ...more })
   const shipments = [
     shipment('s2', 'prod', { ref: 'build 412', state: 'done', proof: t('system.missionSample.proof2'), updated_at: at(11, 12), ended_at: at(11, 12), links: [{ kind: 'deploy', label: 'Vercel', url: 'https://vercel.com' }] }),
-    shipment('s1', 'staging', { proof: t('system.missionSample.proof1'), links: [{ kind: 'pr', label: 'PR #214', url: 'https://github.com/theo/basta/pull/214' }, { kind: 'ci', label: 'CI', url: 'https://github.com/theo/basta/actions/runs/412' }] }),
+    shipment('s1', 'staging', { proof: t('system.missionSample.proof1'), links: [{ kind: 'ci', label: 'CI', url: 'https://github.com/theo/basta/actions/runs/412' }] }),
+    shipment('s0', 'main', { proof: t('system.missionSample.proof0'), started_at: at(10, 56), updated_at: at(10, 58), ended_at: at(10, 58), links: [{ kind: 'pr', label: 'PR #214', url: 'https://github.com/theo/basta/pull/214' }] }),
   ]
   const releases: MissionReleases = {
     stages,
     shipments,
     cells: [
-      { ticket: 't1', part: t('system.missionSample.partApp'), cells: [{ stage: 'staging', state: 'done', shipment: 's1', rollout: null, ref: 'a41f2c9' }, { stage: 'prod', state: 'done', shipment: 's2', rollout: null, ref: 'build 412' }], reached: 'prod', atLast: true },
-      { ticket: 't3', part: t('system.missionSample.partApp'), cells: [{ stage: 'staging', state: 'todo', shipment: null, rollout: null, ref: '' }, { stage: 'prod', state: 'todo', shipment: null, rollout: null, ref: '' }], reached: null, atLast: false },
+      { ticket: 't1', part: t('system.missionSample.partApp'), cells: [{ stage: 'main', state: 'done', shipment: 's0', rollout: null, ref: 'a41f2c9' }, { stage: 'staging', state: 'done', shipment: 's1', rollout: null, ref: 'a41f2c9' }, { stage: 'prod', state: 'done', shipment: 's2', rollout: null, ref: 'build 412' }], reached: 'prod', atLast: true },
+      { ticket: 't3', part: t('system.missionSample.partApp'), cells: [{ stage: 'main', state: 'todo', shipment: null, rollout: null, ref: '' }, { stage: 'staging', state: 'todo', shipment: null, rollout: null, ref: '' }, { stage: 'prod', state: 'todo', shipment: null, rollout: null, ref: '' }], reached: null, atLast: false },
     ],
     summary: { waitingPerson: 0, waitingExternal: 0, running: 0, failed: 0, shipped: ['t1'] },
   }
