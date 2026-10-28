@@ -9,10 +9,9 @@ const BOX = 24
 /**
  * A face's expression, drawn on the screen of the mascot's helmet (`build/logo.png`, its `>_`) in the box of 24, the
  * screen spanning 3.5 → 20.5 across and 5 → 19 down: `eyes`, filled shapes that blink; `lines`, the strokes of the
- * rest (a mouth, a brow, glasses, eyes that do not blink); `gear`, filled shapes worn over the shell and the screen's
- * edge, in the shell's colour (Jarvis's headset). Path data, one string each. A new face is one more of these.
+ * rest (a mouth, a brow, glasses, eyes that do not blink). Path data, one string each. A new face is one more of these.
  */
-export type FaceDrawing = { eyes?: string; lines: string; gear?: string }
+export type FaceDrawing = { eyes?: string; lines: string }
 
 /** A blink's delay, stable for a face and different from its neighbours', so a row of faces never blinks together. */
 function blinkDelay(face: FaceDrawing): number {
@@ -60,7 +59,6 @@ export function AgentFace({ face, tint, size = 40, working = false, className }:
       </defs>
       <rect width={BOX} height={BOX} rx={BOX * PLATE_CORNER} fill={`url(#${id}shell)`} />
       <rect className="agent-face-screen" x="3.5" y="5" width="17" height="14" rx="4.5" fill={`url(#${id}screen)`} />
-      {face.gear && <path className="agent-face-gear" d={face.gear} fill={`url(#${id}shell)`} />}
       <g filter={`url(#${id}glow)`}>{marks('agent-face-halo')}</g>
       {marks('agent-face-mark')}
     </svg>
