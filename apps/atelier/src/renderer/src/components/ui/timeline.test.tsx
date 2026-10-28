@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, render } from '@testing-library/react'
-import { Timeline, TimelineDay, TimelineItem } from './timeline'
+import { Timeline, TimelineDay, TimelineItem, TimelineStep, TreeBranch, TreeLeaf } from './timeline'
 import { FlagFill, GavelFill } from './icons'
 
 afterEach(cleanup)
@@ -67,5 +67,74 @@ describe('Timeline', () => {
     getByRole('button', { name: /APP-51/ }).click()
     expect(opened).toBe(1)
     expect(container.innerHTML).toContain('motion-safe:animate-pulse')
+  })
+})
+
+describe('TimelineStep', () => {
+  it('numbers a stage, checks it once done, lights and breathes the one at work', () => {
+    const { container, getByText } = render(
+      <Timeline>
+        <TimelineStep n={1} state="done" title="read" trailing="2/2" />
+        <TimelineStep n={2} state="current" title="the gauge" summary="a hollow of 28 px" trailing="2/7" />
+        <TimelineStep n={3} state="todo" title="the card" />
+      </Timeline>,
+    )
+    const [done, current, todo] = [...container.querySelectorAll('[data-slot=timeline-step]')]
+    expect(done.querySelector('[data-slot=plate]')?.className).toContain('bg-success')
+    expect(done.querySelector('[data-slot=plate] svg')).toBeTruthy()
+    expect(getByText('read').className).toContain('text-muted')
+    expect(current.querySelector('[data-slot=plate]')?.textContent).toBe('2')
+    expect(current.querySelector('[data-slot=plate]')?.className).toContain('text-accent-text')
+    expect(current.innerHTML).toContain('motion-safe:animate-pulse')
+    expect(getByText('the gauge').className).toContain('heading-sm')
+    expect(getByText('a hollow of 28 px')).toBeTruthy()
+    expect(todo.querySelector('[data-slot=plate]')?.textContent).toBe('3')
+    expect(todo.innerHTML).not.toContain('animate-pulse')
+  })
+
+  it('opens on a click, shows what is under it only when open, and pops its check just done', () => {
+    let toggled = 0
+    const { container, queryByText, getByRole, rerender } = render(
+      <TimelineStep n={1} state="todo" title="the gauge" onToggle={() => (toggled += 1)}>
+        <p>steps</p>
+      </TimelineStep>,
+    )
+    expect(queryByText('steps')).toBeNull()
+    getByRole('button', { name: /the gauge/ }).click()
+    expect(toggled).toBe(1)
+    rerender(
+      <TimelineStep n={1} state="done" title="the gauge" open justDone onToggle={() => {}}>
+        <p>steps</p>
+      </TimelineStep>,
+    )
+    expect(queryByText('steps')).toBeTruthy()
+    expect(getByRole('button', { name: /the gauge/ }).getAttribute('aria-expanded')).toBe('true')
+    expect(container.querySelector('[data-slot=plate]')?.className).toContain('anim-task-done')
+    expect(container.innerHTML).toContain('anim-check')
+  })
+})
+
+describe('TreeBranch', () => {
+  it('hangs each leaf on the line by an elbow, the done ones faintly green, the set-apart one further down', () => {
+    const { container, getByRole } = render(
+      <TreeBranch label="steps">
+        <TreeLeaf mark={<i />} done>
+          one
+        </TreeLeaf>
+        <TreeLeaf mark={<i />}>two</TreeLeaf>
+        <TreeLeaf mark={<i />} apart>
+          commit
+        </TreeLeaf>
+      </TreeBranch>,
+    )
+    expect(getByRole('list', { name: 'steps' })).toBeTruthy()
+    const elbows = [...container.querySelectorAll('[data-slot=tree-elbow]')]
+    expect(elbows).toHaveLength(3)
+    expect(elbows[0].className).toContain('border-success/40')
+    expect(elbows[1].className).toContain('border-subtle')
+    expect(elbows[1].className).toContain('rounded-bl-lg')
+    expect(elbows[2].className).toContain('h-5.5')
+    // the line on to the next leaf is hidden under the last one
+    expect(container.querySelectorAll('[data-slot=tree-leaf] > span.group-last\\/leaf\\:hidden')).toHaveLength(3)
   })
 })

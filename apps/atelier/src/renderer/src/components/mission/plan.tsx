@@ -4,10 +4,15 @@ import { codeComponents } from '@/components/content/code'
 import remarkGfm from 'remark-gfm'
 import { cn } from 'cn'
 import { Tabs } from '@/components/ui/tabs'
-import { ChevronRight } from '@/components/ui/icons'
+import { ChevronRight, GitCommitFill } from '@/components/ui/icons'
 import { StateDot } from '@/components/ui/state-dot'
-import { CheckBox, CheckList, CheckRow } from '@/components/ui/check-list'
-import { parsePlan, type PlanStep, type PlanTask, type PlanTaskState } from '../../../../shared/planTasks'
+import { CheckBox } from '@/components/ui/check-list'
+import { Pill } from '@/components/ui/pill'
+import { Pressable } from '@/components/ui/pressable'
+import { Milestones } from '@/components/ui/progress'
+import { Timeline, TimelineStep, TreeBranch, TreeLeaf, type TimelineStepState } from '@/components/ui/timeline'
+import { MessageProse } from '@/components/conversation/rows'
+import { firstSentence, isCommitStep, parsePlan, stepLead, type PlanStep, type PlanTask, type PlanTaskState } from '../../../../shared/planTasks'
 import { t } from '../../../../shared/i18n'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 
@@ -24,10 +29,10 @@ function Md({ text, className }: { text: string; className?: string }): React.JS
 }
 
 /**
- * The Plan tab (langage.md, 'Jarvis OS'): the tasks as a numbered plain list — the one at work in the strong ink,
- * a done one grey with a check glyph, the rest in the reading ink —, each opening on a click on what it shows, its
- * boxes ticking as the builder goes, and what only the builder needs. One grey line on top says where it stands;
- * 'Text' shows the plan as written. A plan without tasks (a verdict, missing information) stays a document.
+ * The Plan tab (Theo, 2026-10-28: 'it should be a beautiful page, and it is indigestible'): where it stands on top — the
+ * task at work out of all, a progress line with a dot per task —, then the tasks on the kit's timeline, numbered; only
+ * the one at work open, its steps in a few words each, their detail folded. 'Text' shows the plan as written, in a
+ * message's prose. A plan without tasks (a verdict, missing information) stays a document.
  */
 export default function PlanView({
   text,
@@ -79,46 +84,53 @@ export default function PlanView({
       </>
     )
 
-  const done = plan.tasks.filter((x) => x.state === 'done').length
   const current = plan.tasks.findIndex((x) => x.state !== 'done')
+  const all = plan.tasks.length
 
   return (
     <div className="flex flex-col py-1">
-      <div className="flex h-10 shrink-0 items-center gap-3 px-4">
-        <span className="min-w-0 flex-1 truncate text-xs text-subtle">
-          {done === plan.tasks.length ? t('planView.allDone', { count: plan.tasks.length }) : t('planView.progress', { done, total: plan.tasks.length })}
-        </span>
-        <Tabs
-          label={t('planView.view')}
-          value={mode}
-          onChange={setMode}
-          tabs={[
-            { id: 'tasks', name: t('planView.tasks') },
-            { id: 'text', name: t('planView.asText') },
-          ]}
-        />
+      <div className="flex shrink-0 flex-col gap-inline px-4 pt-1 pb-row">
+        <div className="flex h-8 items-center gap-row">
+          <h3 className="min-w-0 flex-1 truncate heading-sm text-default">
+            {current < 0 ? t('planView.allDone', { count: all }) : t('planView.at', { n: current + 1, total: all })}
+          </h3>
+          <Tabs
+            label={t('planView.view')}
+            value={mode}
+            onChange={setMode}
+            tabs={[
+              { id: 'tasks', name: t('planView.tasks') },
+              { id: 'text', name: t('planView.asText') },
+            ]}
+          />
+        </div>
+        {mode === 'tasks' && <Milestones steps={plan.tasks.map((x, i) => (x.state === 'done' ? 'done' : i === current ? 'active' : 'todo'))} labels={plan.tasks.map((x) => x.title)} />}
       </div>
 
       {mode === 'text' ? (
-        <div className="px-4 py-2">{document}</div>
+        <MessageProse text={text} links={{}} className="max-w-[70ch] px-4 py-2" />
       ) : (
         <>
-          <CheckList className="mx-1">
-            {plan.tasks.map((x, i) => (
-              <TaskRow
-                key={x.n}
-                x={x}
-                current={i === current}
-                glow={justDone.has(x.n) || x.n === lit}
-                open={open[x.n] ?? i === current}
-                toggle={() => setOpen((o) => ({ ...o, [x.n]: !(o[x.n] ?? i === current) }))}
-              />
-            ))}
-          </CheckList>
+          <Timeline label={t('planView.tasks')} className="px-3 pt-1">
+            {plan.tasks.map((x, i) => {
+              const isOpen = open[x.n] ?? i === current
+              return (
+                <Task
+                  key={x.n}
+                  x={x}
+                  state={x.state === 'done' ? 'done' : i === current ? 'current' : 'todo'}
+                  justDone={justDone.has(x.n)}
+                  lit={x.n === lit}
+                  open={isOpen}
+                  toggle={() => setOpen((o) => ({ ...o, [x.n]: !isOpen }))}
+                />
+              )
+            })}
+          </Timeline>
           {writing && <Writing />}
 
           {plan.brief && (
-            <Collapsible open={briefOpen} onOpenChange={setBriefOpen} className="flex flex-col px-4 pt-2">
+            <Collapsible open={briefOpen} onOpenChange={setBriefOpen} className="flex flex-col px-4 pt-row">
               <CollapsibleTrigger className="flex h-7 items-center gap-1.5 self-start text-xs font-medium text-subtle transition-colors duration-120 hover:text-default">
                 <ChevronRight className={cn('size-3.5 transition-transform duration-120', briefOpen && 'rotate-90')} aria-hidden />
                 {t('planView.brief')}
@@ -136,52 +148,78 @@ export default function PlanView({
 }
 
 /**
- * A task of the list, as every list of a ticket (`CheckRow`, Theo, 2026-10-26: a ticked box is enough):
- * its box — ticked once done, a blue square at work, hollow before —, its title, its steps' count in mono at the right.
- * Opened, under it: what you'll see, its steps as smaller boxes, what only the builder needs.
+ * A task on the plan's timeline (Theo, 2026-10-28: the page was 'indigestible', it should be 'a beautiful page'): its
+ * numbered tile, its title, what you'll see in one sentence, how many of its steps are done. Opened — the one at work by
+ * default —, its steps hang under it on a branch, each its words first and its technical detail folded; the commit
+ * closes the branch; what only the builder needs stays folded at the end.
  */
-function TaskRow({
+function Task({
   x,
-  current,
-  glow,
+  state,
+  justDone,
+  lit,
   open,
   toggle,
 }: {
   x: PlanTask
-  current: boolean
-  glow: boolean
+  state: TimelineStepState
+  justDone: boolean
+  lit: boolean
   open: boolean
   toggle: () => void
 }): React.JSX.Element {
-  const done = x.state === 'done'
-  const blocked = x.blockedBy && !/^(none|aucune?|rien)\.?$/i.test(x.blockedBy.trim())
+  const blocked = state === 'todo' && x.blockedBy && !/^(none|aucune?|rien)\.?$/i.test(x.blockedBy.trim())
+  const steps = x.steps.filter((s) => !isCommitStep(s))
+  const commits = x.steps.filter(isCommitStep)
   return (
-    <CheckRow
+    <TimelineStep
       id={`plan-task-${x.n}`}
-      className={cn('animate-[appear_.35s_ease-out] scroll-mt-4', glow && 'anim-task-done')}
-      state={done ? 'done' : current ? 'running' : 'todo'}
-      fact={`${x.done}/${x.total}`}
+      className={cn('animate-[appear_.35s_ease-out] scroll-mt-4', lit && 'anim-task-done')}
+      n={x.n}
+      state={state}
+      justDone={justDone}
+      title={capital(x.title)}
+      summary={x.shows ? <Inline text={capital(firstSentence(x.shows))} /> : undefined}
+      trailing={
+        x.total > 0 && (
+          <Pill size="sm" tone={state === 'done' ? 'success' : state === 'current' ? 'active' : 'neutral'} className="tabular-nums">
+            {x.done}/{x.total}
+          </Pill>
+        )
+      }
       open={open}
       onToggle={toggle}
-      detail={
-        <>
-          {x.shows && <Md text={x.shows} className="flat-code text-sm text-muted [&_p]:my-0" />}
-          {blocked && <p className="text-xs text-subtle">{t('planView.blockedBy', { tasks: x.blockedBy })}</p>}
-          {x.files && <p className="font-mono text-xs text-subtle">{x.files.replace(/`/g, '')}</p>}
-          {x.notes && <Md text={x.notes} className="flat-code text-sm text-muted [&_p]:my-0.5" />}
-          {x.steps.length > 0 && (
-            <ul className="flex flex-col gap-1.5">
-              {x.steps.map((step, k) => (
-                <StepLine key={k} step={step} />
-              ))}
-            </ul>
-          )}
-          {x.builder && <Builder text={x.builder} />}
-        </>
-      }
     >
-      {x.title.charAt(0).toUpperCase() + x.title.slice(1)}
-    </CheckRow>
+      <div className="flex max-w-[72ch] flex-col gap-inline">
+        {blocked && <p className="text-xs text-subtle">{t('planView.blockedBy', { tasks: x.blockedBy })}</p>}
+        {x.files && <p className="font-mono text-xs text-subtle">{x.files.replace(/`/g, '')}</p>}
+        {x.notes && <Md text={x.notes} className="soft-code text-xs text-subtle [&_p]:my-0.5" />}
+        {x.steps.length > 0 && (
+          <TreeBranch label={x.title}>
+            {steps.map((step, k) => (
+              <Step key={k} step={step} />
+            ))}
+            {commits.map((step, k) => (
+              <Commit key={k} step={step} />
+            ))}
+          </TreeBranch>
+        )}
+        {x.builder && <Builder text={x.builder} />}
+      </div>
+    </TimelineStep>
+  )
+}
+
+const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1)
+
+/** One line of Markdown, without its paragraph: a task's sentence, a step's words. */
+function Inline({ text, className }: { text: string; className?: string }): React.JSX.Element {
+  return (
+    <span className={cn('flat-code', className)}>
+      <Markdown remarkPlugins={[remarkGfm]} components={{ ...codeComponents, p: ({ children }) => <>{children}</> }}>
+        {text}
+      </Markdown>
+    </span>
   )
 }
 
@@ -211,13 +249,39 @@ function Builder({ text }: { text: string }): React.JSX.Element {
   )
 }
 
-/** A step, read-only: a smaller box — ticked once done —, its text; a code block stays code. */
-function StepLine({ step }: { step: PlanStep }): React.JSX.Element {
-  const text = step.label && step.text ? `**${step.label}** — ${step.text}` : step.label ? `**${step.label}**` : step.text
+/** A step: its box, its words; its technical detail (routes, fields, what the builder noted) behind « Détail ». */
+function Step({ step }: { step: PlanStep }): React.JSX.Element {
+  const { lead, detail } = stepLead(step)
+  const [open, setOpen] = useState(false)
   return (
-    <li className="grid grid-cols-[12px_minmax(0,1fr)] gap-x-2.5" aria-label={step.checked ? t('planView.state.done') : t('planView.state.todo')}>
-      <CheckBox state={step.checked ? 'done' : 'todo'} size={12} className={cn('mt-[3px]', step.checked && 'anim-check')} />
-      <Md text={text} className={cn('flat-code text-sm text-default [&_p]:my-0 [&_pre]:my-1.5', step.checked && 'text-muted')} />
-    </li>
+    <TreeLeaf done={step.checked} mark={<CheckBox state={step.checked ? 'done' : 'todo'} className={cn(step.checked && 'anim-check')} />}>
+      <div className="flex min-w-0 items-start gap-inline" aria-label={step.checked ? t('planView.state.done') : t('planView.state.todo')}>
+        <Inline text={lead} className={cn('min-w-0 flex-1 text-sm', step.checked ? 'text-muted' : 'text-default')} />
+        {detail && (
+          <Pressable onClick={() => setOpen((o) => !o)} aria-expanded={open} className={cn('flex h-5 shrink-0 items-center gap-0.5 rounded-xs px-1 text-xs transition-colors duration-120 hover:text-default', open ? 'text-subtle' : 'text-faint group-hover/leaf:text-subtle')}>
+            {t('planView.detail')}
+            <ChevronRight className={cn('size-3 transition-transform duration-120', open && 'rotate-90')} aria-hidden />
+          </Pressable>
+        )}
+      </div>
+      {open && detail && <Md text={detail} className="soft-code pt-0.5 pb-1 text-xs text-subtle [&_p]:my-1 [&_pre]:my-1.5" />}
+    </TreeLeaf>
+  )
+}
+
+/** The commit that closes a task: last on its branch, set apart, its hash once done. */
+function Commit({ step }: { step: PlanStep }): React.JSX.Element {
+  const hash = /\b[0-9a-f]{7,40}\b/.exec(step.text)?.[0]
+  return (
+    <TreeLeaf apart done={step.checked} mark={<GitCommitFill className={cn('size-4', step.checked ? 'text-success-text' : 'text-subtle')} aria-hidden />}>
+      <div className="flex items-center gap-inline" aria-label={step.checked ? t('planView.state.done') : t('planView.state.todo')}>
+        <span className={cn('text-sm', step.checked ? 'text-muted' : 'text-subtle')}>{t('planView.commit')}</span>
+        {step.checked && hash && (
+          <span className="font-mono text-xs text-subtle" title={step.text.replace(/`/g, '')}>
+            {hash.slice(0, 7)}
+          </span>
+        )}
+      </div>
+    </TreeLeaf>
   )
 }

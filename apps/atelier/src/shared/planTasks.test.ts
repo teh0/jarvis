@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parsePlan } from './planTasks.js'
+import { firstSentence, isCommitStep, parsePlan, stepLead } from './planTasks.js'
 
 const FRENCH = `## Où ça se passe
 
@@ -170,3 +170,54 @@ describe('parsePlan', () => {
   })
 })
 
+
+describe('stepLead', () => {
+  const step = (line: string, under = '') => ({ label: '', checked: false, text: '', line, under })
+
+  it('keeps a short step whole, with nothing behind a detail', () => {
+    expect(stepLead(step('`npm test` passe : # pass 8, # fail 0'))).toEqual({ lead: '`npm test` passe : # pass 8, # fail 0', detail: '' })
+    expect(stepLead(step('**Creux** : 28 × 10 px au filet de 1 px'))).toEqual({ lead: 'Creux : 28 × 10 px au filet de 1 px', detail: '' })
+    expect(stepLead(step('**Rempli** depuis la gauche de ce qui reste'))).toEqual({ lead: 'Rempli depuis la gauche de ce qui reste', detail: '' })
+  })
+
+  it('cuts a long step at its first colon, outside code: the words lead, the rest is the detail', () => {
+    expect(stepLead(step('Le gratin puis la salade donnent « Gratin », « ··prévoir la veille », « Salad » : test 4 red (empty menu) then ok'))).toEqual({
+      lead: 'Le gratin puis la salade donnent « Gratin », « ··prévoir la veille », « Salad »',
+      detail: 'test 4 red (empty menu) then ok',
+    })
+    expect(stepLead(step('La route répond enfin : `GET /api/tickets/:id/plan` renvoie `{ tasks: [{ n, title, steps }] }` et un 404 sans plan')).lead).toBe('La route répond enfin')
+  })
+
+  it('cuts at the first sentence when it comes before any colon', () => {
+    expect(stepLead(step('La jauge se remplit de ce qui reste. Elle lit `plan.windows[0].remaining` et `plan.windows[0].resetsAt`, relus toutes les minutes par `usePlan()`'))).toEqual({
+      lead: 'La jauge se remplit de ce qui reste',
+      detail: 'Elle lit `plan.windows[0].remaining` et `plan.windows[0].resetsAt`, relus toutes les minutes par `usePlan()`',
+    })
+  })
+
+  it('reads a lead that is mostly code as its words', () => {
+    expect(stepLead(step('`aiGauge.remaining` et `aiGauge.resetsAt` exposés : lus par `Taskbar` via `usePlan()`, rafraîchis par `setInterval(60_000)` sans fuite')).lead).toBe(
+      'aiGauge.remaining et aiGauge.resetsAt exposés',
+    )
+  })
+
+  it('keeps a code block and the lines under a step in the detail', () => {
+    const s = step('Le test est rouge, puis vert : il vérifie la sortie entière sur trois cas', '```js\nexpect(f()).toBe(1)\n```')
+    expect(stepLead(s)).toEqual({ lead: 'Le test est rouge, puis vert', detail: 'il vérifie la sortie entière sur trois cas\n\n```js\nexpect(f()).toBe(1)\n```' })
+  })
+})
+
+describe('isCommitStep', () => {
+  it('knows the commit step, named or labelled, with its hash or not', () => {
+    const { tasks } = parsePlan('### Task 1: x\n- [x] Committed\n- [x] Committed : 9512b8c, npm test 8/8\n- [ ] **Commit**\n- [ ] Commité\n- [ ] Committed the gauge after review\n- [ ] **Creux** : 28 × 10 px')
+    expect(tasks[0].steps.map(isCommitStep)).toEqual([true, true, true, true, false, false])
+  })
+})
+
+describe('firstSentence', () => {
+  it('keeps what a task shows to its first sentence', () => {
+    expect(firstSentence('un creux de 28 px à droite de l\'heure. Rempli de ce qui reste.')).toBe('un creux de 28 px à droite de l\'heure.')
+    expect(firstSentence('le menu de `x.y` affiche « Gratin », puis « prévoir la veille »')).toBe('le menu de `x.y` affiche « Gratin », puis « prévoir la veille »')
+    expect(firstSentence('')).toBe('')
+  })
+})

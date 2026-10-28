@@ -13,6 +13,10 @@ export type PlanStep = {
   checked: boolean
   /** the rest of the step, as Markdown: its line, then the lines under it (a `Run:` line, a code block) */
   text: string
+  /** its line as written, without its box: label included */
+  line: string
+  /** the lines under its line (a `Run:` line, a code block), as Markdown; empty without any */
+  under: string
 }
 
 export type PlanTaskState = 'todo' | 'inProgress' | 'done'
@@ -92,7 +96,7 @@ export function parsePlan(md: string): ParsedPlan {
     blockedBy: string
     builder: string[] | null
     notes: string[]
-    steps: { label: string; checked: boolean; lines: string[] }[]
+    steps: { label: string; checked: boolean; line: string; lines: string[] }[]
   }
   const tasks: Draft[] = []
   let zone: 'brief' | 'tasks' | 'after' = 'brief'
@@ -138,7 +142,7 @@ export function parsePlan(md: string): ParsedPlan {
     const box = inFence ? null : STEP.exec(line)
     if (box) {
       const { label, text } = splitLabel(box[2])
-      step = { label, checked: box[1] !== ' ', lines: [text] }
+      step = { label, checked: box[1] !== ' ', line: box[2].trim(), lines: [text] }
       cur.steps.push(step)
       continue
     }
@@ -165,6 +169,8 @@ export function parsePlan(md: string): ParsedPlan {
         label: s.label,
         checked: s.checked,
         text: [s.lines[0], dedent(s.lines.slice(1))].filter((x) => x !== '').join('\n\n'),
+        line: s.line,
+        under: dedent(s.lines.slice(1)),
       }))
       const done = steps.filter((s) => s.checked).length
       return {
@@ -182,4 +188,52 @@ export function parsePlan(md: string): ParsedPlan {
       }
     }),
   }
+}
+
+/** A step short enough to read at once: no cut. */
+const SHORT = 60
+
+/** Where a text's first sentence or first colon ends, outside inline code: `[end of the words, start of the rest]`. */
+function firstBreak(text: string, colon: boolean): [number, number] | null {
+  let code = false
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i]
+    if (c === '`') code = !code
+    if (code) continue
+    const next = text[i + 1]
+    const spaced = next === undefined || /\s/.test(next)
+    if (colon && c === ':' && spaced) return [i, i + 1]
+    if ((c === '.' || c === '!' || c === '?') && next !== undefined && spaced) return [i, i + 1]
+  }
+  return null
+}
+
+/** Inline code takes most of it: the reader gets its words, without the code's frames. */
+function wordsOf(lead: string): string {
+  const code = [...lead.matchAll(/`([^`]*)`/g)].reduce((n, m) => n + m[1].length, 0)
+  const visible = lead.replace(/`/g, '').length
+  return visible > 0 && code / visible > 0.5 ? lead.replace(/`/g, '') : lead
+}
+
+/**
+ * A step as a person reads it (the Plan tab): its words, short — up to its first colon or its first sentence —, and
+ * the rest, the technical detail (routes, fields, what the builder noted), apart. A step short enough is kept whole.
+ */
+export function stepLead(step: PlanStep): { lead: string; detail: string } {
+  const line = step.line.replace(/\*\*(.+?)\*\*/g, '$1').trim()
+  const join = (...parts: string[]): string => parts.filter((x) => x !== '').join('\n\n')
+  const cut = line.replace(/`/g, '').length > SHORT ? firstBreak(line, true) : null
+  if (!cut || line.slice(0, cut[0]).trim() === '') return { lead: line, detail: step.under }
+  return { lead: wordsOf(line.slice(0, cut[0]).trim()), detail: join(line.slice(cut[1]).trim(), step.under) }
+}
+
+/** The step that says the task is committed (`Committed`, `Commit`, `Commité`), its hash or message after it or not. */
+export function isCommitStep(step: PlanStep): boolean {
+  return /^(committed|commit|commit[ée]e?s?)$/i.test(step.label.trim())
+}
+
+/** A text to its first sentence, its full stop kept. */
+export function firstSentence(text: string): string {
+  const cut = firstBreak(text.trim(), false)
+  return cut ? text.trim().slice(0, cut[1]) : text.trim()
 }

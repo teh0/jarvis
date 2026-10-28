@@ -572,7 +572,7 @@
     "goneSince": "Plus rien à montrer : ce fichier a changé depuis, ou n'est plus là."
   },
   "planView": {
-    "progress": "{{done}} tâches sur {{total}} faites",
+    "at": "Tâche {{n}} sur {{total}}",
     "allDone_one": "La tâche est faite",
     "allDone_other": "Les {{count}} tâches sont faites",
     "tasks": "Tâches",
@@ -585,6 +585,8 @@
     },
     "blockedBy": "Après : {{tasks}}",
     "builder": "Pour l'implémenteur",
+    "detail": "Détail",
+    "commit": "Commit",
     "writing": "Le plan s’écrit…"
   },
   "code": {
@@ -881,7 +883,7 @@
       "partApp": "App",
       "proof1": "la jauge visible sur staging.basta.app",
       "proof2": "build 412 déployé, jauge à 72 %",
-      "plan": "# Plan\n\n## Tâches\n\n### Tâche 1 : Lire le forfait dans le renderer\n**Tu verras :** la barre connaît le forfait dès l'ouverture.\n- [x] **Lu** : `window.atelier.plan()` relu toutes les minutes\n- [x] **Committed**\n\n### Tâche 2 : La jauge dans la barre\n**Tu verras :** un creux de 28 px à droite de l'heure, rempli de ce qui reste.\n- [x] **Creux** : 28 × 10 px au filet de 1 px\n- [ ] **Rempli** depuis la gauche de ce qui reste\n- [ ] **Ambre** sous 20 %, rouge sous 5 %\n\n### Tâche 3 : La carte au survol dit le forfait\n- [ ] Chaque fenêtre du forfait, ce qui est consommé, quand ça repart\n\n### Tâche 4 : Sans forfait connu, un creux en pointillés\n- [ ] Le creux seul, rien à côté\n"
+      "plan": "# Plan\n\n## Tâches\n\n### Tâche 1 : Lire le forfait dans le renderer\n**Tu verras :** la barre connaît le forfait dès l'ouverture.\n- [x] **Lu** : `window.atelier.plan()` relu toutes les minutes\n- [x] Committed : 4f1c2ad, `pnpm test` 212/212\n\n### Tâche 2 : La jauge dans la barre\n**Tu verras :** un creux de 28 px à droite de l'heure, rempli de ce qui reste de la semaine. Il passe à l'ambre sous 20 %, au rouge sous 5 %.\n**Bloquée par :** Tâche 1\n\n- [x] **Creux** : 28 × 10 px au filet de 1 px\n- [x] La jauge lit le forfait que le processus principal expose : `ipcMain.handle('plan:get')` renvoie `{ windows: [{ kind: 'week', usedPct: 78, resetsAt: '2026-11-02T09:00:00Z' }] }`, relu par `usePlan()` toutes les 60 s\n- [ ] Elle se remplit depuis la gauche de ce qui reste. `remaining = 100 - windows[0].usedPct`, arrondi à l'entier, borné à `[0, 100]` ; une fenêtre absente donne le creux vide\n- [ ] **Ambre** sous 20 %, rouge sous 5 % : `tone` vaut `'attention'` quand `remaining < 20`, `'danger'` quand `remaining < 5`, sinon `'default'`\n- [ ] Le navigateur de démo lit la même chose : `GET /api/plan` répond `200 { remaining, tone, resetsAt }`, et `204` sans forfait connu\n- [ ] Le survol de la jauge dit quand ça repart : `title` vaut « Repart lundi à 10:00 », lu dans `resetsAt` à l'heure locale\n- [ ] Committed\n\n**Pour l'implémenteur**\n- Fichiers : `components/bureau/aiGauge.tsx` (crée), `components/bureau/taskbar.tsx` (change : `Taskbar`), `components/bureau/aiGauge.test.tsx` (crée)\n- Donne : `remainingOf(plan: Plan): { remaining: number; tone: ProgressTone; resetsAt: string | null }`\n- Lancer : `pnpm vitest run aiGauge` → 6 passed\n\n### Tâche 3 : La carte au survol dit le forfait\n**Tu verras :** au survol, chaque fenêtre du forfait avec ce qui est consommé.\n- [ ] Chaque fenêtre du forfait, ce qui est consommé, quand ça repart\n- [ ] Committed\n\n### Tâche 4 : Sans forfait connu, un creux en pointillés\n- [ ] Le creux seul, rien à côté\n- [ ] Committed\n"
     }
   },
   "kit": {

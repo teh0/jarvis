@@ -22,7 +22,7 @@
     }
   },
   "arbitrarySizeValues": {
-    "total": 122,
+    "total": 121,
     "files": {
       "apps/atelier/src/renderer/src/components/content/chart.tsx": 2,
       "apps/atelier/src/renderer/src/components/conversation/agents.tsx": 2,
@@ -42,11 +42,9 @@
       "apps/atelier/src/renderer/src/components/mission/markLine.tsx": 2,
       "apps/atelier/src/renderer/src/components/mission/notes.tsx": 1,
       "apps/atelier/src/renderer/src/components/mission/parts.tsx": 1,
-      "apps/atelier/src/renderer/src/components/mission/plan.tsx": 1,
       "apps/atelier/src/renderer/src/components/mission/ticketPanel.tsx": 2,
       "apps/atelier/src/renderer/src/components/mission/ticketTabs.tsx": 1,
       "apps/atelier/src/renderer/src/components/project/docs.tsx": 1,
-      "apps/atelier/src/renderer/src/components/project/files.tsx": 3,
       "apps/atelier/src/renderer/src/components/project/mcp.tsx": 1,
       "apps/atelier/src/renderer/src/components/project/overview.tsx": 1,
       "apps/atelier/src/renderer/src/components/project/overviewParts.tsx": 3,
@@ -74,6 +72,7 @@
       "apps/atelier/src/renderer/src/components/ui/check-list.tsx": 2,
       "apps/atelier/src/renderer/src/components/ui/checkbox.tsx": 2,
       "apps/atelier/src/renderer/src/components/ui/command.tsx": 1,
+      "apps/atelier/src/renderer/src/components/ui/diff-view.tsx": 3,
       "apps/atelier/src/renderer/src/components/ui/dropdown-menu.tsx": 5,
       "apps/atelier/src/renderer/src/components/ui/menu.ts": 1,
       "apps/atelier/src/renderer/src/components/ui/radio-group.tsx": 2,

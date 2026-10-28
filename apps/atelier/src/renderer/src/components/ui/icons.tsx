@@ -110,6 +110,8 @@ import { ArrowBendDownRightIcon as PArrowBendDownRight } from '@phosphor-icons/r
 import { FlagIcon as PFlag } from '@phosphor-icons/react/dist/csr/Flag'
 import { BellIcon as PBell } from '@phosphor-icons/react/dist/csr/Bell'
 import { TrophyIcon as PTrophy } from '@phosphor-icons/react/dist/csr/Trophy'
+import { GitCommitIcon as PGitCommit } from '@phosphor-icons/react/dist/csr/GitCommit'
+import { CheckIcon as PCheck } from '@phosphor-icons/react/dist/csr/Check'
 
 /**
  * Jarvis's icons: IBM's Carbon (Theo, 2026-10-16; 2026-10-26: the tabs lacked icons to illustrate them,
@@ -263,3 +265,5 @@ export const ArrowBendDownRightFill = filled(PArrowBendDownRight)
 export const FlagFill = filled(PFlag)
 export const BellFill = filled(PBell)
 export const TrophyFill = filled(PTrophy)
+export const GitCommitFill = filled(PGitCommit, 'bold')
+export const CheckBold = filled(PCheck, 'bold')
