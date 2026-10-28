@@ -1,5 +1,5 @@
 import { t } from '../../../../shared/i18n'
-import { PLAN_ZONES, dialName, gaugesOf, planName, planVerdict, resetIn, type PlanReading, type PlanWindow } from '../../lib/plan'
+import { dialName, gaugesOf, planName, planVerdict, resetIn, type PlanReading, type PlanWindow } from '../../lib/plan'
 import { Gauge } from '@/components/ui/gauge'
 import { Pill } from '@/components/ui/pill'
 
@@ -43,7 +43,7 @@ export function PlanDials({ windows }: { windows: PlanWindow[] }): React.JSX.Ele
   return (
     <div className="flex flex-col pb-4">
       <div className="flex justify-center pt-2">
-        <Gauge value={main.percent} zones={PLAN_ZONES} label={dialName(main)}>
+        <Gauge value={main.percent} label={dialName(main)}>
           <Share w={main} big />
           <span className="text-sm font-medium text-default">{dialName(main)}</span>
           {main.resetsAt && <span className="text-xs text-muted">{t('desktop.dial.reset', { reset: resetIn(main.resetsAt) })}</span>}
@@ -53,7 +53,7 @@ export function PlanDials({ windows }: { windows: PlanWindow[] }): React.JSX.Ele
         <div className="mx-4 mt-3 flex justify-center gap-6 border-t border-subtle pt-3">
           {others.map((w) => (
             <div key={`${w.kind}:${w.label}`} className="flex flex-col items-center">
-              <Gauge value={w.percent} zones={PLAN_ZONES} size="sm" label={dialName(w)}>
+              <Gauge value={w.percent} size="sm" label={dialName(w)}>
                 <Share w={w} />
               </Gauge>
               <span className="text-xs font-medium text-default">{dialName(w)}</span>

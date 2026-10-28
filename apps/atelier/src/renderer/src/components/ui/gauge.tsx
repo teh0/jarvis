@@ -1,20 +1,16 @@
 import { useEffect, useState } from 'react'
 import { cn } from 'cn'
-import { cellAngles, litCells, pointAt, zoneAt, type Zone, type ZoneTone } from './arc'
+import { GAUGE_ZONES, cellAngles, litCells, pointAt, zoneAt, type Zone, type ZoneTone } from './arc'
 
 const LIT: Record<ZoneTone, string> = { calm: 'bg-accent', warning: 'bg-warning', danger: 'bg-danger' }
+/** One of the logo's cells, as every gauge draws it: lit in its tone and raised, else carved into the ground. */
+const cell = (on: boolean, tone: ZoneTone, carved = 'bg-text-strong/8'): string => (on ? cn('relief', LIT[tone]) : cn('relief-sunken', carved))
 
 /** Two sizes: the gauge that leads a card and its small neighbours. */
 const SIZE = {
   lg: { box: 184, cells: 24, w: 11, h: 11, stagger: 18 },
   sm: { box: 100, cells: 14, w: 8, h: 8, stagger: 24 },
 } as const
-
-const DEFAULT_ZONES: Zone[] = [
-  { to: 80, tone: 'calm' },
-  { to: 95, tone: 'warning' },
-  { to: 100, tone: 'danger' },
-]
 
 /**
  * The kit's gauge, in the logo's cells (Theo, 2026-10-28: a car's dial was too real, « raccrocher à notre DA »): small
@@ -24,7 +20,7 @@ const DEFAULT_ZONES: Zone[] = [
  */
 export function Gauge({
   value,
-  zones = DEFAULT_ZONES,
+  zones = GAUGE_ZONES,
   size = 'lg',
   label,
   className,
@@ -72,7 +68,7 @@ export function Gauge({
             data-lit={(on && shown) || undefined}
             className={cn(
               'absolute block rounded-cell transition-[background-color,box-shadow] duration-200 ease-out motion-reduce:transition-none',
-              on && shown ? cn('relief', LIT[tone]) : 'relief-sunken bg-text-strong/6',
+              cell(on && shown, tone),
             )}
             style={{
               width: s.w,
@@ -104,7 +100,7 @@ export function CellMeter({ value, tone = 'calm', cells = 5, expired = false, cl
   return (
     <span aria-hidden data-slot="cell-meter" data-tone={tone} className={cn('flex gap-0.5', className)}>
       {Array.from({ length: cells }, (_, k) => (
-        <i key={k} data-lit={k < lit || undefined} className={cn('block size-2 rounded-cell transition-[background-color] duration-120', k < lit ? cn('relief', LIT[tone]) : cn('relief-sunken', expired ? 'bg-warning/35' : 'bg-text-strong/8'))} />
+        <i key={k} data-lit={k < lit || undefined} className={cn('block size-2 rounded-cell transition-[background-color] duration-120', cell(k < lit, tone, expired ? 'bg-warning/35' : undefined))} />
       ))}
     </span>
   )

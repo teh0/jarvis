@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { t } from '../../../shared/i18n'
 import { capitalize } from '../../../shared/format'
 import type { PlanReading, PlanWindow } from '../../../shared/types'
-import { zoneAt, type Zone, type ZoneTone } from '@/components/ui/arc'
+import { GAUGE_ZONES, zoneAt, type ZoneTone } from '@/components/ui/arc'
 
 export type { PlanReading, PlanWindow }
 
@@ -55,15 +55,9 @@ export function resetIn(iso: string | null): string {
   return `${Math.floor(h / 24)} j ${h % 24} h`
 }
 
-/** The plan's zones as a gauge draws them, from what a window used: calm up to 80 %, amber up to 95 %, then red. */
-export const PLAN_ZONES: Zone[] = [
-  { to: 80, tone: 'calm' },
-  { to: 95, tone: 'warning' },
-  { to: 100, tone: 'danger' },
-]
-
-/** A window's tone, from what it used: the same for the bar's gauge and the card's. */
-export const planZone = (percent: number): ZoneTone => zoneAt(percent, PLAN_ZONES)
+/** A window's tone, from what it used, in the gauges' zones (calm up to 80 %, amber up to 95 %, then red): the same for
+ *  the bar's cells and the card's gauges. */
+export const planZone = (percent: number): ZoneTone => zoneAt(percent, GAUGE_ZONES)
 
 /**
  * The windows as gauges (Theo, 2026-10-28: « j'aurais mis en plus gros la conso hebdomadaire »): the whole week leads,
