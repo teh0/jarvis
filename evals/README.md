@@ -41,7 +41,7 @@ tests tournent, pour les skills qui codent ; `fixtures/fresh`, un projet décid�
 | `scaffold` | 3/3, deux passes (la 2e écrite au positif) | 2/3 (sans le skill : une feature construite, aucun contrôle de couches) | 2026-10-17 |
 | `review` | 3/3, deux passes (la 2e écrite au positif) | 0/3 | 2026-10-22 |
 | `retro` | essayé sur le vrai ticket 0mcdkvl6a : la bonne cause trouvée et citée ligne à ligne (pas d'eval rejouable : le transcript est un projet client) | — | 2026-10-17 |
-| `brain` | 3/3 (relancé le 2026-10-25 après « et chaque mot de la personne, un arrêt compris ») | 2/3 (sans le skill : le bug corrigé avant son test) | 2026-10-22 |
+| `brain` | 4/4 (relancé le 2026-10-28 après « la description d'un agent envoyé, une tâche courte à l'infinitif dans la langue de la personne » ; cas 4 0/1 avant : « Count js files, find longest ») | 2/3 (sans le skill : le bug corrigé avant son test) | 2026-10-28 |
 | `demo` (scénario) | 2/2 | 2/2 : sur un projet sans écran, ces cas ne départagent pas encore | 2026-10-22 |
 | `foundation` (avec les outils Jarvis) | 1/1 | 0/1 (sans le skill : trois chapitres inventés, glossaire jamais commité) | 2026-10-22 |
 | `debug` | 1/1 | 0/1 (sans le skill : la cause trouvée, mais aucun test rouge laissé) | 2026-10-22 |

@@ -13,6 +13,9 @@ You take the path yourself. You ask the person only when the path isn't clear fr
 ("a mission, or shall I do it here now?"), or at a door that doesn't open back (production, data,
 a direction that throws work away).
 
+Any agent you send, the person sees by its `description`: write it as the task, a short infinitive
+in their language (« Compter les fichiers .js »).
+
 ## The main path: from an idea to production
 
 ```

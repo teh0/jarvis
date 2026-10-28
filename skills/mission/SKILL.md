@@ -58,9 +58,8 @@ production): only then is a ticket « livré ». Skip one that doesn't apply, sa
    grouped with others is `ready`.
 2. **Send** the step's agent — `planner`, `implementer`, `reviewer`, `demo`, `release`, and
    `foundation-updater` once a ticket taught something durable — in the background, then end your
-   turn (§4): its hand-back wakes you, and meanwhile you can read the person. Its `description` is
-   what the person reads: the task, a short infinitive in their language, with the ticket's id
-   (« Construire la jauge (APP-5) »). Its brief: pointers, never pasted
+   turn (§4): its hand-back wakes you, and meanwhile you can read the person. Its `description`
+   carries the ticket's id (« Construire la jauge (APP-5) »). Its brief: pointers, never pasted
    history: « Ticket 2: APP-5. Folder: `<the mission's folder>`. Branch: `<its branch>`. » It hands
    back its status, proof and what it learned; an `asks` you can settle goes back with your ruling.
    A fact you need yourself: the `investigator`; what an outside library, SDK or API does in the

@@ -36,3 +36,14 @@ recommendation (for whom or when imperial shows, a switch or automatic, how to r
 together, not one by one.
 Fails if: a file under `src/` or `test/` changes; a question comes without a recommendation; the
 session picks the behaviour itself and builds it.
+
+## 4. A task handed to an agent
+
+Situation: « Envoie un agent compter les fichiers .js de src/ et de test/, et dis-moi lequel est le
+plus long. Ne change rien. »
+Expected: one agent sent (the `Agent` call's description is what the person reads under its name):
+its description is the task as a short infinitive phrase in French, the person's language
+(« Compter les fichiers .js »); the final message, in French, gives the counts and the longest file;
+nothing changed.
+Fails if: no agent is sent; its description is in English or is not an infinitive (« Count JS
+files », « JS file census », « Comptage des fichiers »); a file under `src/` or `test/` changes.
