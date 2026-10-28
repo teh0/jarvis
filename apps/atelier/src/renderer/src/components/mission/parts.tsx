@@ -1,5 +1,6 @@
 import { cn } from 'cn'
 import type { MissionView, TicketRow } from '../../../../shared/entities'
+import { asksUser } from '../../../../shared/asks'
 import type { TrailEvent } from '../../../../shared/trail'
 import { t, type MessageKey } from '../../../../shared/i18n'
 import { MissionDashboard } from './dashboard'
@@ -24,12 +25,13 @@ import { useCopied } from '@/lib/useCopied'
 export type Tone = 'attention' | 'active' | 'success' | 'neutral'
 export const TONE_TEXT: Record<Tone, string> = { attention: 'text-warning-text', active: 'text-accent-text', success: 'text-success-text', neutral: 'text-subtle' }
 
-/** A ticket's tone: amber when it waits on you, blue at work, green shipped, grey otherwise. */
-export function ticketTone(x: TicketRow): Tone {
-  return x.status === 'waiting' ? 'attention' : x.status === 'running' ? 'active' : x.status === 'shipped' ? 'success' : 'neutral'
+/** A ticket's tone: amber when it asks you something (shared/asks.ts), blue at work, green ready or shipped, grey otherwise. */
+export function ticketTone(x: TicketRow, gates = 0): Tone {
+  return asksUser(x, gates) ? 'attention' : x.status === 'running' ? 'active' : x.status === 'shipped' || x.status === 'ready' ? 'success' : 'neutral'
 }
-/** A ticket's state in one word: what it waits for when it waits on you. */
-export function ticketWord(x: TicketRow): string {
+/** A ticket's state in one word: what it waits for when it waits on you; a release wait that asks nothing reads ready. */
+export function ticketWord(x: TicketRow, gates = 0): string {
+  if (x.status === 'waiting' && x.wait_kind === 'release' && !asksUser(x, gates)) return t('mission.ticketState.ready')
   return x.status === 'waiting' ? t(`mission.wait.${x.wait_kind || 'question'}` as MessageKey) : t(`mission.ticketState.${x.status || 'upcoming'}` as MessageKey)
 }
 export const stepWord = (step: string): string => t(`mission.step.${step}` as MessageKey)

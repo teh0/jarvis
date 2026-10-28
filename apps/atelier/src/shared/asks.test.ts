@@ -1,0 +1,35 @@
+import { describe, expect, it } from 'vitest'
+import { asksUser, ticketsAsking } from './asks.js'
+
+const ticket = (status: string, wait_kind = '', wait_text = '') => ({ status, wait_kind, wait_text }) as Parameters<typeof asksUser>[0]
+
+describe('asksUser', () => {
+  it('asks the user for a test or a question it waits on', () => {
+    expect(asksUser(ticket('waiting', 'test'))).toBe(true)
+    expect(asksUser(ticket('waiting', 'question'))).toBe(true)
+  })
+
+  it('asks for a release only while a shipment of its mission waits on the user\'s yes', () => {
+    expect(asksUser(ticket('waiting', 'release', 'livré à la fin de la mission'), 0)).toBe(false)
+    expect(asksUser(ticket('waiting', 'release'), 1)).toBe(true)
+  })
+
+  it('asks nothing when it waits on nothing named, unless it wrote the user a sentence', () => {
+    expect(asksUser(ticket('waiting'))).toBe(false)
+    expect(asksUser(ticket('waiting', '', 'Lequel des deux écrans ?'))).toBe(true)
+  })
+
+  it('asks nothing when it is not waiting: ready, at work, shipped', () => {
+    for (const s of ['ready', 'running', 'shipped', 'upcoming', 'dropped', '']) expect(asksUser(ticket(s, 'test'), 1)).toBe(false)
+  })
+})
+
+describe('ticketsAsking', () => {
+  it('keeps a mission\'s tickets that ask, with its pending gates', () => {
+    const a = { id: 'a', ...ticket('waiting', 'release') }
+    const b = { id: 'b', ...ticket('waiting', 'test') }
+    const c = { id: 'c', ...ticket('ready') }
+    expect(ticketsAsking({ tickets: [a, b, c] }).map((x) => x.id)).toEqual(['b'])
+    expect(ticketsAsking({ tickets: [a, b, c], gates: 1 }).map((x) => x.id)).toEqual(['a', 'b'])
+  })
+})

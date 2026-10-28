@@ -866,6 +866,8 @@
       "t3": "La carte au survol dit le forfait",
       "t4": "Sans forfait connu, un creux en pointillés",
       "t5": "Le pourcentage à côté de la jauge",
+      "t6": "La jauge passe à l'ambre sous 20 %",
+      "t6ready": "Relu, joué en démo : livré avec les autres tickets à la fin de la mission.",
       "t3wait": "La carte au survol est prête : lance Jarvis et passe le pointeur sur la jauge, puis dis si c'est bon.",
       "run1": "Construit la jauge",
       "run1now": "Lance pnpm test -- aiGauge",
@@ -1430,6 +1432,7 @@
       "upcoming": "À faire",
       "running": "En cours",
       "waiting": "T'attend",
+      "ready": "Prêt",
       "shipped": "Livré",
       "dropped": "Abandonné"
     },
@@ -1491,6 +1494,7 @@
       "goText": "Je lance la mission.",
       "shipped": "Livré",
       "waiting": "T'attend",
+      "ready": "Prêt",
       "dropped": "Abandonné",
       "done": "Mission finie",
       "doneText": "J'ai terminé la mission."
@@ -1509,7 +1513,7 @@
       "confirm": "Tout arrêter"
     },
     "home": {
-      "group": { "upcoming": "À traiter", "running": "En cours", "shipped": "Livrés", "dropped": "Abandonnés" }
+      "group": { "upcoming": "À traiter", "running": "En cours", "ready": "Prêts", "shipped": "Livrés", "dropped": "Abandonnés" }
     },
     "noTickets": "Pas encore de ticket : le cerveau les écrit avec toi dans la conversation.",
     "action": {
@@ -1788,6 +1792,7 @@
         "done": "fait",
         "active": "en cours",
         "attention": "t'attend",
+        "held": "groupée, avec les autres tickets, plus tard",
         "todo": "à venir"
       },
       "doing": {
@@ -1799,6 +1804,8 @@
       },
       "notStarted": "Pas encore commencé : je m'y mets après les tickets en cours.",
       "shipped": "Livré {{ago}}.",
+      "ready": "Prêt : livré plus tard, avec les autres tickets.",
+      "readyLine": "Prêt · livré avec les autres tickets",
       "dropped": "Abandonné.",
       "prev": "Ticket précédent",
       "next": "Ticket suivant",
@@ -1818,6 +1825,7 @@
       "step": "Je lance l'étape {{step}} de {{id}}",
       "waiting": "{{id}} t'attend · {{what}}",
       "shipped": "J'ai livré {{id}}",
+      "ready": "{{id}} est prêt · livré avec les autres",
       "dropped": "J'ai abandonné {{id}}",
       "go": "Feu vert : je lance la mission",
       "done": "J'ai terminé la mission"

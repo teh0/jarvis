@@ -44,7 +44,8 @@ export function Progress({
   )
 }
 
-export type StepState = 'done' | 'active' | 'attention' | 'todo'
+/** held: its turn came and it waits on no one — a release grouped with others, later. */
+export type StepState = 'done' | 'active' | 'attention' | 'held' | 'todo'
 
 /**
  * A sequence's stages as milestones on a progress line (a plan's tasks): a small dot at the middle of each one's share —
@@ -71,6 +72,7 @@ export function Milestones({ steps, labels, className }: { steps: StepState[]; l
             s === 'done' && 'bg-success',
             s === 'active' && 'size-3 bg-accent ring-3 ring-accent/25',
             s === 'attention' && 'size-3 bg-warning ring-3 ring-warning/25',
+            s === 'held' && 'bg-text-faint',
             s === 'todo' && 'border border-strong bg-surface-highest',
           )}
         />
@@ -84,7 +86,7 @@ const PHASE_FILL: Record<Phase, string> = { plan: 'bg-phase-plan/70', implement:
 /**
  * A few stages as one line cut in equal segments, 6 px, 4 px apart, round: green passed, the one at work blue (or
  * in its `phases` colour, a band of light crossing it as a phase's skin, skin.css), amber still the one that waits
- * on you, a faint track to come. No word under them: `labels` names each one in the kit's tooltip; with `onPick`
+ * on you, a held one (a release grouped for later) a quiet grey, a faint track to come. No word under them: `labels` names each one in the kit's tooltip; with `onPick`
  * each is a button (its hit area 20 px high); `marked` sets the ones that go with what is open beside it on one soft plate
  * (a ticket's tab).
  */
@@ -115,6 +117,7 @@ export function Steps({
           s === 'done' && 'bg-success',
           s === 'active' && (phase ? cn('skin-sweep skin-strong', PHASE_FILL[phase]) : 'bg-accent'),
           s === 'attention' && 'bg-warning',
+          s === 'held' && 'bg-text-faint/45',
           s === 'todo' && 'bg-text-strong/12',
         )}
       />

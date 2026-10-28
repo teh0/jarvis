@@ -1,13 +1,14 @@
 import type { MissionView, TicketRow } from '../../../../shared/entities'
+import { asksUser } from '../../../../shared/asks'
 
 /**
  * What a mission's tickets did, as moments of its story (the channel of a mission): read from the facts the
- * board already holds — a ticket's creation, the first agent sent to each of its steps, where it stands now (waiting on
- * you, shipped, dropped, at its last change) —, never kept apart. The mission's own green light and its end too.
+ * board already holds — a ticket's creation, the first agent sent to each of its steps, where it stands now (asking
+ * you, ready, shipped, dropped, at its last change) —, never kept apart. The mission's own green light and its end too.
  */
 export type MissionMark =
   | { kind: 'go' | 'done'; id: string; at: string }
-  | { kind: 'created' | 'waiting' | 'shipped' | 'dropped'; id: string; at: string; ticket: TicketRow }
+  | { kind: 'created' | 'waiting' | 'ready' | 'shipped' | 'dropped'; id: string; at: string; ticket: TicketRow }
   | { kind: 'step'; id: string; at: string; ticket: TicketRow; step: string }
 
 export function missionMarks(m: MissionView): MissionMark[] {
@@ -23,7 +24,11 @@ export function missionMarks(m: MissionView): MissionMark[] {
       last = r.step
       out.push({ kind: 'step', id: `step-${r.id}`, at: r.started_at, ticket: x, step: r.step })
     }
-    if (x.status === 'waiting' || x.status === 'shipped' || x.status === 'dropped') out.push({ kind: x.status, id: `${x.status}-${x.id}`, at: x.updated_at, ticket: x })
+    // A wait is a moment only when it asks you something (shared/asks.ts).
+    if (asksUser(x, m.gates ?? 0) || x.status === 'ready' || x.status === 'shipped' || x.status === 'dropped') {
+      const kind = x.status as 'waiting' | 'ready' | 'shipped' | 'dropped'
+      out.push({ kind, id: `${kind}-${x.id}`, at: x.updated_at, ticket: x })
+    }
   }
   if (m.done_at) out.push({ kind: 'done', id: `done-${m.id}`, at: m.done_at })
   return out.sort((a, b) => a.at.localeCompare(b.at))

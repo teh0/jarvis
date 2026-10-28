@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { MissionView, TicketRow } from '../../../../shared/entities'
 import { prefixOf } from '../../../../shared/format'
+import { asksUser, ticketsAsking } from '../../../../shared/asks'
 import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
@@ -14,7 +15,7 @@ export type Activity = 'tickets' | 'releases' | 'note' | 'feed' | 'files'
 
 /** A mission's status from what Jarvis sees: a question or a test waiting, an agent at work, done, or free to talk. */
 export function missionStatus(m: MissionView, asking: boolean): MissionStatus {
-  if (asking || m.tickets.some((x) => x.status === 'waiting')) return 'attention'
+  if (asking || ticketsAsking(m).length > 0) return 'attention'
   if (m.status === 'done') return 'done'
   if (m.runs.some((r) => !r.ended_at) || m.tickets.some((x) => x.status === 'running')) return 'active'
   return 'idle'
@@ -40,10 +41,11 @@ export function missionId(projectName: string, number: number | null | undefined
 
 /**
  * The mission’s progress at a glance: one 6 px cell per ticket kept, in the ticket’s order, in its state’s colour —
- * shipped green, at work blue, waiting on you amber, to come unlit; the dropped ones left out —, then '2/5 shipped'.
+ * shipped green, ready a faint green, at work blue, asking you amber, to come unlit; the dropped ones left out —, then
+ * '2/5 shipped'.
  * Nothing before the first ticket.
  */
-export function ProgressStrip({ tickets }: { tickets: TicketRow[] }): React.JSX.Element | null {
+export function ProgressStrip({ tickets, gates = 0 }: { tickets: TicketRow[]; gates?: number }): React.JSX.Element | null {
   if (tickets.length === 0) return null
   const sorted = [...tickets].sort((a, b) => (a.position ?? a.number ?? 0) - (b.position ?? b.number ?? 0))
   const kept = sorted.filter((x) => x.status !== 'dropped')
@@ -55,7 +57,7 @@ export function ProgressStrip({ tickets }: { tickets: TicketRow[] }): React.JSX.
       <span className="flex min-w-0 shrink items-center gap-0.5 overflow-hidden" aria-hidden>
         {kept.map((x) => (
           // A dot per ticket.
-          <StateDot key={x.id} state={x.status === 'shipped' ? 'success' : x.status === 'running' ? 'active' : x.status === 'waiting' ? 'attention' : 'idle'} />
+          <StateDot key={x.id} state={x.status === 'shipped' ? 'success' : x.status === 'ready' ? 'neutral' : x.status === 'running' ? 'active' : asksUser(x, gates) ? 'attention' : x.status === 'waiting' ? 'neutral' : 'idle'} />
         ))}
       </span>
       <span className="shrink-0 font-mono text-xs text-muted tabular-nums">{t('mission.shipped', { shipped, total: kept.length })}</span>

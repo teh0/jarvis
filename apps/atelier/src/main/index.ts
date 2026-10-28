@@ -10,6 +10,7 @@ import type { McpContext } from '../shared/mcp.js'
 import { t as tr } from '../shared/i18n/index.js'
 import { shortId } from '../shared/format.js'
 import { missionTicketTag } from '../shared/missionNumber.js'
+import { asksUser } from '../shared/asks.js'
 import {
   record, declaredProjects, projectSketch, clearProjectSketch, projectRepos, setProjectRepos, declareProject, forgetProject, setting, setSetting, openRunOfTicketMission,
   localTickets,
@@ -59,6 +60,7 @@ import {
   shippedTickets,
   missionsOf,
   releasesOfMission,
+  gatesOfMission,
   lastShipmentOf,
   deliveryOf,
   ticketsOfMission,
@@ -886,7 +888,7 @@ app.whenReady().then(() => {
     digestDiscussion(project)
     const live = new Set(sessions.alive())
     for (const m of missionsOf(project)) closeOrphans(m, live)
-    return missionsOf(project).map((m) => ({ ...m, tickets: withFreshPrs(ticketsOfMission(m.id)), runs: withSilence(m.session, runsOfMission(m.id)), state: discussionState(p.slug, m.session, live) }))
+    return missionsOf(project).map((m) => ({ ...m, tickets: withFreshPrs(ticketsOfMission(m.id)), runs: withSilence(m.session, runsOfMission(m.id)), gates: gatesOfMission(m.id), state: discussionState(p.slug, m.session, live) }))
   })
   ipcMain.handle('discussion:list', () => {
     const live = new Set(sessions.alive())
@@ -1063,7 +1065,7 @@ app.whenReady().then(() => {
       digestDiscussion(m.project)
       closeOrphans(m)
     }
-    return m ? { ...m, tickets: withFreshPrs(ticketsOfMission(m.id)), runs: withSilence(m.session, runsOfMission(m.id)) } : null
+    return m ? { ...m, tickets: withFreshPrs(ticketsOfMission(m.id)), runs: withSilence(m.session, runsOfMission(m.id)), gates: gatesOfMission(m.id) } : null
   })
   ipcMain.handle('setupView:sketch', async (_e, project: string) => {
     const s = sketchOf(projectSketch(project))
@@ -1899,7 +1901,7 @@ app.whenReady().then(() => {
         projectOfSession.set(s.id, t.project)
       }
       // Where it stands is what its mission says (mission_ticket).
-      const board: BoardState = t.status === 'waiting' ? 'waitingOnYou' : t.status === 'running' ? 'inProgress' : 'todo'
+      const board: BoardState = asksUser(t, t.mission ? gatesOfMission(t.mission) : 0) ? 'waitingOnYou' : t.status === 'running' ? 'inProgress' : 'todo'
       const use = s ? transcript.consumption(s.id) : null
       const ctx = s ? transcript.contextUsage(s.id) : null
       return {
@@ -1948,8 +1950,10 @@ app.whenReady().then(() => {
         if (state === 'asks') waiting.push({ ...base, kind: 'question', detail: '' })
         // The ticket by its number in the mission ('#3'), the mission's title already heading the card.
         const all = { tickets: ticketsOfMission(m.id) }
+        // Only what really asks (shared/asks.ts): a release held for the mission's end waits on no one.
+        const gates = gatesOfMission(m.id)
         for (const x of tickets)
-          if (x.status === 'waiting') waiting.push({ ...base, kind: x.wait_kind === 'test' ? 'demo' : x.wait_kind === 'release' ? 'release' : 'question', detail: [missionTicketTag(all, x.id), x.wait_text || x.title].filter(Boolean).join(' · ') })
+          if (asksUser(x, gates)) waiting.push({ ...base, kind: x.wait_kind === 'test' ? 'demo' : x.wait_kind === 'release' ? 'release' : 'question', detail: [missionTicketTag(all, x.id), x.wait_text || x.title].filter(Boolean).join(' · ') })
         // A shipment waiting on your yes (release_record), unless the brain's question already carries it: where it
         // goes, as release.md names it (2026-10-22: the home said nothing was waiting while a yes was awaited).
         if (state !== 'asks') {

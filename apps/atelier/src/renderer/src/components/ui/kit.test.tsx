@@ -172,6 +172,14 @@ describe('ProgressRing', () => {
 })
 
 describe('Steps', () => {
+  it('draws a step held for later in a quiet grey, neither amber nor the track to come', () => {
+    const { container } = render(<Steps steps={['done', 'held']} />)
+    const held = container.querySelectorAll('i')[1] as HTMLElement
+    expect(held.dataset.state).toBe('held')
+    expect(held.className).toContain('bg-text-faint/45')
+    expect(held.className).not.toContain('bg-warning')
+  })
+
   it('cuts the line in one segment per step, in its state', () => {
     const { container } = render(<Steps steps={['done', 'active', 'todo']} />)
     expect([...container.querySelectorAll('i')].map((i) => i.dataset.state)).toEqual(['done', 'active', 'todo'])

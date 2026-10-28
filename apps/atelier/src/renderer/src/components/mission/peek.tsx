@@ -6,6 +6,7 @@ import { TicketTypeLabel } from '@/components/ui/ticket-type'
 import { Ident } from '@/components/ui/misc'
 import { PrNumbers } from '@/components/mission/prNumbers'
 import type { TicketRow } from '../../../../shared/entities'
+import { asksUser } from '../../../../shared/asks'
 import { prsCi, prsState } from '../../../../shared/pr'
 import { shortId } from '../../../../shared/format'
 import { t } from '../../../../shared/i18n'
@@ -65,8 +66,8 @@ function PrLine({ x }: { x: TicketRow }): React.JSX.Element {
 
 /** One ticket: its id and type, its title, where it stands in its mission (its status, its step). */
 function TicketPeekCard({ p, x }: { p: Peek; x: TicketRow }): React.JSX.Element {
-  const state: StateName = x.status === 'waiting' ? 'waitingOnYou' : x.status === 'running' ? 'inProgress' : x.status === 'dropped' ? 'stopped' : 'todo'
-  const word = x.status === 'dropped' ? t('mission.ticketStatus.dropped') : x.step ? t(`mission.step.${x.step}`) : t('mission.ticketStatus.upcoming')
+  const state: StateName = asksUser(x) ? 'waitingOnYou' : x.status === 'running' ? 'inProgress' : x.status === 'ready' ? 'done' : x.status === 'dropped' ? 'stopped' : 'todo'
+  const word = x.status === 'ready' ? t('mission.ticketState.ready') : x.status === 'dropped' ? t('mission.ticketStatus.dropped') : x.step ? t(`mission.step.${x.step}`) : t('mission.ticketStatus.upcoming')
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center gap-2">

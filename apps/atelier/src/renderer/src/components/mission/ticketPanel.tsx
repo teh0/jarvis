@@ -7,7 +7,8 @@ import { TicketDemo, TicketDetail, TicketRelease } from '@/components/mission/ti
 import type { Ctx } from '@/components/mission/types'
 import { AgentThread } from '@/components/conversation/agentThread'
 import { useAgentNow } from '@/components/conversation/agents'
-import type { TicketTab } from './ticketTab'
+import { ticketSteps, type TicketTab } from './ticketTab'
+import { asksUser } from '../../../../shared/asks'
 import PlanView from './plan'
 import { Prose } from '@/components/content/prose'
 import { Check, ChevronDown, ChevronUpIcon, ListChecked, Play } from '@/components/ui/icons'
@@ -83,7 +84,7 @@ export function TicketPanel({
           <div className="flex min-w-0 items-center gap-2.5">
             <h2 className="min-w-0 truncate heading-lg text-default" title={x.title}>{x.title}</h2>
             {tag && <span className="shrink-0 heading-lg font-normal text-faint tabular-nums">{tag}</span>}
-            <Pill tone={ticketTone(x)} dot size="sm" className="ml-0.5">{ticketWord(x)}</Pill>
+            <Pill tone={ticketTone(x, m.gates)} dot size="sm" className="ml-0.5">{ticketWord(x, m.gates)}</Pill>
           </div>
           <p className="flex min-w-0 items-center gap-1.5 text-xs text-subtle">
             <QuietRef text={id} label={t('missionChannel.ticket.globalRef')} />
@@ -123,7 +124,7 @@ export function TicketPanel({
           ) : (
             <>
               <div className="flex shrink-0 flex-col px-8">
-                <StateBlock ticket={x} live={live} now={now} tab={tab} onTab={onTab} onAgent={onAgent} />
+                <StateBlock ticket={x} asks={asksUser(x, m.gates)} live={live} now={now} tab={tab} onTab={onTab} onAgent={onAgent} />
                 <div className="-ml-2.5 flex pt-5 pb-2">
                   <Tabs tabs={tabs} value={tab} onChange={onTab} label={x.title} />
                 </div>
@@ -136,7 +137,7 @@ export function TicketPanel({
               </div>
             </>
           )}
-          {x.status === 'waiting' && <WaitBar ticket={x} ctx={ctx} tab={agent ? null : tab} onTab={onTab} onAnswer={onAnswer} />}
+          {asksUser(x, m.gates) && <WaitBar ticket={x} ctx={ctx} tab={agent ? null : tab} onTab={onTab} onAnswer={onAnswer} />}
         </div>
         <TicketAgents mission={m} ticket={x.id} ctx={ctx} now={now} selected={agent?.id ?? ''} onOpen={onAgent} />
       </div>
@@ -152,20 +153,20 @@ const STEP_TAB: Record<TicketStep, TicketTab> = { plan: 'plan', code: 'plan', re
 
 /**
  * Where the ticket stands, with no surface of its own (Theo, 2026-10-28: two progress bars from tab to tab): one line
- * — its step in the phase's colour, 'step 3 of 6' in grey, or a sentence when it is shipped, dropped, not started —,
+ * — its step in the phase's colour, 'step 3 of 6' in grey, or a sentence when it is shipped, ready, dropped, not started —,
  * its agent at work at the right in human words ('The Reviewer reads…', a click opens its thread), then its six
  * steps as one bar cut in segments, each named in a tooltip and opening its tab, the open tab's ones underlined. The
  * plan's tasks are another thing, with their own dots, inside the Plan tab.
  */
-function StateBlock({ ticket: x, live, now, tab, onTab, onAgent }: { ticket: TicketRow; live: RunRow | undefined; now: number; tab: TicketTab; onTab: (tab: TicketTab) => void; onAgent: (run: RunRow) => void }): React.JSX.Element {
+function StateBlock({ ticket: x, asks, live, now, tab, onTab, onAgent }: { ticket: TicketRow; asks: boolean; live: RunRow | undefined; now: number; tab: TicketTab; onTab: (tab: TicketTab) => void; onAgent: (run: RunRow) => void }): React.JSX.Element {
   const step = (x.step || live?.step || '') as TicketStep | ''
   const at = step ? TICKET_STEPS.indexOf(step) : -1
   const status = x.status || 'upcoming'
-  const moving = status === 'running' || status === 'waiting'
-  const states: StepState[] = TICKET_STEPS.map((_, k) => (status === 'shipped' || (k < at && status !== 'upcoming') ? 'done' : k === at && moving ? (status === 'waiting' ? 'attention' : 'active') : 'todo'))
+  const states: StepState[] = ticketSteps({ status, step }, asks)
   const word = (k: number): string => t(`missionChannel.ticket.stepState.${states[k]}`)
   const sentence =
     status === 'shipped' ? t('missionChannel.ticket.shipped', { ago: ago(x.updated_at, now) })
+    : status === 'ready' ? (x.wait_text ? plainText(x.wait_text) : t('missionChannel.ticket.ready'))
     : status === 'dropped' ? (x.drop_reason ? plainText(x.drop_reason) : t('missionChannel.ticket.dropped'))
     : status === 'upcoming' || at < 0 ? t('missionChannel.ticket.notStarted')
     : null
@@ -174,10 +175,10 @@ function StateBlock({ ticket: x, live, now, tab, onTab, onAgent }: { ticket: Tic
     <div className="flex flex-col gap-2 pt-5">
       <div className="flex min-h-6 min-w-0 items-center gap-3 text-sm">
         {sentence ? (
-          <p className={cn('min-w-0 flex-1 truncate', status === 'shipped' ? 'font-medium text-success-text' : 'text-muted')}>{sentence}</p>
+          <p className={cn('min-w-0 flex-1 truncate', status === 'shipped' || status === 'ready' ? 'font-medium text-success-text' : 'text-muted')}>{sentence}</p>
         ) : (
           <p className="min-w-0 flex-1 truncate">
-            <span className={cn('font-medium', status === 'waiting' ? 'text-warning-text' : phase ? PHASE_TEXT[phase] : 'text-default')}>{capitalize(stepWord(step))}</span>
+            <span className={cn('font-medium', asks ? 'text-warning-text' : phase ? PHASE_TEXT[phase] : 'text-default')}>{capitalize(stepWord(step))}</span>
             <span className="text-muted"> · {t('missionChannel.ticket.stepAt', { n: at + 1, total: TICKET_STEPS.length })}</span>
           </p>
         )}

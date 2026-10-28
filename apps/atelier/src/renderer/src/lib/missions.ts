@@ -1,6 +1,7 @@
 import type { MissionView } from '../../../shared/entities'
 import type { DiscussionState } from '../../../shared/discussion'
 import { missionTicketTag } from '../../../shared/missionNumber'
+import { ticketsAsking } from '../../../shared/asks'
 import { t } from '../../../shared/i18n'
 import { missionLead } from '@/components/mission/notes'
 
@@ -12,7 +13,7 @@ export const GROUPS: Group[] = ['waiting', 'working', 'discussion', 'paused', 'd
 
 /** Where a mission sits on the page: what it asks of you first, then what moves, then what is still talked, then what rests, then what is done. */
 export function groupOf(m: Mission): Group {
-  if (m.state === 'asks' || m.tickets.some((x) => x.status === 'waiting')) return 'waiting'
+  if (m.state === 'asks' || ticketsAsking(m).length > 0) return 'waiting'
   if (m.status === 'done') return 'done'
   if (m.state === 'working' || m.status === 'running') return 'working'
   if (m.status === 'paused') return 'paused'
@@ -22,7 +23,7 @@ export function groupOf(m: Mission): Group {
 /** What happens now, in one line: the question, the agent at work and its ticket, the brief while talked or at rest, or what shipped. */
 export function nowOf(m: Mission, group: Group): string {
   if (group === 'waiting') {
-    const x = m.tickets.find((y) => y.status === 'waiting')
+    const x = ticketsAsking(m)[0]
     if (x?.wait_text) return `${missionTicketTag(m, x.id)} · ${x.wait_text}`
     return t('missions.now.asks')
   }

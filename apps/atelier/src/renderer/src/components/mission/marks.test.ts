@@ -11,7 +11,7 @@ describe('missionMarks', () => {
     const marks = missionMarks(
       mission({
         go_at: '2026-10-24T00:00:30Z',
-        tickets: [ticket({ status: 'waiting', updated_at: '2026-10-24T00:09:00Z' })],
+        tickets: [ticket({ status: 'waiting', wait_kind: 'test', updated_at: '2026-10-24T00:09:00Z' })],
         runs: [
           run({ id: 'a', step: 'plan', started_at: '2026-10-24T00:01:00Z' }),
           run({ id: 'b', step: 'code', started_at: '2026-10-24T00:02:00Z' }),
@@ -21,6 +21,13 @@ describe('missionMarks', () => {
       }),
     )
     expect(marks.map((x) => (x.kind === 'step' ? `step:${x.step}` : x.kind))).toEqual(['created', 'go', 'step:plan', 'step:code', 'waiting'])
+  })
+
+  it('marks a ticket ready, and a wait only when it asks the user (a release with no gate open does not)', () => {
+    const kinds = (over: Partial<MissionView>): string[] => missionMarks(mission(over)).map((x) => x.kind)
+    expect(kinds({ tickets: [ticket({ status: 'ready' })] })).toEqual(['created', 'ready'])
+    expect(kinds({ tickets: [ticket({ status: 'waiting', wait_kind: 'release' })] })).toEqual(['created'])
+    expect(kinds({ tickets: [ticket({ status: 'waiting', wait_kind: 'release' })], gates: 1 })).toEqual(['created', 'waiting'])
   })
 
   it('says nothing of a ticket still to come but its creation', () => {

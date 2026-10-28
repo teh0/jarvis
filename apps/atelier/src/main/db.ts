@@ -1615,6 +1615,17 @@ export function releasesOfMission(mission: string): { tickets: string[]; stages:
   return { tickets, stages, shipments }
 }
 
+/** A mission's shipments waiting on the person's yes (release_record, waiting_person): what makes a release wait an ask. */
+export function gatesOfMission(mission: string): number {
+  const r = open(dbPath())
+    .prepare(
+      `select count(distinct s.id) as n from release_shipment s join release_shipment_ticket st on st.shipment = s.id join ticket t on t.id = st.ticket
+       where t.mission = ? and s.state = 'waiting_person'`,
+    )
+    .get(mission) as { n: number }
+  return r.n
+}
+
 /** What a turn changed by git's count (main/repo.ts, `turnChanges`), by the message that began it. */
 export type TurnFacts = { uuid: string; session: string; at: string; head: string; files: { path: string; additions: number; deletions: number }[] }
 

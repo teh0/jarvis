@@ -1,6 +1,7 @@
 import { useContext, useEffect, useRef, useState } from 'react'
 import type { MissionView, RunRow } from '../../../../shared/entities'
 import { t } from '../../../../shared/i18n'
+import { ticketsAsking } from '../../../../shared/asks'
 import { claimTickets } from './ticketClaims'
 import { useNow } from '../../lib/useNow'
 import { ShellPanel } from '@/components/shell/panelSlot'
@@ -80,7 +81,7 @@ export function MissionPage({ mission: m, projectName, asking, diff, ctx, events
             current={view}
             onPick={(v) => open(view === v ? null : { kind: 'view', view: v })}
             tickets={m.tickets.filter((x) => x.status !== 'dropped').length}
-            waiting={m.tickets.filter((x) => x.status === 'waiting').length}
+            waiting={ticketsAsking(m).length}
           />
         }
       />

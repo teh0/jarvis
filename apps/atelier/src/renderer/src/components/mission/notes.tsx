@@ -29,6 +29,7 @@ const NOTE_KIND: Record<NoteEntry['kind'], { label: MessageKey; icon: LucideIcon
 export const MARK_KIND: Partial<Record<MissionMark['kind'], { label: MessageKey; icon: LucideIcon; tone: TimelineTone; milestone?: boolean }>> = {
   go: { label: 'mission.moment.go', icon: FlagFill, tone: 'success' },
   waiting: { label: 'mission.moment.waiting', icon: BellFill, tone: 'warning' },
+  ready: { label: 'mission.moment.ready', icon: CheckCircleFill, tone: 'success' },
   shipped: { label: 'mission.moment.shipped', icon: CheckCircleFill, tone: 'success', milestone: true },
   dropped: { label: 'mission.moment.dropped', icon: XCircleFill, tone: 'muted' },
   done: { label: 'mission.moment.done', icon: TrophyFill, tone: 'success', milestone: true },

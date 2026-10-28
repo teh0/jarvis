@@ -4,6 +4,7 @@ import { cn } from 'cn'
 import { agentEmoji } from '@/components/mission/agentEmoji'
 import type { TrailEvent } from '../../../../shared/trail'
 import type { MissionView, TicketRow } from '../../../../shared/entities'
+import { asksUser } from '../../../../shared/asks'
 import { plainText, shortId } from '../../../../shared/format'
 import { t } from '../../../../shared/i18n'
 import { Prose } from '@/components/content/prose'
@@ -36,9 +37,9 @@ function TabBar({ lead, children }: { lead: React.ReactNode; children: React.Rea
 }
 
 /** The word of a ticket's state (langage.md, 'States'): what it asks of you, said once in its head. */
-function ticketState(x: TicketRow): { word: string; attention: boolean } {
+function ticketState(x: TicketRow, gates = 0): { word: string; attention: boolean } {
   const status = x.status || 'upcoming'
-  return { word: t(`mission.ticketState.${status}`), attention: status === 'waiting' }
+  return { word: t(`mission.ticketState.${status}`), attention: asksUser(x, gates) }
 }
 
 /**
@@ -50,12 +51,12 @@ function ticketState(x: TicketRow): { word: string; attention: boolean } {
  * (copied on a click), its worktree, its PR.
  */
 export function TicketHead({ ticket: x, mission: m, ctx, now = Date.now(), tools, onBack }: { ticket: TicketRow; mission: MissionView; ctx: Ctx; now?: number; /** buttons of its own, at the right */ tools?: React.ReactNode; /** in its mission's window: '← Tickets', back to the board */ onBack?: () => void }): React.JSX.Element {
-  const state = ticketState(x)
+  const state = ticketState(x, m.gates)
   const run = m.runs.filter((r) => r.ticket === x.id && !r.ended_at && !r.parent).at(-1)
   const step = x.step || run?.step || ''
   const pr = x.prs.find((p) => p.own) ?? x.prs[0]
   const id = shortId(ctx.projectName, x.number) || t('desktop.ticket')
-  const waiting = x.status === 'waiting'
+  const waiting = asksUser(x, m.gates)
   // What it does, in words, when it waits on nobody: the step and the agent's phrase; or its demo's count.
   const phrase = run ? (
     <>
@@ -120,7 +121,7 @@ export function TicketHead({ ticket: x, mission: m, ctx, now = Date.now(), tools
         </p>
       )}
       {!waiting && !onBack && phrase && <p className="mt-3 flex min-w-0 items-center gap-2 text-sm text-default">{phrase}</p>}
-      <StepBar ticket={x} runs={m.runs} now={now} className="mt-4" />
+      <StepBar ticket={x} runs={m.runs} gates={m.gates} now={now} className="mt-4" />
     </header>
   )
 }

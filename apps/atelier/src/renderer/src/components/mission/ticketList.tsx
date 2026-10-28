@@ -1,5 +1,6 @@
 import { cn } from 'cn'
 import type { MissionView, TicketRow } from '../../../../shared/entities'
+import { asksUser } from '../../../../shared/asks'
 import { capitalize, plainText } from '../../../../shared/format'
 import { missionTicketNumber, missionTicketTag } from '../../../../shared/missionNumber'
 import { t } from '../../../../shared/i18n'
@@ -11,31 +12,32 @@ import type { Phase } from '@/components/ui/row'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
-import { CheckCircleFill, CircleDashedFill, PlayCircleFill, XCircleFill, type LucideIcon } from '@/components/ui/icons'
+import { CheckCircleFill, CircleDashedFill, PackageFill, PlayCircleFill, XCircleFill, type LucideIcon } from '@/components/ui/icons'
 import { TONE_TEXT, stepWord, ticketWord, type Tone } from './parts'
 import type { TicketTab } from './ticketTab'
 
 /**
  * A mission's tickets as a list in the right panel (Theo, 2026-10-27: the tickets as one of the blocks at the right,
- * no board, but their state at a glance): grouped as they move — to do, in progress, shipped —, the dropped ones last.
- * What waits on you is no group of its own (Theo: 'the state "waiting on you" changes the ticket's skin'): it stays in
+ * no board, but their state at a glance): grouped as they move — to do, in progress, ready (built, held for a release
+ * grouped with others), shipped —, the dropped ones last. What asks you something is no group of its own (Theo: 'the state "waiting on you" changes the ticket's skin'): it stays in
  * progress, first there, its card washed amber.
  */
-const GROUPS = ['upcoming', 'running', 'shipped', 'dropped'] as const
+const GROUPS = ['upcoming', 'running', 'ready', 'shipped', 'dropped'] as const
 type Group = (typeof GROUPS)[number]
-/** Each group's glyph before its word, in its state's ink: to do the dashed circle, in progress the play, shipped the check, dropped the cross (filled, as the head's). */
+/** Each group's glyph before its word, in its state's ink: to do the dashed circle, in progress the play, ready the parcel, shipped the check, dropped the cross (filled, as the head's). */
 const GROUP_ICON: Record<Group, [LucideIcon, Tone]> = {
   upcoming: [CircleDashedFill, 'neutral'],
   running: [PlayCircleFill, 'active'],
+  ready: [PackageFill, 'success'],
   shipped: [CheckCircleFill, 'success'],
   dropped: [XCircleFill, 'neutral'],
 }
 
 const groupOf = (x: TicketRow): Group =>
-  x.status === 'waiting' || x.status === 'running' ? 'running' : x.status === 'shipped' || x.status === 'dropped' ? x.status : 'upcoming'
+  x.status === 'waiting' || x.status === 'running' ? 'running' : x.status === 'ready' || x.status === 'shipped' || x.status === 'dropped' ? x.status : 'upcoming'
 const inGroup = (m: MissionView, g: Group): TicketRow[] => {
   const n = missionTicketNumber(m)
-  return m.tickets.filter((x) => groupOf(x) === g).sort((a, b) => Number(b.status === 'waiting') - Number(a.status === 'waiting') || (n.get(a.id) ?? 0) - (n.get(b.id) ?? 0))
+  return m.tickets.filter((x) => groupOf(x) === g).sort((a, b) => Number(asksUser(b, m.gates)) - Number(asksUser(a, m.gates)) || (n.get(a.id) ?? 0) - (n.get(b.id) ?? 0))
 }
 
 /** A ticket's step as the phase its card is lit with while it is at work; none for your test, nor before a step. */
@@ -86,13 +88,16 @@ export function TicketList({ mission: m, ctx, onOpen }: { mission: MissionView; 
 function TicketCard({ ticket: x, mission: m, ctx, onOpen }: { ticket: TicketRow; mission: MissionView; ctx: Ctx; onOpen: (tab?: TicketTab) => void }): React.JSX.Element {
   const runs = m.runs.filter((r) => r.ticket === x.id && !r.ended_at && !r.parent)
   const run = runs[runs.length - 1]
-  const waiting = x.status === 'waiting'
+  // Amber only when it really asks you something (shared/asks.ts): a release held for later asks nothing.
+  const waiting = asksUser(x, m.gates)
+  const ready = x.status === 'ready'
   const dropped = x.status === 'dropped'
   const phase = x.status === 'running' ? PHASE[x.step ?? ''] : undefined
   const word = phase && x.step ? stepWord(x.step) : groupOf(x) === 'upcoming' ? t('mission.home.group.upcoming') : ticketWord(x)
-  const tone: PillTone = waiting ? 'attention' : phase ? phase : x.status === 'shipped' ? 'success' : x.status === 'running' ? 'active' : 'neutral'
+  const tone: PillTone = waiting ? 'attention' : phase ? phase : x.status === 'shipped' || ready ? 'success' : x.status === 'running' ? 'active' : 'neutral'
   const line =
     waiting ? (x.wait_text ? plainText(x.wait_text) : null)
+    : ready ? (x.wait_text ? plainText(x.wait_text) : t('missionChannel.ticket.readyLine'))
     : run ? <AgentDoing run={run} ctx={ctx} />
     : dropped && x.drop_reason ? plainText(x.drop_reason)
     : null

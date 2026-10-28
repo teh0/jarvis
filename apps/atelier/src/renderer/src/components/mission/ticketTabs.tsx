@@ -4,6 +4,8 @@ import { cn } from 'cn'
 import { CheckList, CheckRow } from '@/components/ui/check-list'
 import { agentEmoji } from '@/components/mission/agentEmoji'
 import { TICKET_STEPS, type MissionView, type RunRow, type TicketRow } from '../../../../shared/entities'
+import { asksUser } from '../../../../shared/asks'
+import { ticketSteps } from '@/components/mission/ticketTab'
 import { Inline } from '@/components/question/ask'
 import { formatDuration, relativeTime, shortId } from '../../../../shared/format'
 import { t } from '../../../../shared/i18n'
@@ -200,7 +202,7 @@ function TicketBody({ body, done }: { body: string; done: boolean }): React.JSX.
  * hollow with a 1 px rule —, and under them the step names in sans, the current one in the strong ink with the
  * time spent on it. As wide as its row, as on 2026-10-22.
  */
-export function StepBar({ ticket: x, runs = [], now = Date.now(), className }: { ticket: TicketRow; runs?: RunRow[]; now?: number; className?: string }): React.JSX.Element {
+export function StepBar({ ticket: x, runs = [], gates = 0, now = Date.now(), className }: { ticket: TicketRow; runs?: RunRow[]; gates?: number; now?: number; className?: string }): React.JSX.Element {
   const at = x.step ? TICKET_STEPS.indexOf(x.step) : -1
   const shipped = x.status === 'shipped'
   const waiting = x.status === 'waiting'
@@ -212,9 +214,7 @@ export function StepBar({ ticket: x, runs = [], now = Date.now(), className }: {
   return (
     <span className={cn('flex w-full min-w-0 shrink flex-col gap-1.5', className)} aria-label={x.step ? t(`mission.step.${x.step}` as Parameters<typeof t>[0]) : undefined}>
       <Steps
-        steps={TICKET_STEPS.map((_, i) =>
-          shipped || (i < at && x.status !== 'upcoming') ? 'done' : i === at && (x.status === 'running' || waiting) ? (waiting ? 'attention' : 'active') : 'todo',
-        )}
+        steps={ticketSteps(x, asksUser(x, gates))}
       />
       <span className="grid grid-cols-6 gap-0.5 text-xs leading-tight">
         {TICKET_STEPS.map((s, i) => {

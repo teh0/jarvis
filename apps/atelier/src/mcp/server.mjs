@@ -565,10 +565,14 @@ const TOOLS = [
         body: { type: 'string', description: "the ticket in Markdown when written in full; its rough line otherwise" },
         detail: { type: 'string', enum: ['rough', 'precise'], description: 'rough until written in full' },
         type: { type: 'string', enum: ['feature', 'bug'] },
-        status: { type: 'string', enum: ['upcoming', 'running', 'waiting', 'shipped', 'dropped'] },
+        status: {
+          type: 'string',
+          enum: ['upcoming', 'running', 'waiting', 'ready', 'shipped', 'dropped'],
+          description: 'waiting only while the person must act now (answer a question, test, approve a release with its button); built, reviewed and played but held for a later or grouped release, or one the person put off, is ready',
+        },
         step: { type: 'string', enum: ['plan', 'code', 'review', 'demo', 'test', 'release'], description: 'the step it is at, set before you send it' },
         wait_kind: { type: 'string', enum: ['test', 'question', 'release'], description: "with status waiting: what the person has to do" },
-        wait_text: { type: 'string', description: 'with status waiting: one sentence the person reads on the ticket' },
+        wait_text: { type: 'string', description: 'with status waiting or ready: one sentence the person reads on the ticket' },
         drop_reason: { type: 'string', description: 'with status dropped: why, one sentence' },
       },
       required: ['position'],
@@ -1089,7 +1093,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       out.push('', '## Tickets')
       if (tickets.length === 0) out.push('(none yet)')
       for (const x of tickets) {
-        const state = [x.detail, x.status, x.step && `step: ${x.step}`, x.status === 'waiting' && x.wait_text && `waits: ${x.wait_text}`, x.status === 'dropped' && x.drop_reason && `why: ${x.drop_reason}`].filter(Boolean).join(' · ')
+        const state = [x.detail, x.status, x.step && `step: ${x.step}`, x.status === 'waiting' && x.wait_text && `waits: ${x.wait_text}`, x.status === 'ready' && x.wait_text && `held: ${x.wait_text}`, x.status === 'dropped' && x.drop_reason && `why: ${x.drop_reason}`].filter(Boolean).join(' · ')
         out.push('', `### ${x.position}. ${displayIdOf(x)} — ${x.title} (${state})`, x.body?.trim() || '(no text yet)')
         if (x.plan?.trim()) {
           const boxes = x.plan.match(/^\s*[-*] \[[ xX]\]/gm) ?? []
@@ -1252,7 +1256,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       if (!m) return textResult('mission_ticket writes a ticket of this session\'s mission, and it has none yet: mission_write first.', true)
       const position = Math.trunc(Number(a.position))
       if (!(position >= 1)) return textResult('Refused: position counts from 1.', true)
-      const enums = { detail: ['rough', 'precise'], type: ['feature', 'bug'], status: ['upcoming', 'running', 'waiting', 'shipped', 'dropped'], step: ['plan', 'code', 'review', 'demo', 'test', 'release'], wait_kind: ['test', 'question', 'release'] }
+      const enums = { detail: ['rough', 'precise'], type: ['feature', 'bug'], status: ['upcoming', 'running', 'waiting', 'ready', 'shipped', 'dropped'], step: ['plan', 'code', 'review', 'demo', 'test', 'release'], wait_kind: ['test', 'question', 'release'] }
       for (const [k, ok] of Object.entries(enums)) if (a[k] !== undefined && !ok.includes(a[k])) return textResult(`Unknown ${k}: ${a[k]}.`, true)
       const at = now()
       let t = db.prepare('select * from ticket where mission = ? and position = ?').get(m.id, position)
@@ -1269,7 +1273,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const fields = ['title', 'body', 'detail', 'type', 'status', 'step', 'wait_kind', 'wait_text', 'drop_reason'].filter((k) => a[k] !== undefined)
       for (const k of fields) db.prepare(`update ticket set ${k} = ?, updated_at = ? where id = ?`).run(String(a[k]).trim(), at, t.id)
       // What it waited for ends with the wait: a new status clears it unless it waits again.
-      if (a.status && a.status !== 'waiting') db.prepare("update ticket set wait_kind = '', wait_text = '' where id = ?").run(t.id)
+      // Ready keeps only the sentence passed with it (« ships with the others at the mission's end »).
+      if (a.status && a.status !== 'waiting') db.prepare("update ticket set wait_kind = '', wait_text = ? where id = ?").run(a.status === 'ready' && a.wait_text !== undefined ? String(a.wait_text).trim() : '', t.id)
       // The code step over, a task built whole is committed: its « Committed » box follows the fact, not the lead's
       // memory (2026-10-24: with the review under way, task 4 still showed as in progress).
       if (t.step === 'code' && a.step && ['review', 'demo', 'test', 'release'].includes(a.step)) {

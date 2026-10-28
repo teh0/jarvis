@@ -153,11 +153,17 @@ export type RunRow = {
 }
 
 /** A mission as the screen shows it: its row, its tickets in order, and every agent it ran. */
-export type MissionView = MissionRow & { tickets: TicketRow[]; runs: RunRow[] }
+export type MissionView = MissionRow & {
+  tickets: TicketRow[]
+  runs: RunRow[]
+  /** its shipments waiting on the user's yes (release_record, waiting_person): what makes a release wait an ask */
+  gates?: number
+}
 
 /** A mission's ticket, as its brain declares it (mission_ticket). */
 export type TicketDetail = 'rough' | 'precise'
-export type TicketStatus = 'upcoming' | 'running' | 'waiting' | 'shipped' | 'dropped'
+/** ready: built, reviewed, played, held for a release grouped with others or put off by the user — waits on no one. */
+export type TicketStatus = 'upcoming' | 'running' | 'waiting' | 'ready' | 'shipped' | 'dropped'
 /** Its steps, in order: what the strip draws. */
 export const TICKET_STEPS = ['plan', 'code', 'review', 'demo', 'test', 'release'] as const
 export type TicketStep = (typeof TICKET_STEPS)[number]
