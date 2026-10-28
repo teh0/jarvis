@@ -192,4 +192,6 @@ export type MissionChannelProps = {
   onStopAll?: () => void
   /** the conversation, with what happened beside the words set in it */
   conversation: (marks?: FeedMark[]) => React.ReactNode
+  /** PROTOTYPE, development only: the same conversation as the team view (teamViewPrototype.tsx), behind the head's toggle */
+  team?: () => React.ReactNode
 }

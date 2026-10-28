@@ -1746,6 +1746,33 @@
     },
     "sample": "Mission d'exemple",
     "sampleRow": "Exemple · 5 tickets (maquette)",
+    "team": {
+      "toggle": "Vue équipe (prototype)",
+      "you": "toi",
+      "ask": ", peux-tu {{task}} ?",
+      "brief": "voir sa consigne",
+      "briefTitle": "Consigne · {{role}}",
+      "typing": "est en train d'écrire",
+      "since": "depuis {{duration}}",
+      "failed": "Échec",
+      "asks": "Te demande",
+      "jump": "Aller au message de {{name}}",
+      "answer": "Répondre",
+      "report": "Compte rendu · {{role}}",
+      "words_one": "{{n}} mot",
+      "words_other": "{{n}} mots",
+      "english": "en anglais",
+      "fold": "Replier",
+      "unfold": "Déplier {{id}}",
+      "folded": "{{state}} :",
+      "now": {
+        "title": "En ce moment",
+        "idle": "Personne ne travaille",
+        "waiting_one": "{{count}} chose t'attend",
+        "waiting_other": "{{count}} choses t'attendent",
+        "last": "Vient de finir"
+      }
+    },
     "views": "Ce que le panneau de droite ouvre",
     "tabs": {
       "tickets": "Tickets",

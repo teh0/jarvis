@@ -24,6 +24,7 @@ export function ConversationPreview({
   unseen = false,
   atTop = false,
   marks = [],
+  body,
 }: {
   s: ChatState
   ask?: Ask | null
@@ -43,6 +44,8 @@ export function ConversationPreview({
   atTop?: boolean
   /** what happened beside the words (FeedMark) */
   marks?: FeedMark[]
+  /** in the stream's place, another drawing of the same conversation (the team view, a prototype) */
+  body?: React.ReactNode
 }): React.JSX.Element {
   const links = useLinks(() => undefined)
   const ctx: Ctx = { cwd, links, chatKey: '', project: '' }
@@ -55,7 +58,7 @@ export function ConversationPreview({
       {header}
       <div ref={scroller} className="relative min-h-0 flex-1 overflow-y-auto">
         <div className={COLUMN} data-hover={hover ? '' : undefined}>
-          <Stream s={s} known={new Set(s.items.map((i) => i.id))} ctx={ctx} marks={marks} />
+          {body ?? <Stream s={s} known={new Set(s.items.map((i) => i.id))} ctx={ctx} marks={marks} />}
           {ask && (
             <div className={INDENT}>
               <QuestionCard key={ask.qid} ask={ask} folderId="" onReply={onReply} answered={answered} from="Basta" window={false} />

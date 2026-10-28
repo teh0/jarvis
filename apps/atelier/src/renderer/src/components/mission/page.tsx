@@ -13,6 +13,7 @@ import { TicketPanel, ticketTab, type TicketTab } from './ticketPanel'
 import type { Ctx } from '@/components/mission/types'
 import { missionFeedMarks } from './markLine'
 import { MissionJournal } from './journal'
+import { TeamToggle, useTeamView } from './teamNowPrototype'
 
 /** What the page's right panel holds: one of the mission's views. */
 type Pane = { kind: 'view'; view: PaneView }
@@ -28,8 +29,10 @@ type Sheet = { id: string; tab: TicketTab | null; agent: RunRow | null }
  * releases, note; Theo, 2026-10-27: the tickets as one of those blocks, no board). One panel at a time, the shell's included (an agent's thread, a page): the
  * conversation stays where it is and only narrows. A ticket opens over it all, in a modal.
  */
-export function MissionPage({ mission: m, projectName, asking, diff, ctx, events, onStopAll, conversation }: MissionChannelProps): React.JSX.Element {
+export function MissionPage({ mission: m, projectName, asking, diff, ctx, events, onStopAll, conversation, team }: MissionChannelProps): React.JSX.Element {
   const shell = useContext(ShellPanel)
+  // PROTOTYPE: the team view, when the host gives one (development only).
+  const [teamView, setTeamView] = useTeamView()
   const [pane, setPane] = useState<Pane | null>(null)
   const [sheet, setSheet] = useState<Sheet | null>(null)
   useEffect(() => {
@@ -77,17 +80,20 @@ export function MissionPage({ mission: m, projectName, asking, diff, ctx, events
         onStopAll={onStopAll}
         onReleases={() => open({ kind: 'view', view: 'releases' })}
         right={
-          <PaneTabs
-            current={view}
-            onPick={(v) => open(view === v ? null : { kind: 'view', view: v })}
-            tickets={m.tickets.filter((x) => x.status !== 'dropped').length}
-            waiting={ticketsAsking(m).length}
-          />
+          <>
+            {team && <TeamToggle on={teamView} onChange={setTeamView} />}
+            <PaneTabs
+              current={view}
+              onPick={(v) => open(view === v ? null : { kind: 'view', view: v })}
+              tickets={m.tickets.filter((x) => x.status !== 'dropped').length}
+              waiting={ticketsAsking(m).length}
+            />
+          </>
         }
       />
       <div className="flex min-h-0 flex-1">
         {/* Always here, in the same place: opening or closing a panel never draws it again. */}
-        <div className="min-h-0 min-w-0 flex-1">{conversation(marks)}</div>
+        <div className="min-h-0 min-w-0 flex-1">{team && teamView ? team() : conversation(marks)}</div>
         {pane && (
           <aside aria-label={t(`missionChannel.tabs.${pane.view}`)} className="flex w-[min(560px,46%)] shrink-0 flex-col border-l border-muted bg-base-low">
             <header className="flex h-12 shrink-0 items-center gap-2 pr-2 pl-5">
