@@ -303,10 +303,7 @@ const atelier = {
   }> => ipcRenderer.invoke('tasks:read'),
   /** End a conversation's task: its session stops; reopened, it resumes. */
   endTask: (key: string): Promise<void> => ipcRenderer.invoke('tasks:end', key),
-  /** The footer: the Claude plan's windows, the sessions at work, the memory Jarvis holds. */
-  footer: (): Promise<{ plan: import('../shared/types').PlanWindow[]; planReading: import('../shared/types').PlanReading; sessions: number; open: import('../shared/types').FooterSession[]; memoryBytes: number; version: string; commit: string }> =>
-    ipcRenderer.invoke('footer:read'),
-  /** The Claude plan as last read, and why there may be nothing (main/planUsage.ts): the gauge, the composer's footer. */
+  /** The Claude plan as last read, and why there may be nothing (main/planUsage.ts): the user bar's gauge and its card. */
   plan: (): Promise<import('../shared/types').PlanReading> => ipcRenderer.invoke('plan:read'),
   /** The account changed in Réglages: its plan was read again. */
   onPlanChanged: (f: () => void): (() => void) => {
@@ -314,7 +311,7 @@ const atelier = {
     ipcRenderer.on('plan:changed', h)
     return () => ipcRenderer.off('plan:changed', h)
   },
-  /** The Claude accounts, one picked in the footer (main/claudeAccounts.ts). */
+  /** The Claude accounts, one picked in Settings (main/claudeAccounts.ts). */
   claude: {
     accounts: (): Promise<{ accounts: import('../shared/types').ClaudeAccountView[]; login: { link: string; ended: boolean | null } }> =>
       ipcRenderer.invoke('claude:accounts'),
@@ -324,11 +321,10 @@ const atelier = {
     cancel: (): Promise<void> => ipcRenderer.invoke('claude:cancel'),
     remove: (slug: string): Promise<void> => ipcRenderer.invoke('claude:remove', slug),
   },
-  /** The footer's mini player: the Spotify app of the Mac, if it plays (main/spotify.ts). */
+  /** The rail's mini player: the Spotify app of the Mac, if it plays (main/spotify.ts). */
   spotify: {
     state: (): Promise<import('../shared/types').SpotifyState> => ipcRenderer.invoke('spotify:state'),
     command: (c: 'playpause' | 'next' | 'previous'): Promise<import('../shared/types').SpotifyState> => ipcRenderer.invoke('spotify:command', c),
-    installed: (): Promise<boolean> => ipcRenderer.invoke('spotify:installed'),
     open: (): Promise<void> => ipcRenderer.invoke('spotify:open'),
   },
   /** The home page: every project's work in one read. */

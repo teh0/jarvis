@@ -170,8 +170,8 @@ export type Memory = {
   updated: number
 }
 
-/** An open Jarvis session, as the footer lists it: what it is, where a click leads, whether it works now. */
-export type FooterSession = {
+/** An open Jarvis session, as the task manager reads it: what it is, where it leads, whether it works now. */
+export type OpenSession = {
   key: string
   kind: 'setup' | 'discussion'
   /** where a click leads: the project's path, the discussion's session */

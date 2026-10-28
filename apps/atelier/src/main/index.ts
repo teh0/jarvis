@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { spotifyCommand, spotifyInstalled, spotifyOpen, spotifyState } from './spotify.js'
+import { spotifyCommand, spotifyOpen, spotifyState } from './spotify.js'
 import { app, shell, BrowserWindow, dialog, ipcMain, protocol, Notification } from 'electron'
 import { join, extname, basename, dirname } from 'node:path'
 import { readFileSync, writeFileSync, existsSync, readdirSync, rmSync, statSync, appendFileSync } from 'node:fs'
@@ -1748,20 +1748,11 @@ app.whenReady().then(() => {
   })
 
   /**
-   * The home page (shared/home.ts): every project's work in one read — tickets with their weight,
-   * what waits on you, discussions, the last fortnight's activity.
+   * Every open session, for the task manager (2026-10-15: an overview of the running sessions): what it is, where it
+   * leads, whether it works right now — an open session may only be waiting for the person.
    */
-  /**
-   * The footer (Theo, 2026-10-14, after Orca): the Claude plan's windows, the sessions at work, and
-   * the memory Jarvis and its sessions hold — itself and every process it started.
-   */
-  /**
-   * Every open session, for the footer's list (2026-10-15: an overview of the running sessions,
-   * each one clickable): what it is, where it leads, whether it works
-   * right now — an open session may only be waiting for the person.
-   */
-  const openSessions = (): import('../shared/types.js').FooterSession[] =>
-    sessions.alive().flatMap((key): import('../shared/types.js').FooterSession[] => {
+  const openSessions = (): import('../shared/types.js').OpenSession[] =>
+    sessions.alive().flatMap((key): import('../shared/types.js').OpenSession[] => {
       const busy = chat.isOpen(key) && chat.isBusy(key)
       for (const p of declaredProjects()) {
         if (key === PROJECT_SESSION_KEY('setup', p.slug)) return [{ key, kind: 'setup', target: p.path, project: p.path, label: tr('footer.setupOf', { name: p.name }), busy }]
@@ -1794,7 +1785,6 @@ app.whenReady().then(() => {
   ipcMain.handle('claude:remove', (_e, slug: string) => accounts.removeAccount(slug))
   ipcMain.handle('spotify:state', () => spotifyState())
   ipcMain.handle('spotify:command', (_e, c: 'playpause' | 'next' | 'previous') => spotifyCommand(c))
-  ipcMain.handle('spotify:installed', () => spotifyInstalled())
   ipcMain.handle('spotify:open', () => spotifyOpen())
 
   /**
@@ -1858,32 +1848,10 @@ app.whenReady().then(() => {
     if (key && sessions.alive().includes(key)) sessions.close(key)
   })
 
-  ipcMain.handle('footer:read', async () => {
-    const open = openSessions()
-    const working = open.filter((s) => s.busy).length
-    let rss = 0
-    try {
-      const rows = execFileSync('ps', ['-A', '-o', 'pid=,ppid=,rss='], { encoding: 'utf8' })
-        .split('\n')
-        .map((l) => l.trim().split(/\s+/).map(Number))
-        .filter((r) => r.length === 3 && !r.some(Number.isNaN))
-      const kids = new Map<number, number[]>()
-      for (const [pid, ppid] of rows) kids.set(ppid, [...(kids.get(ppid) ?? []), pid])
-      const size = new Map(rows.map(([pid, , kb]) => [pid, kb]))
-      const walk = (pid: number): void => {
-        rss += (size.get(pid) ?? 0) * 1024
-        for (const k of kids.get(pid) ?? []) walk(k)
-      }
-      walk(process.pid)
-    } catch {
-      /* no ps: no figure */
-    }
-    // Which Jarvis this is: its version, and the commit it was built from when known (a dev build: none).
-    const c = updateState.current
-    const reading = await planReading()
-    return { plan: reading.windows, planReading: reading, sessions: working, open, memoryBytes: rss, version: c.version, commit: c.commit.slice(0, 7) }
-  })
-
+  /**
+   * The home page (shared/home.ts): every project's work in one read — tickets with their weight,
+   * what waits on you, discussions, the last fortnight's activity.
+   */
   ipcMain.handle('home:read', (): HomeData => {
     const aliveKeys = new Set(sessions.alive())
     const shipped = new Set(shippedTickets())
