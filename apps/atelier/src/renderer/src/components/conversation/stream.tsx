@@ -12,6 +12,7 @@ import { QuoteTo, type FeedMark, INDENT, type Ctx, AgentVoice, useLinks, type Bl
 import { ROW, ROW_HOVER, Chevron, Event, YourWords, MessageProse, Said, Thinking, Asked, Todos } from '@/components/conversation/rows'
 import { CompactWork, Burst } from '@/components/conversation/burst'
 import { RunEnd } from '@/components/conversation/changes'
+import { navigation } from '@/lib/navigation'
 import { Writing } from '@/components/conversation/writing'
 import { openAgentThread, useAgentLog, AgentLine } from '@/components/conversation/agents'
 
@@ -214,7 +215,13 @@ function BlockLine({
             )}
           </>
         ) : b.kind === 'run' ? (
-          <RunEnd durationMs={b.durationMs} files={b.files} source={b.source} fresh={fresh} />
+          <RunEnd
+            durationMs={b.durationMs}
+            files={b.files}
+            source={b.source}
+            fresh={fresh}
+            onOpen={(f) => navigation.current?.openChanges?.({ project: ctx.project, cwd: ctx.cwd, head: b.head, files: b.files, file: f.file })}
+          />
         ) : b.kind === 'writing' ? (
           <Writing text={b.text} links={ctx.links} refs={ctx.refs} />
         ) : b.item.kind === 'you' ? (

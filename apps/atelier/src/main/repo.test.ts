@@ -47,6 +47,11 @@ describe('branchDiff', () => {
     expect(p.text.split('\n')).toEqual(['@@ -1,2 +1,2 @@', ' un', '-deux', '+trois'])
     const n = await fileDiff(d, 'neuf.txt', 'worktree')
     expect(n.text).toContain('+x')
+    // What a turn changed: since the commit it began on, what it committed and what lies on the disk together.
+    const base = g('rev-parse', 'main').trim()
+    const s = await fileDiff(d, 'a.txt', { since: base })
+    expect(s.text.split('\n')).toEqual(['@@ -1,2 +1,3 @@', ' un', '-deux', '+trois', '+quatre'])
+    expect((await fileDiff(d, 'neuf.txt', { since: base })).text).toContain('+y')
   })
 })
 

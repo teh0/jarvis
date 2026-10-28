@@ -1,12 +1,16 @@
 // What a change did: a file's diff card, and the card that ends a turn with the files it touched.
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { langOfFile, useTokens } from '@/components/content/code'
 import { FileMenu } from '@/components/ui/open-with'
 import { cn } from 'cn'
-import { Code, FileJson, FileText, ImageIcon, type LucideIcon } from '@/components/ui/icons'
+import { Code, FileJson, FileText, ImageIcon, X, type LucideIcon } from '@/components/ui/icons'
 import { formatDuration } from '../../../../shared/format'
 import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'
+import { Pressable } from '@/components/ui/pressable'
+import { DiffView, editsAsDiff } from '@/components/ui/diff-view'
+import { FileRows } from '@/components/mission/liveFiles'
+import { parseDiff, type DiffLine } from '@/lib/diff'
 import { StateDot } from '@/components/ui/state-dot'
 import { Embed } from '@/components/conversation/cards'
 import type { ChangedLines } from '@/components/conversation/blocks'
@@ -88,7 +92,21 @@ export function ChangeCard({
  * their lines, how long I worked, 'according to git' when the main process counted them at the turn's end, else read
  * from my edits. A run that changed nothing says only how long I worked, in one quiet line.
  */
-export function RunEnd({ durationMs, files, source = 'edits', fresh = false }: { durationMs: number; files: ChangedLines[]; source?: 'git' | 'edits'; /** just closed: the card slides open */ fresh?: boolean }): React.JSX.Element {
+export function RunEnd({
+  durationMs,
+  files,
+  source = 'edits',
+  fresh = false,
+  onOpen,
+}: {
+  durationMs: number
+  files: ChangedLines[]
+  source?: 'git' | 'edits'
+  /** just closed: the card slides open */
+  fresh?: boolean
+  /** a file clicked, or the card's head (the first file): its diff in the right panel */
+  onOpen?: (file: ChangedLines) => void
+}): React.JSX.Element {
   const [all, setAll] = useState(false)
   // A turn that merged a branch changes hundreds of files (Theo, 2026-10-26, 449 rows on screen: a diff list needs a limit) —
   // its card shows the total and the ones that changed most; the rest opens on demand, in a list that scrolls inside.
@@ -106,12 +124,12 @@ export function RunEnd({ durationMs, files, source = 'edits', fresh = false }: {
         color="var(--text-default)"
         icon={Code}
         title={
-          <>
+          <Pressable type="button" onClick={onOpen && (() => onOpen(files[0]))} disabled={!onOpen} className="text-left hover:underline disabled:no-underline">
             {t('chatView.filesChanged', { count: files.length })}{' '}
             <span className="font-mono text-xs font-normal tabular-nums">
               <span className="text-success-text">+{plus}</span> <span className="text-danger-text">−{minus}</span>
             </span>
-          </>
+          </Pressable>
         }
         meta={`${worked}${source === 'git' ? ` · ${t('chatView.fromGit')}` : ''}`}
         className="min-w-[320px]"
@@ -120,13 +138,13 @@ export function RunEnd({ durationMs, files, source = 'edits', fresh = false }: {
           {shown.map((f) => {
             const Icon = fileKindIcon(f.file)
             return (
-              <span key={f.path} className="flex h-7 min-w-0 shrink-0 items-center gap-2.5">
+              <Pressable key={f.path} onClick={onOpen && (() => onOpen(f))} disabled={!onOpen} className="group/file -mx-1.5 flex h-7 min-w-0 shrink-0 items-center gap-2.5 rounded-sm px-1.5 text-left hover:bg-hover disabled:hover:bg-transparent">
                 <Icon className="size-4 shrink-0 text-subtle" aria-hidden />
                 <span className="min-w-0 truncate text-default" title={f.path}>{f.file.slice(common.length)}</span>
                 <span className="ml-auto shrink-0 pl-3 tabular-nums">
                   <span className="text-success-text">+{f.plus}</span> <span className="text-danger-text">−{f.minus}</span>
                 </span>
-              </span>
+              </Pressable>
             )
           })}
         </div>
@@ -158,4 +176,64 @@ function fileKindIcon(file: string): LucideIcon {
   if (['json', 'jsonc', 'yaml', 'yml', 'toml'].includes(ext)) return FileJson
   if (['ts', 'tsx', 'js', 'jsx', 'mjs', 'cjs', 'css', 'html', 'py', 'rs', 'go', 'sh', 'sql', 'swift', 'kt', 'java', 'rb', 'php'].includes(ext)) return Code
   return FileText
+}
+
+/**
+ * What a turn changed, in the right panel (Theo, 2026-10-28: « quand on clique dessus, ouvrir le bloc de fichier qui
+ * affiche le fichier modifié »): its head — the count, the ×; its files in a short list when there are several, the one
+ * open marked; under it that file's diff. Read from git since the HEAD the turn began on; a turn git didn't count (no
+ * repo, not closed yet) reads from my own edits.
+ */
+export function ChangesPanel({ cwd, head, files, file, onFile, onClose }: { cwd: string; head: string; files: ChangedLines[]; /** the open one, by its `file` */ file: string; onFile: (file: string) => void; onClose: () => void }): React.JSX.Element {
+  const open = files.find((f) => f.file === file) ?? files[0]
+  const plus = files.reduce((n, f) => n + f.plus, 0)
+  const minus = files.reduce((n, f) => n + f.minus, 0)
+  return (
+    <>
+      <header className="flex h-12 shrink-0 items-center gap-2.5 border-b border-subtle pr-2 pl-4 select-none">
+        <Code className="size-4 shrink-0 text-muted" aria-hidden />
+        <span className="min-w-0 truncate heading-sm text-default">{t('chatView.filesChanged', { count: files.length })}</span>
+        <span className="flex-1 font-mono text-xs tabular-nums">
+          <span className="text-success-text">+{plus}</span> <span className="text-danger-text">−{minus}</span>
+        </span>
+        <Button variant="quiet" size="icon-sm" type="button" onClick={onClose} title={t('shell.panel.close')} aria-label={t('shell.panel.close')}>
+          <X className="size-4" />
+        </Button>
+      </header>
+      {files.length > 1 && (
+        <div className="max-h-40 shrink-0 overflow-y-auto border-b border-subtle">
+          <FileRows files={files.map((f) => ({ path: f.file, title: f.path, plus: f.plus, minus: f.minus, at: 0 }))} current={open?.file} onOpen={onFile} />
+        </div>
+      )}
+      {open && <TurnFileDiff key={open.path} cwd={cwd} head={head} file={open} />}
+    </>
+  )
+}
+
+/** One file of a turn, on its diff: git since the turn's HEAD, else my edits, else what lies uncommitted. */
+function TurnFileDiff({ cwd, head, file }: { cwd: string; head: string; file: ChangedLines }): React.JSX.Element {
+  const [d, setD] = useState<{ lines: DiffLine[]; truncated: boolean; said: string } | null>(null)
+  useEffect(() => {
+    let alive = true
+    // A file outside the conversation's folder (another repository) is read where it lies.
+    const inside = cwd && file.path.startsWith(`${cwd}/`)
+    const where = inside ? cwd : file.path.slice(0, file.path.lastIndexOf('/'))
+    const name = inside ? file.path.slice(cwd.length + 1) : file.path.slice(file.path.lastIndexOf('/') + 1)
+    const fromEdits = { lines: editsAsDiff(file.edits ?? []), truncated: false, said: '' }
+    const read = async (): Promise<void> => {
+      if (!head && file.edits?.length) return setD(fromEdits)
+      const r = await window.atelier.repoFileDiff(where, name, head ? { since: head } : 'worktree').catch(() => ({ text: '', truncated: false }))
+      if (!alive) return
+      if (r.text.startsWith('@@')) setD({ lines: parseDiff(r.text), truncated: r.truncated, said: '' })
+      else if (file.edits?.length) setD(fromEdits)
+      else setD({ lines: [], truncated: false, said: r.text || t('changes.noTextDiff') })
+    }
+    void read()
+    return () => {
+      alive = false
+    }
+  }, [cwd, head, file.path])
+  if (!d) return <p className="p-4 text-sm text-muted">{t('setupView.reading')}</p>
+  if (d.lines.length === 0) return <p className="p-4 text-sm text-muted">{d.said}</p>
+  return <DiffView path={file.file} lines={d.lines} truncated={d.truncated} />
 }

@@ -1,6 +1,7 @@
 // Where the shell is and what its right-hand panel holds, and how both are remembered across launches.
 import type { ProjectTool } from '@/lib/navigation'
 import { SHOW_SAMPLE } from '@/components/mission/channel'
+import type { ChangedLines } from '@/components/conversation/blocks'
 
 /** Where the main area is: Home, a project's overview or one of its tools, a channel, a fresh discussion, a screen of Jarvis. */
 export type Place =
@@ -20,6 +21,8 @@ export type Panel =
   | { kind: 'ticket'; project: string; session: string; ticket: string; label: string }
   /** a subagent's thread (GLOSSARY.md, 'Thread'): its conversation, its call */
   | { kind: 'agent'; project: string; chatKey: string; cwd: string; callId: string; type?: string; task?: string; at?: string }
+  /** what a turn changed (a conversation's result card): its files, one open on its diff */
+  | { kind: 'changes'; project: string; cwd: string; head: string; files: ChangedLines[]; file: string }
 
 export const PLACE = 'jarvis.shell.place'
 export const LAST = 'jarvis.shell.last'

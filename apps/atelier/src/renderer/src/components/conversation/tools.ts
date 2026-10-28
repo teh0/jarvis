@@ -77,13 +77,18 @@ export function burstSentence(calls: ToolCall[]): string {
 
 /** A change's count: what a Write adds, what an Edit adds and takes away; null for anything else. */
 export function editStat(c: ToolCall): { plus: number; minus: number } | null {
+  const lines = editDiff(c)
+  return lines && { plus: lines.filter((l) => l.sign === '+').length, minus: lines.filter((l) => l.sign === '-').length }
+}
+
+/** A change's lines: a Write's content all added, an Edit's sides compared, one edit after the other; null for anything else. */
+export function editDiff(c: ToolCall): { sign: ' ' | '-' | '+'; text: string }[] | null {
   const i = c.input
   const s = (v: unknown): string => (typeof v === 'string' ? v : '')
-  if (c.name === 'Write') return { plus: s(i.content).split('\n').length, minus: 0 }
+  if (c.name === 'Write') return s(i.content).split('\n').map((text) => ({ sign: '+' as const, text }))
   if (c.name !== 'Edit' && c.name !== 'MultiEdit') return null
   const edits = c.name === 'Edit' ? [i] : Array.isArray(i.edits) ? (i.edits as Record<string, unknown>[]) : []
-  const lines = edits.flatMap((e) => editLines(s(e.old_string), s(e.new_string)))
-  return { plus: lines.filter((l) => l.sign === '+').length, minus: lines.filter((l) => l.sign === '-').length }
+  return edits.flatMap((e) => editLines(s(e.old_string), s(e.new_string)))
 }
 
 /** An edit as diff lines: what both sides share at the start and the end stays plain. */

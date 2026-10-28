@@ -5,6 +5,7 @@ import { t } from '../../../../shared/i18n'
 import { AppIcon } from '@/components/shell/appIcon'
 import { X } from '@/components/ui/icons'
 import { AgentThread } from '@/components/conversation/agentThread'
+import { ChangesPanel } from '@/components/conversation/changes'
 import Browser from '@/components/shell/browser'
 import { DeviceStart } from '@/components/shell/deviceStart'
 import TicketWindow from '@/components/mission/ticketWindow'
@@ -26,6 +27,12 @@ export function SidePanel({ panel, projectName, projects, onChange, onClose }: {
   const title = panel.kind === 'page' ? panel.title || (panel.url ? host(panel.url) : t('shell.panel.browser')) : panel.kind === 'device' ? t('shell.panel.device') : (panel.kind === 'ticket' && panel.label) || t('shell.panel.ticket')
   const project = panel.kind === 'ticket' ? projects.find((p) => p.path === panel.project) : undefined
   // A subagent's thread brings its own head: its face, its task, who sent it.
+  if (panel.kind === 'changes')
+    return (
+      <aside className="flex w-[min(560px,45%)] shrink-0 flex-col border-l border-muted bg-base-lower">
+        <ChangesPanel cwd={panel.cwd} head={panel.head} files={panel.files} file={panel.file} onFile={(file) => onChange({ ...panel, file })} onClose={onClose} />
+      </aside>
+    )
   if (panel.kind === 'agent')
     return (
       <aside className="flex w-[min(520px,42%)] shrink-0 flex-col border-l border-muted bg-base-lower">

@@ -276,7 +276,7 @@ async function closeTurn(c: Live, turn: NonNullable<Live['turn']>): Promise<void
   c.onRecord(turnRecord(facts))
 }
 
-const turnRecord = (f: { uuid: string; at: string; files: unknown }): ChatRecord => ({ type: 'jarvis', event: 'turn', turn: f.uuid, at: f.at, files: f.files })
+const turnRecord = (f: { uuid: string; at: string; head: string; files: unknown }): ChatRecord => ({ type: 'jarvis', event: 'turn', turn: f.uuid, at: f.at, head: f.head, files: f.files })
 
 /** A conversation's turns as git counted them, as records for the reducer: read with its transcript. */
 export function turnRecords(session: string): ChatRecord[] {

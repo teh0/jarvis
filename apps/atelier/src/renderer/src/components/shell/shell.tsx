@@ -149,6 +149,7 @@ export default function Shell({
       startMission: (project) => surface.current.startMission(project),
       openApp: (app, project) => surface.current.openApp(app, project),
       openAgent: (a) => surface.current.setPanel({ kind: 'agent', ...a }),
+      openChanges: (c) => surface.current.setPanel({ kind: 'changes', ...c }),
     }
     return () => {
       navigation.current = null

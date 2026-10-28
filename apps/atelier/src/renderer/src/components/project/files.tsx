@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, ChevronRight, FileText, Folder } from '@/components/ui/icons'
+import { ChevronRight, FileText, Folder } from '@/components/ui/icons'
 import { cn } from 'cn'
 import { t } from '../../../../shared/i18n'
 import StackLogo, { hasLogo } from './stackLogo'
 import { parseDiff, type DiffLine } from '../../lib/diff'
-import { langOfFile, useTokens, type Token } from '@/components/content/code'
+import { DiffView } from '@/components/ui/diff-view'
 import { openAtLine, useEditors } from '../../lib/editors'
 import type { DiffRange } from '../../../../shared/types'
 import { Button } from '@/components/ui/button'
@@ -149,11 +149,7 @@ export function Explorer({
   )
 }
 
-/** Unchanged lines kept around a change; a longer run of unchanged lines folds. */
-const AROUND = 4
-
 type Row = DiffLine & { at: number }
-type Piece = { kind: 'row'; row: Row } | { kind: 'fold'; at: number; rows: Row[] } | { kind: 'gap'; text: string }
 
 /**
  * A file of the project, read as an editor shows it (Theo, 2026-10-17: files should
@@ -186,7 +182,6 @@ export function FileReader({
   live?: boolean
 }): React.JSX.Element {
   const [d, setD] = useState<{ text: string; truncated: boolean } | null>(null)
-  const [opened, setOpened] = useState<Set<number>>(new Set())
   const { defaultEditor } = useEditors()
   useEffect(() => {
     const read = (): void =>
@@ -203,7 +198,7 @@ export function FileReader({
   const known = useRef<Set<string> | null>(null)
   const cameAt = useRef(new Map<string, number>())
   const body = useRef<HTMLDivElement>(null)
-  const changeKey = (r: Row): string => `${r.kind}${r.text}`
+  const changeKey = (r: DiffLine): string => `${r.kind}${r.text}`
   useEffect(() => {
     if (!live || !d) return
     const now = new Set(rows.filter((r) => r.kind !== ' ').map(changeKey))
@@ -224,113 +219,26 @@ export function FileReader({
     known.current = null
     cameAt.current.clear()
   }, [path])
-  const glowing = (r: Row): boolean => live && Date.now() - (cameAt.current.get(changeKey(r)) ?? 0) < 3000
-  // A new file: every line added; it reads as the file itself, no tint.
-  const fresh = rows.length > 0 && rows.every((r) => r.kind === '+')
-  const tokens = useTokens(rows.map((r) => r.text).join('\n'), langOfFile(path))
+  const glowing = (r: DiffLine): boolean => live && Date.now() - (cameAt.current.get(changeKey(r)) ?? 0) < 3000
   if (!d) return <p className="p-4 text-sm text-muted">{t('setupView.reading')}</p>
   if (!d.text.startsWith('@@')) return <p className="p-4 text-sm text-muted">{d.text || t('changes.noTextDiff')}</p>
-
-  // The pieces: each line, a fold for a long unchanged stretch, a gap where git left lines out.
-  const pieces: Piece[] = []
-  let k = 0
-  for (const l of parsed) {
-    if (l.kind === '@') {
-      if (pieces.length > 0) pieces.push({ kind: 'gap', text: l.text.replace(/^@@[^@]*@@\s*/, '') })
-      continue
-    }
-    pieces.push({ kind: 'row', row: rows[k++] })
-  }
-  const folded: Piece[] = []
-  for (let i = 0; i < pieces.length; ) {
-    const p = pieces[i]
-    if (p.kind !== 'row' || p.row.kind !== ' ' || fresh) {
-      folded.push(p)
-      i += 1
-      continue
-    }
-    let j = i
-    while (j < pieces.length && pieces[j].kind === 'row' && (pieces[j] as { row: Row }).row.kind === ' ') j += 1
-    const run = pieces.slice(i, j).map((x) => (x as { row: Row }).row)
-    const keepBefore = i === 0 ? 0 : AROUND
-    const keepAfter = j === pieces.length ? 0 : AROUND
-    if (run.length > keepBefore + keepAfter + 3 && !opened.has(run[0].at)) {
-      run.slice(0, keepBefore).forEach((row) => folded.push({ kind: 'row', row }))
-      folded.push({ kind: 'fold', at: run[0].at, rows: run.slice(keepBefore, run.length - keepAfter) })
-      run.slice(run.length - keepAfter).forEach((row) => folded.push({ kind: 'row', row }))
-    } else run.forEach((row) => folded.push({ kind: 'row', row }))
-    i = j
-  }
-
-  const added = rows.filter((r) => r.kind === '+').length
-  const removed = rows.filter((r) => r.kind === '-').length
   const firstChange = rows.find((r) => r.kind !== ' ')?.newLine ?? 1
-  const dir = path.split('/').slice(0, -1).join('/')
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div className={cn('flex h-8 shrink-0 items-center gap-3 border-b border-text-strong/6 text-xs', onBack ? 'pr-4 pl-2' : 'px-4')}>
-        {onBack && (
-          <Button variant="quiet" size="icon-xs" type="button" onClick={onBack} className="-mr-1" title={t('files.back')} aria-label={t('files.back')}>
-            <ArrowLeft className="size-3.5" />
-          </Button>
-        )}
-        {/* The folder gives way, never the file's name. */}
-        <span className="flex min-w-0 flex-1 font-mono" title={path}>
-          {dir && <span className="min-w-0 truncate text-muted">{dir}/</span>}
-          <span className="shrink-0">{path.split('/').pop()}</span>
-        </span>
-        {fresh && mark !== undefined && mark !== 'U' ? null : fresh ? (
-          <span className="text-success-text">{t('fileReader.new')}</span>
-        ) : (
-          <span className="font-mono tabular-nums">
-            <span className="text-success-text">+{added}</span> <span className="text-danger-text">−{removed}</span>
-          </span>
-        )}
-        {defaultEditor && (
-          <Button variant="link" size="inline" type="button" onClick={() => void openAtLine(`${cwd}/${path}`, firstChange)} >
+    <DiffView
+      path={path}
+      lines={parsed}
+      truncated={d.truncated}
+      mark={mark}
+      onBack={onBack}
+      glow={glowing}
+      bodyRef={body}
+      actions={
+        defaultEditor && (
+          <Button variant="link" size="inline" type="button" onClick={() => void openAtLine(`${cwd}/${path}`, firstChange)}>
             {t('changes.openIn', { editor: defaultEditor.name })}
           </Button>
-        )}
-      </div>
-      <div ref={body} className="min-h-0 flex-1 overflow-auto py-2 font-mono text-xs leading-[1.7]">
-        <div className="min-w-max">
-          {folded.map((p, i) =>
-            p.kind === 'fold' ? (
-              <Pressable
-                key={`fold:${p.at}`}
-                onClick={() => setOpened((x) => new Set([...x, p.at]))}
-                className="flex w-full items-center gap-3 bg-text-strong/2 py-0.5 pl-[66px] text-left text-muted hover:bg-hover/50 hover:text-default"
-              >
-                ⋯ {t('fileReader.unchanged', { count: p.rows.length })}
-              </Pressable>
-            ) : p.kind === 'gap' ? (
-              <div key={`gap:${i}`} className="py-0.5 pl-[66px] text-muted/60">
-                ⋯ {p.text}
-              </div>
-            ) : (
-              <Line key={p.row.at} row={p.row} tokens={tokens?.[p.row.at]} plain={fresh} glow={glowing(p.row)} />
-            ),
-          )}
-        </div>
-        {d.truncated && <p className="px-4 py-2 text-muted">…</p>}
-      </div>
-    </div>
-  )
-}
-
-/** One line of the file: its number, the bar where it changed, its code. */
-function Line({ row, tokens, plain, glow = false }: { row: Row; tokens?: Token[]; plain: boolean; /** just written: it lights up a moment */ glow?: boolean }): React.JSX.Element {
-  const added = !plain && row.kind === '+'
-  const removed = !plain && row.kind === '-'
-  return (
-    <div data-at={row.at} className={cn('flex transition-colors duration-[2500ms]', added && 'bg-success/12', removed && 'bg-danger/12', glow && 'anim-arrive bg-accent/25 duration-0')}>
-      <span className={cn('w-12 shrink-0 pr-3 text-right text-muted/45 select-none', (added || removed) && 'text-muted')}>
-        {row.newLine ?? row.oldLine}
-      </span>
-      <span className={cn('mr-3 w-[3px] shrink-0', added && 'bg-success-text', removed && 'bg-danger-text')} />
-      <span className={cn('pr-6 whitespace-pre', removed && 'line-through decoration-danger-text/50 opacity-60')}>
-        {tokens ? tokens.map((x, k) => <span key={k} className="tok" style={x.style}>{x.content}</span>) : row.text || ' '}
-      </span>
-    </div>
+        )
+      }
+    />
   )
 }

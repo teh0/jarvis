@@ -248,13 +248,14 @@ const MAX_DIFF_LINES = 1500
 
 /**
  * A file's diff, read on demand when it's expanded. `against` is "branch"
- * (base → HEAD) or "worktree" (HEAD → disk). An untracked file is compared to
- * /dev/null; git then exits with code 1, which isn't an error.
+ * (base → HEAD), "worktree" (HEAD → disk) or `{ since }` (a commit → disk: what a turn
+ * changed, from the HEAD it began on). An untracked file is compared to /dev/null; git
+ * then exits with code 1, which isn't an error.
  */
 export async function fileDiff(
   cwd: string,
   path: string,
-  against: 'branch' | 'worktree',
+  against: 'branch' | 'worktree' | { since: string },
   range?: DiffRange,
   whole = false,
   /** the project's folder: "branch" counted from HEAD — only what isn't committed */
@@ -269,7 +270,8 @@ export async function fileDiff(
       const { mergeBase } = local ? await findLocalBase(cwd) : await findMergeBase(cwd)
       text = await git(cwd, ['diff', '--no-renames', ...context, mergeBase, 'HEAD', '--', path])
     } else {
-      text = await git(cwd, ['diff', '--no-renames', ...context, 'HEAD', '--', path])
+      const since = typeof against === 'object' ? against.since : 'HEAD'
+      text = await git(cwd, ['diff', '--no-renames', ...context, since, '--', path])
       if (text.trim() === '') text = await git(cwd, ['diff', '--no-index', '--', '/dev/null', path])
     }
   } catch (e) {

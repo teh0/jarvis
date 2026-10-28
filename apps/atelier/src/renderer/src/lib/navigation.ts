@@ -1,3 +1,4 @@
+import type { ChangedLines } from '@/components/conversation/blocks'
 /** A screen of Jarvis that belongs to no project, or one of a project's pages, asked for by name. */
 export type AppId = 'settings' | 'tasks' | 'foundation' | 'memory' | 'figma' | 'secrets' | 'mcp' | 'device' | 'setup' | 'revise' | 'trash' | 'consumption' | 'kit'
 /** A project's tools, the entries of its column after 'Missions': asked for by their AppId, they open the project on that entry. */
@@ -21,5 +22,7 @@ export const navigation: {
     openApp: (app: AppId, project?: string) => void
     /** a subagent's thread, in the right panel (GLOSSARY.md, 'Thread') */
     openAgent?: (a: { chatKey: string; project: string; cwd: string; callId: string; type?: string; task?: string; at?: string }) => void
+    /** what a turn changed, one file on its diff, in the right panel */
+    openChanges?: (c: { project: string; cwd: string; head: string; files: ChangedLines[]; file: string }) => void
   }
 } = { current: null }

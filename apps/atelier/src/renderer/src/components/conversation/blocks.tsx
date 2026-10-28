@@ -6,7 +6,7 @@ import { t } from '../../../../shared/i18n'
 import type { Refs } from '@/components/conversation/refs'
 import { PrHover, TicketHover } from '@/components/mission/peek'
 import type { Author } from '@/components/conversation/members'
-import { targetOf, editStat } from '@/components/conversation/tools'
+import { targetOf, editDiff } from '@/components/conversation/tools'
 
 /** The last message you saw in each conversation, by its time (ISO), kept in this window's storage. */
 const SEEN = 'jarvis.seen'
@@ -96,10 +96,10 @@ export type Block =
   | { kind: 'item'; id: string; item: ChatItem }
   | { kind: 'burst'; id: string; calls: ToolCall[] }
   /** `source`: where the files' counts come from — git at the turn's end when the main process counted it, else my own edits */
-  | { kind: 'run'; id: string; durationMs: number; files: ChangedLines[]; source: 'git' | 'edits' }
+  | { kind: 'run'; id: string; durationMs: number; files: ChangedLines[]; source: 'git' | 'edits'; /** with git's count: the HEAD the turn began on */ head: string }
   | { kind: 'writing'; id: string; text: string }
 
-export type ChangedLines = { path: string; file: string; plus: number; minus: number }
+export type ChangedLines = { path: string; file: string; plus: number; minus: number; /** by my edits: each one's lines, when git can't tell */ edits?: { sign: ' ' | '-' | '+'; text: string }[][] }
 
 /**
  * The stream's blocks: tool calls in a row (across my messages) make one burst; a run — from one of your messages to
@@ -116,7 +116,7 @@ export function blocksOf(s: ChatState, cwd: string): Block[] {
       const files = git
         ? git.files.map((f) => ({ path: cwd ? `${cwd}/${f.path}` : f.path, file: f.path, plus: f.additions, minus: f.deletions }))
         : [...run.files.values()]
-      out.push({ kind: 'run', id, durationMs: run.lastAt - run.at, files, source: git ? 'git' : 'edits' })
+      out.push({ kind: 'run', id, durationMs: run.lastAt - run.at, files, source: git ? 'git' : 'edits', head: git?.head ?? '' })
     }
     run = null
   }
@@ -131,12 +131,14 @@ export function blocksOf(s: ChatState, cwd: string): Block[] {
       if (run) {
         run.tools += item.calls.length
         for (const c of item.calls) {
-          const stat = editStat(c)
-          if (!stat) continue
+          const lines = editDiff(c)
+          if (!lines) continue
           const path = String(c.input.file_path ?? '')
           const file = targetOf(c, cwd)
           const had = run.files.get(path) ?? { path, file, plus: 0, minus: 0 }
-          run.files.set(path, { ...had, plus: had.plus + stat.plus, minus: had.minus + stat.minus })
+          const plus = lines.filter((l) => l.sign === '+').length
+          const minus = lines.filter((l) => l.sign === '-').length
+          run.files.set(path, { ...had, plus: had.plus + plus, minus: had.minus + minus, edits: [...(had.edits ?? []), lines] })
         }
       }
       const last = out[out.length - 1]

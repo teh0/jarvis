@@ -283,10 +283,10 @@ describe("a turn's facts from git", () => {
     const s = chatOf([
       you('Change la jauge', 'u1'),
       ai([{ type: 'text', text: 'Fait.' }]),
-      { type: 'jarvis', event: 'turn', turn: 'u1', at: '2026-10-25T10:00:30Z', files: [{ path: 'src/a.ts', additions: 7, deletions: 3 }, { bad: true }] },
+      { type: 'jarvis', event: 'turn', turn: 'u1', at: '2026-10-25T10:00:30Z', head: 'abc123', files: [{ path: 'src/a.ts', additions: 7, deletions: 3 }, { bad: true }] },
     ])
     expect(s.items[0]).toMatchObject({ kind: 'you', uuid: 'u1' })
-    expect(s.turns.get('u1')).toEqual({ files: [{ path: 'src/a.ts', additions: 7, deletions: 3 }] })
+    expect(s.turns.get('u1')).toEqual({ files: [{ path: 'src/a.ts', additions: 7, deletions: 3 }], head: 'abc123' })
     expect(s.items).toHaveLength(2)
   })
 })

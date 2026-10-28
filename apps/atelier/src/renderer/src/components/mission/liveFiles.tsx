@@ -6,6 +6,7 @@ import { t } from '../../../../shared/i18n'
 import { ChangeCard } from '@/components/conversation/changes'
 import { Pressable } from '@/components/ui/pressable'
 import { EmptyState } from '@/components/ui/empty-state'
+import { cn } from 'cn'
 
 /**
  * A feed line opened: a small terminal — its command with the paths made short and its result in words, its
@@ -45,15 +46,15 @@ export function LiveFiles({ mission: m, events, cwd }: { mission: MissionView; e
 export function LiveFileList({ mission: m, cwd, events, onOpen }: { mission: MissionView; cwd: string; events?: TrailEvent[]; onOpen: () => void }): React.JSX.Element {
   const files = useLiveFiles(m.folder || cwd, events, m.session)
   if (files.length === 0) return <EmptyState inline className="px-4">{t('mission.filesEmptyShort')}</EmptyState>
-  return <FileRows files={files.map((x) => ({ path: x.outside ? shortPath(x.path) : x.path, title: x.path, plus: x.lines.filter((l) => l.sign === '+').length, minus: x.lines.filter((l) => l.sign === '-').length, at: x.at }))} onOpen={onOpen} />
+  return <FileRows files={files.map((x) => ({ path: x.outside ? shortPath(x.path) : x.path, title: x.path, plus: x.lines.filter((l) => l.sign === '+').length, minus: x.lines.filter((l) => l.sign === '-').length, at: x.at }))} onOpen={() => onOpen()} />
 }
 
-/** The rows of changed files (see LiveFileList): the path, its count, its time; no icon. */
-export function FileRows({ files, onOpen }: { files: { path: string; title?: string; plus: number; minus: number; at: number }[]; onOpen?: () => void }): React.JSX.Element {
+/** The rows of changed files (see LiveFileList, a turn's changes): the path, its count, its time; no icon. `current`: the one open beside. */
+export function FileRows({ files, onOpen, current }: { files: { path: string; title?: string; plus: number; minus: number; at: number }[]; onOpen?: (path: string) => void; current?: string }): React.JSX.Element {
   return (
     <div className="flex h-full min-h-0 flex-col overflow-y-auto py-1">
       {files.map((x) => (
-        <Pressable key={x.path} onClick={onOpen} title={x.title ?? x.path} className="list-row anim-arrive flex h-7 min-w-0 items-center gap-2 px-4 text-left font-mono text-xs text-default">
+        <Pressable key={x.path} onClick={() => onOpen?.(x.path)} title={x.title ?? x.path} aria-current={current === x.path || undefined} className={cn('list-row anim-arrive flex h-7 min-w-0 items-center gap-2 px-4 text-left font-mono text-xs text-default', current === x.path && 'bg-hover')}>
           <span className="min-w-0 flex-1 truncate">{x.path}</span>
           <span className="shrink-0 tabular-nums">
             <span className="text-success-text">+{x.plus}</span> <span className="text-danger-text">−{x.minus}</span>

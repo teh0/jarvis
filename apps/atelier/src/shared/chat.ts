@@ -83,7 +83,7 @@ export type ChatState = {
 }
 
 /** A file a turn changed, as git counts it: relative to the folder the conversation works in. */
-export type TurnFiles = { files: { path: string; additions: number; deletions: number }[] }
+export type TurnFiles = { files: { path: string; additions: number; deletions: number }[]; /** the HEAD it began on: a file's diff reads from it */ head: string }
 
 export const newChat = (): ChatState => ({
   items: [],
@@ -284,7 +284,7 @@ export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
       if (r.event === 'note') s.items.push({ kind: 'note', id: nextId(s), text: String(r.text ?? ''), tone: 'info' })
       // A turn's end, counted by git: kept by the message that began it.
       if (r.event === 'turn' && typeof r.turn === 'string' && r.turn)
-        s.turns.set(r.turn, { files: Array.isArray(r.files) ? (r.files as TurnFiles['files']).filter((f) => f && typeof f.path === 'string') : [] })
+        s.turns.set(r.turn, { files: Array.isArray(r.files) ? (r.files as TurnFiles['files']).filter((f) => f && typeof f.path === 'string') : [], head: typeof r.head === 'string' ? r.head : '' })
       return s
     }
     case 'stream_event': {

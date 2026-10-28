@@ -369,7 +369,8 @@ const atelier = {
   repoFileDiff: (
     cwd: string,
     path: string,
-    from: 'branch' | 'worktree',
+    /** a commit: what changed since it, on the disk (a turn, from the HEAD it began on) */
+    from: 'branch' | 'worktree' | { since: string },
     range?: DiffRange,
     /** the whole file around its changes, not three lines of context */
     whole?: boolean,
