@@ -40,3 +40,28 @@ export function sessionAgentsOf(raw: string): SessionAgents {
   }
   return out
 }
+
+/**
+ * The model families, from the least to the most able (Theo, 2026-10-28: the frame round an agent's face is finer the
+ * smarter its model, Fable at the top).
+ */
+export const MODEL_TIERS = ['haiku', 'sonnet', 'opus', 'fable'] as const
+export type ModelTier = (typeof MODEL_TIERS)[number]
+
+/** A model's family, from its exact id ('claude-opus-5-5', 'claude-3-5-sonnet-…') or an alias ('opus'); null when unknown. */
+export function modelTier(model: string | undefined): ModelTier | null {
+  const id = (model ?? '').toLowerCase()
+  return MODEL_TIERS.find((tier) => new RegExp(`(?:^|-)${tier}(?:-|\\[|$)`).test(id)) ?? null
+}
+
+/** A model in words, its family and its version: 'Opus 5.5', 'Haiku 4.5'; the family alone for an alias, '' when unknown. */
+export function modelLabel(model: string): string {
+  const tier = modelTier(model)
+  if (!tier) return ''
+  const family = tier.charAt(0).toUpperCase() + tier.slice(1)
+  // The version's numbers are the short ones (a date is eight digits): after the family, else before it (Claude 3's ids).
+  const after = new RegExp(`${tier}((?:-\\d{1,2}(?!\\d))+)`).exec(model.toLowerCase())?.[1]
+  const before = new RegExp(`claude((?:-\\d{1,2}(?!\\d))+)-${tier}`).exec(model.toLowerCase())?.[1]
+  const version = (after ?? before ?? '').split('-').filter(Boolean).join('.')
+  return version ? `${family} ${version}` : family
+}
