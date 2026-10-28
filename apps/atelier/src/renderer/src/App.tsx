@@ -5,7 +5,7 @@ import LinkChooser from './components/shell/linkChooser'
 import Shell from './components/shell/shell'
 import { DesktopToast } from '@/components/ui/toast'
 import { ErrorDialog } from '@/components/shell/errorDialog'
-import { navigation, isProjectTool } from '@/lib/navigation'
+import { navigation, isProjectTool, OPEN_TICKET } from '@/lib/navigation'
 import { gigabytes } from '../../shared/format'
 import { Toaster } from '@/components/ui/sonner'
 import { toast } from 'sonner'
@@ -195,8 +195,8 @@ export default function App(): React.JSX.Element {
   // the front, which opens it in its explorer.
   useEffect(() => {
     const open = (e: Event): void => openMissionOf((e as CustomEvent<string>).detail)
-    window.addEventListener('jarvis:open-ticket', open)
-    return () => window.removeEventListener('jarvis:open-ticket', open)
+    window.addEventListener(OPEN_TICKET, open)
+    return () => window.removeEventListener(OPEN_TICKET, open)
   }, [])
   // A ticket's notification, clicked: its mission's window. A page or a device a session shows: a window of its own.
   useEffect(

@@ -9,6 +9,7 @@ import { TicketCard } from '@/components/mission/ticketList'
 import { shortId } from '../../../../shared/format'
 import { t } from '../../../../shared/i18n'
 import { Pressable } from '@/components/ui/pressable'
+import { openNamedTicket } from '@/lib/navigation'
 
 /**
  * A look without going there (Theo, 2026-10-21: a preview of the board without opening it, to avoid
@@ -44,7 +45,6 @@ function usePeek(on: boolean): Peek | null {
 }
 
 const identOf = (p: Peek, x: TicketRow): string => shortId(p.names[x.project] ?? '', x.number)
-const open = (id: string): void => void window.dispatchEvent(new CustomEvent('jarvis:open-ticket', { detail: id }))
 
 const CARD = 'w-80 p-3'
 
@@ -89,7 +89,7 @@ export function TicketHover({ id, children }: { id: string; children: React.Reac
     <HoverCard openDelay={250} closeDelay={100} onOpenChange={setOn}>
       <HoverCardTrigger asChild>{children}</HoverCardTrigger>
       <HoverCardContent side="top" align="start" className={found ? 'w-80 p-1.5' : CARD}>
-        {found ? <TicketCard ticket={found.ticket} mission={found.mission} ctx={ctx} onOpen={() => open(id)} /> : <span className="text-xs text-muted">{t('peek.reading')}</span>}
+        {found ? <TicketCard ticket={found.ticket} mission={found.mission} ctx={ctx} onOpen={() => openNamedTicket(id)} /> : <span className="text-xs text-muted">{t('peek.reading')}</span>}
       </HoverCardContent>
     </HoverCard>
   )
@@ -115,7 +115,7 @@ export function PrHover({ url, children }: { url: string; children: React.ReactN
               {pr.state === 'OPEN' && pr.ci === 'red' && <StateLabel state="error" label={t('tickets.ciRed')} />}
               {pr.state === 'OPEN' && pr.ci === 'running' && <StateLabel state="active" label={t('tickets.ciRunning')} muted />}
             </div>
-            <Pressable onClick={() => open(x.id)} className="flex min-w-0 items-baseline gap-2 text-left hover:underline">
+            <Pressable onClick={() => openNamedTicket(x.id)} className="flex min-w-0 items-baseline gap-2 text-left hover:underline">
               <Ident>{identOf(p, x)}</Ident>
               <span className="truncate text-sm">{x.title}</span>
             </Pressable>

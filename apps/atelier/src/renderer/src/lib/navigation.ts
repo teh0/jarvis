@@ -26,3 +26,7 @@ export const navigation: {
     openChanges?: (c: { project: string; cwd: string; head: string; files: ChangedLines[]; file: string }) => void
   }
 } = { current: null }
+
+/** What a ticket named anywhere sends (a 'jarvis://ticket/…' link, its preview, the team view's bar): App opens its mission's window on it. */
+export const OPEN_TICKET = 'jarvis:open-ticket'
+export const openNamedTicket = (id: string): void => void window.dispatchEvent(new CustomEvent(OPEN_TICKET, { detail: id }))

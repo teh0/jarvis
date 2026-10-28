@@ -7,6 +7,7 @@ import type { Refs } from '@/components/conversation/refs'
 import { PrHover, TicketHover } from '@/components/mission/peek'
 import type { Author } from '@/components/conversation/members'
 import { targetOf, editDiff, countLines } from '@/components/conversation/tools'
+import { openNamedTicket } from '@/lib/navigation'
 
 /** The last message you saw in each conversation, by its time (ISO), kept in this window's storage. */
 const SEEN = 'jarvis.seen'
@@ -74,7 +75,7 @@ export function useLinks(onOpenInside: (url: string) => void): Components {
             e.preventDefault()
             if (!href) return
             // A web link is LinkChooser's (App): Jarvis's browser or the Mac's, asked where it was clicked.
-            if (href.startsWith('jarvis://ticket/')) window.dispatchEvent(new CustomEvent('jarvis:open-ticket', { detail: href.slice(16) }))
+            if (href.startsWith('jarvis://ticket/')) openNamedTicket(href.slice(16))
           }}
           title={href?.startsWith('jarvis://') || PR_URL.test(href ?? '') ? undefined : href}
         >

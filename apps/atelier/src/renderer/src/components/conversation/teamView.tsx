@@ -10,6 +10,7 @@ import { formatDuration } from '../../../../shared/format'
 import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'
+import { openNamedTicket } from '@/lib/navigation'
 import { StateDot } from '@/components/ui/state-dot'
 import { Pill } from '@/components/ui/pill'
 import { Mention } from '@/components/ui/mention'
@@ -72,9 +73,6 @@ function authorOf(m: TeamMessage): Author {
   return m.kind === 'you' ? { kind: 'you' } : m.kind === 'answer' ? { kind: 'agent', role: m.role } : { kind: 'jarvis' }
 }
 const same = (a: Author, b: Author): boolean => a.kind === b.kind && (a.kind !== 'agent' || (b.kind === 'agent' && a.role === b.role))
-
-/** Opens a ticket of the mission in its modal (mission/page.tsx claims it). */
-const openTicket = (id: string): void => void window.dispatchEvent(new CustomEvent('jarvis:open-ticket', { detail: id }))
 
 /**
  * The team view's stream: my words, yours, my briefs to the agents ('@Planificateur, peux-tu …'), their answers as
@@ -186,7 +184,7 @@ function TicketBar({ ticket, mission, section, onFold }: { ticket: TicketRow; mi
   const to = times.at(-1) ? HOUR.format(new Date(times.at(-1) ?? '')) : ''
   return (
     <div className="sticky top-0 z-10 flex h-9 shrink-0 items-center gap-2 border-b border-muted bg-base-low px-4">
-      <Button variant="link" size="inline" type="button" onClick={() => openTicket(ticket.id)} className="shrink-0 font-mono text-sm text-default hover:underline">
+      <Button variant="link" size="inline" type="button" onClick={() => openNamedTicket(ticket.id)} className="shrink-0 font-mono text-sm text-default hover:underline">
         {missionTicketTag(mission, ticket.id)}
       </Button>
       <span className="min-w-0 truncate text-sm font-medium text-default">{ticket.title}</span>
