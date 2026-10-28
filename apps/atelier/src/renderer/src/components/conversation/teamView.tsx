@@ -183,7 +183,7 @@ function TicketBar({ ticket, mission, section, onFold }: { ticket: TicketRow; mi
   const from = times[0] ? HOUR.format(new Date(times[0])) : ''
   const to = times.at(-1) ? HOUR.format(new Date(times.at(-1) ?? '')) : ''
   return (
-    <div className="sticky top-0 z-10 flex h-9 shrink-0 items-center gap-2 border-b border-muted bg-base-low px-4">
+    <div className="sticky top-0 z-10 flex h-9 shrink-0 items-center gap-2 border-b border-muted bg-pane px-4">
       <Button variant="link" size="inline" type="button" onClick={() => openNamedTicket(ticket.id)} className="shrink-0 font-mono text-sm text-default hover:underline">
         {missionTicketTag(mission, ticket.id)}
       </Button>

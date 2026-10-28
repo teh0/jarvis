@@ -221,8 +221,8 @@ export default function Shell({
           onAdd={() => openApp('setup')}
         />
 
-        <div className="flex min-w-0 flex-1 overflow-hidden rounded-tl-control border-t border-l border-muted">
-          <aside className="flex w-[248px] shrink-0 flex-col border-r border-muted bg-base-lower select-none">
+        <div className="flex min-w-0 flex-1 overflow-hidden rounded-tl-control border-t border-l border-region">
+          <aside className="flex w-[248px] shrink-0 flex-col border-r border-region bg-column select-none">
             {project ? (
               <ProjectColumn
                 project={project}
@@ -242,7 +242,7 @@ export default function Shell({
             )}
           </aside>
 
-          <main className="flex min-w-0 flex-1 flex-col bg-base-lower">
+          <main className="flex min-w-0 flex-1 flex-col bg-pane">
             {place.kind === 'home' || !project ? (
               place.kind === 'app' ? (
                 <AppScreen app={place.app} />

@@ -60,7 +60,7 @@ function PageHeader({
 }): React.JSX.Element {
   if (size === "shell")
     return (
-      <header data-slot="page-header" className={cn("flex h-12 shrink-0 items-center gap-2.5 border-b border-subtle px-4 select-none", className)} title={typeof lead === "string" ? lead : undefined}>
+      <header data-slot="page-header" className={cn("flex h-12 shrink-0 items-center gap-2.5 border-b border-region px-4 select-none", className)} title={typeof lead === "string" ? lead : undefined}>
         {mark && <span className="grid size-5 shrink-0 place-items-center text-muted [&_svg]:size-5">{mark}</span>}
         <h1 className="truncate heading-sm text-default">{title}</h1>
         {sub && (

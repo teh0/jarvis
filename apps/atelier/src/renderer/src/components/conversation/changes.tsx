@@ -190,7 +190,7 @@ export function ChangesPanel({ cwd, head, files, file, onFile, onClose }: { cwd:
   const minus = files.reduce((n, f) => n + f.minus, 0)
   return (
     <>
-      <header className="flex h-12 shrink-0 items-center gap-2.5 border-b border-subtle pr-2 pl-4 select-none">
+      <header className="flex h-12 shrink-0 items-center gap-2.5 border-b border-region pr-2 pl-4 select-none">
         <Code className="size-4 shrink-0 text-muted" aria-hidden />
         <span className="min-w-0 truncate heading-sm text-default">{t('chatView.filesChanged', { count: files.length })}</span>
         <span className="flex-1 font-mono text-xs tabular-nums">

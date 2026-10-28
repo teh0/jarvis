@@ -65,7 +65,7 @@ export function MissionHead({
   const tone: Tone = state.attention ? 'attention' : running ? 'active' : m.status === 'done' ? 'success' : 'neutral'
   const title = m.title || t('mission.untitled')
   return (
-    <header className="@container flex h-12 shrink-0 items-center gap-3 border-b border-subtle pr-2 pl-4 select-none">
+    <header className="@container flex h-12 shrink-0 items-center gap-3 border-b border-region pr-2 pl-4 select-none">
       <Rocket className="size-5 shrink-0 text-muted" />
       <h1 className="min-w-0 shrink truncate heading-sm text-default" title={title}>
         {title}
@@ -157,7 +157,7 @@ export function PaneTabs({ current, onPick, tickets, waiting }: { current: PaneV
           <Tooltip key={id} label={name}>
             <Button variant="glyph" size="glyph" type="button" role="tab" aria-selected={current === id} aria-label={name} onClick={() => onPick(id)} className="relative">
               <Icon />
-              {id === 'tickets' && <Count n={waiting} tone="alert" className="absolute -right-1.5 -bottom-1 ring-2 ring-bg-base-low" />}
+              {id === 'tickets' && <Count n={waiting} tone="alert" className="absolute -right-1.5 -bottom-1 ring-2 ring-bg-pane" />}
             </Button>
           </Tooltip>
         )

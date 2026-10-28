@@ -132,7 +132,7 @@ export default function SettingsWindow({
 
   return (
     <div className="flex min-h-0 flex-1 text-default">
-      <nav aria-label={t('settings.nav')} className="flex w-[248px] shrink-0 flex-col overflow-y-auto border-r border-muted bg-base-lower px-3 pt-5 pb-4">
+      <nav aria-label={t('settings.nav')} className="flex w-[248px] shrink-0 flex-col overflow-y-auto border-r border-region bg-column px-3 pt-5 pb-4">
         {/* Who you are, as Discord's settings open on: your face, your name, the Jarvis you run. */}
         <div className="flex items-center gap-3 px-2 pb-4">
           <Avatar name={name} src={githubPicture(gh?.account ?? null)} size={40} />
@@ -191,7 +191,7 @@ export default function SettingsWindow({
           </div>
         ))}
       </nav>
-      <main className="flex min-h-0 min-w-0 flex-1 flex-col bg-base-low">
+      <main className="flex min-h-0 min-w-0 flex-1 flex-col bg-pane">
         <header className="shrink-0 px-10 pt-8 pb-5 pr-20">
           <h1 className="heading-xl text-default">{page?.title}</h1>
         </header>

@@ -71,7 +71,7 @@ export function AgentThread({
   const sentAt = sent ? HOUR.format(new Date(sent)) : ''
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <header className="flex shrink-0 flex-col gap-1.5 border-b border-subtle py-3 pr-2 pl-4">
+      <header className="flex shrink-0 flex-col gap-1.5 border-b border-region py-3 pr-2 pl-4">
         <div className="flex min-w-0 items-center gap-2.5">
           {back && (
             <Button variant="quiet" size="icon-sm" type="button" onClick={onClose} title={back} aria-label={back} className="-ml-2">

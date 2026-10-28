@@ -71,7 +71,7 @@ export function MissionPage({ mission: m, projectName, asking, diff, ctx, events
   const view = pane?.view ?? null
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-base-low">
+    <div className="flex h-full min-h-0 flex-col bg-pane">
       <MissionHead
         mission={m}
         projectName={projectName}
@@ -95,7 +95,7 @@ export function MissionPage({ mission: m, projectName, asking, diff, ctx, events
         {/* Always here, in the same place: opening or closing a panel never draws it again. */}
         <div className="min-h-0 min-w-0 flex-1">{conversation(marks, teamView)}</div>
         {pane && (
-          <aside aria-label={t(`missionChannel.tabs.${pane.view}`)} className="flex w-[min(560px,46%)] shrink-0 flex-col border-l border-muted bg-base-low">
+          <aside aria-label={t(`missionChannel.tabs.${pane.view}`)} className="flex w-[min(560px,46%)] shrink-0 flex-col border-l border-region bg-column">
             <header className="flex h-12 shrink-0 items-center gap-2 pr-2 pl-5">
               <h2 className="min-w-0 flex-1 truncate heading-sm text-default">{t(`missionChannel.tabs.${pane.view}`)}</h2>
               <CloseButton onClick={() => open(null)} label={t('shell.panel.close')} />

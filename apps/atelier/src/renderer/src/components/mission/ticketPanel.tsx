@@ -79,7 +79,7 @@ export function TicketPanel({
   const phase = x.status === 'running' ? STEP_PHASE[x.step || live?.step || ''] : undefined
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <header data-skin={phase} className={cn('flex shrink-0 items-start gap-3 border-b border-muted pt-5 pr-3 pb-4 pl-8', phase && 'skin-tint')}>
+      <header data-skin={phase} className={cn('flex shrink-0 items-start gap-3 border-b border-region pt-5 pr-3 pb-4 pl-8', phase && 'skin-tint')}>
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
           <div className="flex min-w-0 items-center gap-2.5">
             <h2 className="min-w-0 truncate heading-lg text-default" title={x.title}>{x.title}</h2>
@@ -225,7 +225,7 @@ function WaitBar({ ticket: x, ctx, tab, onTab, onAnswer }: { ticket: TicketRow; 
   const id = shortId(ctx.projectName, x.number)
   const text = x.wait_text ? plainText(x.wait_text) : ''
   return (
-    <footer className="flex min-h-16 shrink-0 items-center gap-6 bg-base-lower py-3 pr-4 pl-8">
+    <footer className="flex min-h-16 shrink-0 items-center gap-6 border-t border-region bg-column py-3 pr-4 pl-8">
       <p className="line-clamp-2 min-w-0 flex-1 text-sm text-default" title={text}>{text}</p>
       <span className="flex shrink-0 items-center gap-2">
         {kind === 'test' && (
@@ -271,7 +271,7 @@ function TicketAgents({ mission: m, ticket, ctx, now, selected, onOpen }: { miss
       </section>
     )
   return (
-    <aside aria-label={t('missionChannel.members.title')} className="flex w-[272px] shrink-0 flex-col overflow-y-auto bg-base-lower px-2 pb-4">
+    <aside aria-label={t('missionChannel.members.title')} className="flex w-[272px] shrink-0 flex-col overflow-y-auto border-l border-region bg-column px-2 pb-4">
       {runs.length === 0 ? (
         <p className="px-2 pt-5 text-xs text-subtle">{t('missionChannel.members.none')}</p>
       ) : (
@@ -298,7 +298,7 @@ function RailMember({ run: r, ctx, now, selected, onOpen }: { run: RunRow; ctx: 
       <span className="relative mt-0.5 shrink-0">
         <AuthorAvatar author={author} size={32} className={cn(!running && 'opacity-55')} />
         {running && (
-          <span aria-hidden className="absolute -right-0.5 -bottom-0.5 grid size-3.5 place-items-center rounded-full bg-base-lower">
+          <span aria-hidden className="absolute -right-0.5 -bottom-0.5 grid size-3.5 place-items-center rounded-full bg-column">
             <StateDot state="active" size="lg" pulse="ping" />
           </span>
         )}

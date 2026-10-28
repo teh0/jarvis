@@ -65,7 +65,7 @@ export function IdentityBand({
   className?: string
 }): React.JSX.Element | null {
   return (
-    <header className={cn('@container flex shrink-0 flex-col gap-1.5 border-b border-subtle px-4 py-3', className)}>
+    <header className={cn('@container flex shrink-0 flex-col gap-1.5 border-b border-region px-4 py-3', className)}>
       <IdentityRow {...row} right={right}>
         {inline}
       </IdentityRow>

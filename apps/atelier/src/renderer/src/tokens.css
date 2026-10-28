@@ -114,6 +114,11 @@
   --bg-surface-highest: color-mix(in oklab, var(--palette-neutral-60) 100%, var(--tint) var(--tint-amount));
   /* The veil behind a popup. */
   --bg-scrim: color-mix(in oklab, var(--palette-black) 72%, transparent);
+  /* The window's regions, as planes (Theo, 2026-10-28: « mettre plus en évidence les séparations »): a column — the
+     project's or Home's at the left, the right-hand panel, a modal's nav or rail — one step under the pane it stands
+     beside — the conversation, Home, an overview, a modal's body —, so each reads as its own plane even without a line. */
+  --bg-column: var(--bg-base-lower);
+  --bg-pane: var(--bg-base-low);
 
   /* Hovered, pressed, selected: layers over any ground. */
   --interactive-hover: color-mix(in oklab, var(--palette-layer) 12%, transparent);
@@ -138,6 +143,10 @@
   --border-active: color-mix(in oklab, var(--palette-layer) 44%, transparent);
   --border-focus: var(--palette-blue);
   --border-selected: var(--palette-white);
+  /* The line between two regions — column, pane, panel — and under their heads: a groove, darker than both grounds it
+     parts, as the frame showing through a gap (Discord's base-lowest between its columns); clearer than a card's
+     hairline, so the layout reads as regions, not one blur, and calmer than a light rule, which reads as a drawing. */
+  --border-region: color-mix(in oklab, var(--palette-black) 30%, transparent);
 
   /* The accent and the states: a fill, and an ink to write in it. */
   --accent: var(--palette-cyan);
@@ -212,6 +221,8 @@
   --bg-surface-higher: color-mix(in oklab, var(--palette-neutral-76) 100%, var(--tint) var(--tint-amount));
   --bg-surface-highest: color-mix(in oklab, var(--palette-neutral-73) 100%, var(--tint) var(--tint-amount));
   --bg-scrim: color-mix(in oklab, var(--palette-black) 72%, transparent);
+  --bg-column: var(--bg-base-lower);
+  --bg-pane: var(--bg-base-low);
   --interactive-hover: color-mix(in oklab, var(--palette-layer) 12%, transparent);
   --interactive-active: color-mix(in oklab, var(--palette-layer) 16%, transparent);
   --interactive-selected: color-mix(in oklab, var(--palette-layer) 20%, transparent);
@@ -229,6 +240,7 @@
   --border-active: color-mix(in oklab, var(--palette-layer) 44%, transparent);
   --border-focus: var(--palette-blue);
   --border-selected: var(--palette-white);
+  --border-region: color-mix(in oklab, var(--palette-black) 45%, transparent);
   --accent: var(--palette-cyan);
   --accent-text: var(--palette-cyan-light);
   --accent-hover: var(--palette-cyan-hover);
@@ -288,6 +300,9 @@
   --bg-surface-higher: color-mix(in oklab, var(--palette-neutral-92) 100%, var(--tint) var(--tint-amount));
   --bg-surface-highest: color-mix(in oklab, var(--palette-neutral-89) 100%, var(--tint) var(--tint-amount));
   --bg-scrim: color-mix(in oklab, var(--palette-black) 72%, transparent);
+  /* All black: the lines alone draw the regions. */
+  --bg-column: var(--bg-base-lower);
+  --bg-pane: var(--bg-base-low);
   --interactive-hover: color-mix(in oklab, var(--palette-layer) 12%, transparent);
   --interactive-active: color-mix(in oklab, var(--palette-layer) 20%, transparent);
   --interactive-selected: color-mix(in oklab, var(--palette-layer) 24%, transparent);
@@ -305,6 +320,8 @@
   --border-active: color-mix(in oklab, var(--palette-layer) 44%, transparent);
   --border-focus: var(--palette-blue);
   --border-selected: var(--palette-white);
+  /* On black nothing is darker: the groove turns to a grey line, clearer than the hairlines, the regions' only mark. */
+  --border-region: color-mix(in oklab, var(--palette-layer) 28%, transparent);
   --accent: var(--palette-cyan);
   --accent-text: var(--palette-cyan-light);
   --accent-hover: var(--palette-cyan-hover);
@@ -365,6 +382,8 @@
   --background-color-base-lowest: var(--bg-base-lowest);
   --background-color-base-lower: var(--bg-base-lower);
   --background-color-base-low: var(--bg-base-low);
+  --background-color-column: var(--bg-column);
+  --background-color-pane: var(--bg-pane);
   --background-color-surface-high: var(--bg-surface-high);
   --background-color-surface-higher: var(--bg-surface-higher);
   --background-color-surface-highest: var(--bg-surface-highest);
@@ -390,6 +409,7 @@
   --border-color-strong: var(--border-strong);
   --border-color-active: var(--border-active);
   --border-color-focus: var(--border-focus);
+  --border-color-region: var(--border-region);
   --border-color-control-primary: var(--control-primary-bg);
 
   --color-accent: var(--accent);
@@ -422,6 +442,8 @@
   --color-bg-frame: var(--bg-frame);
   --color-bg-base-lowest: var(--bg-base-lowest);
   --color-bg-base-low: var(--bg-base-low);
+  --color-bg-column: var(--bg-column);
+  --color-bg-pane: var(--bg-pane);
   --color-bg-surface-higher: var(--bg-surface-higher);
   --color-bg-scrim: var(--bg-scrim);
   --color-text-strong: var(--text-strong);
@@ -433,6 +455,7 @@
   --color-border-subtle: var(--border-subtle);
   --color-border-normal: var(--border-normal);
   --color-border-strong: var(--border-strong);
+  --color-border-region: var(--border-region);
 
   --shadow-low: var(--elevation-low);
   --shadow-menu: var(--elevation-menu);
