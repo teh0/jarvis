@@ -4,6 +4,7 @@ import { fullDate, relativeTime } from '../../../../shared/format'
 import { t } from '../../../../shared/i18n'
 import { Pressable } from '@/components/ui/pressable'
 import { Tooltip } from '@/components/ui/tooltip'
+import { useCopied } from '@/lib/useCopied'
 
 /**
  * The small building blocks of the language: an identifier, a time, a shortcut.
@@ -77,17 +78,6 @@ export function Facts({
       {after.map((f, k) => one(f, facts.length + k, facts.length === 0 && !diff && k === 0))}
     </span>
   )
-}
-
-/** 'Copied' for a second and a half once something was copied. */
-function useCopied(): [boolean, (text: string) => void] {
-  const [copied, setCopied] = useState(false)
-  useEffect(() => {
-    if (!copied) return
-    const timer = setTimeout(() => setCopied(false), 1500)
-    return () => clearTimeout(timer)
-  }, [copied])
-  return [copied, (text) => (window.atelier.copyToClipboard(text), setCopied(true))]
 }
 
 /**

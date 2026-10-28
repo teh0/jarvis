@@ -14,6 +14,7 @@ import { CompactWork, Burst } from '@/components/conversation/burst'
 import { RunEnd } from '@/components/conversation/changes'
 import { navigation } from '@/lib/navigation'
 import { Writing } from '@/components/conversation/writing'
+import { useCopied } from '@/lib/useCopied'
 import { openAgentThread, useAgentLog, AgentLine } from '@/components/conversation/agents'
 
 /** '↓ New messages' or 'Back to the present', over the box: you're up reading; a click goes back down. */
@@ -243,7 +244,7 @@ function BlockLine({
  */
 function LineActions({ text, agent, ctx }: { text: string; agent: Extract<ChatItem, { kind: 'agent' }> | null; ctx: Ctx }): React.JSX.Element {
   const quote = useContext(QuoteTo)
-  const [copied, setCopied] = useState(false)
+  const [copied, copy] = useCopied()
   return (
     <div className="absolute -top-4 right-4 z-10 hidden items-center rounded-control border border-muted bg-base-low p-0.5 shadow-low group-hover/line:flex focus-within:flex [[data-hover]_&]:flex">
       {quote && text && (
@@ -258,11 +259,7 @@ function LineActions({ text, agent, ctx }: { text: string; agent: Extract<ChatIt
           type="button"
           title={copied ? t('conversation.copied') : t('conversation.copy')}
           aria-label={t('conversation.copy')}
-          onClick={() => {
-            void navigator.clipboard.writeText(text)
-            setCopied(true)
-            setTimeout(() => setCopied(false), 1200)
-          }}
+          onClick={() => copy(text)}
         >
           {copied ? <Check className="size-[18px]" /> : <Copy className="size-[18px]" />}
         </Button>

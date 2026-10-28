@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react'
 import { cn } from 'cn'
 import type { MissionView, TicketRow } from '../../../../shared/entities'
 import type { TrailEvent } from '../../../../shared/trail'
@@ -13,6 +12,7 @@ import { Count, Pill } from '@/components/ui/pill'
 import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'
 import { Tooltip } from '@/components/ui/tooltip'
+import { useCopied } from '@/lib/useCopied'
 
 
 /**
@@ -77,12 +77,7 @@ export function MissionHead({
 
 /** What the old head said in a line, behind a button: the mission's id, its branch (copied), its folder (opened), its diff. */
 function MissionDetails({ mission: m, projectName, diff, onReleases }: { mission: MissionView; projectName: string; diff: { plus: number; minus: number } | null; onReleases: () => void }): React.JSX.Element {
-  const [copied, setCopied] = useState(false)
-  useEffect(() => {
-    if (!copied) return
-    const timer = setTimeout(() => setCopied(false), 1500)
-    return () => clearTimeout(timer)
-  }, [copied])
+  const [copied, copy] = useCopied()
   const tree = (m.folder ?? '').split('/').filter(Boolean).pop() ?? ''
   const row = 'flex min-h-9 min-w-0 items-center gap-3 rounded-control px-2'
   const label = 'w-24 shrink-0 text-xs text-subtle'
@@ -105,7 +100,7 @@ function MissionDetails({ mission: m, projectName, diff, onReleases }: { mission
             <span className={label}>{t('missionChannel.details.branch')}</span>
             <GitBranch className="size-3.5 shrink-0 text-muted" />
             <span className="min-w-0 flex-1 truncate font-mono text-xs text-default" title={m.branch}>{copied ? t('missionChannel.details.copied') : m.branch}</span>
-            <Button variant="quiet" size="icon-md" type="button"  title={t('missionChannel.details.copy')} aria-label={t('missionChannel.details.copy')} onClick={() => (window.atelier.copyToClipboard(m.branch ?? ''), setCopied(true))}>
+            <Button variant="quiet" size="icon-md" type="button"  title={t('missionChannel.details.copy')} aria-label={t('missionChannel.details.copy')} onClick={() => copy(m.branch ?? '')}>
               <Copy className="size-3.5" />
             </Button>
           </div>
