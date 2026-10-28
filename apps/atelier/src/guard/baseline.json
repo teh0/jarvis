@@ -124,10 +124,9 @@
     "files": {}
   },
   "boxShadowOutsideTokens": {
-    "total": 7,
+    "total": 6,
     "files": {
       "apps/atelier/src/renderer/src/components/shell/player.css": 2,
-      "apps/atelier/src/renderer/src/components/ui/kit-page.tsx": 1,
       "apps/atelier/src/renderer/src/index.css": 4
     }
   },

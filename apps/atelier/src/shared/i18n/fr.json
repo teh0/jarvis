@@ -886,8 +886,9 @@
   "kit": {
     "theme": { "title": "Thème", "ash": "Cendre", "dark": "Sombre", "onyx": "Onyx" },
     "pieces": "Pièces du kit",
+    "relief": "Le relief",
     "roles": "Rôles",
-    "sample": { "field": "Un champ", "check": "Un choix", "tab1": "Ticket", "tab2": "Plan", "row": "Un salon", "selected": "Le salon choisi", "sub": "Une seconde ligne", "empty": "Rien ici pour l’instant" }
+    "sample": { "field": "Un champ", "check": "Un choix", "tab1": "Ticket", "tab2": "Plan", "row": "Un salon", "selected": "Le salon choisi", "sub": "Une seconde ligne", "empty": "Rien ici pour l’instant", "card": "Une carte", "composer": "Écris à Jarvis…" }
   },
   "palette": {
     "apps": "Applications",

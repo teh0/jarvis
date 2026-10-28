@@ -6,9 +6,11 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
 import { EmptyState } from '@/components/ui/empty-state'
-import { Input } from '@/components/ui/input'
+import { Input, InputFrame } from '@/components/ui/input'
 import { JarvisMark } from '@/components/ui/jarvis-mark'
 import { Kbd } from '@/components/ui/kbd'
+import { Avatar } from '@/components/ui/avatar'
+import { Plate } from '@/components/ui/plate'
 import { Count, Pill, type PillTone } from '@/components/ui/pill'
 import { Progress, ProgressRing } from '@/components/ui/progress'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
@@ -23,10 +25,21 @@ const THEMES = ['ash', 'dark', 'onyx'] as const
 const BUTTONS = ['primary', 'secondary', 'danger', 'ghost', 'quiet', 'link'] as const
 const PILLS: PillTone[] = ['neutral', 'active', 'attention', 'success', 'danger']
 const DOTS: DotState[] = ['neutral', 'todo', 'active', 'attention', 'success', 'danger']
+/** The roles that are shadows, drawn through their utility. */
+const SHADOWS: Record<string, string> = {
+  '--relief-raised': 'shadow-relief-raised',
+  '--relief-lifted': 'shadow-relief-lifted',
+  '--relief-sunken': 'shadow-relief-sunken',
+  '--elevation-low': 'shadow-low',
+  '--elevation-menu': 'shadow-menu',
+  '--elevation-float': 'shadow-float',
+  '--elevation-high': 'shadow-high',
+}
 
 /**
  * The kit page, in development only (⌘K 'Kit'): every piece of components/ui and every colour role, drawn side by
- * side in Ash, Dark and Onyx — each column under its theme's class — to see at a glance what a theme breaks.
+ * side in Ash, Dark and Onyx — each column under its theme's class — to see at a glance what a theme breaks; the
+ * logo's relief on its own, as each piece takes it.
  */
 export function KitPage(): React.JSX.Element {
   return (
@@ -98,11 +111,41 @@ function Column({ theme }: { theme: (typeof THEMES)[number] }): React.JSX.Elemen
         <EmptyState inline>{t('kit.sample.empty')}</EmptyState>
       </div>
 
+      <div className="flex flex-col gap-3">
+        <SectionHeader>{t('kit.relief')}</SectionHeader>
+        <div className="flex items-center gap-3">
+          <JarvisMark size={48} />
+          <Plate className="size-12 rounded-2xl bg-surface-higher font-semibold text-default">{t('kit.sample.row').charAt(0)}</Plate>
+          <Plate selected className="size-12 rounded-2xl bg-surface-higher font-semibold text-default">{t('kit.sample.selected').charAt(0)}</Plate>
+          <Avatar name={t('kit.sample.row')} relief size={40} />
+          <Count n={3} tone="alert" />
+          <Pill tone="active" dot>
+            {PILLS[1]}
+          </Pill>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {BUTTONS.slice(0, 3).map((v) => (
+            <Button key={v} variant={v}>
+              {v}
+            </Button>
+          ))}
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <Card tone="raised" className="h-16 px-3 py-2">
+            {t('kit.sample.card')}
+          </Card>
+          <Card tone="top" className="h-16 px-3 py-2">
+            {t('kit.sample.card')}
+          </Card>
+        </div>
+        <InputFrame className="flex h-11 items-center px-4 text-faint">{t('kit.sample.composer')}</InputFrame>
+      </div>
+
       <div className="flex flex-col gap-1">
         <SectionHeader count={ROLES.length}>{t('kit.roles')}</SectionHeader>
         {ROLES.map((role) => (
           <span key={role} className="flex items-center gap-2">
-            <i aria-hidden className="size-5 shrink-0 rounded-xs border border-subtle" style={role.startsWith('--elevation') ? { boxShadow: `var(${role})` } : { background: `var(${role})` }} />
+            <i aria-hidden className={cn('size-5 shrink-0 rounded-xs border border-subtle', SHADOWS[role])} style={SHADOWS[role] ? undefined : { background: `var(${role})` }} />
             <span className="truncate font-mono text-small text-muted">{role}</span>
           </span>
         ))}
