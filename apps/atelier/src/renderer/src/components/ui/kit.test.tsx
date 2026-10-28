@@ -7,7 +7,7 @@ import { Count, Pill } from './pill'
 import { JarvisMark } from './jarvis-mark'
 import { Avatar } from './avatar'
 import { Milestones, Progress, ProgressRing, ShareBar, Steps } from './progress'
-import { Gauge } from './gauge'
+import { CellMeter, Gauge } from './gauge'
 import { Button } from './button'
 import { Kbd, Shortcut } from './kbd'
 import { Pressable } from './pressable'
@@ -175,6 +175,24 @@ describe('Gauge', () => {
     expect(cells[0].getAttribute('class')).toContain('motion-reduce:transition-none')
     expect(cells[13].getAttribute('class')).toContain('relief-sunken')
     expect((cells[3] as HTMLElement).style.transitionDelay).toBe('72ms')
+  })
+})
+
+describe('CellMeter', () => {
+  it('lights its share of cells in the tone, raised, the rest carved, in roles only', () => {
+    const { container } = render(<CellMeter value={89} tone="warning" />)
+    const cells = container.querySelectorAll('[data-slot=cell-meter] > i')
+    expect(cells).toHaveLength(5)
+    expect(container.querySelectorAll('[data-lit]')).toHaveLength(4)
+    expect(cells[0].getAttribute('class')).toContain('bg-warning')
+    expect(cells[4].getAttribute('class')).toContain('relief-sunken')
+    expect(nonRoles(container)).toEqual([])
+  })
+
+  it('tints its carved cells amber once the reading expired', () => {
+    const { container } = render(<CellMeter value={0} expired />)
+    expect(container.querySelectorAll('[data-lit]')).toHaveLength(0)
+    expect(container.querySelector('[data-slot=cell-meter] > i')?.getAttribute('class')).toContain('bg-warning/35')
   })
 })
 

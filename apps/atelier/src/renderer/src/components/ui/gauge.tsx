@@ -93,3 +93,19 @@ export function Gauge({
     </div>
   )
 }
+
+/**
+ * The gauge laid in a line, for a bar (the user bar's AI): `cells` small tiles of the logo side by side, 8 px, 2 px
+ * apart, the share lit in its tone and raised, the rest carved into the ground. `expired`: nothing to measure any more,
+ * the carved cells tinted amber.
+ */
+export function CellMeter({ value, tone = 'calm', cells = 5, expired = false, className }: { value: number; tone?: ZoneTone; cells?: number; expired?: boolean; className?: string }): React.JSX.Element {
+  const lit = litCells(value, cells)
+  return (
+    <span aria-hidden data-slot="cell-meter" data-tone={tone} className={cn('flex gap-0.5', className)}>
+      {Array.from({ length: cells }, (_, k) => (
+        <i key={k} data-lit={k < lit || undefined} className={cn('block size-2 rounded-cell transition-[background-color] duration-120', k < lit ? cn('relief', LIT[tone]) : cn('relief-sunken', expired ? 'bg-warning/35' : 'bg-text-strong/8'))} />
+      ))}
+    </span>
+  )
+}
