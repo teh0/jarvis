@@ -22,10 +22,10 @@ const headOf = (text: string): string => text.trimStart().slice(0, 120)
 export function useSmooth(text: string, whole = false): { shown: string; chunks: Chunk[]; now: number; done: boolean } {
   const latest = useRef(text)
   latest.current = text
-  const st = useRef<{ p: number; cut: number; chunks: Chunk[]; last: number; now: number }>(null)
+  const st = useRef<{ p: number; cut: number; chunks: Chunk[]; last: number; now: number; seen: string }>(null)
   if (!st.current) {
     const from = carry && carry.head && headOf(text).startsWith(carry.head.slice(0, Math.min(carry.head.length, headOf(text).length))) ? Math.min(carry.cut, text.length) : text.length > 80 ? text.length : 0
-    st.current = { p: from, cut: from, chunks: [], last: 0, now: 0 }
+    st.current = { p: from, cut: from, chunks: [], last: 0, now: 0, seen: '' }
   }
   const [, render] = useState(0)
   useEffect(() => {
@@ -39,6 +39,14 @@ export function useSmooth(text: string, whole = false): { shown: string; chunks:
       if (all.length < s.cut) Object.assign(s, { p: 0, cut: 0, chunks: [] })
       const dt = s.last ? Math.min(64, t - s.last) : 16
       s.last = t
+      // Still being written, caught up, nothing new, nothing fading: no cut to look for again (it scans the text) until
+      // more arrives. A landed reply goes on: its end is a place to stop, then it rests.
+      const idle = !whole && all === s.seen && s.p >= all.length && s.chunks.length === 0
+      s.seen = all
+      if (idle) {
+        frame = requestAnimationFrame(step)
+        return
+      }
       s.p = advance(s.p, all.length, dt)
       const cut = safeCut(all, Math.floor(s.p), whole, s.cut)
       const now = performance.now()
