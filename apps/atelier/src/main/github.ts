@@ -53,7 +53,10 @@ export async function ghState(): Promise<GhState> {
   const all = withImpliedScopes(rawScopes)
   const missing = SCOPES.filter((x) => x.required && !all.has(x.name)).map((x) => x.name)
 
-  return { installed: true, connected: s.ok, account, scopes: [...all].sort(), missing, storage }
+  // The name you gave GitHub, for Home's greeting: '' when unset or unread.
+  const name = s.ok ? (await gh(['api', 'user', '--jq', '.name'], 6000)).out.trim() : ''
+
+  return { installed: true, connected: s.ok, account, name, scopes: [...all].sort(), missing, storage }
 }
 
 /**
