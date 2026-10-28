@@ -230,6 +230,15 @@ export const COUNTERS = {
     ...inStrings(sources, outsideKit, /(?<![\w.-])relief(?:-[a-z]+)*(?![\w-])|var\(--relief-[\w-]+\)/g),
     ...cssOutsideTokens(sources).filter((s) => !s.path.startsWith(KIT)).flatMap((s) => hits(s, uncommented(s).match(/var\(--relief-[\w-]+\)/g) ?? [])),
   ],
+  /** Components (a function declared with a capital) whose name another renderer file also gives one: two `TicketCard`s
+   *  are one to rename (the spec: a component carries a unique name in the app). */
+  duplicateComponentNames: (sources: Source[]): string[] => {
+    const where = new Map<string, string[]>()
+    for (const s of sources.filter((x) => inRenderer(x) && x.path.endsWith('.tsx')))
+      for (const st of treeOf(s).statements)
+        if (ts.isFunctionDeclaration(st) && st.name && /^[A-Z]/.test(st.name.text)) where.set(st.name.text, [...(where.get(st.name.text) ?? []), s.path])
+    return [...where].filter(([, paths]) => paths.length > 1).flatMap(([name, paths]) => paths.map((p) => `${p}: ${name}`)).sort()
+  },
   /** Catalogue keys (fr.json) that no code reads: named whole in a string, or a family reached by a template's fixed
    *  head (`settings.agents.session.${k}.label`). Tests don't count: a key only a test reads is dead. */
   unusedMessageKeys: (sources: Source[]): string[] => {

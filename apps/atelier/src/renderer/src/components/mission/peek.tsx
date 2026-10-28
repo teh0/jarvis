@@ -64,7 +64,7 @@ function PrLine({ x }: { x: TicketRow }): React.JSX.Element {
 }
 
 /** One ticket: its id and type, its title, where it stands in its mission (its status, its step). */
-function TicketCard({ p, x }: { p: Peek; x: TicketRow }): React.JSX.Element {
+function TicketPeekCard({ p, x }: { p: Peek; x: TicketRow }): React.JSX.Element {
   const state: StateName = x.status === 'waiting' ? 'waitingOnYou' : x.status === 'running' ? 'inProgress' : x.status === 'dropped' ? 'stopped' : 'todo'
   const word = x.status === 'dropped' ? t('mission.ticketStatus.dropped') : x.step ? t(`mission.step.${x.step}`) : t('mission.ticketStatus.upcoming')
   return (
@@ -96,7 +96,7 @@ export function TicketHover({ id, children }: { id: string; children: React.Reac
     <HoverCard openDelay={250} closeDelay={100} onOpenChange={setOn}>
       <HoverCardTrigger asChild>{children}</HoverCardTrigger>
       <HoverCardContent side="top" align="start" className={CARD}>
-        {p && x ? <TicketCard p={p} x={x} /> : <span className="text-xs text-muted">{t('peek.reading')}</span>}
+        {p && x ? <TicketPeekCard p={p} x={x} /> : <span className="text-xs text-muted">{t('peek.reading')}</span>}
       </HoverCardContent>
     </HoverCard>
   )

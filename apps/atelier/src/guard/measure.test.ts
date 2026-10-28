@@ -128,6 +128,16 @@ describe('what the guard counts', () => {
     expect(count('reliefOutsideKit', files)).toBe(4)
   })
 
+  it('counts components that share a name across the renderer, each file declaring it', () => {
+    const files = [
+      src(`${R}a.tsx`, 'export function Card() {}\nfunction Row() {}\nconst helper = () => 1\nexport default function Page() {}'),
+      src(`${R}b.tsx`, 'function Card() {}\nexport const Row = () => null\nfunction page() {}'),
+      src(`${R}c.tsx`, 'export default function Page() {}'),
+      src(`${R}a.test.tsx`, 'function Card() {}'),
+    ]
+    expect(COUNTERS.duplicateComponentNames(files)).toEqual([`${R}a.tsx: Card`, `${R}a.tsx: Page`, `${R}b.tsx: Card`, `${R}c.tsx: Page`])
+  })
+
   it('counts the catalogue keys no code reads: a key named whole, a plural by its base, a family by its template prefix', () => {
     const files = [
       src('apps/atelier/src/shared/i18n/fr.json', JSON.stringify({ a: { used: 'x', gone: 'x', n_one: 'x', n_other: 'x', kind: { one: 'x', two: 'x' } }, b: { gone_one: 'x', gone_other: 'x' } })),

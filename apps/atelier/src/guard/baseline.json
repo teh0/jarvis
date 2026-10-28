@@ -139,5 +139,9 @@
   "unusedMessageKeys": {
     "total": 0,
     "files": {}
+  },
+  "duplicateComponentNames": {
+    "total": 0,
+    "files": {}
   }
 }
