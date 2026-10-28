@@ -1,9 +1,12 @@
 /* An agent's face (agent-face.tsx): its colour, `--face-tint`, set on the face from its role. */
-.agent-face-wash { stop-color: var(--face-tint); stop-opacity: 0.24; }
-.agent-face-wash-end { stop-color: var(--face-tint); stop-opacity: 0; }
-.agent-face-rim { stroke: color-mix(in oklab, var(--face-tint) 72%, transparent); }
-.agent-face-glow { fill: var(--face-tint); opacity: 0.85; }
-.agent-face-cell { fill: var(--logo-cell); }
+.agent-face-shell-gloss { stop-color: color-mix(in oklab, var(--face-tint), white 45%); }
+.agent-face-shell-top { stop-color: color-mix(in oklab, var(--face-tint), white 12%); }
+.agent-face-shell-bottom { stop-color: color-mix(in oklab, var(--face-tint), black 38%); }
+.agent-face-screen { stroke: color-mix(in oklab, var(--face-tint), black 55%); stroke-width: 0.6; }
+.agent-face-halo { fill: color-mix(in oklab, var(--face-tint), white 30%); stroke: color-mix(in oklab, var(--face-tint), white 30%); }
+.agent-face-mark { fill: var(--logo-cell); stroke: var(--logo-cell); }
+.agent-face-lines { fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.agent-face-eyes { stroke: none; }
 
 /* The eyes close for a blink every six seconds, each face at its own moment; still under reduced motion. */
 .agent-face-eyes { transform-box: fill-box; transform-origin: center; animation: agent-face-blink 6s infinite; }
