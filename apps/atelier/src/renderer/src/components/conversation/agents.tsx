@@ -11,7 +11,7 @@ import { Pressable } from '@/components/ui/pressable'
 import { navigation } from '@/lib/navigation'
 import { StateDot } from '@/components/ui/state-dot'
 import { AuthorAvatar, authorColor, roleName, roleOf, roleThe, type Author } from '@/components/conversation/members'
-import { verbOf, targetOf } from '@/components/conversation/tools'
+import { verbOf, doingOf } from '@/components/conversation/tools'
 import type { Ctx } from '@/components/conversation/blocks'
 import './agents.css'
 
@@ -49,11 +49,11 @@ export function useAgentLog(chatKey: string, project: string, callId: string, ru
   return log
 }
 
-/** What a subagent does right now, in a few words ('Reads activation.service.ts'): its last call, read as it goes. */
+/** What a subagent does right now, in a few words ('Lit activation.service.ts', never a raw command): its last call, read as it goes. */
 export function useAgentNow(chatKey: string, project: string, cwd: string, callId: string, running: boolean): { text: string; id: string; kind: Category | '' } {
   const log = useAgentLog(chatKey, project, callId, running, false)
   const last = [...(log?.calls.values() ?? [])].at(-1)
-  return last ? { text: `${verbOf(last.name)} ${targetOf(last, cwd)}`.trim(), id: last.id, kind: categoryOf(last.name) } : { text: '', id: '', kind: '' }
+  return last ? { text: doingOf(last, cwd), id: last.id, kind: categoryOf(last.name) } : { text: '', id: '', kind: '' }
 }
 
 /**

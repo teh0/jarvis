@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { Ask } from '../../../../shared/entities'
 import type { ChatItem } from '../../../../shared/chat'
 import { EMPTY_SKETCH, type ProjectSketch } from '../../../../shared/sketch'
-import { targetOf, verbOf } from '@/components/conversation/tools'
+import { doingOf, verbOf } from '@/components/conversation/tools'
 
 /**
  * A project's setup session, as both its screens read it — the desktop's assistant and the full screen: the session
@@ -67,10 +67,8 @@ export function nowOf(items: ChatItem[], cwd: string): { said: string; doing: st
   let doing = ''
   if (tools?.kind === 'tools') {
     const c = tools.calls.find((x) => x.status === 'running') ?? tools.calls.at(-1)
-    // A command says what it's for in its own words (Claude Code's `description`): that, rather than
-    // the command itself, which can run for lines.
-    const why = String((c?.input as Record<string, unknown> | undefined)?.description ?? '').trim()
-    if (c) doing = why || [verbOf(c.name), targetOf(c, cwd)].filter(Boolean).join(' ')
+    // In words, never the command itself, which can run for lines (conversation/tools.ts, doingOf).
+    if (c) doing = doingOf(c, cwd)
   } else if (tools?.kind === 'agent') doing = String((tools.call.input as Record<string, unknown>).description ?? '')
   return { said: said?.kind === 'ai' ? said.text : '', doing, helpers }
 }

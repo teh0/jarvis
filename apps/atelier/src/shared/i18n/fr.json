@@ -1217,6 +1217,18 @@
       "agent_one": "{{count}} agent",
       "agent_other": "{{count}} agents"
     },
+    "doing": {
+      "read": "Lit {{name}}",
+      "edit": "Modifie {{name}}",
+      "search": "Cherche « {{pattern}} »",
+      "searchCode": "Cherche « {{pattern}} » dans le code",
+      "web": "Cherche sur le web",
+      "agent": "Lance {{role}}",
+      "tests": "Lance les tests",
+      "git": "Regarde l'historique git",
+      "check": "Vérifie le code",
+      "command": "Lance une commande"
+    },
     "tool": {
       "Read": "Lit",
       "Write": "Écrit",

@@ -1,6 +1,7 @@
 // A tool call in words: its verb, its target, its command made readable, the lines an edit changes.
 import { categoryOf, isJarvis, type Category, type ToolCall } from '../../../../shared/chat'
 import { t, type MessageKey } from '../../../../shared/i18n'
+import { roleOf, roleThe } from '@/components/conversation/members'
 
 // ── Tool calls ─────────────────────────────────────────────────────────────
 
@@ -25,8 +26,75 @@ export function readableCommand(command: string, cwd: string): string {
   let c = command.replace(/\s+/g, ' ').trim()
   const cd = /^cd\s+("[^"]+"|'[^']+'|\S+)\s*(&&|;)\s*/.exec(c)
   if (cd && cd[0].length < c.length) c = c.slice(cd[0].length)
-  if (cwd) c = c.split(`${cwd}/`).join('').split(cwd).join('.')
+  if (cwd) c = c.split(`${cwd}/`).join('').replace(new RegExp(`${cwd.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=$|[\\s'"])`, 'g'), '.')
   return c
+}
+
+/**
+ * What an agent does, in French words, never its raw command (Theo, 2026-10-28: « pas terrible l'affichage de la preview
+ * des commandes lancées »): the one sentence every live line says — a ticket's card, its agents, the journal, the
+ * agent's line in the conversation. A command by the agent's own description, else by its first command; the other
+ * tools by their verb and their file's name. The raw command stays in the conversation's opened tool line.
+ */
+export function doingOf(c: ToolCall, cwd: string): string {
+  const i = c.input
+  const s = (v: unknown): string => (typeof v === 'string' ? v.trim() : '')
+  const base = (p: string): string => p.replace(/\/+$/, '').split('/').pop() ?? p
+  switch (c.name) {
+    case 'Bash': {
+      const said = s(i.description)
+      return said ? said[0].toUpperCase() + said.slice(1) : commandWords(s(i.command), cwd)
+    }
+    case 'Read':
+      return t('chatView.doing.read', { name: base(s(i.file_path)) })
+    case 'Write':
+    case 'Edit':
+    case 'MultiEdit':
+    case 'NotebookEdit':
+      return t('chatView.doing.edit', { name: base(s(i.file_path) || s(i.notebook_path)) })
+    case 'Grep':
+    case 'Glob':
+      return t('chatView.doing.search', { pattern: short(s(i.pattern)) })
+    case 'WebFetch':
+    case 'WebSearch':
+      return t('chatView.doing.web')
+    case 'Agent':
+    case 'Task':
+      return t('chatView.doing.agent', { role: roleThe(roleOf(i.subagent_type)) })
+  }
+  return verbOf(c.name)
+}
+
+/** A pattern or a name cut to what a line can hold. */
+const short = (x: string, max = 30): string => (x.length > max ? `${x.slice(0, max - 1).trimEnd()}…` : x)
+
+/** The words of a command the agent didn't describe: by its first real command (a `cd` or an `echo` says nothing). */
+export function commandWords(command: string, cwd: string): string {
+  const first = readableCommand(command, cwd)
+    .split(/\s*(?:&&|\|\||;|\|)\s*/)
+    .map((x) => x.trim().replace(/^(?:[A-Z_]+=\S+\s+)+/, ''))
+    .find((x) => x && !/^(cd|echo|export|set)\b/.test(x))
+  if (!first) return t('chatView.doing.command')
+  if (/^(?:(?:pnpm|npm|yarn|bun)\s+(?:-\S+\s+)*(?:run\s+)?test\b|(?:npx\s+|pnpm\s+(?:exec\s+)?)?(?:vitest|jest|pytest|playwright\s+test)\b|cargo\s+test|go\s+test)/.test(first))
+    return t('chatView.doing.tests')
+  const args = (from: number): string[] =>
+    (first.match(/"(?:\\.|[^"])*"|'[^']*'|\S+/g) ?? []).slice(from).filter((a) => !a.startsWith('-')).map((a) => a.replace(/^(["'])([\s\S]*)\1$/, '$2'))
+  const search = /^(git\s+grep|rg|grep|ag)\b/.exec(first)
+  if (search) {
+    const pattern = args(search[1].split(/\s+/).length)[0] ?? ''
+    return t('chatView.doing.searchCode', { pattern: short(pattern.replace(/\\(.)/g, '$1')) })
+  }
+  if (/^git\s+(diff|log|status|show|blame)\b/.test(first)) return t('chatView.doing.git')
+  const read = /^(ls|cat|head|tail|wc|less|bat|tree)\b/.exec(first)
+  if (read) {
+    const target = args(1)[0] ?? ''
+    // A folder, or a name too short to say anything: with its parent.
+    const parts = target.replace(/\/+$/, '').split('/').filter(Boolean)
+    const name = parts.length > 1 && !/\./.test(parts.at(-1) ?? '') ? parts.slice(-2).join('/') : (parts.at(-1) ?? '')
+    return name ? t('chatView.doing.read', { name }) : t('chatView.doing.command')
+  }
+  if (/\b(tsc|typecheck|build|lint|eslint|biome|check)\b/.test(first)) return t('chatView.doing.check')
+  return t('chatView.doing.command')
 }
 
 /** What a call worked on, in a few characters. */
