@@ -58,8 +58,20 @@ const fmt = (n: number, unit = '', compact = false): string => `${(compact && Ma
 
 const PAD = { top: 12, right: 16, bottom: 28 }
 
+/** A series' colour: the chart roles, in their order (tokens.css). */
+const seriesColor = (k: number): string => `var(--chart-${k + 1})`
+
+/** A column standing on its baseline: its free end rounded (3 px at most), square where it meets the axis. */
+function column(x: number, top: number, w: number, h: number, below: boolean): string {
+  const r = Math.min(3, w / 2, h)
+  const bottom = top + h
+  return below
+    ? `M${x},${top}H${x + w}V${bottom - r}Q${x + w},${bottom} ${x + w - r},${bottom}H${x + r}Q${x},${bottom} ${x},${bottom - r}Z`
+    : `M${x},${bottom}V${top + r}Q${x},${top} ${x + r},${top}H${x + w - r}Q${x + w},${top} ${x + w},${top + r}V${bottom}Z`
+}
+
 /** A ```chart block: bars, a line or an area, its legend when it has two series, its values under the pointer, its table on demand. */
-export function Chart({ source, bare = false, height: H = 240, gutter }: { source: string; /** the plot alone, without its frame (a page's own chart) */ bare?: boolean; height?: number; /** the axis labels' width, fixed so that stacked charts line up their days */ gutter?: number }): React.JSX.Element {
+export function Chart({ source, bare = false, height: H = 240, gutter, colors }: { source: string; /** the plot alone, without its frame (a page's own chart) */ bare?: boolean; height?: number; /** the axis labels' width, fixed so that stacked charts line up their days */ gutter?: number; /** the series' colours, as roles, when the page chooses them (Accueil: the accent for tickets) */ colors?: string[] }): React.JSX.Element {
   const spec = useMemo(() => chartOf(source), [source])
   const box = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(560)
@@ -84,7 +96,7 @@ export function Chart({ source, bare = false, height: H = 240, gutter }: { sourc
   const y = (v: number): number => PAD.top + h - ((v - lo) / (hi - lo || 1)) * h
   const band = w / x.length
   const cx = (i: number): number => left + band * i + band / 2
-  const color = (k: number): string => `var(--viz-${k + 1})`
+  const color = (k: number): string => colors?.[k] ?? seriesColor(k)
   // Bars: at most 24 px each, 2 px of the window between neighbours, the band's leftover is air (dataviz, marks).
   const barW = Math.max(3, Math.min(24, (band * 0.72 - 2 * (series.length - 1)) / series.length))
   const groupW = barW * series.length + 2 * (series.length - 1)
@@ -121,7 +133,7 @@ export function Chart({ source, bare = false, height: H = 240, gutter }: { sourc
                     // Nothing that day: no bar, the baseline says it.
                     if (v === null || v === 0) return null
                     const bx = cx(i) - groupW / 2 + k * (barW + 2)
-                    return <rect key={`${k}-${i}`} x={bx} y={Math.min(y(v), y(0))} width={barW} height={Math.max(1, Math.abs(y(v) - y(0)))} rx={Math.min(3, barW / 2)} fill={color(k)} />
+                    return <path key={`${k}-${i}`} d={column(bx, Math.min(y(v), y(0)), barW, Math.max(1, Math.abs(y(v) - y(0))), v < 0)} fill={color(k)} />
                   }),
                 )
               : series.map((s, k) => {
@@ -251,7 +263,7 @@ function BarsAcross({ spec, width, at, setAt, lo, hi }: { spec: ChartSpec; width
                 const len = Math.max(1, Math.abs(sx(v) - sx(0)))
                 return (
                   <g key={k}>
-                    <rect x={x0} y={by} width={len} height={thick} rx={Math.min(3, thick / 2)} fill={`var(--viz-${k + 1})`} />
+                    <rect x={x0} y={by} width={len} height={thick} rx={Math.min(3, thick / 2)} fill={seriesColor(k)} />
                     {one && (
                       <text x={x0 + len + 6} y={by + thick / 2} dy="0.32em" className="rich-axis">
                         {fmt(v, unit)}
@@ -269,7 +281,7 @@ function BarsAcross({ spec, width, at, setAt, lo, hi }: { spec: ChartSpec; width
           <span className="font-medium text-default">{x[at]}</span>
           {series.map((s, k) => (
             <span key={k} className="flex items-center gap-2 text-default">
-              <i aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: `var(--viz-${k + 1})` }} />
+              <i aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: seriesColor(k) }} />
               <span className="min-w-0 flex-1 truncate text-muted">{s.name}</span>
               <span className="ml-auto font-mono tabular-nums">{s.data[at] === null ? '—' : fmt(s.data[at] as number, unit)}</span>
             </span>

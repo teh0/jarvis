@@ -140,8 +140,8 @@ export function HomeRecap({
           <section className="flex min-w-0 flex-col gap-3">
             <SectionHeader>{t('shell.recap.fortnight')}</SectionHeader>
             <div className="flex flex-col gap-5 rounded-card border border-muted bg-input px-4 pt-4 pb-2">
-              <DayChart title={t('shell.recap.chart.shipped')} total={String(sum(shippedByDay))} days={days} data={shippedByDay} />
-              <DayChart title={t('shell.recap.chart.tokens')} total={formatTokens(sum(tokensByDay))} days={days} data={tokensByDay} />
+              <DayChart title={t('shell.recap.chart.shipped')} total={String(sum(shippedByDay))} days={days} data={shippedByDay} color="var(--accent)" />
+              <DayChart title={t('shell.recap.chart.tokens')} total={formatTokens(sum(tokensByDay))} days={days} data={tokensByDay} color="var(--chart-2)" />
             </div>
           </section>
         </div>
@@ -224,8 +224,8 @@ function MissionRow({ mission: m, state, onClick }: { mission: HomeMission; stat
   )
 }
 
-/** One chart of the fortnight: its name and its total over the days, a bar a day, nothing on a day at zero. */
-function DayChart({ title, total, days, data }: { title: string; total: string; days: Date[]; data: number[] }): React.JSX.Element {
+/** One chart of the fortnight: its name and its total over the days, a bar a day, nothing on a day at zero, in its own colour (the accent for tickets, the second series for tokens). */
+function DayChart({ title, total, days, data, color }: { title: string; total: string; days: Date[]; data: number[]; color: string }): React.JSX.Element {
   const key = data.join(',')
   const source = useMemo(() => JSON.stringify({ type: 'bar', title, x: days.map((d) => DAY_LABEL.format(d)), series: [{ name: title, data }] }), [title, days, key])
   return (
@@ -234,7 +234,7 @@ function DayChart({ title, total, days, data }: { title: string; total: string; 
         <span className="text-default">{title}</span>
         <span className="font-mono text-small text-muted tabular-nums">{total}</span>
       </span>
-      <Chart source={source} bare height={132} gutter={48} />
+      <Chart source={source} bare height={132} gutter={48} colors={[color]} />
     </div>
   )
 }
