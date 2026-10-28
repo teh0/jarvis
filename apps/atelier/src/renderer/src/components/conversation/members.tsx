@@ -42,12 +42,21 @@ const COLOR: Record<Role, string> = {
 export const roleColor = (role: Role): string => COLOR[role]
 
 /**
- * Each role's face, in the logo's cells (ui/agent-face.tsx): the Planner's steps one after the other, as a plan on a
- * calendar; the Reviewer's eye. A role without one yet keeps its colour and initial.
+ * Each role's face, in the logo's cells (ui/agent-face.tsx), one pictogram for what it does: the Researcher's
+ * magnifier, the Planner's steps one after the other as a plan on a calendar, the Builder's stacked bricks, the
+ * Implementer's prompt (>_), the Reviewer's eye, the Investigator's question mark, the Demo's play sign, the
+ * Foundation's columns, the Release's arrow up. An unknown agent keeps its colour and initial.
  */
 const FACES: Partial<Record<Role, CellMap>> = {
+  researcher: ['###..', '#.#..', '###..', '...#.', '....#'],
   planner: ['###..', '.....', '.###.', '.....', '..###'],
+  builder: ['.....', '..#..', '.#.#.', '#.#.#', '.....'],
+  implementer: ['.....', '#....', '.#...', '#.###', '.....'],
   reviewer: ['.....', '.###.', '#.#.#', '.###.', '.....'],
+  investigator: ['.###.', '...#.', '..#..', '.....', '..#..'],
+  demo: ['.#...', '.##..', '.###.', '.##..', '.#...'],
+  'foundation-updater': ['#####', '.....', '#.#.#', '#.#.#', '#####'],
+  release: ['..#..', '.###.', '#.#.#', '..#..', '..#..'],
 }
 export const roleName = (role: Role): string => t(`conversation.role.${role}` as MessageKey)
 /** 'the Researcher', 'the Implementer' (with the French article): the role inside a sentence. */
