@@ -1754,9 +1754,8 @@
       "words_one": "{{n}} mot",
       "words_other": "{{n}} mots",
       "english": "en anglais",
-      "fold": "Replier",
-      "unfold": "Déplier {{id}}",
-      "folded": "{{state}} :",
+      "tree": "Arbre",
+      "messages": "Messages",
       "now": {
         "title": "En ce moment",
         "idle": "Personne ne travaille",
