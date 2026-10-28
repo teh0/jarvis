@@ -140,6 +140,24 @@ const inStyle = (n: ts.Node): boolean => {
 /** The scale's sizes and weights (index.css); the headings are their own utilities. */
 const TYPE_SCALE = new Set(['text-xs', 'text-sm', 'text-md', 'text-lg', 'font-normal', 'font-medium', 'font-semibold'])
 
+// ── The catalogue ─────────────────────────────────────────────────────────
+
+/** The screen's text (fr.json). */
+export const CATALOGUE = 'apps/atelier/src/shared/i18n/fr.json'
+/** Every key of the catalogue, plural suffixes folded into their base ('a.n_one', 'a.n_other' → 'a.n'). */
+function catalogueKeys(text: string): string[] {
+  const keys = new Set<string>()
+  const go = (o: Record<string, unknown>, at: string): void => {
+    for (const [k, v] of Object.entries(o)) {
+      const key = `${at}${k}`
+      if (v && typeof v === 'object') go(v as Record<string, unknown>, `${key}.`)
+      else keys.add(key.replace(/_(?:zero|one|two|few|many|other)$/, ''))
+    }
+  }
+  go(JSON.parse(text) as Record<string, unknown>, '')
+  return [...keys]
+}
+
 // ── The counters ──────────────────────────────────────────────────────────
 
 const hits = (s: Source, items: string[]): string[] => items.map((x) => `${s.path}: ${x}`)
@@ -180,7 +198,7 @@ export const COUNTERS = {
   filesOver400Lines: (sources: Source[]): string[] => sources.filter((s) => inRenderer(s) && s.text.split('\n').length > 401).map((s) => s.path),
   /** French names in the code: identifiers, CSS names, file and folder names. */
   frenchIdentifiers: (sources: Source[]): string[] =>
-    sources.flatMap((s) => [
+    sources.filter((s) => s.path !== CATALOGUE).flatMap((s) => [
       ...(frenchWordsOf(s.path.replace(/^apps\/atelier\//, '')).length ? [`${s.path}: (file name)`] : []),
       ...hits(s, namesOf(s).filter((n) => frenchWordsOf(n).length > 0)),
     ]),
@@ -212,6 +230,20 @@ export const COUNTERS = {
     ...inStrings(sources, outsideKit, /(?<![\w.-])relief(?:-[a-z]+)*(?![\w-])|var\(--relief-[\w-]+\)/g),
     ...cssOutsideTokens(sources).filter((s) => !s.path.startsWith(KIT)).flatMap((s) => hits(s, uncommented(s).match(/var\(--relief-[\w-]+\)/g) ?? [])),
   ],
+  /** Catalogue keys (fr.json) that no code reads: named whole in a string, or a family reached by a template's fixed
+   *  head (`settings.agents.session.${k}.label`). Tests don't count: a key only a test reads is dead. */
+  unusedMessageKeys: (sources: Source[]): string[] => {
+    const catalogue = sources.find((s) => s.path === CATALOGUE)
+    if (!catalogue) return []
+    const named = new Set<string>()
+    const heads: string[] = []
+    for (const s of sources.filter((x) => isScript(x.path) && !isTest(x.path)))
+      walk(s, (n) => {
+        if (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n)) named.add(n.text)
+        else if (ts.isTemplateHead(n) && /^[a-zA-Z][\w.]*\.$/.test(n.text)) heads.push(n.text)
+      })
+    return hits(catalogue, catalogueKeys(catalogue.text).filter((k) => !named.has(k) && !heads.some((h) => k.startsWith(h))))
+  },
 } satisfies Record<string, (sources: Source[]) => string[]>
 
 export type Counter = keyof typeof COUNTERS

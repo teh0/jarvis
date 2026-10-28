@@ -135,5 +135,9 @@
   "typeOutsideScale": {
     "total": 0,
     "files": {}
+  },
+  "unusedMessageKeys": {
+    "total": 0,
+    "files": {}
   }
 }

@@ -1649,7 +1649,6 @@
     "starting": "Nouvelle discussion",
     "untitled": "Sans titre",
     "empty": "Rien ici pour l'instant.",
-    "ticketsShipped": "{{shipped}} sur {{total}} tickets livrés",
     "kind": {
       "mission": "Mission · {{project}}",
       "discussion": "Discussion · {{project}}"

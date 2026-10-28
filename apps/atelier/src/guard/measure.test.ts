@@ -127,6 +127,15 @@ describe('what the guard counts', () => {
     ]
     expect(count('reliefOutsideKit', files)).toBe(4)
   })
+
+  it('counts the catalogue keys no code reads: a key named whole, a plural by its base, a family by its template prefix', () => {
+    const files = [
+      src('apps/atelier/src/shared/i18n/fr.json', JSON.stringify({ a: { used: 'x', gone: 'x', n_one: 'x', n_other: 'x', kind: { one: 'x', two: 'x' } }, b: { gone_one: 'x', gone_other: 'x' } })),
+      src(`${R}A.tsx`, "t('a.used'); t('a.n', { count: 2 }); t(`a.kind.${k}`); // t('b.gone') in a comment"),
+      src(`${R}A.test.tsx`, "t('a.gone')"),
+    ]
+    expect(COUNTERS.unusedMessageKeys(files).map((h) => h.slice(h.indexOf(': ') + 2))).toEqual(['a.gone', 'b.gone'])
+  })
 })
 
 describe('the themes', () => {
