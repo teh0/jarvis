@@ -84,7 +84,7 @@ export function authorColor(a: Author): string {
 }
 
 /**
- * An author's face, a rounded square: yours from GitHub; mine the mascot's (`>_`), its cursor quicker while I
+ * An author's face, a rounded square: yours from GitHub; mine the mascot's (`>_`), its gradient quicker while I
  * work; an agent's in the logo's cells and its colour (its colour and initial until it is drawn); mine and an agent's framed by the
  * rank of the model behind it (`ModelFrame`).
  */

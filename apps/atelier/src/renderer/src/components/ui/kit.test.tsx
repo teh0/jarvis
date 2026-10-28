@@ -112,7 +112,7 @@ describe('JarvisMark', () => {
     const svg = container.querySelector('svg') as SVGElement
     expect(svg.getAttribute('width')).toBe('40')
     expect(svg.querySelector('.agent-face-flow')).not.toBeNull()
-    expect(svg.querySelectorAll('.agent-face-eyes')).toHaveLength(2)
+    expect(svg.querySelector('.agent-face-eyes')).toBeNull()
     expect(svg.hasAttribute('data-working')).toBe(false)
     expect(nonRoles(container)).toEqual([])
   })
