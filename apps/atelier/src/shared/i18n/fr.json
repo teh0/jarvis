@@ -741,11 +741,11 @@
     "retry": "Réessayer"
   },
   "sessionUsage": {
-    "breakdown": "Où sont partis les tokens",
     "conversation": "La conversation",
-    "unit": "tokens",
-    "cacheAside": "Sans compter {{cache}} relus du cache.",
-    "heaviest": "Les plus gourmands"
+    "total": "{{tokens}} tokens",
+    "cacheAside": "{{cache}} relus du cache",
+    "more": "+ {{count}} autres",
+    "less": "Replier"
   },
   "purge": {
     "reason": { "shipped": "ticket livré", "merged": "PR mergée", "setupDone": "mise en place finie", "missionDone": "mission terminée" }

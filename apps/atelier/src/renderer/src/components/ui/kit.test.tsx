@@ -1,14 +1,13 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render } from '@testing-library/react'
+import { cleanup, fireEvent, render, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { StateDot } from './state-dot'
 import { Count, Pill } from './pill'
 import { JarvisMark } from './jarvis-mark'
 import { Avatar } from './avatar'
-import { Milestones, Progress, ProgressRing, Steps } from './progress'
+import { Milestones, Progress, ProgressRing, ShareBar, Steps } from './progress'
 import { Gauge } from './gauge'
-import { Donut } from './donut'
 import { Button } from './button'
 import { Kbd, Shortcut } from './kbd'
 import { Pressable } from './pressable'
@@ -162,39 +161,38 @@ describe('Gauge', () => {
     expect(meter.getAttribute('aria-valuenow')).toBe('96')
     expect(meter.getAttribute('aria-label')).toBe('Fable')
     expect(meter.dataset.tone).toBe('danger')
-    expect(container.querySelectorAll('[data-zone]')).toHaveLength(3)
     expect(container.textContent).toContain('96')
     expect(nonRoles(container)).toEqual([])
   })
 
-  it('stays calm under its first bound, and keeps its needle at rest for whoever turned motion off', () => {
-    const { container } = render(<Gauge value={40} size="sm" />)
-    expect((container.querySelector('[role=meter]') as HTMLElement).dataset.tone).toBe('calm')
-    expect(container.querySelector('[data-slot=gauge-needle]')?.getAttribute('class')).toContain('motion-reduce:transition-none')
+  it('draws its cells carved, then lights the used share in the relief, staggered, at once without motion', async () => {
+    const { container } = render(<Gauge value={50} size="sm" />)
+    const cells = container.querySelectorAll('[data-slot=gauge] > i')
+    expect(cells).toHaveLength(14)
+    await waitFor(() => expect(container.querySelectorAll('[data-lit]')).toHaveLength(7))
+    expect(cells[0].getAttribute('class')).toContain('relief')
+    expect(cells[0].getAttribute('class')).toContain('bg-accent')
+    expect(cells[0].getAttribute('class')).toContain('motion-reduce:transition-none')
+    expect(cells[13].getAttribute('class')).toContain('relief-sunken')
+    expect((cells[3] as HTMLElement).style.transitionDelay).toBe('72ms')
   })
 })
 
-describe('Donut', () => {
-  const data = [
-    { key: 'a', value: 3, color: 'var(--chart-2)', label: 'A' },
-    { key: 'b', value: 1, color: 'var(--chart-5)', label: 'B' },
-    { key: 'c', value: 0, color: 'var(--chart-6)', label: 'C' },
-  ]
-
-  it('draws a slice for each share but an empty one, the active one set apart', () => {
-    const { container } = render(<Donut data={data} active="b" />)
-    expect([...container.querySelectorAll('[data-slice]')].map((x) => x.getAttribute('data-slice'))).toEqual(['a', 'b'])
-    expect(container.querySelector('[data-slice=b]')?.hasAttribute('data-active')).toBe(true)
-    expect(container.querySelector('[data-slice=a]')?.getAttribute('class')).toContain('opacity-35')
-  })
-
-  it('says which slice the pointer is on', () => {
-    const onActive = vi.fn()
-    const { container } = render(<Donut data={data} onActive={onActive} />)
-    fireEvent.pointerEnter(container.querySelector('[data-slice=a]') as Element)
-    expect(onActive).toHaveBeenLastCalledWith('a')
-    fireEvent.pointerLeave(container.querySelector('[data-slice=a]') as Element)
-    expect(onActive).toHaveBeenLastCalledWith(null)
+describe('ShareBar', () => {
+  it('draws a tile for each share but an empty one, as wide as its weight, in roles only', () => {
+    const { container } = render(
+      <ShareBar
+        shares={[
+          { key: 'a', value: 3, color: 'var(--chart-2)', label: 'A' },
+          { key: 'b', value: 1, color: 'var(--chart-5)', label: 'B' },
+          { key: 'c', value: 0, color: 'var(--chart-6)', label: 'C' },
+        ]}
+      />,
+    )
+    const tiles = [...container.querySelectorAll('[data-share]')] as HTMLElement[]
+    expect(tiles.map((x) => x.dataset.share)).toEqual(['a', 'b'])
+    expect(tiles.map((x) => x.style.flexGrow)).toEqual(['3', '1'])
+    expect(nonRoles(container)).toEqual([])
   })
 })
 

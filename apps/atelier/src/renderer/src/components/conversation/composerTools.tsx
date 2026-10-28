@@ -7,6 +7,7 @@ import { Check, ChevronDown, Download } from '@/components/ui/icons'
 import { UsageBreakdown, useContextWindow, useSessionUsage } from './usage'
 import { Progress } from '@/components/ui/progress'
 import { Button } from '@/components/ui/button'
+import { Tooltip } from '@/components/ui/tooltip'
 
 /**
  * What the composer says of the conversation, in its own bar at the right of the send, as ChatGPT and Codex put it
@@ -26,20 +27,19 @@ export function ComposerTools({ chatKey, session, onExport }: { chatKey: string;
               <ContextRing percent={percent ?? 0} />
             </Button>
           </HoverCardTrigger>
-          <HoverCardContent align="end" side="top" className="w-[400px] overflow-hidden p-0">
-            <div className="flex flex-col gap-1.5 border-b border-subtle px-4 pt-3 pb-3">
-              <div className="flex items-center gap-3 text-sm text-default">
+          <HoverCardContent align="end" side="top" className="w-80 overflow-hidden p-0">
+            <Tooltip label={t('composer.contextHint')} side="top">
+              <div className="flex items-center gap-3 border-b border-subtle px-4 py-2.5 text-sm text-default">
                 <span className="font-medium">{t('composer.context')}</span>
                 <Progress value={percent ?? 0} tone={(percent ?? 0) >= 80 ? 'attention' : 'default'} className="flex-1" />
-                <span className="font-mono text-xs tabular-nums">{percent === null ? '—' : `${percent} %`}</span>
+                <span className="text-xs text-muted tabular-nums">{percent === null ? '—' : `${percent} %`}</span>
               </div>
-              <span className="text-xs text-muted">{t('composer.contextHint')}</span>
-            </div>
+            </Tooltip>
             {usage && usage.total > 0 && <UsageBreakdown usage={usage} main={usage.main.input + usage.main.cache + usage.main.output} cost={c?.cost ?? 0} />}
             {onExport && (
-              <div className="border-t border-subtle p-2">
-                <Button variant="ghost" size="sm" type="button" onClick={onExport} className="w-full justify-start">
-                  <Download className="text-muted" />
+              <div className="px-2.5 pb-2.5">
+                <Button variant="quiet" size="xs" type="button" onClick={onExport}>
+                  <Download />
                   {t('chatView.export')}
                 </Button>
               </div>

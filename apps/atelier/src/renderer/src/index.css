@@ -64,6 +64,7 @@
      panels, cards and menus at 12, large popups at 16. */
   --radius-card: 12px;
   --radius-xs: 4px;
+  --radius-cell: 3px;            /* one of the logo's little cells: a gauge's tile, a share's */
   --radius-sm: 8px;
   --radius-md: 8px;
   --radius-lg: 12px;
