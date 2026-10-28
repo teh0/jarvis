@@ -7,6 +7,7 @@
 .agent-face-mark { fill: var(--logo-cell); stroke: var(--logo-cell); }
 .agent-face-lines { fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .agent-face-eyes { stroke: none; }
+.agent-face-gear { stroke: color-mix(in oklab, var(--face-tint), black 55%); stroke-width: 0.5; }
 
 /* The eyes close for a blink every six seconds, each face at its own moment; still under reduced motion. */
 .agent-face-eyes { transform-box: fill-box; transform-origin: center; animation: agent-face-blink 6s infinite; }

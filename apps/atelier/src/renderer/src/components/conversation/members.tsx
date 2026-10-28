@@ -51,8 +51,18 @@ const ring = (x: number, y: number, r: number): string => `M${x - r} ${y}a${r} $
  * grin, the Implementer's squint at work, the Reviewer's raised brow, the Investigator's monocle, the Demo's laughing
  * eyes, the Foundation's serenity, the Release's wide eyes and open mouth. An unknown agent keeps its colour and initial.
  */
-/** My face, the mascot's: its `>_`, the cursor (the part that blinks) under the line. */
-const JARVIS_FACE: FaceDrawing = { eyes: 'M12.75 14.2h3.5a.75 .75 0 0 1 0 1.5h-3.5a.75 .75 0 0 1 0-1.5z', lines: 'M7.6 8.8l3 2.6l-3 2.6' }
+/**
+ * My face, the mascot's: its `>_`, the cursor (the part that blinks) under the line; and its headset, the one only I
+ * wear, the one who listens and sends the others (Theo, 2026-10-28: « voir qu'il est au-dessus des autres »).
+ */
+const JARVIS_FACE: FaceDrawing = {
+  eyes: 'M12.75 14.2h3.5a.75 .75 0 0 1 0 1.5h-3.5a.75 .75 0 0 1 0-1.5z',
+  lines: 'M7.6 8.8l3 2.6l-3 2.6',
+  gear:
+    'M3.6 8.6V7.4Q3.6 1.9 12 1.9T20.4 7.4V8.6H19.1V7.4Q19.1 3.3 12 3.3T4.9 7.4V8.6Z' +
+    'M2.9 8.2h1.6a1.4 1.4 0 0 1 1.4 1.4v4.8a1.4 1.4 0 0 1-1.4 1.4h-1.6a1.4 1.4 0 0 1-1.4-1.4v-4.8a1.4 1.4 0 0 1 1.4-1.4z' +
+    'M19.5 8.2h1.6a1.4 1.4 0 0 1 1.4 1.4v4.8a1.4 1.4 0 0 1-1.4 1.4h-1.6a1.4 1.4 0 0 1-1.4-1.4v-4.8a1.4 1.4 0 0 1 1.4-1.4z',
+}
 
 const FACES: Partial<Record<Role, FaceDrawing>> = {
   researcher: { eyes: `${dot(8.5, 11, 0.9)}${dot(15.5, 11, 0.9)}`, lines: `${ring(8.5, 11, 2.6)}${ring(15.5, 11, 2.6)}M11.1 11h1.8M10.5 15.8h3` },
