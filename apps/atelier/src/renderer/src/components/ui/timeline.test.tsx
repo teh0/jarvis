@@ -45,10 +45,10 @@ describe('Timeline', () => {
     const items = container.querySelectorAll('[data-slot=timeline-item]')
     expect(items).toHaveLength(2)
     expect(getByText('decision').className).toContain('text-accent-text')
-    expect(items[0].querySelector('[data-slot=plate]')?.className).toContain('size-6')
+    expect(items[0].querySelector('[data-slot=timeline-tile]')?.className).toContain('size-6')
     // A milestone: the larger tile with its halo, its sentence a step heavier.
     expect(items[1].getAttribute('data-milestone')).toBe('true')
-    expect(items[1].querySelector('[data-slot=plate]')?.className).toContain('relief-glow')
+    expect(items[1].querySelector('[data-slot=timeline-tile]')?.className).toContain('relief-glow')
     expect(getByText('BAS-1').className).toContain('font-medium')
     expect(container.querySelector('time')?.textContent).toBe('12:44')
   })
@@ -83,7 +83,7 @@ describe('Timeline', () => {
         </TimelineItem>
       </Timeline>,
     )
-    expect(container.querySelector('[data-slot=plate] [data-testid=face]')).toBeTruthy()
+    expect(container.querySelector('[data-slot=timeline-tile] [data-testid=face]')).toBeTruthy()
     expect(getByText('2 min')).toBeTruthy()
     getByRole('button', { name: /APP-51/ }).click()
     expect(opened).toBe(1)
@@ -101,15 +101,15 @@ describe('TimelineStep', () => {
       </Timeline>,
     )
     const [done, current, todo] = [...container.querySelectorAll('[data-slot=timeline-step]')]
-    expect(done.querySelector('[data-slot=plate]')?.className).toContain('bg-success')
-    expect(done.querySelector('[data-slot=plate] svg')).toBeTruthy()
+    expect(done.querySelector('[data-slot=timeline-tile]')?.className).toContain('bg-success')
+    expect(done.querySelector('[data-slot=timeline-tile] svg')).toBeTruthy()
     expect(getByText('read').className).toContain('text-muted')
-    expect(current.querySelector('[data-slot=plate]')?.textContent).toBe('2')
-    expect(current.querySelector('[data-slot=plate]')?.className).toContain('text-accent-text')
+    expect(current.querySelector('[data-slot=timeline-tile]')?.textContent).toBe('2')
+    expect(current.querySelector('[data-slot=timeline-tile]')?.className).toContain('text-accent-text')
     expect(current.innerHTML).toContain('motion-safe:animate-pulse')
     expect(getByText('the gauge').className).toContain('heading-sm')
     expect(getByText('a hollow of 28 px')).toBeTruthy()
-    expect(todo.querySelector('[data-slot=plate]')?.textContent).toBe('3')
+    expect(todo.querySelector('[data-slot=timeline-tile]')?.textContent).toBe('3')
     expect(todo.innerHTML).not.toContain('animate-pulse')
   })
 
@@ -130,7 +130,7 @@ describe('TimelineStep', () => {
     )
     expect(queryByText('steps')).toBeTruthy()
     expect(getByRole('button', { name: /the gauge/ }).getAttribute('aria-expanded')).toBe('true')
-    expect(container.querySelector('[data-slot=plate]')?.className).toContain('anim-task-done')
+    expect(container.querySelector('[data-slot=timeline-tile]')?.className).toContain('anim-task-done')
     expect(container.innerHTML).toContain('anim-check')
   })
 })

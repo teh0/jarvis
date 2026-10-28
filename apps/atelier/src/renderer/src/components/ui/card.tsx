@@ -5,15 +5,15 @@ import type { Phase } from "@/components/ui/row"
 import "./skin.css"
 
 /**
- * The kit's card, as Discord's: its height said by its lightness, and by the relief's soft shadow. Three grounds: `sunken`, a step under the page with a soft rule (a thing to do from here);
- * `raised`, the page's lifted surface with a hairline (a document, a panel's frame); `top`, the brightest surface
- * without a rule (an embed in the conversation). A clickable card lifts one step under the pointer. The raised and the
- * top ones take the logo's relief, lifted (a rim of light, a soft shadow); the sunken one stays flat, as a list's ground.
+ * The kit's card, as Discord's: flat, its height said by its lightness alone — no rim, no shadow (Theo, 2026-10-28:
+ * the relief everywhere drowned what matters). Three grounds: `sunken`, a step under the page with a soft rule (a thing
+ * to do from here); `raised`, the page's lifted surface with a hairline (a document, a panel's frame); `top`, the
+ * brightest surface without a rule (an embed in the conversation). A clickable card lifts one step under the pointer.
  */
 const TONE = {
   sunken: "border border-muted bg-input",
-  raised: "relief-lifted border border-subtle bg-surface-high text-default",
-  top: "relief-lifted bg-surface-highest",
+  raised: "border border-subtle bg-surface-high text-default",
+  top: "bg-surface-highest",
 } as const
 const LIFT = {
   sunken: "hover:bg-surface-higher",

@@ -20,7 +20,7 @@ export function UserBar({ account, onSettings }: { account: string | null; onSet
   return (
     <div className="absolute bottom-2 left-2 z-20 flex h-14 w-[304px] items-center gap-3 rounded-control border border-muted bg-base-low px-2 select-none">
       <span className="relative shrink-0">
-        <Avatar name={name} src={githubPicture(account)} size={32} relief />
+        <Avatar name={name} src={githubPicture(account)} size={32} />
         <StateDot state="success" size="md" className="absolute -right-0.5 -bottom-0.5 ring-2 ring-bg-base-low" />
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">

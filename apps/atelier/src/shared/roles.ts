@@ -67,7 +67,7 @@ export const ROLES: readonly string[] = [
   '--relief-edge',
   '--relief-shadow',
   '--relief-raised',
-  '--relief-lifted',
+  '--relief-selected',
   '--relief-sunken',
   '--elevation-low',
   '--elevation-menu',

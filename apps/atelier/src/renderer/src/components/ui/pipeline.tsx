@@ -9,7 +9,7 @@ export type PipelineState = "done" | "running" | "waiting" | "external" | "faile
 
 export type PipelineNode = {
   id: string
-  /** its name, under its plate */
+  /** its name, under its disc */
   label: string
   state: PipelineState
   /** its own glyph (a filled one), shown at work and to come; a state's glyph otherwise */
@@ -22,15 +22,15 @@ export type PipelineNode = {
   action?: React.ReactNode
 }
 
-const PLATE: Record<PipelineState, string> = {
-  done: "relief bg-success/18 text-success-text",
-  // A phase at work: the release's colour, its band of light crossing the plate (skin.css).
-  running: "relief skin-tint skin-sweep bg-phase-release/22 text-phase-release",
-  waiting: "relief bg-warning/18 text-warning-text",
-  external: "relief bg-text-faint/18 text-muted",
-  failed: "relief bg-danger/18 text-danger-text",
-  // Not reached: carved in, not yet raised.
-  todo: "relief-sunken bg-input text-faint",
+const DISC: Record<PipelineState, string> = {
+  done: "bg-success/18 text-success-text",
+  // A phase at work: the release's colour, its band of light crossing the disc (skin.css).
+  running: "skin-tint skin-sweep bg-phase-release/22 text-phase-release",
+  waiting: "bg-warning/18 text-warning-text",
+  external: "bg-text-faint/18 text-muted",
+  failed: "bg-danger/18 text-danger-text",
+  // Not reached: the field's ground under a dashed rule.
+  todo: "border border-dashed border-normal bg-input text-faint",
 }
 const STATUS: Record<PipelineState, string> = {
   done: "text-success-text",
@@ -43,10 +43,10 @@ const STATUS: Record<PipelineState, string> = {
 const GLYPH: Partial<Record<PipelineState, LucideIcon>> = { done: CheckBold, waiting: BellFill, external: CircleDashedFill, failed: XCircleFill }
 
 /**
- * A pipeline drawn as a path: its stages left to right, each a 40 px plate in the logo's relief with a filled glyph
+ * A pipeline drawn as a path: its stages left to right, each a flat 40 px disc with a filled glyph
  * — a check on green passed, its own glyph in the release's colour with a band of light crossing it at work, a bell on
- * amber when it waits on your yes, a cross on red failed, carved in and pale to come —, joined by a line that is
- * green once the stage before it passed. Under each plate its name, its state in a few words in its colour, its proof
+ * amber when it waits on your yes, a cross on red failed, dashed and pale to come —, joined by a line that is
+ * green once the stage before it passed. Under each disc its name, its state in a few words in its colour, its proof
  * in grey, and the gesture it waits for. With `onSelect` a stage is pressable (its details open beside the pipeline,
  * `selected` lit). Many stages scroll sideways rather than squeeze.
  */
@@ -58,7 +58,7 @@ function Pipeline({ nodes, selected = null, onSelect, label, className }: { node
         const next = nodes[k + 1]
         const body = (
           <>
-            <span data-skin={n.state === "running" ? "release" : undefined} className={cn("grid size-10 shrink-0 place-items-center rounded-card transition-colors duration-120", PLATE[n.state])}>
+            <span data-skin={n.state === "running" ? "release" : undefined} className={cn("grid size-10 shrink-0 place-items-center rounded-full transition-colors duration-120", DISC[n.state])}>
               <Glyph className="size-5" aria-hidden />
             </span>
             <span className="flex min-w-0 flex-col items-center gap-0.5 text-center">
@@ -71,7 +71,7 @@ function Pipeline({ nodes, selected = null, onSelect, label, className }: { node
         return (
           <li key={n.id} data-state={n.state} className="relative flex min-w-0 flex-col items-center gap-2 px-2">
             {next && (
-              // From this plate's edge to the next one's, through the gap: green once this stage passed.
+              // From this disc's edge to the next one's, through the gap: green once this stage passed.
               <span aria-hidden data-done={n.state === "done" || undefined} className={cn("absolute top-6 h-0.5 -translate-y-1/2 rounded-full", n.state === "done" ? "bg-success/60" : "bg-text-strong/12")} style={{ left: "calc(50% + 28px)", right: "calc(-50% + 28px)" }} />
             )}
             {onSelect ? (

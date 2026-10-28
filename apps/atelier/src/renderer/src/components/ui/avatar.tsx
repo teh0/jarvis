@@ -7,9 +7,9 @@ export const githubPicture = (account: string | null): string | undefined => (ac
 /**
  * The kit's disc, round: a picture when there is one (and it loads), else the initial of its name — on the selected
  * ground in the default ink, or on its own colour (an agent's role, a colour role) in the dark ink, sized to the disc.
- * 32 px by default. `relief`: in the logo's relief, drawn over the picture (you, in the user bar).
+ * 32 px by default.
  */
-export function Avatar({ name, src, color, size = 32, relief = false, className }: { name: string; src?: string; color?: string; size?: number; relief?: boolean; className?: string }): React.JSX.Element {
+export function Avatar({ name, src, color, size = 32, className }: { name: string; src?: string; color?: string; size?: number; className?: string }): React.JSX.Element {
   const [failed, setFailed] = useState(false)
   const picture = src && !failed
   return (
@@ -17,8 +17,7 @@ export function Avatar({ name, src, color, size = 32, relief = false, className 
       aria-hidden
       style={{ width: size, height: size, ...(color && !picture ? { background: color, fontSize: Math.round(size * 0.42) } : {}) }}
       className={cn(
-        'grid shrink-0 place-items-center rounded-full font-semibold select-none [&>img]:rounded-full',
-        relief ? 'relief-over' : 'overflow-hidden',
+        'grid shrink-0 place-items-center overflow-hidden rounded-full font-semibold select-none [&>img]:rounded-full',
         color && !picture ? 'leading-none text-bg-base-lowest' : 'bg-selected text-sm text-default',
         className,
       )}

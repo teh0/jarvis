@@ -700,7 +700,7 @@ describe('Card', () => {
     const working = container.firstElementChild as HTMLElement
     expect(working.dataset.skin).toBe('implement')
     expect(working.className).toContain('skin-sweep')
-    expect(working.className).toContain('relief-lifted')
+    expect(working.className).not.toContain('relief')
     rerender(<Card>Rien</Card>)
     expect((container.firstElementChild as HTMLElement).dataset.skin).toBeUndefined()
   })
@@ -749,22 +749,35 @@ describe('the relief (the logo\'s material, tokens.css)', () => {
     }
   })
 
-  it('lifts the raised and top cards, never the sunken one', () => {
-    const { getByText, rerender } = render(<Card tone="raised">Carte</Card>)
-    expect(getByText('Carte').className).toContain('relief-lifted')
-    rerender(<Card tone="sunken">Carte</Card>)
-    expect(getByText('Carte').className).not.toContain('relief')
+  it('leaves every card flat, as Discord\'s: no rim, no veil, no shadow', () => {
+    for (const tone of ['raised', 'top', 'sunken'] as const) {
+      const { getByText, unmount } = render(<Card tone={tone}>Carte</Card>)
+      expect(getByText('Carte').className).not.toMatch(/relief|shadow/)
+      unmount()
+    }
   })
 
-  it('carves the fields in, not the bare ones, and frames a composer the same way', () => {
+  it('leaves the pills and the counts flat', () => {
+    const { container } = render(
+      <>
+        <Pill tone="active" dot>En cours</Pill>
+        <Count n={3} tone="alert" />
+        <Count n={12} />
+      </>,
+    )
+    for (const el of container.children) expect(el.className).not.toMatch(/relief|shadow/)
+  })
+
+  it('draws the fields and the composer flat, a subtle rule round them', () => {
     const { getByRole, rerender } = render(<Input aria-label="champ" />)
-    expect(getByRole('textbox').className).toContain('relief-sunken')
-    rerender(<Input aria-label="champ" variant="bare" />)
     expect(getByRole('textbox').className).not.toContain('relief')
+    expect(getByRole('textbox').className).toContain('border-subtle')
     rerender(<Textarea aria-label="champ" />)
-    expect(getByRole('textbox').className).toContain('relief-sunken')
+    expect(getByRole('textbox').className).not.toContain('relief')
+    expect(getByRole('textbox').className).toContain('border-subtle')
     const frame = render(<InputFrame>barre</InputFrame>).getByText('barre')
-    expect(frame.className).toContain('relief-sunken')
+    expect(frame.className).not.toContain('relief')
+    expect(frame.className).toContain('border-subtle')
     expect(frame.className).toContain('bg-surface-high')
   })
 
@@ -776,10 +789,8 @@ describe('the relief (the logo\'s material, tokens.css)', () => {
     expect(getByText('L').hasAttribute('data-selected')).toBe(true)
   })
 
-  it('puts a face in relief only when asked', () => {
-    const { container, rerender } = render(<Avatar name="Theo" />)
+  it('keeps a face flat', () => {
+    const { container } = render(<Avatar name="Theo" />)
     expect((container.firstElementChild as HTMLElement).className).not.toContain('relief')
-    rerender(<Avatar name="Theo" relief />)
-    expect((container.firstElementChild as HTMLElement).className).toContain('relief-over')
   })
 })

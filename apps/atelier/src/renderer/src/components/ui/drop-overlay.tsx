@@ -94,7 +94,7 @@ function DropOverlay({
           <div
             role={over ? "status" : undefined}
             className={cn(
-              "relief-lifted flex max-w-sm flex-col items-center gap-2 rounded-card bg-surface-high px-10 pt-8 pb-7 text-center shadow-menu transition-transform duration-150 motion-reduce:transition-none",
+              "flex max-w-sm flex-col items-center gap-2 rounded-card bg-surface-high px-10 pt-8 pb-7 text-center shadow-menu transition-transform duration-150 motion-reduce:transition-none",
               over ? "scale-100" : "scale-95",
             )}
           >

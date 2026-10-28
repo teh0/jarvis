@@ -21,11 +21,12 @@ describe('Pipeline', () => {
     // A line out of every stage but the last.
     const lines = [...container.querySelectorAll('li > span[aria-hidden]')] as HTMLElement[]
     expect(lines.map((l) => l.hasAttribute('data-done'))).toEqual([true, false, false])
-    // At work: the release's colour with its sweep; to come: carved in.
-    const plates = [...container.querySelectorAll('li .size-10')] as HTMLElement[]
-    expect(plates[1].className).toContain('skin-sweep')
-    expect(plates[1].dataset.skin).toBe('release')
-    expect(plates[3].className).toContain('relief-sunken')
+    // Flat discs. At work: the release's colour with its sweep; to come: dashed.
+    const discs = [...container.querySelectorAll('li .size-10')] as HTMLElement[]
+    for (const d of discs) expect(d.className).not.toMatch(/relief|shadow/)
+    expect(discs[1].className).toContain('skin-sweep')
+    expect(discs[1].dataset.skin).toBe('release')
+    expect(discs[3].className).toContain('border-dashed')
     expect(getByText('12 tests passés')).toBeTruthy()
     expect(getByText('Me le demander')).toBeTruthy()
     expect(container.querySelector('[style*="color"], [style*="background"]')).toBeNull()

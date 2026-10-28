@@ -180,24 +180,26 @@
   --logo-texture: var(--palette-white);
   --logo-rim: color-mix(in oklab, var(--palette-white) 8%, transparent);
   --logo-shadow: color-mix(in oklab, var(--palette-black) 45%, transparent);
-  /* The relief: the logo's material (scripts/icon.py) on what one touches. A veil lighter at the top and darker at the
+  /* The relief: the logo's material (scripts/icon.py), kept for the few things one presses or that stand for the logo
+     (Theo, 2026-10-28: « pas sur tous », the rest flat as Discord's). A veil lighter at the top and darker at the
      bottom laid over any fill, so it follows the theme, the tint and the accent; a pixel of light along the top edge
-     (the rim), a darker one along the bottom (the edge), a soft shadow under it. Raised for a key, lifted for a card
-     or a popup, sunken for a field and a pressed key. Put on by the kit only, through the utilities at the bottom. */
+     (the rim), a darker one along the bottom (the edge), a soft shadow under it. Raised for a key, sunken for a key
+     held down and a gauge's empty cell, a rim and a faint shadow for what is chosen. Put on by the kit only, through
+     the utilities at the bottom. */
   --relief-top: color-mix(in oklab, var(--palette-white) 8%, transparent);
   --relief-bottom: color-mix(in oklab, var(--palette-black) 12%, transparent);
   --relief-rim: color-mix(in oklab, var(--palette-white) 14%, transparent);
   --relief-edge: color-mix(in oklab, var(--palette-black) 28%, transparent);
   --relief-shadow: color-mix(in oklab, var(--palette-black) 35%, transparent);
   --relief-raised: inset 0 1px 0 var(--relief-rim), inset 0 -1px 0 var(--relief-edge), 0 1px 2px var(--relief-shadow);
-  --relief-lifted: inset 0 1px 0 var(--relief-rim), 0 1px 3px var(--relief-shadow);
+  --relief-selected: inset 0 1px 0 var(--relief-rim), 0 1px 2px var(--relief-shadow);
   --relief-sunken: inset 0 1px 2px var(--relief-edge), inset 0 -1px 0 var(--relief-rim);
 
-  /* Shadows, only under what floats, its rim lit as the relief's. */
-  --elevation-low: inset 0 1px 0 var(--relief-rim), 0 6px 20px color-mix(in oklab, var(--palette-black) 35%, transparent), 0 1px 3px color-mix(in oklab, var(--palette-black) 30%, transparent);
-  --elevation-menu: inset 0 1px 0 var(--relief-rim), 0 12px 24px color-mix(in oklab, var(--palette-black) 24%, transparent), 0 0 0 1px color-mix(in oklab, var(--palette-white) 8%, transparent);
-  --elevation-float: inset 0 1px 0 var(--relief-rim), 0 12px 24px color-mix(in oklab, var(--palette-black) 24%, transparent), 0 0 0 1px color-mix(in oklab, var(--palette-white) 8%, transparent);
-  --elevation-high: inset 0 1px 0 var(--relief-rim), 0 12px 24px color-mix(in oklab, var(--palette-black) 24%, transparent), 0 0 0 1px color-mix(in oklab, var(--palette-white) 8%, transparent);
+  /* Shadows, only under what floats: a soft drop and a hairline round it, no rim of light (nothing floating is a key). */
+  --elevation-low: 0 6px 20px color-mix(in oklab, var(--palette-black) 35%, transparent), 0 1px 3px color-mix(in oklab, var(--palette-black) 30%, transparent);
+  --elevation-menu: 0 12px 24px color-mix(in oklab, var(--palette-black) 24%, transparent), 0 0 0 1px color-mix(in oklab, var(--palette-white) 8%, transparent);
+  --elevation-float: 0 12px 24px color-mix(in oklab, var(--palette-black) 24%, transparent), 0 0 0 1px color-mix(in oklab, var(--palette-white) 8%, transparent);
+  --elevation-high: 0 12px 24px color-mix(in oklab, var(--palette-black) 24%, transparent), 0 0 0 1px color-mix(in oklab, var(--palette-white) 8%, transparent);
 }
 
 /* Dark: Discord's "Dark". */
@@ -266,12 +268,12 @@
   --relief-edge: color-mix(in oklab, var(--palette-black) 32%, transparent);
   --relief-shadow: color-mix(in oklab, var(--palette-black) 45%, transparent);
   --relief-raised: inset 0 1px 0 var(--relief-rim), inset 0 -1px 0 var(--relief-edge), 0 1px 2px var(--relief-shadow);
-  --relief-lifted: inset 0 1px 0 var(--relief-rim), 0 1px 3px var(--relief-shadow);
+  --relief-selected: inset 0 1px 0 var(--relief-rim), 0 1px 2px var(--relief-shadow);
   --relief-sunken: inset 0 1px 2px var(--relief-edge), inset 0 -1px 0 var(--relief-rim);
-  --elevation-low: inset 0 1px 0 var(--relief-rim), 0 6px 20px color-mix(in oklab, var(--palette-black) 35%, transparent), 0 1px 3px color-mix(in oklab, var(--palette-black) 30%, transparent);
-  --elevation-menu: inset 0 1px 0 var(--relief-rim), 0 12px 24px color-mix(in oklab, var(--palette-black) 24%, transparent), 0 0 0 1px color-mix(in oklab, var(--palette-white) 8%, transparent);
-  --elevation-float: inset 0 1px 0 var(--relief-rim), 0 12px 24px color-mix(in oklab, var(--palette-black) 24%, transparent), 0 0 0 1px color-mix(in oklab, var(--palette-white) 8%, transparent);
-  --elevation-high: inset 0 1px 0 var(--relief-rim), 0 12px 24px color-mix(in oklab, var(--palette-black) 24%, transparent), 0 0 0 1px color-mix(in oklab, var(--palette-white) 8%, transparent);
+  --elevation-low: 0 6px 20px color-mix(in oklab, var(--palette-black) 35%, transparent), 0 1px 3px color-mix(in oklab, var(--palette-black) 30%, transparent);
+  --elevation-menu: 0 12px 24px color-mix(in oklab, var(--palette-black) 24%, transparent), 0 0 0 1px color-mix(in oklab, var(--palette-white) 8%, transparent);
+  --elevation-float: 0 12px 24px color-mix(in oklab, var(--palette-black) 24%, transparent), 0 0 0 1px color-mix(in oklab, var(--palette-white) 8%, transparent);
+  --elevation-high: 0 12px 24px color-mix(in oklab, var(--palette-black) 24%, transparent), 0 0 0 1px color-mix(in oklab, var(--palette-white) 8%, transparent);
 }
 
 /* Onyx: Discord's "Onyx". */
@@ -341,12 +343,12 @@
   --relief-edge: color-mix(in oklab, var(--palette-black) 36%, transparent);
   --relief-shadow: color-mix(in oklab, var(--palette-black) 55%, transparent);
   --relief-raised: inset 0 1px 0 var(--relief-rim), inset 0 -1px 0 var(--relief-edge), 0 1px 2px var(--relief-shadow);
-  --relief-lifted: inset 0 1px 0 var(--relief-rim), 0 1px 3px var(--relief-shadow);
+  --relief-selected: inset 0 1px 0 var(--relief-rim), 0 1px 2px var(--relief-shadow);
   --relief-sunken: inset 0 1px 2px var(--relief-edge), inset 0 -1px 0 var(--relief-rim);
-  --elevation-low: inset 0 1px 0 var(--relief-rim), 0 6px 20px color-mix(in oklab, var(--palette-black) 35%, transparent), 0 1px 3px color-mix(in oklab, var(--palette-black) 30%, transparent);
-  --elevation-menu: inset 0 1px 0 var(--relief-rim), 0 12px 24px color-mix(in oklab, var(--palette-black) 24%, transparent), 0 0 0 1px color-mix(in oklab, var(--palette-white) 8%, transparent);
-  --elevation-float: inset 0 1px 0 var(--relief-rim), 0 12px 24px color-mix(in oklab, var(--palette-black) 24%, transparent), 0 0 0 1px color-mix(in oklab, var(--palette-white) 8%, transparent);
-  --elevation-high: inset 0 1px 0 var(--relief-rim), 0 12px 24px color-mix(in oklab, var(--palette-black) 24%, transparent), 0 0 0 1px color-mix(in oklab, var(--palette-white) 8%, transparent);
+  --elevation-low: 0 6px 20px color-mix(in oklab, var(--palette-black) 35%, transparent), 0 1px 3px color-mix(in oklab, var(--palette-black) 30%, transparent);
+  --elevation-menu: 0 12px 24px color-mix(in oklab, var(--palette-black) 24%, transparent), 0 0 0 1px color-mix(in oklab, var(--palette-white) 8%, transparent);
+  --elevation-float: 0 12px 24px color-mix(in oklab, var(--palette-black) 24%, transparent), 0 0 0 1px color-mix(in oklab, var(--palette-white) 8%, transparent);
+  --elevation-high: 0 12px 24px color-mix(in oklab, var(--palette-black) 24%, transparent), 0 0 0 1px color-mix(in oklab, var(--palette-white) 8%, transparent);
 }
 
 /* ── The utilities: each points at a role, and only at one ────────────────
@@ -433,29 +435,25 @@
   --shadow-float: var(--elevation-float);
   --shadow-high: var(--elevation-high);
   --shadow-relief-raised: var(--relief-raised);
-  --shadow-relief-lifted: var(--relief-lifted);
+  --shadow-relief-selected: var(--relief-selected);
   --shadow-relief-sunken: var(--relief-sunken);
 }
 
 /* The relief, the one place it is drawn: one class a kit piece puts on (components/ui/ only, the guard's
-   reliefOutsideKit). `relief`, a key: the veil, the rim, the edge, the shadow (a button, a project's square, a badge);
-   `relief-lifted`, a surface: the rim and the shadow, the veil only at its top (a card, a tile); `relief-sunken`, the
-   inverse, carved in: darker at the top, the rim at the bottom (a field, the composer, a key held down); `relief-over`,
-   the key drawn over a picture; `relief-selected`, the chosen row or tab. Its shadow
-   goes through Tailwind's, so a focus ring still adds to it. */
+   reliefOutsideKit), and only on what one presses or what stands for the logo; cards, pills, fields and popups stay
+   flat. `relief`, a key: the veil, the rim, the edge, the shadow (a filled button, a gauge's lit cell); `relief-sunken`,
+   the inverse, carved in: darker at the top, the rim at the bottom (a key held down, a gauge's empty cell);
+   `relief-over`, the key drawn over a picture (the rail's squares, the music's cover); `relief-selected`, the chosen
+   row or tab, discreet. Its shadow goes through Tailwind's, so a focus ring still adds to it. */
 @utility relief {
   background-image: linear-gradient(var(--relief-top), var(--relief-bottom));
   @apply shadow-relief-raised;
-}
-@utility relief-lifted {
-  background-image: linear-gradient(var(--relief-top), transparent 48px);
-  @apply shadow-relief-lifted;
 }
 @utility relief-sunken {
   background-image: linear-gradient(var(--relief-bottom), transparent);
   @apply shadow-relief-sunken;
 }
-/* The key's relief drawn over what fills the element (a picture would hide an inset shadow): a project's square, a face. */
+/* The key's relief drawn over what fills the element (a picture would hide an inset shadow): a project's square, a cover. */
 @utility relief-over {
   position: relative;
   &::after {
@@ -470,13 +468,12 @@
   /* Chosen (the project on screen in the rail): lifted a little higher. */
   &[data-selected]::after { box-shadow: var(--relief-raised), 0 3px 8px var(--relief-shadow); }
 }
-/* What is chosen in a list or a row of tabs (Intercom's selection): a plate a step lighter than its ground, its rim and
-   its soft shadow, in the strong ink; the others stay flat. */
+/* What is chosen in a list or a row of tabs (Intercom's selection): a ground a step lighter than its own, a pixel of
+   light along its top and a faint shadow, in the strong ink; the others stay flat. No veil: it stays discreet. */
 @utility relief-selected {
   background-color: var(--interactive-selected);
-  background-image: linear-gradient(var(--relief-top), transparent);
   color: var(--text-strong);
-  @apply shadow-relief-lifted;
+  @apply shadow-relief-selected;
 }
 /* A milestone's tile (ui/timeline.tsx): around the key, a soft halo of its own ink (`currentColor`, the tone its glyph
    is written in), as the logo's squares glow. */

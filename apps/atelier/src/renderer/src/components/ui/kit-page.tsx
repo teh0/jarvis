@@ -45,7 +45,7 @@ const TYPE = [
 /** The roles that are shadows, drawn through their utility. */
 const SHADOWS: Record<string, string> = {
   '--relief-raised': 'shadow-relief-raised',
-  '--relief-lifted': 'shadow-relief-lifted',
+  '--relief-selected': 'shadow-relief-selected',
   '--relief-sunken': 'shadow-relief-sunken',
   '--elevation-low': 'shadow-low',
   '--elevation-menu': 'shadow-menu',
@@ -56,7 +56,8 @@ const SHADOWS: Record<string, string> = {
 /**
  * The kit page, in development only (⌘K 'Kit'): every piece of components/ui and every colour role, drawn side by
  * side in Ash, Dark and Onyx — each column under its theme's class — to see at a glance what a theme breaks; the
- * logo's relief on its own, as each piece takes it.
+ * logo's relief on its own, on the few pieces that take it (the mark, the squares, the gauge, the keys), beside the
+ * flat cards and field.
  */
 export function KitPage(): React.JSX.Element {
   return (
@@ -155,11 +156,7 @@ function Column({ theme }: { theme: (typeof THEMES)[number] }): React.JSX.Elemen
           <JarvisMark size={48} />
           <Plate className="size-12 rounded-2xl bg-surface-higher font-semibold text-default">{t('kit.sample.row').charAt(0)}</Plate>
           <Plate selected className="size-12 rounded-2xl bg-surface-higher font-semibold text-default">{t('kit.sample.selected').charAt(0)}</Plate>
-          <Avatar name={t('kit.sample.row')} relief size={40} />
-          <Count n={3} tone="alert" />
-          <Pill tone="active" dot>
-            {PILLS[1]}
-          </Pill>
+          <Gauge value={60} size="sm" />
         </div>
         <div className="flex flex-wrap gap-2">
           {BUTTONS.slice(0, 3).map((v) => (

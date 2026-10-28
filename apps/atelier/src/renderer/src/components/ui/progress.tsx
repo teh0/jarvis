@@ -44,7 +44,7 @@ type Share = {
 }
 
 /**
- * The shares of a total on one slim line, 8 px: each its own small rounded tile in its colour, in the kit's relief, as
+ * The shares of a total on one slim line, 8 px: each its own small flat rounded tile in its colour, as
  * wide as its weight, 2 px apart; the kit's tooltip names the one hovered. A share of nothing is left out.
  */
 export function ShareBar({ shares, className }: { shares: Share[]; className?: string }): React.JSX.Element {
@@ -54,7 +54,7 @@ export function ShareBar({ shares, className }: { shares: Share[]; className?: s
         .filter((s) => s.value > 0)
         .map((s) => (
           <Tooltip key={s.key} label={s.label} side="top">
-            <i data-share={s.key} className="relief block h-full min-w-1 rounded-cell transition-opacity duration-120 hover:opacity-80" style={{ flexGrow: s.value, flexBasis: 0, backgroundColor: s.color }} />
+            <i data-share={s.key} className="block h-full min-w-1 rounded-cell transition-opacity duration-120 hover:opacity-80" style={{ flexGrow: s.value, flexBasis: 0, backgroundColor: s.color }} />
           </Tooltip>
         ))}
     </span>
@@ -63,7 +63,7 @@ export function ShareBar({ shares, className }: { shares: Share[]; className?: s
 
 /** A share's colour as a small tile, 8 px, as the bar draws it: the mark of its row in a legend. */
 export function ShareSwatch({ color }: { color: string }): React.JSX.Element {
-  return <i aria-hidden data-slot="share-swatch" className="relief block size-2 shrink-0 rounded-cell" style={{ backgroundColor: color }} />
+  return <i aria-hidden data-slot="share-swatch" className="block size-2 shrink-0 rounded-cell" style={{ backgroundColor: color }} />
 }
 
 /** held: its turn came and it waits on no one — a release grouped with others, later. */

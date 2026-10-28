@@ -1,11 +1,10 @@
 import { cn } from 'cn'
 import { CheckBold, ChevronRight, type LucideIcon } from '@/components/ui/icons'
-import { Plate } from '@/components/ui/plate'
 import { Pressable } from '@/components/ui/pressable'
 
 /**
  * The kit's timeline (Theo, 2026-10-28: the mission's note read well but was 'a bit sad', it wanted 'a visual element of
- * timeline, of milestones'): moments down a spine, each a small round tile of the logo's relief holding a filled glyph in
+ * timeline, of milestones'): moments down a spine, each a small flat round tile holding a filled glyph in
  * its tone, its kind and hour on one line, its sentence under it. The spine is drawn between the tiles, a 2 px hairline
  * that leaves a breath around each and fades out under the last. A day opens with a hollow ring and its name; a
  * milestone (shipped, done) has a larger tile with a soft halo of its ink, its sentence a step heavier.
@@ -63,7 +62,7 @@ export function withDays<T>(moments: readonly T[], dayOf: (x: T) => string, rend
 }
 
 /**
- * One moment: its tile (`icon` in `tone`, or `node` — an agent's face — in the same relief), `kind` in its tone and
+ * One moment: its tile (`icon` in `tone`, or `node` — an agent's face — on the same tile), `kind` in its tone and
  * `time` in grey on one line, the sentence under them, `trailing` at the right (how long, how it ended). `milestone`: the
  * larger tile with its halo, the sentence in medium. `live`: the tile breathes (work is under way; still without motion).
  * `fresh`: it has just arrived, and slides in. `onClick`: the moment opens something (an agent's thread).
@@ -115,14 +114,14 @@ export function TimelineItem({
       <div className={cn('text-sm text-default', milestone && 'font-medium')}>{children}</div>
     </>
   )
-  const box = cn('-mx-inline flex min-w-0 flex-1 flex-col gap-0.5 rounded-control px-inline pb-1.5 text-left transition-[background-color,box-shadow] duration-120 hover:relief-lifted hover:bg-hover', milestone ? 'pt-1.5' : 'pt-0.5')
+  const box = cn('-mx-inline flex min-w-0 flex-1 flex-col gap-0.5 rounded-control px-inline pb-1.5 text-left transition-colors duration-120 hover:bg-hover', milestone ? 'pt-1.5' : 'pt-0.5')
   return (
     <li data-slot="timeline-item" data-milestone={milestone || undefined} className={cn('group/moment relative flex items-start gap-row', fresh && 'anim-arrive')}>
       <span className="flex w-8 shrink-0 justify-center">
-        <Plate className={cn('rounded-full bg-surface-highest', INK[tone], milestone ? 'relief-glow size-8' : 'size-6', node && 'overflow-hidden')}>
+        <span data-slot="timeline-tile" className={cn('relative grid shrink-0 place-items-center rounded-full bg-surface-highest', INK[tone], milestone ? 'relief-glow size-8' : 'size-6', node && 'overflow-hidden')}>
           {live && <span aria-hidden className="absolute -inset-0.5 rounded-full bg-current/25 motion-safe:animate-pulse" />}
           {node ?? (Icon && <Icon className={milestone ? 'size-4' : 'size-3.5'} aria-hidden />)}
-        </Plate>
+        </span>
       </span>
       {onClick ? (
         <Pressable onClick={onClick} title={title} className={box}>
@@ -191,10 +190,10 @@ export function TimelineStep({
   return (
     <li id={id} data-slot="timeline-step" data-state={state} className={cn('group/moment relative flex items-start gap-row', className)}>
       <span className="flex w-8 shrink-0 justify-center">
-        <Plate className={cn('size-7 rounded-full text-sm font-semibold tabular-nums transition-colors duration-120', STAGE[state], justDone && 'anim-task-done')}>
+        <span data-slot="timeline-tile" className={cn('relative grid size-7 shrink-0 place-items-center rounded-full text-sm font-semibold tabular-nums transition-colors duration-120', STAGE[state], justDone && 'anim-task-done')}>
           {current && <span aria-hidden className="absolute -inset-0.5 rounded-full bg-current/20 motion-safe:animate-pulse" />}
           {state === 'done' ? <CheckBold className={cn('size-4', justDone && 'anim-check')} aria-label={String(n)} /> : n}
-        </Plate>
+        </span>
       </span>
       <div className="flex min-w-0 flex-1 flex-col">
         {onToggle && children ? (
