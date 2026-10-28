@@ -32,22 +32,21 @@ export function openAgentThread(ctx: Ctx, item: Extract<ChatItem, { kind: 'agent
 export function useAgentLog(chatKey: string, project: string, callId: string, running: boolean, wanted: boolean): ChatState | null {
   const [log, setLog] = useState<ChatState | null>(null)
   useEffect(() => {
-    // No chat (a sample): nothing to read.
-    if (typeof window.atelier.chat.agent !== 'function' || !callId || !chatKey) return
+    // No chat (a sample), or nothing asked of it: nothing to read.
+    if (typeof window.atelier.chat.agent !== 'function' || !callId || !chatKey || (!running && !wanted)) return
+    // A read come back after the line went, or after it changed agent, lands nowhere.
     let alive = true
     const read = (): void =>
       void window.atelier.chat.agent(chatKey, callId, project).then((records) => {
         if (alive && records.length > 0) setLog(chatOf(records))
       })
-    if (!running && !wanted) return
     read()
-    if (!running) return
-    const timer = setInterval(read, 2000)
+    const timer = running ? setInterval(read, 2000) : undefined
     return () => {
       alive = false
       clearInterval(timer)
     }
-  }, [running, wanted, chatKey, callId])
+  }, [running, wanted, chatKey, callId, project])
   return log
 }
 
