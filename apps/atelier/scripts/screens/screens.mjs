@@ -77,6 +77,6 @@ export const screens = [
 export const masks = [
   { selector: `button[aria-label="${fr.shell.player.toggle}"]`, up: 1 },
   { selector: `[aria-label="${fr.desktop.aiTitle}"]`, up: 0 },
-  { selector: 'span', text: fr.shell.recap.kpi.plan, up: 1 },
+  { selector: 'span', text: fr.shell.recap.plan.title, up: 2 },
 ]
 
