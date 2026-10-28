@@ -4,7 +4,8 @@ import { cn } from 'cn'
 import { agentEmoji } from '@/components/mission/agentEmoji'
 import type { TrailEvent } from '../../../../shared/trail'
 import type { MissionView, RunRow } from '../../../../shared/entities'
-import { formatDuration, shortId } from '../../../../shared/format'
+import { formatDuration } from '../../../../shared/format'
+import { missionTicketTag } from '../../../../shared/missionNumber'
 import { t } from '../../../../shared/i18n'
 import { outcomeOf } from '@/components/mission/liveTrail'
 import { doingOf } from '@/components/conversation/tools'
@@ -128,7 +129,7 @@ function AgentRun({ run: r, mission: m, ctx, now, focus, hour }: { run: RunRow; 
         <span className="flex min-w-0 items-baseline gap-2">
           <span aria-hidden className="shrink-0">{agentEmoji(r.agent)}</span>
           <span className="shrink-0 font-medium text-strong">{r.agent}</span>
-          {x && <span className="shrink-0 font-mono text-xs text-muted">{shortId(ctx.projectName, x.number)}</span>}
+          {x && <span className="shrink-0 font-mono text-xs text-muted">{missionTicketTag(m, x.id)}</span>}
           <span className="min-w-0 truncate">{r.description}</span>
         </span>
         <span className="flex shrink-0 items-baseline gap-2">

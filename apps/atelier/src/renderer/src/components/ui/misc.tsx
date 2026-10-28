@@ -3,6 +3,7 @@ import { cn } from 'cn'
 import { fullDate, relativeTime } from '../../../../shared/format'
 import { t } from '../../../../shared/i18n'
 import { Pressable } from '@/components/ui/pressable'
+import { Tooltip } from '@/components/ui/tooltip'
 
 /**
  * The small building blocks of the language: an identifier, a time, a shortcut.
@@ -78,21 +79,40 @@ export function Facts({
   )
 }
 
-/** A fact that copies on a click: the text, lighter under the pointer; 'Copied' for a second and a half once clicked. */
-function CopyFact({ fact }: { fact: { text: string; copy: string; title?: string } }): React.JSX.Element {
+/** 'Copied' for a second and a half once something was copied. */
+function useCopied(): [boolean, (text: string) => void] {
   const [copied, setCopied] = useState(false)
   useEffect(() => {
     if (!copied) return
     const timer = setTimeout(() => setCopied(false), 1500)
     return () => clearTimeout(timer)
   }, [copied])
+  return [copied, (text) => (window.atelier.copyToClipboard(text), setCopied(true))]
+}
+
+/**
+ * A reference kept in the background beside the name that leads ('APP-55' after a ticket's '#3'): small, mono, the
+ * quietest ink, lighter under the pointer; a click copies it, its tooltip says what it is.
+ */
+export function QuietRef({ text, label }: { text: string; label: string }): React.JSX.Element | null {
+  const [copied, copy] = useCopied()
+  if (!text) return null
+  return (
+    <Tooltip label={label} side="top">
+      <Pressable aria-label={`${label} ${text}`} onClick={(e) => (e.stopPropagation(), copy(text))} className="shrink-0 whitespace-nowrap font-mono text-xs text-faint outline-none transition-colors duration-120 hover:text-default focus-visible:text-default">
+        {copied ? t('code.copied') : text}
+      </Pressable>
+    </Tooltip>
+  )
+}
+
+/** A fact that copies on a click: the text, lighter under the pointer; 'Copied' for a second and a half once clicked. */
+function CopyFact({ fact }: { fact: { text: string; copy: string; title?: string } }): React.JSX.Element {
+  const [copied, copy] = useCopied()
   return (
     <Pressable
       title={fact.title ?? t('code.copy')}
-      onClick={() => {
-        window.atelier.copyToClipboard(fact.copy)
-        setCopied(true)
-      }}
+      onClick={() => copy(fact.copy)}
       className="min-w-0 truncate text-left outline-none transition-colors duration-120 hover:text-default focus-visible:text-default"
     >
       {copied ? t('code.copied') : fact.text}

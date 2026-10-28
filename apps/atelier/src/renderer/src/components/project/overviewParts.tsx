@@ -101,7 +101,7 @@ const GROUP_STATE: Record<Group, { dot: DotState; ink: string; word: Parameters<
 }
 
 /** A mission that runs: its state's dot, its title, what it does now, its tickets, the word of its state. */
-export function OverviewMissionRow({ mission: m, projectName, onOpen }: { mission: Mission; projectName: string; onOpen: () => void }): React.JSX.Element {
+export function OverviewMissionRow({ mission: m, onOpen }: { mission: Mission; onOpen: () => void }): React.JSX.Element {
   const group = groupOf(m)
   const s = GROUP_STATE[group]
   return (
@@ -109,7 +109,7 @@ export function OverviewMissionRow({ mission: m, projectName, onOpen }: { missio
       <StateDot state={s.dot} pulse={group === 'working'} size="lg" className="mx-1.5 mt-1.5 self-start" />
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="truncate text-sm font-medium text-default">{m.title || t('mission.untitled')}</span>
-        <span className="truncate text-xs text-muted">{plainText(nowOf(m, group, projectName))}</span>
+        <span className="truncate text-xs text-muted">{plainText(nowOf(m, group))}</span>
         {m.tickets.length > 0 && <ProgressStrip tickets={m.tickets} />}
       </span>
       <span className={cn('shrink-0 self-start pt-0.5 text-xs', s.ink)}>{t(s.word).toLowerCase()}</span>

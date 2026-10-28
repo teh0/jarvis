@@ -1,7 +1,7 @@
 // A mission's internal note: its entries by day, who wrote each, typed in as they come.
 import { useEffect, useRef, useState } from 'react'
 import type { MissionView, NoteEntry } from '../../../../shared/entities'
-import { shortId } from '../../../../shared/format'
+import { missionTicketTag } from '../../../../shared/missionNumber'
 import { Inline } from '@/components/question/ask'
 import { t, type MessageKey } from '../../../../shared/i18n'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -41,7 +41,7 @@ type Moment = { key: string; at: string; label: MessageKey; icon: LucideIcon; to
  * timeline, newest first as a log of decisions is read — the note's lines and the mission's own moments (marks.ts) on one
  * spine, a ring at each day. The newest line types on as it arrives, the newest tile breathes while an agent works.
  */
-export function NoteTimeline({ mission: m, projectName }: { mission: MissionView; projectName: string }): React.JSX.Element {
+export function NoteTimeline({ mission: m }: { mission: MissionView }): React.JSX.Element {
   let entries: NoteEntry[] = []
   try {
     entries = JSON.parse(m.notes || '[]') as NoteEntry[]
@@ -84,7 +84,7 @@ export function NoteTimeline({ mission: m, projectName }: { mission: MissionView
         live={i === 0 && working}
         fresh={!seen.current.has(x.key)}
       >
-        {x.note ? <NoteSentence entry={x.note} typed={x === newestNote} /> : x.mark && <MarkSentence mark={x.mark} projectName={projectName} />}
+        {x.note ? <NoteSentence entry={x.note} typed={x === newestNote} /> : x.mark && <MarkSentence mark={x.mark} mission={m} />}
       </TimelineItem>,
     )
   }
@@ -114,9 +114,9 @@ function NoteSentence({ entry, typed }: { entry: NoteEntry; typed: boolean }): R
 }
 
 /** One of the mission's moments in words: its ticket's id in mono and its title, or the mission's own sentence. */
-export function MarkSentence({ mark, projectName }: { mark: MissionMark; projectName: string }): React.JSX.Element {
+export function MarkSentence({ mark, mission }: { mark: MissionMark; mission: Pick<MissionView, 'tickets'> }): React.JSX.Element {
   if (!('ticket' in mark)) return <p className="leading-6">{t(mark.kind === 'done' ? 'mission.moment.doneText' : 'mission.moment.goText')}</p>
-  const id = shortId(projectName, mark.ticket.number)
+  const id = missionTicketTag(mission, mark.ticket.id)
   return (
     <p className="leading-6">
       {id && <span className="mr-inline font-mono text-xs text-subtle">{id}</span>}

@@ -1,5 +1,5 @@
 import { cn } from 'cn'
-import { shortId } from '../../../../shared/format'
+import { missionTicketTag } from '../../../../shared/missionNumber'
 import { t } from '../../../../shared/i18n'
 import type { FeedMark } from '@/components/conversation/blocks'
 import type { MissionView } from '../../../../shared/entities'
@@ -15,16 +15,16 @@ const HOUR = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digi
  * system messages. A ticket written is already carded by the conversation (its mission_ticket call): only what came
  * after is told.
  */
-export function missionFeedMarks(m: MissionView, projectName: string, onOpen: (id: string) => void): FeedMark[] {
+export function missionFeedMarks(m: MissionView, onOpen: (id: string) => void): FeedMark[] {
   return foldSteps(missionMarks(m).filter((x) => x.kind !== 'created')).map((run) =>
     run.length === 1
-      ? { id: run[0].id, at: run[0].at, node: <MarkLine mark={run[0]} projectName={projectName} onOpen={onOpen} /> }
-      : { id: run[0].id, at: run[0].at, node: <StepsLine run={run as StepMark[]} projectName={projectName} onOpen={onOpen} /> },
+      ? { id: run[0].id, at: run[0].at, node: <MarkLine mark={run[0]} mission={m} onOpen={onOpen} /> }
+      : { id: run[0].id, at: run[0].at, node: <StepsLine run={run as StepMark[]} mission={m} onOpen={onOpen} /> },
   )
 }
 
 /** A ticket's steps launched one after the other, in one line: 'LAR-5 · plan → code → review · its title', the span of hours. */
-function StepsLine({ run, projectName, onOpen }: { run: StepMark[]; projectName: string; onOpen: (id: string) => void }): React.JSX.Element {
+function StepsLine({ run, mission, onOpen }: { run: StepMark[]; mission: Pick<MissionView, 'tickets'>; onOpen: (id: string) => void }): React.JSX.Element {
   const ticket = run[0].ticket
   const from = HOUR.format(new Date(run[0].at))
   const to = HOUR.format(new Date(run[run.length - 1].at))
@@ -33,7 +33,7 @@ function StepsLine({ run, projectName, onOpen }: { run: StepMark[]; projectName:
       <StateDot state="neutral" className="-ml-[18px]" />
       <span className="min-w-0 truncate">
         <Button variant="link" size="inline" type="button" onClick={() => onOpen(ticket.id)} className="font-mono text-default hover:underline">
-          {shortId(projectName, ticket.number)}
+          {missionTicketTag(mission, ticket.id)}
         </Button>
         {' · '}
         {run.map((x) => stepWord(x.step)).join(' → ')}
@@ -49,9 +49,9 @@ function StepsLine({ run, projectName, onOpen }: { run: StepMark[]; projectName:
  * you, green when shipped), the words with the ticket's id a link to it, its title, the hour. `compact`, in the journal:
  * the hour first, the dot in an agent's face's place, no indent.
  */
-export function MarkLine({ mark, projectName, onOpen, compact = false }: { mark: MissionMark; projectName: string; onOpen: (id: string) => void; compact?: boolean }): React.JSX.Element {
+export function MarkLine({ mark, mission, onOpen, compact = false }: { mark: MissionMark; mission: Pick<MissionView, 'tickets'>; onOpen: (id: string) => void; compact?: boolean }): React.JSX.Element {
   const ticket = 'ticket' in mark ? mark.ticket : null
-  const id = ticket ? shortId(projectName, ticket.number) : ''
+  const id = ticket ? missionTicketTag(mission, ticket.id) : ''
   const words =
     mark.kind === 'go' ? t('missionChannel.mark.go')
     : mark.kind === 'done' ? t('missionChannel.mark.done')

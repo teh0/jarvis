@@ -9,6 +9,7 @@ import { survey, trackedByGit } from './inventory.js'
 import type { McpContext } from '../shared/mcp.js'
 import { t as tr } from '../shared/i18n/index.js'
 import { shortId } from '../shared/format.js'
+import { missionTicketTag } from '../shared/missionNumber.js'
 import {
   record, declaredProjects, projectSketch, clearProjectSketch, projectRepos, setProjectRepos, declareProject, forgetProject, setting, setSetting, openRunOfTicketMission,
   localTickets,
@@ -1945,8 +1946,10 @@ app.whenReady().then(() => {
         const base = { mission: m.id, project: p.path, session: m.session, label: m.title, projectName: p.name }
         // Its brain asks you, or one of its tickets waits on you: what for, as the brain said it.
         if (state === 'asks') waiting.push({ ...base, kind: 'question', detail: '' })
+        // The ticket by its number in the mission ('#3'), the mission's title already heading the card.
+        const all = { tickets: ticketsOfMission(m.id) }
         for (const x of tickets)
-          if (x.status === 'waiting') waiting.push({ ...base, kind: x.wait_kind === 'test' ? 'demo' : x.wait_kind === 'release' ? 'release' : 'question', detail: x.wait_text ?? x.title })
+          if (x.status === 'waiting') waiting.push({ ...base, kind: x.wait_kind === 'test' ? 'demo' : x.wait_kind === 'release' ? 'release' : 'question', detail: [missionTicketTag(all, x.id), x.wait_text || x.title].filter(Boolean).join(' · ') })
         // A shipment waiting on your yes (release_record), unless the brain's question already carries it: where it
         // goes, as release.md names it (2026-10-22: the home said nothing was waiting while a yes was awaited).
         if (state !== 'asks') {

@@ -1,6 +1,6 @@
 import type { MissionView } from '../../../shared/entities'
 import type { DiscussionState } from '../../../shared/discussion'
-import { shortId } from '../../../shared/format'
+import { missionTicketTag } from '../../../shared/missionNumber'
 import { t } from '../../../shared/i18n'
 import { missionLead } from '@/components/mission/notes'
 
@@ -20,16 +20,16 @@ export function groupOf(m: Mission): Group {
 }
 
 /** What happens now, in one line: the question, the agent at work and its ticket, the brief while talked or at rest, or what shipped. */
-export function nowOf(m: Mission, group: Group, projectName: string): string {
+export function nowOf(m: Mission, group: Group): string {
   if (group === 'waiting') {
     const x = m.tickets.find((y) => y.status === 'waiting')
-    if (x?.wait_text) return `${shortId(projectName, x.number)} · ${x.wait_text}`
+    if (x?.wait_text) return `${missionTicketTag(m, x.id)} · ${x.wait_text}`
     return t('missions.now.asks')
   }
   if (group === 'working') {
     const run = m.runs.filter((r) => !r.ended_at && !r.parent).at(-1)
     const x = run ? m.tickets.find((y) => y.id === run.ticket) : m.tickets.find((y) => y.status === 'running')
-    if (x) return `${shortId(projectName, x.number)} · ${x.step ? t(`mission.step.${x.step}` as Parameters<typeof t>[0]) : ''}${run?.description ? ` · ${run.description}` : ''}`
+    if (x) return `${missionTicketTag(m, x.id)} · ${x.step ? t(`mission.step.${x.step}` as Parameters<typeof t>[0]) : ''}${run?.description ? ` · ${run.description}` : ''}`
     return m.state === 'working' ? t('missions.now.thinking') : t('missions.now.between')
   }
   if (group === 'done') return t('missions.now.done', { count: m.tickets.filter((x) => x.status === 'shipped').length })

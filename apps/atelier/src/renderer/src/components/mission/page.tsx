@@ -7,6 +7,7 @@ import { ShellPanel } from '@/components/shell/panelSlot'
 import { Dialog, DialogSheet } from '@/components/ui/dialog'
 import { BoardBody, CloseButton, MissionHead, PaneTabs, type PaneView, type MissionChannelProps } from './parts'
 import { TicketList, ticketOrder } from './ticketList'
+import { missionTicketTag } from '../../../../shared/missionNumber'
 import { TicketPanel, ticketTab, type TicketTab } from './ticketPanel'
 import type { Ctx } from '@/components/mission/types'
 import { missionFeedMarks } from './markLine'
@@ -62,7 +63,7 @@ export function MissionPage({ mission: m, projectName, asking, diff, ctx, events
     [],
   )
 
-  const marks = missionFeedMarks(m, projectName, (id) => openTicket(id))
+  const marks = missionFeedMarks(m, (id) => openTicket(id))
   const view = pane?.view ?? null
 
   return (
@@ -117,10 +118,10 @@ function MissionTicketSheet({ mission: m, ctx, now, sheet, onSheet }: { mission:
   // Drawn inside the shell, so its tokens hold.
   const ticket = sheet ? m.tickets.find((x) => x.id === sheet.id) : undefined
   const order = ticketOrder(m)
-  const neighbour = (d: number): (() => void) | undefined => {
+  const neighbour = (d: number): { go: () => void; tag: string } | undefined => {
     if (!sheet) return undefined
     const to = order[order.findIndex((x) => x.id === sheet.id) + d]
-    return to ? () => onSheet({ id: to.id, tab: null, agent: null }) : undefined
+    return to ? { go: () => onSheet({ id: to.id, tab: null, agent: null }), tag: missionTicketTag(m, to.id) } : undefined
   }
   const answer = (): void => {
     onSheet(null)

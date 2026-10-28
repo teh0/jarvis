@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { cn } from 'cn'
 import type { MissionView } from '../../../../shared/entities'
 import type { MissionReleases as Releases, ReleaseStage, ShipmentState, ShipmentWithTickets } from '../../../../shared/releases'
-import { shortId } from '../../../../shared/format'
+import { missionTicketTag } from '../../../../shared/missionNumber'
 import { t } from '../../../../shared/i18n'
 import type { Ctx } from '@/components/mission/types'
 import { proofTests } from './releaseProof'
@@ -48,10 +48,7 @@ export default function MissionReleases({
 /** The releases as one list, on what was read (see MissionReleases). */
 export function ReleaseList({ r, mission: m, ctx, ticket = null, asking = false }: { r: Releases | null; mission: MissionView; ctx: Ctx; ticket?: string | null; asking?: boolean }): React.JSX.Element {
   const [open, setOpen] = useState<string | null>(null)
-  const idOf = (id: string): string => {
-    const x = m.tickets.find((y) => y.id === id)
-    return x ? shortId(ctx.projectName, x.number) : ''
-  }
+  const idOf = (id: string): string => missionTicketTag(m, id)
   const shipments = (r?.shipments ?? []).filter((s) => !ticket || s.tickets.includes(ticket)).sort((a, b) => b.updated_at.localeCompare(a.updated_at))
   if (!r || shipments.length === 0) return <EmptyState inline className="px-4">{t(ticket ? 'mission.releases.noneTicket' : 'mission.releases.none')}</EmptyState>
   // The part named only when the project ships more than one.

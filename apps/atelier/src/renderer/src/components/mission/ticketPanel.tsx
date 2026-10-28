@@ -15,6 +15,8 @@ import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'
 import { AuthorAvatar, authorColor, roleName, roleOf } from '@/components/conversation/members'
 import { Tabs } from '@/components/ui/tabs'
+import { QuietRef } from '@/components/ui/misc'
+import { missionTicketTag } from '../../../../shared/missionNumber'
 import { CloseButton, stepWord, ticketTone, ticketWord, TONE, TONE_TEXT } from './parts'
 import { StateDot } from '@/components/ui/state-dot'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -61,10 +63,13 @@ export function TicketPanel({
   onAgent: (run: RunRow | null) => void
   onClose?: () => void
   onAnswer: () => void
-  prev?: () => void
-  next?: () => void
+  /** the ticket before and after it in the list, and how to go there */
+  prev?: { go: () => void; tag: string }
+  next?: { go: () => void; tag: string }
 }): React.JSX.Element {
   const id = shortId(ctx.projectName, x.number)
+  const tag = missionTicketTag(m, x.id)
+  const hop = (to: { tag: string } | undefined, key: 'prev' | 'next'): string => (to?.tag ? t(`missionChannel.ticket.${key}To`, { tag: to.tag }) : t(`missionChannel.ticket.${key}`))
   const tabs = (['ticket', 'plan', 'demo', 'release'] as const).map((k) => ({ id: k, name: t(`missionChannel.ticket.tabs.${k}`) }))
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -72,7 +77,8 @@ export function TicketPanel({
         <div className="flex min-w-0 flex-1 flex-col gap-1 pt-1">
           <h2 className="heading-lg text-default">{x.title}</h2>
           <p className="flex min-w-0 items-center gap-1.5 text-xs text-subtle">
-            <span className="font-mono">{id}</span>
+            {tag && <span className="font-mono text-sm font-medium text-strong">{tag}</span>}
+            <QuietRef text={id} label={t('missionChannel.ticket.globalRef')} />
             <span aria-hidden>·</span>
             <span className="truncate">{model(x.type).name}</span>
             <span aria-hidden>·</span>
@@ -82,10 +88,10 @@ export function TicketPanel({
         <span className="flex shrink-0 items-center">
           {(prev || next) && (
             <>
-              <Button variant="quiet" size="icon-sm" type="button" disabled={!prev} onClick={prev} title={t('missionChannel.ticket.prev')} aria-label={t('missionChannel.ticket.prev')} className="disabled:opacity-30">
+              <Button variant="quiet" size="icon-sm" type="button" disabled={!prev} onClick={prev?.go} title={hop(prev, 'prev')} aria-label={hop(prev, 'prev')} className="disabled:opacity-30">
                 <ChevronUpIcon className="size-4" />
               </Button>
-              <Button variant="quiet" size="icon-sm" type="button" disabled={!next} onClick={next} title={t('missionChannel.ticket.next')} aria-label={t('missionChannel.ticket.next')} className="disabled:opacity-30">
+              <Button variant="quiet" size="icon-sm" type="button" disabled={!next} onClick={next?.go} title={hop(next, 'next')} aria-label={hop(next, 'next')} className="disabled:opacity-30">
                 <ChevronDown className="size-4" />
               </Button>
             </>

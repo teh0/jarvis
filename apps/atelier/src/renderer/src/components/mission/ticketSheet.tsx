@@ -18,6 +18,8 @@ import { model } from '../../../../shared/templates'
 import { EmptyState } from '@/components/ui/empty-state'
 import type { Ctx, PeekTab } from '@/components/mission/types'
 import { TicketDemo, TicketRelease, TicketDetail, StepBar } from '@/components/mission/ticketTabs'
+import { QuietRef } from '@/components/ui/misc'
+import { missionTicketTag } from '../../../../shared/missionNumber'
 
 /** Each tab's icon, 14 px before its word. */
 const PEEK_ICON: Record<PeekTab, LucideIcon> = { ticket: FileText, plan: ListChecked, demo: Play, release: Rocket }
@@ -175,7 +177,8 @@ export function TicketSheet({
         {t('mission.backToBoard')}
       </Button>
       <span aria-hidden className="mx-1 text-muted">›</span>
-      <span className="font-mono text-xs font-medium text-strong">{shortId(ctx.projectName, x.number)}</span>
+      <span className="mr-2 font-mono text-sm font-medium text-strong">{missionTicketTag(m, x.id) || shortId(ctx.projectName, x.number)}</span>
+      {missionTicketTag(m, x.id) && <QuietRef text={shortId(ctx.projectName, x.number)} label={t('missionChannel.ticket.globalRef')} />}
       <span className="ml-1 font-mono text-xs text-muted">· {model(x.type).name}</span>
       <Button variant="quiet" size="icon-md" type="button" disabled={!prev} onClick={prev} title={t('mission.previousTicket')} aria-label={t('mission.previousTicket')} className="ml-1 self-center hover:text-strong disabled:opacity-40">
         <ChevronUpIcon className="size-4" />

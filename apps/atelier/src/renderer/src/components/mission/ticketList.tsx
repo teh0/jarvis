@@ -1,6 +1,7 @@
 import { cn } from 'cn'
 import type { MissionView, TicketRow } from '../../../../shared/entities'
-import { plainText, shortId } from '../../../../shared/format'
+import { plainText } from '../../../../shared/format'
+import { missionTicketNumber, missionTicketTag } from '../../../../shared/missionNumber'
 import { t } from '../../../../shared/i18n'
 import type { Ctx } from '@/components/mission/types'
 import { useAgentNow } from '@/components/conversation/agents'
@@ -32,8 +33,10 @@ const GROUP_ICON: Record<Group, [LucideIcon, Tone]> = {
 
 const groupOf = (x: TicketRow): Group =>
   x.status === 'waiting' || x.status === 'running' ? 'running' : x.status === 'shipped' || x.status === 'dropped' ? x.status : 'upcoming'
-const inGroup = (m: MissionView, g: Group): TicketRow[] =>
-  m.tickets.filter((x) => groupOf(x) === g).sort((a, b) => Number(b.status === 'waiting') - Number(a.status === 'waiting') || (a.number ?? 0) - (b.number ?? 0))
+const inGroup = (m: MissionView, g: Group): TicketRow[] => {
+  const n = missionTicketNumber(m)
+  return m.tickets.filter((x) => groupOf(x) === g).sort((a, b) => Number(b.status === 'waiting') - Number(a.status === 'waiting') || (n.get(a.id) ?? 0) - (n.get(b.id) ?? 0))
+}
 
 /** A ticket's step as the phase its card is lit with while it is at work; none for your test, nor before a step. */
 const PHASE: Partial<Record<string, Phase>> = { plan: 'plan', code: 'implement', review: 'review', demo: 'demo', release: 'release' }
@@ -99,7 +102,7 @@ function TicketCard({ ticket: x, mission: m, ctx, onOpen }: { ticket: TicketRow;
         <h4 className={cn('line-clamp-2 text-sm font-medium text-strong', dropped && 'font-normal text-faint line-through')}>{x.title}</h4>
         {line && <p className="line-clamp-2 text-sm text-subtle">{line}</p>}
         <div className="mt-1 flex min-h-7 items-center gap-2 text-xs text-faint">
-          <span className="font-mono">{shortId(ctx.projectName, x.number)}</span>
+          <span className="font-mono">{missionTicketTag(m, x.id)}</span>
           <span aria-hidden>·</span>
           <RelativeTime date={x.updated_at} />
           <span className="ml-auto flex items-center gap-2">

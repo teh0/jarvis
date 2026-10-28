@@ -131,7 +131,7 @@ export function ProjectOverview({
               </Button>
             </div>
           ) : (
-            running.slice(0, 6).map((m) => <OverviewMissionRow key={m.id} mission={m} projectName={project.name} onOpen={() => onOpen(m.session)} />)
+            running.slice(0, 6).map((m) => <OverviewMissionRow key={m.id} mission={m} onOpen={() => onOpen(m.session)} />)
           )}
         </Panel>
         <RepoHealth overview={overview} branch={project.git.branch} repo={repo} pending={(overview?.delivery?.pending ?? 0) + waiting.filter((w) => w.kind === 'release').length} />

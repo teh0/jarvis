@@ -1,7 +1,8 @@
 import { useRef } from 'react'
 import { cn } from 'cn'
 import type { MissionView, RunRow } from '../../../../shared/entities'
-import { formatDuration, shortId } from '../../../../shared/format'
+import { formatDuration } from '../../../../shared/format'
+import { missionTicketTag } from '../../../../shared/missionNumber'
 import { t, type MessageKey } from '../../../../shared/i18n'
 import type { Ctx } from '@/components/mission/types'
 import { navigation } from '@/lib/navigation'
@@ -37,10 +38,7 @@ export function MissionJournal({ mission: m, ctx, now, onTicket }: { mission: Mi
   const seen = useRef<Set<string> | null>(null)
   seen.current ??= new Set(entries.map((e) => e.key))
   if (entries.length === 0) return <EmptyState inline className="px-4">{t('mission.agents.none')}</EmptyState>
-  const idOf = (ticket: string): string => {
-    const x = m.tickets.find((y) => y.id === ticket)
-    return x ? shortId(ctx.projectName, x.number) : ''
-  }
+  const idOf = (ticket: string): string => missionTicketTag(m, ticket)
   const out: React.ReactNode[] = []
   let day: string | null = null
   for (const e of entries) {
@@ -65,7 +63,7 @@ export function MissionJournal({ mission: m, ctx, now, onTicket }: { mission: Mi
           fresh={fresh}
           onClick={ticket ? () => onTicket(ticket) : undefined}
         >
-          <MarkSentence mark={e.mark} projectName={ctx.projectName} />
+          <MarkSentence mark={e.mark} mission={m} />
         </TimelineItem>,
       )
     }
