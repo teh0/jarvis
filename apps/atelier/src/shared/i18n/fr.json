@@ -1489,6 +1489,7 @@
       "none": "Aucun agent n'a encore travaillé : leur travail s'affichera ici, agent par agent.",
       "noneTicket": "Aucun agent n'a encore travaillé sur ce ticket.",
       "brain": "cerveau",
+      "working": "au travail",
       "silent": "muet depuis {{min}} min",
       "outcome": { "done": "terminé", "failed": "échoué", "asks": "question rendue au cerveau", "stopped": "interrompu" }
     },
@@ -1774,6 +1775,8 @@
     },
     "ago": "il y a {{time}}",
     "members": {
+      "working": "Au travail",
+      "done": "Ont travaillé",
       "open": "Ouvrir son fil",
       "title": "Agents du ticket",
       "none": "Aucun agent pour l'instant"
