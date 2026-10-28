@@ -5,17 +5,20 @@ import { t } from '../../../../shared/i18n'
 import type { Ctx } from '@/components/mission/types'
 import { useAgentNow } from '@/components/conversation/agents'
 import { RelativeTime } from '@/components/ui/misc'
-import { Count } from '@/components/ui/pill'
-import { Row, type Phase } from '@/components/ui/row'
+import { Pill, type PillTone } from '@/components/ui/pill'
+import type { Phase } from '@/components/ui/row'
+import { Card } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { CheckCircleFill, CircleDashedFill, PlayCircleFill, XCircleFill, type LucideIcon } from '@/components/ui/icons'
 import { TONE_TEXT, stepWord, ticketWord, type Tone } from './parts'
+import type { TicketTab } from './ticketTab'
 
 /**
  * A mission's tickets as a list in the right panel (Theo, 2026-10-27: the tickets as one of the blocks at the right,
  * no board, but their state at a glance): grouped as they move — to do, in progress, shipped —, the dropped ones last.
  * What waits on you is no group of its own (Theo: 'the state "waiting on you" changes the ticket's skin'): it stays in
- * progress, first there, its row lit amber.
+ * progress, first there, its card washed amber.
  */
 const GROUPS = ['upcoming', 'running', 'shipped', 'dropped'] as const
 type Group = (typeof GROUPS)[number]
@@ -32,7 +35,7 @@ const groupOf = (x: TicketRow): Group =>
 const inGroup = (m: MissionView, g: Group): TicketRow[] =>
   m.tickets.filter((x) => groupOf(x) === g).sort((a, b) => Number(b.status === 'waiting') - Number(a.status === 'waiting') || (a.number ?? 0) - (b.number ?? 0))
 
-/** A ticket's step as the phase its row is lit with while it is at work; none for your test, nor before a step. */
+/** A ticket's step as the phase its card is lit with while it is at work; none for your test, nor before a step. */
 const PHASE: Partial<Record<string, Phase>> = { plan: 'plan', code: 'implement', review: 'review', demo: 'demo', release: 'release' }
 
 /** The tickets in the list's order: by group, what waits on you first, then by number — the order the modal's previous and next follow. */
@@ -40,26 +43,26 @@ export const ticketOrder = (m: MissionView): TicketRow[] => GROUPS.flatMap((g) =
 
 /**
  * The groups, each a category as the side column's — its state's glyph, its word grey as typed, how many beside it —,
- * over its rows, their text where the word starts.
+ * over its cards, stacked.
  */
-export function TicketList({ mission: m, ctx, onOpen }: { mission: MissionView; ctx: Ctx; onOpen: (id: string) => void }): React.JSX.Element {
+export function TicketList({ mission: m, ctx, onOpen }: { mission: MissionView; ctx: Ctx; onOpen: (id: string, tab?: TicketTab) => void }): React.JSX.Element {
   if (m.tickets.length === 0) return <EmptyState>{t('mission.noTickets')}</EmptyState>
   return (
-    <div className="flex h-full flex-col overflow-y-auto px-2 pb-4">
+    <div className="flex h-full flex-col overflow-y-auto px-space-md pb-space-md">
       {GROUPS.map((g) => {
         const list = inGroup(m, g)
         if (list.length === 0) return null
         const [Icon, tone] = GROUP_ICON[g]
         return (
           <section key={g} aria-label={t(`mission.home.group.${g}`)} className="flex flex-col pt-4 first:pt-1">
-            <h3 className="flex h-6 items-center gap-1.5 px-2 text-body font-medium text-muted">
+            <h3 className="flex h-6 items-center gap-1.5 px-1 text-body font-medium text-muted">
               <Icon className={cn('size-4 shrink-0', TONE_TEXT[tone])} aria-hidden />
               {t(`mission.home.group.${g}`)}
               <span className="tabular-nums">{list.length}</span>
             </h3>
-            <div className="mt-1 flex flex-col gap-0.5">
+            <div className="mt-space-xs flex flex-col gap-space-xs">
               {list.map((x) => (
-                <TicketLine key={x.id} ticket={x} mission={m} ctx={ctx} onOpen={() => onOpen(x.id)} />
+                <TicketCard key={x.id} ticket={x} mission={m} ctx={ctx} onOpen={(tab) => onOpen(x.id, tab)} />
               ))}
             </div>
           </section>
@@ -70,51 +73,46 @@ export function TicketList({ mission: m, ctx, onOpen }: { mission: MissionView; 
 }
 
 /**
- * A ticket's row, no mark before it (its group says its state): its title where its group's word starts, under it in
- * grey its id and what its agent does now, or its age. Its state changes its skin (the kit Row's `skin`): at work, the
- * tint of its phase and a band of light crossing it, the phase named before what its agent does; waiting on you, a
- * still amber, its title white and bold, what it waits for under it, 'Test' at its right for a test, else the red count. The row opens it on the tab its state calls for.
+ * A ticket's card, raised (Theo: 'the block of a task doesn't look like much'): its title first, strong, on two lines
+ * at most; under it what it waits for or what its agent does now, grey, two lines at most; at its foot its id and its
+ * age, and at its right its state in a pill — what waits on you in amber, a phase at work in its colour, shipped green —
+ * with 'Test' when it waits on your test. Its state changes its skin (the kit Card's `skin`): waiting on you, a faint
+ * still amber; at work, a faint wash of its phase and a band of light crossing it. The whole card opens it on the tab
+ * its state calls for, 'Test' on the demo. A dropped one sinks, its title struck.
  */
-function TicketLine({ ticket: x, mission: m, ctx, onOpen }: { ticket: TicketRow; mission: MissionView; ctx: Ctx; onOpen: () => void }): React.JSX.Element {
+function TicketCard({ ticket: x, mission: m, ctx, onOpen }: { ticket: TicketRow; mission: MissionView; ctx: Ctx; onOpen: (tab?: TicketTab) => void }): React.JSX.Element {
   const runs = m.runs.filter((r) => r.ticket === x.id && !r.ended_at && !r.parent)
   const run = runs[runs.length - 1]
   const waiting = x.status === 'waiting'
+  const dropped = x.status === 'dropped'
   const phase = x.status === 'running' ? PHASE[x.step ?? ''] : undefined
-  const word = x.step ? stepWord(x.step) : ''
+  const word = phase && x.step ? stepWord(x.step) : groupOf(x) === 'upcoming' ? t('mission.home.group.upcoming') : ticketWord(x)
+  const tone: PillTone = waiting ? 'attention' : phase ? phase : x.status === 'shipped' ? 'success' : x.status === 'running' ? 'active' : 'neutral'
   const line =
-    waiting ? (x.wait_text ? plainText(x.wait_text) : ticketWord(x))
+    waiting ? (x.wait_text ? plainText(x.wait_text) : null)
     : run ? <AgentDoing run={run} ctx={ctx} />
-    : x.status === 'dropped' && x.drop_reason ? plainText(x.drop_reason)
-    : <RelativeTime date={x.updated_at} />
+    : dropped && x.drop_reason ? plainText(x.drop_reason)
+    : null
   return (
-    <Row
-      onClick={onOpen}
-      title={x.title}
-      sub={
-        <>
-          <span className="shrink-0 font-mono">{shortId(ctx.projectName, x.number)}</span>
+    <Card tone={dropped ? 'sunken' : 'raised'} skin={waiting ? 'attention' : phase} onClick={() => onOpen()} label={x.title} className="p-space-md">
+      <div className="flex flex-col gap-1.5">
+        <h4 className={cn('line-clamp-2 text-channel font-semibold text-strong', dropped && 'font-normal text-faint line-through')}>{x.title}</h4>
+        {line && <p className="line-clamp-2 text-body text-subtle">{line}</p>}
+        <div className="mt-1 flex min-h-7 items-center gap-2 text-small text-faint">
+          <span className="font-mono">{shortId(ctx.projectName, x.number)}</span>
           <span aria-hidden>·</span>
-          {phase && word && (
-            <>
-              <span className="shrink-0">{word.charAt(0).toUpperCase() + word.slice(1)}</span>
-              <span aria-hidden>·</span>
-            </>
-          )}
-          <span className="min-w-0 truncate">{line}</span>
-        </>
-      }
-      trailing={
-        waiting ?
-          x.wait_kind === 'test' ?
-            <span className="shrink-0 px-1 text-small font-medium text-warning-text">{t('missionChannel.ticket.test')}</span>
-          : <Count n={1} tone="alert" />
-        : null
-      }
-      skin={waiting ? 'attention' : phase}
-      className={cn('pl-7.5 text-channel', x.status === 'dropped' && 'text-faint line-through')}
-    >
-      {x.title}
-    </Row>
+          <RelativeTime date={x.updated_at} />
+          <span className="ml-auto flex items-center gap-2">
+            <Pill tone={tone} size="sm">{word.charAt(0).toUpperCase() + word.slice(1)}</Pill>
+            {waiting && x.wait_kind === 'test' && (
+              <Button size="xs" onClick={(e) => (e.stopPropagation(), onOpen('demo'))}>
+                {t('missionChannel.ticket.test')}
+              </Button>
+            )}
+          </span>
+        </div>
+      </div>
+    </Card>
   )
 }
 

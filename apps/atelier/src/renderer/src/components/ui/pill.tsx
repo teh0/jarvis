@@ -1,7 +1,8 @@
 import { cn } from 'cn'
 import { StateDot, type DotState } from './state-dot'
+import type { Phase } from './row'
 
-export type PillTone = 'neutral' | 'active' | 'attention' | 'success' | 'danger' | 'plain'
+export type PillTone = 'neutral' | 'active' | 'attention' | 'success' | 'danger' | 'plain' | Phase
 
 const TONE: Record<PillTone, string> = {
   neutral: 'bg-text-faint/18 text-subtle',
@@ -11,9 +12,15 @@ const TONE: Record<PillTone, string> = {
   danger: 'bg-danger/18 text-danger-text',
   // Not a state: a tag on the lifted ground (the quote waiting in the composer, a path).
   plain: 'bg-surface-higher text-default',
+  // A ticket's phase at work, in the phase's colour (as its row's and its card's skin).
+  plan: 'bg-phase-plan/18 text-phase-plan',
+  implement: 'bg-phase-implement/18 text-phase-implement',
+  review: 'bg-phase-review/18 text-phase-review',
+  demo: 'bg-phase-demo/18 text-phase-demo',
+  release: 'bg-phase-release/18 text-phase-release',
 }
 
-const DOT: Record<Exclude<PillTone, 'plain'>, DotState> = { neutral: 'neutral', active: 'active', attention: 'attention', success: 'success', danger: 'danger' }
+const DOT: Partial<Record<PillTone, DotState>> = { neutral: 'neutral', active: 'active', attention: 'attention', success: 'success', danger: 'danger' }
 
 const SIZE = {
   sm: 'h-5 gap-1 px-2 text-small',
@@ -27,7 +34,7 @@ const SIZE = {
 export function Pill({ tone = 'neutral', dot = false, size = 'md', className, children, ...props }: React.ComponentProps<'span'> & { tone?: PillTone; dot?: boolean; size?: keyof typeof SIZE }): React.JSX.Element {
   return (
     <span data-slot="pill" className={cn('relief inline-flex w-fit shrink-0 items-center rounded-full font-medium whitespace-nowrap [&>svg]:size-3.5 [&>svg]:shrink-0', SIZE[size], TONE[tone], className)} {...props}>
-      {dot && tone !== 'plain' && <StateDot state={DOT[tone]} />}
+      {dot && DOT[tone] && <StateDot state={DOT[tone]} />}
       {children}
     </span>
   )

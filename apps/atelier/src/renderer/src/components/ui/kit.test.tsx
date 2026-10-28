@@ -73,6 +73,14 @@ describe('Pill', () => {
     expect(container.querySelector('[data-state]')).toBeNull()
     expect(nonRoles(container)).toEqual([])
   })
+
+  it('says a phase at work in the phase\'s colour, without a dot', () => {
+    const { container, getByText } = render(<Pill tone="review" dot>Relecture</Pill>)
+    expect(getByText('Relecture').className).toContain('bg-phase-review/18')
+    expect(getByText('Relecture').className).toContain('text-phase-review')
+    expect(container.querySelector('[data-state]')).toBeNull()
+    expect(nonRoles(container)).toEqual([])
+  })
 })
 
 describe('Count', () => {
@@ -350,13 +358,13 @@ describe('Row', () => {
     const { getByRole, getByText, rerender } = render(<Row skin="implement" sub="Code · construit la jauge">Jauge</Row>)
     const working = getByRole('button')
     expect(working.dataset.skin).toBe('implement')
-    expect(working.className).toContain('row-sweep')
+    expect(working.className).toContain('skin-sweep')
     expect(working.className).toContain('bg-phase-implement/8')
     expect(getByText('Code · construit la jauge').className).toContain('text-phase-implement')
     expect(nonRoles(working)).toEqual([])
     rerender(<Row skin="attention" sub="À toi de tester">Carte</Row>)
     const waiting = getByRole('button')
-    expect(waiting.className).not.toContain('row-sweep')
+    expect(waiting.className).not.toContain('skin-sweep')
     expect(waiting.className).toContain('bg-warning/8')
     expect(waiting.className).toContain('text-strong')
     expect(getByText('À toi de tester').className).toContain('text-warning-text')
@@ -423,6 +431,42 @@ describe('Card', () => {
     rerender(<Card tone="raised" href="https://example.com">Lien</Card>)
     expect(getByRole('link', { name: 'Lien' }).className).toContain('bg-surface-high')
     expect(nonRoles(container)).toEqual([])
+  })
+
+  it('opens through a cover under its content when it holds a button of its own, never a button inside a button', async () => {
+    const onOpen = vi.fn()
+    const onTest = vi.fn()
+    const { container, getByRole } = render(
+      <Card onClick={onOpen} label="La jauge">
+        <h4>La jauge</h4>
+        <Button size="xs" onClick={onTest}>Tester</Button>
+      </Card>,
+    )
+    expect(container.querySelector('button button')).toBeNull()
+    const card = container.firstElementChild as HTMLElement
+    expect(card.tagName).toBe('DIV')
+    expect(card.className).toContain('has-[>[data-slot=card-cover]:hover]:bg-surface-higher')
+    await userEvent.click(getByRole('button', { name: 'La jauge' }))
+    expect(onOpen).toHaveBeenCalledTimes(1)
+    await userEvent.click(getByRole('button', { name: 'Tester' }))
+    expect(onTest).toHaveBeenCalledTimes(1)
+    expect(onOpen).toHaveBeenCalledTimes(1)
+    expect(nonRoles(container)).toEqual([])
+  })
+
+  it('takes a skin: what waits on you washed amber and still, a phase at work washed and swept in its colour', () => {
+    const { container, rerender } = render(<Card skin="attention">À tester</Card>)
+    const waiting = container.firstElementChild as HTMLElement
+    expect(waiting.dataset.skin).toBe('attention')
+    expect(waiting.className).toContain('skin-tint')
+    expect(waiting.className).not.toContain('skin-sweep')
+    rerender(<Card skin="implement">Code</Card>)
+    const working = container.firstElementChild as HTMLElement
+    expect(working.dataset.skin).toBe('implement')
+    expect(working.className).toContain('skin-sweep')
+    expect(working.className).toContain('relief-lifted')
+    rerender(<Card>Rien</Card>)
+    expect((container.firstElementChild as HTMLElement).dataset.skin).toBeUndefined()
   })
 })
 

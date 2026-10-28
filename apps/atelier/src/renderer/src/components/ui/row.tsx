@@ -1,7 +1,7 @@
 import * as React from "react"
 import { cn } from "cn"
 import { Pressable } from "@/components/ui/pressable"
-import "./row.css"
+import "./skin.css"
 
 const HEIGHT = { sm: "h-row-sm", md: "h-row-md", lg: "h-row-lg", xl: "h-row-xl" } as const
 
@@ -11,11 +11,11 @@ export type Phase = "plan" | "implement" | "review" | "demo" | "release"
 type RowSkin = "attention" | Phase
 const SKIN: Record<RowSkin, { row: string; sub: string }> = {
   attention: { row: "bg-warning/8 font-semibold text-strong hover:bg-warning/12 hover:text-strong", sub: "text-warning-text" },
-  plan: { row: "row-sweep bg-phase-plan/8 hover:bg-phase-plan/12", sub: "text-phase-plan" },
-  implement: { row: "row-sweep bg-phase-implement/8 hover:bg-phase-implement/12", sub: "text-phase-implement" },
-  review: { row: "row-sweep bg-phase-review/8 hover:bg-phase-review/12", sub: "text-phase-review" },
-  demo: { row: "row-sweep bg-phase-demo/8 hover:bg-phase-demo/12", sub: "text-phase-demo" },
-  release: { row: "row-sweep bg-phase-release/8 hover:bg-phase-release/12", sub: "text-phase-release" },
+  plan: { row: "skin-sweep bg-phase-plan/8 hover:bg-phase-plan/12", sub: "text-phase-plan" },
+  implement: { row: "skin-sweep bg-phase-implement/8 hover:bg-phase-implement/12", sub: "text-phase-implement" },
+  review: { row: "skin-sweep bg-phase-review/8 hover:bg-phase-review/12", sub: "text-phase-review" },
+  demo: { row: "skin-sweep bg-phase-demo/8 hover:bg-phase-demo/12", sub: "text-phase-demo" },
+  release: { row: "skin-sweep bg-phase-release/8 hover:bg-phase-release/12", sub: "text-phase-release" },
 }
 
 /**
@@ -26,7 +26,7 @@ const SKIN: Record<RowSkin, { row: string; sub: string }> = {
  * `xl` 40 at the normal density — the density classes move them (density.css); its text size and side padding follow
  * the list (`className`). `skin`: what waits on you lights it amber, still — its title white and bold, its second
  * line amber —; a phase at work tints it in the phase's colour, its second line too, and a soft band of that colour
- * crosses it every 4 s (row.css; the tint alone under reduced motion).
+ * crosses it every 4 s (skin.css; the tint alone under reduced motion).
  *
  * `variant="rich"`: a recap's row — a large mark (a project's square, a dot), its title at 500 in the default ink over
  * one grey line of `detail`, then what stands at its right; 56 px at least (`min-h-row-rich`), lit under the pointer.

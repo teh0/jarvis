@@ -1,0 +1,32 @@
+/* A skin on a row or a card (row.tsx, card.tsx: `skin`, keyed by `data-skin`): what waits on you, or a phase at work.
+   Its colour is the pseudo-elements' `currentColor`, set per skin below, so a skin takes no variable of its own.
+   `skin-tint`: a faint wash of that colour laid over the ground (and over the relief's veil), under what the element holds.
+   `skin-sweep`: a soft band of that colour crosses the ground from left to right, slowly, then rests — 4 s a cycle,
+   calm enough for a screen left open for hours. Under reduced motion, the tint alone. */
+.skin-tint, .skin-sweep { position: relative; isolation: isolate; overflow: hidden; }
+.skin-tint::after, .skin-sweep::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.skin-tint::after { background: currentColor; opacity: 0.04; }
+.skin-tint[data-skin='attention']::after { opacity: 0.05; }
+.skin-sweep::before {
+  background: linear-gradient(90deg, transparent, currentColor, transparent) no-repeat;
+  background-size: 45% 100%;
+  opacity: 0.12;
+  animation: skin-sweep 4s ease-in-out infinite;
+}
+[data-skin='attention']::after { color: var(--warning); }
+[data-skin='plan']::before, [data-skin='plan']::after { color: var(--phase-plan); }
+[data-skin='implement']::before, [data-skin='implement']::after { color: var(--phase-implement); }
+[data-skin='review']::before, [data-skin='review']::after { color: var(--phase-review); }
+[data-skin='demo']::before, [data-skin='demo']::after { color: var(--phase-demo); }
+[data-skin='release']::before, [data-skin='release']::after { color: var(--phase-release); }
+@keyframes skin-sweep {
+  0% { background-position: -85% 0; }
+  70%, 100% { background-position: 185% 0; }
+}
+@media (prefers-reduced-motion: reduce) { .skin-sweep::before { animation: none; opacity: 0; } }
