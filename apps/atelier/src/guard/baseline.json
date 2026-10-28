@@ -22,7 +22,7 @@
     }
   },
   "arbitrarySizeValues": {
-    "total": 120,
+    "total": 119,
     "files": {
       "apps/atelier/src/renderer/src/components/content/chart.tsx": 2,
       "apps/atelier/src/renderer/src/components/conversation/agents.tsx": 2,
@@ -35,7 +35,6 @@
       "apps/atelier/src/renderer/src/components/conversation/composerTools.tsx": 2,
       "apps/atelier/src/renderer/src/components/conversation/rows.tsx": 7,
       "apps/atelier/src/renderer/src/components/conversation/stream.tsx": 7,
-      "apps/atelier/src/renderer/src/components/conversation/usage.tsx": 1,
       "apps/atelier/src/renderer/src/components/mission/agentsLive.tsx": 3,
       "apps/atelier/src/renderer/src/components/mission/demo.tsx": 7,
       "apps/atelier/src/renderer/src/components/mission/header.tsx": 1,

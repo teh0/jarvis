@@ -4,10 +4,9 @@ import type { Effort, ModelChoice } from '../../../../shared/models'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Check, ChevronDown, Download } from '@/components/ui/icons'
-import { UsageBreakdown, dollars, useContextWindow, useSessionUsage } from './usage'
+import { UsageBreakdown, useContextWindow, useSessionUsage } from './usage'
 import { Progress } from '@/components/ui/progress'
 import { Button } from '@/components/ui/button'
-import { Pressable } from '@/components/ui/pressable'
 
 /**
  * What the composer says of the conversation, in its own bar at the right of the send, as ChatGPT and Codex put it
@@ -28,21 +27,22 @@ export function ComposerTools({ chatKey, session, onExport }: { chatKey: string;
             </Button>
           </HoverCardTrigger>
           <HoverCardContent align="end" side="top" className="w-[400px] overflow-hidden p-0">
-            <div className="flex flex-col gap-1.5 px-4 pt-3 pb-2">
-              <div className="flex items-baseline gap-2 text-sm text-default">
-                <span className="flex-1 font-medium">{t('composer.context')}</span>
+            <div className="flex flex-col gap-1.5 border-b border-subtle px-4 pt-3 pb-3">
+              <div className="flex items-center gap-3 text-sm text-default">
+                <span className="font-medium">{t('composer.context')}</span>
+                <Progress value={percent ?? 0} tone={(percent ?? 0) >= 80 ? 'attention' : 'default'} className="flex-1" />
                 <span className="font-mono text-xs tabular-nums">{percent === null ? '—' : `${percent} %`}</span>
               </div>
-              <Progress value={percent ?? 0} tone={(percent ?? 0) >= 80 ? 'attention' : 'default'} />
               <span className="text-xs text-muted">{t('composer.contextHint')}</span>
             </div>
-            {usage && usage.total > 0 && <UsageBreakdown usage={usage} main={usage.main.input + usage.main.cache + usage.main.output} />}
-            {c && c.cost > 0 && <p className="px-4 pb-2 text-xs text-muted">{t('composer.cost', { cost: dollars(c.cost) })}</p>}
+            {usage && usage.total > 0 && <UsageBreakdown usage={usage} main={usage.main.input + usage.main.cache + usage.main.output} cost={c?.cost ?? 0} />}
             {onExport && (
-              <Pressable onClick={onExport} className="flex h-10 w-full items-center gap-2 border-t border-subtle px-4 text-left text-sm text-default transition-colors duration-120 hover:bg-hover hover:text-default">
-                <Download className="size-4 text-muted" />
-                {t('chatView.export')}
-              </Pressable>
+              <div className="border-t border-subtle p-2">
+                <Button variant="ghost" size="sm" type="button" onClick={onExport} className="w-full justify-start">
+                  <Download className="text-muted" />
+                  {t('chatView.export')}
+                </Button>
+              </div>
             )}
           </HoverCardContent>
         </HoverCard>

@@ -743,8 +743,9 @@
   "sessionUsage": {
     "breakdown": "Où sont partis les tokens",
     "conversation": "La conversation",
-    "total": "Total consommé",
-    "cacheAside": "Sans compter {{cache}} relus du cache."
+    "unit": "tokens",
+    "cacheAside": "Sans compter {{cache}} relus du cache.",
+    "heaviest": "Les plus gourmands"
   },
   "purge": {
     "reason": { "shipped": "ticket livré", "merged": "PR mergée", "setupDone": "mise en place finie", "missionDone": "mission terminée" }
