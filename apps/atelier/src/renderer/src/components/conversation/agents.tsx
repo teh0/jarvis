@@ -13,7 +13,7 @@ import { StateDot } from '@/components/ui/state-dot'
 import { AuthorAvatar, authorColor, roleName, roleOf, roleThe, type Author } from '@/components/conversation/members'
 import { verbOf, doingOf } from '@/components/conversation/tools'
 import type { Ctx } from '@/components/conversation/blocks'
-import { agentState } from '@/components/conversation/agentModel'
+import { agentState, agentWorking } from '@/components/conversation/agentModel'
 import { personLine } from '@/components/conversation/teamModel'
 import './agents.css'
 
@@ -58,6 +58,13 @@ export function useAgentNow(chatKey: string, project: string, cwd: string, callI
   return last ? { text: doingOf(last, cwd), id: last.id, kind: categoryOf(last.name) } : { text: '', id: '', kind: '' }
 }
 
+/** What a subagent at work does right now, in words: its last call, else what Claude Code says of it, else 'starting'. */
+export function useAgentDoing(ctx: Ctx, item: Extract<ChatItem, { kind: 'agent' }>, running: boolean): string {
+  const doing = useAgentNow(ctx.chatKey, ctx.project, ctx.cwd, item.call.id, running)
+  const p = item.progress
+  return doing.text || p?.summary || (p?.lastTool ? verbOf(p.lastTool) : '') || t('conversation.agent.starting')
+}
+
 /** The three dots of someone at work, as Discord's '… is typing'. */
 export function TypingDots({ className }: { className?: string }): React.JSX.Element {
   return (
@@ -79,17 +86,15 @@ export function TypingDots({ className }: { className?: string }): React.JSX.Ele
 export function AgentLine({ item, ctx }: { item: Extract<ChatItem, { kind: 'agent' }>; ctx: Ctx }): React.JSX.Element {
   const c = item.call
   const s = (v: unknown): string => (typeof v === 'string' ? v : '')
-  const tick = useNow(c.status === 'running' || item.working === true)
+  const tick = useNow(agentWorking(item))
   const { running, failed, asks, elapsed } = agentState(item, tick)
-  const doing = useAgentNow(ctx.chatKey, ctx.project, ctx.cwd, c.id, running)
   // Its count of actions: what Claude Code says it spent, else read from its thread once.
   const log = useAgentLog(ctx.chatKey, ctx.project, c.id, false, !running && !item.progress?.tools)
   const actions = item.progress?.tools || (log ? log.calls.size : 0)
   const role = roleOf(c.input.subagent_type)
   const author: Author = { kind: 'agent', role }
-  const p = item.progress
-  const now = doing.text || p?.summary || (p?.lastTool ? verbOf(p.lastTool) : '') || t('conversation.agent.starting')
-  const said = running ? now : personLine(item, null, { taskShown: true })
+  const doing = useAgentDoing(ctx, item, running)
+  const said = running ? doing : personLine(item, null, { taskShown: true })
   return (
     <div className="my-1 flex w-full max-w-[640px] min-w-0 items-stretch">
       <Pressable
@@ -134,7 +139,7 @@ export function AgentLine({ item, ctx }: { item: Extract<ChatItem, { kind: 'agen
  * dots (Theo, 2026-10-28: one way to say it, the dots); an empty strip otherwise, so the box never moves.
  */
 export function TypingLine({ s, hidden = false }: { s: ChatState; hidden?: boolean }): React.JSX.Element {
-  const roles = [...new Set([...s.agents.values()].filter((a) => a.call.status === 'running' || a.working === true).map((a) => roleOf(a.call.input.subagent_type)))]
+  const roles = [...new Set([...s.agents.values()].filter(agentWorking).map((a) => roleOf(a.call.input.subagent_type)))]
   const names = roles.map(roleThe)
   const joined = names.length > 1 ? `${names.slice(0, -1).join(', ')}${t('conversation.typing.and')}${names.at(-1)}` : (names[0] ?? '')
   const text = hidden ? '' : names.length > 0 ? capitalize(t(names.length > 1 ? 'conversation.typing.many' : 'conversation.typing.one', { names: joined })) : s.busy ? t('conversation.typing.jarvis') : ''

@@ -22,9 +22,8 @@ import { ConversationPreview } from '@/components/conversation/preview'
 import { DayLine } from '@/components/conversation/stream'
 import { Event, MessageProse } from '@/components/conversation/rows'
 import { AuthorAvatar, authorColor, roleColor, roleName, type Author } from '@/components/conversation/members'
-import { TypingDots, openAgentThread, useAgentNow } from '@/components/conversation/agents'
-import { agentState } from '@/components/conversation/agentModel'
-import { verbOf } from '@/components/conversation/tools'
+import { TypingDots, openAgentThread, useAgentDoing } from '@/components/conversation/agents'
+import { agentState, agentWorking } from '@/components/conversation/agentModel'
 import { useNow } from '@/lib/useNow'
 import { stepWord } from '@/components/mission/parts'
 import { ReportSheet, type Reading } from './teamReport'
@@ -85,7 +84,7 @@ const openTicket = (id: string): void => void window.dispatchEvent(new CustomEve
  * message to go to.
  */
 export function TeamStream({ s, mission = null, ctx, jump }: { s: ChatState; mission?: MissionView | null; ctx: Ctx; jump: TeamJump }): React.JSX.Element {
-  const working = sentAgents(s).some((a) => a.call.status === 'running' || a.working === true)
+  const working = sentAgents(s).some(agentWorking)
   const now = useNow(working)
   const sections = teamSectionsOf(s, mission)
   // The finished tickets' sections unfolded to their exchange.
@@ -129,11 +128,11 @@ export function TeamStream({ s, mission = null, ctx, jump }: { s: ChatState; mis
       <section key={section.id} className="mt-space-message flex flex-col first:mt-0">
         {section.ticket && mission && <TicketBar ticket={section.ticket} mission={mission} section={section} onFold={folds(section, now) ? () => unfold(section.id, false) : undefined} />}
         {section.messages.map((m, k) => {
-            const prev = section.messages[k - 1]
-            const turned = k > 0 && newDay(m.at)
-            const head = !prev || turned || m.kind === 'answer' || !same(authorOf(prev), authorOf(m)) || (!!m.at && !!prev.at && Date.parse(m.at) - Date.parse(prev.at) > GAP)
-            const line = <TeamLine key={m.id} m={m} mission={mission} head={head} lit={lit === m.id} ctx={ctx} now={now} onRead={setReading} onJump={go} />
-            return turned ? [<DayLine key={`day-${m.id}`} iso={m.at} />, line] : line
+          const prev = section.messages[k - 1]
+          const turned = k > 0 && newDay(m.at)
+          const head = !prev || turned || m.kind === 'answer' || !same(authorOf(prev), authorOf(m)) || (!!m.at && !!prev.at && Date.parse(m.at) - Date.parse(prev.at) > GAP)
+          const line = <TeamLine key={m.id} m={m} mission={mission} head={head} lit={lit === m.id} ctx={ctx} now={now} onRead={setReading} onJump={go} />
+          return turned ? [<DayLine key={`day-${m.id}`} iso={m.at} />, line] : line
         })}
       </section>,
     )
@@ -221,7 +220,8 @@ function TicketState({ ticket: x, mission }: { ticket: TicketRow; mission: Missi
 function TeamLine({ m, mission, head, lit, ctx, now, onRead, onJump }: { m: TeamMessage; mission: MissionView | null; head: boolean; lit: boolean; ctx: Ctx; now: number; onRead: (r: Reading) => void; onJump: (id: string) => void }): React.JSX.Element {
   const author = authorOf(m)
   const asking = m.kind === 'question' && m.open
-  const live = m.kind === 'answer' && agentState(m.agent, now).running
+  const state = m.kind === 'answer' ? agentState(m.agent, now) : null
+  const live = !!state?.running
   return (
     <div
       id={teamAnchor(m.id)}
@@ -239,7 +239,7 @@ function TeamLine({ m, mission, head, lit, ctx, now, onRead, onJump }: { m: Team
           onJump={() => onJump(`brief-${m.agent.id}`)}
         />
       )}
-      {head && <MessageHead author={author} at={m.at} live={live} failed={m.kind === 'answer' && agentState(m.agent, now).failed} asks={m.kind === 'answer' && agentState(m.agent, now).asks} />}
+      {head && <MessageHead author={author} at={m.at} live={live} failed={!!state?.failed} asks={!!state?.asks} />}
       <Body m={m} mission={mission} ctx={ctx} now={now} live={live} onRead={onRead} />
     </div>
   )
@@ -339,9 +339,7 @@ function Answer({ m, mission, now, onRead }: { m: Extract<TeamMessage, { kind: '
 
 /** An agent at work, in its answer's place: what it does right now, for how long, its thread a click away. */
 function LiveAnswer({ m, ctx, now }: { m: Extract<TeamMessage, { kind: 'answer' }>; ctx: Ctx; now: number }): React.JSX.Element {
-  const doing = useAgentNow(ctx.chatKey, ctx.project, ctx.cwd, m.agent.call.id, true)
-  const p = m.agent.progress
-  const said = doing.text || p?.summary || (p?.lastTool ? verbOf(p.lastTool) : '') || t('conversation.agent.starting')
+  const said = useAgentDoing(ctx, m.agent, true)
   const { elapsed } = agentState(m.agent, now)
   return (
     <p className="flex min-w-0 items-center gap-2 text-sm">

@@ -14,7 +14,7 @@ import { StateDot } from '@/components/ui/state-dot'
 import { AuthorAvatar, authorColor, roleName, roleOf, roleThe, type Author } from '@/components/conversation/members'
 import { COLUMN, INDENT, type Ctx, useLinks, HOUR } from '@/components/conversation/blocks'
 import { useAgentLog, TypingDots } from '@/components/conversation/agents'
-import { agentState } from '@/components/conversation/agentModel'
+import { agentState, agentWorking } from '@/components/conversation/agentModel'
 import { Stream } from '@/components/conversation/stream'
 
 /**
@@ -43,7 +43,7 @@ export function AgentThread({
 }): React.JSX.Element {
   const { s } = useChat(chatKey, project)
   const item = s.agents.get(callId)
-  const tick = useNow(!!item && (item.call.status === 'running' || item.working === true))
+  const tick = useNow(!!item && agentWorking(item))
   const state = item ? agentState(item, tick) : { running: false, failed: false, asks: false, elapsed: 0 }
   const log = useAgentLog(chatKey, project, callId, state.running, true)
   const openInside = (url: string): void => navigation.current?.openUrl(url, project)
