@@ -22,7 +22,6 @@ import { useCopied } from '@/lib/useCopied'
  */
 
 export type Tone = 'attention' | 'active' | 'success' | 'neutral'
-export const TONE: Record<Tone, string> = { attention: 'var(--warning)', active: 'var(--accent)', success: 'var(--success)', neutral: 'var(--text-faint)' }
 export const TONE_TEXT: Record<Tone, string> = { attention: 'text-warning-text', active: 'text-accent-text', success: 'text-success-text', neutral: 'text-subtle' }
 
 /** A ticket's tone: amber when it waits on you, blue at work, green shipped, grey otherwise. */

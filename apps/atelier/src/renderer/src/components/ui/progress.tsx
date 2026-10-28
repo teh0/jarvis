@@ -1,4 +1,9 @@
+import * as React from 'react'
 import { cn } from 'cn'
+import { Pressable } from './pressable'
+import { Tooltip } from './tooltip'
+import type { Phase } from './row'
+import './skin.css'
 
 export type ProgressTone = 'default' | 'active' | 'attention' | 'success' | 'danger'
 
@@ -74,23 +79,76 @@ export function Milestones({ steps, labels, className }: { steps: StepState[]; l
   )
 }
 
-/** A few stages as one line cut in segments: green passed, blue or amber the one at work, hollow to come. */
-export function Steps({ steps, className }: { steps: StepState[]; className?: string }): React.JSX.Element {
+const PHASE_FILL: Record<Phase, string> = { plan: 'bg-phase-plan/70', implement: 'bg-phase-implement/70', review: 'bg-phase-review/70', demo: 'bg-phase-demo/70', release: 'bg-phase-release/70' }
+
+/**
+ * A few stages as one line cut in equal segments, 6 px, 4 px apart, round: green passed, the one at work blue (or
+ * in its `phases` colour, a band of light crossing it as a phase's skin, skin.css), amber still the one that waits
+ * on you, a faint track to come. No word under them: `labels` names each one in the kit's tooltip; with `onPick`
+ * each is a button (its hit area 20 px high); `marked` sets the ones that go with what is open beside it on one soft plate
+ * (a ticket's tab).
+ */
+export function Steps({
+  steps,
+  phases,
+  labels,
+  onPick,
+  marked,
+  className,
+}: {
+  steps: StepState[]
+  phases?: (Phase | undefined)[]
+  labels?: string[]
+  onPick?: (k: number) => void
+  marked?: boolean[]
+  className?: string
+}): React.JSX.Element {
+  const bar = (s: StepState, k: number): React.JSX.Element => {
+    const phase = s === 'active' ? phases?.[k] : undefined
+    return (
+      <i
+        aria-hidden
+        data-state={s}
+        data-skin={phase}
+        className={cn(
+          'block h-1.5 w-full rounded-full transition-colors duration-120',
+          s === 'done' && 'bg-success',
+          s === 'active' && (phase ? cn('skin-sweep skin-strong', PHASE_FILL[phase]) : 'bg-accent'),
+          s === 'attention' && 'bg-warning',
+          s === 'todo' && 'bg-text-strong/12',
+        )}
+      />
+    )
+  }
+  if (!onPick && !labels)
+    return (
+      <span aria-hidden data-slot="steps" className={cn('flex gap-1', className)}>
+        {steps.map((s, k) => <span key={k} className="flex flex-1">{bar(s, k)}</span>)}
+      </span>
+    )
   return (
-    <span aria-hidden data-slot="steps" className={cn('flex gap-0.5', className)}>
-      {steps.map((s, k) => (
-        <i
-          key={k}
-          data-state={s}
-          className={cn(
-            'h-1.5 flex-1 rounded-md transition-colors duration-120',
-            s === 'done' && 'bg-success',
-            s === 'active' && 'bg-accent',
-            s === 'attention' && 'bg-warning',
-            s === 'todo' && 'border border-text-faint opacity-60',
-          )}
-        />
-      ))}
+    <span data-slot="steps" className={cn('flex gap-1', className)}>
+      {steps.map((s, k) => {
+        const cell = onPick ? (
+          <Pressable
+            aria-label={labels?.[k]}
+            data-marked={marked?.[k] || undefined}
+            onClick={() => onPick(k)}
+            className={cn(
+              // The marked ones share one soft plate, as the tab they go with: joined across the gap, round at its ends.
+              '-mx-0.5 flex h-5 flex-1 items-center px-0.5 outline-none transition-colors duration-120 hover:[&>i]:opacity-80 focus-visible:ring-2 focus-visible:ring-accent/50',
+              marked?.[k] ? 'bg-text-strong/6' : 'rounded-full',
+              marked?.[k] && !marked?.[k - 1] && 'rounded-l-full',
+              marked?.[k] && !marked?.[k + 1] && 'rounded-r-full',
+            )}
+          >
+            {bar(s, k)}
+          </Pressable>
+        ) : (
+          <span className="flex h-5 flex-1 items-center">{bar(s, k)}</span>
+        )
+        return labels?.[k] ? <Tooltip key={k} label={labels[k]} side="top">{cell}</Tooltip> : <React.Fragment key={k}>{cell}</React.Fragment>
+      })}
     </span>
   )
 }

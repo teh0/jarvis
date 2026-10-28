@@ -22,7 +22,7 @@
     }
   },
   "arbitrarySizeValues": {
-    "total": 121,
+    "total": 120,
     "files": {
       "apps/atelier/src/renderer/src/components/content/chart.tsx": 2,
       "apps/atelier/src/renderer/src/components/conversation/agents.tsx": 2,
@@ -42,7 +42,7 @@
       "apps/atelier/src/renderer/src/components/mission/markLine.tsx": 2,
       "apps/atelier/src/renderer/src/components/mission/notes.tsx": 1,
       "apps/atelier/src/renderer/src/components/mission/parts.tsx": 1,
-      "apps/atelier/src/renderer/src/components/mission/ticketPanel.tsx": 2,
+      "apps/atelier/src/renderer/src/components/mission/ticketPanel.tsx": 1,
       "apps/atelier/src/renderer/src/components/mission/ticketTabs.tsx": 1,
       "apps/atelier/src/renderer/src/components/project/docs.tsx": 1,
       "apps/atelier/src/renderer/src/components/project/mcp.tsx": 1,

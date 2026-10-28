@@ -1,6 +1,6 @@
 import { cn } from 'cn'
-import { TICKET_STEPS, type MissionView, type RunRow, type TicketRow } from '../../../../shared/entities'
-import { formatDuration, plainText, relativeTime, shortId } from '../../../../shared/format'
+import { TICKET_STEPS, type MissionView, type RunRow, type TicketRow, type TicketStep } from '../../../../shared/entities'
+import { capitalize, formatDuration, plainText, relativeTime, shortId } from '../../../../shared/format'
 import { t, type MessageKey } from '../../../../shared/i18n'
 import { model } from '../../../../shared/templates'
 import { TicketDemo, TicketDetail, TicketRelease } from '@/components/mission/ticketTabs'
@@ -10,14 +10,17 @@ import { useAgentNow } from '@/components/conversation/agents'
 import type { TicketTab } from './ticketTab'
 import PlanView from './plan'
 import { Prose } from '@/components/content/prose'
-import { Check, ChevronDown, ChevronUpIcon, Play } from '@/components/ui/icons'
+import { Check, ChevronDown, ChevronUpIcon, ListChecked, Play } from '@/components/ui/icons'
 import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'
 import { AuthorAvatar, authorColor, roleName, roleOf } from '@/components/conversation/members'
 import { Tabs } from '@/components/ui/tabs'
 import { QuietRef } from '@/components/ui/misc'
 import { missionTicketTag } from '../../../../shared/missionNumber'
-import { CloseButton, stepWord, ticketTone, ticketWord, TONE, TONE_TEXT } from './parts'
+import { CloseButton, stepWord, ticketTone, ticketWord } from './parts'
+import { Pill } from '@/components/ui/pill'
+import { Steps, type StepState } from '@/components/ui/progress'
+import type { Phase } from '@/components/ui/row'
 import { StateDot } from '@/components/ui/state-dot'
 import { EmptyState } from '@/components/ui/empty-state'
 
@@ -71,13 +74,18 @@ export function TicketPanel({
   const tag = missionTicketTag(m, x.id)
   const hop = (to: { tag: string } | undefined, key: 'prev' | 'next'): string => (to?.tag ? t(`missionChannel.ticket.${key}To`, { tag: to.tag }) : t(`missionChannel.ticket.${key}`))
   const tabs = (['ticket', 'plan', 'demo', 'release'] as const).map((k) => ({ id: k, name: t(`missionChannel.ticket.tabs.${k}`) }))
+  const live = m.runs.filter((r) => r.ticket === x.id && !r.ended_at && !r.parent).at(-1)
+  const phase = x.status === 'running' ? STEP_PHASE[x.step || live?.step || ''] : undefined
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <header className="flex shrink-0 items-start gap-3 border-b border-muted py-4 pr-3 pl-8">
-        <div className="flex min-w-0 flex-1 flex-col gap-1 pt-1">
-          <h2 className="heading-lg text-default">{x.title}</h2>
+      <header data-skin={phase} className={cn('flex shrink-0 items-start gap-3 border-b border-muted pt-5 pr-3 pb-4 pl-8', phase && 'skin-tint')}>
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <h2 className="min-w-0 truncate heading-lg text-default" title={x.title}>{x.title}</h2>
+            {tag && <span className="shrink-0 heading-lg font-normal text-faint tabular-nums">{tag}</span>}
+            <Pill tone={ticketTone(x)} dot size="sm" className="ml-0.5">{ticketWord(x)}</Pill>
+          </div>
           <p className="flex min-w-0 items-center gap-1.5 text-xs text-subtle">
-            {tag && <span className="font-mono text-sm font-medium text-strong">{tag}</span>}
             <QuietRef text={id} label={t('missionChannel.ticket.globalRef')} />
             <span aria-hidden>·</span>
             <span className="truncate">{model(x.type).name}</span>
@@ -115,14 +123,14 @@ export function TicketPanel({
           ) : (
             <>
               <div className="flex shrink-0 flex-col px-8">
-                <StateBlock mission={m} ticket={x} now={now} />
-                <div className="-ml-2.5 flex pt-4 pb-2">
+                <StateBlock ticket={x} live={live} now={now} tab={tab} onTab={onTab} onAgent={onAgent} />
+                <div className="-ml-2.5 flex pt-5 pb-2">
                   <Tabs tabs={tabs} value={tab} onChange={onTab} label={x.title} />
                 </div>
               </div>
-              <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6">
+              <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-6 pb-6">
                 {tab === 'ticket' && <TicketDetail ticket={x} />}
-                {tab === 'plan' && (x.plan?.trim() ? <PlanView text={x.plan} document={<div className="px-2 py-4"><Prose text={x.plan} /></div>} /> : <EmptyState inline className="px-4">{t('mission.peek.noPlan')}</EmptyState>)}
+                {tab === 'plan' && (x.plan?.trim() ? <PlanView text={x.plan} document={<div className="px-2 py-4"><Prose text={x.plan} /></div>} /> : <EmptyState icon={ListChecked}>{t('mission.peek.noPlan')}</EmptyState>)}
                 {tab === 'demo' && <TicketDemo ticket={x} ctx={ctx} decision={false} />}
                 {tab === 'release' && <TicketRelease ticket={x} runs={m.runs} ctx={ctx} mission={m} />}
               </div>
@@ -136,35 +144,71 @@ export function TicketPanel({
   )
 }
 
+/** A ticket's step as the phase that colours it (its skin, its segment at work); your test reads as the demo's. */
+const STEP_PHASE: Partial<Record<string, Phase>> = { plan: 'plan', code: 'implement', review: 'review', demo: 'demo', test: 'demo', release: 'release' }
+const PHASE_TEXT: Record<Phase, string> = { plan: 'text-phase-plan', implement: 'text-phase-implement', review: 'text-phase-review', demo: 'text-phase-demo', release: 'text-phase-release' }
+/** The tab each step opens: planned, coded and reviewed along the plan; played and tested in the demo; then shipped. */
+const STEP_TAB: Record<TicketStep, TicketTab> = { plan: 'plan', code: 'plan', review: 'plan', demo: 'demo', test: 'demo', release: 'release' }
+
 /**
- * The ticket's state, with no surface of its own: its state in a word of its tone and where it is ('Step 5 of 6 ·
- * your test'), a thin line of how far it went, or in a sentence that it is shipped, dropped, not started. What it
- * waits on you for is in the bar at the bottom (`WaitBar`); its agent at work in the column at the right.
+ * Where the ticket stands, with no surface of its own (Theo, 2026-10-28: two progress bars from tab to tab): one line
+ * — its step in the phase's colour, 'step 3 of 6' in grey, or a sentence when it is shipped, dropped, not started —,
+ * its agent at work at the right in human words ('The Reviewer reads…', a click opens its thread), then its six
+ * steps as one bar cut in segments, each named in a tooltip and opening its tab, the open tab's ones underlined. The
+ * plan's tasks are another thing, with their own dots, inside the Plan tab.
  */
-function StateBlock({ mission: m, ticket: x, now }: { mission: MissionView; ticket: TicketRow; now: number }): React.JSX.Element {
-  const tone = ticketTone(x)
-  const run = m.runs.filter((r) => r.ticket === x.id && !r.ended_at && !r.parent).at(-1)
-  const step = x.step || run?.step || ''
-  const at = step ? TICKET_STEPS.indexOf(step as (typeof TICKET_STEPS)[number]) : -1
-  const share = x.status === 'shipped' ? 1 : at >= 0 && x.status !== 'upcoming' ? (at + 1) / TICKET_STEPS.length : 0
+function StateBlock({ ticket: x, live, now, tab, onTab, onAgent }: { ticket: TicketRow; live: RunRow | undefined; now: number; tab: TicketTab; onTab: (tab: TicketTab) => void; onAgent: (run: RunRow) => void }): React.JSX.Element {
+  const step = (x.step || live?.step || '') as TicketStep | ''
+  const at = step ? TICKET_STEPS.indexOf(step) : -1
+  const status = x.status || 'upcoming'
+  const moving = status === 'running' || status === 'waiting'
+  const states: StepState[] = TICKET_STEPS.map((_, k) => (status === 'shipped' || (k < at && status !== 'upcoming') ? 'done' : k === at && moving ? (status === 'waiting' ? 'attention' : 'active') : 'todo'))
+  const word = (k: number): string => t(`missionChannel.ticket.stepState.${states[k]}`)
   const sentence =
-    x.status === 'shipped' ? t('missionChannel.ticket.shipped', { ago: ago(x.updated_at, now) })
-    : x.status === 'dropped' ? (x.drop_reason ? plainText(x.drop_reason) : t('missionChannel.ticket.dropped'))
-    : !x.status || x.status === 'upcoming' ? t('missionChannel.ticket.notStarted')
+    status === 'shipped' ? t('missionChannel.ticket.shipped', { ago: ago(x.updated_at, now) })
+    : status === 'dropped' ? (x.drop_reason ? plainText(x.drop_reason) : t('missionChannel.ticket.dropped'))
+    : status === 'upcoming' || at < 0 ? t('missionChannel.ticket.notStarted')
     : null
+  const phase = step ? STEP_PHASE[step] : undefined
   return (
-    <div className="flex flex-col gap-3 pt-5">
-      <div className="flex min-w-0 items-baseline gap-2 text-sm">
-        <span className={cn('font-medium', TONE_TEXT[tone])}>{ticketWord(x)}</span>
-        {at >= 0 && x.status !== 'shipped' && x.status !== 'upcoming' && <span className="truncate text-subtle">{t('missionChannel.ticket.stepOf', { n: at + 1, total: TICKET_STEPS.length, step: stepWord(step) })}</span>}
+    <div className="flex flex-col gap-2 pt-5">
+      <div className="flex min-h-6 min-w-0 items-center gap-3 text-sm">
+        {sentence ? (
+          <p className={cn('min-w-0 flex-1 truncate', status === 'shipped' ? 'font-medium text-success-text' : 'text-muted')}>{sentence}</p>
+        ) : (
+          <p className="min-w-0 flex-1 truncate">
+            <span className={cn('font-medium', status === 'waiting' ? 'text-warning-text' : phase ? PHASE_TEXT[phase] : 'text-default')}>{capitalize(stepWord(step))}</span>
+            <span className="text-muted"> · {t('missionChannel.ticket.stepAt', { n: at + 1, total: TICKET_STEPS.length })}</span>
+          </p>
+        )}
+        {live && <LiveAgent run={live} onOpen={() => onAgent(live)} />}
       </div>
-      {share > 0 && (
-        <div className="h-[3px] overflow-hidden rounded-full bg-border-normal" aria-hidden>
-          <i className="block h-full rounded-full" style={{ width: `${share * 100}%`, background: tone === 'neutral' ? 'var(--text-subtle)' : TONE[tone] }} />
-        </div>
-      )}
-      {sentence && <p className="text-sm text-default">{sentence}</p>}
+      <Steps
+        steps={states}
+        phases={TICKET_STEPS.map((s) => STEP_PHASE[s])}
+        labels={TICKET_STEPS.map((s, k) => `${capitalize(stepWord(s))} · ${word(k)}`)}
+        onPick={(k) => onTab(STEP_TAB[TICKET_STEPS[k]])}
+        marked={TICKET_STEPS.map((s) => STEP_TAB[s] === tab)}
+      />
     </div>
+  )
+}
+
+/** The agent at work on the ticket, in a few words at the right of its state: its face with a live dot, 'The Reviewer reads…'. */
+function LiveAgent({ run, onOpen }: { run: RunRow; onOpen: () => void }): React.JSX.Element {
+  const role = roleOf(run.agent)
+  const who = capitalize(t(`conversation.the.${role}` as MessageKey))
+  const doing = (TICKET_STEPS as readonly string[]).includes(run.step) && run.step !== 'test' ? t(`missionChannel.ticket.doing.${run.step as Exclude<TicketStep, 'test'>}`, { who }) : t('conversation.typing.one', { names: who })
+  return (
+    <Pressable onClick={onOpen} title={t('missionChannel.members.open')} className="-my-1 flex shrink-0 items-center gap-2 rounded-full py-1 pr-2.5 pl-1 text-xs text-default transition-colors duration-120 hover:bg-hover">
+      <span className="relative shrink-0">
+        <AuthorAvatar author={{ kind: 'agent', role }} size={20} />
+        <span aria-hidden className="absolute -right-0.5 -bottom-0.5 grid size-2.5 place-items-center rounded-full bg-base">
+          <StateDot state="active" pulse="ping" />
+        </span>
+      </span>
+      {doing}
+    </Pressable>
   )
 }
 

@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'
 import { Steps } from '@/components/ui/progress'
 import { EmptyState } from '@/components/ui/empty-state'
+import { PlayCircleFill, TicketFill } from '@/components/ui/icons'
 import { focusMissionComposer } from '@/components/mission/dashboard'
 import type { Ctx } from '@/components/mission/types'
 
@@ -52,8 +53,8 @@ export function TicketDemo({ ticket: x, ctx, decision = true }: { ticket: Ticket
           {waitingTest && ` ${t('mission.action.lead')}`}
         </p>
       )}
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        {state.played ? <Demo ticket={x.id} plain summary={!decision} /> : <EmptyState inline className="px-4">{t(waitingTest && !decision ? 'mission.peek.noDemoTest' : 'mission.peek.noDemo')}</EmptyState>}
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+        {state.played ? <Demo ticket={x.id} plain summary={!decision} /> : <EmptyState icon={PlayCircleFill}>{t(waitingTest && !decision ? 'mission.peek.noDemoTest' : 'mission.peek.noDemo')}</EmptyState>}
       </div>
       {/* The foot: replay on the left, a quiet link; the decision on the right, when the ticket waits on your test. */}
       {ctx.say && decision && (state.played || waitingTest) && (
@@ -93,7 +94,7 @@ export function TicketDemo({ ticket: x, ctx, decision = true }: { ticket: Ticket
 export function TicketRelease({ ticket: x, runs, ctx, mission }: { ticket: TicketRow; runs: RunRow[]; ctx: Ctx; mission: MissionView }): React.JSX.Element {
   const mine = runs.filter((r) => r.ticket === x.id && r.step === 'release' && !r.parent)
   return (
-    <div className="flex flex-col">
+    <div className="flex min-h-0 flex-1 flex-col">
       {/* Where it went, as declared; then what each release agent handed back. */}
       <MissionReleases mission={mission} ctx={ctx} ticket={x.id} />
       {mine.length > 0 && (
@@ -117,10 +118,11 @@ export function TicketDetail({ ticket: x }: { ticket: TicketRow }): React.JSX.El
   // A page to read (Theo, 2026-10-26: there was far too much information): its text — the need, 'Done when' as
   // boxes, what stays open, the technical part folded —, else the request it came from, else one grey line. Its
   // steps are the journal's, never repeated here.
+  if (!x.body?.trim() && !x.request?.trim()) return <EmptyState icon={TicketFill}>{t('mission.peek.noBody')}</EmptyState>
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex min-h-0 max-w-[78ch] flex-1 flex-col gap-5 overflow-y-auto px-6 py-5">
-        {x.body?.trim() ? <TicketBody body={x.body} done={x.status === 'shipped'} /> : x.request?.trim() ? <Prose text={x.request} /> : <p className="text-xs text-muted">{t('mission.peek.noBody')}</p>}
+        {x.body?.trim() ? <TicketBody body={x.body} done={x.status === 'shipped'} /> : <Prose text={x.request} />}
       </div>
     </div>
   )

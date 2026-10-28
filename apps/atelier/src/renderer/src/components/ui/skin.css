@@ -30,3 +30,5 @@
   70%, 100% { background-position: 185% 0; }
 }
 @media (prefers-reduced-motion: reduce) { .skin-sweep::before { animation: none; opacity: 0; } }
+/* `skin-strong`: on a thin mark rather than a surface (a step of a ticket's bar), the band is the phase's colour at full. */
+.skin-sweep.skin-strong::before { opacity: 0.9; background-size: 60% 100%; }

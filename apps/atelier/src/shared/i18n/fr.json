@@ -1769,7 +1769,20 @@
       "notOkHint": "Écris-moi ce qui ne va pas : je corrige avant de te redemander.",
       "answer": "Répondre",
       "release": "Voir la livraison",
-      "stepOf": "Étape {{n}} sur {{total}} · {{step}}",
+      "stepAt": "étape {{n}} sur {{total}}",
+      "stepState": {
+        "done": "fait",
+        "active": "en cours",
+        "attention": "t'attend",
+        "todo": "à venir"
+      },
+      "doing": {
+        "plan": "{{who}} écrit le plan…",
+        "code": "{{who}} code…",
+        "review": "{{who}} relit…",
+        "demo": "{{who}} joue la démo…",
+        "release": "{{who}} prépare la livraison…"
+      },
       "notStarted": "Pas encore commencé : je m'y mets après les tickets en cours.",
       "shipped": "Livré {{ago}}.",
       "dropped": "Abandonné.",

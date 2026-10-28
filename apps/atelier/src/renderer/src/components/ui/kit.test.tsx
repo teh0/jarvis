@@ -177,6 +177,28 @@ describe('Steps', () => {
     expect([...container.querySelectorAll('i')].map((i) => i.dataset.state)).toEqual(['done', 'active', 'todo'])
     expect(nonRoles(container)).toEqual([])
   })
+
+  it("colours the one at work in its phase with the skin's sweep, names each one, and opens what a click picks", async () => {
+    const onPick = vi.fn()
+    const { container, getAllByRole } = render(
+      <Steps steps={['done', 'active', 'attention', 'todo']} phases={['plan', 'review', 'demo', undefined]} labels={['Plan · fait', 'Relecture · en cours', 'Ton test · t\'attend', 'Livraison · à venir']} marked={[false, true, true, false]} onPick={onPick} />,
+    )
+    const bars = [...container.querySelectorAll('i')] as HTMLElement[]
+    expect(bars[1].className).toContain('bg-phase-review/70')
+    expect(bars[1].className).toContain('skin-sweep')
+    expect(bars[1].dataset.skin).toBe('review')
+    // Only the one at work wears its phase: the one waiting on you stays amber and still.
+    expect(bars[2].className).toContain('bg-warning')
+    expect(bars[2].className).not.toContain('skin-sweep')
+    const buttons = getAllByRole('button')
+    expect(buttons.map((b) => b.getAttribute('aria-label'))).toEqual(['Plan · fait', 'Relecture · en cours', "Ton test · t'attend", 'Livraison · à venir'])
+    expect(buttons.map((b) => b.hasAttribute('data-marked'))).toEqual([false, true, true, false])
+    expect(buttons[1].className).toContain('rounded-l-full')
+    expect(buttons[2].className).toContain('rounded-r-full')
+    await userEvent.click(buttons[2])
+    expect(onPick).toHaveBeenCalledWith(2)
+    expect(nonRoles(container)).toEqual([])
+  })
 })
 
 describe('Milestones', () => {
