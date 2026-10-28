@@ -13,7 +13,7 @@ import { LayoutDashboard, X } from '@/components/ui/icons'
 import { Dialog, DialogClose, DialogContent, DialogSheet } from '@/components/ui/dialog'
 import { ProjectRail } from '@/components/shell/projectRail'
 import { UserBar } from '@/components/shell/userBar'
-import { HomeRecap, greetingOf } from '@/components/shell/homeRecap'
+import { HomeRecap } from '@/components/shell/homeRecap'
 import { waitingIn, waitingOn, type Talk } from '@/components/shell/lists'
 import type { Mission } from '../../lib/missions'
 import { ProjectOverview } from '../project/overview'
@@ -39,6 +39,7 @@ import { SidePanel } from '@/components/shell/sidePanel'
 export default function Shell({
   projects,
   account,
+  you,
   onSearch,
   renderApp,
   removeProject,
@@ -46,6 +47,8 @@ export default function Shell({
   projects: Project[]
   /** your GitHub account, for the user bar */
   account: string | null
+  /** the name Home greets you by */
+  you: string
   onSearch: () => void
   /** one of Jarvis's screens: the settings, a project's tool, the setup */
   renderApp: (app: AppId, project: Project | undefined, close: () => void) => React.ReactNode
@@ -244,8 +247,8 @@ export default function Shell({
                 <AppScreen app={place.app} />
               ) : (
                 <>
-                  <PageHeader size="shell" mark={<JarvisMark size={20} />} title={t('shell.home')} sub={home ? greetingOf(home, talks) : undefined} />
-                  <HomeRecap home={home} talks={talks} projects={projects} onOpen={openChannel} onProject={openProject} />
+                  <PageHeader size="shell" mark={<JarvisMark size={20} />} title={t('shell.home')} />
+                  <HomeRecap home={home} talks={talks} projects={projects} you={you} onOpen={openChannel} onProject={openProject} />
                 </>
               )
             ) : place.kind === 'overview' ? (

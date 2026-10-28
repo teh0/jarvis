@@ -18,6 +18,7 @@ import SettingsWindow, { openSettings } from './components/settings/window'
 import { useUpdateState } from '@/components/settings/jarvis'
 import { newer } from '../../shared/update'
 import CommandPalette from './components/shell/commandPalette'
+import { nameToGreet } from './components/shell/homeSay'
 import { t } from '../../shared/i18n'
 
 /** 'Later' on the version balloon, remembered per project for the version it was said for. */
@@ -305,6 +306,7 @@ export default function App(): React.JSX.Element {
       <Shell
         projects={projects ?? []}
         account={gh?.account ?? null}
+        you={nameToGreet(gh?.name, gh?.account)}
         onSearch={() => setPalette(true)}
         removeProject={(p) => {
           setProjects((l) => (l ?? []).filter((x) => x.path !== p.path))
