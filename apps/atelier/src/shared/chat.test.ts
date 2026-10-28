@@ -75,6 +75,19 @@ describe('the chat, from transcript or live records', () => {
     expect(a.items.map((i) => i.kind)).toEqual(['tools'])
   })
 
+  it("knows each speaker's model: mine from my messages, a subagent's from its own, a synthetic message none", () => {
+    const said = (model: string, parent: string | null = null) => ({ ...ai([{ type: 'text', text: 'ok' }], parent), message: { model, content: [{ type: 'text', text: 'ok' }] } })
+    const s = chatOf([
+      said('claude-opus-5-5'),
+      ai([{ type: 'tool_use', id: 'ag', name: 'Agent', input: { description: 'Relecture', subagent_type: 'reviewer' } }]),
+      said('claude-haiku-4-5-20251001', 'ag'),
+      said('<synthetic>'),
+    ])
+    expect(s.model).toBe('claude-opus-5-5')
+    expect(s.agents.get('ag')?.model).toBe('claude-haiku-4-5-20251001')
+    expect(newChat().model).toBe('')
+  })
+
   it('shows questions, and the task list', () => {
     const s = chatOf([
       ai([{ type: 'tool_use', id: 'q', name: 'mcp__atelier__ask', input: { questions: [{ header: 'Choix', question: 'On y va ?' }] } }]),

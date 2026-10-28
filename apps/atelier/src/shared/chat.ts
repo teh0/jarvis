@@ -43,7 +43,8 @@ export type ChatItem =
   /** a subagent: its call, what it did (live, when it runs in the foreground), and its progress */
   /** `working`: a subagent in the background, from its start to its end (the SDK's task_* events, live only) */
   /** `at`: when it was sent (ISO), `endedAt`: when it came back (ms), both from the records when they say it */
-  | { kind: 'agent'; id: string; call: ToolCall; items: ChatItem[]; progress: AgentProgress | null; working?: boolean; /** its task in the SDK, to stop it */ taskId?: string; startedAt?: number; at?: string; endedAt?: number }
+  /** `model`: the one it answers with (`claude-haiku-4-5-…`), when its own messages come through the conversation (live) */
+  | { kind: 'agent'; id: string; call: ToolCall; items: ChatItem[]; progress: AgentProgress | null; working?: boolean; /** its task in the SDK, to stop it */ taskId?: string; startedAt?: number; at?: string; endedAt?: number; model?: string }
   /** a subagent came back, at the point in time it did: its name and the call to go back to */
   | { kind: 'agentDone'; id: string; callId: string; name: string; summary: string; failed: boolean }
   | { kind: 'question'; id: string; call: ToolCall; questions: { header: string; question: string; box?: string }[] }
@@ -80,6 +81,8 @@ export type ChatState = {
    * message that began the turn: the run's card prefers these to my own edits' count.
    */
   turns: Map<string, TurnFiles>
+  /** the model the conversation's own messages last came from (`claude-opus-5-5`), '' before the first: its speaker's frame */
+  model: string
 }
 
 /** A file a turn changed, as git counts it: relative to the folder the conversation works in. */
@@ -97,6 +100,7 @@ export const newChat = (): ChatState => ({
   seq: 0,
   thinkingSince: 0,
   turns: new Map(),
+  model: '',
 })
 
 /** A subagent's report, without the frame Claude Code puts around it. */
@@ -302,6 +306,13 @@ export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
       const content = ((r.message as Json)?.content ?? []) as Json[]
       if (!Array.isArray(content)) return s
       const main = into === s.items && !r.parent_tool_use_id
+      // Who answered: the conversation's model, or its subagent's. A message Claude Code makes up itself says '<synthetic>'.
+      const model = String((r.message as Json)?.model ?? '')
+      if (model && !model.startsWith('<')) {
+        const agent = r.parent_tool_use_id ? s.agents.get(String(r.parent_tool_use_id)) : undefined
+        if (agent) agent.model = model
+        else if (!r.parent_tool_use_id) s.model = model
+      }
       let thoughtOnly = content.length > 0
       for (const b of content) {
         if (b.type !== 'thinking') thoughtOnly = false
