@@ -4,14 +4,20 @@ import { PLATE_CORNER } from '@/components/ui/jarvis-mark'
 import './agent-face.css'
 
 /**
- * A face drawn in the logo's cells: the rows of a small square grid, `#` a lit cell and `.` an empty one, top row
- * first — `['.###.', '#.#.#', …]`. A new face is one more of these, nothing else.
+ * A face drawn in the logo's cells: the rows of a small square grid, `#` a lit cell, `o` a lit cell of its eyes (they
+ * blink) and `.` an empty one, top row first — `['.###.', '#o.o#', …]`. A new face is one more of these, nothing else.
  */
 export type CellMap = readonly string[]
 
-/** The lit cells of a map, as [row, column]. */
-function litCells(cells: CellMap): [number, number][] {
-  return cells.flatMap((row, r) => [...row].flatMap((c, k) => (c === '#' ? [[r, k] as [number, number]] : [])))
+/** The cells of a map lit with `mark`, as [row, column]. */
+function litCells(cells: CellMap, mark: string): [number, number][] {
+  return cells.flatMap((row, r) => [...row].flatMap((c, k) => (c === mark ? [[r, k] as [number, number]] : [])))
+}
+
+/** A blink's delay, stable for a face and different from its neighbours', so a row of faces never blinks together. */
+function blinkDelay(cells: CellMap): number {
+  const hash = [...cells.join('')].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 997, 7)
+  return -(hash % 60) / 10
 }
 
 /**
@@ -27,7 +33,7 @@ function faceGeometry(size: number, n: number): { pitch: number; cell: number; s
 /**
  * An agent's face, a sibling of Jarvis's (`JarvisMark`): the logo's near-black plate lighter at its top, its pictogram
  * in the logo's off-white square cells, each with a soft halo of the agent's colour; its colour also lights the plate
- * from below and draws its rim, so two faces tell apart at 16 px. `tint`: a colour role (`var(--chart-7)`).
+ * from below and draws its rim, so two faces tell apart at 16 px. Its eyes blink now and then, as someone there. `tint`: a colour role (`var(--chart-7)`).
  */
 export function AgentFace({ cells, tint, size = 40, className }: { cells: CellMap; tint: string; size?: number; className?: string }): React.JSX.Element {
   const id = `af${useId().replace(/[^\w-]/g, '')}`
@@ -37,9 +43,15 @@ export function AgentFace({ cells, tint, size = 40, className }: { cells: CellMa
   const rim = Math.max(1, size / 32)
   const blur = Math.max(0.7, size * 0.035)
   const lift = Math.max(0.5, size * 0.015)
-  const lit = litCells(cells)
-  const squares = (cls: string, extra?: React.SVGProps<SVGRectElement>): React.JSX.Element[] =>
-    lit.map(([r, c]) => <rect key={`${r}-${c}`} className={cls} x={start + c * pitch} y={start + r * pitch} width={cell} height={cell} rx={cell * 0.2} {...extra} />)
+  const squares = (mark: string, cls: string): React.JSX.Element[] =>
+    litCells(cells, mark).map(([r, c]) => (
+      <rect key={`${r}-${c}`} className={cls} x={start + c * pitch} y={start + r * pitch} width={cell} height={cell} rx={cell * 0.2} />
+    ))
+  const eyes = (cls: string): React.JSX.Element => (
+    <g className="agent-face-eyes" style={{ animationDelay: `${blinkDelay(cells)}s` }}>
+      {squares('o', cls)}
+    </g>
+  )
   return (
     <svg
       viewBox={`0 0 ${size} ${size}`}
@@ -66,8 +78,12 @@ export function AgentFace({ cells, tint, size = 40, className }: { cells: CellMa
       <rect width={size} height={size} rx={corner} fill={`url(#${id}plate)`} />
       <rect width={size} height={size} rx={corner} fill={`url(#${id}wash)`} />
       <rect className="agent-face-rim" x={rim / 2} y={rim / 2} width={size - rim} height={size - rim} rx={corner - rim / 2} fill="none" strokeWidth={rim} />
-      <g filter={`url(#${id}glow)`}>{squares('agent-face-glow')}</g>
-      {squares('agent-face-cell')}
+      <g filter={`url(#${id}glow)`}>
+        {squares('#', 'agent-face-glow')}
+        {eyes('agent-face-glow')}
+      </g>
+      {squares('#', 'agent-face-cell')}
+      {eyes('agent-face-cell')}
     </svg>
   )
 }

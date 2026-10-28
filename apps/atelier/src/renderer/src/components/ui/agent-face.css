@@ -4,3 +4,11 @@
 .agent-face-rim { stroke: color-mix(in oklab, var(--face-tint) 72%, transparent); }
 .agent-face-glow { fill: var(--face-tint); opacity: 0.85; }
 .agent-face-cell { fill: var(--logo-cell); }
+
+/* The eyes close for a blink every six seconds, each face at its own moment; still under reduced motion. */
+.agent-face-eyes { transform-box: fill-box; transform-origin: center; animation: agent-face-blink 6s infinite; }
+@keyframes agent-face-blink {
+  0%, 94%, 100% { transform: scaleY(1); }
+  97% { transform: scaleY(0.15); }
+}
+@media (prefers-reduced-motion: reduce) { .agent-face-eyes { animation: none; } }

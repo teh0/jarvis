@@ -42,20 +42,22 @@ const COLOR: Record<Role, string> = {
 export const roleColor = (role: Role): string => COLOR[role]
 
 /**
- * Each role's face, in the logo's cells (ui/agent-face.tsx): an abstract sigil, symmetric like a reactor's core or a
- * HUD target, never a pictogram (Theo, 2026-10-28: « plus abstrait, l'univers Jarvis, Marvel »); one per role, each
- * its own silhouette. An unknown agent keeps its colour and initial.
+ * Each role's face, in the logo's cells (ui/agent-face.tsx): a character, as the mascot's screen shows its `>_` (Theo,
+ * 2026-10-28: « une personnification carrément »): two eyes, a mouth and one trait of its own — the Researcher's
+ * glasses, the Planner's neat parting, the Builder's helmet, the Implementer's headset, the Reviewer's raised brow, the
+ * Investigator's hat and monocle, the Demo's grin, the Foundation's beard, the Release's antenna. An unknown agent keeps
+ * its colour and initial.
  */
 const FACES: Partial<Record<Role, CellMap>> = {
-  researcher: ['.###.', '#...#', '#.#.#', '#...#', '.###.'],
-  planner: ['#.#.#', '.....', '#.#.#', '.....', '#.#.#'],
-  builder: ['##.##', '#...#', '.....', '#...#', '##.##'],
-  implementer: ['..#..', '.#.#.', '#.#.#', '.#.#.', '..#..'],
-  reviewer: ['#...#', '.#.#.', '..#..', '.#.#.', '#...#'],
-  investigator: ['.#.#.', '#...#', '..#..', '#...#', '.#.#.'],
-  demo: ['..#..', '.....', '#.#.#', '.....', '..#..'],
-  'foundation-updater': ['#####', '#...#', '#.#.#', '#...#', '#####'],
-  release: ['.#.#.', '##.##', '.....', '##.##', '.#.#.'],
+  researcher: ['.......', '###.###', '#o###o#', '###.###', '.......', '..###..', '.......'],
+  planner: ['.######', '#......', '.......', '.o...o.', '.......', '..###..', '.......'],
+  builder: ['.#####.', '#######', '.......', '.o...o.', '.......', '.#...#.', '..###..'],
+  implementer: ['.#####.', '#.....#', '#.o.o.#', '#.....#', '.......', '..###..', '.......'],
+  reviewer: ['....##.', '.##....', '.......', '.o...o.', '.......', '.......', '..####.'],
+  investigator: ['..###..', '#######', '.......', '.o..###', '....#o#', '....###', '.##....'],
+  demo: ['.......', '.#...#.', '#.#.#.#', '.......', '#.....#', '.#####.', '.......'],
+  'foundation-updater': ['.......', '.......', 'oo...oo', '.......', '##...##', '###.###', '.#####.'],
+  release: ['...#...', '.oo.oo.', '.oo.oo.', '.......', '..###..', '..#.#..', '..###..'],
 }
 export const roleName = (role: Role): string => t(`conversation.role.${role}` as MessageKey)
 /** 'the Researcher', 'the Implementer' (with the French article): the role inside a sentence. */
