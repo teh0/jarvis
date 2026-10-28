@@ -226,7 +226,7 @@ function TurnFileDiff({ cwd, head, file }: { cwd: string; head: string; file: Ch
       if (!alive) return
       if (r.text.startsWith('@@')) setD({ lines: parseDiff(r.text), truncated: r.truncated, said: '' })
       else if (file.edits?.length) setD(fromEdits)
-      else setD({ lines: [], truncated: false, said: r.text || t('changes.noTextDiff') })
+      else setD({ lines: [], truncated: false, said: r.text || t('changes.goneSince') })
     }
     void read()
     return () => {

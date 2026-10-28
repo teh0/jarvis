@@ -568,7 +568,8 @@
   },
   "changes": {
     "openIn": "Ouvrir dans {{editor}}",
-    "noTextDiff": "Pas de diff texte."
+    "noTextDiff": "Pas de diff texte.",
+    "goneSince": "Plus rien à montrer : ce fichier a changé depuis, ou n'est plus là."
   },
   "planView": {
     "progress": "{{done}} tâches sur {{total}} faites",
