@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { cn } from 'cn'
 import type { SpotifyState } from '../../../../shared/types'
 import { t } from '../../../../shared/i18n'
@@ -16,10 +16,14 @@ function useSpotify(): [SpotifyState, (p: SpotifyState) => void] {
   useEffect(() => {
     // A Jarvis started before the player has no `spotify` yet.
     if (typeof window.atelier.spotify?.state !== 'function') return
-    const read = (): void => void window.atelier.spotify.state().then(setP).catch(() => undefined)
+    let alive = true
+    const read = (): void => void window.atelier.spotify.state().then((x) => alive && setP(x)).catch(() => undefined)
     read()
     const timer = setInterval(read, 5000)
-    return () => clearInterval(timer)
+    return () => {
+      alive = false
+      clearInterval(timer)
+    }
   }, [])
   return [p, setP]
 }
@@ -33,6 +37,7 @@ function useSpotify(): [SpotifyState, (p: SpotifyState) => void] {
  */
 export function RailPlayer({ rule }: { rule: React.ReactNode }): React.JSX.Element | null {
   const [song, setSong] = useSpotify()
+  const key = useRef<HTMLButtonElement>(null)
   if (!song) return null
   const now = t('shell.player.now', { track: song.track, artist: song.artist })
   return (
@@ -51,8 +56,19 @@ export function RailPlayer({ rule }: { rule: React.ReactNode }): React.JSX.Eleme
             </span>
           </PopoverTrigger>
         </Tooltip>
-        <PopoverContent side="right" align="end" sideOffset={12} className="w-64" onOpenAutoFocus={(e) => e.preventDefault()}>
-          <MiniPlayer song={song} onChange={setSong} />
+        {/* Opened, the focus goes to play or pause: the keys are at hand from the keyboard, and the track's tooltip
+            does not pop up as the first thing focused would make it. */}
+        <PopoverContent
+          side="right"
+          align="end"
+          sideOffset={12}
+          className="w-64"
+          onOpenAutoFocus={(e) => {
+            e.preventDefault()
+            key.current?.focus()
+          }}
+        >
+          <MiniPlayer song={song} onChange={setSong} keyRef={key} />
         </PopoverContent>
       </Popover>
     </div>
@@ -73,10 +89,13 @@ function Cover({ artwork, className }: { artwork: string; className: string }): 
  * — moving each second between two readings — with its times, and previous and next as filled glyphs around play or
  * pause on a round cyan key (Theo: « enlève-moi ces boutons cubiques à l'ancienne »).
  */
-function MiniPlayer({ song, onChange }: { song: NonNullable<SpotifyState>; onChange: (p: SpotifyState) => void }): React.JSX.Element {
-  const [since, setSince] = useState(() => Date.now())
+function MiniPlayer({ song, onChange, keyRef }: { song: NonNullable<SpotifyState>; onChange: (p: SpotifyState) => void; /** play or pause, focused on opening */ keyRef: React.Ref<HTMLButtonElement> }): React.JSX.Element {
+  // When this reading came: the line moves on from it. Taken as the reading is drawn, never one frame late (an effect
+  // would first draw the new position plus the old reading's elapsed time, a jump at each reading).
+  const [read, setRead] = useState(() => ({ song, at: Date.now() }))
+  if (read.song !== song) setRead({ song, at: Date.now() })
+  const since = read.song === song ? read.at : Date.now()
   const [, tick] = useState(0)
-  useEffect(() => setSince(Date.now()), [song])
   useEffect(() => {
     if (!song.playing) return
     const timer = setInterval(() => tick((n) => n + 1), 1000)
@@ -110,7 +129,7 @@ function MiniPlayer({ song, onChange }: { song: NonNullable<SpotifyState>; onCha
         <Button variant="glyph" size="glyph" type="button" aria-label={t('shell.player.previous')} onClick={() => command('previous')}>
           <SkipBackFill className="size-5" />
         </Button>
-        <Button variant="primary" size="icon" type="button" className="rounded-full" aria-label={song.playing ? t('shell.player.pause') : t('shell.player.play')} onClick={() => command('playpause')}>
+        <Button ref={keyRef} variant="primary" size="icon" type="button" className="rounded-full" aria-label={song.playing ? t('shell.player.pause') : t('shell.player.play')} onClick={() => command('playpause')}>
           {song.playing ? <PauseFill className="size-4" /> : <PlayFill className="size-4" />}
         </Button>
         <Button variant="glyph" size="glyph" type="button" aria-label={t('shell.player.next')} onClick={() => command('next')}>

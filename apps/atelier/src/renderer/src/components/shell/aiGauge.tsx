@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { cn } from 'cn'
 import { t } from '../../../../shared/i18n'
 import { shortDate } from '../../../../shared/format'
@@ -8,6 +7,7 @@ import { CellMeter } from '@/components/ui/gauge'
 import type { ZoneTone } from '@/components/ui/arc'
 import { Pressable } from '@/components/ui/pressable'
 import { PlanDials, PlanHead } from './planDials'
+import { useCopied } from '../../lib/useCopied'
 
 /** How much of the week is left, in the tone of the plan's zones (the card's gauges too): amber under 20 %, red under 5 %. */
 function remainingOf(plan: PlanWindow[] | null): { left: number | null; tone: ZoneTone } {
@@ -59,21 +59,16 @@ export function AiGauge({ reading }: { reading: PlanReading | null }): React.JSX
 
 /** The token expired: whose, since when, and the command that refreshes it — a mono line, copied on click. */
 function Expired({ reading }: { reading: PlanReading }): React.JSX.Element {
-  const [copied, setCopied] = useState(false)
+  const [copied, copy] = useCopied()
   const command = refreshCommand(reading.configDir)
   const account = reading.label || t('desktop.aiThisMac')
-  const copy = (): void => {
-    void navigator.clipboard.writeText(command)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 1500)
-  }
   return (
     <div className="grid gap-2.5 px-4 pt-1 pb-4">
       <p className="text-sm text-muted">
         {reading.expiredAt ? t('desktop.aiExpired', { account, date: shortDate(reading.expiredAt) }) : t('desktop.aiExpiredNoDate', { account })}
       </p>
       <Pressable
-        onClick={copy}
+        onClick={() => copy(command)}
         title={t('desktop.aiCopy')}
         className="flex h-7 min-w-0 items-center gap-2 rounded-md border border-subtle bg-surface-highest px-2 text-left font-mono text-xs text-default transition-colors duration-120 hover:border-strong"
       >
