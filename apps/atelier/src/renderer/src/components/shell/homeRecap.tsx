@@ -4,7 +4,7 @@ import type { HomeData, HomeMission } from '../../../../shared/home'
 import { t } from '../../../../shared/i18n'
 import { ProjectSquare } from '@/components/project/projectSquare'
 import { ArrowRight } from '@/components/ui/icons'
-import { Chart } from '@/components/content/chart'
+import { AreaChart } from '@/components/ui/area-chart'
 import { formatTokens, plainText } from '../../../../shared/format'
 import { resetIn, usePlan } from '../../lib/plan'
 import type { Talk } from './lists'
@@ -19,6 +19,7 @@ import { greetingWord, homeSentence } from './homeSay'
 
 const DAY = 86_400_000
 const DAY_LABEL = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric' })
+const DAY_INITIAL = new Intl.DateTimeFormat('fr-FR', { weekday: 'narrow' })
 
 type Waiting = { key: string; project: string; projectName: string; session: string; verb: string; title: string; detail: string }
 
@@ -137,10 +138,7 @@ export function HomeRecap({
         <section className="flex flex-col gap-space-sm">
           <SectionHeader>{t('shell.recap.fortnight')}</SectionHeader>
           <div className="grid grid-cols-1 gap-space-sm @2xl:grid-cols-3">
-            <Card className="flex flex-col gap-space-md p-space-md @2xl:col-span-2">
-              <DayChart title={t('shell.recap.chart.shipped')} total={String(sum(shippedByDay))} days={days} data={shippedByDay} color="var(--accent)" />
-              <DayChart title={t('shell.recap.chart.tokens')} total={formatTokens(sum(tokensByDay))} days={days} data={tokensByDay} color="var(--chart-2)" />
-            </Card>
+            <FortnightCard days={days} tokens={tokensByDay} shipped={shippedByDay} />
             {week && <PlanCard percent={week.percent} resetsAt={week.resetsAt} />}
           </div>
         </section>
@@ -196,18 +194,35 @@ function PlanCard({ percent, resetsAt }: { percent: number; resetsAt: string | n
   )
 }
 
-/** One chart of the fortnight: its name and its total over the days, a bar a day, nothing on a day at zero, in its own colour (the accent for tickets, the second series for tokens). */
-function DayChart({ title, total, days, data, color }: { title: string; total: string; days: Date[]; data: number[]; color: string }): React.JSX.Element {
-  const key = data.join(',')
-  const source = useMemo(() => JSON.stringify({ type: 'bar', title, x: days.map((d) => DAY_LABEL.format(d)), series: [{ name: title, data }] }), [title, days, key])
+/**
+ * The fortnight in one card, as the old desktop's 'Consommation' (Theo liked it): the tokens over the fourteen days
+ * large, the tickets shipped beside them in green; then the tokens a day as a smooth line over a soft area, the days
+ * that shipped a ticket marked with their count above their point, a day's figures in its bubble under the pointer.
+ */
+function FortnightCard({ days, tokens, shipped }: { days: Date[]; tokens: number[]; shipped: number[] }): React.JSX.Element {
+  const total = sum(shipped)
+  const points = days.map((d, k) => ({
+    value: tokens[k],
+    tick: DAY_INITIAL.format(d).toUpperCase(),
+    mark: shipped[k],
+    tip: shipped[k] > 0 ? t('shell.recap.chart.tipShipped', { day: DAY_LABEL.format(d), tokens: formatTokens(tokens[k]), count: shipped[k] }) : t('shell.recap.chart.tip', { day: DAY_LABEL.format(d), tokens: formatTokens(tokens[k]) }),
+  }))
   return (
-    <div className="flex flex-col gap-1">
-      <span className="flex items-baseline justify-between gap-3 px-1 text-body">
-        <span className="text-default">{title}</span>
-        <span className="font-mono text-small text-muted tabular-nums">{total}</span>
-      </span>
-      <Chart source={source} bare height={112} gutter={48} colors={[color]} />
-    </div>
+    <Card className="flex flex-col gap-space-md p-space-md @2xl:col-span-2">
+      <div className="flex flex-wrap items-baseline gap-x-space-md gap-y-1">
+        <span className="flex items-baseline gap-2">
+          <span className="text-display font-semibold text-strong tabular-nums">{formatTokens(sum(tokens))}</span>
+          <span className="text-body text-muted">{t('shell.recap.chart.tokens')}</span>
+        </span>
+        {total > 0 && (
+          <span className="flex items-center gap-1.5 text-body text-success-text">
+            <StateDot state="success" />
+            {t('shell.recap.chart.shipped', { count: total })}
+          </span>
+        )}
+      </div>
+      <AreaChart points={points} height={128} label={t('shell.recap.fortnight')} />
+    </Card>
   )
 }
 

@@ -71,7 +71,7 @@ function column(x: number, top: number, w: number, h: number, below: boolean): s
 }
 
 /** A ```chart block: bars, a line or an area, its legend when it has two series, its values under the pointer, its table on demand. */
-export function Chart({ source, bare = false, height: H = 240, gutter, colors }: { source: string; /** the plot alone, without its frame (a page's own chart) */ bare?: boolean; height?: number; /** the axis labels' width, fixed so that stacked charts line up their days */ gutter?: number; /** the series' colours, as roles, when the page chooses them (Accueil: the accent for tickets) */ colors?: string[] }): React.JSX.Element {
+export function Chart({ source, bare = false, height: H = 240 }: { source: string; /** the plot alone, without its frame (a page's own chart) */ bare?: boolean; height?: number }): React.JSX.Element {
   const spec = useMemo(() => chartOf(source), [source])
   const box = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(560)
@@ -90,13 +90,13 @@ export function Chart({ source, bare = false, height: H = 240, gutter, colors }:
   const ticks = ticksOf(Math.min(...values, 0), Math.max(...values, 0), values.every(Number.isInteger))
   const lo = ticks[0]
   const hi = ticks[ticks.length - 1]
-  const left = gutter ?? 12 + 7 * Math.max(...ticks.map((v) => fmt(v, '', true).length))
+  const left = 12 + 7 * Math.max(...ticks.map((v) => fmt(v, '', true).length))
   const w = width - left - PAD.right
   const h = H - PAD.top - PAD.bottom
   const y = (v: number): number => PAD.top + h - ((v - lo) / (hi - lo || 1)) * h
   const band = w / x.length
   const cx = (i: number): number => left + band * i + band / 2
-  const color = (k: number): string => colors?.[k] ?? seriesColor(k)
+  const color = seriesColor
   // Bars: at most 24 px each, 2 px of the window between neighbours, the band's leftover is air (dataviz, marks).
   const barW = Math.max(3, Math.min(24, (band * 0.72 - 2 * (series.length - 1)) / series.length))
   const groupW = barW * series.length + 2 * (series.length - 1)

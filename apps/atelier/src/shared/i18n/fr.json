@@ -1676,8 +1676,12 @@
         "tokens": "{{tokens}} tokens en 14 j"
       },
       "chart": {
-        "shipped": "Tickets livrés par jour",
-        "tokens": "Tokens par jour"
+        "tokens": "tokens en 14 jours",
+        "shipped_one": "un ticket livré",
+        "shipped_other": "{{count}} tickets livrés",
+        "tip": "{{day}} · {{tokens}} tokens",
+        "tipShipped_one": "{{day}} · {{tokens}} tokens · un ticket livré",
+        "tipShipped_other": "{{day}} · {{tokens}} tokens · {{count}} tickets livrés"
       }
     },
     "panel": {

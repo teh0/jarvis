@@ -17,6 +17,7 @@ import { EmptyState } from './empty-state'
 import { Row } from './row'
 import { Tooltip } from './tooltip'
 import { Card } from './card'
+import { AreaChart, smoothPath } from './area-chart'
 import { PageHeader, SectionHeader } from './section-header'
 import { Plate } from './plate'
 import { Input, InputFrame } from './input'
@@ -467,6 +468,38 @@ describe('Card', () => {
     expect(working.className).toContain('relief-lifted')
     rerender(<Card>Rien</Card>)
     expect((container.firstElementChild as HTMLElement).dataset.skin).toBeUndefined()
+  })
+})
+
+describe('AreaChart', () => {
+  it('draws a smooth line over its area, a dot a day, the shipped count above its day, the initials under it, no numbers up the side', () => {
+    globalThis.ResizeObserver ??= class { observe(): void {} disconnect(): void {} unobserve(): void {} } as unknown as typeof ResizeObserver
+    const points = [
+      { value: 0, tick: 'S', tip: 'sam. 24 · 0 tokens' },
+      { value: 520_000, tick: 'D', tip: 'dim. 25 · 520 k tokens · un ticket livré', mark: 1 },
+      { value: 40_000, tick: 'L', tip: 'lun. 26 · 40 k tokens' },
+    ]
+    const { container, getByRole, getByText } = render(<AreaChart points={points} label="Les 14 derniers jours" />)
+    const svg = getByRole('img', { name: 'Les 14 derniers jours' })
+    const [area, line] = [...svg.querySelectorAll('path')]
+    expect(line.getAttribute('d')).toMatch(/^M[\d.]+,[\d.]+C/)
+    expect(line.getAttribute('class')).toContain('stroke-accent')
+    expect(area.getAttribute('fill')).toMatch(/^url\(#/)
+    expect(svg.querySelectorAll('circle')).toHaveLength(3)
+    expect(svg.querySelector('[data-mark="1"]')?.textContent).toBe('1')
+    expect(svg.querySelectorAll('text')).toHaveLength(1)
+    expect(getByText('L').className).toContain('text-default')
+    expect(getByText('S').className).toContain('text-faint')
+    fireEvent.mouseEnter(svg.querySelector('[data-day="0"]') as Element)
+    expect(getByText('S').className).toContain('text-default')
+    expect(nonRoles(container)).toEqual([])
+  })
+
+  it('never swings above a peak nor under the floor between two days', () => {
+    const ys = [100, 100, 20, 100, 90]
+    const controls = smoothPath([0, 10, 20, 30, 40], ys).match(/-?[\d.]+(?=[ C]|$)/g)!.map(Number)
+    expect(Math.min(...controls)).toBeGreaterThanOrEqual(20)
+    expect(Math.max(...controls)).toBeLessThanOrEqual(100)
   })
 })
 
