@@ -344,8 +344,6 @@ export default function App(): React.JSX.Element {
       <Toaster offset={{ bottom: 16, right: 16 }} />
 
       <CommandPalette open={palette} onClose={() => setPalette(false)} onNewProject={newProject} projects={projects ?? []} />
-
-      {/* PROTOTYPE: the message text's variants, to compare live (development only). */}
     </div>
   )
 }
