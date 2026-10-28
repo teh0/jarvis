@@ -1,6 +1,7 @@
 import { cn } from 'cn'
 import type { LucideIcon } from '@/components/ui/icons'
 import { Plate } from '@/components/ui/plate'
+import { Pressable } from '@/components/ui/pressable'
 
 /**
  * The kit's timeline (Theo, 2026-10-28: the mission's note read well but was 'a bit sad', it wanted 'a visual element of
@@ -47,51 +48,74 @@ export function TimelineDay({ children }: { children: React.ReactNode }): React.
 }
 
 /**
- * One moment: its tile (`icon` in `tone`), `kind` in its tone and `time` in grey on one line, the sentence under them.
- * `milestone`: the larger tile with its halo, the sentence in medium. `live`: the tile breathes (work is under way; still
- * without motion). `fresh`: it has just arrived, and slides in.
+ * One moment: its tile (`icon` in `tone`, or `node` — an agent's face — in the same relief), `kind` in its tone and
+ * `time` in grey on one line, the sentence under them, `trailing` at the right (how long, how it ended). `milestone`: the
+ * larger tile with its halo, the sentence in medium. `live`: the tile breathes (work is under way; still without motion).
+ * `fresh`: it has just arrived, and slides in. `onClick`: the moment opens something (an agent's thread).
  */
 export function TimelineItem({
   icon: Icon,
+  node,
   tone = 'muted',
   kind,
   time,
   timeTitle,
+  trailing,
   milestone = false,
   live = false,
   fresh = false,
+  onClick,
+  title,
   children,
 }: {
-  icon: LucideIcon
+  icon?: LucideIcon
+  /** in place of the glyph: what fills the tile (an avatar) */
+  node?: React.ReactNode
   tone?: TimelineTone
   kind: React.ReactNode
   time?: React.ReactNode
   /** the full date, on hovering the hour */
   timeTitle?: string
+  /** at the right of the moment: a fact (a duration, an outcome) */
+  trailing?: React.ReactNode
   milestone?: boolean
   live?: boolean
   fresh?: boolean
+  onClick?: () => void
+  /** what a click does, on hovering */
+  title?: string
   children: React.ReactNode
 }): React.JSX.Element {
+  const body = (
+    <>
+      <span className="flex items-baseline gap-inline text-xs">
+        <span className={cn('font-medium', INK[tone])}>{kind}</span>
+        {time && (
+          <time className="text-subtle tabular-nums" title={timeTitle}>
+            {time}
+          </time>
+        )}
+        {trailing && <span className="ml-auto shrink-0 pl-inline tabular-nums">{trailing}</span>}
+      </span>
+      <div className={cn('text-sm text-default', milestone && 'font-medium')}>{children}</div>
+    </>
+  )
+  const box = cn('-mx-inline flex min-w-0 flex-1 flex-col gap-0.5 rounded-control px-inline pb-1.5 text-left transition-[background-color,box-shadow] duration-120 hover:relief-lifted hover:bg-hover', milestone ? 'pt-1.5' : 'pt-0.5')
   return (
     <li data-slot="timeline-item" data-milestone={milestone || undefined} className={cn('group/moment relative flex items-start gap-row', fresh && 'anim-arrive')}>
       <span className="flex w-8 shrink-0 justify-center">
-        <Plate className={cn('rounded-full bg-surface-highest', INK[tone], milestone ? 'relief-glow size-8' : 'size-6')}>
+        <Plate className={cn('rounded-full bg-surface-highest', INK[tone], milestone ? 'relief-glow size-8' : 'size-6', node && 'overflow-hidden')}>
           {live && <span aria-hidden className="absolute -inset-0.5 rounded-full bg-current/25 motion-safe:animate-pulse" />}
-          <Icon className={milestone ? 'size-4' : 'size-3.5'} aria-hidden />
+          {node ?? (Icon && <Icon className={milestone ? 'size-4' : 'size-3.5'} aria-hidden />)}
         </Plate>
       </span>
-      <div className={cn('-mx-inline flex min-w-0 flex-1 flex-col gap-0.5 rounded-control px-inline pb-1.5 transition-[background-color,box-shadow] duration-120 hover:relief-lifted hover:bg-hover', milestone ? 'pt-1.5' : 'pt-0.5')}>
-        <span className="flex items-baseline gap-inline text-xs">
-          <span className={cn('font-medium', INK[tone])}>{kind}</span>
-          {time && (
-            <time className="text-subtle tabular-nums" title={timeTitle}>
-              {time}
-            </time>
-          )}
-        </span>
-        <div className={cn('text-sm text-default', milestone && 'font-medium')}>{children}</div>
-      </div>
+      {onClick ? (
+        <Pressable onClick={onClick} title={title} className={box}>
+          {body}
+        </Pressable>
+      ) : (
+        <div className={box}>{body}</div>
+      )}
       <span aria-hidden className={cn(SPINE, milestone ? 'top-9' : 'top-7')} />
     </li>
   )

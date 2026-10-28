@@ -25,7 +25,7 @@ const NOTE_KIND: Record<NoteEntry['kind'], { label: MessageKey; icon: LucideIcon
 }
 
 /** The mission's own moments set among the note's lines: its green light, a ticket waiting, shipped, dropped, its end. */
-const MARK_KIND: Partial<Record<MissionMark['kind'], { label: MessageKey; icon: LucideIcon; tone: TimelineTone; milestone?: boolean }>> = {
+export const MARK_KIND: Partial<Record<MissionMark['kind'], { label: MessageKey; icon: LucideIcon; tone: TimelineTone; milestone?: boolean }>> = {
   go: { label: 'mission.moment.go', icon: FlagFill, tone: 'success' },
   waiting: { label: 'mission.moment.waiting', icon: BellFill, tone: 'warning' },
   shipped: { label: 'mission.moment.shipped', icon: CheckCircleFill, tone: 'success', milestone: true },
@@ -114,7 +114,7 @@ function NoteSentence({ entry, typed }: { entry: NoteEntry; typed: boolean }): R
 }
 
 /** One of the mission's moments in words: its ticket's id in mono and its title, or the mission's own sentence. */
-function MarkSentence({ mark, projectName }: { mark: MissionMark; projectName: string }): React.JSX.Element {
+export function MarkSentence({ mark, projectName }: { mark: MissionMark; projectName: string }): React.JSX.Element {
   if (!('ticket' in mark)) return <p className="leading-6">{t(mark.kind === 'done' ? 'mission.moment.doneText' : 'mission.moment.goText')}</p>
   const id = shortId(projectName, mark.ticket.number)
   return (
@@ -147,7 +147,7 @@ export function noteDate(iso: string): string {
 }
 
 /** A day of the note: 'Today', 'Yesterday', else '24 Oct.'. */
-function noteDay(iso: string): string {
+export function noteDay(iso: string): string {
   const d = new Date(iso)
   const day = (x: Date): string => x.toDateString()
   const now = new Date()

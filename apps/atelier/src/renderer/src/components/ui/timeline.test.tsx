@@ -52,4 +52,20 @@ describe('Timeline', () => {
     expect(container.innerHTML).toContain('motion-safe:animate-pulse')
     expect(container.innerHTML).toContain('anim-arrive')
   })
+
+  it("takes a face for its tile, a fact at its right, and opens on a click", () => {
+    let opened = 0
+    const { container, getByText, getByRole } = render(
+      <Timeline>
+        <TimelineItem node={<span data-testid="face">E</span>} kind="Enquêteur" time="14:02" trailing="2 min" onClick={() => (opened += 1)} title="open" live>
+          APP-51 · Plan du ticket
+        </TimelineItem>
+      </Timeline>,
+    )
+    expect(container.querySelector('[data-slot=plate] [data-testid=face]')).toBeTruthy()
+    expect(getByText('2 min')).toBeTruthy()
+    getByRole('button', { name: /APP-51/ }).click()
+    expect(opened).toBe(1)
+    expect(container.innerHTML).toContain('motion-safe:animate-pulse')
+  })
 })
