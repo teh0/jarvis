@@ -12,6 +12,7 @@ import { QuoteTo, type FeedMark, INDENT, type Ctx, AgentVoice, useLinks, type Bl
 import { ROW, ROW_HOVER, Chevron, Event, YourWords, MessageProse, Said, Thinking, Asked, Todos } from '@/components/conversation/rows'
 import { CompactWork, Burst } from '@/components/conversation/burst'
 import { RunEnd } from '@/components/conversation/changes'
+import { Writing } from '@/components/conversation/writing'
 import { openAgentThread, useAgentLog, AgentLine } from '@/components/conversation/agents'
 
 /** '↓ New messages' or 'Back to the present', over the box: you're up reading; a click goes back down. */
@@ -104,6 +105,7 @@ export function Stream({
               working={s.busy && g === groups.at(-1)}
               fresh={fresh}
               live={s.busy && b === lastBlock}
+              settling={live}
               results={b.kind === 'burst' ? resultsOf(b.calls, tickets) : []}
               ctx={ctx}
             />
@@ -149,6 +151,7 @@ function BlockLine({
   working,
   fresh,
   live,
+  settling = false,
   results,
   ctx,
 }: {
@@ -161,6 +164,8 @@ function BlockLine({
   fresh: boolean
   /** the last block while I work: a burst keeps its running call on its line */
   live: boolean
+  /** the reply just written live, landed: its last words still coming out (writing.tsx) */
+  settling?: boolean
   results: ReturnType<typeof resultsOf>
   ctx: Ctx
 }): React.JSX.Element {
@@ -211,11 +216,11 @@ function BlockLine({
         ) : b.kind === 'run' ? (
           <RunEnd durationMs={b.durationMs} files={b.files} source={b.source} fresh={fresh} />
         ) : b.kind === 'writing' ? (
-          <MessageProse text={b.text} links={ctx.links} refs={ctx.refs} streaming />
+          <Writing text={b.text} links={ctx.links} refs={ctx.refs} />
         ) : b.item.kind === 'you' ? (
           <YourWords item={b.item} ctx={ctx} jarvis={author.kind === 'jarvis'} />
         ) : b.item.kind === 'ai' ? (
-          <MessageProse text={b.item.text} links={ctx.links} refs={ctx.refs} />
+          settling ? <Writing text={b.item.text} links={ctx.links} refs={ctx.refs} whole /> : <MessageProse text={b.item.text} links={ctx.links} refs={ctx.refs} />
         ) : (
           <Item item={b.item} ctx={ctx} />
         )}

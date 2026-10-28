@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button'
 import { AnsweredQuestion } from '@/components/question/answered'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { refsPlugin, type Refs } from '@/components/conversation/refs'
+import { fadeWords } from '@/components/conversation/smooth'
 import { StateDot } from '@/components/ui/state-dot'
 import { type Ctx, AgentVoice } from '@/components/conversation/blocks'
 
@@ -110,6 +111,7 @@ export const MessageProse = memo(function MessageProse({
   refs = null,
   className,
   streaming = false,
+  fade,
 }: {
   text: string
   links: Components
@@ -117,12 +119,14 @@ export const MessageProse = memo(function MessageProse({
   className?: string
   /** being written: a caret at its end */
   streaming?: boolean
+  /** being written: the words just let out, fading in (writing.tsx) */
+  fade?: Parameters<typeof fadeWords>[0]
 }): React.JSX.Element {
   return (
     // Bare, the feed's whole width as Discord's (Theo, 2026-10-27), with a rhythm (index.css `.chat-prose`): a long
     // answer reads as paragraphs, not as a block (Theo, 2026-10-14, then 2026-10-25: a raw block reads as unfinished).
     <div className={cn('chat-prose min-w-0', className)} data-streaming={streaming ? '' : undefined}>
-      <Markdown remarkPlugins={[remarkGfm, ...richRemark, [refsPlugin, { refs }]]} rehypePlugins={richRehype} components={{ ...links, ...codeComponents, ...richComponents, ...tableCells }} urlTransform={keepJarvisLinks}>
+      <Markdown remarkPlugins={[remarkGfm, ...richRemark, [refsPlugin, { refs }]]} rehypePlugins={fade ? [...richRehype, [fadeWords, fade]] : richRehype} components={{ ...links, ...codeComponents, ...richComponents, ...tableCells }} urlTransform={keepJarvisLinks}>
         {text}
       </Markdown>
     </div>
