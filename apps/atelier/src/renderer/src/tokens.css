@@ -96,6 +96,16 @@
   --palette-mauve: oklch(0.58 calc(0.09 * var(--saturation-factor)) 345);
   --palette-olive: oklch(0.62 calc(0.075 * var(--saturation-factor)) 105);
   --palette-copper: oklch(0.62 calc(0.08 * var(--saturation-factor)) 50);
+  /* The border of a face by its model's rank (ui/model-frame.tsx): a grey, a silver, a gold, and the
+     mascot's prism (build/logo.png: cyan, violet, pink). */
+  --palette-frame-grey: oklch(0.56 calc(0.008 * var(--saturation-factor)) 280);
+  --palette-frame-silver: oklch(0.88 calc(0.006 * var(--saturation-factor)) 260);
+  --palette-frame-silver-shade: oklch(0.58 calc(0.012 * var(--saturation-factor)) 260);
+  --palette-frame-gold: oklch(0.84 calc(0.13 * var(--saturation-factor)) 86);
+  --palette-frame-gold-shade: oklch(0.62 calc(0.11 * var(--saturation-factor)) 66);
+  --palette-frame-cyan: oklch(0.82 calc(0.13 * var(--saturation-factor)) 215);
+  --palette-frame-violet: oklch(0.66 calc(0.2 * var(--saturation-factor)) 292);
+  --palette-frame-pink: oklch(0.74 calc(0.18 * var(--saturation-factor)) 345);
 }
 
 /* ── 2–3. The roles, in each theme ─────────────────────────────────────────
@@ -189,6 +199,15 @@
   --logo-texture: var(--palette-white);
   --logo-rim: color-mix(in oklab, var(--palette-white) 8%, transparent);
   --logo-shadow: color-mix(in oklab, var(--palette-black) 45%, transparent);
+  /* The model borders, the same in every theme as the mark. */
+  --frame-haiku: var(--palette-frame-grey);
+  --frame-sonnet: var(--palette-frame-silver);
+  --frame-sonnet-shade: var(--palette-frame-silver-shade);
+  --frame-opus: var(--palette-frame-gold);
+  --frame-opus-shade: var(--palette-frame-gold-shade);
+  --frame-fable-1: var(--palette-frame-cyan);
+  --frame-fable-2: var(--palette-frame-violet);
+  --frame-fable-3: var(--palette-frame-pink);
   /* The relief: the logo's material (scripts/icon.py), kept for the few things one presses or that stand for the logo
      (Theo, 2026-10-28: « pas sur tous », the rest flat as Discord's). A veil lighter at the top and darker at the
      bottom laid over any fill, so it follows the theme, the tint and the accent; a pixel of light along the top edge
@@ -276,6 +295,15 @@
   --logo-texture: var(--palette-white);
   --logo-rim: color-mix(in oklab, var(--palette-white) 8%, transparent);
   --logo-shadow: color-mix(in oklab, var(--palette-black) 45%, transparent);
+  /* The model borders, the same in every theme as the mark. */
+  --frame-haiku: var(--palette-frame-grey);
+  --frame-sonnet: var(--palette-frame-silver);
+  --frame-sonnet-shade: var(--palette-frame-silver-shade);
+  --frame-opus: var(--palette-frame-gold);
+  --frame-opus-shade: var(--palette-frame-gold-shade);
+  --frame-fable-1: var(--palette-frame-cyan);
+  --frame-fable-2: var(--palette-frame-violet);
+  --frame-fable-3: var(--palette-frame-pink);
   --relief-top: color-mix(in oklab, var(--palette-white) 7%, transparent);
   --relief-bottom: color-mix(in oklab, var(--palette-black) 14%, transparent);
   --relief-rim: color-mix(in oklab, var(--palette-white) 11%, transparent);
@@ -357,6 +385,15 @@
   --logo-texture: var(--palette-white);
   --logo-rim: color-mix(in oklab, var(--palette-white) 8%, transparent);
   --logo-shadow: color-mix(in oklab, var(--palette-black) 45%, transparent);
+  /* The model borders, the same in every theme as the mark. */
+  --frame-haiku: var(--palette-frame-grey);
+  --frame-sonnet: var(--palette-frame-silver);
+  --frame-sonnet-shade: var(--palette-frame-silver-shade);
+  --frame-opus: var(--palette-frame-gold);
+  --frame-opus-shade: var(--palette-frame-gold-shade);
+  --frame-fable-1: var(--palette-frame-cyan);
+  --frame-fable-2: var(--palette-frame-violet);
+  --frame-fable-3: var(--palette-frame-pink);
   /* On black, barely there. */
   --relief-top: color-mix(in oklab, var(--palette-white) 4%, transparent);
   --relief-bottom: color-mix(in oklab, var(--palette-black) 8%, transparent);

@@ -5,6 +5,8 @@ import './jarvis-mark.css'
 /** The plate of the app icon (scripts/icon.py), in its own units: 824 across, corners of 186. */
 const PLATE = 824
 const RADIUS = 186
+/** The plate's corner for its side: an agent's face (agent-face.tsx) rounds as the mark does. */
+export const PLATE_CORNER = RADIUS / PLATE
 /** The J's five squares, in the order a hand draws the J: down the right column, then the foot, then the hook. */
 const J: [number, number][] = [
   [0, 2],

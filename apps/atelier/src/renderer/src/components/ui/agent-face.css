@@ -1,0 +1,6 @@
+/* An agent's face (agent-face.tsx): its colour, `--face-tint`, set on the face from its role. */
+.agent-face-wash { stop-color: var(--face-tint); stop-opacity: 0.24; }
+.agent-face-wash-end { stop-color: var(--face-tint); stop-opacity: 0; }
+.agent-face-rim { stroke: color-mix(in oklab, var(--face-tint) 72%, transparent); }
+.agent-face-glow { fill: var(--face-tint); opacity: 0.85; }
+.agent-face-cell { fill: var(--logo-cell); }

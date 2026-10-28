@@ -6,6 +6,8 @@ import { useState } from 'react'
 import { StateDot } from './state-dot'
 import { Count, Pill } from './pill'
 import { JarvisMark } from './jarvis-mark'
+import { AgentFace } from './agent-face'
+import { ModelFrame } from './model-frame'
 import { Avatar } from './avatar'
 import { Milestones, Progress, ProgressRing, ShareBar, Steps } from './progress'
 import { CellMeter, Gauge } from './gauge'
@@ -122,6 +124,61 @@ describe('JarvisMark', () => {
   })
 })
 
+describe('AgentFace', () => {
+  const EYE = ['.....', '.###.', '#.#.#', '.###.', '.....']
+  it('draws its map in the logo\'s cells, each with its halo, on the plate, in roles only', () => {
+    const { container } = render(<AgentFace cells={EYE} tint="var(--chart-5)" size={40} />)
+    const svg = container.querySelector('svg') as SVGElement
+    expect(svg.getAttribute('width')).toBe('40')
+    expect(svg.querySelectorAll('.agent-face-cell')).toHaveLength(9)
+    expect(svg.querySelectorAll('.agent-face-glow')).toHaveLength(9)
+    expect(svg.style.getPropertyValue('--face-tint')).toBe('var(--chart-5)')
+    expect(nonRoles(container)).toEqual([])
+  })
+
+  it('keeps its grid on whole pixels at 16 px, centred, and two faces never share their gradients', () => {
+    const { container } = render(<><AgentFace cells={EYE} tint="var(--chart-5)" size={16} /><AgentFace cells={EYE} tint="var(--chart-7)" size={16} /></>)
+    const [a, b] = container.querySelectorAll('svg')
+    const xs = [...a.querySelectorAll('.agent-face-cell')].map((r) => Number(r.getAttribute('x')))
+    expect(Math.min(...xs)).toBe(3.2)
+    expect(xs.filter((x) => x === 7.2)).toHaveLength(3)
+    expect(a.querySelector('linearGradient')?.id).not.toBe(b.querySelector('linearGradient')?.id)
+  })
+})
+
+describe('ModelFrame', () => {
+  const face = <i data-face />
+  it('leaves the face alone for a model it does not know', () => {
+    const { container } = render(<ModelFrame model="<synthetic>" size={32}>{face}</ModelFrame>)
+    expect(container.querySelector('[data-face]')).not.toBeNull()
+    expect(container.querySelector('.model-frame')).toBeNull()
+  })
+
+  it('frames the face by its model\'s rank, named in words', () => {
+    for (const [model, tier] of [['claude-haiku-4-5-20251001', 'haiku'], ['claude-sonnet-5-5', 'sonnet'], ['claude-opus-5-5', 'opus'], ['claude-fable-5-1', 'fable']]) {
+      const { container, unmount } = render(<ModelFrame model={model} size={32}>{face}</ModelFrame>)
+      const frame = container.querySelector('.model-frame') as HTMLElement
+      expect(frame.dataset.tier).toBe(tier)
+      expect(frame.querySelector('[data-face]')).not.toBeNull()
+      expect(nonRoles(container)).toEqual([])
+      unmount()
+    }
+    const { container } = render(<ModelFrame model="claude-opus-5-5" effort="high" size={32}>{face}</ModelFrame>)
+    expect(container.querySelector('.model-frame')?.getAttribute('aria-label')).toBe('Opus 5.5 · Réflexion haute')
+  })
+
+  it('is a border on the face\'s own edge, wider the abler the model, a pixel at 20 px and under — nothing laid over it', () => {
+    const at = (model: string, size = 32) => render(<ModelFrame model={model} size={size}>{face}</ModelFrame>).container.querySelector('.model-frame') as HTMLElement
+    expect(at('claude-haiku-4-5-20251001').style.getPropertyValue('--ring')).toBe('1px')
+    expect(at('claude-sonnet-5-5').style.getPropertyValue('--ring')).toBe('1.5px')
+    expect(at('claude-opus-5-5').style.getPropertyValue('--ring')).toBe('2px')
+    expect(at('claude-fable-5-1').style.getPropertyValue('--ring')).toBe('2px')
+    expect(at('claude-fable-5-1', 16).style.getPropertyValue('--ring')).toBe('1px')
+    expect(at('claude-fable-5-1').querySelectorAll('.model-frame-ring')).toHaveLength(1)
+    expect(at('claude-fable-5-1').querySelector('svg')).toBeNull()
+  })
+})
+
 describe('Avatar', () => {
   it('shows the picture, then the initial when it fails to load', () => {
     const { container } = render(<Avatar name="theo" src="https://github.com/theo.png" size={40} />)
@@ -133,13 +190,21 @@ describe('Avatar', () => {
     expect(nonRoles(container)).toEqual([])
   })
 
-  it('paints an agent\'s disc in its colour role, the initial sized to the disc', () => {
+  it('paints an agent\'s face in its colour role, the initial sized to the face', () => {
     const { container } = render(<Avatar name="Chercheur" color="var(--series-2)" size={40} />)
-    const disc = container.firstElementChild as HTMLElement
-    expect(disc.style.width).toBe('40px')
-    expect(disc.style.fontSize).toBe('17px')
-    expect(disc.textContent).toBe('C')
+    const face = container.firstElementChild as HTMLElement
+    expect(face.style.width).toBe('40px')
+    expect(face.style.fontSize).toBe('17px')
+    expect(face.textContent).toBe('C')
     expect(nonRoles(container)).toEqual([])
+  })
+
+  it('is a rounded square with the logo plate\'s corners, never a disc', () => {
+    const { container } = render(<><Avatar name="theo" src="https://github.com/theo.png" size={40} /><Avatar name="Chercheur" color="var(--chart-2)" size={16} /></>)
+    const [picture, initial] = [...container.children] as HTMLElement[]
+    expect(picture.className).not.toContain('rounded-full')
+    expect(parseFloat(picture.style.borderRadius)).toBeCloseTo(40 * (186 / 824), 1)
+    expect(parseFloat(initial.style.borderRadius)).toBeCloseTo(16 * (186 / 824), 1)
   })
 })
 
