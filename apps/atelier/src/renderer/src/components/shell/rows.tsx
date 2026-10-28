@@ -60,10 +60,10 @@ export function Category({
           onClick={toggle}
           aria-expanded={!folded}
           title={t('shell.fold', { name })}
-          className="flex min-w-0 flex-1 items-center gap-1 text-xs font-medium text-muted transition-colors duration-120 hover:text-default"
+          className="flex min-w-0 flex-1 items-center gap-1 text-sm font-semibold text-subtle transition-colors duration-120 hover:text-strong"
         >
           <span className="truncate">{name}</span>
-          <ChevronDown className={cn('size-3 shrink-0 transition-transform duration-150', folded && '-rotate-90')} />
+          <ChevronDown className={cn('size-3.5 shrink-0 transition-transform duration-150', folded && '-rotate-90')} />
         </Pressable>
         {onAdd && (
           <Button
