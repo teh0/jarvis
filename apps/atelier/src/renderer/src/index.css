@@ -107,11 +107,8 @@
     margin: 0;
     font-family: var(--font-sans);
     letter-spacing: 0;
-    /* Antialiased, as Discord on its Ash grey (Theo, 2026-10-28, beside Discord: 'our font looks much thicker'):
-       macOS's default smoothing thickened light-on-dark text. The opposite choice dated from the near-black
-       era, when the thinning read too weak; on Ash the text reads as Discord's. */
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
+    /* The platform's own smoothing, never forced (Theo, 2026-10-28: « je trouverais ça bizarre de forcer une valeur
+       d'antialias qui n'est pas celle par défaut » — he compared both live and kept the default). */
     font-optical-sizing: auto;
     font-synthesis: none;
   }
