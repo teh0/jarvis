@@ -269,7 +269,7 @@ export function Composer({
             }}
           />
           {attached}
-          <div className="flex min-w-0 items-end gap-1 px-2 py-1.5">
+          <div className="flex min-w-0 items-end gap-1 px-2.5 py-2">
             {/* The '+' at the left, as Discord's: join a file. */}
             <Button variant="link" size="icon-sm" type="button" title={t('conversation.attach')} aria-label={t('conversation.attach')} onClick={() => picker.current?.click()} className="group/plus">
               <span className="grid size-6 place-items-center rounded-full bg-text-muted text-bg-frame transition-colors duration-120 group-hover/plus:bg-text-default">
@@ -300,7 +300,7 @@ export function Composer({
                 if (e.key === 'Escape' && busy) onStop()
               }}
               placeholder={asking ? t('chatView.placeholderAsk') : channel ? t('conversation.placeholder', { channel: channel.length > 48 ? `${channel.slice(0, 48).trimEnd()}…` : channel }) : t('chatView.placeholder')}
-              className="block max-h-[240px] min-h-8 flex-1 px-1 py-[5px] text-md text-default placeholder:truncate placeholder:text-muted"
+              className="block max-h-[240px] min-h-10 flex-1 px-1.5 py-2 text-md text-default placeholder:truncate placeholder:text-muted"
             />
             {extra}
             {tools}
