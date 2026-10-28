@@ -9,11 +9,13 @@ import { asksUser } from '../../../../shared/asks'
 import { formatDuration } from '../../../../shared/format'
 import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'
+import { Pressable } from '@/components/ui/pressable'
+import { StateDot } from '@/components/ui/state-dot'
 import { Pill } from '@/components/ui/pill'
 import { Mention } from '@/components/ui/mention'
 import { ReplyLine } from '@/components/ui/reply-line'
 import { AttachmentCard } from '@/components/ui/attachment'
-import { Chat, GitBranch } from '@/components/ui/icons'
+import { ChevronUpIcon } from '@/components/ui/icons'
 import type { Phase } from '@/components/ui/row'
 import { HOUR, FULL, INDENT, dayOf, headTime, useLinks, type Ctx } from '@/components/conversation/blocks'
 import { ConversationPreview } from '@/components/conversation/preview'
@@ -24,10 +26,9 @@ import { TypingDots, agentState, openAgentThread, useAgentNow } from '@/componen
 import { verbOf } from '@/components/conversation/tools'
 import { useNow } from '@/lib/useNow'
 import { stepWord } from '@/components/mission/parts'
-import { TicketTree, type Brief } from '@/components/mission/ticketTree'
 import { ReportSheet, type Reading } from './teamReport'
 import { TeamNow } from './teamNow'
-import { askOf, folds, personLine, reportBody, sentAgents, teamSectionsOf, wordCount, type TeamMessage, type TeamSection } from './teamModel'
+import { askOf, folds, personLine, reportBody, sectionDigest, sentAgents, teamSectionsOf, wordCount, type TeamMessage, type TeamSection } from './teamModel'
 
 /** A step's phase, for its colour (as the ticket list's). */
 const PHASE: Partial<Record<string, Phase>> = { plan: 'plan', code: 'implement', review: 'review', demo: 'demo', release: 'release' }
@@ -66,12 +67,6 @@ export function TeamPreview({ s, mission, ask, asking, cwd }: { s: ChatState; mi
   )
 }
 
-/** A ticket's runs from its first section to `section`: its tree's history so far. */
-function briefsUntil(sections: TeamSection[], section: TeamSection): Brief[] {
-  const upTo = sections.slice(0, sections.indexOf(section) + 1)
-  return upTo.filter((x) => x.ticket?.id === section.ticket?.id).flatMap((x) => x.messages.filter((m): m is Brief => m.kind === 'brief'))
-}
-
 /** Who says a message. */
 function authorOf(m: TeamMessage): Author {
   return m.kind === 'you' ? { kind: 'you' } : m.kind === 'answer' ? { kind: 'agent', role: m.role } : { kind: 'jarvis' }
@@ -84,24 +79,24 @@ const openTicket = (id: string): void => void window.dispatchEvent(new CustomEve
 /**
  * The team view's stream: my words, yours, my briefs to the agents ('@Planificateur, peux-tu …'), their answers as
  * replies with their report joined, a question to you lit, in the conversation's order. A mission's (`mission`) in
- * sections, one per ticket — a sticky bar over each says which ticket and where it stands —; a ticket also reads as its
- * tree (ticketTree.tsx): a finished one by default, any one from its bar. `jump`: asked from outside (the strip), the
+ * sections, one per ticket — a sticky bar over each says which ticket and where it stands —; a finished ticket's
+ * folded to one line (its steps, how long), its exchange a click away. `jump`: asked from outside (the strip), the
  * message to go to.
  */
 export function TeamStream({ s, mission = null, ctx, jump }: { s: ChatState; mission?: MissionView | null; ctx: Ctx; jump: TeamJump }): React.JSX.Element {
   const working = sentAgents(s).some((a) => a.call.status === 'running' || a.working === true)
   const now = useNow(working)
   const sections = teamSectionsOf(s, mission)
-  // The sections shown the other way than their default (a finished ticket as its tree, the others as their messages).
-  const [flipped, setFlipped] = useState<Set<string>>(new Set())
-  const asTree = (section: TeamSection): boolean => folds(section, now) !== flipped.has(section.id)
-  const flip = (id: string): void => setFlipped((o) => (o.has(id) ? new Set([...o].filter((x) => x !== id)) : new Set(o).add(id)))
+  // The finished tickets' sections unfolded to their exchange.
+  const [unfolded, setUnfolded] = useState<Set<string>>(new Set())
+  const folded = (section: TeamSection): boolean => folds(section, now) && !unfolded.has(section.id)
+  const unfold = (id: string, open: boolean): void => setUnfolded((o) => (open ? new Set(o).add(id) : new Set([...o].filter((x) => x !== id))))
   const [reading, setReading] = useState<Reading | null>(null)
   const [lit, setLit] = useState('')
-  // Going to a message: its section as messages, the message in the middle, lit a moment.
+  // Going to a message: its section unfolded, the message in the middle, lit a moment.
   const go = (id: string): void => {
     const section = sections.find((x) => x.messages.some((m) => m.id === id))
-    if (section && asTree(section)) flip(section.id)
+    if (section && folded(section)) unfold(section.id, true)
     requestAnimationFrame(() => document.getElementById(teamAnchor(id))?.scrollIntoView({ block: 'center', behavior: 'smooth' }))
     setLit(id)
   }
@@ -114,7 +109,6 @@ export function TeamStream({ s, mission = null, ctx, jump }: { s: ChatState; mis
     return () => clearTimeout(timer)
   }, [lit])
 
-  const answers = new Set(sections.flatMap((x) => x.messages.flatMap((m) => (m.kind === 'answer' ? [m.agent.id] : []))))
   // A line between two days: over a section that opens one (its bar under it), else between two of its messages.
   let day = ''
   const newDay = (at: string): boolean => {
@@ -126,23 +120,20 @@ export function TeamStream({ s, mission = null, ctx, jump }: { s: ChatState; mis
   for (const section of sections) {
     const first = section.messages[0]?.at ?? ''
     if (newDay(first)) out.push(<DayLine key={`day-${section.id}`} iso={first} />)
-    const tree = !!section.ticket && asTree(section) && section.messages.some((m) => m.kind === 'brief')
+    if (section.ticket && mission && folded(section)) {
+      out.push(<TicketFold key={section.id} ticket={section.ticket} mission={mission} section={section} now={now} onOpen={() => unfold(section.id, true)} />)
+      continue
+    }
     out.push(
       <section key={section.id} className="mt-space-message flex flex-col first:mt-0">
-        {section.ticket && mission && <TicketBar ticket={section.ticket} mission={mission} section={section} tree={tree} onTree={() => flip(section.id)} />}
-        {tree ? (
-          <div className="px-4 pt-1">
-            <TicketTree briefs={briefsUntil(sections, section)} answered={(id) => answers.has(id)} now={now} onJump={go} />
-          </div>
-        ) : (
-          section.messages.map((m, k) => {
+        {section.ticket && mission && <TicketBar ticket={section.ticket} mission={mission} section={section} onFold={folds(section, now) ? () => unfold(section.id, false) : undefined} />}
+        {section.messages.map((m, k) => {
             const prev = section.messages[k - 1]
             const turned = k > 0 && newDay(m.at)
             const head = !prev || turned || m.kind === 'answer' || !same(authorOf(prev), authorOf(m)) || (!!m.at && !!prev.at && Date.parse(m.at) - Date.parse(prev.at) > GAP)
             const line = <TeamLine key={m.id} m={m} mission={mission} head={head} lit={lit === m.id} ctx={ctx} now={now} onRead={setReading} onJump={go} />
             return turned ? [<DayLine key={`day-${m.id}`} iso={m.at} />, line] : line
-          })
-        )}
+        })}
       </section>,
     )
   }
@@ -155,11 +146,41 @@ export function TeamStream({ s, mission = null, ctx, jump }: { s: ChatState; mis
 }
 
 /**
+ * A finished ticket's section in one line, as a system message: '#1 livré : plan → code → relecture → démo · 15 min',
+ * a failed step in red, its title after; a click unfolds its exchange.
+ */
+function TicketFold({ ticket, mission, section, now, onOpen }: { ticket: TicketRow; mission: MissionView; section: TeamSection; now: number; onOpen: () => void }): React.JSX.Element {
+  const { steps, durationMs } = sectionDigest(section, now)
+  const id = missionTicketTag(mission, ticket.id)
+  return (
+    <Pressable
+      onClick={onOpen}
+      aria-expanded={false}
+      title={t('conversation.team.fold.open', { id })}
+      className={cn('mt-space-message flex min-h-7 w-full min-w-0 items-center gap-3 text-left text-sm text-subtle transition-colors duration-120 first:mt-0 hover:bg-hover', INDENT)}
+    >
+      <StateDot state="success" className="-ml-[18px]" />
+      <span className="min-w-0 truncate">
+        <span className="font-medium text-default">{t(`conversation.team.fold.${ticket.status === 'ready' ? 'ready' : 'shipped'}`, { id })}</span>{' '}
+        {steps.map((x, k) => (
+          <span key={k}>
+            {k > 0 && ' → '}
+            <span className={cn(x.failed && 'text-danger-text')}>{stepWord(x.step)}</span>
+          </span>
+        ))}
+        {durationMs >= 60_000 && <span className="tabular-nums"> · {formatDuration(Math.round(durationMs / 60_000) * 60_000)}</span>}
+        <span className="text-default"> · {ticket.title}</span>
+      </span>
+    </Pressable>
+  )
+}
+
+/**
  * Over a ticket's messages, stuck to the top while they scroll: its number (a link to it), its title, where it stands —
  * the step at work in its phase's colour, what it waits on you for in amber, shipped or ready in green —, the hours it
- * spans; a shipped one's section folds back from here.
+ * spans; a finished one's section folds back from here (`onFold`).
  */
-function TicketBar({ ticket, mission, section, tree, onTree }: { ticket: TicketRow; mission: MissionView; section: TeamSection; tree: boolean; onTree: () => void }): React.JSX.Element {
+function TicketBar({ ticket, mission, section, onFold }: { ticket: TicketRow; mission: MissionView; section: TeamSection; onFold?: () => void }): React.JSX.Element {
   const times = section.messages.map((m) => m.at).filter(Boolean)
   const from = times[0] ? HOUR.format(new Date(times[0])) : ''
   const to = times.at(-1) ? HOUR.format(new Date(times.at(-1) ?? '')) : ''
@@ -172,10 +193,10 @@ function TicketBar({ ticket, mission, section, tree, onTree }: { ticket: TicketR
       <TicketState ticket={ticket} mission={mission} />
       <span className="min-w-0 flex-1" />
       {from && <span className="shrink-0 text-xs text-muted tabular-nums">{from === to ? from : `${from}–${to}`}</span>}
-      {section.messages.some((m) => m.kind === 'brief') && (
-        <Button variant="quiet" size="xs" type="button" onClick={onTree} aria-pressed={tree}>
-          {tree ? <Chat className="size-3.5" /> : <GitBranch className="size-3.5" />}
-          {t(tree ? 'conversation.team.messages' : 'conversation.team.tree')}
+      {onFold && (
+        <Button variant="quiet" size="xs" type="button" onClick={onFold} aria-expanded>
+          <ChevronUpIcon className="size-3.5" />
+          {t('conversation.team.fold.close')}
         </Button>
       )}
     </div>
@@ -294,12 +315,12 @@ function Body({ m, mission, ctx, now, live, onRead }: { m: TeamMessage; mission:
       )
     }
     case 'answer':
-      return live ? <LiveAnswer m={m} ctx={ctx} now={now} /> : <Answer m={m} now={now} onRead={onRead} />
+      return live ? <LiveAnswer m={m} ctx={ctx} now={now} /> : <Answer m={m} mission={mission} now={now} onRead={onRead} />
   }
 }
 
 /** An agent back: its line for you, then its report joined as a file, opened in full in the reader. */
-function Answer({ m, now, onRead }: { m: Extract<TeamMessage, { kind: 'answer' }>; now: number; onRead: (r: Reading) => void }): React.JSX.Element {
+function Answer({ m, mission, now, onRead }: { m: Extract<TeamMessage, { kind: 'answer' }>; mission: MissionView | null; now: number; onRead: (r: Reading) => void }): React.JSX.Element {
   const report = m.agent.call.result
   const body = reportBody(report)
   const role = roleName(m.role)
@@ -309,7 +330,7 @@ function Answer({ m, now, onRead }: { m: Extract<TeamMessage, { kind: 'answer' }
   const title = t('conversation.team.report', { role })
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
-      <p className="proto-message-text text-md text-default">{personLine(report)}</p>
+      <p className="proto-message-text text-md text-default">{personLine(m.agent, mission)}</p>
       {body && <AttachmentCard name={title} meta={meta} onOpen={() => onRead({ author: { kind: 'agent', role: m.role }, title, meta, text: body })} className="mb-1" />}
     </div>
   )

@@ -133,7 +133,7 @@ function LastBack({ agent, mission, onJump }: { agent: AgentItem; mission: Missi
         {roleName(role)}
       </span>
       {mission && run?.ticket && <span className="shrink-0 font-mono text-default">{missionTicketTag(mission, run.ticket)}</span>}
-      <span className="min-w-0 truncate">· {personLine(agent.call.result)}</span>
+      <span className="min-w-0 truncate">· {personLine(agent, mission)}</span>
       {agent.endedAt && <span className="shrink-0 tabular-nums">· {HOUR.format(new Date(agent.endedAt))}</span>}
     </Pressable>
   )

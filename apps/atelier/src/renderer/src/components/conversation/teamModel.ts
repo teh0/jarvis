@@ -7,8 +7,9 @@ import type { ChatItem, ChatState, ToolCall } from '../../../../shared/chat'
 import type { MissionView, RunRow, TicketRow } from '../../../../shared/entities'
 import { missionTicketTag } from '../../../../shared/missionNumber'
 import { keptCardOf } from '../../../../shared/keptAsk'
+import { t, type MessageKey } from '../../../../shared/i18n'
 import { roleOf, type Role } from '@/components/conversation/members'
-import { agentState, reportExcerpt } from '@/components/conversation/agents'
+import { agentState } from '@/components/conversation/agents'
 
 export type AgentItem = Extract<ChatItem, { kind: 'agent' }>
 
@@ -177,22 +178,27 @@ export function sectionDigest(section: TeamSection, now: number): { steps: Secti
   return { steps, durationMs: Math.max(0, durationMs), done: briefs.every((b) => !agentState(b.agent, now).running) }
 }
 
-/** A finished ticket's section reads as its tree: shipped or ready, nothing of it at work. */
-export const folds = (section: TeamSection, now: number): boolean =>
-  !!section.ticket && (section.ticket.status === 'shipped' || section.ticket.status === 'ready') && sectionDigest(section, now).done
+/** A finished ticket's section folds to one line: shipped or ready, steps run in it, nothing of it at work. */
+export function folds(section: TeamSection, now: number): boolean {
+  if (!section.ticket || (section.ticket.status !== 'shipped' && section.ticket.status !== 'ready')) return false
+  const { steps, done } = sectionDigest(section, now)
+  return done && steps.length > 0
+}
 
 /** The line every step's report ends with (skills/step, agents/): its words to the person, in their language. */
 const PERSON = /^For the person:\s*(.+)$/gm
 
 /**
- * What an agent says to you about its report: the line it declares (`For the person: …`). Without it (an older
- * session), the first sentence of its report past its status.
+ * What an agent says to you, back: the line it declares (`For the person: …`). Without it (an older session), what it
+ * was asked, in your words (« Planifier #1 »), else what its role did (« A relu ») — never its report's own words, in
+ * English and for the brain: the report is read in full from its attachment.
  */
-export function personLine(report: string): string {
-  const declared = [...report.matchAll(PERSON)].at(-1)?.[1]?.trim()
+export function personLine(agent: AgentItem, mission: Pick<TeamMission, 'tickets'> | null = null): string {
+  const declared = [...agent.call.result.matchAll(PERSON)].at(-1)?.[1]?.trim()
   if (declared) return declared
-  const excerpt = reportExcerpt(report).replace(/\s+/g, ' ')
-  return /^.+?[.!?](?=\s|$)/.exec(excerpt)?.[0] ?? excerpt
+  const asked = askOf(String(agent.call.input.description ?? ''), mission)
+  if (asked) return asked.charAt(0).toUpperCase() + asked.slice(1)
+  return t(`conversation.team.did.${roleOf(agent.call.input.subagent_type)}` as MessageKey)
 }
 
 /** The report as it reads in full: without its line for the person, said already. */

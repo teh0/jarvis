@@ -6,7 +6,7 @@ import type { RunRow, TicketRow } from '../../../../shared/entities'
 import { t } from '../../../../shared/i18n'
 import { sampleMission } from '../mission/missionSample'
 import { sampleConversation } from '../mission/conversationSample'
-import { askOf, folds, personLine, reportBody, sectionDigest, sentAgents, teamMessagesOf, teamSectionsOf, wordCount, type TeamMessage } from './teamModel'
+import { askOf, folds, personLine, reportBody, sectionDigest, sentAgents, teamMessagesOf, teamSectionsOf, wordCount, type AgentItem, type TeamMessage } from './teamModel'
 
 const { mission } = sampleMission()
 const { s } = sampleConversation(mission)
@@ -82,6 +82,13 @@ describe('the team view, on the sample mission', () => {
     // From #1's plan sent (9:53) to my word that it shipped (11:12).
     expect(Math.round(digest.durationMs / 60_000)).toBe(79)
   })
+
+  it('never folds a finished ticket\'s section no agent worked in: nothing to sum it up with', () => {
+    const one = teamSectionsOf(s, mission)[1]
+    const talk = { ...one, messages: one.messages.filter((m) => m.kind === 'jarvis') }
+    expect(talk.messages.length).toBeGreaterThan(0)
+    expect(folds(talk, now)).toBe(false)
+  })
 })
 
 describe('the team view, on a real mission', () => {
@@ -106,9 +113,12 @@ describe('the team view, on a real mission', () => {
     expect(sections[1].messages.find((m) => m.kind === 'question')?.ticket).toBe(LAR5)
   })
 
-  it('takes an older session\'s line for you from its report\'s first sentence, past its status', () => {
+  it('says an older session\'s answer, with no line for you, by what it was asked — never by its raw report', () => {
+    const lines = messages.flatMap((m) => (m.kind === 'answer' ? [personLine(m.agent, real)] : []))
+    expect(lines).toEqual(['Planifier #1', 'Coder #1', 'Relire #1', 'Démo de #1'])
+    // What its report says in English stays in the report, read in full from the attachment.
     const review = messages.find((m) => m.kind === 'answer' && m.role === 'reviewer')
-    expect(review?.kind === 'answer' && personLine(review.agent.call.result)).toBe('I ran npm test in the mission folder and it printed tests 7, pass 7, fail 0.')
+    expect(review?.kind === 'answer' && reportBody(review.agent.call.result)).toContain('I ran `npm test` in the mission folder')
   })
 
   it('asks the task an older description says, its ticket by its number in the mission', () => {
@@ -136,21 +146,32 @@ describe('the team view, on a discussion', () => {
     expect(sectionDigest(sections[0], now).steps).toEqual([])
   })
 
-  it('asks the task its description says, and reads an agent with no line for you by its report\'s first line', () => {
+  it('asks the task its description says, and says an agent with no line for you by that task', () => {
     const [agent] = sentAgents(discussion)
     expect(askOf(String(agent.call.input.description))).toBe('compter les fichiers .js')
     // A ticket's id in a discussion's words stays as said: no mission numbers it.
     expect(askOf('Relire APP-52')).toBe('relire APP-52')
-    expect(personLine(agent.call.result)).toMatch(/^Counts of \.js files, excluding node_modules/)
+    expect(personLine(agent)).toBe('Compter les fichiers .js')
   })
 })
 
 describe('what an agent declares', () => {
-  it('reads the line it says to you, else its report\'s first sentence; the report in full without it', () => {
+  /** An agent the brain sent, as the transcript gives it: its type, its description, its report. */
+  const agentOf = (type: string, description: string | undefined, result: string): AgentItem => {
+    const [real] = sentAgents(discussion)
+    return { ...real, call: { ...real.call, input: { ...real.call.input, subagent_type: type, description }, result } }
+  }
+
+  it('says the line it declares for you; else what it was asked, in your words; else what its role did — never its raw report', () => {
     const report = 'Status: done\n\n## What I did\n- Added the hook\n\nFor the person: Le forfait arrive.'
-    expect(personLine(report)).toBe('Le forfait arrive.')
+    expect(personLine(agentOf('jarvis:implementer', 'Construire la jauge', report))).toBe('Le forfait arrive.')
     expect(reportBody(report)).toBe('Status: done\n\n## What I did\n- Added the hook')
-    expect(personLine('Status: done\n\nAdded the hook. Then the tests.')).toBe('Added the hook.')
+    const raw = 'git status --short in /Users/theo/.jarvis-dev/worktrees/larder printed nothing. I played the 6 steps.'
+    const tickets = { tickets: [{ id: 'x', number: 6, created_at: '2026-10-24T09:00:00Z' }] as TicketRow[] }
+    expect(personLine(agentOf('jarvis:demo', 'Rejouer la démo de LAR-6', raw), tickets)).toBe('Rejouer la démo de #1')
+    expect(personLine(agentOf('jarvis:reviewer', undefined, raw))).toBe(t('conversation.team.did.reviewer'))
+    expect(personLine(agentOf('jarvis:demo', '  ', raw))).toBe(t('conversation.team.did.demo'))
+    expect(personLine(agentOf('Explore', undefined, raw))).toBe(t('conversation.team.did.agent'))
     expect(wordCount('## What I did\n- Added the `hook`, 3 tests')).toBe(8)
   })
 

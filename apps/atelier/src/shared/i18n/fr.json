@@ -1161,8 +1161,24 @@
       "words_one": "{{n}} mot",
       "words_other": "{{n}} mots",
       "english": "en anglais",
-      "tree": "Arbre",
-      "messages": "Messages",
+      "did": {
+        "researcher": "A cherché",
+        "planner": "A planifié",
+        "builder": "A construit",
+        "implementer": "A codé",
+        "reviewer": "A relu",
+        "investigator": "A enquêté",
+        "demo": "A joué la démo",
+        "foundation-updater": "A mis à jour la fondation",
+        "release": "A préparé la livraison",
+        "agent": "A fini"
+      },
+      "fold": {
+        "shipped": "{{id}} livré :",
+        "ready": "{{id}} prêt :",
+        "open": "Voir l'échange de {{id}}",
+        "close": "Replier"
+      },
       "now": {
         "title": "En ce moment",
         "idle": "Personne ne travaille",
