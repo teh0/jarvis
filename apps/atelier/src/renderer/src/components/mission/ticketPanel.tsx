@@ -1,6 +1,6 @@
 import { cn } from 'cn'
 import { TICKET_STEPS, type MissionView, type RunRow, type TicketRow, type TicketStep } from '../../../../shared/entities'
-import { capitalize, formatDuration, plainText, relativeTime, shortId } from '../../../../shared/format'
+import { capitalize, plainText, relativeTime, shortId } from '../../../../shared/format'
 import { t, type MessageKey } from '../../../../shared/i18n'
 import { model } from '../../../../shared/templates'
 import { TicketDemo, TicketDetail, TicketRelease } from '@/components/mission/ticketTabs'
@@ -14,7 +14,8 @@ import { Prose } from '@/components/content/prose'
 import { Check, ChevronDown, ChevronUpIcon, ListChecked, Play } from '@/components/ui/icons'
 import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'
-import { AuthorAvatar, authorColor, roleName, roleOf } from '@/components/conversation/members'
+import { AuthorAvatar, roleOf } from '@/components/conversation/members'
+import { RunTree } from './runTree'
 import { Tabs } from '@/components/ui/tabs'
 import { QuietRef } from '@/components/ui/misc'
 import { missionTicketTag } from '../../../../shared/missionNumber'
@@ -253,78 +254,25 @@ function WaitBar({ ticket: x, ctx, tab, onTab, onAnswer }: { ticket: TicketRow; 
 }
 
 /**
- * The ticket's agents at the right of its modal, as Discord's member list beside a channel: 'At work', each its
- * disc with a live dot, its role, what it does now and for how long; then 'Worked on it', its disc dimmed as an
- * offline member, its role, what it did, how long it took. A click opens its thread in the left column.
+ * The ticket's agents at the right of its modal, as a git tree (runTree.tsx): my trunk, a lane per agent, a dot per
+ * time one was sent — what it does now while it works, else what it was asked; the newest at the bottom, the history
+ * above it. A click opens its thread in the left column.
  */
 function TicketAgents({ mission: m, ticket, ctx, now, selected, onOpen }: { mission: MissionView; ticket: string; ctx: Ctx; now: number; selected: string; onOpen: (run: RunRow) => void }): React.JSX.Element {
-  const runs = m.runs.filter((r) => r.ticket === ticket && !r.parent).sort((a, b) => b.started_at.localeCompare(a.started_at))
-  const working = runs.filter((r) => !r.ended_at)
-  const done = runs.filter((r) => r.ended_at)
-  const group = (title: string, list: RunRow[]): React.JSX.Element | null =>
-    list.length === 0 ? null : (
-      <section className="flex flex-col gap-0.5">
-        <h3 className="px-2 pt-4 pb-1 text-xs font-medium text-subtle">{title}</h3>
-        {list.map((r) => (
-          <RailMember key={r.id} run={r} ctx={ctx} now={now} selected={r.id === selected} onOpen={() => onOpen(r)} />
-        ))}
-      </section>
-    )
+  const runs = m.runs.filter((r) => r.ticket === ticket && !r.parent)
   return (
-    <aside aria-label={t('missionChannel.members.title')} className="flex w-[272px] shrink-0 flex-col overflow-y-auto bg-base-lower px-2 pb-4">
+    <aside aria-label={t('missionChannel.members.title')} className="flex w-[272px] shrink-0 flex-col bg-base-lower">
       {runs.length === 0 ? (
-        <p className="px-2 pt-5 text-xs text-subtle">{t('missionChannel.members.none')}</p>
+        <p className="px-4 pt-5 text-xs text-subtle">{t('missionChannel.members.none')}</p>
       ) : (
-        <>
-          {group(t('missionChannel.members.working'), working)}
-          {group(t('missionChannel.members.done'), done)}
-        </>
+        <RunTree runs={runs} now={now} selected={selected} onOpen={onOpen} line={(r) => (r.ended_at ? r.description : <RailDoing run={r} ctx={ctx} />)} className="px-2 py-3" />
       )}
     </aside>
-  )
-}
-
-function RailMember({ run: r, ctx, now, selected, onOpen }: { run: RunRow; ctx: Ctx; now: number; selected: boolean; onOpen: () => void }): React.JSX.Element {
-  const author = { kind: 'agent' as const, role: roleOf(r.agent) }
-  const running = !r.ended_at
-  const ms = Math.max(0, (r.ended_at ? Date.parse(r.ended_at) : now) - Date.parse(r.started_at))
-  return (
-    <Pressable
-      onClick={onOpen}
-      title={t('missionChannel.members.open')}
-      aria-current={selected || undefined}
-      className={cn('flex w-full min-w-0 items-start gap-3 rounded-control px-2 py-2 text-left transition-colors duration-120 hover:bg-hover', selected && 'bg-selected hover:bg-selected')}
-    >
-      <span className="relative mt-0.5 shrink-0">
-        <AuthorAvatar author={author} size={32} className={cn(!running && 'opacity-55')} />
-        {running && (
-          <span aria-hidden className="absolute -right-0.5 -bottom-0.5 grid size-3.5 place-items-center rounded-full bg-base-lower">
-            <StateDot state="active" size="lg" pulse="ping" />
-          </span>
-        )}
-      </span>
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="flex min-w-0 items-baseline gap-2">
-          <span className="min-w-0 flex-1 truncate text-sm font-medium" style={{ color: authorColor(author) }}>{roleName(author.role)}</span>
-          <span className="shrink-0 text-xs text-subtle tabular-nums">{formatDuration(ms)}</span>
-        </span>
-        {running ? <RailDoing run={r} ctx={ctx} /> : (
-          <span className={cn('line-clamp-2 text-xs', r.outcome === 'failed' ? 'text-danger-text' : 'text-subtle')}>
-            {r.outcome === 'failed' || r.outcome === 'asks' || r.outcome === 'stopped' ? `${runWord(r)} · ${r.description}` : r.description}
-          </span>
-        )}
-      </span>
-    </Pressable>
   )
 }
 
 /** What an agent at work does now, live; its task until it says. */
 function RailDoing({ run, ctx }: { run: RunRow; ctx: Ctx }): React.JSX.Element {
   const doing = useAgentNow(ctx.chatKey, ctx.project, ctx.cwd, run.id, true)
-  return <span className="line-clamp-2 text-xs text-default">{doing.text || run.description}</span>
-}
-
-/** An agent's state in words: at work, done, failed, gave a question back, stopped. */
-function runWord(r: RunRow): string {
-  return r.ended_at ? t(`mission.agents.outcome.${r.outcome || 'done'}` as MessageKey) : t('mission.agents.working')
+  return <>{doing.text || run.description}</>
 }

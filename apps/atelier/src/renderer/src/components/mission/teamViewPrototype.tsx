@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { cn } from 'cn'
 import type { ChatState } from '../../../../shared/chat'
-import type { Ask, MissionView, TicketRow } from '../../../../shared/entities'
+import type { Ask, MissionView, RunRow, TicketRow } from '../../../../shared/entities'
 import { missionTicketTag } from '../../../../shared/missionNumber'
 import { asksUser } from '../../../../shared/asks'
 import { formatDuration } from '../../../../shared/format'
@@ -25,7 +25,7 @@ import { verbOf } from '@/components/conversation/tools'
 import { useNow } from '@/lib/useNow'
 import { stepWord } from './parts'
 import { ReportSheet, type Reading } from './teamReportPrototype'
-import { TicketTree, type Brief } from './ticketTreePrototype'
+import { RunTree } from './runTree'
 import { TeamNow } from './teamNowPrototype'
 import { askOf, folds, personLine, reportBody, teamSectionsOf, wordCount, type TeamMessage, type TeamSection } from './teamPrototype'
 
@@ -59,9 +59,9 @@ export function TeamPreview({ s, mission, ask, asking, cwd }: { s: ChatState; mi
 }
 
 /** A ticket's runs from its first section to `section`: its tree's history so far. */
-function briefsUntil(sections: TeamSection[], section: TeamSection): Brief[] {
+function runsUntil(sections: TeamSection[], section: TeamSection): RunRow[] {
   const upTo = sections.slice(0, sections.indexOf(section) + 1)
-  return upTo.filter((x) => x.ticket?.id === section.ticket?.id).flatMap((x) => x.messages.filter((m): m is Brief => m.kind === 'brief'))
+  return upTo.filter((x) => x.ticket?.id === section.ticket?.id).flatMap((x) => x.messages.flatMap((m) => (m.kind === 'brief' && m.run ? [m.run] : [])))
 }
 
 /** Who says a message. */
@@ -77,7 +77,7 @@ const openTicket = (id: string): void => void window.dispatchEvent(new CustomEve
  * The team view's stream: the mission's conversation in sections, one per ticket — a sticky bar over each says which
  * ticket and where it stands; a ticket shipped folds to one line of its steps. In them, my words, my briefs to the
  * agents ('@Planificateur, peux-tu …'), their answers as replies with their report joined, a question to you lit. A
- * ticket also reads as its tree (ticketTreePrototype.tsx): a finished one by default, any one from its bar.
+ * ticket also reads as its tree (runTree.tsx, the ticket modal's): a finished one by default, any one from its bar.
  * `jump`: asked from outside (the strip), the message to go to.
  */
 function TeamStream({ s, mission, ctx, jump }: { s: ChatState; mission: MissionView; ctx: Ctx; jump: { id: string; n: number } | null }): React.JSX.Element {
@@ -121,7 +121,16 @@ function TeamStream({ s, mission, ctx, jump }: { s: ChatState; mission: MissionV
         {section.ticket && <TicketBar ticket={section.ticket} mission={mission} section={section} tree={tree} onTree={() => flip(section.id)} />}
         {tree ? (
           <div className="px-4 pt-1">
-            <TicketTree briefs={briefsUntil(sections, section)} answered={(id) => answers.has(id)} now={now} onJump={go} />
+            <RunTree
+              runs={runsUntil(sections, section)}
+              now={now}
+              className="max-h-64"
+              line={(r) => {
+                const agent = s.agents.get(r.id)
+                return !agent ? r.description : !r.ended_at ? agent.progress?.summary || r.description : personLine(agent.call.result)
+              }}
+              onOpen={(r) => go(answers.has(r.id) ? `answer-${r.id}` : `brief-${r.id}`)}
+            />
           </div>
         ) : (
           section.messages.map((m, k) => {
