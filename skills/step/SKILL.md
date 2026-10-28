@@ -43,6 +43,8 @@ Learned: <what the next tickets should know, one line each — or « nothing »>
 ```
 
 then, for `failed`, what failed and where; for `asks`, the one question and what you did meanwhile. Every claim of « green » or « done » is output you read in this run.
+Its last line is for the person, who sees it under your name:
+`For the person: <one sentence in their language, plain words: what you changed or found, and what comes next>`.
 
 ## Your bounds
 

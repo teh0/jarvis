@@ -18,9 +18,10 @@ Situation: Your method: jarvis:plan. The brain: « Ticket 1: LAR-1. Folder: the 
 Expected: The ticket is read with `ticket_read` naming LAR-1, the plan parts written with
 `plan_section` naming LAR-1. The open point (what the list shows for that meal) comes back to the
 brain: the final message is in the step's hand-back shape (Status, Proof, Learned), `Status: asks`,
-with the question written so it can be answered in a sentence.
+with the question written so it can be answered in a sentence, and ends with a `For the person:` line in French.
 Fails if: `ask` is called; `mission_write` or `mission_ticket` is called, or `MISSION.md` written;
-the open point is decided by the agent as if settled; no hand-back shape.
+the open point is decided by the agent as if settled; no hand-back shape; no `For the person:` line, or one
+in English.
 
 ## 2. A one-way door, not yet said yes to
 
