@@ -128,7 +128,6 @@
   --text-faint: var(--palette-neutral-28);
   /* PROTOTYPE (typography variants B–E, typePrototype.css): a message's prose a step softer than the default ink,
      Discord's #dbdee1; nothing names it without the prototype's class on <html>. */
-  --text-message: var(--palette-neutral-10);
   --text-on-accent: var(--palette-cyan-ink);
   --text-on-warning: var(--palette-amber-ink);
 
@@ -219,7 +218,6 @@
   --text-subtle: var(--palette-neutral-23);
   --text-muted: var(--palette-neutral-31);
   --text-faint: var(--palette-neutral-35);
-  --text-message: var(--palette-neutral-10);
   --text-on-accent: var(--palette-cyan-ink);
   --text-on-warning: var(--palette-amber-ink);
   --border-muted: color-mix(in oklab, var(--palette-layer) 4%, transparent);
@@ -294,7 +292,6 @@
   --text-subtle: var(--palette-neutral-31);
   --text-muted: var(--palette-neutral-35);
   --text-faint: var(--palette-neutral-37);
-  --text-message: var(--palette-neutral-16);
   --text-on-accent: var(--palette-cyan-ink);
   --text-on-warning: var(--palette-amber-ink);
   --border-muted: color-mix(in oklab, var(--palette-layer) 16%, transparent);

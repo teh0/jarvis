@@ -1,31 +1,27 @@
 /*
- * PROTOTYPE — the message text in five variants, to compare live (typePrototype.tsx, development only; Theo, 2026-10-28:
- * "our text is less pleasant to read than Discord's, but I couldn't say why"). The pill puts `proto-type-a…e` on <html>;
+ * PROTOTYPE — the message text in four variants, to compare live (typePrototype.tsx, development only; Theo, 2026-10-28:
+ * "our text is less pleasant to read than Discord's, but I couldn't say why"). The pill puts `proto-type-a…d` on <html>;
  * without one of these classes nothing here applies and the messages render as today. Only a message's prose is touched
  * (`.chat-prose`, and a team-view message's line, `.proto-message-text`), never the interface around it.
  *
- *   A  today: Geist, 15/22, the default ink (near white)
- *   B  the ink a step softer (--text-message, Discord's #dbdee1) and 15/24
- *   C  B in the system's humanist face (SF Pro on macOS)
- *   D  C with the prose's measure held to 80ch; code, tables, cards and diffs keep the full width
- *   E  D in Inter instead of SF Pro
+ *   A  today: Geist 400, 15/22, the default ink, antialiased
+ *   B  A at weight 500: the strokes a touch fuller, closer to Discord's gg sans
+ *   C  B in the strong ink (pure white): the most "intense"
+ *   D  A with the old subpixel smoothing (auto): the heavier rendering of before 2026-10-28
  *
  * `.chat-prose` lives in the components layer (index.css), so its overrides stay there and a caller's utility (an agent's
  * `text-sm text-muted`) still wins; a team-view line carries utilities itself (`text-md text-default`), so its override
  * sits in the utilities layer, one class more specific.
  */
-@import '@fontsource-variable/inter/index.css';
-
 @layer components {
-  :is(.proto-type-b, .proto-type-c, .proto-type-d, .proto-type-e) .chat-prose { color: var(--text-message); line-height: 24px; }
-  :is(.proto-type-c, .proto-type-d) .chat-prose { font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
-  .proto-type-e .chat-prose { font-family: 'Inter Variable', system-ui, sans-serif; }
-  :is(.proto-type-d, .proto-type-e) .chat-prose > :is(p, ul, ol, blockquote, h1, h2, h3, h4, h5, h6, hr) { max-width: 80ch; }
+  :is(.proto-type-b, .proto-type-c) .chat-prose { font-weight: 500; }
+  :is(.proto-type-b, .proto-type-c) .chat-prose :is(strong, b) { font-weight: 600; }
+  .proto-type-c .chat-prose { color: var(--text-strong); }
+  .proto-type-d .chat-prose { -webkit-font-smoothing: auto; }
 }
 
 @layer utilities {
-  :is(.proto-type-b, .proto-type-c, .proto-type-d, .proto-type-e) .proto-message-text { color: var(--text-message); line-height: 24px; }
-  :is(.proto-type-c, .proto-type-d) .proto-message-text { font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
-  .proto-type-e .proto-message-text { font-family: 'Inter Variable', system-ui, sans-serif; }
-  :is(.proto-type-d, .proto-type-e) .proto-message-text { max-width: 80ch; }
+  :is(.proto-type-b, .proto-type-c) .proto-message-text { font-weight: 500; }
+  .proto-type-c .proto-message-text { color: var(--text-strong); }
+  .proto-type-d .proto-message-text { -webkit-font-smoothing: auto; }
 }

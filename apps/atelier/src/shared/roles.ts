@@ -19,7 +19,6 @@ export const ROLES: readonly string[] = [
   '--text-subtle',
   '--text-muted',
   '--text-faint',
-  '--text-message',
   '--text-on-accent',
   '--text-on-warning',
   '--border-muted',

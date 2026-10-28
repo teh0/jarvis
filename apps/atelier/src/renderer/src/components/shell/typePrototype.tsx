@@ -6,13 +6,13 @@ import { ChevronRight } from '@/components/ui/icons'
 import { t } from '../../../../shared/i18n'
 
 /*
- * PROTOTYPE (development only): the message text in five variants, side by side in the real app (Theo, 2026-10-28: "our
+ * PROTOTYPE (development only): the message text in four variants, side by side in the real app (Theo, 2026-10-28: "our
  * text is less pleasant to read than Discord's, but I couldn't say why"). A pill at the bottom, clearly not part of the
  * design, picks one; ← and → step through them when no field has the focus. The choice is a class on <html>
  * (`proto-type-a…e`), remembered by this machine; its styles are in typePrototype.css.
  */
 
-const VARIANTS = ['a', 'b', 'c', 'd', 'e'] as const
+const VARIANTS = ['a', 'b', 'c', 'd'] as const
 type Variant = (typeof VARIANTS)[number]
 const KEY = 'atelier.prototype.typeVariant'
 
