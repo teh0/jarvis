@@ -90,6 +90,13 @@
 @layer base {
   * { @apply border-subtle outline-focus/50; }
   html, body, #root { height: 100%; }
+  /* Scrollbars as thin as Discord's: an 8 px lane, a 4 px rounded thumb on no track (Theo, 2026-10-28:
+     « la scroll bar de Discord est plus fine que la nôtre »). No `scrollbar-width` here: Chromium would
+     then ignore these rules. */
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border-strong); background-clip: padding-box; border: 2px solid transparent; border-radius: 8px; min-height: 40px; }
+  ::-webkit-scrollbar-thumb:hover { background-color: var(--text-faint); }
   /* Figures compare in a column: tabular figures everywhere (Geist). */
   .font-mono, kbd, time { font-variant-numeric: tabular-nums; }
   body {
