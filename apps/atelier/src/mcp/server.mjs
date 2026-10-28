@@ -571,7 +571,7 @@ const TOOLS = [
           description: 'waiting only while the person must act now (answer a question, test, approve a release with its button); built, reviewed and played but held for a later or grouped release, or one the person put off, is ready',
         },
         step: { type: 'string', enum: ['plan', 'code', 'review', 'demo', 'test', 'release'], description: 'the step it is at, set before you send it' },
-        wait_kind: { type: 'string', enum: ['test', 'question', 'release'], description: "with status waiting: what the person has to do" },
+        wait_kind: { type: 'string', enum: ['test', 'question', 'release'], description: "with status waiting: what the person has to do now; release only while a shipment waits on their yes (release_record), else the ticket is ready" },
         wait_text: { type: 'string', description: 'with status waiting or ready: one sentence the person reads on the ticket' },
         drop_reason: { type: 'string', description: 'with status dropped: why, one sentence' },
       },
