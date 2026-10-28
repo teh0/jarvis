@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'
 import { Lightbox } from '@/components/ui/dialog'
 import { Textarea } from '@/components/ui/textarea'
+import { InputFrame } from '@/components/ui/input'
 import { Pill } from '@/components/ui/pill'
 
 // ── The message box ────────────────────────────────────────────────────────
@@ -255,7 +256,7 @@ export function Composer({
             </Button>
           </div>
         )}
-        <div className={cn('flex min-w-0 flex-col bg-surface-high', quote ? 'rounded-b-control' : 'rounded-control')}>
+        <InputFrame className={cn('flex min-w-0 flex-col', quote && 'rounded-t-none')}>
           <input
             ref={picker}
             type="file"
@@ -328,7 +329,7 @@ export function Composer({
               </Button>
             )}
           </div>
-        </div>
+        </InputFrame>
       </div>
     </div>
   )

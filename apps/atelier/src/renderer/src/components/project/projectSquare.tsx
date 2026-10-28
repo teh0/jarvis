@@ -1,4 +1,5 @@
 import { cn } from 'cn'
+import { Plate } from '@/components/ui/plate'
 import { useProjectIcon } from '@/components/project/projectIcon'
 import './projectSquare.css'
 
@@ -9,7 +10,7 @@ export const squareRadius = (size: number): string => (size >= 48 ? 'var(--radiu
  * A project as a drawn square (langage.md, 'Jarvis OS': the logo's square is the motif): 48 px on the desktop, a
  * 1 px rule, its picture inside when it has one, else its initial in mono; smaller in the bar's menu, in a toast, on
  * a tab, with a corner that follows its size (`--square-radius`). What waits on you in it is counted once, in amber, on
- * its corner — the only place the square says it.
+ * its corner — the only place the square says it. In the logo's relief (the kit's Plate).
  */
 /**
  * A desktop icon (Theo, 2026-10-26: icons must be big and bold): a 48 px square over its name in 13 px at 500, on
@@ -24,6 +25,7 @@ export function ProjectSquare({
   count = 0,
   radius,
   plain = false,
+  selected = false,
   className,
 }: {
   project: string
@@ -34,11 +36,13 @@ export function ProjectSquare({
   radius?: string
   /** as Discord's servers in the rail: no rule, its initial in the text face at 600 */
   plain?: boolean
+  /** the project on screen, in the rail: lifted a little higher */
+  selected?: boolean
   className?: string
 }): React.JSX.Element {
   const icon = useProjectIcon(project)
   return (
-    <span data-plain={plain || undefined} className={cn('project-square relative grid shrink-0 place-items-center', className)} style={{ width: size, height: size, '--square-radius': radius ?? squareRadius(size) } as React.CSSProperties} aria-hidden>
+    <Plate selected={selected} data-plain={plain || undefined} className={cn('project-square', className)} style={{ width: size, height: size, '--square-radius': radius ?? squareRadius(size) } as React.CSSProperties} aria-hidden>
       {icon ? (
         <img src={icon.url} alt="" draggable={false} className="size-full object-cover" />
       ) : (
@@ -47,8 +51,8 @@ export function ProjectSquare({
         </span>
       )}
       {count > 0 && (
-        <span className="count-pill absolute -top-1.5 -right-1.5 grid h-4 min-w-4 place-items-center px-1 font-mono text-small leading-none font-medium tabular-nums">{count}</span>
+        <span className="count-pill absolute z-10 -top-1.5 -right-1.5 grid h-4 min-w-4 place-items-center px-1 font-mono text-small leading-none font-medium tabular-nums">{count}</span>
       )}
-    </span>
+    </Plate>
   )
 }

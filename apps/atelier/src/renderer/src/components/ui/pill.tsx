@@ -22,11 +22,11 @@ const SIZE = {
 
 /**
  * The kit's pill: a word on a faint ground of its tone, round, the state's dot before it when `dot` ('Waiting on you',
- * 'In progress', a lane's name). 24 px; 20 px `sm` beside a title.
+ * 'In progress', a lane's name), a small key in the logo's relief. 24 px; 20 px `sm` beside a title.
  */
 export function Pill({ tone = 'neutral', dot = false, size = 'md', className, children, ...props }: React.ComponentProps<'span'> & { tone?: PillTone; dot?: boolean; size?: keyof typeof SIZE }): React.JSX.Element {
   return (
-    <span data-slot="pill" className={cn('inline-flex w-fit shrink-0 items-center rounded-full font-medium whitespace-nowrap [&>svg]:size-3.5 [&>svg]:shrink-0', SIZE[size], TONE[tone], className)} {...props}>
+    <span data-slot="pill" className={cn('relief inline-flex w-fit shrink-0 items-center rounded-full font-medium whitespace-nowrap [&>svg]:size-3.5 [&>svg]:shrink-0', SIZE[size], TONE[tone], className)} {...props}>
       {dot && tone !== 'plain' && <StateDot state={DOT[tone]} />}
       {children}
     </span>
@@ -35,11 +35,11 @@ export function Pill({ tone = 'neutral', dot = false, size = 'md', className, ch
 
 /**
  * A number on its own: `alert`, what waits on you, white on red and round, '99+' past 99, nothing at zero; `quiet`,
- * how many there are, grey and mono, nothing at zero unless `zero`.
+ * how many there are, grey and mono in a carved well, nothing at zero unless `zero`. Both in the logo's relief.
  */
 export function Count({ n, tone = 'quiet', zero = false, className }: { n: number; tone?: 'alert' | 'quiet'; zero?: boolean; className?: string }): React.JSX.Element | null {
   if (n <= 0 && !(zero && tone === 'quiet')) return null
   if (tone === 'alert')
-    return <span className={cn('grid h-4 min-w-4 shrink-0 place-items-center rounded-full bg-danger px-1 text-small leading-none font-semibold text-strong tabular-nums', className)}>{n > 99 ? '99+' : n}</span>
-  return <span className={cn('inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-md bg-input px-1.5 font-mono text-small text-muted tabular-nums', className)}>{n}</span>
+    return <span className={cn('relief grid h-4 min-w-4 shrink-0 place-items-center rounded-full bg-danger px-1 text-small leading-none font-semibold text-strong tabular-nums', className)}>{n > 99 ? '99+' : n}</span>
+  return <span className={cn('relief-sunken inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-md bg-input px-1.5 font-mono text-small text-muted tabular-nums', className)}>{n}</span>
 }

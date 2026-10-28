@@ -1,4 +1,5 @@
 import { cn } from 'cn'
+import { Plate } from '@/components/ui/plate'
 import type { Project } from '../../../../shared/types'
 import { t } from '../../../../shared/i18n'
 import { Plus } from '@/components/ui/icons'
@@ -41,15 +42,15 @@ export function ProjectRail({
         const n = waitingIn(p.path)
         return (
           <RailItem key={p.path} label={p.name} selected={selected === p.path} dot={n > 0} onClick={() => onProject(p.path)}>
-            <ProjectSquare project={p.path} name={p.name} size={48} radius="var(--radius-2xl)" plain className={cn('transition-[filter] duration-150', selected === p.path ? 'brightness-125' : 'group-hover/rail:brightness-125')} />
+            <ProjectSquare project={p.path} name={p.name} size={48} radius="var(--radius-2xl)" plain selected={selected === p.path} className={cn('transition-[filter] duration-150', selected === p.path ? 'brightness-125' : 'group-hover/rail:brightness-125')} />
             <Count n={n} tone="alert" className="absolute -right-1 -bottom-1 h-[18px] min-w-[18px] ring-[3px] ring-bg-base-lowest" />
           </RailItem>
         )
       })}
       <RailItem label={t('shell.addProject')} onClick={onAdd}>
-        <span className="grid size-12 place-items-center rounded-2xl bg-surface-higher text-muted transition-colors duration-150 group-hover/rail:bg-selected group-hover/rail:text-default">
+        <Plate className="size-12 rounded-2xl bg-surface-higher text-muted transition-colors duration-150 group-hover/rail:bg-selected group-hover/rail:text-default">
           <Plus className="size-5" />
-        </span>
+        </Plate>
       </RailItem>
     </nav>
   )

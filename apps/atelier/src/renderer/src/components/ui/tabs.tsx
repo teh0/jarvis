@@ -7,7 +7,7 @@ export type Tab<T extends string> = { id: T; name: string; icon?: React.ReactNod
 
 /**
  * The kit's one set of tabs, as Discord's (its Friends page: 'Online · All · Pending'): plain words in a row,
- * no track around them; the chosen one on a soft rounded fill, the others grey and lit under the pointer. For a
+ * no track around them; the chosen one a plate in the logo's relief (`relief-selected`), the others grey and lit under the pointer. For a
  * panel's views (`role="tab"`) and for a choice among a few values (`role="radio"`: the language, a filter). A bar
  * that holds them (a rule under it, a way back before them) belongs to the screen, not to the tabs.
  */
@@ -43,7 +43,7 @@ function Tabs<T extends string>({
             onClick={() => onChange(x.id)}
             className={cn(
               "flex h-8 shrink-0 items-center gap-1.5 rounded-sm px-2.5 text-body font-medium whitespace-nowrap transition-colors duration-120 [&_svg]:size-3.5 [&_svg]:shrink-0",
-              on ? "bg-selected text-default" : "text-muted hover:bg-hover hover:text-default",
+              on ? "relief-selected active:shadow-none" : "text-muted hover:bg-hover hover:text-default",
             )}
           >
             {x.icon}

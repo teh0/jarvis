@@ -18,6 +18,9 @@ import { Row } from './row'
 import { Tooltip } from './tooltip'
 import { Card } from './card'
 import { PageHeader, SectionHeader } from './section-header'
+import { Plate } from './plate'
+import { Input, InputFrame } from './input'
+import { Textarea } from './textarea'
 
 afterEach(cleanup)
 
@@ -231,7 +234,7 @@ describe('Tabs', () => {
     const { getByRole } = render(<Tabs label="Filtre" tabs={[...tabs]} value="all" onChange={onChange} />)
     const all = getByRole('tab', { name: 'Tous 3' })
     expect(all.getAttribute('aria-selected')).toBe('true')
-    expect(all.className).toContain('bg-selected')
+    expect(all.className).toContain('relief-selected')
     const risky = getByRole('tab', { name: 'Risqués' })
     expect(risky.className).toContain('hover:bg-hover')
     await userEvent.click(risky)
@@ -325,7 +328,7 @@ describe('Row', () => {
     rerender(<Row selected sub="Discussion · jarvis" onClick={onClick}>Général</Row>)
     const chosen = getByRole('button')
     expect(chosen.getAttribute('aria-current')).toBe('page')
-    expect(chosen.className).toContain('bg-selected')
+    expect(chosen.className).toContain('relief-selected')
     expect(chosen.className).toContain('h-row-sub')
     expect(nonRoles(chosen)).toEqual([])
   })
@@ -375,7 +378,7 @@ describe('Row', () => {
     rerender(<Row variant="rich" selected onClick={onClick}>Export PDF</Row>)
     const chosen = getByRole('button')
     expect(chosen.getAttribute('aria-current')).toBe('page')
-    expect(chosen.className).toContain('bg-selected')
+    expect(chosen.className).toContain('relief-selected')
     expect(chosen.querySelectorAll('span span')).toHaveLength(1)
     expect(nonRoles(chosen)).toEqual([])
   })
@@ -420,5 +423,51 @@ describe('Card', () => {
     rerender(<Card tone="raised" href="https://example.com">Lien</Card>)
     expect(getByRole('link', { name: 'Lien' }).className).toContain('bg-surface-high')
     expect(nonRoles(container)).toEqual([])
+  })
+})
+
+describe('the relief (the logo\'s material, tokens.css)', () => {
+  it('makes keys of the filled buttons, sunk while held, and leaves the others flat', () => {
+    const { getByRole, rerender } = render(<Button>Valider</Button>)
+    expect(getByRole('button').className).toMatch(/(?:^| )relief(?: |$)/)
+    expect(getByRole('button').className).toContain('active:relief-sunken')
+    for (const variant of ['ghost', 'quiet', 'link', 'glyph'] as const) {
+      rerender(<Button variant={variant}>Valider</Button>)
+      expect(getByRole('button').className).not.toContain('relief')
+    }
+  })
+
+  it('lifts the raised and top cards, never the sunken one', () => {
+    const { getByText, rerender } = render(<Card tone="raised">Carte</Card>)
+    expect(getByText('Carte').className).toContain('relief-lifted')
+    rerender(<Card tone="sunken">Carte</Card>)
+    expect(getByText('Carte').className).not.toContain('relief')
+  })
+
+  it('carves the fields in, not the bare ones, and frames a composer the same way', () => {
+    const { getByRole, rerender } = render(<Input aria-label="champ" />)
+    expect(getByRole('textbox').className).toContain('relief-sunken')
+    rerender(<Input aria-label="champ" variant="bare" />)
+    expect(getByRole('textbox').className).not.toContain('relief')
+    rerender(<Textarea aria-label="champ" />)
+    expect(getByRole('textbox').className).toContain('relief-sunken')
+    const frame = render(<InputFrame>barre</InputFrame>).getByText('barre')
+    expect(frame.className).toContain('relief-sunken')
+    expect(frame.className).toContain('bg-surface-high')
+  })
+
+  it('draws a plate over what fills it, lifted higher when chosen', () => {
+    const { getByText, rerender } = render(<Plate className="size-12">L</Plate>)
+    expect(getByText('L').className).toContain('relief-over')
+    expect(getByText('L').hasAttribute('data-selected')).toBe(false)
+    rerender(<Plate selected>L</Plate>)
+    expect(getByText('L').hasAttribute('data-selected')).toBe(true)
+  })
+
+  it('puts a face in relief only when asked', () => {
+    const { container, rerender } = render(<Avatar name="Theo" />)
+    expect((container.firstElementChild as HTMLElement).className).not.toContain('relief')
+    rerender(<Avatar name="Theo" relief />)
+    expect((container.firstElementChild as HTMLElement).className).toContain('relief-over')
   })
 })

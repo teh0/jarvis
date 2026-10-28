@@ -20,8 +20,8 @@ const SKIN: Record<RowSkin, { row: string; sub: string }> = {
 
 /**
  * The kit's one row of a list, as Discord's channels: radius 8, its states as layers over any ground — hovered,
- * pressed, selected (`bg-hover`, `bg-active`, `bg-selected`) —, the muted ink turned default under the pointer and
- * when chosen. An optional mark before it (an icon, a disc), its name on one line, or a second small grey line
+ * pressed (`bg-hover`, `bg-active`) —, the muted ink turned default under the pointer; the chosen one a plate in the
+ * logo's relief (`relief-selected`: a step lighter, its rim, a soft shadow, the strong ink), flat again while pressed. An optional mark before it (an icon, a disc), its name on one line, or a second small grey line
  * (`sub`, 44 px then), what stands at its right (`trailing`: a count, a dot). Heights: `sm` 32, `md` 34, `lg` 36,
  * `xl` 40 at the normal density — the density classes move them (density.css); its text size and side padding follow
  * the list (`className`). `skin`: what waits on you lights it amber, still — its title white and bold, its second
@@ -62,7 +62,7 @@ function Row({
         aria-current={selected ? "page" : undefined}
         className={cn(
           "group flex min-h-row-rich w-full min-w-0 items-center gap-3 rounded-control px-2.5 py-2 text-left transition-colors duration-120",
-          selected ? "bg-selected" : "hover:bg-hover",
+          selected ? "relief-selected active:shadow-none" : "hover:bg-hover",
           className,
         )}
         {...props}
@@ -83,7 +83,7 @@ function Row({
       className={cn(
         "flex w-full min-w-0 items-center rounded-control px-2 text-left transition-colors duration-120",
         sub ? "h-row-sub gap-3" : cn(HEIGHT[size], "gap-2.5"),
-        selected ? "bg-selected text-default" : "text-muted hover:bg-hover hover:text-default active:bg-active",
+        selected ? "relief-selected active:shadow-none" : "text-muted hover:bg-hover hover:text-default active:bg-active",
         skin && SKIN[skin].row,
         className,
       )}

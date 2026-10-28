@@ -21,7 +21,7 @@ export function UserBar({ account, onSettings }: { account: string | null; onSet
   const name = account ?? t('shell.you')
   return (
     <div className="absolute bottom-2 left-2 z-20 flex h-14 w-[304px] items-center gap-1 rounded-control border border-muted bg-base-low pr-1.5 pl-2 select-none">
-      <Avatar name={name} src={githubPicture(account)} />
+      <Avatar name={name} src={githubPicture(account)} relief />
       <div className="flex min-w-0 flex-1 flex-col pl-1.5">
         <span className="truncate text-body leading-5 font-semibold text-default">{name}</span>
         {song ? (

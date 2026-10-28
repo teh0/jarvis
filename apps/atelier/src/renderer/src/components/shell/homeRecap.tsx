@@ -166,7 +166,7 @@ function delta(now: number, before: number, share: boolean): string {
 /** A figure on its card: its word in Geist, the figure in Martian Mono, a grey line under it. */
 export function Tile({ label, value, foot, tone, live = false, children }: { label: string; value: string; foot: string; tone?: 'attention'; live?: boolean; children?: React.ReactNode }): React.JSX.Element {
   return (
-    <Card tone="sunken" className={cn('flex min-w-0 flex-col gap-1 px-4 py-3.5', tone === 'attention' && 'border-warning/45')}>
+    <Card tone="raised" className={cn('flex min-w-0 flex-col gap-1 px-4 py-3.5', tone === 'attention' && 'border-warning/45')}>
       <span className="flex items-center gap-2 truncate text-body text-muted">
         {label}
         {live && <StateDot state="active" size="md" pulse />}
