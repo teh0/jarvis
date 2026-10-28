@@ -22,9 +22,24 @@ function blinkDelay(face: FaceDrawing): number {
 /**
  * An agent's face, a little character of the mascot's family: a glossy shell in the agent's colour, lighter at its
  * top, and inside it a dark screen where its expression glows in the logo's off-white, haloed by its colour. Its eyes
- * blink now and then, as someone there. `tint`: a colour role (`var(--chart-7)`); `working`: while it works.
+ * blink now and then, as someone there. `tint`: a colour role (`var(--chart-7)`); `working`: while it works;
+ * `flowing`: the shell is the mascot's gradient turning slowly under its gloss instead of one colour (Jarvis's alone).
  */
-export function AgentFace({ face, tint, size = 40, working = false, className }: { face: FaceDrawing; tint: string; size?: number; working?: boolean; className?: string }): React.JSX.Element {
+export function AgentFace({
+  face,
+  tint,
+  size = 40,
+  working = false,
+  flowing = false,
+  className,
+}: {
+  face: FaceDrawing
+  tint: string
+  size?: number
+  working?: boolean
+  flowing?: boolean
+  className?: string
+}): React.JSX.Element {
   const id = `af${useId().replace(/[^\w-]/g, '')}`
   const lift = Math.max(0.5, size * 0.015)
   const marks = (cls: string): React.JSX.Element => (
@@ -53,11 +68,37 @@ export function AgentFace({ face, tint, size = 40, working = false, className }:
           <stop offset="0" style={{ stopColor: 'var(--logo-plate-top)' }} />
           <stop offset="1" style={{ stopColor: 'var(--logo-plate-bottom)' }} />
         </linearGradient>
+        {flowing && (
+          <>
+            <clipPath id={`${id}clip`}>
+              <rect width={BOX} height={BOX} rx={BOX * PLATE_CORNER} />
+            </clipPath>
+            <linearGradient id={`${id}flow`} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" className="agent-face-flow-1" />
+              <stop offset="0.35" className="agent-face-flow-2" />
+              <stop offset="0.65" className="agent-face-flow-3" />
+              <stop offset="1" className="agent-face-flow-1" />
+            </linearGradient>
+            {/* The volume over the moving colours: light at the top, shade at the bottom. */}
+            <linearGradient id={`${id}volume`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" className="agent-face-volume-light" />
+              <stop offset="0.4" className="agent-face-volume-none" />
+              <stop offset="1" className="agent-face-volume-shade" />
+            </linearGradient>
+          </>
+        )}
         <filter id={`${id}glow`} x="-50%" y="-50%" width="200%" height="200%">
           <feGaussianBlur stdDeviation="0.8" />
         </filter>
       </defs>
-      <rect width={BOX} height={BOX} rx={BOX * PLATE_CORNER} fill={`url(#${id}shell)`} />
+      {flowing ? (
+        <g clipPath={`url(#${id}clip)`}>
+          <rect className="agent-face-flow" x={-BOX / 2} y={-BOX / 2} width={BOX * 2} height={BOX * 2} fill={`url(#${id}flow)`} />
+          <rect width={BOX} height={BOX} fill={`url(#${id}volume)`} />
+        </g>
+      ) : (
+        <rect width={BOX} height={BOX} rx={BOX * PLATE_CORNER} fill={`url(#${id}shell)`} />
+      )}
       <rect className="agent-face-screen" x="3.5" y="5" width="17" height="14" rx="4.5" fill={`url(#${id}screen)`} />
       <g filter={`url(#${id}glow)`}>{marks('agent-face-halo')}</g>
       {marks('agent-face-mark')}

@@ -16,12 +16,21 @@
 }
 @media (prefers-reduced-motion: reduce) { .agent-face-eyes { animation: none; } }
 
-/* Jarvis (members.tsx): the mascot itself — its shell from the accent to the prism's violet, its `>_` on the screen,
-   the cursor blinking as a terminal's, faster while it works. */
-.agent-face-jarvis .agent-face-shell-gloss { stop-color: color-mix(in oklab, var(--accent), white 45%); }
-.agent-face-jarvis .agent-face-shell-top { stop-color: var(--accent); }
-.agent-face-jarvis .agent-face-shell-bottom { stop-color: color-mix(in oklab, var(--frame-fable-2), black 25%); }
+/* Jarvis (members.tsx): the mascot itself — its shell the mascot's gradient, cyan, violet and pink, turning slowly
+   round it (twice as fast while it works), its `>_` on the screen, the cursor blinking as a terminal's. Still under
+   reduced motion. */
+.agent-face-flow-1 { stop-color: var(--frame-fable-1); }
+.agent-face-flow-2 { stop-color: var(--frame-fable-2); }
+.agent-face-flow-3 { stop-color: var(--frame-fable-3); }
+.agent-face-volume-light { stop-color: white; stop-opacity: 0.32; }
+.agent-face-volume-none { stop-color: white; stop-opacity: 0; }
+.agent-face-volume-shade { stop-color: black; stop-opacity: 0.3; }
+.agent-face-flow { transform-box: view-box; transform-origin: 12px 12px; animation: agent-face-flow 10s linear infinite; }
+[data-working] .agent-face-flow { animation-duration: 5s; }
+@keyframes agent-face-flow { to { transform: rotate(360deg); } }
+.agent-face-jarvis .agent-face-screen { stroke: color-mix(in oklab, var(--frame-fable-2), black 55%); }
+.agent-face-jarvis .agent-face-halo { fill: var(--accent); stroke: var(--accent); }
 .agent-face-jarvis .agent-face-eyes { animation: agent-face-cursor 1.2s steps(1) infinite; }
 .agent-face-jarvis[data-working] .agent-face-eyes { animation-duration: 0.6s; }
 @keyframes agent-face-cursor { 50% { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .agent-face-jarvis .agent-face-eyes { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .agent-face-jarvis .agent-face-eyes, .agent-face-flow { animation: none; } }

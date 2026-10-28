@@ -102,7 +102,7 @@ export function AuthorAvatar({ author, size = 40, working = false, className }: 
   if (author.kind === 'jarvis')
     return (
       <ModelFrame model={author.model} size={size} className={className}>
-        <AgentFace face={JARVIS_FACE} tint="var(--accent)" size={size} working={working} className="agent-face-jarvis" />
+        <AgentFace face={JARVIS_FACE} tint="var(--accent)" size={size} working={working} flowing className="agent-face-jarvis" />
       </ModelFrame>
     )
   const face = FACES[author.role]
