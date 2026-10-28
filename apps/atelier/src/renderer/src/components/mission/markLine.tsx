@@ -22,7 +22,7 @@ export function missionFeedMarks(m: MissionView, onOpen: (id: string) => void): 
 }
 
 /** A ticket's steps launched one after the other, in one line: 'LAR-5 · plan → code → review · its title', the span of hours. */
-function StepsLine({ run, mission, onOpen }: { run: StepMark[]; mission: Pick<MissionView, 'tickets'>; onOpen: (id: string) => void }): React.JSX.Element {
+function StepsLine({ run, mission, onOpen }: { run: StepMark[]; mission: Pick<MissionView, 'tickets' | 'gates'>; onOpen: (id: string) => void }): React.JSX.Element {
   const ticket = run[0].ticket
   const from = HOUR.format(new Date(run[0].at))
   const to = HOUR.format(new Date(run[run.length - 1].at))
@@ -47,14 +47,14 @@ function StepsLine({ run, mission, onOpen }: { run: StepMark[]; mission: Pick<Mi
  * you, green when shipped), the words with the ticket's id a link to it, its title, the hour. `compact`, in the journal:
  * the hour first, the dot in an agent's face's place, no indent.
  */
-export function MarkLine({ mark, mission, onOpen, compact = false }: { mark: MissionMark; mission: Pick<MissionView, 'tickets'>; onOpen: (id: string) => void; compact?: boolean }): React.JSX.Element {
+export function MarkLine({ mark, mission, onOpen, compact = false }: { mark: MissionMark; mission: Pick<MissionView, 'tickets' | 'gates'>; onOpen: (id: string) => void; compact?: boolean }): React.JSX.Element {
   const ticket = 'ticket' in mark ? mark.ticket : null
   const id = ticket ? missionTicketTag(mission, ticket.id) : ''
   const words =
     mark.kind === 'go' ? t('missionChannel.mark.go')
     : mark.kind === 'done' ? t('missionChannel.mark.done')
     : mark.kind === 'step' ? t('missionChannel.mark.step', { id, step: stepWord(mark.step) })
-    : mark.kind === 'waiting' && ticket ? t('missionChannel.mark.waiting', { id, what: ticketWord(ticket).toLowerCase() })
+    : mark.kind === 'waiting' && ticket ? t('missionChannel.mark.waiting', { id, what: ticketWord(ticket, mission.gates).toLowerCase() })
     : t(`missionChannel.mark.${mark.kind}`, { id })
   const dot = mark.kind === 'waiting' ? 'attention' : mark.kind === 'shipped' || mark.kind === 'done' ? 'success' : 'neutral'
   // The id inside the words, a link to the ticket.

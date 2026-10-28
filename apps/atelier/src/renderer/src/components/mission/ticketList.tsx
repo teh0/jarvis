@@ -93,7 +93,7 @@ function TicketCard({ ticket: x, mission: m, ctx, onOpen }: { ticket: TicketRow;
   const ready = x.status === 'ready'
   const dropped = x.status === 'dropped'
   const phase = x.status === 'running' ? PHASE[x.step ?? ''] : undefined
-  const word = phase && x.step ? stepWord(x.step) : groupOf(x) === 'upcoming' ? t('mission.home.group.upcoming') : ticketWord(x)
+  const word = phase && x.step ? stepWord(x.step) : groupOf(x) === 'upcoming' ? t('mission.home.group.upcoming') : ticketWord(x, m.gates)
   const tone: PillTone = waiting ? 'attention' : phase ? phase : x.status === 'shipped' || ready ? 'success' : x.status === 'running' ? 'active' : 'neutral'
   const line =
     waiting ? (x.wait_text ? plainText(x.wait_text) : null)

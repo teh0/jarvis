@@ -41,11 +41,10 @@ export function missionId(projectName: string, number: number | null | undefined
 
 /**
  * The mission’s progress at a glance: one 6 px cell per ticket kept, in the ticket’s order, in its state’s colour —
- * shipped green, ready a faint green, at work blue, asking you amber, to come unlit; the dropped ones left out —, then
- * '2/5 shipped'.
- * Nothing before the first ticket.
+ * shipped green, at work blue, asking you amber, ready or waiting on no one grey, to come unlit; the dropped ones left
+ * out —, then '2/5 shipped'. Nothing before the first ticket.
  */
-export function ProgressStrip({ tickets, gates = 0 }: { tickets: TicketRow[]; gates?: number }): React.JSX.Element | null {
+export function ProgressStrip({ tickets, gates }: { tickets: TicketRow[]; gates: number | undefined }): React.JSX.Element | null {
   if (tickets.length === 0) return null
   const sorted = [...tickets].sort((a, b) => (a.position ?? a.number ?? 0) - (b.position ?? b.number ?? 0))
   const kept = sorted.filter((x) => x.status !== 'dropped')

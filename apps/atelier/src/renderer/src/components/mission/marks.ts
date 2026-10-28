@@ -25,7 +25,7 @@ export function missionMarks(m: MissionView): MissionMark[] {
       out.push({ kind: 'step', id: `step-${r.id}`, at: r.started_at, ticket: x, step: r.step })
     }
     // A wait is a moment only when it asks you something (shared/asks.ts).
-    if (asksUser(x, m.gates ?? 0) || x.status === 'ready' || x.status === 'shipped' || x.status === 'dropped') {
+    if (asksUser(x, m.gates) || x.status === 'ready' || x.status === 'shipped' || x.status === 'dropped') {
       const kind = x.status as 'waiting' | 'ready' | 'shipped' | 'dropped'
       out.push({ kind, id: `${kind}-${x.id}`, at: x.updated_at, ticket: x })
     }

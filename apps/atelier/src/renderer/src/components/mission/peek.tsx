@@ -66,7 +66,8 @@ function PrLine({ x }: { x: TicketRow }): React.JSX.Element {
 
 /** One ticket: its id and type, its title, where it stands in its mission (its status, its step). */
 function TicketPeekCard({ p, x }: { p: Peek; x: TicketRow }): React.JSX.Element {
-  const state: StateName = asksUser(x) ? 'waitingOnYou' : x.status === 'running' ? 'inProgress' : x.status === 'ready' ? 'done' : x.status === 'dropped' ? 'stopped' : 'todo'
+  // Read without its mission's gates (localTickets): a release wait reads as not asking here, as when no yes is open.
+  const state: StateName = asksUser(x, undefined) ? 'waitingOnYou' : x.status === 'running' ? 'inProgress' : x.status === 'ready' ? 'done' : x.status === 'dropped' ? 'stopped' : 'todo'
   const word = x.status === 'ready' ? t('mission.ticketState.ready') : x.status === 'dropped' ? t('mission.ticketStatus.dropped') : x.step ? t(`mission.step.${x.step}`) : t('mission.ticketStatus.upcoming')
   return (
     <div className="flex flex-col gap-2">

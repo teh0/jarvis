@@ -5,8 +5,8 @@ const ticket = (status: string, wait_kind = '', wait_text = '') => ({ status, wa
 
 describe('asksUser', () => {
   it('asks the user for a test or a question it waits on', () => {
-    expect(asksUser(ticket('waiting', 'test'))).toBe(true)
-    expect(asksUser(ticket('waiting', 'question'))).toBe(true)
+    expect(asksUser(ticket('waiting', 'test'), 0)).toBe(true)
+    expect(asksUser(ticket('waiting', 'question'), 0)).toBe(true)
   })
 
   it('asks for a release only while a shipment of its mission waits on the user\'s yes', () => {
@@ -15,8 +15,8 @@ describe('asksUser', () => {
   })
 
   it('asks nothing when it waits on nothing named, unless it wrote the user a sentence', () => {
-    expect(asksUser(ticket('waiting'))).toBe(false)
-    expect(asksUser(ticket('waiting', '', 'Lequel des deux écrans ?'))).toBe(true)
+    expect(asksUser(ticket('waiting'), 0)).toBe(false)
+    expect(asksUser(ticket('waiting', '', 'Lequel des deux écrans ?'), 0)).toBe(true)
   })
 
   it('asks nothing when it is not waiting: ready, at work, shipped', () => {

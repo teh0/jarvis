@@ -110,7 +110,7 @@ export function OverviewMissionRow({ mission: m, onOpen }: { mission: Mission; o
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="truncate text-sm font-medium text-default">{m.title || t('mission.untitled')}</span>
         <span className="truncate text-xs text-muted">{plainText(nowOf(m, group))}</span>
-        {m.tickets.length > 0 && <ProgressStrip tickets={m.tickets} />}
+        {m.tickets.length > 0 && <ProgressStrip tickets={m.tickets} gates={m.gates} />}
       </span>
       <span className={cn('shrink-0 self-start pt-0.5 text-xs', s.ink)}>{t(s.word).toLowerCase()}</span>
     </Pressable>
