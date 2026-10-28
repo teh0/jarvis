@@ -24,7 +24,8 @@ function blinkDelay(face: FaceDrawing): number {
  * An agent's face, a little character of the mascot's family: a glossy shell in the agent's colour, lighter at its
  * top, and inside it a dark screen where its expression glows in the logo's off-white, haloed by its colour. Its eyes
  * blink now and then, as someone there. `tint`: a colour role (`var(--chart-7)`); `working`: while it works;
- * `flowing`: the shell is dark, the mascot's gradient turning slowly under it and glowing at its edges, instead of one colour (Jarvis's alone).
+ * `flowing`: the shell is the logo's near-black, no screen, and its expression is drawn in the mascot's gradient turning
+ * slowly, glowing, instead of off-white (Jarvis's alone).
  */
 export function AgentFace({
   face,
@@ -49,6 +50,12 @@ export function AgentFace({
       <path className="agent-face-lines" d={face.lines} />
     </g>
   )
+  // The mascot's colours turning slowly, seen through the expression's stencil.
+  const flow = (): React.JSX.Element => (
+    <g mask={`url(#${id}marks)`}>
+      <rect className="agent-face-flow" x={-BOX / 2} y={-BOX / 2} width={BOX * 2} height={BOX * 2} fill={`url(#${id}flow)`} />
+    </g>
+  )
   return (
     <svg
       viewBox={`0 0 ${BOX} ${BOX}`}
@@ -71,38 +78,35 @@ export function AgentFace({
         </linearGradient>
         {flowing && (
           <>
-            <clipPath id={`${id}clip`}>
-              <rect width={BOX} height={BOX} rx={BOX * PLATE_CORNER} />
-            </clipPath>
             <linearGradient id={`${id}flow`} x1="0" y1="0" x2="1" y2="1">
               <stop offset="0" className="agent-face-flow-1" />
               <stop offset="0.35" className="agent-face-flow-2" />
               <stop offset="0.65" className="agent-face-flow-3" />
               <stop offset="1" className="agent-face-flow-1" />
             </linearGradient>
-            {/* A dark veil over the moving colours, Jarvis's dark mood: nearly closed at the heart, thinner at the edges
-                where the colours glow through. */}
-            <radialGradient id={`${id}veil`} cx="0.5" cy="0.45" r="0.72">
-              <stop offset="0.45" className="agent-face-veil-core" />
-              <stop offset="1" className="agent-face-veil-edge" />
-            </radialGradient>
+            {/* Its expression as a stencil: the colours turning behind it show only through its strokes. */}
+            <mask id={`${id}marks`} maskUnits="userSpaceOnUse" x="0" y="0" width={BOX} height={BOX}>
+              {marks('agent-face-stencil')}
+            </mask>
           </>
         )}
         <filter id={`${id}glow`} x="-50%" y="-50%" width="200%" height="200%">
           <feGaussianBlur stdDeviation="0.8" />
         </filter>
       </defs>
+      <rect width={BOX} height={BOX} rx={BOX * PLATE_CORNER} fill={`url(#${id}shell)`} />
       {flowing ? (
-        <g clipPath={`url(#${id}clip)`}>
-          <rect className="agent-face-flow" x={-BOX / 2} y={-BOX / 2} width={BOX * 2} height={BOX * 2} fill={`url(#${id}flow)`} />
-          <rect width={BOX} height={BOX} fill={`url(#${id}veil)`} />
-        </g>
+        <>
+          <g filter={`url(#${id}glow)`}>{flow()}</g>
+          {flow()}
+        </>
       ) : (
-        <rect width={BOX} height={BOX} rx={BOX * PLATE_CORNER} fill={`url(#${id}shell)`} />
+        <>
+          <rect className="agent-face-screen" x="3.5" y="5" width="17" height="14" rx="4.5" fill={`url(#${id}screen)`} />
+          <g filter={`url(#${id}glow)`}>{marks('agent-face-halo')}</g>
+          {marks('agent-face-mark')}
+        </>
       )}
-      <rect className="agent-face-screen" x="3.5" y="5" width="17" height="14" rx="4.5" fill={`url(#${id}screen)`} />
-      <g filter={`url(#${id}glow)`}>{marks('agent-face-halo')}</g>
-      {marks('agent-face-mark')}
     </svg>
   )
 }
