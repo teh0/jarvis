@@ -21,6 +21,9 @@ import { StateDot, type DotState } from '@/components/ui/state-dot'
 import { Tabs } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import { Grid } from '@/components/ui/icons'
+import { Mention } from '@/components/ui/mention'
+import { AttachmentCard } from '@/components/ui/attachment'
+import { ReplyLine } from '@/components/ui/reply-line'
 
 const THEMES = ['ash', 'dark', 'onyx'] as const
 const BUTTONS = ['primary', 'secondary', 'danger', 'ghost', 'quiet', 'link'] as const
@@ -137,6 +140,13 @@ function Column({ theme }: { theme: (typeof THEMES)[number] }): React.JSX.Elemen
           </Card>
         ))}
         <EmptyState inline>{t('kit.sample.empty')}</EmptyState>
+        <div className="flex flex-col pl-16">
+          <ReplyLine avatar={<Avatar name={t('kit.sample.row')} color="var(--accent)" size={16} />} name={t('kit.sample.row')} color="var(--accent)" excerpt={t('kit.sample.sub')} label={t('kit.sample.row')} onJump={() => undefined} />
+          <span className="text-md">
+            <Mention name={t('kit.sample.row')} color="var(--chart-7)" /> <Mention name={t('kit.sample.selected')} you />
+          </span>
+        </div>
+        <AttachmentCard name={t('kit.sample.card')} meta={t('kit.sample.sub')} onOpen={() => undefined} />
       </div>
 
       <div className="flex flex-col gap-3">

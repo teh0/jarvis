@@ -1,0 +1,2 @@
+/* A member's mention (`Mention`): a faint wash of its colour, its ink lifted towards white so a dark colour reads. */
+.mention-own { background: color-mix(in oklab, var(--mention) 22%, transparent); color: color-mix(in oklab, var(--mention), white 32%); }

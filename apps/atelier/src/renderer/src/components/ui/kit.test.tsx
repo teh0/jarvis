@@ -23,6 +23,9 @@ import { PageHeader, SectionHeader } from './section-header'
 import { Plate } from './plate'
 import { Input, InputFrame } from './input'
 import { Textarea } from './textarea'
+import { Mention } from './mention'
+import { AttachmentCard } from './attachment'
+import { ReplyLine } from './reply-line'
 
 afterEach(cleanup)
 
@@ -421,6 +424,65 @@ describe('DialogSheet', () => {
     const sheet = getByRole('dialog')
     expect(sheet.className).toContain('w-[min(1400px,94vw)]')
     expect(sheet.className).toContain('h-[min(920px,92vh)]')
+  })
+
+  it('reads a document at a reading measure in its middle size, as tall as it is up to 800', () => {
+    const { getByRole } = render(
+      <Dialog open>
+        <DialogSheet title="Compte rendu" size="md" />
+      </Dialog>,
+    )
+    const sheet = getByRole('dialog', { name: 'Compte rendu' })
+    expect(sheet.className).toContain('w-[min(820px,94vw)]')
+    expect(sheet.className).toContain('max-h-[min(800px,88vh)]')
+  })
+})
+
+describe('Mention', () => {
+  it('calls a member out in their colour, lifted towards white, and the person in the accent', () => {
+    const { container, getByText, rerender } = render(<Mention name="Planificateur" color="var(--chart-7)" />)
+    const own = getByText('@Planificateur')
+    expect(own.style.getPropertyValue('--mention')).toBe('var(--chart-7)')
+    expect(own.className).toContain('mention-own')
+    expect(own.className).not.toContain('bg-accent')
+    rerender(<Mention name="toi" color="var(--chart-7)" you />)
+    const you = getByText('@toi')
+    expect(you.className).toContain('bg-accent/18')
+    expect(you.className).toContain('text-accent-text')
+    expect(you.getAttribute('style')).toBeNull()
+    expect(nonRoles(container)).toEqual([])
+  })
+})
+
+describe('AttachmentCard', () => {
+  it('names its file in the link ink, says what it holds under it, and opens as one button', async () => {
+    const onOpen = vi.fn()
+    const { container, getByRole } = render(<AttachmentCard name="Compte rendu · Relecteur" meta="2 300 mots" onOpen={onOpen} />)
+    const card = getByRole('button', { name: /Compte rendu · Relecteur/ })
+    expect(card.textContent).toContain('2 300 mots')
+    expect(card.className).toContain('bg-input')
+    expect(card.className).toContain('max-w-md')
+    expect(container.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true')
+    await userEvent.click(card)
+    expect(onOpen).toHaveBeenCalledTimes(1)
+    expect(nonRoles(container)).toEqual([])
+  })
+})
+
+describe('ReplyLine', () => {
+  it('draws its spine back into the gutter, the author in their colour and the first words, and jumps back on a click', async () => {
+    const onJump = vi.fn()
+    const { container, getByRole } = render(<ReplyLine avatar={<i data-face />} name="Jarvis" color="var(--accent)" excerpt="peux-tu relire la jauge ?" label="Aller au message" onJump={onJump} />)
+    const spine = container.querySelector('[aria-hidden]') as HTMLElement
+    expect(spine.className).toContain('border-l-2')
+    expect(spine.className).toContain('border-t-2')
+    expect(spine.className).toContain('-left-9')
+    const jump = getByRole('button', { name: 'Aller au message' })
+    expect(jump.textContent).toBe('@Jarvispeux-tu relire la jauge ?')
+    expect(jump.querySelector('[data-face]')).not.toBeNull()
+    expect(nonRoles(container)).toEqual([])
+    await userEvent.click(jump)
+    expect(onJump).toHaveBeenCalledTimes(1)
   })
 })
 

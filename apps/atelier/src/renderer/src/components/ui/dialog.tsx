@@ -104,15 +104,16 @@ function DialogContent({
 const SHEET =
   "fixed top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-card border border-muted bg-base-low shadow-low outline-none duration-150 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95"
 
-/** The sheet's sizes of the kit; without one, the screen gives its own. */
-const SHEET_SIZE = { xl: "h-[min(920px,92vh)] w-[min(1400px,94vw)]" }
+/** The sheet's sizes of the kit; without one, the screen gives its own. `md`: a document read through, at a reading measure. */
+const SHEET_SIZE = { md: "max-h-[min(800px,88vh)] w-[min(820px,94vw)]", xl: "h-[min(920px,92vh)] w-[min(1400px,94vw)]" }
 
 /**
  * A large modal over the window, as Discord's settings (GLOSSARY.md): the veil and one surface on the window's
  * ground, its size given by the screen (`className`). Escape, a click on the veil or the screen's × closes it.
  * `title`: what a screen reader names it, when the screen draws no title of its own (`DialogTitle` then). `above`:
  * over another modal (a question asked while the settings are open). `size="xl"`: the kit's largest, nearly the whole
- * window up to 1400 × 920 (a ticket, read with its plan and its agents).
+ * window up to 1400 × 920 (a ticket, read with its plan and its agents); `size="md"`, 820 wide and as tall as what it
+ * holds up to 800 (a report read through).
  */
 function DialogSheet({
   className,
