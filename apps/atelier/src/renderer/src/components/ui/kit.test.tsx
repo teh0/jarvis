@@ -314,6 +314,23 @@ describe('DialogSheet', () => {
     await userEvent.keyboard('{Escape}')
     expect(onOpenChange).toHaveBeenCalledWith(false)
   })
+
+  it('takes its size from the screen, or the largest of the kit: nearly the whole window, up to 1400 × 920', () => {
+    const { getByRole, rerender } = render(
+      <Dialog open>
+        <DialogSheet title="Ticket" className="h-96 w-96" />
+      </Dialog>,
+    )
+    expect(getByRole('dialog').className).not.toContain('94vw')
+    rerender(
+      <Dialog open>
+        <DialogSheet title="Ticket" size="xl" />
+      </Dialog>,
+    )
+    const sheet = getByRole('dialog')
+    expect(sheet.className).toContain('w-[min(1400px,94vw)]')
+    expect(sheet.className).toContain('h-[min(920px,92vh)]')
+  })
 })
 
 describe('Lightbox', () => {

@@ -135,7 +135,8 @@ function MissionTicketSheet({ mission: m, ctx, now, sheet, onSheet }: { mission:
           // No ring on its first button when it opens: the sheet itself takes the focus, Escape still closes it.
           onOpenAutoFocus={(e) => (e.preventDefault(), (e.currentTarget as HTMLElement | null)?.focus())}
           onCloseAutoFocus={(e) => e.preventDefault()}
-          className="max-h-[min(860px,85%)] min-h-[min(560px,85%)] w-[min(1180px,92%)] flex-col"
+          size="xl"
+          className="flex-col"
         >
           {sheet && ticket ? (
             <TicketPanel

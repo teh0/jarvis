@@ -104,11 +104,15 @@ function DialogContent({
 const SHEET =
   "fixed top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-card border border-muted bg-base-low shadow-low outline-none duration-150 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95"
 
+/** The sheet's sizes of the kit; without one, the screen gives its own. */
+const SHEET_SIZE = { xl: "h-[min(920px,92vh)] w-[min(1400px,94vw)]" }
+
 /**
  * A large modal over the window, as Discord's settings (GLOSSARY.md): the veil and one surface on the window's
  * ground, its size given by the screen (`className`). Escape, a click on the veil or the screen's × closes it.
  * `title`: what a screen reader names it, when the screen draws no title of its own (`DialogTitle` then). `above`:
- * over another modal (a question asked while the settings are open).
+ * over another modal (a question asked while the settings are open). `size="xl"`: the kit's largest, nearly the whole
+ * window up to 1400 × 920 (a ticket, read with its plan and its agents).
  */
 function DialogSheet({
   className,
@@ -116,16 +120,18 @@ function DialogSheet({
   container,
   title,
   above = false,
+  size,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   container?: HTMLElement | null
   title?: React.ReactNode
   above?: boolean
+  size?: keyof typeof SHEET_SIZE
 }) {
   return (
     <DialogPortal container={container ?? undefined}>
       <DialogOverlay className={cn("bg-scrim", above ? "z-50" : "z-40")} />
-      <DialogPrimitive.Content aria-describedby={undefined} className={cn(SHEET, above ? "z-50" : "z-40", className)} {...props}>
+      <DialogPrimitive.Content aria-describedby={undefined} className={cn(SHEET, above ? "z-50" : "z-40", size && SHEET_SIZE[size], className)} {...props}>
         {title !== undefined && <DialogPrimitive.Title className="sr-only">{title}</DialogPrimitive.Title>}
         {children}
       </DialogPrimitive.Content>
