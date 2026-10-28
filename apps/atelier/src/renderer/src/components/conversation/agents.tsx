@@ -56,12 +56,19 @@ export function useAgentNow(chatKey: string, project: string, cwd: string, callI
   return last ? { text: `${verbOf(last.name)} ${targetOf(last, cwd)}`.trim(), id: last.id, kind: categoryOf(last.name) } : { text: '', id: '', kind: '' }
 }
 
+/**
+ * What Claude Code tells the session about a subagent, never words of its own: the background launch and its id, where
+ * its output goes, how to reach it (2026-10-28: 'agentId: a1aa… (internal ID - do not mention to u…' showed as a line).
+ */
+const HARNESS = /^(Async agent launched|agentId\s*:|output_file\s*:|The agent is working in the background|You will be notified|Use SendMessage)|internal ID - do not mention/i
+
 /** A subagent's report, in a few words: past its 'Status:' line, without its 'Proof:' label, its first line said. */
 export function reportExcerpt(report: string): string {
+  if (/^\s*Async agent launched/i.test(report)) return ''
   const line = report
     .split('\n')
     .map((l) => l.trim().replace(/^[-*•]\s+/, ''))
-    .find((l) => l && !/^\**Status\**\s*:/i.test(l) && !/^Async agent launched/i.test(l))
+    .find((l) => l && !/^\**Status\**\s*:/i.test(l) && !HARNESS.test(l))
   return (line ?? '').replace(/^(Proof|Preuve|Learned|Résultat)\s*:\s*/i, '').replace(/[*#>`]/g, '')
 }
 
@@ -105,7 +112,7 @@ export function AgentLine({ item, ctx }: { item: Extract<ChatItem, { kind: 'agen
   const author: Author = { kind: 'agent', role }
   const p = item.progress
   const now = doing.text || p?.summary || (p?.lastTool ? verbOf(p.lastTool) : '') || t('conversation.agent.starting')
-  const said = running ? now : reportExcerpt(c.result)
+  const said = running ? now : reportExcerpt(c.result) || p?.summary || ''
   return (
     <div className="my-1 flex w-full max-w-[640px] min-w-0 items-stretch">
       <Pressable
