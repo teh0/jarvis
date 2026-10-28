@@ -6,6 +6,7 @@
 import type { ChatItem, ChatState, ToolCall } from '../../../../shared/chat'
 import type { MissionView, RunRow, TicketRow } from '../../../../shared/entities'
 import { missionTicketTag } from '../../../../shared/missionNumber'
+import { TICKET_KEY } from '../../../../shared/format'
 import { keptCardOf } from '../../../../shared/keptAsk'
 import { t, type MessageKey } from '../../../../shared/i18n'
 import { roleOf, type Role } from '@/components/conversation/members'
@@ -40,15 +41,15 @@ export type TeamSection = { id: string; ticket: TicketRow | null; messages: Team
 
 const iso = (ms: number | undefined): string => (ms && Number.isFinite(ms) ? new Date(ms).toISOString() : '')
 
-/** A ticket's global id as the brain names it (« LAR-5 »), as `openRun` reads it too (main/db.ts). */
-const TICKET_KEY = /\b[A-Z]{2,8}-(\d+)\b/g
+/** Every ticket's global id a text names (« LAR-5 »), as `openRun` reads it too (main/db.ts). */
+const TICKET_KEYS = new RegExp(TICKET_KEY, 'g')
 
 /** The mission's ticket of a global number: « LAR-5 » is the project's fifth. */
 const byNumber = (mission: Pick<TeamMission, 'tickets'>, n: string): TicketRow | undefined => mission.tickets.find((x) => x.number === Number(n))
 
 /** The mission's ticket a text names by its global id, the first one it holds. */
 function namedTicket(text: string, mission: TeamMission): string | null {
-  for (const [, n] of text.matchAll(TICKET_KEY)) {
+  for (const [, n] of text.matchAll(TICKET_KEYS)) {
     const hit = byNumber(mission, n)
     if (hit) return hit.id
   }
@@ -222,7 +223,7 @@ export function askOf(task: string, mission: Pick<TeamMission, 'tickets'> | null
   const said = task
     .replace(/\s*[([]\s*[A-Z]{2,8}-(\d+)\s*[)\]]/g, (whole: string, n: string) => (tag(n) ? '' : whole))
     .replace(/\s+[—–:·-]\s*[A-Z]{2,8}-(\d+)\s*$/, (whole: string, n: string) => (tag(n) ? '' : whole))
-    .replace(TICKET_KEY, (key: string, n: string) => tag(n) || key)
+    .replace(TICKET_KEYS, (key: string, n: string) => tag(n) || key)
     .trim()
   return /^[A-Z]{2}/.test(said) ? said : said.charAt(0).toLowerCase() + said.slice(1)
 }

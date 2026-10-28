@@ -17,6 +17,7 @@ import { tickBox } from '../shared/planBoxes.mjs'
 import { prRepoFromUrl, type PrCheck, type PrCi, type PrState, type TicketPr } from '../shared/pr.js'
 import { accountSlug, isFigmaLink, nameFromLink, type FigmaAccount, type FigmaFile } from '../shared/figma.js'
 import { t } from '../shared/i18n/index.js'
+import { TICKET_KEY } from '../shared/format.js'
 
 /**
  * What the database keeps: what the app OBSERVES, and since 2026-10-07 what it
@@ -1452,7 +1453,7 @@ export function openRun(r: { id: string; session: string; parent: string; agent:
       // The ticket the brain names in the call's description ("Plan APP-30"): the fact. Seven planners sent at once
       // on 2026-10-24 all landed on the one ticket last moved to the plan step, and a fresh brain reading the map saw
       // ticket 7 planned seven times.
-      const named = /\b[A-Z]{2,8}-(\d+)\b/.exec(r.description)
+      const named = TICKET_KEY.exec(r.description)
       const byId = named ? (d.prepare('select id from ticket where mission = ? and number = ?').get(mission, Number(named[1])) as { id: string } | undefined) : undefined
       const byStep = !byId && step
         ? (d.prepare("select id from ticket where mission = ? and step = ? and status in ('running', 'waiting') order by updated_at desc limit 1").get(mission, step) as { id: string } | undefined)

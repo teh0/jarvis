@@ -31,6 +31,9 @@ export function shortId(projectName: string, ticketNumber: number | null | undef
   return `${prefixOf(projectName)}-${ticketNumber}`
 }
 
+/** A ticket's global id as written in a text (« LAR-5 », « APP-30 »), its number captured. */
+export const TICKET_KEY = /\b[A-Z]{2,8}-(\d+)\b/
+
 const MIN = 60_000
 const HOUR = 60 * MIN
 const DAY = 24 * HOUR
