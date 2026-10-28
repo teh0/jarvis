@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { cn } from 'cn'
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import type { Ask } from '../../../../shared/entities'
 import { formatReply } from '../../../../shared/reply'
 import { t } from '../../../../shared/i18n'
@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Help, Maximize2 } from '@/components/ui/icons'
 import { QuestionFrame } from '@/components/question/frame'
 import { QuestionView } from '@/components/question/view'
-import './card.css'
+import { Stage, SLIDE_MS, type Way } from '@/components/question/stage'
 
 /** The questions whose window was closed ('later'): it doesn't open again by itself when the card remounts. */
 const later = new Set<string>()
@@ -47,7 +47,20 @@ export default function QuestionCard({
   const firstOpen = (all: Record<number, string>): number => qs.findIndex((_, k) => !all[k])
   const [open, setOpen] = useState(() => Math.max(0, firstOpen(answers)))
   // Which way the round went last: the next question slides in from the right, the one before from the left.
-  const [way, setWay] = useState<'next' | 'back' | null>(null)
+  const [way, setWay] = useState<Way>(null)
+  // The question going away, while it slides out (Stage).
+  const [leaving, setLeaving] = useState<number | null>(null)
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  useEffect(() => () => clearTimeout(timer.current), [])
+  const go = (to: number, w: Way): void => {
+    setWay(w)
+    setLeaving(open)
+    clearTimeout(timer.current)
+    timer.current = setTimeout(() => setLeaving(null), SLIDE_MS + 20)
+    setOpen(to)
+  }
+  // The window's foot stays put: each question's buttons go into it.
+  const [foot, setFoot] = useState<HTMLElement | null>(null)
   const [windowed, setWindowed] = useState(opens && !later.has(ask.qid))
   const close = (): void => {
     later.add(ask.qid)
@@ -59,28 +72,32 @@ export default function QuestionCard({
     const all = { ...answers, [i]: r }
     setAnswers(all)
     const next = firstOpen(all)
-    if (next >= 0) {
-      setWay(next > i ? 'next' : 'back')
-      return setOpen(next)
-    }
+    if (next >= 0) return go(next, next > i ? 'next' : 'back')
     setWindowed(false)
     reply(formatReply(ask.questions, all))
   }
-  const back = (): void => {
-    setWay('back')
-    setOpen(open - 1)
-  }
+  const back = (): void => go(open - 1, 'back')
   const round = qs.length > 1
   const q = qs[open]
-  const common = {
-    q,
-    onAnswer: (r: string) => answer(open, r),
-    onSkip: () => answer(open, skippedAnswer(q)),
+  const common = (k: number) => ({
+    q: qs[k],
+    onAnswer: (r: string) => answer(k, r),
+    onSkip: () => answer(k, skippedAnswer(qs[k])),
     // 'Decide for me' (Theo, 2026-10-19: the person isn't the one working): this one goes to my own judgment.
-    onDecide: () => answer(open, t('creation.question.decided')),
-    onBack: open > 0 ? back : undefined,
+    onDecide: () => answer(k, t('creation.question.decided')),
+    onBack: k > 0 ? back : undefined,
+  })
+  // A question in the card or the window, the one open listening, the one leaving silent.
+  const slot = (k: number, where: 'card' | 'window'): { key: string; node: React.ReactNode } => {
+    const now = k === open
+    const node =
+      where === 'card' ? (
+        <QuestionView {...common(k)} frame="card" keys={now && !windowed} onMore={() => setWindowed(true)} />
+      ) : (
+        <QuestionView {...common(k)} frame="window" keys={now} layout={(body, footer) => <>{body}{now && foot && createPortal(footer, foot)}</>} />
+      )
+    return { key: `${ask.qid}:${k}`, node }
   }
-  const slide = cn('min-w-0', way === 'next' && 'question-in-next', way === 'back' && 'question-in-back')
   return (
     <>
       <QuestionFrame waiting>
@@ -98,31 +115,21 @@ export default function QuestionCard({
             {t('questionCard.open')}
           </Button>
         </span>
-        <div key={`${ask.qid}:${open}`} className={slide}>
-          <QuestionView {...common} frame="card" keys={!windowed} onMore={() => setWindowed(true)} />
-        </div>
+        <Stage way={way} current={slot(open, 'card')} leaving={leaving === null ? null : slot(leaving, 'card')} />
       </QuestionFrame>
       {windowed && (
-        <QuestionView
-          key={`${ask.qid}:${open}:window`}
-          {...common}
-          frame="window"
-          keys
-          layout={(body, footer) => (
-            <AskWindow
-              open
-              onClose={close}
-              face={<AuthorAvatar author={{ kind: 'jarvis' }} size={40} />}
-              title={t('questionCard.asks')}
-              from={from || undefined}
-              aside={round ? <RoundSteps at={open} count={qs.length} done={(k) => !!answers[k]} /> : undefined}
-              closeLabel={t('questionCard.later')}
-              footer={footer}
-            >
-              <div className={slide}>{body}</div>
-            </AskWindow>
-          )}
-        />
+        <AskWindow
+          open
+          onClose={close}
+          face={<AuthorAvatar author={{ kind: 'jarvis' }} size={40} />}
+          title={t('questionCard.asks')}
+          from={from || undefined}
+          aside={round ? <RoundSteps at={open} count={qs.length} done={(k) => !!answers[k]} /> : undefined}
+          closeLabel={t('questionCard.later')}
+          footer={<span ref={setFoot} className="contents" />}
+        >
+          <Stage way={way} current={slot(open, 'window')} leaving={leaving === null ? null : slot(leaving, 'window')} />
+        </AskWindow>
       )}
     </>
   )
