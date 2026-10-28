@@ -1,5 +1,5 @@
 import { t } from '../../../../shared/i18n'
-import { PLAN_ZONES, dialName, dialsOf, planName, planVerdict, resetIn, type PlanReading, type PlanWindow } from '../../lib/plan'
+import { PLAN_ZONES, dialName, gaugesOf, planName, planVerdict, resetIn, type PlanReading, type PlanWindow } from '../../lib/plan'
 import { Gauge } from '@/components/ui/gauge'
 import { Pill } from '@/components/ui/pill'
 
@@ -22,41 +22,41 @@ export function PlanHead({ reading, windows }: { reading: PlanReading | null; wi
   )
 }
 
-/** A share as the dial reads it: the figure in square letters, its sign small beside it. */
+/** A share as the gauge reads it: the figure, its sign small beside it. */
 function Share({ w, big = false }: { w: PlanWindow; big?: boolean }): React.JSX.Element {
   return (
-    <span className="flex items-baseline gap-0.5">
-      <span className={big ? 'font-display heading-xl text-strong' : 'font-display text-sm text-strong'}>{Math.round(w.percent)}</span>
-      <span className={big ? 'text-sm text-muted' : 'text-xs text-muted'}>%</span>
+    <span className="flex items-baseline gap-0.5 tabular-nums">
+      <span className={big ? 'heading-xl text-strong' : 'heading-md text-strong'}>{Math.round(w.percent)}</span>
+      <span className="text-xs text-muted">%</span>
     </span>
   )
 }
 
 /**
- * The plan as a car's dashboard (Theo, 2026-10-28: « une jauge comme le panneau de vitesse »): the fullest window on
- * the big dial — its share big under the hub, its name and when it starts over under it —, the others on small dials
- * side by side, each with its name and its reset.
+ * The plan in the logo's cells (Theo, 2026-10-28: the car's dials were too real, and the week should be the biggest):
+ * the whole week on the big cell gauge — its share in its middle, its name and when it starts over under it —, the
+ * session and a model's own week on small ones side by side, each with its name and its reset under it.
  */
 export function PlanDials({ windows }: { windows: PlanWindow[] }): React.JSX.Element | null {
-  const { main, others } = dialsOf(windows)
+  const { main, others } = gaugesOf(windows)
   if (!main) return null
   return (
     <div className="flex flex-col pb-4">
-      <div className="flex flex-col items-center pt-3">
+      <div className="flex justify-center pt-2">
         <Gauge value={main.percent} zones={PLAN_ZONES} label={dialName(main)}>
           <Share w={main} big />
+          <span className="text-sm font-medium text-default">{dialName(main)}</span>
+          {main.resetsAt && <span className="text-xs text-muted">{t('desktop.dial.reset', { reset: resetIn(main.resetsAt) })}</span>}
         </Gauge>
-        <span className="mt-1 text-sm font-medium text-default">{dialName(main)}</span>
-        {main.resetsAt && <span className="text-xs text-muted">{t('desktop.dial.reset', { reset: resetIn(main.resetsAt) })}</span>}
       </div>
       {others.length > 0 && (
-        <div className="mx-4 mt-4 flex flex-wrap justify-center gap-x-6 gap-y-4 border-t border-subtle pt-4">
+        <div className="mx-4 mt-3 flex justify-center gap-6 border-t border-subtle pt-3">
           {others.map((w) => (
             <div key={`${w.kind}:${w.label}`} className="flex flex-col items-center">
               <Gauge value={w.percent} zones={PLAN_ZONES} size="sm" label={dialName(w)}>
                 <Share w={w} />
               </Gauge>
-              <span className="text-sm font-medium text-default">{dialName(w)}</span>
+              <span className="text-xs font-medium text-default">{dialName(w)}</span>
               {w.resetsAt && <span className="text-xs text-muted">{t('desktop.dial.reset', { reset: resetIn(w.resetsAt) })}</span>}
             </div>
           ))}

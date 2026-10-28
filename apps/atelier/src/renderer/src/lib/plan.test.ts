@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dialName, dialsOf, planVerdict, planZone, type PlanWindow } from './plan'
+import { dialName, gaugesOf, planVerdict, planZone, type PlanWindow } from './plan'
 
 const w = (kind: string, percent: number, label = kind, resetsAt: string | null = null): PlanWindow => ({ kind, label, percent, resetsAt, severity: '' })
 const session = (p: number): PlanWindow => w('session', p)
@@ -16,15 +16,19 @@ describe('planZone: the tone of a window, from what it used', () => {
   })
 })
 
-describe('dialsOf: the main dial and the small ones', () => {
-  it('puts the fullest window on the big dial, the others in their order', () => {
-    const { main, others } = dialsOf([session(2), week(87), fable(96)])
-    expect(main?.label).toBe('Fable')
-    expect(others.map((x) => x.kind)).toEqual(['session', 'weekly_all'])
+describe('gaugesOf: the gauge that leads and the small ones', () => {
+  it('leads with the whole week, then the session and a model’s week', () => {
+    const { main, others } = gaugesOf([fable(96), week(87), session(2)])
+    expect(main?.kind).toBe('weekly_all')
+    expect(others.map((x) => x.kind)).toEqual(['session', 'weekly_scoped'])
   })
 
-  it('has no dial without a window', () => {
-    expect(dialsOf([])).toEqual({ main: null, others: [] })
+  it('leads with the fullest when there is no week', () => {
+    expect(gaugesOf([session(2), fable(40)]).main?.label).toBe('Fable')
+  })
+
+  it('has no gauge without a window', () => {
+    expect(gaugesOf([])).toEqual({ main: null, others: [] })
   })
 })
 

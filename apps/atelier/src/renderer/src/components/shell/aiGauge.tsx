@@ -21,7 +21,7 @@ export function AiGauge(): React.JSX.Element {
   return <AiGaugeView plan={reading?.windows ?? null} reading={reading} />
 }
 
-/** How much of the week is left, in the tone of the plan's zones (the dials' too): amber under 20 %, red under 5 %. */
+/** How much of the week is left, in the tone of the plan's zones (the card's gauges too): amber under 20 %, red under 5 %. */
 function remainingOf(plan: PlanWindow[] | null): { left: number | null; tone: ZoneTone } {
   const week = plan?.find((x) => x.kind === 'weekly_all')
   if (!week) return { left: null, tone: 'calm' }
@@ -30,8 +30,8 @@ function remainingOf(plan: PlanWindow[] | null): { left: number | null; tone: Zo
 
 /**
  * The gauge itself: a 28 × 10 px well with a 1 px rule, filled from the left with what is left of the week, grey,
- * amber under 20 %, red under 5 % (the plan's zones, as the dials'); the share in mono beside it. Hovered, a card in a
- * car's dashboard (Theo, 2026-10-28: the three flat bars were ugly): the plan's dials (planDials.tsx) — what it used and when it
+ * amber under 20 %, red under 5 % (the plan's zones, as the card's); the share in mono beside it. Hovered, a card of
+ * gauges in the logo's cells (Theo, 2026-10-28: the three flat bars were ugly, then the car's dials too real): the plan's gauges (planDials.tsx) — what it used and when it
  * starts over. With no plan known (no Claude login read yet), the well alone is drawn, dashed and faint, nothing beside
  * it (Theo, 2026-10-25: an empty well with '—' read as a bug), and the card says so. The account's token expired:
  * the dashed rule turns amber — said once, there — and the card says whose token, since when, and the command that

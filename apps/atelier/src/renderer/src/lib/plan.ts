@@ -55,22 +55,28 @@ export function resetIn(iso: string | null): string {
   return `${Math.floor(h / 24)} j ${h % 24} h`
 }
 
-/** The plan's zones as a dial draws them, from what a window used: calm up to 80 %, amber up to 95 %, then red. */
+/** The plan's zones as a gauge draws them, from what a window used: calm up to 80 %, amber up to 95 %, then red. */
 export const PLAN_ZONES: Zone[] = [
   { to: 80, tone: 'calm' },
   { to: 95, tone: 'warning' },
   { to: 100, tone: 'danger' },
 ]
 
-/** A window's tone, from what it used: the same for the bar's gauge and the dials. */
+/** A window's tone, from what it used: the same for the bar's gauge and the card's. */
 export const planZone = (percent: number): ZoneTone => zoneAt(percent, PLAN_ZONES)
 
-/** The windows as dials: the fullest on the big one, the others small, in their order. */
-export function dialsOf(windows: PlanWindow[]): { main: PlanWindow | null; others: PlanWindow[] } {
+/**
+ * The windows as gauges (Theo, 2026-10-28: « j'aurais mis en plus gros la conso hebdomadaire »): the whole week leads,
+ * the session and a model's own week beside it, in that order; without a week, the fullest leads.
+ */
+export function gaugesOf(windows: PlanWindow[]): { main: PlanWindow | null; others: PlanWindow[] } {
   if (windows.length === 0) return { main: null, others: [] }
-  const main = windows.reduce((a, b) => (b.percent > a.percent ? b : a))
-  return { main, others: windows.filter((x) => x !== main) }
+  const main = windows.find((x) => x.kind === 'weekly_all') ?? fullest(windows)
+  const rank = (x: PlanWindow): number => (x.kind === 'session' ? 0 : 1)
+  return { main, others: windows.filter((x) => x !== main).sort((a, b) => rank(a) - rank(b)) }
 }
+
+const fullest = (windows: PlanWindow[]): PlanWindow => windows.reduce((a, b) => (b.percent > a.percent ? b : a))
 
 /** A dial's label: 'Session', 'Semaine', or a model's own week ('Fable · semaine'). */
 export function dialName(w: PlanWindow): string {
@@ -89,8 +95,8 @@ function theWindow(w: PlanWindow): string {
  * pour la session, mais la semaine Fable est presque pleine.'); '' without a window.
  */
 export function planVerdict(windows: PlanWindow[]): string {
-  const { main } = dialsOf(windows)
-  if (!main) return ''
+  if (windows.length === 0) return ''
+  const main = fullest(windows)
   const percent = Math.round(main.percent)
   const critical = theWindow(main)
   const zone = planZone(main.percent)
