@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { useState } from 'react'
 import { StateDot } from './state-dot'
 import { Count, Pill } from './pill'
 import { JarvisMark } from './jarvis-mark'
@@ -13,7 +14,8 @@ import { Kbd, Shortcut } from './kbd'
 import { Pressable } from './pressable'
 import { Tabs } from './tabs'
 import { Swatches } from './swatches'
-import { Dialog, DialogSheet, Lightbox } from './dialog'
+import { Dialog, DialogSheet } from './dialog'
+import { MediaViewer, type Media } from './media-viewer'
 import { EmptyState } from './empty-state'
 import { Row } from './row'
 import { Tooltip } from './tooltip'
@@ -486,15 +488,62 @@ describe('ReplyLine', () => {
   })
 })
 
-describe('Lightbox', () => {
-  it('shows a picture in full and closes on a click or Escape', async () => {
-    const onClose = vi.fn()
-    const { getByRole } = render(<Lightbox label="Agrandir" onClose={onClose}><img alt="schéma" /></Lightbox>)
-    const box = getByRole('dialog', { name: 'Agrandir' })
-    await userEvent.click(box)
-    expect(onClose).toHaveBeenCalledTimes(1)
+describe('MediaViewer', () => {
+  // A window's stage: 1000 × 800 (the DOM here lays nothing out).
+  beforeEach(() => {
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1000)
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(800)
+  })
+  afterEach(() => vi.restoreAllMocks())
+  const items: Media[] = [
+    { kind: 'image', src: 'a.png', alt: 'Capture 1', title: 'Étape 1 · App', caption: 'Ouvrir la liste' },
+    { kind: 'image', src: 'b.png', alt: 'Capture 2' },
+  ]
+  /** The viewer as a screen opens it, the index kept as the screen would. */
+  function Open({ onIndex }: { onIndex: (k: number | null) => void }): React.JSX.Element {
+    const [index, setIndex] = useState<number | null>(0)
+    return <MediaViewer items={items} index={index} onIndex={(k) => (onIndex(k), setIndex(k))} />
+  }
+  /** The picture loaded at 2000 × 1000 on a stage of 1000 × 800: fitted at 50 %. */
+  function loaded(img: HTMLImageElement): void {
+    Object.defineProperty(img, 'naturalWidth', { value: 2000 })
+    Object.defineProperty(img, 'naturalHeight', { value: 1000 })
+    fireEvent.load(img)
+  }
+
+  it('shows the media fitted, its line and caption under it, its place among the others', () => {
+    const { getByRole, getByText, getByAltText } = render(<Open onIndex={vi.fn()} />)
+    const dialog = getByRole('dialog', { name: 'Capture 1' })
+    loaded(getByAltText('Capture 1') as HTMLImageElement)
+    expect(getByText('1 / 2')).toBeTruthy()
+    expect(getByText('Étape 1 · App')).toBeTruthy()
+    expect(getByText('Ouvrir la liste').className).toContain('line-clamp-2')
+    expect(dialog.textContent).toContain('50 %')
+  })
+
+  it('goes to real size on a click and back to fitted, fits again on a double click, goes to the next with →, closes on Escape', async () => {
+    const onIndex = vi.fn()
+    const { getByRole, getByText, getByAltText, queryByRole } = render(<Open onIndex={onIndex} />)
+    const img = getByAltText('Capture 1') as HTMLImageElement
+    loaded(img)
+    const media = img.closest('[data-media]') as HTMLElement
+    const click = (): void => {
+      fireEvent.pointerDown(media, { button: 0, clientX: 100, clientY: 100, pointerId: 1 })
+      fireEvent.click(media, { clientX: 100, clientY: 100 })
+    }
+    click()
+    expect(getByText('100 %')).toBeTruthy()
+    click()
+    expect(getByText('50 %')).toBeTruthy()
+    click()
+    fireEvent.doubleClick(media)
+    expect(getByText('50 %')).toBeTruthy()
+    await userEvent.keyboard('{ArrowRight}')
+    expect(onIndex).toHaveBeenLastCalledWith(1)
+    expect(getByRole('dialog', { name: 'Capture 2' })).toBeTruthy()
     await userEvent.keyboard('{Escape}')
-    expect(onClose).toHaveBeenCalledTimes(2)
+    expect(onIndex).toHaveBeenLastCalledWith(null)
+    expect(queryByRole('dialog')).toBeNull()
   })
 })
 

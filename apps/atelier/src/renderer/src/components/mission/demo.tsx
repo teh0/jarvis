@@ -4,7 +4,7 @@ import { Inline } from '../question/ask'
 import { cn } from 'cn'
 import { PanelHead } from '@/components/mission/panelHead'
 import { StateIcon, type StateName } from '@/components/ui/state'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { MediaViewer, type Media } from '@/components/ui/media-viewer'
 import { todoOf, type DemoState, type DemoStepStatus } from '../../../../shared/demo'
 import { t as tr } from '../../../../shared/i18n'
 import { capitalize } from '../../../../shared/format'
@@ -94,7 +94,17 @@ export default function Demo({ ticket, plain = false, summary = false }: DemoPro
   const a = attempts.find((x) => x.id === attemptId) ?? attempts[0]
   const steps = a?.steps ?? []
   const running = a?.state === 'running' ? steps.find((x) => x.status === 'todo')?.id : undefined
-  const step = steps.find((x) => x.id === zoom)
+  // Every step's capture, to go through in the viewer from the one clicked.
+  const shots = steps.filter((x) => x.screenshot)
+  const media: Media[] = shots.map((x) => ({
+    kind: 'image',
+    src: `atelier://demo/${x.id}?v=${encodeURIComponent(x.ended_at ?? '')}`,
+    alt: tr('demo.screenshotAlt', { n: x.n }),
+    title: tr('demo.step', { n: x.n, where: surfaceOf(x).name }),
+    caption: [x.title, surfaceOf(x).rest].filter(Boolean).join('\n'),
+    path: x.screenshot_path || undefined,
+  }))
+  const shown = shots.findIndex((x) => x.id === zoom)
 
   // Read in a moment: nothing until then, then it fades in (no 'reading' line swapped out).
   if (!d) return <></>
@@ -250,15 +260,7 @@ export default function Demo({ ticket, plain = false, summary = false }: DemoPro
         )}
       </div>
 
-      <Dialog open={!!step?.screenshot} onOpenChange={(o) => !o && setZoom(null)}>
-        <DialogContent className="max-w-[min(92vw,1200px)] sm:max-w-[min(92vw,1200px)]">
-          <DialogHeader className="pr-10">
-            <DialogTitle className="truncate">{step ? tr('demo.step', { n: step.n, action: step.action }) : ''}</DialogTitle>
-            <DialogDescription className="sr-only">{step?.expected}</DialogDescription>
-          </DialogHeader>
-          {step && <img src={`atelier://demo/${step.id}?v=${encodeURIComponent(step.ended_at ?? '')}`} alt={tr('demo.screenshotAlt', { n: step.n })} className="max-h-[78vh] w-full object-contain" />}
-        </DialogContent>
-      </Dialog>
+      <MediaViewer items={media} index={shown === -1 ? null : shown} onIndex={(k) => setZoom(k === null ? null : (shots[k]?.id ?? null))} />
     </div>
   )
 }

@@ -6,7 +6,7 @@ import { t } from '../../../../shared/i18n'
 import { clip } from '../../../../shared/format'
 import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'
-import { Lightbox } from '@/components/ui/dialog'
+import { MediaViewer, type Media } from '@/components/ui/media-viewer'
 import { Textarea } from '@/components/ui/textarea'
 import { InputFrame } from '@/components/ui/input'
 import { Pill } from '@/components/ui/pill'
@@ -151,8 +151,10 @@ export function Composer({
     const timer = setTimeout(() => setOffer(null), 60_000)
     return () => clearTimeout(timer)
   }, [offer])
-  // An image looked at in full: the capture offered, or one already attached.
-  const [enlarged, setEnlarged] = useState<string | null>(null)
+  // Images looked at in full: the capture offered, or those already attached from the one clicked.
+  const [enlarged, setEnlarged] = useState<{ items: Media[]; index: number } | null>(null)
+  const large = (urls: string[], index: number): void =>
+    setEnlarged({ items: urls.map((src, k) => ({ kind: 'image', src, alt: t('chatView.imageN', { n: k + 1 }) })), index })
   const takeOffer = (): void => {
     if (!offer) return
     setImages((x) => [...x, offer])
@@ -213,7 +215,7 @@ export function Composer({
       ))}
       {images.map((img, k) => (
         <div key={k} className="relative">
-          <Pressable onClick={() => setEnlarged(img.url)} title={t('chatView.enlarge')} className="cursor-zoom-in">
+          <Pressable onClick={() => large(images.map((x) => x.url), k)} title={t('chatView.enlarge')} className="cursor-zoom-in">
             <img src={img.url} alt="" className="size-14 rounded-md border border-strong object-cover" />
           </Pressable>
           <Button variant="secondary" size="icon-xs" type="button" title={t('chatView.removeImage')} onClick={() => setImages((x) => x.filter((_, n) => n !== k))} className="absolute -top-1.5 -right-1.5 size-4 bg-surface-high text-faint">
@@ -225,14 +227,10 @@ export function Composer({
   )
   return (
     <div className="flex shrink-0 flex-col gap-1 px-4 pb-4">
-      {enlarged && (
-        <Lightbox label={t('chatView.enlarge')} onClose={() => setEnlarged(null)}>
-          <img src={enlarged} alt="" className="max-h-full max-w-full rounded-md ring-1 ring-text-strong/25" />
-        </Lightbox>
-      )}
+      <MediaViewer items={enlarged?.items ?? []} index={enlarged?.index ?? null} onIndex={(index) => setEnlarged((e) => (e && index !== null ? { ...e, index } : null))} />
       {offer && (
         <div className="anim-appear flex items-center gap-2 rounded-control border border-warning/50 bg-warning/12 px-2 py-1.5 text-xs">
-          <Pressable onClick={() => setEnlarged(offer.url)} title={t('chatView.enlarge')} className="shrink-0 cursor-zoom-in">
+          <Pressable onClick={() => large([offer.url], 0)} title={t('chatView.enlarge')} className="shrink-0 cursor-zoom-in">
             <img src={offer.url} alt="" className="h-9 w-14 rounded-sm border border-strong object-cover" />
           </Pressable>
           <span className="min-w-0 flex-1">

@@ -3,7 +3,7 @@ import { useEffect, useId, useState } from 'react'
 import { t } from '../../../../shared/i18n'
 import { CodeBlock, CopyButton } from '@/components/content/code'
 import { Code, Maximize2 } from '@/components/ui/icons'
-import { Lightbox } from '@/components/ui/dialog'
+import { MediaViewer } from '@/components/ui/media-viewer'
 import { Figure, HeadButton } from '@/components/content/figure'
 
 // ── A diagram (Mermaid) ────────────────────────────────────────────────────
@@ -140,11 +140,7 @@ export function Diagram({ code }: { code: string }): React.JSX.Element {
       }
     >
       {source ? <CodeBlock code={code} lang="" /> : <div className="overflow-x-auto px-4 py-5">{drawing}</div>}
-      {big && (
-        <Lightbox label={t('rich.enlarge')} onClose={() => setBig(false)}>
-          <div className="rich-enlarged max-h-full max-w-full overflow-auto rounded-card border border-subtle bg-surface-high p-8">{drawing}</div>
-        </Lightbox>
-      )}
+      <MediaViewer items={[{ kind: 'drawing', node: <div className="rich-enlarged">{drawing}</div>, alt: t('rich.diagram') }]} index={big ? 0 : null} onIndex={(k) => setBig(k !== null)} />
     </Figure>
   )
 }

@@ -15,6 +15,7 @@ import {
   Checkmark as CCheckmark,
   CheckmarkOutline as CCheckmarkOutline,
   ChevronDown as CChevronDown,
+  ChevronLeft as CChevronLeft,
   ChevronRight as CChevronRight,
   ChevronUp as CChevronUp,
   CircleOutline as CCircleOutline,
@@ -89,6 +90,9 @@ import {
   Quotes as CQuotes,
   Commit as CCommit,
   Ticket as CTicket,
+  ZoomFit as CZoomFit,
+  ZoomIn as CZoomIn,
+  ZoomOut as CZoomOut,
 } from '@carbon/icons-react'
 import type { Icon as PhosphorIcon } from '@phosphor-icons/react/dist/lib/types'
 import { TicketIcon as PTicket } from '@phosphor-icons/react/dist/csr/Ticket'
@@ -169,6 +173,7 @@ export const Download = icon(CDownload)
 export const CheckIcon = icon(CCheckmark)
 export const ChevronDown = icon(CChevronDown)
 export const ChevronDownIcon = icon(CChevronDown)
+export const ChevronLeft = icon(CChevronLeft)
 export const ChevronRight = icon(CChevronRight)
 export const ChevronRightIcon = icon(CChevronRight)
 export const ChevronUpIcon = icon(CChevronUp)
@@ -217,6 +222,9 @@ export const Trash2 = icon(CTrashCan)
 export const TriangleAlert = icon(CWarningAlt)
 export const TriangleAlertIcon = icon(CWarningAlt)
 export const X = icon(CClose)
+export const ZoomFit = icon(CZoomFit)
+export const ZoomIn = icon(CZoomIn)
+export const ZoomOut = icon(CZoomOut)
 export const Grid = icon(CGrid)
 export const Help = icon(CHelp)
 export const Keyboard = icon(CKeyboard)

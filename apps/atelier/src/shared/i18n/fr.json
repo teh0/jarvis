@@ -708,7 +708,7 @@
       "session": "demandée dans la session"
     },
     "none": "Pas encore de démo. La session écrit le scénario de test avant de te passer le ticket.",
-    "step": "Étape {{n}} · {{action}}",
+    "step": "Étape {{n}} · {{where}}",
     "screenshotAlt": "Capture de l'étape {{n}}",
     "attempt": "Tentative {{n}}",
     "planning": "La session lit le ticket et la fondation du projet, puis écrit son plan de vérification.",
@@ -1185,8 +1185,7 @@
     "fromJarvis": "Jarvis a écrit à la session",
     "send": "Envoyer",
     "stop": "Arrêter",
-    "images_one": "{{count}} image",
-    "images_other": "{{count}} images",
+    "imageN": "Image {{n}}",
     "removeImage": "Retirer l'image",
     "removeFile": "Retirer le fichier",
     "filesJoined": "Fichiers joints, lis-les :",
@@ -1321,6 +1320,19 @@
     "zoomIn": "Zoomer",
     "zoomOut": "Dézoomer",
     "fit": "Ajuster"
+  },
+  "media": {
+    "count": "{{n}} / {{total}}",
+    "zoomIn": "Zoomer",
+    "zoomOut": "Dézoomer",
+    "actual": "Taille réelle",
+    "fit": "Ajuster à l’écran",
+    "open": "Montrer le fichier dans le Finder",
+    "browser": "Ouvrir dans le navigateur",
+    "prev": "Précédent",
+    "next": "Suivant",
+    "more": "Voir tout",
+    "less": "Réduire"
   },
   "home": {
     "releaseWaits": "{{stage}} de {{part}} attend ton oui",

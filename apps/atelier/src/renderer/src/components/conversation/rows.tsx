@@ -10,6 +10,8 @@ import type { ChatItem } from '../../../../shared/chat'
 import { formatDuration } from '../../../../shared/format'
 import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'
+import { Pressable } from '@/components/ui/pressable'
+import { MediaViewer } from '@/components/ui/media-viewer'
 import { AnsweredQuestion } from '@/components/question/answered'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { refsPlugin, type Refs } from '@/components/conversation/refs'
@@ -185,14 +187,18 @@ export function Todos({ item }: { item: Extract<ChatItem, { kind: 'todos' }> }):
   )
 }
 
-/** What you sent, as you saw it (Theo, 2026-10-19: the image sent must show): its thumbnails. */
+/** What you sent, as you saw it (Theo, 2026-10-19: the image sent must show): its thumbnails, each opened in large. */
 function Thumbnails({ images }: { images: string[] }): React.JSX.Element | null {
+  const [shown, setShown] = useState<number | null>(null)
   if (images.length === 0) return null
   return (
     <div className="flex flex-wrap gap-1.5">
       {images.map((src, k) => (
-        <img key={k} src={src} alt={t('chatView.images', { count: 1 })} className="max-h-40 max-w-[240px] rounded-md border border-strong object-contain" />
+        <Pressable key={k} onClick={() => setShown(k)} title={t('chatView.enlarge')} className="cursor-zoom-in rounded-md">
+          <img src={src} alt={t('chatView.imageN', { n: k + 1 })} className="max-h-40 max-w-[240px] rounded-md border border-strong object-contain" />
+        </Pressable>
       ))}
+      <MediaViewer items={images.map((src, k) => ({ kind: 'image', src, alt: t('chatView.imageN', { n: k + 1 }) }))} index={shown} onIndex={setShown} />
     </div>
   )
 }

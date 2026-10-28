@@ -140,28 +140,6 @@ function DialogSheet({
   )
 }
 
-/**
- * A picture in full over everything, as Discord's: the page dimmed under it, a click anywhere or Escape closes it.
- * `label`: what a screen reader names it.
- */
-function Lightbox({ label, onClose, children, className }: { label: string; onClose: () => void; children: React.ReactNode; className?: string }) {
-  return (
-    <DialogPrimitive.Root open onOpenChange={(o) => !o && onClose()}>
-      <DialogPortal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-scrim data-[state=open]:animate-in data-[state=open]:fade-in-0" />
-        <DialogPrimitive.Content
-          aria-describedby={undefined}
-          onClick={onClose}
-          className={cn("fixed inset-0 z-50 flex cursor-zoom-out items-center justify-center p-10 outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0", className)}
-        >
-          <DialogPrimitive.Title className="sr-only">{label}</DialogPrimitive.Title>
-          {children}
-        </DialogPrimitive.Content>
-      </DialogPortal>
-    </DialogPrimitive.Root>
-  )
-}
-
 function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
@@ -237,5 +215,4 @@ export {
   DialogTitle,
   DialogTrigger,
   DialogSheet,
-  Lightbox,
 }

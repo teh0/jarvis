@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { Components, Options } from 'react-markdown'
 import remarkMath from 'remark-math'
 import rehypeKatex from 'rehype-katex'
@@ -8,6 +9,8 @@ import { InfoIcon, TriangleAlert, Idea } from '../ui/icons'
 import { Diagram } from '@/components/content/diagram'
 import { Chart } from '@/components/content/chart'
 import { cardClass } from '@/components/ui/card'
+import { Pressable } from '@/components/ui/pressable'
+import { MediaViewer } from '@/components/ui/media-viewer'
 
 /**
  * What the AI draws in its Markdown, as ChatGPT and Claude do (Theo, 2026-10-26: it should draw charts
@@ -49,6 +52,7 @@ export const richRehype: NonNullable<Options['rehypePlugins']> = [[rehypeKatex, 
 
 /** The code blocks as code, a diagram or a chart; a callout as one. Spread over `codeComponents`' place. */
 export const richComponents: Components = {
+  img: ({ src, alt }) => <ProseImage src={typeof src === 'string' ? src : ''} alt={alt ?? ''} />,
   pre: (props) => {
     const el = props.node?.children[0] as { properties?: { className?: string[] }; children?: { value?: string }[] } | undefined
     const lang = (el?.properties?.className ?? []).find((c) => c.startsWith('language-'))?.slice(9) ?? ''
@@ -72,4 +76,17 @@ export const richComponents: Components = {
       </div>
     )
   },
+}
+
+/** A picture in a message, opened in large on a click. */
+function ProseImage({ src, alt }: { src: string; alt: string }): React.JSX.Element {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <Pressable onClick={() => setOpen(true)} title={t('chatView.enlarge')} className="cursor-zoom-in">
+        <img src={src} alt={alt} />
+      </Pressable>
+      <MediaViewer items={[{ kind: 'image', src, alt: alt || t('chatView.imageN', { n: 1 }), caption: alt || undefined }]} index={open ? 0 : null} onIndex={(k) => setOpen(k !== null)} />
+    </>
+  )
 }
