@@ -141,5 +141,15 @@
   "duplicateComponentNames": {
     "total": 0,
     "files": {}
+  },
+  "unusedBridgeApis": {
+    "total": 7,
+    "files": {
+      "apps/atelier/src/preload/index.ts": 7
+    }
+  },
+  "unusedIpcChannels": {
+    "total": 0,
+    "files": {}
   }
 }

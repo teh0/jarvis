@@ -158,6 +158,36 @@ function catalogueKeys(text: string): string[] {
   return [...keys]
 }
 
+// ── The bridge ────────────────────────────────────────────────────────────
+
+/** The preload: what the renderer reaches of the main process (`window.atelier`). */
+const PRELOAD = 'apps/atelier/src/preload/index.ts'
+const MAIN = 'apps/atelier/src/main/'
+const propName = (n: ts.PropertyName): string => (ts.isIdentifier(n) || ts.isStringLiteral(n) ? n.text : n.getText())
+/** The members of the preload's `atelier` object, a group's own members as `group.member`. */
+function bridgeMembers(s: Source): string[] {
+  const out: string[] = []
+  walk(s, (n) => {
+    if (!ts.isVariableDeclaration(n) || n.name.getText() !== 'atelier' || !n.initializer || !ts.isObjectLiteralExpression(n.initializer)) return
+    for (const p of n.initializer.properties) {
+      if (!p.name) continue
+      const name = propName(p.name)
+      if (ts.isPropertyAssignment(p) && ts.isObjectLiteralExpression(p.initializer))
+        for (const q of p.initializer.properties) q.name && out.push(`${name}.${propName(q.name)}`)
+      else out.push(name)
+    }
+  })
+  return out
+}
+/** The channel names called with one of `calls` (`ipcMain.handle`, `ipcRenderer.invoke`…) in a file's code. */
+function channelsOf(s: Source, calls: RegExp): string[] {
+  const out: string[] = []
+  walk(s, (n) => {
+    if (ts.isCallExpression(n) && calls.test(n.expression.getText()) && n.arguments[0] && ts.isStringLiteral(n.arguments[0])) out.push(n.arguments[0].text)
+  })
+  return out
+}
+
 // ── The counters ──────────────────────────────────────────────────────────
 
 const hits = (s: Source, items: string[]): string[] => items.map((x) => `${s.path}: ${x}`)
@@ -252,6 +282,33 @@ export const COUNTERS = {
         else if (ts.isTemplateHead(n) && /^[a-zA-Z][\w.]*\.$/.test(n.text)) heads.push(n.text)
       })
     return hits(catalogue, catalogueKeys(catalogue.text).filter((k) => !named.has(k) && !heads.some((h) => k.startsWith(h))))
+  },
+  /** What the preload hands the renderer that no renderer code reaches (tests aside): a member (`atelier.footer`), or a
+   *  group's member (`atelier.spotify.installed`) — reached through the group or an alias of it (`const t = atelier.trail`). */
+  unusedBridgeApis: (sources: Source[]): string[] => {
+    const preload = sources.find((s) => s.path === PRELOAD)
+    if (!preload) return []
+    const code = sources.filter(inRenderer).map((s) => s.text)
+    const reaches = (path: string): boolean => {
+      const [group, member] = path.split('.')
+      const head = new RegExp(`\\batelier\\??\\s*\\.\\s*${group}\\b`)
+      if (!member) return code.some((text) => head.test(text))
+      const tail = new RegExp(`\\??\\s*\\.\\s*${member}\\b`)
+      return code.some((text) => head.test(text) && tail.test(text))
+    }
+    return hits(preload, bridgeMembers(preload).filter((m) => !reaches(m)))
+  },
+  /** IPC channels with one end only: the main process answers one (`ipcMain.handle`/`on`) the preload never names, or
+   *  the preload calls one (`invoke`/`send`) the main process never answers. */
+  unusedIpcChannels: (sources: Source[]): string[] => {
+    const preload = sources.find((s) => s.path === PRELOAD)
+    if (!preload) return []
+    const main = sources.filter((s) => s.path.startsWith(MAIN) && /\.ts$/.test(s.path) && !isTest(s.path))
+    const answered = main.flatMap((s) => channelsOf(s, /^ipcMain\.(?:handle|handleOnce|on|once)$/).map((c) => ({ c, s })))
+    const named = new Set(stringsOf(preload))
+    const called = channelsOf(preload, /^ipcRenderer\.(?:invoke|send|sendSync)$/)
+    const known = new Set(answered.map((a) => a.c))
+    return [...answered.filter((a) => !named.has(a.c)).map((a) => `${a.s.path}: ${a.c}`), ...hits(preload, called.filter((c) => !known.has(c)))]
   },
 } satisfies Record<string, (sources: Source[]) => string[]>
 

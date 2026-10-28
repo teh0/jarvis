@@ -148,6 +148,33 @@ describe('what the guard counts', () => {
   })
 })
 
+describe('the bridge between the processes', () => {
+  const PRELOAD = 'apps/atelier/src/preload/index.ts'
+  it('counts what the preload hands the renderer and no renderer code reaches: a member, a member of a group (aliases followed)', () => {
+    const files = [
+      src(PRELOAD, `const atelier = {
+        footer: () => ipcRenderer.invoke('footer:read'),
+        plan: () => ipcRenderer.invoke('plan:read'),
+        spotify: { state: () => ipcRenderer.invoke('spotify:state'), installed: () => ipcRenderer.invoke('spotify:installed') },
+        trail: { read: () => ipcRenderer.invoke('trail:read') },
+      }
+      contextBridge.exposeInMainWorld('atelier', atelier)`),
+      src(`${R}a.tsx`, 'void window.atelier\n  .plan(); void window.atelier.spotify?.state()'),
+      src(`${R}b.tsx`, 'const trail = window.atelier.trail; trail.read()'),
+      src(`${R}c.test.tsx`, 'window.atelier.footer()'),
+    ]
+    expect(COUNTERS.unusedBridgeApis(files).map((h) => h.slice(h.indexOf(': ') + 2))).toEqual(['footer', 'spotify.installed'])
+  })
+
+  it('counts the channels the main process answers that the preload never calls, and the ones it calls nobody answers', () => {
+    const files = [
+      src(PRELOAD, "const atelier = { plan: () => ipcRenderer.invoke('plan:read'), gone: () => ipcRenderer.invoke('gone:read'), on: (f) => ipcRenderer.on('plan:changed', f) }"),
+      src('apps/atelier/src/main/index.ts', "ipcMain.handle('plan:read', () => 1); ipcMain.handle('footer:read', () => 2); ipcMain.on('x:send', () => 3); win.webContents.send('plan:changed')"),
+    ]
+    expect(COUNTERS.unusedIpcChannels(files).map((h) => h.slice(h.indexOf(': ') + 2)).sort()).toEqual(['footer:read', 'gone:read', 'x:send'])
+  })
+})
+
 describe('the themes', () => {
   it('names each role a theme leaves without a value', () => {
     const tokens = src(
