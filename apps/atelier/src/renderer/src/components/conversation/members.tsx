@@ -3,6 +3,7 @@ import { cn } from 'cn'
 import { t, type MessageKey } from '../../../../shared/i18n'
 import { Avatar, githubPicture } from '@/components/ui/avatar'
 import { AgentFace, type FaceDrawing } from '@/components/ui/agent-face'
+import { JarvisMark } from '@/components/ui/jarvis-mark'
 import { ModelFrame } from '@/components/ui/model-frame'
 
 /**
@@ -51,9 +52,6 @@ const ring = (x: number, y: number, r: number): string => `M${x - r} ${y}a${r} $
  * grin, the Implementer's squint at work, the Reviewer's raised brow, the Investigator's monocle, the Demo's laughing
  * eyes, the Foundation's serenity, the Release's wide eyes and open mouth. An unknown agent keeps its colour and initial.
  */
-/** My face, the mascot's: its `>_`, the cursor (the part that blinks) under the line. */
-const JARVIS_FACE: FaceDrawing = { eyes: 'M12.75 14.2h3.5a.75 .75 0 0 1 0 1.5h-3.5a.75 .75 0 0 1 0-1.5z', lines: 'M7.6 8.8l3 2.6l-3 2.6' }
-
 const FACES: Partial<Record<Role, FaceDrawing>> = {
   researcher: { eyes: `${dot(8.5, 11, 0.9)}${dot(15.5, 11, 0.9)}`, lines: `${ring(8.5, 11, 2.6)}${ring(15.5, 11, 2.6)}M11.1 11h1.8M10.5 15.8h3` },
   planner: { eyes: `${dot(8.5, 10.8)}${dot(15.5, 10.8)}`, lines: 'M10.3 15.3h3.4' },
@@ -102,7 +100,7 @@ export function AuthorAvatar({ author, size = 40, working = false, className }: 
   if (author.kind === 'jarvis')
     return (
       <ModelFrame model={author.model} size={size} className={className}>
-        <AgentFace face={JARVIS_FACE} tint="var(--accent)" size={size} working={working} flowing className="agent-face-jarvis" />
+        <JarvisMark size={size} working={working} />
       </ModelFrame>
     )
   const face = FACES[author.role]

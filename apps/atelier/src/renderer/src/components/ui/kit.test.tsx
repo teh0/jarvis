@@ -107,16 +107,17 @@ describe('Count', () => {
 })
 
 describe('JarvisMark', () => {
-  it('draws the app icon at its size, five squares, in roles only', () => {
+  it('draws the mascot at its size, its >_ on the gradient that turns, in roles only', () => {
     const { container } = render(<JarvisMark size={40} />)
     const svg = container.querySelector('svg') as SVGElement
     expect(svg.getAttribute('width')).toBe('40')
-    expect(svg.querySelectorAll('.jarvis-mark-square')).toHaveLength(5)
+    expect(svg.querySelector('.agent-face-flow')).not.toBeNull()
+    expect(svg.querySelectorAll('.agent-face-eyes')).toHaveLength(2)
     expect(svg.hasAttribute('data-working')).toBe(false)
     expect(nonRoles(container)).toEqual([])
   })
 
-  it('breathes while working, and two marks never share their gradients', () => {
+  it('quickens while working, and two marks never share their gradients', () => {
     const { container } = render(<><JarvisMark size={20} working /><JarvisMark size={20} /></>)
     const [a, b] = container.querySelectorAll('svg')
     expect(a.hasAttribute('data-working')).toBe(true)

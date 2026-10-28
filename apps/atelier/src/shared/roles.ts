@@ -62,8 +62,6 @@ export const ROLES: readonly string[] = [
   '--logo-plate-top',
   '--logo-plate-bottom',
   '--logo-cell',
-  '--logo-texture',
-  '--logo-rim',
   '--logo-shadow',
   '--frame-haiku',
   '--frame-sonnet',

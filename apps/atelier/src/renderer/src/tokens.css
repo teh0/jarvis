@@ -86,8 +86,8 @@
   --palette-viz-7: oklch(0.4331 calc(0.1671 * var(--saturation-factor)) 283.62);
   --palette-viz-8: oklch(0.6226 calc(0.1909 * var(--saturation-factor)) 24.91);
   /* A ticket's phases, muted (chroma ≤ 0.09), far from the states' hues. */
-  /* Jarvis's mark as the app icon draws it (scripts/icon.py, components/ui/jarvis-mark.tsx): a near-black plate
-     lighter at its top, a faint cell texture, a thin light rim, five off-white squares with their glow. */
+  /* The faces' screen and marks (components/ui/agent-face.tsx), from the app icon (scripts/icon.py): a near-black plate
+     lighter at its top, the off-white of what glows on it. */
   --palette-mark-top: oklch(0.2359 calc(0.0038 * var(--saturation-factor)) 286.11);
   --palette-mark-bottom: oklch(0.1349 calc(0.0024 * var(--saturation-factor)) 286.07);
   --palette-mark-cell: oklch(0.9606 calc(0.0027 * var(--saturation-factor)) 106.45);
@@ -196,8 +196,6 @@
   --logo-plate-top: var(--palette-mark-top);
   --logo-plate-bottom: var(--palette-mark-bottom);
   --logo-cell: var(--palette-mark-cell);
-  --logo-texture: var(--palette-white);
-  --logo-rim: color-mix(in oklab, var(--palette-white) 8%, transparent);
   --logo-shadow: color-mix(in oklab, var(--palette-black) 45%, transparent);
   /* The model borders, the same in every theme as the mark. */
   --frame-haiku: var(--palette-frame-grey);
@@ -292,8 +290,6 @@
   --logo-plate-top: var(--palette-mark-top);
   --logo-plate-bottom: var(--palette-mark-bottom);
   --logo-cell: var(--palette-mark-cell);
-  --logo-texture: var(--palette-white);
-  --logo-rim: color-mix(in oklab, var(--palette-white) 8%, transparent);
   --logo-shadow: color-mix(in oklab, var(--palette-black) 45%, transparent);
   /* The model borders, the same in every theme as the mark. */
   --frame-haiku: var(--palette-frame-grey);
@@ -382,8 +378,6 @@
   --logo-plate-top: var(--palette-mark-top);
   --logo-plate-bottom: var(--palette-mark-bottom);
   --logo-cell: var(--palette-mark-cell);
-  --logo-texture: var(--palette-white);
-  --logo-rim: color-mix(in oklab, var(--palette-white) 8%, transparent);
   --logo-shadow: color-mix(in oklab, var(--palette-black) 45%, transparent);
   /* The model borders, the same in every theme as the mark. */
   --frame-haiku: var(--palette-frame-grey);

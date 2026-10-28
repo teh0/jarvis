@@ -1,10 +1,11 @@
 import { useId } from 'react'
 import { cn } from 'cn'
-import { PLATE_CORNER } from '@/components/ui/jarvis-mark'
 import './agent-face.css'
 
 /** The square every face is drawn in, whatever its size: a drawing's coordinates run from 0 to 24. */
 const BOX = 24
+/** A face's corner for its side, as the app icon's plate (824 across, corners of 186); every avatar rounds as it does. */
+export const PLATE_CORNER = 186 / 824
 
 /**
  * A face's expression, drawn on the screen of the mascot's helmet (`build/logo.png`, its `>_`) in the box of 24, the

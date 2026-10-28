@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { cn } from 'cn'
-import { PLATE_CORNER } from '@/components/ui/jarvis-mark'
+import { PLATE_CORNER } from '@/components/ui/agent-face'
 
 /** A GitHub account's picture, at twice the largest size it shows. */
 export const githubPicture = (account: string | null): string | undefined => (account ? `https://github.com/${account}.png?size=64` : undefined)

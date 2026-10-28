@@ -1,7 +1,7 @@
 import { cn } from 'cn'
 import { t } from '../../../../shared/i18n'
 import { modelLabel, modelTier, type Effort, type ModelTier } from '../../../../shared/models'
-import { PLATE_CORNER } from '@/components/ui/jarvis-mark'
+import { PLATE_CORNER } from '@/components/ui/agent-face'
 import { Tooltip } from '@/components/ui/tooltip'
 import './model-frame.css'
 
