@@ -24,7 +24,7 @@ function blinkDelay(face: FaceDrawing): number {
  * An agent's face, a little character of the mascot's family: a glossy shell in the agent's colour, lighter at its
  * top, and inside it a dark screen where its expression glows in the logo's off-white, haloed by its colour. Its eyes
  * blink now and then, as someone there. `tint`: a colour role (`var(--chart-7)`); `working`: while it works;
- * `flowing`: the shell is the mascot's gradient turning slowly under its gloss instead of one colour (Jarvis's alone).
+ * `flowing`: the shell is dark, the mascot's gradient turning slowly under it and glowing at its edges, instead of one colour (Jarvis's alone).
  */
 export function AgentFace({
   face,
@@ -80,12 +80,12 @@ export function AgentFace({
               <stop offset="0.65" className="agent-face-flow-3" />
               <stop offset="1" className="agent-face-flow-1" />
             </linearGradient>
-            {/* The volume over the moving colours: light at the top, shade at the bottom. */}
-            <linearGradient id={`${id}volume`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" className="agent-face-volume-light" />
-              <stop offset="0.4" className="agent-face-volume-none" />
-              <stop offset="1" className="agent-face-volume-shade" />
-            </linearGradient>
+            {/* A dark veil over the moving colours, Jarvis's dark mood: nearly closed at the heart, thinner at the edges
+                where the colours glow through. */}
+            <radialGradient id={`${id}veil`} cx="0.5" cy="0.45" r="0.72">
+              <stop offset="0.45" className="agent-face-veil-core" />
+              <stop offset="1" className="agent-face-veil-edge" />
+            </radialGradient>
           </>
         )}
         <filter id={`${id}glow`} x="-50%" y="-50%" width="200%" height="200%">
@@ -95,7 +95,7 @@ export function AgentFace({
       {flowing ? (
         <g clipPath={`url(#${id}clip)`}>
           <rect className="agent-face-flow" x={-BOX / 2} y={-BOX / 2} width={BOX * 2} height={BOX * 2} fill={`url(#${id}flow)`} />
-          <rect width={BOX} height={BOX} fill={`url(#${id}volume)`} />
+          <rect width={BOX} height={BOX} fill={`url(#${id}veil)`} />
         </g>
       ) : (
         <rect width={BOX} height={BOX} rx={BOX * PLATE_CORNER} fill={`url(#${id}shell)`} />

@@ -16,14 +16,13 @@
 }
 @media (prefers-reduced-motion: reduce) { .agent-face-eyes { animation: none; } }
 
-/* Jarvis (members.tsx): the mascot itself — its shell the mascot's gradient, cyan, violet and pink, turning slowly
+/* Jarvis (jarvis-mark.tsx): the mascot itself — its shell dark, the mascot's gradient, cyan, violet and pink, glowing at its edges and turning slowly
    round it (twice as fast while it works), its `>_` still on the screen. Still under reduced motion. */
 .agent-face-flow-1 { stop-color: var(--frame-fable-1); }
 .agent-face-flow-2 { stop-color: var(--frame-fable-2); }
 .agent-face-flow-3 { stop-color: var(--frame-fable-3); }
-.agent-face-volume-light { stop-color: white; stop-opacity: 0.32; }
-.agent-face-volume-none { stop-color: white; stop-opacity: 0; }
-.agent-face-volume-shade { stop-color: black; stop-opacity: 0.3; }
+.agent-face-veil-core { stop-color: var(--logo-plate-bottom); stop-opacity: 0.94; }
+.agent-face-veil-edge { stop-color: var(--logo-plate-bottom); stop-opacity: 0.3; }
 .agent-face-flow { transform-box: view-box; transform-origin: 12px 12px; animation: agent-face-flow 10s linear infinite; }
 [data-working] .agent-face-flow { animation-duration: 5s; }
 @keyframes agent-face-flow { to { transform: rotate(360deg); } }
