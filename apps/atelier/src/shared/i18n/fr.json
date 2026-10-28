@@ -1842,5 +1842,17 @@
       "go": "Feu vert : je lance la mission",
       "done": "J'ai terminé la mission"
     }
+  },
+  "typePrototype": {
+    "label": "Texte",
+    "previous": "Variante précédente",
+    "next": "Variante suivante",
+    "variant": {
+      "a": "A · aujourd’hui : Geist, 15/22, blanc presque pur",
+      "b": "B · encre adoucie (le #dbdee1 de Discord), interligne 15/24",
+      "c": "C · B en SF Pro, la police du système, plus ouverte",
+      "d": "D · C, lignes tenues à 80 caractères",
+      "e": "E · D en Inter au lieu de SF Pro"
+    }
   }
 }

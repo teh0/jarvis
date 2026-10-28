@@ -6,6 +6,8 @@
 
 @import '@fontsource-variable/geist/index.css';
 @import '@fontsource-variable/geist-mono/index.css';
+/* PROTOTYPE: the message text's variants, inert without their class on <html> (components/shell/typePrototype.tsx). */
+@import './components/shell/typePrototype.css';
 
 /* The interface's own measures; its colours are roles (tokens.css). */
 :root {

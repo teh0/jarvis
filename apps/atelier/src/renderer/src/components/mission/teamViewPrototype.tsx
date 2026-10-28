@@ -252,7 +252,7 @@ function MessageHead({ author, at, live, failed, asks }: { author: Author; at: s
 function Body({ m, ctx, now, live, onRead }: { m: TeamMessage; ctx: Ctx; now: number; live: boolean; onRead: (r: Reading) => void }): React.JSX.Element {
   switch (m.kind) {
     case 'you':
-      return <p className="text-md whitespace-pre-wrap text-default">{m.text}</p>
+      return <p className="proto-message-text text-md whitespace-pre-wrap text-default">{m.text}</p>
     case 'jarvis':
       return <MessageProse text={m.text} links={ctx.links} refs={ctx.refs} />
     case 'error':
@@ -260,7 +260,7 @@ function Body({ m, ctx, now, live, onRead }: { m: TeamMessage; ctx: Ctx; now: nu
     case 'question':
       return (
         <div className="flex min-w-0 flex-col gap-1">
-          <p className="text-md text-default">
+          <p className="proto-message-text text-md text-default">
             <Mention name={t('missionChannel.team.you')} you /> {m.text}
           </p>
           {m.open && (
@@ -277,7 +277,7 @@ function Body({ m, ctx, now, live, onRead }: { m: TeamMessage; ctx: Ctx; now: nu
       const role = roleName(m.role)
       const prompt = String(m.agent.call.input.prompt ?? '')
       return (
-        <p className="text-md text-default">
+        <p className="proto-message-text text-md text-default">
           <Mention name={role} color={roleColor(m.role)} />
           {t('missionChannel.team.ask', { task: askOf(String(m.agent.call.input.description ?? '')) })}
           {prompt && (
@@ -307,7 +307,7 @@ function Answer({ m, now, onRead }: { m: Extract<TeamMessage, { kind: 'answer' }
   const title = t('missionChannel.team.report', { role })
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
-      <p className="text-md text-default">{personLine(report)}</p>
+      <p className="proto-message-text text-md text-default">{personLine(report)}</p>
       {body && <AttachmentCard name={title} meta={meta} onOpen={() => onRead({ author: { kind: 'agent', role: m.role }, title, meta, text: body })} className="mb-1" />}
     </div>
   )

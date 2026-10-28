@@ -55,7 +55,7 @@ export function YourWords({ item, ctx, jarvis = false }: { item: Extract<ChatIte
         </blockquote>
       )}
       {item.images.length > 0 && <Thumbnails images={item.images} />}
-      {rest && <p className="text-md whitespace-pre-wrap text-default">{rest}</p>}
+      {rest && <p className="proto-message-text text-md whitespace-pre-wrap text-default">{rest}</p>}
       {item.pending && (
         <span className="flex items-center gap-2 text-xs text-muted">
           {t('chatView.pending')}
