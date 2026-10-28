@@ -22,9 +22,9 @@ function blinkDelay(face: FaceDrawing): number {
 /**
  * An agent's face, a little character of the mascot's family: a glossy shell in the agent's colour, lighter at its
  * top, and inside it a dark screen where its expression glows in the logo's off-white, haloed by its colour. Its eyes
- * blink now and then, as someone there. `tint`: a colour role (`var(--chart-7)`).
+ * blink now and then, as someone there. `tint`: a colour role (`var(--chart-7)`); `working`: while it works.
  */
-export function AgentFace({ face, tint, size = 40, className }: { face: FaceDrawing; tint: string; size?: number; className?: string }): React.JSX.Element {
+export function AgentFace({ face, tint, size = 40, working = false, className }: { face: FaceDrawing; tint: string; size?: number; working?: boolean; className?: string }): React.JSX.Element {
   const id = `af${useId().replace(/[^\w-]/g, '')}`
   const lift = Math.max(0.5, size * 0.015)
   const marks = (cls: string): React.JSX.Element => (
@@ -39,6 +39,7 @@ export function AgentFace({ face, tint, size = 40, className }: { face: FaceDraw
       width={size}
       height={size}
       className={cn('agent-face shrink-0 overflow-visible', className)}
+      data-working={working || undefined}
       style={{ '--face-tint': tint, filter: `drop-shadow(0 ${lift}px ${Math.max(1, size * 0.035)}px var(--logo-shadow))` } as React.CSSProperties}
       aria-hidden
     >
