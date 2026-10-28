@@ -9,7 +9,6 @@ import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'
 import { navigation } from '@/lib/navigation'
-import { JarvisMark } from '@/components/ui/jarvis-mark'
 import { StateDot } from '@/components/ui/state-dot'
 import { AuthorAvatar, authorColor, roleName, roleOf, roleThe, type Author } from '@/components/conversation/members'
 import { verbOf, targetOf } from '@/components/conversation/tools'
@@ -149,8 +148,8 @@ export const capitalize = (x: string): string => x.charAt(0).toUpperCase() + x.s
 
 /**
  * Who works right now, just above the box as Discord's '… is typing' (GLOSSARY.md): 'The Researcher and the
- * Reviewer are working…' after their dots while subagents do, 'Jarvis is writing…' after my face breathing while I
- * do alone; an empty strip otherwise, so the box never moves.
+ * Reviewer are working…' while subagents do, 'Jarvis is writing…' while I do alone — always after the same three
+ * dots (Theo, 2026-10-28: one way to say it, the dots); an empty strip otherwise, so the box never moves.
  */
 export function TypingLine({ s, hidden = false }: { s: ChatState; hidden?: boolean }): React.JSX.Element {
   const roles = [...new Set([...s.agents.values()].filter((a) => a.call.status === 'running' || a.working === true).map((a) => roleOf(a.call.input.subagent_type)))]
@@ -161,7 +160,7 @@ export function TypingLine({ s, hidden = false }: { s: ChatState; hidden?: boole
     <div className="flex h-6 shrink-0 items-center gap-1.5 px-5 text-small text-default" role="status">
       {text && (
         <>
-          {names.length > 0 ? <TypingDots /> : <JarvisMark size={18} working />}
+          <TypingDots />
           <span className="min-w-0 truncate">
             <span className="font-semibold">{text}</span>…
           </span>
