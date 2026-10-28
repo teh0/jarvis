@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { t } from '../../../shared/i18n'
 import { capitalize } from '../../../shared/format'
 import type { PlanReading, PlanWindow } from '../../../shared/types'
+import { zoneAt, type Zone, type ZoneTone } from '@/components/ui/arc'
 
 export type { PlanReading, PlanWindow }
 
@@ -32,13 +33,6 @@ export function planName(plan: string): string {
   return capitalize(plan)
 }
 
-/** 'Max plan', or 'unknown plan' when `always`: the fact beside the model, the gauge's title. */
-export function planFact(reading: PlanReading | null, always = false): string {
-  const name = planName(reading?.plan ?? '')
-  if (name) return t('footer.plan', { name })
-  return always ? t('footer.planUnknown') : ''
-}
-
 /** The command that refreshes an account's login, to copy: Claude Code on that account, once. */
 export function refreshCommand(configDir: string): string {
   return configDir ? `CLAUDE_CONFIG_DIR=${configDir.replace(/^\/Users\/[^/]+/, '~')} claude` : 'claude'
@@ -59,4 +53,50 @@ export function resetIn(iso: string | null): string {
   const h = Math.floor(min / 60)
   if (h < 24) return `${h} h ${String(min % 60).padStart(2, '0')}`
   return `${Math.floor(h / 24)} j ${h % 24} h`
+}
+
+/** The plan's zones as a dial draws them, from what a window used: calm up to 80 %, amber up to 95 %, then red. */
+export const PLAN_ZONES: Zone[] = [
+  { to: 80, tone: 'calm' },
+  { to: 95, tone: 'warning' },
+  { to: 100, tone: 'danger' },
+]
+
+/** A window's tone, from what it used: the same for the bar's gauge and the dials. */
+export const planZone = (percent: number): ZoneTone => zoneAt(percent, PLAN_ZONES)
+
+/** The windows as dials: the fullest on the big one, the others small, in their order. */
+export function dialsOf(windows: PlanWindow[]): { main: PlanWindow | null; others: PlanWindow[] } {
+  if (windows.length === 0) return { main: null, others: [] }
+  const main = windows.reduce((a, b) => (b.percent > a.percent ? b : a))
+  return { main, others: windows.filter((x) => x !== main) }
+}
+
+/** A dial's label: 'Session', 'Semaine', or a model's own week ('Fable · semaine'). */
+export function dialName(w: PlanWindow): string {
+  return w.kind === 'session' || w.kind === 'weekly_all' ? nameOf(w) : t('desktop.dial.scoped', { name: w.label })
+}
+
+/** A window inside a sentence: 'la session', 'la semaine', 'la semaine Fable'. */
+function theWindow(w: PlanWindow): string {
+  if (w.kind === 'session') return t('desktop.dial.the.session')
+  if (w.kind === 'weekly_all') return t('desktop.dial.the.week')
+  return t('desktop.dial.the.scoped', { name: w.label })
+}
+
+/**
+ * What I say of the plan, in one line and in my voice: where the margin is and what is nearly full ('J'ai de la marge
+ * pour la session, mais la semaine Fable est presque pleine.'); '' without a window.
+ */
+export function planVerdict(windows: PlanWindow[]): string {
+  const { main } = dialsOf(windows)
+  if (!main) return ''
+  const percent = Math.round(main.percent)
+  const critical = theWindow(main)
+  const zone = planZone(main.percent)
+  if (main.percent >= 100 && main.resetsAt) return capitalize(t('desktop.dial.verdict.full', { critical, reset: resetIn(main.resetsAt) }))
+  if (zone === 'calm') return t('desktop.dial.verdict.calm', { critical, percent })
+  const calm = windows.filter((x) => planZone(x.percent) === 'calm').sort((a, b) => a.percent - b.percent)[0]
+  if (calm) return t(zone === 'danger' ? 'desktop.dial.verdict.marginDanger' : 'desktop.dial.verdict.marginWarning', { calm: theWindow(calm), critical, percent })
+  return t(zone === 'danger' ? 'desktop.dial.verdict.tightDanger' : 'desktop.dial.verdict.tightWarning', { critical, percent })
 }

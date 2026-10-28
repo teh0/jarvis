@@ -1335,9 +1335,6 @@
     "waiting": "À toi"
   },
   "footer": {
-    "used": "{{percent}} % utilisé",
-    "plan": "forfait {{name}}",
-    "planUnknown": "forfait inconnu",
     "session": "Session",
     "week": "Semaine",
     "setupOf": "{{name}}",
@@ -1561,9 +1558,22 @@
     "aiThisMac": "ce Mac",
     "aiCopy": "Copier",
     "aiCopied": "Copié",
-    "aiReset": "repart à zéro dans {{reset}}",
     "aiShare": "{{percent}} %",
     "aiNone": "Aucun quota connu pour l'instant : je n'ai pas encore lu ton forfait Claude sur ce Mac.",
+    "dial": {
+      "title": "Consommation",
+      "reset": "repart dans {{reset}}",
+      "scoped": "{{name}} · semaine",
+      "the": { "session": "la session", "week": "la semaine", "scoped": "la semaine {{name}}" },
+      "verdict": {
+        "calm": "J'ai de la marge partout : {{critical}}, la plus chargée, n'est qu'à {{percent}} %.",
+        "marginWarning": "J'ai de la marge pour {{calm}}, mais {{critical}} se remplit : {{percent}} %.",
+        "marginDanger": "J'ai de la marge pour {{calm}}, mais {{critical}} est presque pleine.",
+        "tightWarning": "Tout se remplit : {{critical}} est à {{percent}} %.",
+        "tightDanger": "Je suis presque au bout : {{critical}} est à {{percent}} %.",
+        "full": "{{critical}} est pleine : je repars dans {{reset}}."
+      }
+    },
     "discussion": "Discussion",
     "shipped": "{{shipped}}/{{total}} tickets livrés",
     "newMissionIn": "Nouvelle mission dans {{name}}",

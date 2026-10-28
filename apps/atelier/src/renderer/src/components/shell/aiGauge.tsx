@@ -2,12 +2,14 @@ import { useState } from 'react'
 import { cn } from 'cn'
 import { t } from '../../../../shared/i18n'
 import { shortDate } from '../../../../shared/format'
-import { nameOf, planFact, refreshCommand, resetIn, usePlan, type PlanReading, type PlanWindow } from '../../lib/plan'
+import { planZone, refreshCommand, usePlan, type PlanReading, type PlanWindow } from '../../lib/plan'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
 import { Progress, type ProgressTone } from '@/components/ui/progress'
+import type { ZoneTone } from '@/components/ui/arc'
 import { Pressable } from '@/components/ui/pressable'
+import { PlanDials, PlanHead } from './planDials'
 
-const TONE: Record<'ok' | 'attention' | 'danger', ProgressTone> = { ok: 'default', attention: 'attention', danger: 'danger' }
+const TONE: Record<ZoneTone, ProgressTone> = { calm: 'default', warning: 'attention', danger: 'danger' }
 
 /**
  * The AI's consumption in the bar (Theo, 2026-10-23: show the AI's consumption right away; 2026-10-25:
@@ -19,18 +21,17 @@ export function AiGauge(): React.JSX.Element {
   return <AiGaugeView plan={reading?.windows ?? null} reading={reading} />
 }
 
-/** How much of the week is left, and the tone it is said in: amber under 20 %, red under 5 %. */
-function remainingOf(plan: PlanWindow[] | null): { left: number | null; tone: 'ok' | 'attention' | 'danger' } {
+/** How much of the week is left, in the tone of the plan's zones (the dials' too): amber under 20 %, red under 5 %. */
+function remainingOf(plan: PlanWindow[] | null): { left: number | null; tone: ZoneTone } {
   const week = plan?.find((x) => x.kind === 'weekly_all')
-  if (!week) return { left: null, tone: 'ok' }
-  const left = Math.max(0, Math.min(100, 100 - week.percent))
-  return { left, tone: left < 5 ? 'danger' : left < 20 ? 'attention' : 'ok' }
+  if (!week) return { left: null, tone: 'calm' }
+  return { left: Math.max(0, Math.min(100, 100 - week.percent)), tone: planZone(week.percent) }
 }
 
 /**
  * The gauge itself: a 28 × 10 px well with a 1 px rule, filled from the left with what is left of the week, grey,
- * amber under 20 %, red under 5 %; the share in mono beside it. Hovered, a card — its title names the plan ('Max
- * plan') — details every window of the plan — the five hours, the week, a model's own — with what is used and when it
+ * amber under 20 %, red under 5 % (the plan's zones, as the dials'); the share in mono beside it. Hovered, a card in a
+ * car's dashboard (Theo, 2026-10-28: the three flat bars were ugly): the plan's dials (planDials.tsx) — what it used and when it
  * starts over. With no plan known (no Claude login read yet), the well alone is drawn, dashed and faint, nothing beside
  * it (Theo, 2026-10-25: an empty well with '—' read as a bug), and the card says so. The account's token expired:
  * the dashed rule turns amber — said once, there — and the card says whose token, since when, and the command that
@@ -38,7 +39,7 @@ function remainingOf(plan: PlanWindow[] | null): { left: number | null; tone: 'o
  */
 export function AiGaugeView({ plan, reading = null }: { plan: PlanWindow[] | null; reading?: PlanReading | null }): React.JSX.Element {
   const { left, tone } = remainingOf(plan)
-  const ink = tone === 'danger' ? 'text-danger-text' : tone === 'attention' ? 'text-warning-text' : ''
+  const ink = tone === 'danger' ? 'text-danger-text' : tone === 'warning' ? 'text-warning-text' : ''
   const expired = reading?.reason === 'expired'
   return (
     <HoverCard openDelay={300} closeDelay={80}>
@@ -49,32 +50,16 @@ export function AiGaugeView({ plan, reading = null }: { plan: PlanWindow[] | nul
         </span>
       </HoverCardTrigger>
       <HoverCardContent side="top" align="end" sideOffset={8} className="w-80 p-0">
-        <div className="border-b border-subtle px-4 py-3 text-sm font-medium text-strong">
-          {t('desktop.aiTitle')}
-          {reading && <span className="font-normal text-muted"> · {planFact(reading, true)}</span>}
-        </div>
+        <PlanHead reading={reading} windows={expired ? [] : (plan ?? [])} />
         {expired ? (
           <Expired reading={reading} />
         ) : plan && plan.length > 0 ? (
-          <div className="grid gap-3 p-4">
-            {plan.map((w) => {
-              const used = Math.max(0, Math.min(100, w.percent))
-              const t2 = 100 - used < 5 ? 'danger' : 100 - used < 20 ? 'attention' : 'ok'
-              return (
-                <div key={`${w.kind}:${w.label}`} className="grid gap-1">
-                  <span className="flex items-baseline gap-2 text-sm">
-                    <b className="font-medium">{nameOf(w)}</b>
-                    <span className="ml-auto font-mono text-xs tabular-nums text-muted">{t('footer.used', { percent: w.percent })}</span>
-                  </span>
-                  <Progress value={100 - used} tone={TONE[t2]} />
-                  {w.resetsAt && <span className="font-mono text-xs text-muted">{t('desktop.aiReset', { reset: resetIn(w.resetsAt) })}</span>}
-                </div>
-              )
-            })}
-            {reading?.reason === 'error' && <p className="text-xs text-muted">{t('desktop.aiStale', { error: reading.error })}</p>}
-          </div>
+          <>
+            <PlanDials windows={plan} />
+            {reading?.reason === 'error' && <p className="px-4 pb-3 text-xs text-muted">{t('desktop.aiStale', { error: reading.error })}</p>}
+          </>
         ) : (
-          <p className="px-4 py-3 text-sm text-muted">{reading?.reason === 'error' ? t('desktop.aiStale', { error: reading.error }) : t('desktop.aiNone')}</p>
+          <p className="px-4 pb-3 text-sm text-muted">{reading?.reason === 'error' ? t('desktop.aiStale', { error: reading.error }) : t('desktop.aiNone')}</p>
         )}
       </HoverCardContent>
     </HoverCard>
@@ -92,7 +77,7 @@ function Expired({ reading }: { reading: PlanReading }): React.JSX.Element {
     setTimeout(() => setCopied(false), 1500)
   }
   return (
-    <div className="grid gap-2.5 p-4">
+    <div className="grid gap-2.5 px-4 pt-1 pb-4">
       <p className="text-sm text-muted">
         {reading.expiredAt ? t('desktop.aiExpired', { account, date: shortDate(reading.expiredAt) }) : t('desktop.aiExpiredNoDate', { account })}
       </p>
