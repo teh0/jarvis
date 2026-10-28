@@ -84,6 +84,9 @@ describe('Timeline', () => {
       </Timeline>,
     )
     expect(container.querySelector('[data-slot=timeline-tile] [data-testid=face]')).toBeTruthy()
+    // A face is the tile, square and unclipped: its frame reaches past it.
+    const tile = container.querySelector('[data-slot=timeline-tile]') as HTMLElement
+    expect(tile.className).not.toMatch(/rounded-full|overflow-hidden/)
     expect(getByText('2 min')).toBeTruthy()
     getByRole('button', { name: /APP-51/ }).click()
     expect(opened).toBe(1)

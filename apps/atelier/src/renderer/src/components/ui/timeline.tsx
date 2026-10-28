@@ -83,7 +83,7 @@ export function TimelineItem({
   children,
 }: {
   icon?: LucideIcon
-  /** in place of the glyph: what fills the tile (an avatar) */
+  /** in place of the glyph: the tile itself (a face, a rounded square with its frame, nothing clipped) */
   node?: React.ReactNode
   tone?: TimelineTone
   kind: React.ReactNode
@@ -118,8 +118,8 @@ export function TimelineItem({
   return (
     <li data-slot="timeline-item" data-milestone={milestone || undefined} className={cn('group/moment relative flex items-start gap-row', fresh && 'anim-arrive')}>
       <span className="flex w-8 shrink-0 justify-center">
-        <span data-slot="timeline-tile" className={cn('relative grid shrink-0 place-items-center rounded-full bg-surface-highest', INK[tone], milestone ? 'relief-glow size-8' : 'size-6', node && 'overflow-hidden')}>
-          {live && <span aria-hidden className="absolute -inset-0.5 rounded-full bg-current/25 motion-safe:animate-pulse" />}
+        <span data-slot="timeline-tile" className={cn('relative grid shrink-0 place-items-center', node ? 'rounded-[23%]' : 'rounded-full bg-surface-highest', INK[tone], milestone ? 'relief-glow size-8' : 'size-6')}>
+          {live && <span aria-hidden className="absolute -inset-0.5 rounded-[inherit] bg-current/25 motion-safe:animate-pulse" />}
           {node ?? (Icon && <Icon className={milestone ? 'size-4' : 'size-3.5'} aria-hidden />)}
         </span>
       </span>
