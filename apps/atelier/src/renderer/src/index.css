@@ -78,13 +78,11 @@
     margin: 0;
     font-family: var(--font-sans);
     letter-spacing: 0;
-    /* NO "antialiased". On macOS it THINS the text, and on a dark ground it
-       adds to the illusion that already makes light-on-dark look thinner than
-       it is. It was the real cause of the too-thin font, before the typeface
-       was chosen.
-       With the optical size axis, small sizes are drawn heavier on their own —
-       exactly the adjustment we were trying to make by hand. */
-    -webkit-font-smoothing: auto;
+    /* Antialiased, as Discord on its Ash grey (Theo, 2026-10-28, beside Discord: 'our font looks much thicker'):
+       macOS's default smoothing thickened light-on-dark text. The opposite choice dated from the near-black
+       era, when the thinning read too weak; on Ash the text reads as Discord's. */
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
     font-optical-sizing: auto;
     font-synthesis: none;
   }
