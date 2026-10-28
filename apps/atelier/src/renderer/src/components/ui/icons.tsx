@@ -104,6 +104,12 @@ import { CircleDashedIcon as PCircleDashed } from '@phosphor-icons/react/dist/cs
 import { PlayCircleIcon as PPlayCircle } from '@phosphor-icons/react/dist/csr/PlayCircle'
 import { CheckCircleIcon as PCheckCircle } from '@phosphor-icons/react/dist/csr/CheckCircle'
 import { XCircleIcon as PXCircle } from '@phosphor-icons/react/dist/csr/XCircle'
+import { GavelIcon as PGavel } from '@phosphor-icons/react/dist/csr/Gavel'
+import { LightbulbIcon as PLightbulb } from '@phosphor-icons/react/dist/csr/Lightbulb'
+import { ArrowBendDownRightIcon as PArrowBendDownRight } from '@phosphor-icons/react/dist/csr/ArrowBendDownRight'
+import { FlagIcon as PFlag } from '@phosphor-icons/react/dist/csr/Flag'
+import { BellIcon as PBell } from '@phosphor-icons/react/dist/csr/Bell'
+import { TrophyIcon as PTrophy } from '@phosphor-icons/react/dist/csr/Trophy'
 
 /**
  * Jarvis's icons: IBM's Carbon (Theo, 2026-10-16; 2026-10-26: the tabs lacked icons to illustrate them,
@@ -251,3 +257,9 @@ export const CircleDashedFill = filled(PCircleDashed, 'bold')
 export const PlayCircleFill = filled(PPlayCircle)
 export const CheckCircleFill = filled(PCheckCircle)
 export const XCircleFill = filled(PXCircle)
+export const GavelFill = filled(PGavel)
+export const LightbulbFill = filled(PLightbulb)
+export const ArrowBendDownRightFill = filled(PArrowBendDownRight)
+export const FlagFill = filled(PFlag)
+export const BellFill = filled(PBell)
+export const TrophyFill = filled(PTrophy)

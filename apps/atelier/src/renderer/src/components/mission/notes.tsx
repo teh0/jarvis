@@ -1,10 +1,14 @@
 // A mission's internal note: its entries by day, who wrote each, typed in as they come.
 import { useEffect, useRef, useState } from 'react'
 import type { MissionView, NoteEntry } from '../../../../shared/entities'
+import { shortId } from '../../../../shared/format'
 import { Inline } from '@/components/question/ask'
-import { t } from '../../../../shared/i18n'
-import { Prose } from '@/components/content/prose'
+import { t, type MessageKey } from '../../../../shared/i18n'
 import { EmptyState } from '@/components/ui/empty-state'
+import { Timeline, TimelineDay, TimelineItem, type TimelineTone } from '@/components/ui/timeline'
+import { ArrowBendDownRightFill, BellFill, CheckCircleFill, FlagFill, GavelFill, LightbulbFill, NotebookFill, TrophyFill, XCircleFill, type LucideIcon } from '@/components/ui/icons'
+import { NoteBrief } from '@/components/mission/noteBrief'
+import { missionMarks, type MissionMark } from './marks'
 
 /** The mission in a sentence: its brief's first paragraph, or the goal of a mission from before the brief. */
 export function missionLead(m: Pick<MissionView, 'goal' | 'brief'>): string {
@@ -12,16 +16,32 @@ export function missionLead(m: Pick<MissionView, 'goal' | 'brief'>): string {
   return first ? first.replace(/\s*\n\s*/g, ' ').trim() : m.goal
 }
 
-/** Each kind of line on the note: a decision, a lesson, something to come back to, something that waits on the person. */
-const NOTE_LABEL = { decision: 'mission.noteDecision', learned: 'mission.noteLearned', followup: 'mission.noteFollowup', pending: 'mission.notePending' } as const
+/** Each kind of line on the note: its word, its glyph and its tone on the spine. */
+const NOTE_KIND: Record<NoteEntry['kind'], { label: MessageKey; icon: LucideIcon; tone: TimelineTone }> = {
+  decision: { label: 'mission.noteDecision', icon: GavelFill, tone: 'accent' },
+  learned: { label: 'mission.noteLearned', icon: LightbulbFill, tone: 'warning' },
+  followup: { label: 'mission.noteFollowup', icon: ArrowBendDownRightFill, tone: 'muted' },
+  pending: { label: 'mission.notePending', icon: BellFill, tone: 'warning' },
+}
+
+/** The mission's own moments set among the note's lines: its green light, a ticket waiting, shipped, dropped, its end. */
+const MARK_KIND: Partial<Record<MissionMark['kind'], { label: MessageKey; icon: LucideIcon; tone: TimelineTone; milestone?: boolean }>> = {
+  go: { label: 'mission.moment.go', icon: FlagFill, tone: 'success' },
+  waiting: { label: 'mission.moment.waiting', icon: BellFill, tone: 'warning' },
+  shipped: { label: 'mission.moment.shipped', icon: CheckCircleFill, tone: 'success', milestone: true },
+  dropped: { label: 'mission.moment.dropped', icon: XCircleFill, tone: 'muted' },
+  done: { label: 'mission.moment.done', icon: TrophyFill, tone: 'success', milestone: true },
+}
+
+type Moment = { key: string; at: string; label: MessageKey; icon: LucideIcon; tone: TimelineTone; milestone?: boolean; note?: NoteEntry; mark?: MissionMark }
 
 /**
- * The mission's note (Theo, 2026-10-27: it works but it isn't appealing), read as a page: a column of 680 px at
- * most; the brief first, its opening paragraph as a lead, its parts ('In', 'Out', 'Done when') under small headings;
- * then what came on the way, day by day, newest first: the hour in grey, the kind in a grey word, the sentence — who
- * decided it, in grey at its end. The newest types on as it arrives. No pill, no colour, no count.
+ * The mission's note (Theo, 2026-10-27: it works but it isn't appealing; 2026-10-28: 'a bit sad', wanting a timeline of
+ * milestones, style and polish), read as a page of 680 px at most: the brief as a card, then what came on the way as a
+ * timeline, newest first as a log of decisions is read — the note's lines and the mission's own moments (marks.ts) on one
+ * spine, a ring at each day. The newest line types on as it arrives, the newest tile breathes while an agent works.
  */
-export function NoteTimeline({ mission: m }: { mission: MissionView }): React.JSX.Element {
+export function NoteTimeline({ mission: m, projectName }: { mission: MissionView; projectName: string }): React.JSX.Element {
   let entries: NoteEntry[] = []
   try {
     entries = JSON.parse(m.notes || '[]') as NoteEntry[]
@@ -32,51 +52,76 @@ export function NoteTimeline({ mission: m }: { mission: MissionView }): React.JS
   if (entries.length === 0)
     for (const [kind, md] of [['decision', m.decisions], ['learned', m.learned], ['followup', m.followups ?? ''], ['pending', m.pending ?? '']] as const)
       for (const l of md.split('\n').map((x) => x.replace(/^\s*(?:[-*+]|\d+[.)])\s+/, '').trim()).filter(Boolean)) entries.push({ kind, text: l, at: '' })
-  const sorted = [...entries].sort((a, b) => b.at.localeCompare(a.at))
-  const days: { day: string; list: NoteEntry[] }[] = []
-  for (const e of sorted) {
-    const day = e.at ? noteDay(e.at) : ''
-    if (days.at(-1)?.day === day) days.at(-1)?.list.push(e)
-    else days.push({ day, list: [e] })
+  const moments: Moment[] = [
+    ...entries.map((e): Moment => ({ key: `${e.kind}:${e.at}:${e.text}`, at: e.at, ...(NOTE_KIND[e.kind] ?? NOTE_KIND.learned), note: e })),
+    ...missionMarks(m).flatMap((x): Moment[] => {
+      const kind = MARK_KIND[x.kind]
+      return kind ? [{ key: x.id, at: x.at, ...kind, mark: x }] : []
+    }),
+  ].sort((a, b) => b.at.localeCompare(a.at))
+  const newestNote = moments.find((x) => x.note)
+  const working = m.runs.some((r) => !r.ended_at)
+  // What was there when the page opened stays still; what comes after slides in.
+  const seen = useRef<Set<string> | null>(null)
+  seen.current ??= new Set(moments.map((x) => x.key))
+  const out: React.ReactNode[] = []
+  let day: string | null = null
+  for (const [i, x] of moments.entries()) {
+    const d = x.at ? noteDay(x.at) : ''
+    if (d !== day) {
+      day = d
+      if (d) out.push(<TimelineDay key={`day-${d}`}>{d}</TimelineDay>)
+    }
+    out.push(
+      <TimelineItem
+        key={x.key}
+        icon={x.icon}
+        tone={x.tone}
+        kind={t(x.label)}
+        time={x.at ? HOUR.format(new Date(x.at)) : undefined}
+        timeTitle={x.at ? new Date(x.at).toLocaleString('fr-FR') : undefined}
+        milestone={x.milestone}
+        live={i === 0 && working}
+        fresh={!seen.current.has(x.key)}
+      >
+        {x.note ? <NoteSentence entry={x.note} typed={x === newestNote} /> : x.mark && <MarkSentence mark={x.mark} projectName={projectName} />}
+      </TimelineItem>,
+    )
   }
-  const newest = sorted[0]
   return (
-    <section className="flex max-w-[680px] flex-col gap-10 px-6 pt-4 pb-10">
-      {m.brief?.trim() && (
-        <Prose
-          text={m.brief}
-          className="text-default prose-p:my-2 prose-p:leading-6 prose-ul:my-2 prose-ul:pl-5 prose-li:my-1 prose-li:leading-6 prose-headings:mt-7 prose-headings:mb-2 prose-headings:text-sm [&>p:first-child]:text-md [&>p:first-child]:text-default"
-        />
-      )}
-      {sorted.length === 0 && !m.brief?.trim() && <EmptyState inline className="px-4">{t('mission.nothing')}</EmptyState>}
-      {sorted.length > 0 && (
-        <div className="flex flex-col gap-6">
+    <section className="flex max-w-[680px] flex-col gap-section px-6 pt-4 pb-10">
+      {m.brief?.trim() && <NoteBrief mission={m} />}
+      {moments.length === 0 && !m.brief?.trim() && <EmptyState icon={NotebookFill}>{t('mission.nothing')}</EmptyState>}
+      {(moments.length > 0 || m.brief?.trim()) && (
+        <div className="flex flex-col gap-row">
           <h3 className="heading-md text-default">{t('mission.history')}</h3>
-          {days.map(({ day, list }) => (
-            <div key={day || 'undated'} className="flex flex-col gap-3">
-              {day && <h4 className="text-xs font-medium text-subtle">{day}</h4>}
-              <ol className="flex flex-col gap-3.5">
-                {list.map((e) => {
-                  const [said, who] = splitWho(e.text)
-                  return (
-                    <li key={`${e.kind}:${e.at}:${e.text}`} className="grid grid-cols-[44px_minmax(0,1fr)] gap-x-3 text-sm leading-6">
-                      <time className="text-xs leading-6 text-subtle tabular-nums" title={e.at ? new Date(e.at).toLocaleString('fr-FR') : undefined}>
-                        {e.at ? HOUR.format(new Date(e.at)) : ''}
-                      </time>
-                      <p className="text-default">
-                        <span className="mr-2 text-xs font-medium text-subtle">{t(NOTE_LABEL[e.kind] ?? 'mission.noteLearned')}</span>
-                        {e === newest ? <Typed text={said} /> : <Inline text={said} />}
-                        {who && <span className="text-subtle"> — {who}</span>}
-                      </p>
-                    </li>
-                  )
-                })}
-              </ol>
-            </div>
-          ))}
+          {moments.length > 0 ? <Timeline label={t('mission.history')}>{out}</Timeline> : <EmptyState inline className="px-0">{t('mission.nothing')}</EmptyState>}
         </div>
       )}
     </section>
+  )
+}
+
+/** A line of the note: what was said, who said it in grey at its end. */
+function NoteSentence({ entry, typed }: { entry: NoteEntry; typed: boolean }): React.JSX.Element {
+  const [said, who] = splitWho(entry.text)
+  return (
+    <p className="leading-6">
+      {typed ? <Typed text={said} /> : <Inline text={said} />}
+      {who && <span className="font-normal text-subtle"> — {who}</span>}
+    </p>
+  )
+}
+
+/** One of the mission's moments in words: its ticket's id in mono and its title, or the mission's own sentence. */
+function MarkSentence({ mark, projectName }: { mark: MissionMark; projectName: string }): React.JSX.Element {
+  if (!('ticket' in mark)) return <p className="leading-6">{t(mark.kind === 'done' ? 'mission.moment.doneText' : 'mission.moment.goText')}</p>
+  const id = shortId(projectName, mark.ticket.number)
+  return (
+    <p className="leading-6">
+      {id && <span className="mr-inline font-mono text-xs text-subtle">{id}</span>}
+      {mark.ticket.title}
+    </p>
   )
 }
 

@@ -1456,6 +1456,16 @@
     "yesterday": "hier",
     "today": "Aujourd'hui",
     "yesterdayDay": "Hier",
+    "noteBrief": "Le brief",
+    "moment": {
+      "go": "Feu vert",
+      "goText": "Je lance la mission.",
+      "shipped": "Livré",
+      "waiting": "T'attend",
+      "dropped": "Abandonné",
+      "done": "Mission finie",
+      "doneText": "J'ai terminé la mission."
+    },
     "body": { "more": "Voir la partie technique ({{parts}})", "less": "Masquer la partie technique" },
     "allTickets": "Tous les tickets",
     "previousTicket": "Ticket précédent",

@@ -39,7 +39,7 @@ export function MissionDashboard({
     <div className="h-full min-h-0">
       {view === 'note' ? (
         <div className="h-full overflow-y-auto">
-          <NoteTimeline mission={m} />
+          <NoteTimeline mission={m} projectName={ctx.projectName} />
         </div>
       ) : view === 'releases' ? (
         <div className="h-full overflow-y-auto">
