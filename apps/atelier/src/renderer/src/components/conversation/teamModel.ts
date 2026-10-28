@@ -9,7 +9,7 @@ import { missionTicketTag } from '../../../../shared/missionNumber'
 import { keptCardOf } from '../../../../shared/keptAsk'
 import { t, type MessageKey } from '../../../../shared/i18n'
 import { roleOf, type Role } from '@/components/conversation/members'
-import { agentState } from '@/components/conversation/agents'
+import { agentState } from '@/components/conversation/agentModel'
 
 export type AgentItem = Extract<ChatItem, { kind: 'agent' }>
 
@@ -190,13 +190,14 @@ const PERSON = /^For the person:\s*(.+)$/gm
 
 /**
  * What an agent says to you, back: the line it declares (`For the person: …`). Without it (an older session), what it
- * was asked, in your words (« Planifier #1 »), else what its role did (« A relu ») — never its report's own words, in
- * English and for the brain: the report is read in full from its attachment.
+ * was asked, in your words (« Planifier #1 »), unless its task is already said beside it (`taskShown`, the
+ * conversation's line), else what its role did (« A relu ») — never its report's own words, in English and for the
+ * brain: the report is read in full from its attachment.
  */
-export function personLine(agent: AgentItem, mission: Pick<TeamMission, 'tickets'> | null = null): string {
+export function personLine(agent: AgentItem, mission: Pick<TeamMission, 'tickets'> | null = null, { taskShown = false } = {}): string {
   const declared = [...agent.call.result.matchAll(PERSON)].at(-1)?.[1]?.trim()
   if (declared) return declared
-  const asked = askOf(String(agent.call.input.description ?? ''), mission)
+  const asked = taskShown ? '' : askOf(String(agent.call.input.description ?? ''), mission)
   if (asked) return asked.charAt(0).toUpperCase() + asked.slice(1)
   return t(`conversation.team.did.${roleOf(agent.call.input.subagent_type)}` as MessageKey)
 }

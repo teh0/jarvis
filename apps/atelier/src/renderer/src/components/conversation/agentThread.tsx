@@ -13,7 +13,8 @@ import { navigation } from '@/lib/navigation'
 import { StateDot } from '@/components/ui/state-dot'
 import { AuthorAvatar, authorColor, roleName, roleOf, roleThe, type Author } from '@/components/conversation/members'
 import { COLUMN, INDENT, type Ctx, useLinks, HOUR } from '@/components/conversation/blocks'
-import { useAgentLog, TypingDots, agentState } from '@/components/conversation/agents'
+import { useAgentLog, TypingDots } from '@/components/conversation/agents'
+import { agentState } from '@/components/conversation/agentModel'
 import { Stream } from '@/components/conversation/stream'
 
 /**
