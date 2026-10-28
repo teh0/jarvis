@@ -1,13 +1,11 @@
 import { useEffect, useState } from 'react'
 import { GitPullRequest } from '@/components/ui/icons'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
-import { StateLabel, prStateOf, type StateName } from '@/components/ui/state'
-import { TicketTypeLabel } from '@/components/ui/ticket-type'
+import { StateLabel, prStateOf } from '@/components/ui/state'
 import { Ident } from '@/components/ui/misc'
-import { PrNumbers } from '@/components/mission/prNumbers'
-import type { TicketRow } from '../../../../shared/entities'
-import { asksUser } from '../../../../shared/asks'
-import { prsCi, prsState } from '../../../../shared/pr'
+import type { MissionView, TicketRow } from '../../../../shared/entities'
+import type { Ctx } from '@/components/mission/types'
+import { TicketCard } from '@/components/mission/ticketList'
 import { shortId } from '../../../../shared/format'
 import { t } from '../../../../shared/i18n'
 import { Pressable } from '@/components/ui/pressable'
@@ -47,58 +45,51 @@ function usePeek(on: boolean): Peek | null {
 
 const identOf = (p: Peek, x: TicketRow): string => shortId(p.names[x.project] ?? '', x.number)
 const open = (id: string): void => void window.dispatchEvent(new CustomEvent('jarvis:open-ticket', { detail: id }))
-const delivered = (x: TicketRow): boolean => x.prs.some((r) => r.own) && prsState(x.prs) !== 'CLOSED'
-
-/** Where its PRs stand, as the board's card says it: their numbers, a word, the checks when they say something. */
-function PrLine({ x }: { x: TicketRow }): React.JSX.Element {
-  const merged = prsState(x.prs) === 'MERGED'
-  const ci = merged ? '' : prsCi(x.prs)
-  return (
-    <span className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs text-muted">
-      <GitPullRequest className="size-3 shrink-0 self-center text-faint" aria-hidden />
-      <PrNumbers prs={x.prs} />
-      <span>{merged ? t('tickets.prMergedWaiting') : t('tickets.prOpenToMerge')}</span>
-      {ci === 'red' && <StateLabel state="error" label={t('tickets.ciRed')} />}
-      {ci === 'running' && <StateLabel state="active" label={t('tickets.ciRunning')} muted />}
-    </span>
-  )
-}
-
-/** One ticket: its id and type, its title, where it stands in its mission (its status, its step). */
-function TicketPeekCard({ p, x }: { p: Peek; x: TicketRow }): React.JSX.Element {
-  // Read without its mission's gates (localTickets): a release wait reads as not asking here, as when no yes is open.
-  const state: StateName = asksUser(x, undefined) ? 'waitingOnYou' : x.status === 'running' ? 'inProgress' : x.status === 'ready' ? 'done' : x.status === 'dropped' ? 'stopped' : 'todo'
-  const word = x.status === 'ready' ? t('mission.ticketState.ready') : x.status === 'dropped' ? t('mission.ticketStatus.dropped') : x.step ? t(`mission.step.${x.step}`) : t('mission.ticketStatus.upcoming')
-  return (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-center gap-2">
-        <Ident>{identOf(p, x)}</Ident>
-        <TicketTypeLabel type={x.type} />
-      </div>
-      <p className="line-clamp-3 text-sm font-medium">{x.title.trim() || t('tickets.untitled')}</p>
-      {x.status === 'shipped' ? (
-        <StateLabel state="done" label={t('ticketStory.v2.inProd')} muted />
-      ) : delivered(x) ? (
-        <PrLine x={x} />
-      ) : (
-        <StateLabel state={state} label={word} muted={state === 'todo'} />
-      )}
-    </div>
-  )
-}
 
 const CARD = 'w-80 p-3'
 
-/** A ticket named in a conversation, on hover. */
+/**
+ * A ticket and its mission, read as the hover opens and again while it stays open: the mission it belongs to (its
+ * brain's session), else the ticket alone, outside any mission.
+ */
+function useTicketPeek(id: string, on: boolean): { ticket: TicketRow; mission: MissionView } | null {
+  const [found, setFound] = useState<{ ticket: TicketRow; mission: MissionView } | null>(null)
+  useEffect(() => {
+    if (!on) return
+    let live = true
+    const read = async (): Promise<void> => {
+      const owner = await window.atelier.mission.ofTicket(id)
+      const mission = owner ? await window.atelier.mission.ofSession(owner.session) : null
+      const ticket = mission?.tickets.find((x) => x.id === id) ?? (await window.atelier.localTickets()).find((x) => x.id === id)
+      if (!live) return
+      setFound(ticket ? { ticket, mission: mission ?? LONE } : null)
+    }
+    void read().catch(() => undefined)
+    const timer = setInterval(() => void read().catch(() => undefined), 3000)
+    return () => {
+      live = false
+      clearInterval(timer)
+    }
+  }, [on, id])
+  return found
+}
+
+/** A ticket outside any mission: no number in one, no agent sent for it. */
+const LONE = { tickets: [], runs: [] } as unknown as MissionView
+
+/**
+ * A ticket named in a conversation, on hover: the same card as in its mission's list of tickets (ticketList.tsx) — one
+ * way to show a ticket everywhere; a click on it opens it.
+ */
 export function TicketHover({ id, children }: { id: string; children: React.ReactNode }): React.JSX.Element {
   const [on, setOn] = useState(false)
-  const p = usePeek(on)
-  const x = p?.tickets.find((y) => y.id === id)
+  const found = useTicketPeek(id, on)
+  const ctx: Ctx = { chatKey: '', project: found?.mission.project ?? '', projectName: '', cwd: found?.mission.folder ?? '', openInside: () => undefined }
   return (
     <HoverCard openDelay={250} closeDelay={100} onOpenChange={setOn}>
       <HoverCardTrigger asChild>{children}</HoverCardTrigger>
-      <HoverCardContent side="top" align="start" className={CARD}>
-        {p && x ? <TicketPeekCard p={p} x={x} /> : <span className="text-xs text-muted">{t('peek.reading')}</span>}
+      <HoverCardContent side="top" align="start" className={found ? 'w-80 p-1.5' : CARD}>
+        {found ? <TicketCard ticket={found.ticket} mission={found.mission} ctx={ctx} onOpen={() => open(id)} /> : <span className="text-xs text-muted">{t('peek.reading')}</span>}
       </HoverCardContent>
     </HoverCard>
   )

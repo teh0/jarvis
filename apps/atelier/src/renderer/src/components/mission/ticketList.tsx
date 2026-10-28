@@ -85,7 +85,7 @@ export function TicketList({ mission: m, ctx, onOpen }: { mission: MissionView; 
  * still amber; at work, a faint wash of its phase and a band of light crossing it. The whole card opens it on the tab
  * its state calls for, 'Test' on the demo. A dropped one sinks, its title struck.
  */
-function TicketCard({ ticket: x, mission: m, ctx, onOpen }: { ticket: TicketRow; mission: MissionView; ctx: Ctx; onOpen: (tab?: TicketTab) => void }): React.JSX.Element {
+export function TicketCard({ ticket: x, mission: m, ctx, onOpen }: { ticket: TicketRow; mission: MissionView; ctx: Ctx; onOpen: (tab?: TicketTab) => void }): React.JSX.Element {
   const runs = m.runs.filter((r) => r.ticket === x.id && !r.ended_at && !r.parent)
   const run = runs[runs.length - 1]
   // Amber only when it really asks you something (shared/asks.ts): a release held for later asks nothing.

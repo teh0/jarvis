@@ -96,9 +96,6 @@
     }
   },
   "tickets": {
-    "untitled": "Sans titre",
-    "prOpenToMerge": "PR à relire",
-    "prMergedWaiting": "fusionnée, attend la prod",
     "ciRunning": "Vérifs en cours",
     "ciRed": "Vérifs en échec"
   },
@@ -1056,7 +1053,6 @@
   },
   "ticketStory": {
     "v2": {
-      "inProd": "en prod",
       "director": {
         "running": "En cours…",
         "testsPassed": "{{count}} tests réussis",
@@ -1411,10 +1407,6 @@
       "test": "ton test",
       "release": "livraison",
       "foundation": "fondation"
-    },
-    "ticketStatus": {
-      "upcoming": "à venir",
-      "dropped": "abandonné"
     },
     "wait": {
       "test": "À tester",

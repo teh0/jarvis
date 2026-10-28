@@ -24,7 +24,6 @@ import {
   ColorPalette as CColorPalette,
   Copy as CCopy,
   Dashboard as CDashboard,
-  Debug as CDebug,
   Document as CDocument,
   Earth as CEarth,
   Edit as CEdit,
@@ -165,7 +164,6 @@ export const ArrowDown = icon(CArrowDown)
 export const Attachment = icon(CAttachment)
 export const Box = icon(CBox)
 export const Brain = icon(CMachineLearningModel)
-export const Bug = icon(CDebug)
 export const Check = icon(CCheckmark)
 export const Download = icon(CDownload)
 export const CheckIcon = icon(CCheckmark)
