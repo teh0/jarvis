@@ -4,24 +4,24 @@
  * without one of these classes nothing here applies and the messages render as today. Only a message's prose is touched
  * (`.chat-prose`, and a team-view message's line, `.proto-message-text`), never the interface around it.
  *
- *   A  today: Geist 400, 15/22, the default ink, antialiased
- *   B  A at weight 500: the strokes a touch fuller, closer to Discord's gg sans
- *   C  B in the strong ink (pure white): the most "intense"
- *   D  A with the old subpixel smoothing (auto): the heavier rendering of before 2026-10-28
+ *   A  today: Geist 400, the default ink, antialiased
+ *   B  the same letters in pure white (the strong ink): brighter, nothing moves
+ *   C  B with a hair stroke (0.2 px, currentColor): fuller strokes at the SAME width and spacing
+ *   D  B with a 0.35 px stroke
+ *   (A weight bump widens the glyphs: Theo, « quand tu augmentes l'intensité ça grossit la police aussi ».)
  *
  * `.chat-prose` lives in the components layer (index.css), so its overrides stay there and a caller's utility (an agent's
  * `text-sm text-muted`) still wins; a team-view line carries utilities itself (`text-md text-default`), so its override
  * sits in the utilities layer, one class more specific.
  */
 @layer components {
-  :is(.proto-type-b, .proto-type-c) .chat-prose { font-weight: 500; }
-  :is(.proto-type-b, .proto-type-c) .chat-prose :is(strong, b) { font-weight: 600; }
-  .proto-type-c .chat-prose { color: var(--text-strong); }
-  .proto-type-d .chat-prose { -webkit-font-smoothing: auto; }
+  :is(.proto-type-b, .proto-type-c, .proto-type-d) .chat-prose { color: var(--text-strong); }
+  .proto-type-c .chat-prose { -webkit-text-stroke: 0.2px currentColor; }
+  .proto-type-d .chat-prose { -webkit-text-stroke: 0.35px currentColor; }
 }
 
 @layer utilities {
-  :is(.proto-type-b, .proto-type-c) .proto-message-text { font-weight: 500; }
-  .proto-type-c .proto-message-text { color: var(--text-strong); }
-  .proto-type-d .proto-message-text { -webkit-font-smoothing: auto; }
+  :is(.proto-type-b, .proto-type-c, .proto-type-d) .proto-message-text { color: var(--text-strong); }
+  .proto-type-c .proto-message-text { -webkit-text-stroke: 0.2px currentColor; }
+  .proto-type-d .proto-message-text { -webkit-text-stroke: 0.35px currentColor; }
 }

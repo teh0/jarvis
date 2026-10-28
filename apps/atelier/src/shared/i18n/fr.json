@@ -1840,9 +1840,9 @@
     "next": "Variante suivante",
     "variant": {
       "a": "A · aujourd’hui : Geist normal, lissage fin",
-      "b": "B · un peu plus épais (graisse 500)",
-      "c": "C · B en blanc pur, le plus intense",
-      "d": "D · l’ancien lissage, plus gras"
+      "b": "B · même lettres, blanc pur",
+      "c": "C · B avec un trait un poil plus plein, même largeur",
+      "d": "D · C un cran plus plein"
     }
   }
 }
