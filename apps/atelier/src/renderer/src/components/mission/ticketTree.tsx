@@ -9,7 +9,7 @@ import { HOUR } from '@/components/conversation/blocks'
 import { authorColor, roleColor, roleName, type Role } from '@/components/conversation/members'
 import { agentState } from '@/components/conversation/agents'
 import { stepWord } from './parts'
-import { personLine, type TeamMessage } from './teamModel'
+import { personLine, type TeamMessage } from '@/components/conversation/teamModel'
 
 /** A row's height, a lane's width, the trunk's place: the graph's grid, in px (SVG units). */
 const ROW = 32
@@ -80,7 +80,7 @@ function TreeRow({ brief: b, now, onJump, last }: { brief: Brief; now: number; o
         {roleName(b.role)}
       </span>
       {b.run?.step && <span className="shrink-0 text-muted">{stepWord(b.run.step)}</span>}
-      {failed && <span className="shrink-0 text-danger-text">{t('missionChannel.team.failed')}</span>}
+      {failed && <span className="shrink-0 text-danger-text">{t('conversation.team.failed')}</span>}
       <span className={cn('min-w-0 flex-1 truncate font-normal', running ? 'text-default' : 'text-muted')}>{said}</span>
       {elapsed >= 1000 && <span className="shrink-0 text-xs font-normal text-muted tabular-nums">{formatDuration(Math.round(elapsed / 60_000) * 60_000 || elapsed)}</span>}
       {at && <span className="w-10 shrink-0 text-right text-xs font-normal text-faint tabular-nums">{at}</span>}

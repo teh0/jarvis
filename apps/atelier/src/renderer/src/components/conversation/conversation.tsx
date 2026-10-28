@@ -10,6 +10,7 @@ import { navigation } from '@/lib/navigation'
 import type { Ctx } from '@/components/mission/types'
 import { useTrail } from '../mission/liveTrail'
 import { MissionChannel } from '@/components/mission/channel'
+import { TeamToggle, useTeamView } from './teamNow'
 
 type SessionState = { key: string; folder: string; session: string; alive: boolean; cwd: string }
 
@@ -43,6 +44,8 @@ export default function Conversation({
   const project = projects.find((p) => p.path === target?.project) ?? projects[0] ?? null
   const [d, setD] = useState<SessionState | null>(null)
   const [failure, setFailure] = useState('')
+  // A discussion drawn as its team view (teamView.tsx), as this viewer last left any conversation.
+  const [teamView] = useTeamView()
 
   useEffect(() => {
     setD(null)
@@ -105,7 +108,7 @@ export default function Conversation({
   const conversation = (
     <div className="h-full min-h-0">
       {d?.alive ? (
-        <ChatThread key={`${d.key}:${d.session}`} chatKey={d.key} project={project?.path ?? ''} cwd={d.cwd} folder={d.folder} ask={pendingAsk ?? null} onOpenInside={openInside} title={title} seenKey={d.session} />
+        <ChatThread key={`${d.key}:${d.session}`} chatKey={d.key} project={project?.path ?? ''} cwd={d.cwd} folder={d.folder} ask={pendingAsk ?? null} onOpenInside={openInside} title={title} seenKey={d.session} team={teamView} />
       ) : (
         <p className="p-4 text-sm text-muted">{t('chat.starting')}</p>
       )}
@@ -128,7 +131,7 @@ export default function Conversation({
       conversation: (marks: FeedMark[] = [], team = false) => (
         <div id="mission-conversation" className="relative h-full min-h-0">
           {d.alive ? (
-            <ChatThread key={`${d.key}:${d.session}`} chatKey={d.key} project={project.path} cwd={d.cwd} folder={d.folder} ask={pendingAsk ?? null} onOpenInside={openInside} title={mission.title || title} seenKey={d.session} marks={marks} team={team ? mission : null} />
+            <ChatThread key={`${d.key}:${d.session}`} chatKey={d.key} project={project.path} cwd={d.cwd} folder={d.folder} ask={pendingAsk ?? null} onOpenInside={openInside} title={mission.title || title} seenKey={d.session} marks={marks} team={team} mission={mission} />
           ) : (
             <p className="p-4 text-sm text-muted">{t('chat.starting')}</p>
           )}
@@ -140,7 +143,7 @@ export default function Conversation({
 
   return (
     <div className="flex h-full flex-col bg-surface-high">
-      <ConversationHeader project={project.path} name={project.name} facts={[where]} />
+      <ConversationHeader project={project.path} name={project.name} facts={[where]} right={<TeamToggle />} />
       {failure && (
         <div className="flex min-h-8 shrink-0 items-center gap-2 border-b border-subtle px-4 font-mono text-xs text-muted">
           <StateDot state="danger" />

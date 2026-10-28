@@ -1,5 +1,5 @@
-// The « team view » of a mission's conversation, behind its head's toggle — Jarvis asks, the agents answer, as a dev
-// team's channel on Discord. Read from the same transcript as today's view and the mission's runs (teamModel.ts).
+// The « team view » of a conversation, behind its head's toggle — Jarvis asks, the agents answer, as a dev team's
+// channel on Discord. Read from the same transcript as today's view (teamModel.ts); a mission's adds its tickets.
 import { useEffect, useState } from 'react'
 import { cn } from 'cn'
 import type { ChatState } from '../../../../shared/chat'
@@ -23,9 +23,9 @@ import { AuthorAvatar, authorColor, roleColor, roleName, type Author } from '@/c
 import { TypingDots, agentState, openAgentThread, useAgentNow } from '@/components/conversation/agents'
 import { verbOf } from '@/components/conversation/tools'
 import { useNow } from '@/lib/useNow'
-import { stepWord } from './parts'
+import { stepWord } from '@/components/mission/parts'
+import { TicketTree, type Brief } from '@/components/mission/ticketTree'
 import { ReportSheet, type Reading } from './teamReport'
-import { TicketTree, type Brief } from './ticketTree'
 import { TeamNow } from './teamNow'
 import { askOf, folds, personLine, reportBody, sentAgents, teamSectionsOf, wordCount, type TeamMessage, type TeamSection } from './teamModel'
 
@@ -82,13 +82,13 @@ const same = (a: Author, b: Author): boolean => a.kind === b.kind && (a.kind !==
 const openTicket = (id: string): void => void window.dispatchEvent(new CustomEvent('jarvis:open-ticket', { detail: id }))
 
 /**
- * The team view's stream: the mission's conversation in sections, one per ticket — a sticky bar over each says which
- * ticket and where it stands; a ticket shipped folds to one line of its steps. In them, my words, my briefs to the
- * agents ('@Planificateur, peux-tu …'), their answers as replies with their report joined, a question to you lit. A
- * ticket also reads as its tree (ticketTree.tsx): a finished one by default, any one from its bar.
- * `jump`: asked from outside (the strip), the message to go to.
+ * The team view's stream: my words, yours, my briefs to the agents ('@Planificateur, peux-tu …'), their answers as
+ * replies with their report joined, a question to you lit, in the conversation's order. A mission's (`mission`) in
+ * sections, one per ticket — a sticky bar over each says which ticket and where it stands —; a ticket also reads as its
+ * tree (ticketTree.tsx): a finished one by default, any one from its bar. `jump`: asked from outside (the strip), the
+ * message to go to.
  */
-export function TeamStream({ s, mission, ctx, jump }: { s: ChatState; mission: MissionView; ctx: Ctx; jump: TeamJump }): React.JSX.Element {
+export function TeamStream({ s, mission = null, ctx, jump }: { s: ChatState; mission?: MissionView | null; ctx: Ctx; jump: TeamJump }): React.JSX.Element {
   const working = sentAgents(s).some((a) => a.call.status === 'running' || a.working === true)
   const now = useNow(working)
   const sections = teamSectionsOf(s, mission)
@@ -115,18 +115,21 @@ export function TeamStream({ s, mission, ctx, jump }: { s: ChatState; mission: M
   }, [lit])
 
   const answers = new Set(sections.flatMap((x) => x.messages.flatMap((m) => (m.kind === 'answer' ? [m.agent.id] : []))))
+  // A line between two days: over a section that opens one (its bar under it), else between two of its messages.
   let day = ''
+  const newDay = (at: string): boolean => {
+    if (!at || dayOf(at) === day) return false
+    day = dayOf(at)
+    return true
+  }
   const out: React.JSX.Element[] = []
   for (const section of sections) {
     const first = section.messages[0]?.at ?? ''
-    if (first && dayOf(first) !== day) {
-      out.push(<DayLine key={`day-${section.id}`} iso={first} />)
-      day = dayOf(first)
-    }
+    if (newDay(first)) out.push(<DayLine key={`day-${section.id}`} iso={first} />)
     const tree = !!section.ticket && asTree(section) && section.messages.some((m) => m.kind === 'brief')
     out.push(
       <section key={section.id} className="mt-space-message flex flex-col first:mt-0">
-        {section.ticket && <TicketBar ticket={section.ticket} mission={mission} section={section} tree={tree} onTree={() => flip(section.id)} />}
+        {section.ticket && mission && <TicketBar ticket={section.ticket} mission={mission} section={section} tree={tree} onTree={() => flip(section.id)} />}
         {tree ? (
           <div className="px-4 pt-1">
             <TicketTree briefs={briefsUntil(sections, section)} answered={(id) => answers.has(id)} now={now} onJump={go} />
@@ -134,8 +137,10 @@ export function TeamStream({ s, mission, ctx, jump }: { s: ChatState; mission: M
         ) : (
           section.messages.map((m, k) => {
             const prev = section.messages[k - 1]
-            const head = !prev || m.kind === 'answer' || !same(authorOf(prev), authorOf(m)) || (!!m.at && !!prev.at && Date.parse(m.at) - Date.parse(prev.at) > GAP)
-            return <TeamLine key={m.id} m={m} mission={mission} head={head} lit={lit === m.id} ctx={ctx} now={now} onRead={setReading} onJump={go} />
+            const turned = k > 0 && newDay(m.at)
+            const head = !prev || turned || m.kind === 'answer' || !same(authorOf(prev), authorOf(m)) || (!!m.at && !!prev.at && Date.parse(m.at) - Date.parse(prev.at) > GAP)
+            const line = <TeamLine key={m.id} m={m} mission={mission} head={head} lit={lit === m.id} ctx={ctx} now={now} onRead={setReading} onJump={go} />
+            return turned ? [<DayLine key={`day-${m.id}`} iso={m.at} />, line] : line
           })
         )}
       </section>,
@@ -170,7 +175,7 @@ function TicketBar({ ticket, mission, section, tree, onTree }: { ticket: TicketR
       {section.messages.some((m) => m.kind === 'brief') && (
         <Button variant="quiet" size="xs" type="button" onClick={onTree} aria-pressed={tree}>
           {tree ? <Chat className="size-3.5" /> : <GitBranch className="size-3.5" />}
-          {t(tree ? 'missionChannel.team.messages' : 'missionChannel.team.tree')}
+          {t(tree ? 'conversation.team.messages' : 'conversation.team.tree')}
         </Button>
       )}
     </div>
@@ -191,7 +196,7 @@ function TicketState({ ticket: x, mission }: { ticket: TicketRow; mission: Missi
  * One message, as Discord's: with its head — the face in the gutter, the name in its colour, the time — when it opens
  * a run of its author, an answer always with its reply line over it. A question to you sits on an amber wash.
  */
-function TeamLine({ m, mission, head, lit, ctx, now, onRead, onJump }: { m: TeamMessage; mission: MissionView; head: boolean; lit: boolean; ctx: Ctx; now: number; onRead: (r: Reading) => void; onJump: (id: string) => void }): React.JSX.Element {
+function TeamLine({ m, mission, head, lit, ctx, now, onRead, onJump }: { m: TeamMessage; mission: MissionView | null; head: boolean; lit: boolean; ctx: Ctx; now: number; onRead: (r: Reading) => void; onJump: (id: string) => void }): React.JSX.Element {
   const author = authorOf(m)
   const asking = m.kind === 'question' && m.open
   const live = m.kind === 'answer' && agentState(m.agent, now).running
@@ -207,8 +212,8 @@ function TeamLine({ m, mission, head, lit, ctx, now, onRead, onJump }: { m: Team
           avatar={<AuthorAvatar author={{ kind: 'jarvis' }} size={16} />}
           name={t('conversation.jarvis')}
           color={authorColor({ kind: 'jarvis' })}
-          excerpt={`@${roleName(m.role)}${t('missionChannel.team.ask', { task: askOf(String(m.agent.call.input.description ?? ''), mission) })}`}
-          label={t('missionChannel.team.jump', { name: t('conversation.jarvis') })}
+          excerpt={`@${roleName(m.role)}${t('conversation.team.ask', { task: askOf(String(m.agent.call.input.description ?? ''), mission) })}`}
+          label={t('conversation.team.jump', { name: t('conversation.jarvis') })}
           onJump={() => onJump(`brief-${m.agent.id}`)}
         />
       )}
@@ -230,7 +235,7 @@ function MessageHead({ author, at, live, failed, asks }: { author: Author; at: s
       {live ? (
         <span className="flex shrink-0 items-center gap-1.5 self-center text-xs text-muted">
           <TypingDots />
-          {t('missionChannel.team.typing')}
+          {t('conversation.team.typing')}
         </span>
       ) : (
         at && (
@@ -239,14 +244,14 @@ function MessageHead({ author, at, live, failed, asks }: { author: Author; at: s
           </time>
         )
       )}
-      {failed && <Pill tone="danger" size="sm" className="self-center">{t('missionChannel.team.failed')}</Pill>}
-      {asks && <Pill tone="attention" size="sm" className="self-center">{t('missionChannel.team.asks')}</Pill>}
+      {failed && <Pill tone="danger" size="sm" className="self-center">{t('conversation.team.failed')}</Pill>}
+      {asks && <Pill tone="attention" size="sm" className="self-center">{t('conversation.team.asks')}</Pill>}
     </div>
   )
 }
 
 /** What a message says: words, a brief with its @mention, an answer's line for you and its report, a live agent's doing. */
-function Body({ m, mission, ctx, now, live, onRead }: { m: TeamMessage; mission: MissionView; ctx: Ctx; now: number; live: boolean; onRead: (r: Reading) => void }): React.JSX.Element {
+function Body({ m, mission, ctx, now, live, onRead }: { m: TeamMessage; mission: MissionView | null; ctx: Ctx; now: number; live: boolean; onRead: (r: Reading) => void }): React.JSX.Element {
   switch (m.kind) {
     case 'you':
       return <p className="proto-message-text text-md whitespace-pre-wrap text-default">{m.text}</p>
@@ -258,13 +263,13 @@ function Body({ m, mission, ctx, now, live, onRead }: { m: TeamMessage; mission:
       return (
         <div className="flex min-w-0 flex-col gap-1">
           <p className="proto-message-text text-md text-default">
-            <Mention name={t('missionChannel.team.you')} you /> {m.text}
+            <Mention name={t('conversation.team.you')} you /> {m.text}
           </p>
           {m.open && (
             <span className="flex items-center gap-2">
               <Pill tone="attention" size="sm" dot>{t('mission.ticketState.waiting')}</Pill>
               <Button variant="link" size="inline" type="button" className="text-sm text-default hover:underline" onClick={(e) => e.currentTarget.closest('.overflow-y-auto')?.scrollTo({ top: Number.MAX_SAFE_INTEGER, behavior: 'smooth' })}>
-                {t('missionChannel.team.answer')}
+                {t('conversation.team.answer')}
               </Button>
             </span>
           )}
@@ -276,12 +281,12 @@ function Body({ m, mission, ctx, now, live, onRead }: { m: TeamMessage; mission:
       return (
         <p className="proto-message-text text-md text-default">
           <Mention name={role} color={roleColor(m.role)} />
-          {t('missionChannel.team.ask', { task: askOf(String(m.agent.call.input.description ?? ''), mission) })}
+          {t('conversation.team.ask', { task: askOf(String(m.agent.call.input.description ?? ''), mission) })}
           {prompt && (
             <>
               {' '}
-              <Button variant="link" size="inline" type="button" className="text-sm hover:underline" onClick={() => onRead({ author: { kind: 'jarvis' }, title: t('missionChannel.team.briefTitle', { role }), meta: `${t('missionChannel.team.words', { count: wordCount(prompt), n: NUMBER.format(wordCount(prompt)) })} · ${t('missionChannel.team.english')}`, text: prompt })}>
-                {t('missionChannel.team.brief')}
+              <Button variant="link" size="inline" type="button" className="text-sm hover:underline" onClick={() => onRead({ author: { kind: 'jarvis' }, title: t('conversation.team.briefTitle', { role }), meta: `${t('conversation.team.words', { count: wordCount(prompt), n: NUMBER.format(wordCount(prompt)) })} · ${t('conversation.team.english')}`, text: prompt })}>
+                {t('conversation.team.brief')}
               </Button>
             </>
           )}
@@ -300,8 +305,8 @@ function Answer({ m, now, onRead }: { m: Extract<TeamMessage, { kind: 'answer' }
   const role = roleName(m.role)
   const words = wordCount(body)
   const { elapsed } = agentState(m.agent, now)
-  const meta = [t('missionChannel.team.words', { count: words, n: NUMBER.format(words) }), t('missionChannel.team.english'), elapsed >= 1000 ? formatDuration(elapsed) : ''].filter(Boolean).join(' · ')
-  const title = t('missionChannel.team.report', { role })
+  const meta = [t('conversation.team.words', { count: words, n: NUMBER.format(words) }), t('conversation.team.english'), elapsed >= 1000 ? formatDuration(elapsed) : ''].filter(Boolean).join(' · ')
+  const title = t('conversation.team.report', { role })
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
       <p className="proto-message-text text-md text-default">{personLine(report)}</p>
@@ -319,7 +324,7 @@ function LiveAnswer({ m, ctx, now }: { m: Extract<TeamMessage, { kind: 'answer' 
   return (
     <p className="flex min-w-0 items-center gap-2 text-sm">
       <span className="min-w-0 truncate text-default">{said}</span>
-      {elapsed >= 1000 && <span className="shrink-0 text-xs text-muted tabular-nums">{t('missionChannel.team.since', { duration: formatDuration(elapsed) })}</span>}
+      {elapsed >= 1000 && <span className="shrink-0 text-xs text-muted tabular-nums">{t('conversation.team.since', { duration: formatDuration(elapsed) })}</span>}
       <Button variant="link" size="inline" type="button" className="shrink-0 text-sm hover:underline" onClick={() => openAgentThread(ctx, m.agent)}>
         {t('conversation.openThread')} ›
       </Button>

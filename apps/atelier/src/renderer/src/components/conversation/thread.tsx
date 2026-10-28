@@ -17,8 +17,8 @@ import { TypingLine } from '@/components/conversation/agents'
 import { BackToPresent, Stream } from '@/components/conversation/stream'
 import { type Pasted, Composer, Wizz } from '@/components/conversation/composer'
 import { DropOverlay } from '@/components/ui/drop-overlay'
-import { TeamStream, useTeamJump } from '@/components/mission/teamView'
-import { TeamNow } from '@/components/mission/teamNow'
+import { TeamStream, useTeamJump } from './teamView'
+import { TeamNow } from './teamNow'
 
 /**
  * Jarvis in a chat (decision 024), with Discord's codes (GLOSSARY.md, 'Message', 2026-10-27): every message on the
@@ -39,7 +39,8 @@ export default function ChatThread({
   title = '',
   seenKey = '',
   marks = [],
-  team = null,
+  team = false,
+  mission = null,
 }: {
   chatKey: string
   project: string
@@ -57,8 +58,10 @@ export default function ChatThread({
   seenKey?: string
   /** what happened beside the words (a mission's tickets), set in the stream at its time */
   marks?: FeedMark[]
-  /** a mission's conversation drawn as its team view (mission/teamView.tsx): the mission whose runs and tickets it reads */
-  team?: MissionView | null
+  /** drawn as its team view (teamView.tsx) rather than today's */
+  team?: boolean
+  /** the mission this conversation is the brain of: its tickets, in the team view */
+  mission?: MissionView | null
 }): React.JSX.Element {
   const { s, known, loads } = useChat(chatKey, project)
   // How the composer joins files: a drop anywhere on the pane goes through it.
@@ -254,7 +257,7 @@ export default function ChatThread({
         className="flex h-full min-h-0 flex-col"
       >
         <div ref={thread} data-thread className="relative flex h-full min-h-0 flex-col">
-          {team && <TeamNow s={s} mission={team} asking={ask !== null} ctx={ctx} onJump={goTo} />}
+          {team && <TeamNow s={s} mission={mission} asking={ask !== null} ctx={ctx} onJump={goTo} />}
           <div ref={scroller} onScroll={onScroll} onWheel={onWheel} onMouseUp={onSelect} className="relative min-h-0 flex-1 overflow-y-auto">
             {/* A band across the top with its shadow, never a bubble (Theo, 2026-10-26: a bubble is
                 confusing, it looks like a message in the feed). */}
@@ -277,7 +280,7 @@ export default function ChatThread({
               {/* A conversation not yet begun: one grey line, before anyone spoke. */}
               {s.items.length === 0 && !s.streaming && !ask && <p className="px-4 text-sm text-muted">{t('chatView.msnIntro')}</p>}
               {team ? (
-                <TeamStream s={s} mission={team} ctx={ctx} jump={jump} />
+                <TeamStream s={s} mission={mission} ctx={ctx} jump={jump} />
               ) : (
                 <Stream s={s} known={known} ctx={ctx} streamed={streamed.current} unread={unread.current ?? ''} marks={marks} />
               )}

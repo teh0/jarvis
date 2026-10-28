@@ -191,7 +191,7 @@ export type MissionChannelProps = {
   events: TrailEvent[]
   onStopAll?: () => void
   /**
-   * the conversation, with what happened beside the words set in it — or, `team`, drawn as the team view (teamView.tsx):
+   * the conversation, with what happened beside the words set in it — or, `team`, drawn as the team view (conversation/teamView.tsx):
    * the same conversation, kept in place when the head's toggle switches it
    */
   conversation: (marks?: FeedMark[], team?: boolean) => React.ReactNode

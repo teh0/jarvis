@@ -4,13 +4,19 @@ import { describe, expect, it } from 'vitest'
 import { chatOf, type ChatRecord } from '../../../../shared/chat'
 import type { RunRow, TicketRow } from '../../../../shared/entities'
 import { t } from '../../../../shared/i18n'
-import { sampleMission } from './missionSample'
-import { sampleConversation } from './conversationSample'
+import { sampleMission } from '../mission/missionSample'
+import { sampleConversation } from '../mission/conversationSample'
 import { askOf, folds, personLine, reportBody, sectionDigest, sentAgents, teamMessagesOf, teamSectionsOf, wordCount, type TeamMessage } from './teamModel'
 
 const { mission } = sampleMission()
 const { s } = sampleConversation(mission)
 const now = Date.now()
+/** A transcript as Claude Code writes it, from this folder's fixtures. */
+const transcript = (name: string): ChatRecord[] =>
+  readFileSync(join(import.meta.dirname, '__fixtures__', name), 'utf8')
+    .split('\n')
+    .filter(Boolean)
+    .map((l) => JSON.parse(l) as ChatRecord)
 const said = (m: TeamMessage): string => (m.kind === 'brief' || m.kind === 'answer' ? `${m.kind}:${m.agent.id}` : m.kind)
 
 /**
@@ -19,15 +25,16 @@ const said = (m: TeamMessage): string => (m.kind === 'brief' || m.kind === 'answ
  * their line for the person: what an older session shows.
  */
 const real = {
-  s: chatOf(
-    readFileSync(join(import.meta.dirname, '__fixtures__', 'mission-larder.jsonl'), 'utf8')
-      .split('\n')
-      .filter(Boolean)
-      .map((l) => JSON.parse(l) as ChatRecord),
-  ),
+  s: chatOf(transcript('mission-larder.jsonl')),
   ...(JSON.parse(readFileSync(join(import.meta.dirname, '__fixtures__', 'mission-larder.json'), 'utf8')) as { runs: RunRow[]; tickets: TicketRow[] }),
 }
 const LAR5 = real.tickets[0].id
+
+/**
+ * A real discussion, no mission behind it (the test Jarvis's, 2026-10-24): questions answered by me, and one task I
+ * sent an investigator in the foreground (« Compter les fichiers .js »), whose report has no line for the person.
+ */
+const discussion = chatOf(transcript('discussion-larder.jsonl'))
 
 describe('the team view, on the sample mission', () => {
   it('says each agent as my brief then its answer: next to it in the foreground, where it came back in the background', () => {
@@ -107,6 +114,34 @@ describe('the team view, on a real mission', () => {
   it('asks the task an older description says, its ticket by its number in the mission', () => {
     const asks = messages.flatMap((m) => (m.kind === 'brief' ? [askOf(String(m.agent.call.input.description), real)] : []))
     expect(asks).toEqual(['planifier #1', 'coder #1', 'relire #1', 'démo de #1'])
+  })
+})
+
+describe('the team view, on a discussion', () => {
+  it('reads the transcript alone: my words, yours and the agent I sent, in their order, none about a ticket', () => {
+    const messages = teamMessagesOf(discussion)
+    expect(messages.map(said)).toEqual(['you', 'jarvis', 'you', 'jarvis', 'you', `brief:${sentAgents(discussion)[0].id}`, `answer:${sentAgents(discussion)[0].id}`, 'jarvis', 'you', 'jarvis', 'you', 'jarvis', 'you', 'jarvis'])
+    expect(messages.every((m) => m.ticket === null)).toBe(true)
+    const answer = messages.find((m) => m.kind === 'answer')
+    expect(answer).toMatchObject({ role: 'investigator', run: null })
+    // Back in the foreground: my words after it come after its answer.
+    expect(Date.parse(answer?.at ?? '')).toBeLessThanOrEqual(Date.parse(messages[7].at))
+  })
+
+  it('holds them in one section, with no ticket, that never folds', () => {
+    const sections = teamSectionsOf(discussion)
+    expect(sections).toHaveLength(1)
+    expect(sections[0].ticket).toBeNull()
+    expect(folds(sections[0], now)).toBe(false)
+    expect(sectionDigest(sections[0], now).steps).toEqual([])
+  })
+
+  it('asks the task its description says, and reads an agent with no line for you by its report\'s first line', () => {
+    const [agent] = sentAgents(discussion)
+    expect(askOf(String(agent.call.input.description))).toBe('compter les fichiers .js')
+    // A ticket's id in a discussion's words stays as said: no mission numbers it.
+    expect(askOf('Relire APP-52')).toBe('relire APP-52')
+    expect(personLine(agent.call.result)).toMatch(/^Counts of \.js files, excluding node_modules/)
   })
 })
 

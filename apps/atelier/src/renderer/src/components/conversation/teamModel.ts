@@ -1,7 +1,8 @@
-// The « team view » of a mission's conversation (teamView.tsx), read from the same transcript as today's view and the
-// mission's runs: Jarvis asks, the agents answer, as a dev team's channel. Nothing is guessed from what is said: which
-// ticket a message is about comes from the facts around it (agents sent, tickets moved), what an agent is asked from
-// its call's description (skills/mission), what it says to you from the line its report ends with (skills/step).
+// The « team view » of a conversation (teamView.tsx), read from the same transcript as today's view: Jarvis asks, the
+// agents answer, as a dev team's channel — a discussion's, or a mission's. Nothing is guessed from what is said: what an
+// agent is asked comes from its call's description (skills/brain), what it says to you from the line its report ends
+// with (skills/step, agents/). A mission adds its layer, read from its runs and tickets: which ticket a message is
+// about, from the facts around it (agents sent, tickets moved), and each ticket's number in it.
 import type { ChatItem, ChatState, ToolCall } from '../../../../shared/chat'
 import type { MissionView, RunRow, TicketRow } from '../../../../shared/entities'
 import { missionTicketTag } from '../../../../shared/missionNumber'
@@ -11,11 +12,14 @@ import { agentState, reportExcerpt } from '@/components/conversation/agents'
 
 export type AgentItem = Extract<ChatItem, { kind: 'agent' }>
 
-/** What the team view reads of a mission. */
+/** What the team view reads of a mission, when the conversation is one's brain (null: a discussion). */
 export type TeamMission = Pick<MissionView, 'runs' | 'tickets'>
 
+/** A discussion has no runs nor tickets: every message is the conversation's own. */
+const NO_MISSION: TeamMission = { runs: [], tickets: [] }
+
 /**
- * A message of the team view, with the ticket it is about (null: the mission's own). Jarvis's brief to an agent and the
+ * A message of the team view, with the ticket it is about (null: the conversation's own — always, in a discussion). Jarvis's brief to an agent and the
  * agent's answer are two messages, the answer a reply to the brief (Discord's codes); my own reads and commands are
  * not said here — today's view keeps them.
  */
@@ -30,7 +34,7 @@ export type TeamMessage = { id: string; at: string; ticket: string | null } & (
   | { kind: 'error'; text: string }
 )
 
-/** A run of messages about one ticket (null: the mission's own), in the conversation's order. */
+/** A run of messages about one ticket (null: the conversation's own), in its order; a discussion is one. */
 export type TeamSection = { id: string; ticket: TicketRow | null; messages: TeamMessage[] }
 
 const iso = (ms: number | undefined): string => (ms && Number.isFinite(ms) ? new Date(ms).toISOString() : '')
@@ -39,7 +43,7 @@ const iso = (ms: number | undefined): string => (ms && Number.isFinite(ms) ? new
 const TICKET_KEY = /\b[A-Z]{2,8}-(\d+)\b/g
 
 /** The mission's ticket of a global number: « LAR-5 » is the project's fifth. */
-const byNumber = (mission: Pick<MissionView, 'tickets'>, n: string): TicketRow | undefined => mission.tickets.find((x) => x.number === Number(n))
+const byNumber = (mission: Pick<TeamMission, 'tickets'>, n: string): TicketRow | undefined => mission.tickets.find((x) => x.number === Number(n))
 
 /** The mission's ticket a text names by its global id, the first one it holds. */
 function namedTicket(text: string, mission: TeamMission): string | null {
@@ -118,13 +122,13 @@ function entriesOf(s: ChatState, mission: TeamMission): Entry[] {
 }
 
 /**
- * The team's messages, each with the ticket it is about, read from the facts of the turn it is in (a turn begins with
- * your words), never from what it says. An agent's: its own. Mine: the ticket I start work on right after it, before
- * anything else is said (I say what I'm about to do), else the last one the turn moved, sent or heard back from; none,
- * the mission's own. Yours: the mission's own.
+ * The team's messages in the conversation's order. In a mission (`mission`), each with the ticket it is about, read
+ * from the facts of the turn it is in (a turn begins with your words), never from what it says. An agent's: its own.
+ * Mine: the ticket I start work on right after it, before anything else is said (I say what I'm about to do), else the
+ * last one the turn moved, sent or heard back from; none, the mission's own. Yours: the mission's own.
  */
-export function teamMessagesOf(s: ChatState, mission: TeamMission): TeamMessage[] {
-  const entries = entriesOf(s, mission)
+export function teamMessagesOf(s: ChatState, mission: TeamMission | null = null): TeamMessage[] {
+  const entries = entriesOf(s, mission ?? NO_MISSION)
   const out: TeamMessage[] = []
   let turn: string | null = null
   entries.forEach((e, k) => {
@@ -143,13 +147,13 @@ export function teamMessagesOf(s: ChatState, mission: TeamMission): TeamMessage[
   return out
 }
 
-/** The team's messages in sections, a new one each time the ticket changes. */
-export function teamSectionsOf(s: ChatState, mission: TeamMission): TeamSection[] {
+/** The team's messages in sections, a new one each time the ticket changes: a discussion's all in one. */
+export function teamSectionsOf(s: ChatState, mission: TeamMission | null = null): TeamSection[] {
   const out: TeamSection[] = []
   for (const m of teamMessagesOf(s, mission)) {
     const section = out.at(-1)
     if (section && (section.ticket?.id ?? null) === m.ticket) section.messages.push(m)
-    else out.push({ id: `section-${m.id}`, ticket: (m.ticket && mission.tickets.find((x) => x.id === m.ticket)) || null, messages: [m] })
+    else out.push({ id: `section-${m.id}`, ticket: (m.ticket && mission?.tickets.find((x) => x.id === m.ticket)) || null, messages: [m] })
   }
   return out
 }
@@ -198,14 +202,14 @@ export const reportBody = (report: string): string => report.replace(PERSON, '')
 export const wordCount = (text: string): number => text.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length
 
 /**
- * A task as I ask it, from its call's description (skills/mission: an infinitive in the person's language, the ticket's
- * id in parentheses). The id in parentheses or after a dash goes — the ticket's bar says it —; one inside the words
- * becomes its number in the mission (« Planifier LAR-5 » → « planifier #1 »). The first letter lowered, unless it
- * opens on a name in capitals ('API', 'PR').
+ * A task as I ask it, from its call's description (skills/brain: a short infinitive in the person's language; in a
+ * mission, the ticket's id in parentheses). In a mission, the id in parentheses or after a dash goes — the ticket's bar
+ * says it —; one inside the words becomes its number in the mission (« Planifier LAR-5 » → « planifier #1 »). The
+ * first letter lowered, unless it opens on a name in capitals ('API', 'PR').
  */
-export function askOf(task: string, mission: Pick<MissionView, 'tickets'>): string {
+export function askOf(task: string, mission: Pick<TeamMission, 'tickets'> | null = null): string {
   const tag = (n: string): string => {
-    const hit = byNumber(mission, n)
+    const hit = mission && byNumber(mission, n)
     return hit ? missionTicketTag(mission, hit.id) : ''
   }
   const said = task

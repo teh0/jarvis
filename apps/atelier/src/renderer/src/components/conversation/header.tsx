@@ -8,9 +8,9 @@ import { IdentityBand } from '@/components/shell/identityRow'
 /**
  * A discussion's head under the window's title bar (langage.md, 'The conversation'): the identity row every window
  * shares — the project's square, its name, '› Discussion' — and on the same line, in mono grey, its facts: the
- * branch the discussion works on. One row, nothing else.
+ * branch the discussion works on; at the right, its glyphs (the team view's). One row, nothing else.
  */
-export function ConversationHeader({ project, name, facts = [] }: { project: string; name: string; facts?: Fact[] }): React.JSX.Element {
+export function ConversationHeader({ project, name, facts = [], right }: { project: string; name: string; facts?: Fact[]; right?: React.ReactNode }): React.JSX.Element {
   const any = facts.some((f) => (typeof f === 'string' ? f !== '' : !!f && f.text !== ''))
   return (
     <IdentityBand
@@ -19,6 +19,7 @@ export function ConversationHeader({ project, name, facts = [] }: { project: str
       crumb={<span className="font-sans text-sm">{t('desktop.discussion')}</span>}
       // 48 px, the height of the shell's heads beside it (GLOSSARY.md, 'The screen').
       className="h-12 justify-center py-0"
+      right={right}
       inline={
         any && (
           <>

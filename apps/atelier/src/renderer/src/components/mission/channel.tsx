@@ -5,7 +5,7 @@ import type { FeedMark } from '@/components/conversation/blocks'
 import { sampleMission } from '@/components/mission/missionSample'
 import { sampleConversation } from '@/components/mission/conversationSample'
 import { MissionPage } from './page'
-import { TeamPreview } from './teamView'
+import { TeamPreview } from '@/components/conversation/teamView'
 import type { MissionChannelProps } from './parts'
 
 /** A mission's channel: its page (page.tsx), the version Theo chose on 2026-10-27. */

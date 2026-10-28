@@ -13,7 +13,7 @@ import { TicketPanel, ticketTab, type TicketTab } from './ticketPanel'
 import type { Ctx } from '@/components/mission/types'
 import { missionFeedMarks } from './markLine'
 import { MissionJournal } from './journal'
-import { TeamToggle, useTeamView } from './teamNow'
+import { TeamToggle, useTeamView } from '@/components/conversation/teamNow'
 
 /** What the page's right panel holds: one of the mission's views. */
 type Pane = { kind: 'view'; view: PaneView }
@@ -32,7 +32,7 @@ type Sheet = { id: string; tab: TicketTab | null; agent: RunRow | null }
 export function MissionPage({ mission: m, projectName, asking, diff, ctx, events, onStopAll, conversation }: MissionChannelProps): React.JSX.Element {
   const shell = useContext(ShellPanel)
   // The conversation as the team view (teamView.tsx), as this viewer last left it.
-  const [teamView, setTeamView] = useTeamView()
+  const [teamView] = useTeamView()
   const [pane, setPane] = useState<Pane | null>(null)
   const [sheet, setSheet] = useState<Sheet | null>(null)
   useEffect(() => {
@@ -81,7 +81,7 @@ export function MissionPage({ mission: m, projectName, asking, diff, ctx, events
         onReleases={() => open({ kind: 'view', view: 'releases' })}
         right={
           <>
-            <TeamToggle on={teamView} onChange={setTeamView} />
+            <TeamToggle />
             <PaneTabs
               current={view}
               onPick={(v) => open(view === v ? null : { kind: 'view', view: v })}
