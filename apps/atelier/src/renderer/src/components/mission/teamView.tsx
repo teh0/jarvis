@@ -1,5 +1,5 @@
-// PROTOTYPE (dev only, behind the mission head's toggle): the « team view » of a mission's conversation — Jarvis asks,
-// the agents answer, as a dev team's channel on Discord. Read from the same transcript as today's view (teamPrototype.ts).
+// The « team view » of a mission's conversation, behind its head's toggle — Jarvis asks, the agents answer, as a dev
+// team's channel on Discord. Read from the same transcript as today's view and the mission's runs (teamModel.ts).
 import { useEffect, useState } from 'react'
 import { cn } from 'cn'
 import type { ChatState } from '../../../../shared/chat'
@@ -24,10 +24,10 @@ import { TypingDots, agentState, openAgentThread, useAgentNow } from '@/componen
 import { verbOf } from '@/components/conversation/tools'
 import { useNow } from '@/lib/useNow'
 import { stepWord } from './parts'
-import { ReportSheet, type Reading } from './teamReportPrototype'
-import { TicketTree, type Brief } from './ticketTreePrototype'
-import { TeamNow } from './teamNowPrototype'
-import { askOf, folds, personLine, reportBody, teamSectionsOf, wordCount, type TeamMessage, type TeamSection } from './teamPrototype'
+import { ReportSheet, type Reading } from './teamReport'
+import { TicketTree, type Brief } from './ticketTree'
+import { TeamNow } from './teamNow'
+import { askOf, folds, personLine, reportBody, sentAgents, teamSectionsOf, wordCount, type TeamMessage, type TeamSection } from './teamModel'
 
 /** A step's phase, for its colour (as the ticket list's). */
 const PHASE: Partial<Record<string, Phase>> = { plan: 'plan', code: 'implement', review: 'review', demo: 'demo', release: 'release' }
@@ -38,6 +38,15 @@ const NUMBER = new Intl.NumberFormat('fr-FR')
 /** Where a message of the team view is, for a jump to it (the strip, a reply's preview). */
 const teamAnchor = (id: string): string => `team-${id}`
 
+/** A message to go to, asked from outside the stream (the strip over it); `n` makes a repeat count. */
+export type TeamJump = { id: string; n: number } | null
+
+/** The jump the strip asks for, and how to ask it. */
+export function useTeamJump(): [TeamJump, (id: string) => void] {
+  const [jump, setJump] = useState<TeamJump>(null)
+  return [jump, (id) => setJump((j) => ({ id, n: (j?.n ?? 0) + 1 }))]
+}
+
 /**
  * The team view of a conversation given whole (the sample mission's, nothing live behind): the strip over it — a click
  * there goes to the message —, the team's stream, the question card and the box under it as in today's view.
@@ -45,8 +54,7 @@ const teamAnchor = (id: string): string => `team-${id}`
 export function TeamPreview({ s, mission, ask, asking, cwd }: { s: ChatState; mission: MissionView; ask: Ask | null; asking: boolean; cwd: string }): React.JSX.Element {
   const links = useLinks(() => undefined)
   const ctx: Ctx = { cwd, links, chatKey: '', project: '' }
-  const [jump, setJump] = useState<{ id: string; n: number } | null>(null)
-  const go = (id: string): void => setJump((j) => ({ id, n: (j?.n ?? 0) + 1 }))
+  const [jump, go] = useTeamJump()
   return (
     <ConversationPreview
       s={s}
@@ -77,11 +85,11 @@ const openTicket = (id: string): void => void window.dispatchEvent(new CustomEve
  * The team view's stream: the mission's conversation in sections, one per ticket — a sticky bar over each says which
  * ticket and where it stands; a ticket shipped folds to one line of its steps. In them, my words, my briefs to the
  * agents ('@Planificateur, peux-tu …'), their answers as replies with their report joined, a question to you lit. A
- * ticket also reads as its tree (ticketTreePrototype.tsx): a finished one by default, any one from its bar.
+ * ticket also reads as its tree (ticketTree.tsx): a finished one by default, any one from its bar.
  * `jump`: asked from outside (the strip), the message to go to.
  */
-function TeamStream({ s, mission, ctx, jump }: { s: ChatState; mission: MissionView; ctx: Ctx; jump: { id: string; n: number } | null }): React.JSX.Element {
-  const working = [...s.agents.values()].some((a) => a.call.status === 'running' || a.working === true)
+export function TeamStream({ s, mission, ctx, jump }: { s: ChatState; mission: MissionView; ctx: Ctx; jump: TeamJump }): React.JSX.Element {
+  const working = sentAgents(s).some((a) => a.call.status === 'running' || a.working === true)
   const now = useNow(working)
   const sections = teamSectionsOf(s, mission)
   // The sections shown the other way than their default (a finished ticket as its tree, the others as their messages).
@@ -127,7 +135,7 @@ function TeamStream({ s, mission, ctx, jump }: { s: ChatState; mission: MissionV
           section.messages.map((m, k) => {
             const prev = section.messages[k - 1]
             const head = !prev || m.kind === 'answer' || !same(authorOf(prev), authorOf(m)) || (!!m.at && !!prev.at && Date.parse(m.at) - Date.parse(prev.at) > GAP)
-            return <TeamLine key={m.id} m={m} head={head} lit={lit === m.id} ctx={ctx} now={now} onRead={setReading} onJump={go} />
+            return <TeamLine key={m.id} m={m} mission={mission} head={head} lit={lit === m.id} ctx={ctx} now={now} onRead={setReading} onJump={go} />
           })
         )}
       </section>,
@@ -183,13 +191,15 @@ function TicketState({ ticket: x, mission }: { ticket: TicketRow; mission: Missi
  * One message, as Discord's: with its head — the face in the gutter, the name in its colour, the time — when it opens
  * a run of its author, an answer always with its reply line over it. A question to you sits on an amber wash.
  */
-function TeamLine({ m, head, lit, ctx, now, onRead, onJump }: { m: TeamMessage; head: boolean; lit: boolean; ctx: Ctx; now: number; onRead: (r: Reading) => void; onJump: (id: string) => void }): React.JSX.Element {
+function TeamLine({ m, mission, head, lit, ctx, now, onRead, onJump }: { m: TeamMessage; mission: MissionView; head: boolean; lit: boolean; ctx: Ctx; now: number; onRead: (r: Reading) => void; onJump: (id: string) => void }): React.JSX.Element {
   const author = authorOf(m)
   const asking = m.kind === 'question' && m.open
   const live = m.kind === 'answer' && agentState(m.agent, now).running
   return (
     <div
       id={teamAnchor(m.id)}
+      data-line
+      data-you={m.kind === 'you' ? m.id : undefined}
       className={cn('relative min-w-0 py-0.5 transition-colors duration-300', INDENT, head && 'mt-space-xs', asking ? 'bg-warning/10' : lit ? 'bg-hover' : 'hover:bg-hover')}
     >
       {m.kind === 'answer' && (
@@ -197,13 +207,13 @@ function TeamLine({ m, head, lit, ctx, now, onRead, onJump }: { m: TeamMessage; 
           avatar={<AuthorAvatar author={{ kind: 'jarvis' }} size={16} />}
           name={t('conversation.jarvis')}
           color={authorColor({ kind: 'jarvis' })}
-          excerpt={`@${roleName(m.role)}${t('missionChannel.team.ask', { task: askOf(m.agent.call.input.description as string) })}`}
+          excerpt={`@${roleName(m.role)}${t('missionChannel.team.ask', { task: askOf(String(m.agent.call.input.description ?? ''), mission) })}`}
           label={t('missionChannel.team.jump', { name: t('conversation.jarvis') })}
           onJump={() => onJump(`brief-${m.agent.id}`)}
         />
       )}
       {head && <MessageHead author={author} at={m.at} live={live} failed={m.kind === 'answer' && agentState(m.agent, now).failed} asks={m.kind === 'answer' && agentState(m.agent, now).asks} />}
-      <Body m={m} ctx={ctx} now={now} live={live} onRead={onRead} />
+      <Body m={m} mission={mission} ctx={ctx} now={now} live={live} onRead={onRead} />
     </div>
   )
 }
@@ -236,7 +246,7 @@ function MessageHead({ author, at, live, failed, asks }: { author: Author; at: s
 }
 
 /** What a message says: words, a brief with its @mention, an answer's line for you and its report, a live agent's doing. */
-function Body({ m, ctx, now, live, onRead }: { m: TeamMessage; ctx: Ctx; now: number; live: boolean; onRead: (r: Reading) => void }): React.JSX.Element {
+function Body({ m, mission, ctx, now, live, onRead }: { m: TeamMessage; mission: MissionView; ctx: Ctx; now: number; live: boolean; onRead: (r: Reading) => void }): React.JSX.Element {
   switch (m.kind) {
     case 'you':
       return <p className="proto-message-text text-md whitespace-pre-wrap text-default">{m.text}</p>
@@ -266,7 +276,7 @@ function Body({ m, ctx, now, live, onRead }: { m: TeamMessage; ctx: Ctx; now: nu
       return (
         <p className="proto-message-text text-md text-default">
           <Mention name={role} color={roleColor(m.role)} />
-          {t('missionChannel.team.ask', { task: askOf(String(m.agent.call.input.description ?? '')) })}
+          {t('missionChannel.team.ask', { task: askOf(String(m.agent.call.input.description ?? ''), mission) })}
           {prompt && (
             <>
               {' '}

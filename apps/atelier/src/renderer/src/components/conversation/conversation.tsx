@@ -125,10 +125,10 @@ export default function Conversation({
       ctx,
       events: trail,
       onStopAll: d.alive ? () => void window.atelier.chat.halt(d.key) : undefined,
-      conversation: (marks: FeedMark[] = []) => (
+      conversation: (marks: FeedMark[] = [], team = false) => (
         <div id="mission-conversation" className="relative h-full min-h-0">
           {d.alive ? (
-            <ChatThread key={`${d.key}:${d.session}`} chatKey={d.key} project={project.path} cwd={d.cwd} folder={d.folder} ask={pendingAsk ?? null} onOpenInside={openInside} title={mission.title || title} seenKey={d.session} marks={marks} />
+            <ChatThread key={`${d.key}:${d.session}`} chatKey={d.key} project={project.path} cwd={d.cwd} folder={d.folder} ask={pendingAsk ?? null} onOpenInside={openInside} title={mission.title || title} seenKey={d.session} marks={marks} team={team ? mission : null} />
           ) : (
             <p className="p-4 text-sm text-muted">{t('chat.starting')}</p>
           )}

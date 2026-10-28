@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowUp, Quotes } from '@/components/ui/icons'
-import type { Ask } from '../../../../shared/entities'
+import type { Ask, MissionView } from '../../../../shared/entities'
 import type { ChatItem } from '../../../../shared/chat'
 import { useChat } from './useChat'
 import { wroteInstead } from '../../../../shared/reply'
@@ -17,6 +17,8 @@ import { TypingLine } from '@/components/conversation/agents'
 import { BackToPresent, Stream } from '@/components/conversation/stream'
 import { type Pasted, Composer, Wizz } from '@/components/conversation/composer'
 import { DropOverlay } from '@/components/ui/drop-overlay'
+import { TeamStream, useTeamJump } from '@/components/mission/teamView'
+import { TeamNow } from '@/components/mission/teamNow'
 
 /**
  * Jarvis in a chat (decision 024), with Discord's codes (GLOSSARY.md, 'Message', 2026-10-27): every message on the
@@ -37,6 +39,7 @@ export default function ChatThread({
   title = '',
   seenKey = '',
   marks = [],
+  team = null,
 }: {
   chatKey: string
   project: string
@@ -54,6 +57,8 @@ export default function ChatThread({
   seenKey?: string
   /** what happened beside the words (a mission's tickets), set in the stream at its time */
   marks?: FeedMark[]
+  /** a mission's conversation drawn as its team view (mission/teamView.tsx): the mission whose runs and tickets it reads */
+  team?: MissionView | null
 }): React.JSX.Element {
   const { s, known, loads } = useChat(chatKey, project)
   // How the composer joins files: a drop anywhere on the pane goes through it.
@@ -198,6 +203,8 @@ export default function ChatThread({
   const links = useLinks(onOpenInside)
   const refs = useRefs(project)
   const ctx: Ctx = { cwd, links, chatKey, project, openInside: onOpenInside, refs }
+  // In the team view, a message the strip over it leads to.
+  const [jump, goTo] = useTeamJump()
   // The whole conversation as plain text, saved where you say (conversation/chatExport.ts); named after your first words.
   const exportConversation = (): void => {
     const first = s.items.find((x): x is Extract<ChatItem, { kind: 'you' }> => x.kind === 'you')?.text.trim() ?? ''
@@ -247,6 +254,7 @@ export default function ChatThread({
         className="flex h-full min-h-0 flex-col"
       >
         <div ref={thread} data-thread className="relative flex h-full min-h-0 flex-col">
+          {team && <TeamNow s={s} mission={team} asking={ask !== null} ctx={ctx} onJump={goTo} />}
           <div ref={scroller} onScroll={onScroll} onWheel={onWheel} onMouseUp={onSelect} className="relative min-h-0 flex-1 overflow-y-auto">
             {/* A band across the top with its shadow, never a bubble (Theo, 2026-10-26: a bubble is
                 confusing, it looks like a message in the feed). */}
@@ -268,7 +276,11 @@ export default function ChatThread({
             <div className={COLUMN}>
               {/* A conversation not yet begun: one grey line, before anyone spoke. */}
               {s.items.length === 0 && !s.streaming && !ask && <p className="px-4 text-sm text-muted">{t('chatView.msnIntro')}</p>}
-              <Stream s={s} known={known} ctx={ctx} streamed={streamed.current} unread={unread.current ?? ''} marks={marks} />
+              {team ? (
+                <TeamStream s={s} mission={team} ctx={ctx} jump={jump} />
+              ) : (
+                <Stream s={s} known={known} ctx={ctx} streamed={streamed.current} unread={unread.current ?? ''} marks={marks} />
+              )}
               {ask && (
                 <div className={INDENT}>
                   <QuestionCard key={ask.qid} ask={ask} folderId={folder} from={[project.split('/').pop(), title && `#${title}`].filter(Boolean).join(' · ')} />

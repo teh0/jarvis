@@ -1,4 +1,4 @@
-// PROTOTYPE (dev only): a ticket's work by its agents as a git tree, in the team view — Jarvis the trunk, each agent a
+// A ticket's work by its agents as a git tree, in the team view — Jarvis the trunk, each agent a
 // lane, each time one was sent a row; scrolled to its end, scrolled up for the history.
 import { useLayoutEffect, useRef } from 'react'
 import { cn } from 'cn'
@@ -9,7 +9,7 @@ import { HOUR } from '@/components/conversation/blocks'
 import { authorColor, roleColor, roleName, type Role } from '@/components/conversation/members'
 import { agentState } from '@/components/conversation/agents'
 import { stepWord } from './parts'
-import { personLine, type TeamMessage } from './teamPrototype'
+import { personLine, type TeamMessage } from './teamModel'
 
 /** A row's height, a lane's width, the trunk's place: the graph's grid, in px (SVG units). */
 const ROW = 32

@@ -1739,7 +1739,7 @@
     "sample": "Mission d'exemple",
     "sampleRow": "Exemple · 5 tickets (maquette)",
     "team": {
-      "toggle": "Vue équipe (prototype)",
+      "toggle": "Vue équipe",
       "you": "toi",
       "ask": ", peux-tu {{task}} ?",
       "brief": "voir sa consigne",

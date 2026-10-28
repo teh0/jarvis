@@ -190,8 +190,9 @@ export type MissionChannelProps = {
   ctx: Ctx
   events: TrailEvent[]
   onStopAll?: () => void
-  /** the conversation, with what happened beside the words set in it */
-  conversation: (marks?: FeedMark[]) => React.ReactNode
-  /** PROTOTYPE, development only: the same conversation as the team view (teamViewPrototype.tsx), behind the head's toggle */
-  team?: () => React.ReactNode
+  /**
+   * the conversation, with what happened beside the words set in it — or, `team`, drawn as the team view (teamView.tsx):
+   * the same conversation, kept in place when the head's toggle switches it
+   */
+  conversation: (marks?: FeedMark[], team?: boolean) => React.ReactNode
 }

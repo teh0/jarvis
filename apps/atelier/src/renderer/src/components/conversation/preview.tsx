@@ -44,7 +44,7 @@ export function ConversationPreview({
   atTop?: boolean
   /** what happened beside the words (FeedMark) */
   marks?: FeedMark[]
-  /** in the stream's place, another drawing of the same conversation (the team view, a prototype) */
+  /** in the stream's place, another drawing of the same conversation (the team view) */
   body?: React.ReactNode
 }): React.JSX.Element {
   const links = useLinks(() => undefined)

@@ -1,4 +1,4 @@
-// PROTOTYPE (dev only): the team view's « En ce moment » strip, and the mission head's toggle between the two views.
+// The team view's « En ce moment » strip, and the mission head's toggle between the two views.
 import { useState } from 'react'
 import type { ChatState } from '../../../../shared/chat'
 import type { MissionView } from '../../../../shared/entities'
@@ -15,11 +15,11 @@ import { AuthorAvatar, authorColor, roleName, roleOf } from '@/components/conver
 import { agentState, useAgentNow } from '@/components/conversation/agents'
 import { verbOf } from '@/components/conversation/tools'
 import { stepWord } from './parts'
-import { personLine, type AgentItem } from './teamPrototype'
+import { personLine, sentAgents, type AgentItem } from './teamModel'
 
-const KEY = 'jarvis.prototype.teamView'
+const KEY = 'jarvis.teamView'
 
-/** Whether this viewer last looked at the team view, kept in this window's storage (nothing if it can't be read). */
+/** Whether this viewer last looked at the team view, kept on this machine for every mission (off if it can't be read). */
 export function useTeamView(): [boolean, (on: boolean) => void] {
   const [on, setOn] = useState(() => {
     try {
@@ -41,7 +41,7 @@ export function useTeamView(): [boolean, (on: boolean) => void] {
   ]
 }
 
-/** The head's glyph that switches the conversation to the team view and back (prototype, development only). */
+/** The head's glyph that switches the conversation to the team view and back. */
 export function TeamToggle({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }): React.JSX.Element {
   return (
     <Tooltip label={t('missionChannel.team.toggle')}>
@@ -57,7 +57,7 @@ export function TeamToggle({ on, onChange }: { on: boolean; onChange: (on: boole
  * and its step, what they do), what waits on you — a click goes to it —, and the last agent back with its line for you.
  */
 export function TeamNow({ s, mission, asking, ctx, onJump }: { s: ChatState; mission: MissionView; asking: boolean; ctx: Ctx; onJump: (id: string) => void }): React.JSX.Element {
-  const agents = [...s.agents.values()]
+  const agents = sentAgents(s)
   const working = agents.filter((a) => agentState(a, 0).running)
   const back = agents.filter((a) => !agentState(a, 0).running && a.endedAt).sort((a, b) => (b.endedAt ?? 0) - (a.endedAt ?? 0))[0]
   const waiting = ticketsAsking(mission).length || (asking ? 1 : 0)

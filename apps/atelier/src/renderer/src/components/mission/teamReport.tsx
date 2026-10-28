@@ -1,4 +1,4 @@
-// PROTOTYPE (dev only): an agent's full report — or my brief to it — read in a modal from the team view.
+// An agent's full report — or my brief to it — read in a modal from the team view.
 import type { Components } from 'react-markdown'
 import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'
