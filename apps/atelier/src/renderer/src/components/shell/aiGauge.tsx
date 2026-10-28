@@ -35,7 +35,13 @@ export function AiGauge({ reading }: { reading: PlanReading | null }): React.JSX
   return (
     <HoverCard openDelay={300} closeDelay={80}>
       <HoverCardTrigger asChild>
-        <span className={cn('flex h-7 shrink-0 cursor-default items-center gap-2 rounded-md px-1.5 font-mono text-xs whitespace-nowrap tabular-nums transition-colors duration-120 hover:bg-hover hover:text-default', ink)} aria-label={t('desktop.aiTitle')}>
+        {/* Reachable from the keyboard: focused, the card opens as on hovering. */}
+        <span
+          role="img"
+          tabIndex={0}
+          aria-label={left !== null ? `${t('desktop.aiTitle')} · ${t('desktop.aiShare', { percent: left })}` : t('desktop.aiTitle')}
+          className={cn('flex h-7 shrink-0 cursor-default items-center gap-2 rounded-md px-1.5 font-mono text-xs whitespace-nowrap tabular-nums outline-none transition-colors duration-120 hover:bg-hover hover:text-default focus-visible:ring-2 focus-visible:ring-focus/50', ink)}
+        >
           <CellMeter value={left ?? 0} tone={tone} expired={expired} />
           {left !== null && t('desktop.aiShare', { percent: left })}
         </span>
