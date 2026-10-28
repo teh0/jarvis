@@ -1,14 +1,12 @@
 import { cn } from 'cn'
 import { missionTicketTag } from '../../../../shared/missionNumber'
 import { t } from '../../../../shared/i18n'
-import type { FeedMark } from '@/components/conversation/blocks'
+import { HOUR, type FeedMark } from '@/components/conversation/blocks'
 import type { MissionView } from '../../../../shared/entities'
 import { foldSteps, missionMarks, type MissionMark, type StepMark } from './marks'
 import { stepWord, ticketWord } from './parts'
 import { StateDot } from '@/components/ui/state-dot'
 import { Button } from '@/components/ui/button'
-
-const HOUR = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' })
 
 /**
  * What the mission's tickets did, set in its conversation at their time (marks.ts): one quiet line each, as Discord's

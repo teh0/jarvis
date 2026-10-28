@@ -11,6 +11,7 @@ import { StateDot } from '@/components/ui/state-dot'
 import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'
 import { EmptyState } from '@/components/ui/empty-state'
+import { HOUR } from '@/components/conversation/blocks'
 
 /**
  * A mission's releases (Theo, 2026-10-27: the same two shipments told three times, raw proofs): one list, the newest
@@ -96,7 +97,6 @@ function StateMark({ state }: { state: ShipmentState }): React.JSX.Element {
 }
 
 const DAY = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' })
-const HOUR = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' })
 /** Today's hour, or the day. */
 const when = (iso: string): string => (new Date(iso).toDateString() === new Date().toDateString() ? HOUR.format(new Date(iso)) : DAY.format(new Date(iso)))
 

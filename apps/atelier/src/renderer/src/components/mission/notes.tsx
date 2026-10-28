@@ -8,6 +8,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { Timeline, TimelineDay, TimelineItem, type TimelineTone } from '@/components/ui/timeline'
 import { ArrowBendDownRightFill, BellFill, CheckCircleFill, FlagFill, GavelFill, LightbulbFill, NotebookFill, TrophyFill, XCircleFill, type LucideIcon } from '@/components/ui/icons'
 import { NoteBrief } from '@/components/mission/noteBrief'
+import { HOUR } from '@/components/conversation/blocks'
 import { missionMarks, type MissionMark } from './marks'
 
 /** The mission in a sentence: its brief's first paragraph, or the goal of a mission from before the brief. */
@@ -124,8 +125,6 @@ export function MarkSentence({ mark, mission }: { mark: MissionMark; mission: Pi
     </p>
   )
 }
-
-const HOUR = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' })
 
 /** Who said it, when a line ends on it ('… — the person.', '… — the person (go-ahead of 24/10).'): set apart. */
 export function splitWho(text: string): [string, string] {
