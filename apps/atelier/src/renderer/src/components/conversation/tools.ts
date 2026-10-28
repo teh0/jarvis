@@ -60,6 +60,9 @@ export function doingOf(c: ToolCall, cwd: string): string {
     case 'Agent':
     case 'Task':
       return t('chatView.doing.agent', { role: roleThe(roleOf(i.subagent_type)) })
+    // Its query is tool names (« select:mcp__atelier__… »): nothing a person reads.
+    case 'ToolSearch':
+      return t('chatView.doing.tools')
   }
   return verbOf(c.name)
 }
@@ -122,8 +125,10 @@ export function targetOf(c: ToolCall, cwd: string): string {
     case 'WebFetch':
       return s(i.url)
     case 'WebSearch':
-    case 'ToolSearch':
       return s(i.query)
+    // A search by words reads; a load by tool names (« select:… ») says nothing.
+    case 'ToolSearch':
+      return s(i.query).startsWith('select:') ? '' : s(i.query)
     case 'Skill':
       return s(i.skill) || s(i.command)
   }

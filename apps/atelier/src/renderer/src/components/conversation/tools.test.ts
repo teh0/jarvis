@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
 import type { ToolCall } from '../../../../shared/chat'
-import { doingOf } from './tools'
+import { doingOf, shownTarget } from './tools'
 
 const call = (name: string, input: Record<string, unknown>): ToolCall => ({ id: 'c', name, input, status: 'running', result: '' }) as ToolCall
 const bash = (command: string, description = ''): string => doingOf(call('Bash', description ? { command, description } : { command }), '/repo')
@@ -25,6 +25,13 @@ describe('what an agent does, in words (Theo, 2026-10-28: « pas terrible l’af
     expect(bash('pnpm -s typecheck')).toBe('Vérifie le code')
     expect(bash('pnpm build')).toBe('Vérifie le code')
     expect(bash('curl -s https://example.com')).toBe('Lance une commande')
+  })
+
+  it('says loading its tools in words, never the raw query of tool names', () => {
+    const c = call('ToolSearch', { query: 'select:mcp__atelier__ticket_read,mcp__atelier__mission_ticket', max_results: 5 })
+    expect(doingOf(c, '/repo')).toBe('Charge ses outils')
+    expect(shownTarget(c, '/repo')).toBe('')
+    expect(shownTarget(call('ToolSearch', { query: 'slack send' }), '/repo')).toBe('"slack send"')
   })
 
   it('says the other tools by their verb and their file, never a path', () => {
