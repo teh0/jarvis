@@ -1,12 +1,33 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, render } from '@testing-library/react'
-import { Timeline, TimelineDay, TimelineItem, TimelineStep, TreeBranch, TreeLeaf } from './timeline'
+import { Timeline, TimelineDay, TimelineItem, TimelineStep, TreeBranch, TreeLeaf, withDays } from './timeline'
 import { FlagFill, GavelFill } from './icons'
 
 afterEach(cleanup)
 
 describe('Timeline', () => {
+  it('opens each new day with its ring, never twice the same day, none for a moment without one', () => {
+    const moments = [{ d: 'today', s: 'a' }, { d: 'today', s: 'b' }, { d: 'yesterday', s: 'c' }, { d: '', s: 'd' }]
+    const { container } = render(
+      <Timeline>
+        {withDays(moments, (x) => x.d, (x) => (
+          <TimelineItem key={x.s} kind={x.s}>
+            {x.s}
+          </TimelineItem>
+        ))}
+      </Timeline>,
+    )
+    expect([...container.querySelectorAll('li')].map((li) => `${li.getAttribute('data-slot')}:${li.textContent}`)).toEqual([
+      'timeline-day:today',
+      'timeline-item:aa',
+      'timeline-item:bb',
+      'timeline-day:yesterday',
+      'timeline-item:cc',
+      'timeline-item:dd',
+    ])
+  })
+
   it('draws a day and its moments down one spine, each tile in its tone', () => {
     const { container, getByText, getByRole } = render(
       <Timeline label="history">

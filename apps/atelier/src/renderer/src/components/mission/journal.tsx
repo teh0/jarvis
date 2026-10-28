@@ -9,7 +9,7 @@ import { navigation } from '@/lib/navigation'
 import { AuthorAvatar, authorColor, roleName, roleOf } from '@/components/conversation/members'
 import { useAgentNow } from '@/components/conversation/agents'
 import { HOUR } from '@/components/conversation/blocks'
-import { Timeline, TimelineDay, TimelineItem } from '@/components/ui/timeline'
+import { Timeline, TimelineItem, withDays } from '@/components/ui/timeline'
 import { EmptyState } from '@/components/ui/empty-state'
 import { missionMarks, type MissionMark } from './marks'
 import { MARK_KIND, MarkSentence, noteDay } from './notes'
@@ -36,38 +36,29 @@ export function MissionJournal({ mission: m, ctx, now, onTicket }: { mission: Mi
   ].sort((a, b) => b.at.localeCompare(a.at))
   // What was there when the panel opened stays still; what comes after slides in.
   const seen = useRef<Set<string> | null>(null)
-  seen.current ??= new Set(entries.map((e) => e.key))
+  const seenKeys = (seen.current ??= new Set(entries.map((e) => e.key)))
   if (entries.length === 0) return <EmptyState inline className="px-4">{t('mission.agents.none')}</EmptyState>
   const idOf = (ticket: string): string => missionTicketTag(m, ticket)
-  const out: React.ReactNode[] = []
-  let day: string | null = null
-  for (const e of entries) {
-    const d = noteDay(e.at)
-    if (d !== day) {
-      day = d
-      out.push(<TimelineDay key={`day-${d}`}>{d}</TimelineDay>)
-    }
-    const fresh = !seen.current.has(e.key)
-    if (e.kind === 'run') out.push(<RunMoment key={e.key} run={e.run} ctx={ctx} now={now} ticketId={idOf(e.run.ticket)} fresh={fresh} />)
-    else {
-      const kind = MARK_KIND[e.mark.kind]!
-      const ticket = 'ticket' in e.mark ? e.mark.ticket.id : ''
-      out.push(
-        <TimelineItem
-          key={e.key}
-          icon={kind.icon}
-          tone={kind.tone}
-          kind={t(kind.label)}
-          time={HOUR.format(new Date(e.at))}
-          timeTitle={new Date(e.at).toLocaleString('fr-FR')}
-          fresh={fresh}
-          onClick={ticket ? () => onTicket(ticket) : undefined}
-        >
-          <MarkSentence mark={e.mark} mission={m} />
-        </TimelineItem>,
-      )
-    }
-  }
+  const out = withDays(entries, (e) => noteDay(e.at), (e) => {
+    const fresh = !seenKeys.has(e.key)
+    if (e.kind === 'run') return <RunMoment key={e.key} run={e.run} ctx={ctx} now={now} ticketId={idOf(e.run.ticket)} fresh={fresh} />
+    const kind = MARK_KIND[e.mark.kind]!
+    const ticket = 'ticket' in e.mark ? e.mark.ticket.id : ''
+    return (
+      <TimelineItem
+        key={e.key}
+        icon={kind.icon}
+        tone={kind.tone}
+        kind={t(kind.label)}
+        time={HOUR.format(new Date(e.at))}
+        timeTitle={new Date(e.at).toLocaleString('fr-FR')}
+        fresh={fresh}
+        onClick={ticket ? () => onTicket(ticket) : undefined}
+      >
+        <MarkSentence mark={e.mark} mission={m} />
+      </TimelineItem>
+    )
+  })
   return (
     <div className="h-full min-h-0 overflow-y-auto px-4 pt-3 pb-6">
       <Timeline label={t('missionChannel.tabs.feed')}>{out}</Timeline>

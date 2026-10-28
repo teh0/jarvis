@@ -5,7 +5,7 @@ import { missionTicketTag } from '../../../../shared/missionNumber'
 import { Inline } from '@/components/question/ask'
 import { t, type MessageKey } from '../../../../shared/i18n'
 import { EmptyState } from '@/components/ui/empty-state'
-import { Timeline, TimelineDay, TimelineItem, type TimelineTone } from '@/components/ui/timeline'
+import { Timeline, TimelineItem, withDays, type TimelineTone } from '@/components/ui/timeline'
 import { ArrowBendDownRightFill, BellFill, CheckCircleFill, FlagFill, GavelFill, LightbulbFill, NotebookFill, TrophyFill, XCircleFill, type LucideIcon } from '@/components/ui/icons'
 import { NoteBrief } from '@/components/mission/noteBrief'
 import { HOUR } from '@/components/conversation/blocks'
@@ -64,16 +64,11 @@ export function NoteTimeline({ mission: m }: { mission: MissionView }): React.JS
   const working = m.runs.some((r) => !r.ended_at)
   // What was there when the page opened stays still; what comes after slides in.
   const seen = useRef<Set<string> | null>(null)
-  seen.current ??= new Set(moments.map((x) => x.key))
-  const out: React.ReactNode[] = []
-  let day: string | null = null
-  for (const [i, x] of moments.entries()) {
-    const d = x.at ? noteDay(x.at) : ''
-    if (d !== day) {
-      day = d
-      if (d) out.push(<TimelineDay key={`day-${d}`}>{d}</TimelineDay>)
-    }
-    out.push(
+  const seenKeys = (seen.current ??= new Set(moments.map((x) => x.key)))
+  const out = withDays(
+    moments,
+    (x) => (x.at ? noteDay(x.at) : ''),
+    (x, i) => (
       <TimelineItem
         key={x.key}
         icon={x.icon}
@@ -83,12 +78,12 @@ export function NoteTimeline({ mission: m }: { mission: MissionView }): React.JS
         timeTitle={x.at ? new Date(x.at).toLocaleString('fr-FR') : undefined}
         milestone={x.milestone}
         live={i === 0 && working}
-        fresh={!seen.current.has(x.key)}
+        fresh={!seenKeys.has(x.key)}
       >
         {x.note ? <NoteSentence entry={x.note} typed={x === newestNote} /> : x.mark && <MarkSentence mark={x.mark} mission={m} />}
-      </TimelineItem>,
-    )
-  }
+      </TimelineItem>
+    ),
+  )
   return (
     <section className="flex max-w-[680px] flex-col gap-section px-6 pt-4 pb-10">
       {m.brief?.trim() && <NoteBrief mission={m} />}

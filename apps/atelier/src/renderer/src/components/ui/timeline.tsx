@@ -47,6 +47,21 @@ export function TimelineDay({ children }: { children: React.ReactNode }): React.
   )
 }
 
+/** Moments down the spine, each new day opened by its ring (`dayOf`: a moment's day, '' for one without a date). */
+export function withDays<T>(moments: readonly T[], dayOf: (x: T) => string, render: (x: T, i: number) => React.ReactNode): React.ReactNode[] {
+  const out: React.ReactNode[] = []
+  let day: string | null = null
+  moments.forEach((x, i) => {
+    const d = dayOf(x)
+    if (d !== day) {
+      day = d
+      if (d) out.push(<TimelineDay key={`day-${d}`}>{d}</TimelineDay>)
+    }
+    out.push(render(x, i))
+  })
+  return out
+}
+
 /**
  * One moment: its tile (`icon` in `tone`, or `node` — an agent's face — in the same relief), `kind` in its tone and
  * `time` in grey on one line, the sentence under them, `trailing` at the right (how long, how it ended). `milestone`: the
