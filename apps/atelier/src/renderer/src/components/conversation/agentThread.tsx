@@ -51,8 +51,9 @@ export function AgentThread({
   const refs = useRefs(project)
   const ctx: Ctx = { cwd, links, chatKey, project, openInside, refs }
   const role = roleOf(item?.call.input.subagent_type ?? given.type)
-  const author: Author = { kind: 'agent', role }
   const str = (v: unknown): string => (typeof v === 'string' ? v : '')
+  // Its model as its own thread says it, else as its line knew it.
+  const author: Author = { kind: 'agent', role, model: log?.model || item?.model || str(item?.call.input.model) }
   // Its report, at the end, when its own words didn't already end on it.
   const report = item && !state.running && !/^Async agent launched/i.test(item.call.result) ? item.call.result.trim() : ''
   const items: ChatItem[] = [...(log?.items ?? [])]

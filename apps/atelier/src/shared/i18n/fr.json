@@ -862,6 +862,8 @@
     "pieces": "Pièces du kit",
     "relief": "Le relief",
     "roles": "Rôles",
+    "faces": "Visages et cadres",
+    "noModel": "aucun",
     "type": {
       "title": "Le texte",
       "xs": "Une heure, un identifiant, une étiquette",

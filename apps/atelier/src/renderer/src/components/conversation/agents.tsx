@@ -28,6 +28,10 @@ export function openAgentThread(ctx: Ctx, item: Extract<ChatItem, { kind: 'agent
 
 // ── Subagents, questions, tasks ────────────────────────────────────────────
 
+/** The model each subagent answered with, by its chat and call, as soon as one reading of its thread said it: it never changes. */
+const models = new Map<string, string>()
+const modelKey = (chatKey: string, callId: string): string => `${chatKey}\0${callId}`
+
 /** A subagent's own thread, from its transcript: while it works, every two seconds; once done, when `wanted`. */
 export function useAgentLog(chatKey: string, project: string, callId: string, running: boolean, wanted: boolean): ChatState | null {
   const [log, setLog] = useState<ChatState | null>(null)
@@ -38,7 +42,10 @@ export function useAgentLog(chatKey: string, project: string, callId: string, ru
     let alive = true
     const read = (): void =>
       void window.atelier.chat.agent(chatKey, callId, project).then((records) => {
-        if (alive && records.length > 0) setLog(chatOf(records))
+        if (!alive || records.length === 0) return
+        const read = chatOf(records)
+        if (read.model) models.set(modelKey(chatKey, callId), read.model)
+        setLog(read)
       })
     read()
     const timer = running ? setInterval(read, 2000) : undefined
@@ -48,6 +55,18 @@ export function useAgentLog(chatKey: string, project: string, callId: string, ru
     }
   }, [running, wanted, chatKey, callId, project])
   return log
+}
+
+/**
+ * The model a subagent answers with (`claude-haiku-4-5-…`), for the frame round its face: what its messages said live
+ * (`item.model`), else what a reading of its thread said, else its thread read for it — once, or every two seconds
+ * while it works until its first message says it —, else the alias it was sent with ('sonnet'); '' when nothing says.
+ */
+export function useAgentModel(ctx: Pick<Ctx, 'chatKey' | 'project'>, callId: string, running: boolean, item?: Extract<ChatItem, { kind: 'agent' }> | null): string {
+  const known = item?.model || models.get(modelKey(ctx.chatKey, callId)) || ''
+  const log = useAgentLog(ctx.chatKey, ctx.project, callId, running && !known, !known)
+  const alias = item?.call.input.model
+  return known || log?.model || (typeof alias === 'string' ? alias : '')
 }
 
 /** What a subagent does right now, in a few words ('Lit activation.service.ts', never a raw command): its last call, read as it goes. */
@@ -91,7 +110,7 @@ export function AgentLine({ item, ctx }: { item: Extract<ChatItem, { kind: 'agen
   const log = useAgentLog(ctx.chatKey, ctx.project, c.id, false, !running && !item.progress?.tools)
   const actions = item.progress?.tools || (log ? log.calls.size : 0)
   const role = roleOf(c.input.subagent_type)
-  const author: Author = { kind: 'agent', role }
+  const author: Author = { kind: 'agent', role, model: useAgentModel(ctx, c.id, running, item) }
   const doing = useAgentDoing(ctx, item, running)
   const said = running ? doing : personLine(item, null, { taskShown: true })
   return (

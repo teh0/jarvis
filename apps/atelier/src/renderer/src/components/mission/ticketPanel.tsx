@@ -6,7 +6,7 @@ import { model } from '../../../../shared/templates'
 import { TicketDemo, TicketDetail, TicketRelease } from '@/components/mission/ticketTabs'
 import type { Ctx } from '@/components/mission/types'
 import { AgentThread } from '@/components/conversation/agentThread'
-import { useAgentNow } from '@/components/conversation/agents'
+import { useAgentModel, useAgentNow } from '@/components/conversation/agents'
 import { ticketSteps, type TicketTab } from './ticketTab'
 import { asksUser } from '../../../../shared/asks'
 import PlanView from './plan'
@@ -124,7 +124,7 @@ export function TicketPanel({
           ) : (
             <>
               <div className="flex shrink-0 flex-col px-8">
-                <StateBlock ticket={x} asks={asksUser(x, m.gates)} live={live} now={now} tab={tab} onTab={onTab} onAgent={onAgent} />
+                <StateBlock ctx={ctx} ticket={x} asks={asksUser(x, m.gates)} live={live} now={now} tab={tab} onTab={onTab} onAgent={onAgent} />
                 <div className="-ml-2.5 flex pt-5 pb-2">
                   <Tabs tabs={tabs} value={tab} onChange={onTab} label={x.title} />
                 </div>
@@ -158,7 +158,7 @@ const STEP_TAB: Record<TicketStep, TicketTab> = { plan: 'plan', code: 'plan', re
  * steps as one bar cut in segments, each named in a tooltip and opening its tab, the open tab's ones underlined. The
  * plan's tasks are another thing, with their own dots, inside the Plan tab.
  */
-function StateBlock({ ticket: x, asks, live, now, tab, onTab, onAgent }: { ticket: TicketRow; asks: boolean; live: RunRow | undefined; now: number; tab: TicketTab; onTab: (tab: TicketTab) => void; onAgent: (run: RunRow) => void }): React.JSX.Element {
+function StateBlock({ ticket: x, asks, live, now, tab, ctx, onTab, onAgent }: { ticket: TicketRow; ctx: Ctx; asks: boolean; live: RunRow | undefined; now: number; tab: TicketTab; onTab: (tab: TicketTab) => void; onAgent: (run: RunRow) => void }): React.JSX.Element {
   const step = (x.step || live?.step || '') as TicketStep | ''
   const at = step ? TICKET_STEPS.indexOf(step) : -1
   const status = x.status || 'upcoming'
@@ -182,7 +182,7 @@ function StateBlock({ ticket: x, asks, live, now, tab, onTab, onAgent }: { ticke
             <span className="text-muted"> · {t('missionChannel.ticket.stepAt', { n: at + 1, total: TICKET_STEPS.length })}</span>
           </p>
         )}
-        {live && <LiveAgent run={live} onOpen={() => onAgent(live)} />}
+        {live && <LiveAgent run={live} ctx={ctx} onOpen={() => onAgent(live)} />}
       </div>
       <Steps
         steps={states}
@@ -196,14 +196,15 @@ function StateBlock({ ticket: x, asks, live, now, tab, onTab, onAgent }: { ticke
 }
 
 /** The agent at work on the ticket, in a few words at the right of its state: its face with a live dot, 'The Reviewer reads…'. */
-function LiveAgent({ run, onOpen }: { run: RunRow; onOpen: () => void }): React.JSX.Element {
+function LiveAgent({ run, ctx, onOpen }: { run: RunRow; ctx: Ctx; onOpen: () => void }): React.JSX.Element {
   const role = roleOf(run.agent)
+  const model = useAgentModel(ctx, run.id, true)
   const who = capitalize(t(`conversation.the.${role}` as MessageKey))
   const doing = (TICKET_STEPS as readonly string[]).includes(run.step) && run.step !== 'test' ? t(`missionChannel.ticket.doing.${run.step as Exclude<TicketStep, 'test'>}`, { who }) : t('conversation.typing.one', { names: who })
   return (
     <Pressable onClick={onOpen} title={t('missionChannel.members.open')} className="-my-1 flex shrink-0 items-center gap-2 rounded-full py-1 pr-2.5 pl-1 text-xs text-default transition-colors duration-120 hover:bg-hover">
       <span className="relative shrink-0">
-        <AuthorAvatar author={{ kind: 'agent', role }} size={20} />
+        <AuthorAvatar author={{ kind: 'agent', role, model }} size={20} />
         <span aria-hidden className="absolute -right-0.5 -bottom-0.5 grid size-2.5 place-items-center rounded-full bg-base">
           <StateDot state="active" pulse="ping" />
         </span>
@@ -285,8 +286,8 @@ function TicketAgents({ mission: m, ticket, ctx, now, selected, onOpen }: { miss
 }
 
 function RailMember({ run: r, ctx, now, selected, onOpen }: { run: RunRow; ctx: Ctx; now: number; selected: boolean; onOpen: () => void }): React.JSX.Element {
-  const author = { kind: 'agent' as const, role: roleOf(r.agent) }
   const running = !r.ended_at
+  const author = { kind: 'agent' as const, role: roleOf(r.agent), model: useAgentModel(ctx, r.id, running) }
   const ms = Math.max(0, (r.ended_at ? Date.parse(r.ended_at) : now) - Date.parse(r.started_at))
   return (
     <Pressable

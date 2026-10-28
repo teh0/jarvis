@@ -93,6 +93,8 @@ export function Stream({
       day = gDay
     }
     if (g.unread) out.push(<UnreadLine key={`unread-${g.id}`} />)
+    // The conversation's own words speak with its model — mine, or an agent's in its thread: the frame round the face.
+    const author = g.author.kind === 'you' || g.author.model ? g.author : { ...g.author, model: s.model }
     out.push(
       <section key={g.id} className="mt-space-message flex flex-col first:mt-0">
         {g.blocks.map((b, k) => {
@@ -102,7 +104,7 @@ export function Stream({
             <BlockLine
               key={b.id}
               block={b}
-              author={g.author}
+              author={author}
               head={k === 0 ? g.at || '' : null}
               working={s.busy && g === groups.at(-1)}
               fresh={fresh}

@@ -23,7 +23,7 @@ import { ConversationPreview } from '@/components/conversation/preview'
 import { DayLine } from '@/components/conversation/stream'
 import { Event, MessageProse } from '@/components/conversation/rows'
 import { AuthorAvatar, authorColor, roleColor, roleName, type Author } from '@/components/conversation/members'
-import { TypingDots, openAgentThread, useAgentDoing } from '@/components/conversation/agents'
+import { TypingDots, openAgentThread, useAgentDoing, useAgentModel } from '@/components/conversation/agents'
 import { agentState, agentWorking } from '@/components/conversation/agentModel'
 import { useNow } from '@/lib/useNow'
 import { stepWord } from '@/components/mission/parts'
@@ -68,9 +68,9 @@ export function TeamPreview({ s, mission, ask, asking, cwd }: { s: ChatState; mi
   )
 }
 
-/** Who says a message. */
-function authorOf(m: TeamMessage): Author {
-  return m.kind === 'you' ? { kind: 'you' } : m.kind === 'answer' ? { kind: 'agent', role: m.role } : { kind: 'jarvis' }
+/** Who says a message; `model`, the one it speaks with: the frame round its face. */
+function authorOf(m: TeamMessage, model = ''): Author {
+  return m.kind === 'you' ? { kind: 'you' } : m.kind === 'answer' ? { kind: 'agent', role: m.role, model } : { kind: 'jarvis', model }
 }
 const same = (a: Author, b: Author): boolean => a.kind === b.kind && (a.kind !== 'agent' || (b.kind === 'agent' && a.role === b.role))
 
@@ -129,7 +129,7 @@ export function TeamStream({ s, mission = null, ctx, jump }: { s: ChatState; mis
           const prev = section.messages[k - 1]
           const turned = k > 0 && newDay(m.at)
           const head = !prev || turned || m.kind === 'answer' || !same(authorOf(prev), authorOf(m)) || (!!m.at && !!prev.at && Date.parse(m.at) - Date.parse(prev.at) > GAP)
-          const line = <TeamLine key={m.id} m={m} mission={mission} head={head} lit={lit === m.id} ctx={ctx} now={now} onRead={setReading} onJump={go} />
+          const line = <TeamLine key={m.id} m={m} mission={mission} head={head} lit={lit === m.id} ctx={ctx} now={now} jarvis={s.model} onRead={setReading} onJump={go} />
           return turned ? [<DayLine key={`day-${m.id}`} iso={m.at} />, line] : line
         })}
       </section>,
@@ -215,11 +215,34 @@ function TicketState({ ticket: x, mission }: { ticket: TicketRow; mission: Missi
  * One message, as Discord's: with its head — the face in the gutter, the name in its colour, the time — when it opens
  * a run of its author, an answer always with its reply line over it. A question to you sits on an amber wash.
  */
-function TeamLine({ m, mission, head, lit, ctx, now, onRead, onJump }: { m: TeamMessage; mission: MissionView | null; head: boolean; lit: boolean; ctx: Ctx; now: number; onRead: (r: Reading) => void; onJump: (id: string) => void }): React.JSX.Element {
-  const author = authorOf(m)
+function TeamLine({
+  m,
+  mission,
+  head,
+  lit,
+  ctx,
+  now,
+  jarvis,
+  onRead,
+  onJump,
+}: {
+  m: TeamMessage
+  mission: MissionView | null
+  head: boolean
+  lit: boolean
+  ctx: Ctx
+  now: number
+  /** the model I speak with */
+  jarvis: string
+  onRead: (r: Reading) => void
+  onJump: (id: string) => void
+}): React.JSX.Element {
   const asking = m.kind === 'question' && m.open
   const state = m.kind === 'answer' ? agentState(m.agent, now) : null
   const live = !!state?.running
+  const answer = m.kind === 'answer' ? m.agent : null
+  const model = useAgentModel(ctx, answer?.id ?? '', live, answer)
+  const author = authorOf(m, answer ? model : jarvis)
   return (
     <div
       id={teamAnchor(m.id)}
@@ -229,7 +252,7 @@ function TeamLine({ m, mission, head, lit, ctx, now, onRead, onJump }: { m: Team
     >
       {m.kind === 'answer' && (
         <ReplyLine
-          avatar={<AuthorAvatar author={{ kind: 'jarvis' }} size={16} />}
+          avatar={<AuthorAvatar author={{ kind: 'jarvis', model: jarvis }} size={16} />}
           name={t('conversation.jarvis')}
           color={authorColor({ kind: 'jarvis' })}
           excerpt={`@${roleName(m.role)}${t('conversation.team.ask', { task: askOf(String(m.agent.call.input.description ?? ''), mission) })}`}

@@ -13,7 +13,7 @@ import { Tooltip } from '@/components/ui/tooltip'
 import { UserMultiple } from '@/components/ui/icons'
 import { HOUR, type Ctx } from '@/components/conversation/blocks'
 import { AuthorAvatar, authorColor, roleName, roleOf } from '@/components/conversation/members'
-import { useAgentDoing } from '@/components/conversation/agents'
+import { useAgentDoing, useAgentModel } from '@/components/conversation/agents'
 import { agentState } from '@/components/conversation/agentModel'
 import { stepWord } from '@/components/mission/parts'
 import { personLine, sentAgents, type AgentItem } from './teamModel'
@@ -103,9 +103,10 @@ function Working({ agent, mission, ctx, onJump }: { agent: AgentItem; mission: M
   const role = roleOf(agent.call.input.subagent_type)
   const run = mission?.runs.find((r) => r.id === agent.id)
   const said = useAgentDoing(ctx, agent, true)
+  const model = useAgentModel(ctx, agent.id, true, agent)
   return (
     <Pressable onClick={onJump} className="flex min-w-0 shrink items-center gap-1.5 rounded-control px-1.5 py-0.5 text-left text-sm transition-colors duration-120 hover:bg-hover">
-      <AuthorAvatar author={{ kind: 'agent', role }} size={20} working />
+      <AuthorAvatar author={{ kind: 'agent', role, model }} size={20} working />
       <span className="shrink-0 font-medium" style={{ color: authorColor({ kind: 'agent', role }) }}>
         {roleName(role)}
       </span>

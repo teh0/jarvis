@@ -24,6 +24,8 @@ import { Grid } from '@/components/ui/icons'
 import { Mention } from '@/components/ui/mention'
 import { AttachmentCard } from '@/components/ui/attachment'
 import { ReplyLine } from '@/components/ui/reply-line'
+import { AuthorAvatar, ROLES as MEMBERS } from '@/components/conversation/members'
+import { MODEL_TIERS, modelLabel } from '../../../../shared/models'
 
 const THEMES = ['ash', 'dark', 'onyx'] as const
 const BUTTONS = ['primary', 'secondary', 'danger', 'ghost', 'quiet', 'link'] as const
@@ -42,6 +44,11 @@ const TYPE = [
   ['heading-lg', '18/24 · 600', 'headingLg'],
   ['heading-xl', '22/28 · 600', 'headingXl'],
 ] as const
+/** The faces at the sizes they show: a reply's, a line's, a rail's, a message's. */
+const FACE_SIZES = [16, 24, 32, 40] as const
+/** A model of each rank, the frames' samples: '' for none known. */
+const MODELS = ['', 'claude-haiku-4-5-20251001', 'claude-sonnet-5-5', 'claude-opus-5-5', 'claude-fable-5-1'] as const
+
 /** The roles that are shadows, drawn through their utility. */
 const SHADOWS: Record<string, string> = {
   '--relief-raised': 'shadow-relief-raised',
@@ -174,6 +181,27 @@ function Column({ theme }: { theme: (typeof THEMES)[number] }): React.JSX.Elemen
           </Card>
         </div>
         <InputFrame className="flex h-11 items-center px-4 text-faint">{t('kit.sample.composer')}</InputFrame>
+      </div>
+
+      <div className="flex flex-col gap-3">
+        <SectionHeader count={MODEL_TIERS.length}>{t('kit.faces')}</SectionHeader>
+        <div className="flex flex-wrap items-center gap-3">
+          <AuthorAvatar author={{ kind: 'jarvis' }} size={32} />
+          {MEMBERS.map((role) => (
+            <AuthorAvatar key={role} author={{ kind: 'agent', role }} size={32} />
+          ))}
+        </div>
+        {MODELS.map((model) => (
+          <div key={model} className="flex items-center gap-4">
+            <span className="w-14 shrink-0 font-mono text-xs text-muted">{model ? modelLabel(model).split(' ')[0] : t('kit.noModel')}</span>
+            {FACE_SIZES.map((size) => (
+              <AuthorAvatar key={size} author={{ kind: 'agent', role: 'planner', model }} size={size} />
+            ))}
+            <AuthorAvatar author={{ kind: 'agent', role: 'reviewer', model }} size={40} />
+            <AuthorAvatar author={{ kind: 'jarvis', model }} size={40} />
+            <AuthorAvatar author={{ kind: 'agent', role: 'builder', model }} size={40} />
+          </div>
+        ))}
       </div>
 
       <div className="flex flex-col gap-2">

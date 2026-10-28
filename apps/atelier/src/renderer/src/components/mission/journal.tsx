@@ -7,7 +7,7 @@ import { t, type MessageKey } from '../../../../shared/i18n'
 import type { Ctx } from '@/components/mission/types'
 import { navigation } from '@/lib/navigation'
 import { AuthorAvatar, authorColor, roleName, roleOf } from '@/components/conversation/members'
-import { useAgentNow } from '@/components/conversation/agents'
+import { useAgentModel, useAgentNow } from '@/components/conversation/agents'
 import { HOUR } from '@/components/conversation/blocks'
 import { Timeline, TimelineItem, withDays } from '@/components/ui/timeline'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -75,8 +75,8 @@ const outcomeWord = (r: RunRow): string => t(`mission.agents.outcome.${r.outcome
  * red when it failed —, its outcome when it gave a question back or was stopped. A click opens its thread.
  */
 function RunMoment({ run: r, ctx, now, ticketId, fresh }: { run: RunRow; ctx: Ctx; now: number; ticketId: string; fresh: boolean }): React.JSX.Element {
-  const author = { kind: 'agent' as const, role: roleOf(r.agent) }
   const running = !r.ended_at
+  const author = { kind: 'agent' as const, role: roleOf(r.agent), model: useAgentModel(ctx, r.id, running) }
   const ms = Math.max(0, (r.ended_at ? Date.parse(r.ended_at) : now) - Date.parse(r.started_at))
   const doing = useAgentNow(ctx.chatKey, ctx.project, ctx.cwd, r.id, running)
   const open = (): void => void navigation.current?.openAgent?.({ chatKey: ctx.chatKey, project: ctx.project, cwd: ctx.cwd, callId: r.id, type: r.agent, task: r.description, at: r.started_at })
