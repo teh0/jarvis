@@ -1863,14 +1863,14 @@
     }
   },
   "typePrototype": {
-    "label": "Texte",
-    "previous": "Variante précédente",
-    "next": "Variante suivante",
+    "label": "Police",
+    "previous": "Police précédente",
+    "next": "Police suivante",
     "variant": {
-      "a": "A · aujourd’hui : Geist normal, lissage fin",
-      "b": "B · même lettres, blanc pur",
-      "c": "C · B avec un trait un poil plus plein, même largeur",
-      "d": "D · C un cran plus plein"
+      "a": "A · Geist, celle d’aujourd’hui : nette, un peu géométrique",
+      "b": "B · SF Pro, celle du Mac : neutre, très lisible en petit",
+      "c": "C · Inter, la référence des interfaces : ouverte et régulière",
+      "d": "D · Figtree, plus chaleureuse, proche de la police de Discord"
     }
   }
 }

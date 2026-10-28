@@ -126,8 +126,6 @@
   --text-subtle: var(--palette-neutral-16);
   --text-muted: var(--palette-neutral-23);
   --text-faint: var(--palette-neutral-28);
-  /* PROTOTYPE (typography variants B–E, typePrototype.css): a message's prose a step softer than the default ink,
-     Discord's #dbdee1; nothing names it without the prototype's class on <html>. */
   --text-on-accent: var(--palette-cyan-ink);
   --text-on-warning: var(--palette-amber-ink);
 

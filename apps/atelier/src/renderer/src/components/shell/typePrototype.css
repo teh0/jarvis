@@ -1,27 +1,24 @@
 /*
- * PROTOTYPE — the message text in four variants, to compare live (typePrototype.tsx, development only; Theo, 2026-10-28:
- * "our text is less pleasant to read than Discord's, but I couldn't say why"). The pill puts `proto-type-a…d` on <html>;
- * without one of these classes nothing here applies and the messages render as today. Only a message's prose is touched
- * (`.chat-prose`, and a team-view message's line, `.proto-message-text`), never the interface around it.
+ * PROTOTYPE — the whole app's text face in four variants, to compare live (typePrototype.tsx, development only; Theo,
+ * 2026-10-28: our text is less pleasant to read than Discord's). The pill puts `proto-font-a…d` on <html>; each sets
+ * `--font-sans`, the interface's and the messages' face alike. Sizes and weights do not move, nor Martian Mono and the
+ * mono face (an id, a path, code): only the letterforms differ.
  *
- *   A  today: Geist 400, the default ink, antialiased
- *   B  the same letters in pure white (the strong ink): brighter, nothing moves
- *   C  B with a hair stroke (0.2 px, currentColor): fuller strokes at the SAME width and spacing
- *   D  B with a 0.35 px stroke
- *   (A weight bump widens the glyphs: Theo, « quand tu augmentes l'intensité ça grossit la police aussi ».)
+ *   A  Geist, today's
+ *   B  SF Pro, the Mac's own (system-ui)
+ *   C  Inter
+ *   D  Figtree, a warmer humanist, near Discord's gg sans
  *
- * `.chat-prose` lives in the components layer (index.css), so its overrides stay there and a caller's utility (an agent's
- * `text-sm text-muted`) still wins; a team-view line carries utilities itself (`text-md text-default`), so its override
- * sits in the utilities layer, one class more specific.
+ * Unlayered, so it beats the theme's `:root` value; the `font-sans` utility writes Geist in itself (Tailwind's
+ * `@theme inline`), so it reads the variable again here. Once Theo picks one, the others' packages leave package.json.
  */
-@layer components {
-  :is(.proto-type-b, .proto-type-c, .proto-type-d) .chat-prose { color: var(--text-strong); }
-  .proto-type-c .chat-prose { -webkit-text-stroke: 0.2px currentColor; }
-  .proto-type-d .chat-prose { -webkit-text-stroke: 0.35px currentColor; }
-}
+@import '@fontsource-variable/inter/index.css';
+@import '@fontsource-variable/figtree/index.css';
+
+:root.proto-font-b { --font-sans: -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
+:root.proto-font-c { --font-sans: 'Inter Variable', system-ui, sans-serif; }
+:root.proto-font-d { --font-sans: 'Figtree Variable', system-ui, sans-serif; }
 
 @layer utilities {
-  :is(.proto-type-b, .proto-type-c, .proto-type-d) .proto-message-text { color: var(--text-strong); }
-  .proto-type-c .proto-message-text { -webkit-text-stroke: 0.2px currentColor; }
-  .proto-type-d .proto-message-text { -webkit-text-stroke: 0.35px currentColor; }
+  :is(.proto-font-b, .proto-font-c, .proto-font-d) .font-sans { font-family: var(--font-sans); }
 }

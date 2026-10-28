@@ -275,7 +275,7 @@ function MessageHead({ author, at, live, failed, asks }: { author: Author; at: s
 function Body({ m, mission, ctx, now, live, onRead }: { m: TeamMessage; mission: MissionView | null; ctx: Ctx; now: number; live: boolean; onRead: (r: Reading) => void }): React.JSX.Element {
   switch (m.kind) {
     case 'you':
-      return <p className="proto-message-text text-md whitespace-pre-wrap text-default">{m.text}</p>
+      return <p className="text-md whitespace-pre-wrap text-default">{m.text}</p>
     case 'jarvis':
       return <MessageProse text={m.text} links={ctx.links} refs={ctx.refs} />
     case 'error':
@@ -283,7 +283,7 @@ function Body({ m, mission, ctx, now, live, onRead }: { m: TeamMessage; mission:
     case 'question':
       return (
         <div className="flex min-w-0 flex-col gap-1">
-          <p className="proto-message-text text-md text-default">
+          <p className="text-md text-default">
             <Mention name={t('conversation.team.you')} you /> {m.text}
           </p>
           {m.open && (
@@ -300,7 +300,7 @@ function Body({ m, mission, ctx, now, live, onRead }: { m: TeamMessage; mission:
       const role = roleName(m.role)
       const prompt = String(m.agent.call.input.prompt ?? '')
       return (
-        <p className="proto-message-text text-md text-default">
+        <p className="text-md text-default">
           <Mention name={role} color={roleColor(m.role)} />
           {t('conversation.team.ask', { task: askOf(String(m.agent.call.input.description ?? ''), mission) })}
           {prompt && (
@@ -330,7 +330,7 @@ function Answer({ m, mission, now, onRead }: { m: Extract<TeamMessage, { kind: '
   const title = t('conversation.team.report', { role })
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
-      <p className="proto-message-text text-md text-default">{personLine(m.agent, mission)}</p>
+      <p className="text-md text-default">{personLine(m.agent, mission)}</p>
       {body && <AttachmentCard name={title} meta={meta} onOpen={() => onRead({ author: { kind: 'agent', role: m.role }, title, meta, text: body })} className="mb-1" />}
     </div>
   )

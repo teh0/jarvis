@@ -6,15 +6,15 @@ import { ChevronRight } from '@/components/ui/icons'
 import { t } from '../../../../shared/i18n'
 
 /*
- * PROTOTYPE (development only): the message text in four variants, side by side in the real app (Theo, 2026-10-28: "our
- * text is less pleasant to read than Discord's, but I couldn't say why"). A pill at the bottom, clearly not part of the
- * design, picks one; ← and → step through them when no field has the focus. The choice is a class on <html>
- * (`proto-type-a…e`), remembered by this machine; its styles are in typePrototype.css.
+ * PROTOTYPE (development only): the whole app's text face in four variants, side by side in the real app (Theo,
+ * 2026-10-28: our text is less pleasant to read than Discord's). A pill at the bottom, clearly not part of the design,
+ * picks one; ← and → step through them when no field has the focus. The choice is a class on <html> (`proto-font-a…d`),
+ * remembered by this machine; what each sets is in typePrototype.css.
  */
 
 const VARIANTS = ['a', 'b', 'c', 'd'] as const
 type Variant = (typeof VARIANTS)[number]
-const KEY = 'atelier.prototype.typeVariant'
+const KEY = 'atelier.prototype.font'
 
 function stored(): Variant {
   try {
@@ -26,7 +26,7 @@ function stored(): Variant {
 }
 
 const show = (v: Variant): void => {
-  for (const x of VARIANTS) document.documentElement.classList.toggle(`proto-type-${x}`, x === v)
+  for (const x of VARIANTS) document.documentElement.classList.toggle(`proto-font-${x}`, x === v)
 }
 
 /** Focus in something one types into: the arrows are its own. */
