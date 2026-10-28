@@ -121,9 +121,8 @@
     "files": {}
   },
   "boxShadowOutsideTokens": {
-    "total": 6,
+    "total": 4,
     "files": {
-      "apps/atelier/src/renderer/src/components/shell/player.css": 2,
       "apps/atelier/src/renderer/src/index.css": 4
     }
   },

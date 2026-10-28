@@ -2,24 +2,12 @@ import { useState } from 'react'
 import { cn } from 'cn'
 import { t } from '../../../../shared/i18n'
 import { shortDate } from '../../../../shared/format'
-import { planZone, refreshCommand, usePlan, type PlanReading, type PlanWindow } from '../../lib/plan'
+import { planZone, refreshCommand, type PlanReading, type PlanWindow } from '../../lib/plan'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
-import { Progress, type ProgressTone } from '@/components/ui/progress'
+import { CellMeter } from '@/components/ui/gauge'
 import type { ZoneTone } from '@/components/ui/arc'
 import { Pressable } from '@/components/ui/pressable'
 import { PlanDials, PlanHead } from './planDials'
-
-const TONE: Record<ZoneTone, ProgressTone> = { calm: 'default', warning: 'attention', danger: 'danger' }
-
-/**
- * The AI's consumption in the bar (Theo, 2026-10-23: show the AI's consumption right away; 2026-10-25:
- * a battery must show the state of AI consumption): what is left of the week's Claude plan, read
- * every thirty seconds and when the account changes (`usePlan`), drawn by `AiGaugeView`.
- */
-export function AiGauge(): React.JSX.Element {
-  const reading = usePlan()
-  return <AiGaugeView plan={reading?.windows ?? null} reading={reading} />
-}
 
 /** How much of the week is left, in the tone of the plan's zones (the card's gauges too): amber under 20 %, red under 5 %. */
 function remainingOf(plan: PlanWindow[] | null): { left: number | null; tone: ZoneTone } {
@@ -29,15 +17,18 @@ function remainingOf(plan: PlanWindow[] | null): { left: number | null; tone: Zo
 }
 
 /**
- * The gauge itself: a 28 × 10 px well with a 1 px rule, filled from the left with what is left of the week, grey,
- * amber under 20 %, red under 5 % (the plan's zones, as the card's); the share in mono beside it. Hovered, a card of
+ * The AI's consumption in the user bar (Theo, 2026-10-23: show the AI's consumption right away; 2026-10-25: a battery
+ * must show the state of AI consumption): what is left of the week's Claude plan as five of the logo's cells
+ * (2026-10-28, echoing the card's gauges), cyan, amber under 20 %, red under 5 % (the plan's zones), the share in mono
+ * beside it. Hovered, a card of
  * gauges in the logo's cells (Theo, 2026-10-28: the three flat bars were ugly, then the car's dials too real): the plan's gauges (planDials.tsx) — what it used and when it
- * starts over. With no plan known (no Claude login read yet), the well alone is drawn, dashed and faint, nothing beside
+ * starts over. With no plan known (no Claude login read yet), the cells alone are drawn, carved and unlit, nothing beside
  * it (Theo, 2026-10-25: an empty well with '—' read as a bug), and the card says so. The account's token expired:
- * the dashed rule turns amber — said once, there — and the card says whose token, since when, and the command that
- * refreshes it, to copy. The endpoint refusing: the last windows stay, the card says it in grey. The bar's.
+ * the carved cells turn amber — said once, there — and the card says whose token, since when, and the command that
+ * refreshes it, to copy. The endpoint refusing: the last windows stay, the card says it in grey. The reading is the bar's (`usePlan`).
  */
-export function AiGaugeView({ plan, reading = null }: { plan: PlanWindow[] | null; reading?: PlanReading | null }): React.JSX.Element {
+export function AiGauge({ reading }: { reading: PlanReading | null }): React.JSX.Element {
+  const plan = reading?.windows ?? null
   const { left, tone } = remainingOf(plan)
   const ink = tone === 'danger' ? 'text-danger-text' : tone === 'warning' ? 'text-warning-text' : ''
   const expired = reading?.reason === 'expired'
@@ -45,7 +36,7 @@ export function AiGaugeView({ plan, reading = null }: { plan: PlanWindow[] | nul
     <HoverCard openDelay={300} closeDelay={80}>
       <HoverCardTrigger asChild>
         <span className={cn('flex h-7 shrink-0 cursor-default items-center gap-2 rounded-md px-1.5 font-mono text-xs whitespace-nowrap tabular-nums transition-colors duration-120 hover:bg-hover hover:text-default', ink)} aria-label={t('desktop.aiTitle')}>
-          <Progress value={left ?? 0} tone={TONE[tone]} track={left === null ? (expired ? 'expired' : 'empty') : 'normal'} className="w-10" />
+          <CellMeter value={left ?? 0} tone={tone} expired={expired} />
           {left !== null && t('desktop.aiShare', { percent: left })}
         </span>
       </HoverCardTrigger>

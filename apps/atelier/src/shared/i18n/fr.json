@@ -1688,10 +1688,15 @@
     "settings": "Réglages",
     "closeSettings": "Fermer les réglages",
     "you": "Toi",
-    "version": "Jarvis {{version}}",
+    "online": "En ligne",
+    "plan": "Claude {{plan}}",
     "player": {
-      "open": "{{track}} — {{artist}} : ouvrir Spotify",
-      "toggle": "Lecture ou pause"
+      "now": "{{track}} — {{artist}}",
+      "open": "Ouvrir dans Spotify",
+      "play": "Lecture",
+      "pause": "Pause",
+      "previous": "Précédent",
+      "next": "Suivant"
     },
     "recap": {
       "hello": "{{greet}} {{name}}",

@@ -54,7 +54,6 @@ import {
   OverflowMenuHorizontal as COverflowMenuHorizontal,
   Password as CPassword,
   Paste as CPaste,
-  Pause as CPause,
   Plug as CPlug,
   Play as CPlay,
   PullRequest as CPullRequest,
@@ -65,7 +64,6 @@ import {
   Search as CSearch,
   ServerProxy as CServerProxy,
   Settings as CSettings,
-  SkipForward as CSkipForward,
   Stop as CStop,
   Subtract as CSubtract,
   Sun as CSun,
@@ -113,6 +111,11 @@ import { TrophyIcon as PTrophy } from '@phosphor-icons/react/dist/csr/Trophy'
 import { GitCommitIcon as PGitCommit } from '@phosphor-icons/react/dist/csr/GitCommit'
 import { CheckIcon as PCheck } from '@phosphor-icons/react/dist/csr/Check'
 import { FilePlusIcon as PFilePlus } from '@phosphor-icons/react/dist/csr/FilePlus'
+import { SkipBackIcon as PSkipBack } from '@phosphor-icons/react/dist/csr/SkipBack'
+import { SkipForwardIcon as PSkipForward } from '@phosphor-icons/react/dist/csr/SkipForward'
+import { PlayIcon as PPlay } from '@phosphor-icons/react/dist/csr/Play'
+import { PauseIcon as PPause } from '@phosphor-icons/react/dist/csr/Pause'
+import { MusicNotesIcon as PMusicNotes } from '@phosphor-icons/react/dist/csr/MusicNotes'
 import { PackageIcon as PPackage } from '@phosphor-icons/react/dist/csr/Package'
 
 /**
@@ -199,7 +202,6 @@ export const NotificationOff = icon(CNotificationOff)
 export const MoreHorizontal = icon(COverflowMenuHorizontal)
 export const OctagonXIcon = icon(CError)
 export const Palette = icon(CColorPalette)
-export const Pause = icon(CPause)
 export const Pencil = icon(CEdit)
 export const Play = icon(CPlay)
 export const Plus = icon(CAdd)
@@ -208,7 +210,6 @@ export const Search = icon(CSearch)
 export const SearchIcon = icon(CSearch)
 export const Server = icon(CServerProxy)
 export const Settings = icon(CSettings)
-export const SkipForward = icon(CSkipForward)
 export const Stop = icon(CStop)
 export const Smartphone = icon(CMobile)
 export const SquareArrowOutUpRight = icon(CLaunch)
@@ -252,6 +253,12 @@ const filled = (P: PhosphorIcon, weight: 'fill' | 'bold' = 'fill'): LucideIcon =
 }
 export const TicketFill = filled(PTicket)
 export const FilePlusFill = filled(PFilePlus)
+// The rail's mini player (2026-10-28): its keys and the note of a track without a cover.
+export const SkipBackFill = filled(PSkipBack)
+export const SkipForwardFill = filled(PSkipForward)
+export const PlayFill = filled(PPlay)
+export const PauseFill = filled(PPause)
+export const MusicNotesFill = filled(PMusicNotes)
 export const PulseFill = filled(PPulse)
 export const FolderFill = filled(PFolder)
 export const RocketLaunchFill = filled(PRocketLaunch)

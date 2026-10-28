@@ -7,12 +7,14 @@ import { JarvisMark } from '@/components/ui/jarvis-mark'
 import { ProjectSquare } from '@/components/project/projectSquare'
 import { Count } from '@/components/ui/pill'
 import { Pressable } from '@/components/ui/pressable'
+import { RailPlayer } from './player'
 
 /**
  * The column of projects (GLOSSARY.md, 'The screen'), as Discord's servers: 72 px, Jarvis's face at the top for
  * Home (the app icon's plate, `JarvisMark`), a short rule, a 48 px square per project with 16 px corners, filled, no rule, and the '+' that adds one at the end of the
  * list. At a square's left, Discord's pill says where you are — a dot when something waits on you in it, 20 px under
- * the pointer, 40 px for the one on screen —; what waits is counted in red on its bottom right corner.
+ * the pointer, 40 px for the one on screen —; what waits is counted in red on its bottom right corner. At its foot, above
+ * the user bar, under a rule as the top one, what plays (player.tsx).
  */
 export function ProjectRail({
   projects,
@@ -37,7 +39,7 @@ export function ProjectRail({
           <JarvisMark size={48} />
         </span>
       </RailItem>
-      <i aria-hidden className="h-0.5 w-8 shrink-0 rounded-full bg-border-muted" />
+      <RailRule />
       {projects.map((p) => {
         const n = waitingIn(p.path)
         return (
@@ -52,6 +54,7 @@ export function ProjectRail({
           <Plus className="size-5" />
         </Plate>
       </RailItem>
+      <RailPlayer rule={<RailRule />} />
     </nav>
   )
 }
@@ -72,4 +75,9 @@ function RailItem({ label, selected = false, dot = false, onClick, children }: {
       </Pressable>
     </div>
   )
+}
+
+/** The short rule between Home and the projects, and above what plays. */
+function RailRule(): React.JSX.Element {
+  return <i aria-hidden className="h-0.5 w-8 shrink-0 rounded-full bg-border-muted" />
 }
