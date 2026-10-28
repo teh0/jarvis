@@ -1098,6 +1098,12 @@
   "conversation": {
     "jarvis": "Jarvis",
     "placeholder": "Envoyer un message dans #{{channel}}",
+    "drop": {
+      "title": "Dépose pour joindre",
+      "to": "à ton message dans #{{channel}}",
+      "toAny": "à ton message",
+      "types": "Images, PDF, code : tout fichier de ton Mac"
+    },
     "today": "Aujourd'hui à {{time}}",
     "yesterday": "Hier à {{time}}",
     "reply": "Répondre",

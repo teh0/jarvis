@@ -63,7 +63,10 @@ export function Composer({
   channel = '',
   quote = '',
   onQuote,
+  attach,
 }: {
+  /** filled with how it joins files, for a drop anywhere on its pane (`DropOverlay`) */
+  attach?: React.RefObject<((files: File[]) => void) | null>
   /** the channel's name, in the placeholder */
   channel?: string
   /** a passage quoted, sent at the head of the next message */
@@ -186,6 +189,7 @@ export function Composer({
       reader.readAsDataURL(f)
     }
   }
+  if (attach) attach.current = addFiles
 
   // What's joined, on one row above the words: the files as labels, the images as thumbnails.
   const attached = (images.length > 0 || files.length > 0) && (
@@ -235,14 +239,7 @@ export function Composer({
           </Button>
         </div>
       )}
-      <div
-        className="flex min-w-0 flex-col"
-        onDragOver={(e) => e.preventDefault()}
-        onDrop={(e) => {
-          e.preventDefault()
-          addFiles(e.dataTransfer.files)
-        }}
-      >
+      <div className="flex min-w-0 flex-col">
         {/* The quote waiting, joined to the top of the bar as Discord's 'Replying to …'. */}
         {quote && (
           <div className="flex min-w-0 items-start gap-2.5 rounded-t-control bg-input py-2 pr-2 pl-2.5">

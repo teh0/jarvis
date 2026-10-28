@@ -112,6 +112,7 @@ import { BellIcon as PBell } from '@phosphor-icons/react/dist/csr/Bell'
 import { TrophyIcon as PTrophy } from '@phosphor-icons/react/dist/csr/Trophy'
 import { GitCommitIcon as PGitCommit } from '@phosphor-icons/react/dist/csr/GitCommit'
 import { CheckIcon as PCheck } from '@phosphor-icons/react/dist/csr/Check'
+import { FilePlusIcon as PFilePlus } from '@phosphor-icons/react/dist/csr/FilePlus'
 
 /**
  * Jarvis's icons: IBM's Carbon (Theo, 2026-10-16; 2026-10-26: the tabs lacked icons to illustrate them,
@@ -249,6 +250,7 @@ const filled = (P: PhosphorIcon, weight: 'fill' | 'bold' = 'fill'): LucideIcon =
   return Icon
 }
 export const TicketFill = filled(PTicket)
+export const FilePlusFill = filled(PFilePlus)
 export const PulseFill = filled(PPulse)
 export const FolderFill = filled(PFolder)
 export const RocketLaunchFill = filled(PRocketLaunch)

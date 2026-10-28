@@ -1,0 +1,7 @@
+/* The drop overlay's glyph floats, slowly, while files hover the pane; still under reduced motion. */
+@keyframes drop-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+.drop-float { animation: drop-float 2.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .drop-float { animation: none; } }

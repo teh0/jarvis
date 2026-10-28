@@ -15,6 +15,7 @@ import { readSeen, writeSeen, QuoteTo, COLUMN, type FeedMark, INDENT, type Ctx, 
 import { TypingLine } from '@/components/conversation/agents'
 import { BackToPresent, Stream } from '@/components/conversation/stream'
 import { type Pasted, Composer, Wizz } from '@/components/conversation/composer'
+import { DropOverlay } from '@/components/ui/drop-overlay'
 
 /**
  * Jarvis in a chat (decision 024), with Discord's codes (GLOSSARY.md, 'Message', 2026-10-27): every message on the
@@ -54,6 +55,8 @@ export default function ChatThread({
   marks?: FeedMark[]
 }): React.JSX.Element {
   const { s, known, loads } = useChat(chatKey, project)
+  // How the composer joins files: a drop anywhere on the pane goes through it.
+  const attach = useRef<((files: File[]) => void) | null>(null)
   // What I last wrote live: once whole, its message takes its place without coming in a second time.
   const streamed = useRef('')
   if (s.streaming) streamed.current = s.streaming
@@ -235,67 +238,76 @@ export default function ChatThread({
 
   return (
     <QuoteTo.Provider value={setQuote}>
-      <div ref={thread} data-thread className="relative flex h-full min-h-0 flex-col">
-        <div ref={scroller} onScroll={onScroll} onWheel={onWheel} onMouseUp={onSelect} className="relative min-h-0 flex-1 overflow-y-auto">
-          {/* A band across the top with its shadow, never a bubble (Theo, 2026-10-26: a bubble is
-              confusing, it looks like a message in the feed). */}
-          {lastYou && youAbove && (
-            <div className="sticky top-0 z-20 h-0">
-              <Pressable
-                onClick={() => scroller.current?.querySelector(`[data-you="${CSS.escape(lastYou.id)}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' })}
-                title={t('chatView.toYourMessage')}
-                className="stream-in flex h-10 w-full items-center border-b border-muted bg-base-low text-left shadow-low transition-colors duration-120 hover:bg-surface-higher"
-              >
-                <span className="flex w-full min-w-0 items-center gap-2.5 px-4">
-                  <ArrowUp className="size-3.5 shrink-0 text-muted" />
-                  <span className="shrink-0 text-xs font-medium text-muted">{t('chatView.youSaid')}</span>
-                  <span className="min-w-0 truncate text-sm text-default">{lastYou.text || t('chatView.anImage')}</span>
-                </span>
-              </Pressable>
-            </div>
-          )}
-          <div className={COLUMN}>
-            {/* A conversation not yet begun: one grey line, before anyone spoke. */}
-            {s.items.length === 0 && !s.streaming && !ask && <p className="px-4 text-sm text-muted">{t('chatView.msnIntro')}</p>}
-            <Stream s={s} known={known} ctx={ctx} streamed={streamed.current} unread={unread.current ?? ''} marks={marks} />
-            {ask && (
-              <div className={INDENT}>
-                <QuestionCard key={ask.qid} ask={ask} folderId={folder} from={[project.split('/').pop(), title && `#${title}`].filter(Boolean).join(' · ')} />
+      <DropOverlay
+        onFiles={(files) => attach.current?.(files)}
+        title={t('conversation.drop.title')}
+        hint={title ? t('conversation.drop.to', { channel: title.length > 48 ? `${title.slice(0, 48).trimEnd()}…` : title }) : t('conversation.drop.toAny')}
+        note={t('conversation.drop.types')}
+        className="flex h-full min-h-0 flex-col"
+      >
+        <div ref={thread} data-thread className="relative flex h-full min-h-0 flex-col">
+          <div ref={scroller} onScroll={onScroll} onWheel={onWheel} onMouseUp={onSelect} className="relative min-h-0 flex-1 overflow-y-auto">
+            {/* A band across the top with its shadow, never a bubble (Theo, 2026-10-26: a bubble is
+                confusing, it looks like a message in the feed). */}
+            {lastYou && youAbove && (
+              <div className="sticky top-0 z-20 h-0">
+                <Pressable
+                  onClick={() => scroller.current?.querySelector(`[data-you="${CSS.escape(lastYou.id)}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' })}
+                  title={t('chatView.toYourMessage')}
+                  className="stream-in flex h-10 w-full items-center border-b border-muted bg-base-low text-left shadow-low transition-colors duration-120 hover:bg-surface-higher"
+                >
+                  <span className="flex w-full min-w-0 items-center gap-2.5 px-4">
+                    <ArrowUp className="size-3.5 shrink-0 text-muted" />
+                    <span className="shrink-0 text-xs font-medium text-muted">{t('chatView.youSaid')}</span>
+                    <span className="min-w-0 truncate text-sm text-default">{lastYou.text || t('chatView.anImage')}</span>
+                  </span>
+                </Pressable>
               </div>
             )}
+            <div className={COLUMN}>
+              {/* A conversation not yet begun: one grey line, before anyone spoke. */}
+              {s.items.length === 0 && !s.streaming && !ask && <p className="px-4 text-sm text-muted">{t('chatView.msnIntro')}</p>}
+              <Stream s={s} known={known} ctx={ctx} streamed={streamed.current} unread={unread.current ?? ''} marks={marks} />
+              {ask && (
+                <div className={INDENT}>
+                  <QuestionCard key={ask.qid} ask={ask} folderId={folder} from={[project.split('/').pop(), title && `#${title}`].filter(Boolean).join(' · ')} />
+                </div>
+              )}
+            </div>
           </div>
+          {cite && (
+            <Pressable
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                setQuote(cite.text)
+                setCite(null)
+                window.getSelection()?.removeAllRanges()
+              }}
+              style={{ left: cite.x, top: cite.y }}
+              className="absolute z-30 flex h-8 -translate-x-1/2 -translate-y-[calc(100%+6px)] items-center gap-1.5 rounded-control bg-surface-higher px-2.5 text-sm font-medium text-default shadow-low transition-colors duration-120 hover:bg-[color-mix(in_oklab,var(--bg-surface-higher),var(--text-strong)_6%)]"
+            >
+              <Quotes className="size-4" />
+              {t('conversation.quote')}
+            </Pressable>
+          )}
+          {(unseen || far) && <BackToPresent onClick={toEnd} fresh={unseen} />}
+          {/* Who works right now, above the box as Discord's '… is typing' (GLOSSARY.md): nothing when nobody does. */}
+          <TypingLine s={s} hidden={!!ask} />
+          <Composer
+            draftKey={`${chatKey}:${session}`}
+            busy={s.busy}
+            onSend={send}
+            onStop={() => void window.atelier.chat.stop(chatKey)}
+            asking={ask !== null}
+            channel={title}
+            quote={quote}
+            onQuote={setQuote}
+            extra={<Wizz chatKey={chatKey} />}
+            tools={<ComposerTools chatKey={chatKey} session={session} onExport={exportConversation} />}
+            attach={attach}
+          />
         </div>
-        {cite && (
-          <Pressable
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => {
-              setQuote(cite.text)
-              setCite(null)
-              window.getSelection()?.removeAllRanges()
-            }}
-            style={{ left: cite.x, top: cite.y }}
-            className="absolute z-30 flex h-8 -translate-x-1/2 -translate-y-[calc(100%+6px)] items-center gap-1.5 rounded-control bg-surface-higher px-2.5 text-sm font-medium text-default shadow-low transition-colors duration-120 hover:bg-[color-mix(in_oklab,var(--bg-surface-higher),var(--text-strong)_6%)]"
-          >
-            <Quotes className="size-4" />
-            {t('conversation.quote')}
-          </Pressable>
-        )}
-        {(unseen || far) && <BackToPresent onClick={toEnd} fresh={unseen} />}
-        {/* Who works right now, above the box as Discord's '… is typing' (GLOSSARY.md): nothing when nobody does. */}
-        <TypingLine s={s} hidden={!!ask} />
-        <Composer
-          draftKey={`${chatKey}:${session}`}
-          busy={s.busy}
-          onSend={send}
-          onStop={() => void window.atelier.chat.stop(chatKey)}
-          asking={ask !== null}
-          channel={title}
-          quote={quote}
-          onQuote={setQuote}
-          extra={<Wizz chatKey={chatKey} />}
-          tools={<ComposerTools chatKey={chatKey} session={session} onExport={exportConversation} />}
-        />
-      </div>
+      </DropOverlay>
     </QuoteTo.Provider>
   )
 }
