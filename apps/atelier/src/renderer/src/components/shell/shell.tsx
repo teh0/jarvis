@@ -205,7 +205,7 @@ export default function Shell({
     <div ref={root} className="absolute inset-0 flex flex-col overflow-hidden">
       {/* The strip under the Mac's three buttons, as Discord's: it drags the window and says where you are, in a
           whisper — the header below says it in full. */}
-      <div className="flex h-10 shrink-0 items-center justify-center gap-1.5 bg-base-lowest text-small text-faint select-none" style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}>
+      <div className="flex h-10 shrink-0 items-center justify-center gap-1.5 bg-base-lowest text-xs text-faint select-none" style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}>
         {project ? <ProjectSquare project={project.path} name={project.name} size={14} radius="4px" /> : <JarvisMark size={14} />}
         <span className="truncate">{project ? project.name : t('shell.home')}</span>
       </div>

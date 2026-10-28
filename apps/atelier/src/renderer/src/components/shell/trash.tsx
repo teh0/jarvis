@@ -47,7 +47,7 @@ export default function Trash(): React.JSX.Element {
   const toggle = (path: string): void => setPicked((s) => (s.has(path) ? new Set([...s].filter((x) => x !== path)) : new Set([...s, path])))
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-surface-high text-body text-default">
+    <div className="flex h-full min-h-0 flex-col bg-surface-high text-sm text-default">
       {/* The toolbar, 44 px: each gesture a word with its icon; 'Empty the trash' is the only one that stands out. */}
       <div className="flex h-11 shrink-0 items-center gap-1.5 border-b border-subtle bg-base-lowest px-3">
         <Button variant="secondary" size="sm" disabled={safe.length === 0 || running} onClick={() => setConfirm(safe)}>
@@ -65,7 +65,7 @@ export default function Trash(): React.JSX.Element {
       </div>
       {/* The head row only over rows: nothing in the trash, nothing to head. */}
       {items !== null && items.length > 0 && (
-      <div className={cn('grid h-8 shrink-0 items-center gap-3 px-5 font-mono text-small font-medium tracking-[0.08em] uppercase text-faint', COLS)}>
+      <div className={cn('grid h-8 shrink-0 items-center gap-3 px-5 font-mono text-xs font-medium tracking-[0.08em] uppercase text-faint', COLS)}>
         <span />
         <span>{t('trash.col.name')}</span>
         <span>{t('trash.col.project')}</span>
@@ -75,7 +75,7 @@ export default function Trash(): React.JSX.Element {
       )}
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-2 pb-2">
         {items === null ? (
-          <p className="px-3 py-2 text-body text-muted">{t('trash.reading')}</p>
+          <p className="px-3 py-2 text-sm text-muted">{t('trash.reading')}</p>
         ) : items.length === 0 ? (
           <EmptyState icon={Recycle}>{t('trash.nothing')}</EmptyState>
         ) : (
@@ -97,14 +97,14 @@ export default function Trash(): React.JSX.Element {
                   {x.title && <span className="text-muted"> — {x.title}</span>}
                 </span>
                 <span className="truncate text-muted">{x.projectName}</span>
-                <span className="text-right font-mono text-small text-muted tabular-nums">{gigabytes(x.bytes)}</span>
+                <span className="text-right font-mono text-xs text-muted tabular-nums">{gigabytes(x.bytes)}</span>
                 {now || freed ? (
-                  <span className={cn('flex min-w-0 items-center gap-2 font-mono text-small', now ? 'text-accent-text' : 'text-success-text')}>
+                  <span className={cn('flex min-w-0 items-center gap-2 font-mono text-xs', now ? 'text-accent-text' : 'text-success-text')}>
                     {now ? <StateDot state="active" /> : <Check className="size-3.5" />}
                     <span className="truncate">{t(now ? 'trash.freeing' : 'trash.freed')}</span>
                   </span>
                 ) : (
-                <span className="flex min-w-0 items-center gap-2 font-mono text-small">
+                <span className="flex min-w-0 items-center gap-2 font-mono text-xs">
                   <StateDot state={locked ? 'attention' : 'neutral'} />
                   <span className={cn('truncate', locked ? 'text-warning-text' : 'text-muted')}>
                     {locked ? t('trash.uncommitted', { count: x.uncommitted }) : x.localCommits > 0 ? t('trash.localCommits', { count: x.localCommits }) : t(`purge.reason.${x.reason}`)}
@@ -116,7 +116,7 @@ export default function Trash(): React.JSX.Element {
           })
         )}
       </div>
-      <div className="flex h-8 shrink-0 items-center gap-3 border-t border-subtle px-5 font-mono text-small text-muted">
+      <div className="flex h-8 shrink-0 items-center gap-3 border-t border-subtle px-5 font-mono text-xs text-muted">
         {running && progress ? (
           <>
             <span className="shrink-0">{t('trash.removingOf', { n: Math.min(progress.done + 1, progress.total), count: progress.total })}</span>

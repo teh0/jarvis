@@ -191,7 +191,7 @@ export function Composer({
   const attached = (images.length > 0 || files.length > 0) && (
     <div className="flex flex-wrap items-center gap-2 px-3 pt-2.5">
       {files.map((f) => (
-        <span key={f.path} title={f.path} className="flex h-6 max-w-[260px] items-center gap-1.5 rounded-md border border-strong pr-0.5 pl-2 font-mono text-small text-default">
+        <span key={f.path} title={f.path} className="flex h-6 max-w-[260px] items-center gap-1.5 rounded-md border border-strong pr-0.5 pl-2 font-mono text-xs text-default">
           <FileText className="size-3 shrink-0 text-faint" />
           <span className="truncate">{f.name}</span>
           <Button variant="ghost" size="icon-xs" type="button" title={t('chatView.removeFile')} onClick={() => setFiles((x) => x.filter((y) => y.path !== f.path))} className="size-5 text-faint">
@@ -219,13 +219,13 @@ export function Composer({
         </Lightbox>
       )}
       {offer && (
-        <div className="anim-appear flex items-center gap-2 rounded-control border border-warning/50 bg-warning/12 px-2 py-1.5 text-small">
+        <div className="anim-appear flex items-center gap-2 rounded-control border border-warning/50 bg-warning/12 px-2 py-1.5 text-xs">
           <Pressable onClick={() => setEnlarged(offer.url)} title={t('chatView.enlarge')} className="shrink-0 cursor-zoom-in">
             <img src={offer.url} alt="" className="h-9 w-14 rounded-sm border border-strong object-cover" />
           </Pressable>
           <span className="min-w-0 flex-1">
             <b className="font-medium text-default">{t(offer.copied ? 'chatView.copiedTitle' : 'chatView.screenshotTitle')}</b>
-            <span className="block text-small text-muted">{t(offer.copied ? 'chatView.copiedHint' : 'chatView.screenshotHint')}</span>
+            <span className="block text-xs text-muted">{t(offer.copied ? 'chatView.copiedHint' : 'chatView.screenshotHint')}</span>
           </span>
           <Button variant="secondary" size="xs" onClick={takeOffer}>
             {t('chatView.screenshotAdd')}
@@ -250,7 +250,7 @@ export function Composer({
               <Quotes />
               {t('conversation.quote')}
             </Pill>
-            <span className="line-clamp-2 min-w-0 flex-1 pt-0.5 text-body whitespace-pre-wrap text-muted">{quote}</span>
+            <span className="line-clamp-2 min-w-0 flex-1 pt-0.5 text-sm whitespace-pre-wrap text-muted">{quote}</span>
             <Button variant="quiet" size="icon-xs" type="button" onClick={() => onQuote?.('')} title={t('conversation.removeQuote')} aria-label={t('conversation.removeQuote')} className="rounded-full">
               <X className="size-3.5" />
             </Button>
@@ -300,7 +300,7 @@ export function Composer({
                 if (e.key === 'Escape' && busy) onStop()
               }}
               placeholder={asking ? t('chatView.placeholderAsk') : channel ? t('conversation.placeholder', { channel: channel.length > 48 ? `${channel.slice(0, 48).trimEnd()}…` : channel }) : t('chatView.placeholder')}
-              className="block max-h-[240px] min-h-8 flex-1 px-1 py-[5px] text-reading text-default placeholder:truncate placeholder:text-muted"
+              className="block max-h-[240px] min-h-8 flex-1 px-1 py-[5px] text-md text-default placeholder:truncate placeholder:text-muted"
             />
             {extra}
             {tools}

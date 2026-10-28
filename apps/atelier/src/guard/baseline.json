@@ -132,5 +132,9 @@
   "reliefOutsideKit": {
     "total": 0,
     "files": {}
+  },
+  "typeOutsideScale": {
+    "total": 0,
+    "files": {}
   }
 }

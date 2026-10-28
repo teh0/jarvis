@@ -21,7 +21,7 @@ export function BackToPresent({ onClick, fresh }: { onClick: () => void; fresh: 
     <div className="pointer-events-none relative z-30 flex justify-center">
       <Pressable
         onClick={onClick}
-        className="stream-in pointer-events-auto absolute -top-11 flex h-8 items-center gap-1.5 rounded-full bg-surface-higher px-3.5 text-body font-medium text-default shadow-low transition-colors duration-120 hover:bg-[color-mix(in_oklab,var(--bg-surface-higher),var(--text-strong)_6%)]"
+        className="stream-in pointer-events-auto absolute -top-11 flex h-8 items-center gap-1.5 rounded-full bg-surface-higher px-3.5 text-sm font-medium text-default shadow-low transition-colors duration-120 hover:bg-[color-mix(in_oklab,var(--bg-surface-higher),var(--text-strong)_6%)]"
       >
         {t(fresh ? 'conversation.newMessages' : 'conversation.toPresent')}
         <ArrowDown className="size-3.5" />
@@ -123,7 +123,7 @@ export function DayLine({ iso }: { iso: string }): React.JSX.Element {
   return (
     <div role="separator" className="mx-4 mt-6 mb-2 flex h-0 items-center first:mt-2">
       <span className="h-px flex-1 bg-border-muted" aria-hidden />
-      <span className="px-2 text-small font-medium text-muted">{DATE.format(new Date(iso))}</span>
+      <span className="px-2 text-xs font-medium text-muted">{DATE.format(new Date(iso))}</span>
       <span className="h-px flex-1 bg-border-muted" aria-hidden />
     </div>
   )
@@ -134,7 +134,7 @@ function UnreadLine(): React.JSX.Element {
   return (
     <div data-unread role="separator" aria-label={t('conversation.unread')} className="relative mt-4 mr-4 ml-4 flex h-0 items-center">
       <span className="h-px flex-1 bg-danger" aria-hidden />
-      <span className="rounded-r-[4px] bg-danger py-px pr-1.5 pl-1 text-small leading-[14px] font-semibold text-default">{t('conversation.unread')}</span>
+      <span className="rounded-r-[4px] bg-danger py-px pr-1.5 pl-1 text-xs leading-[14px] font-semibold text-default">{t('conversation.unread')}</span>
     </div>
   )
 }
@@ -184,11 +184,11 @@ function BlockLine({
         <>
           <AuthorAvatar author={author} working={working} className="absolute top-1 left-4" />
           <div className="flex min-w-0 items-baseline gap-2">
-            <span className="truncate text-reading font-medium" style={{ color: authorColor(author) }}>
+            <span className="truncate text-md font-medium" style={{ color: authorColor(author) }}>
               {name}
             </span>
             {head && (
-              <time dateTime={head} title={FULL.format(new Date(head))} className="shrink-0 text-small text-muted">
+              <time dateTime={head} title={FULL.format(new Date(head))} className="shrink-0 text-xs text-muted">
                 {headTime(head)}
               </time>
             )}
@@ -196,7 +196,7 @@ function BlockLine({
         </>
       ) : (
         at && (
-          <time dateTime={at} title={FULL.format(new Date(at))} className="absolute top-1 left-0 w-[64px] text-right text-small leading-5 text-muted opacity-0 group-hover/line:opacity-100">
+          <time dateTime={at} title={FULL.format(new Date(at))} className="absolute top-1 left-0 w-[64px] text-right text-xs leading-5 text-muted opacity-0 group-hover/line:opacity-100">
             {HOUR.format(new Date(at))}
           </time>
         )
@@ -261,7 +261,7 @@ function LineActions({ text, agent, ctx }: { text: string; agent: Extract<ChatIt
         </Button>
       )}
       {agent && (
-        <Button variant="quiet" size="icon-sm" type="button" className="w-auto gap-1.5 px-2 text-body" onClick={() => openAgentThread(ctx, agent)}>
+        <Button variant="quiet" size="icon-sm" type="button" className="w-auto gap-1.5 px-2 text-sm" onClick={() => openAgentThread(ctx, agent)}>
           {t('conversation.openThread')}
           <ChevronRight className="size-3.5" />
         </Button>
@@ -340,7 +340,7 @@ export function SubagentWork({
   const ctx: Ctx = { cwd, links, chatKey, project }
   // Its brief, folded: the row already says its task, the work is what's looked at.
   const [brief, setBrief] = useState(false)
-  if (!log) return <p className="font-mono text-small text-muted">{t('chatView.agentStarting')}</p>
+  if (!log) return <p className="font-mono text-xs text-muted">{t('chatView.agentStarting')}</p>
   const [first, ...rest] = log.items
   const briefed = first?.kind === 'you'
   const items = (briefed ? rest : log.items).filter((x) => !compact || x.kind !== 'thinking')
@@ -362,7 +362,7 @@ export function SubagentWork({
           <Chevron className="group-data-[state=open]/row:rotate-90" />
         </Pressable>
       )}
-      {briefed && brief && <MessageProse text={first.text} links={ctx.links} className="pl-[18px] text-body text-muted" />}
+      {briefed && brief && <MessageProse text={first.text} links={ctx.links} className="pl-[18px] text-sm text-muted" />}
       {shown.map((x) => (
         <Item key={x.id} item={x} ctx={ctx} />
       ))}

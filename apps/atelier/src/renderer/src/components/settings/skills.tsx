@@ -17,7 +17,7 @@ function SkillMapSection(): React.JSX.Element {
   }, [])
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <h2 className="flex h-11 shrink-0 items-center gap-2.5 border-b border-subtle px-5 text-heading font-semibold text-default">
+      <h2 className="flex h-11 shrink-0 items-center gap-2.5 border-b border-subtle px-5 heading-md text-default">
         <Idea className="size-5 text-muted" aria-hidden />
         {t('settings.skills.mapTitle')}
       </h2>

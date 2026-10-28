@@ -42,16 +42,16 @@ export function ProjectSquare({
 }): React.JSX.Element {
   const icon = useProjectIcon(project)
   return (
-    <Plate selected={selected} data-plain={plain || undefined} className={cn('project-square', className)} style={{ width: size, height: size, '--square-radius': radius ?? squareRadius(size) } as React.CSSProperties} aria-hidden>
+    <Plate selected={selected} data-plain={plain || undefined} className={cn('project-square', className)} style={{ width: size, height: size, '--square-radius': radius ?? squareRadius(size), '--square-size': `${size}px` } as React.CSSProperties} aria-hidden>
       {icon ? (
         <img src={icon.url} alt="" draggable={false} className="size-full object-cover" />
       ) : (
-        <span className={cn('leading-none', plain ? 'font-sans font-semibold' : 'font-mono font-medium')} style={{ fontSize: Math.max(11, Math.round(size * (plain ? 0.375 : 0.38))) }}>
+        <span className={cn('project-initial leading-none', plain ? 'font-sans font-semibold' : 'font-mono font-medium')}>
           {name.trim().charAt(0).toUpperCase() || '?'}
         </span>
       )}
       {count > 0 && (
-        <span className="count-pill absolute z-10 -top-1.5 -right-1.5 grid h-4 min-w-4 place-items-center px-1 font-mono text-small leading-none font-medium tabular-nums">{count}</span>
+        <span className="count-pill absolute z-10 -top-1.5 -right-1.5 grid h-4 min-w-4 place-items-center px-1 font-mono text-xs leading-none font-medium tabular-nums">{count}</span>
       )}
     </Plate>
   )

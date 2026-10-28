@@ -60,7 +60,7 @@ export function FileMenu({ path, label, children, className }: { path: string; /
       </DropdownMenuTrigger>
       {/* Closed, the focus doesn't come back to the name: no frame left around it. */}
       <DropdownMenuContent align="start" className="w-72" onCloseAutoFocus={(e) => e.preventDefault()}>
-        <DropdownMenuLabel title={path} className="truncate font-mono text-small font-normal text-muted" style={{ direction: 'rtl', textAlign: 'left' }}>
+        <DropdownMenuLabel title={path} className="truncate font-mono text-xs font-normal text-muted" style={{ direction: 'rtl', textAlign: 'left' }}>
           <bdi>{label ?? path.replace(/^\/Users\/[^/]+/, '~')}</bdi>
         </DropdownMenuLabel>
         <OpenWithItems path={path} />

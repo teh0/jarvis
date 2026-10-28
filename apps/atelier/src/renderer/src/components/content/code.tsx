@@ -63,7 +63,7 @@ export function CodeBlock({ code, lang }: { code: string; lang: string }): React
   // Over it, its language and 'Copy' (Theo, 2026-10-21: small utility blocks, a code block can be copied).
   return (
     <div className="code-block not-prose">
-      <div className="flex h-8 items-center gap-2 border-b border-subtle/70 pr-1.5 pl-3 font-mono text-small text-muted">
+      <div className="flex h-8 items-center gap-2 border-b border-subtle/70 pr-1.5 pl-3 font-mono text-xs text-muted">
         <span className="flex-1">{language || t('code.plain')}</span>
         <CopyButton text={code} />
       </div>

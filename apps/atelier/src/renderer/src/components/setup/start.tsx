@@ -123,11 +123,11 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
         <div className="flex max-w-[60ch] flex-col gap-6 pt-2">
           <JarvisMark size={56} />
           <div className="flex flex-col gap-1.5">
-            <h2 className="text-title font-semibold text-default">{t('assistant.welcome.title')}</h2>
-            <p className="text-body text-muted">{t('assistant.welcome.lead')}</p>
+            <h2 className="heading-lg text-default">{t('assistant.welcome.title')}</h2>
+            <p className="text-sm text-muted">{t('assistant.welcome.lead')}</p>
           </div>
           {/* The three things I do, an icon each: the folder I read, the questions I ask, the foundation I write. */}
-          <ol className="flex flex-col gap-4 text-body text-default">
+          <ol className="flex flex-col gap-4 text-sm text-default">
             {([['one', FolderOpen], ['two', Idea], ['three', Book]] as const).map(([k, Icon]) => (
               <li key={k} className="flex items-start gap-3">
                 <span className="flex size-7 shrink-0 items-center justify-center rounded-control border border-normal bg-base-low">
@@ -163,8 +163,8 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
                 </span>
                 <CheckBox state={kind === k ? 'done' : 'todo'} />
               </span>
-              <span className="text-heading font-semibold text-default">{t(`tunnel.type.${k}`)}</span>
-              <span className="text-body text-muted">{t(`tunnel.type.${k}Lead`)}</span>
+              <span className="heading-md text-default">{t(`tunnel.type.${k}`)}</span>
+              <span className="text-sm text-muted">{t(`tunnel.type.${k}Lead`)}</span>
             </Pressable>
           ))}
         </div>
@@ -179,21 +179,21 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
           {place && (
             <span className={cn('flex h-11 items-center gap-3 rounded-control border px-3', place.empty ? 'border-active bg-surface-highest' : 'border-danger')}>
               <Folder className="size-4 shrink-0 text-muted" aria-hidden />
-              <span className="shrink-0 text-body font-medium text-default">{place.path.split('/').pop()}</span>
-              <span className="min-w-0 flex-1 truncate font-mono text-small text-muted" title={place.path}>
+              <span className="shrink-0 text-sm font-medium text-default">{place.path.split('/').pop()}</span>
+              <span className="min-w-0 flex-1 truncate font-mono text-xs text-muted" title={place.path}>
                 {home(place.path)}
               </span>
               {place.empty && <CheckBox state="done" />}
             </span>
           )}
-          {place && !place.empty && <p className="text-small text-danger-text">{t('tunnel.name.notEmpty')}</p>}
+          {place && !place.empty && <p className="text-xs text-danger-text">{t('tunnel.name.notEmpty')}</p>}
           <span>
             <Button variant={place ? 'secondary' : 'primary'} size="sm" onClick={() => void pickPlace()}>
               <FolderOpen />
               {place ? t('tunnel.name.other') : t('tunnel.name.pick')}
             </Button>
           </span>
-          {error && <p className="text-small text-danger-text">{error}</p>}
+          {error && <p className="text-xs text-danger-text">{error}</p>}
         </div>
       </InstallerFrame>
     )
@@ -223,19 +223,19 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
       >
         <section className="flex flex-col gap-2">
           <SectionHeader className="flex h-7 items-center px-0">{t('tunnel.prepared.found')}</SectionHeader>
-          <span className="flex items-center gap-2 font-mono text-small text-muted">
+          <span className="flex items-center gap-2 font-mono text-xs text-muted">
             <Folder className="size-3.5" aria-hidden />
             {t('tunnel.prepared.folder', { home: home(chosen[0]?.path ?? '') })}
           </span>
           <CheckList>
             {(prepared ?? []).map((piece) => (
               <CheckRow key={piece} state="done">
-                <span className="font-mono text-body">{piece}</span>
+                <span className="font-mono text-sm">{piece}</span>
               </CheckRow>
             ))}
           </CheckList>
         </section>
-        {error && <p className="text-small text-danger-text">{error}</p>}
+        {error && <p className="text-xs text-danger-text">{error}</p>}
       </InstallerFrame>
     )
 
@@ -257,14 +257,14 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
           <SectionHeader className="flex h-7 items-center px-0">{t('assistant.chosen')}</SectionHeader>
           {(primary ? chosen.slice(0, 1) : chosen).map((c, i) => (
             <div key={c.path} className="group/row list-row -mx-2 flex h-8 min-w-0 items-center gap-3 px-2">
-              <span className="shrink-0 text-body text-default">{c.name}</span>
-              {i === 0 && <span className="shrink-0 font-mono text-small text-faint">{t('tunnel.code.primary').toLowerCase()}</span>}
-              {c.stacks.length > 0 && <span className="shrink-0 font-mono text-small text-muted">{c.stacks.join(' · ')}</span>}
-              <span className="min-w-0 flex-1 truncate font-mono text-small text-muted" title={c.path}>
+              <span className="shrink-0 text-sm text-default">{c.name}</span>
+              {i === 0 && <span className="shrink-0 font-mono text-xs text-faint">{t('tunnel.code.primary').toLowerCase()}</span>}
+              {c.stacks.length > 0 && <span className="shrink-0 font-mono text-xs text-muted">{c.stacks.join(' · ')}</span>}
+              <span className="min-w-0 flex-1 truncate font-mono text-xs text-muted" title={c.path}>
                 {home(c.path)}
               </span>
               {!primary && i > 0 && (
-                <Button variant="link" size="inline" type="button" className="shrink-0 text-small opacity-0 transition-opacity duration-120 group-hover/row:opacity-100" onClick={() => setChosen((l) => [c, ...l.filter((x) => x.path !== c.path)])}>
+                <Button variant="link" size="inline" type="button" className="shrink-0 text-xs opacity-0 transition-opacity duration-120 group-hover/row:opacity-100" onClick={() => setChosen((l) => [c, ...l.filter((x) => x.path !== c.path)])}>
                   {t('tunnel.code.makePrimary')}
                 </Button>
               )}
@@ -273,11 +273,11 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
               </Button>
             </div>
           ))}
-          {!primary && chosen.length > 1 && <p className="mt-1 max-w-[64ch] text-small text-muted">{t('tunnel.code.roles')}</p>}
+          {!primary && chosen.length > 1 && <p className="mt-1 max-w-[64ch] text-xs text-muted">{t('tunnel.code.roles')}</p>}
         </section>
       )}
       <RepoList repos={repos} chosen={chosen} onChoose={(path) => choose(path, primary)} onBrowse={() => void pick(primary)} browseLabel={primary ? t('assistant.browse') : t('tunnel.others.add')} />
-      {error && <p className="text-small text-danger-text">{error}</p>}
+      {error && <p className="text-xs text-danger-text">{error}</p>}
     </InstallerFrame>
   )
 }
@@ -298,14 +298,14 @@ function RepoList({ repos, chosen, onChoose, onBrowse, browseLabel }: { repos: R
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={t('tunnel.code.search')}
-          className="h-7 w-[220px] border-subtle bg-input text-small shadow-none focus-visible:border-active focus-visible:ring-0"
+          className="h-7 w-[220px] border-subtle bg-input text-xs shadow-none focus-visible:border-active focus-visible:ring-0"
         />
       </span>
       <div className="-mx-2 flex max-h-[240px] flex-col overflow-y-auto" role="listbox">
         {repos === null ? (
-          <span className="px-2 py-2 text-small text-muted">{t('tunnel.code.looking')}</span>
+          <span className="px-2 py-2 text-xs text-muted">{t('tunnel.code.looking')}</span>
         ) : shown.length === 0 ? (
-          <span className="px-2 py-2 text-small text-muted">{t('tunnel.code.none')}</span>
+          <span className="px-2 py-2 text-xs text-muted">{t('tunnel.code.none')}</span>
         ) : (
           shown.slice(0, 60).map((r) => (
             <Pressable
@@ -317,8 +317,8 @@ function RepoList({ repos, chosen, onChoose, onBrowse, browseLabel }: { repos: R
               title={r.inJarvis ? t('tunnel.code.inJarvis', { name: r.inJarvis }) : home(r.path)}
               className={cn('list-row flex h-7 shrink-0 items-center gap-3 px-2 text-left outline-none focus-visible:bg-hover', r.inJarvis && 'opacity-50')}
             >
-              <span className="w-[180px] shrink-0 truncate text-body text-default">{r.name}</span>
-              <span className="min-w-0 flex-1 truncate font-mono text-small text-muted">{r.inJarvis ? t('tunnel.code.inJarvis', { name: r.inJarvis }) : parentOf(r.path)}</span>
+              <span className="w-[180px] shrink-0 truncate text-sm text-default">{r.name}</span>
+              <span className="min-w-0 flex-1 truncate font-mono text-xs text-muted">{r.inJarvis ? t('tunnel.code.inJarvis', { name: r.inJarvis }) : parentOf(r.path)}</span>
               {r.touchedAt > 0 && <RelativeTime date={new Date(r.touchedAt).toISOString()} className="font-mono text-faint" />}
             </Pressable>
           ))

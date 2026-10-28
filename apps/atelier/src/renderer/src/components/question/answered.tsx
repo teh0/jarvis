@@ -36,8 +36,8 @@ export function AnsweredQuestion({ item }: { item: Extract<ChatItem, { kind: 'qu
         <span className={cn('grid size-5 shrink-0 place-items-center rounded-full', reply ? 'bg-success/18 text-success-text' : 'bg-hover text-muted')}>
           {reply ? <Check className="size-3.5" /> : <Minus className="size-3.5" />}
         </span>
-        <span className={cn('min-w-0 flex-1 truncate text-body font-semibold', reply ? 'text-default' : 'font-normal text-subtle')}>{title}</span>
-        <span className="flex shrink-0 items-center gap-1 text-small text-muted transition-colors duration-120 group-hover/asked:text-subtle">
+        <span className={cn('min-w-0 flex-1 truncate text-sm font-medium', reply ? 'text-default' : 'font-normal text-subtle')}>{title}</span>
+        <span className="flex shrink-0 items-center gap-1 text-xs text-muted transition-colors duration-120 group-hover/asked:text-subtle">
           {t(open ? 'questionCard.less' : 'questionCard.detail')}
           <ChevronRight className={cn('size-3 transition-transform duration-120', open && 'rotate-90')} />
         </span>
@@ -47,14 +47,14 @@ export function AnsweredQuestion({ item }: { item: Extract<ChatItem, { kind: 'qu
         <ul className="flex min-w-0 flex-col gap-3">
           {wrote ? (
             <li className="flex min-w-0 flex-col gap-0.5">
-              <span className="text-small text-subtle">{t('questionCard.wrote')}</span>
-              <span className="text-reading text-default">« {reply} »</span>
+              <span className="text-xs text-subtle">{t('questionCard.wrote')}</span>
+              <span className="text-sm text-default">« {reply} »</span>
             </li>
           ) : (
             qs.map((q, i) => (
               <li key={i} className="flex min-w-0 flex-col gap-0.5">
-                <span className="truncate text-small text-subtle">{q.header?.trim() || splitQuestion(q).question}</span>
-                <span className={cn('text-reading', givenOf(i) ? 'text-default' : 'text-muted')}>
+                <span className="truncate text-xs text-subtle">{q.header?.trim() || splitQuestion(q).question}</span>
+                <span className={cn('text-sm', givenOf(i) ? 'text-default' : 'text-muted')}>
                   <Inline text={givenOf(i) ? replyInOneLine(givenOf(i)) : t('questionCard.none')} />
                 </span>
               </li>
@@ -78,10 +78,10 @@ export function AnsweredQuestion({ item }: { item: Extract<ChatItem, { kind: 'qu
                     return (
                       <span key={names[k]} className="flex min-w-0 items-start gap-2.5 px-2 py-[5px]">
                         <Mark multi={q.multiSelect === true} on={on} />
-                        <span className={cn('min-w-0 flex-1 text-body leading-[18px]', on ? 'text-default' : 'text-subtle')}>
+                        <span className={cn('min-w-0 flex-1 text-sm leading-[18px]', on ? 'text-default' : 'text-subtle')}>
                           <Inline text={names[k]} />
                           {why && (
-                            <span className="ml-2 text-small text-muted">
+                            <span className="ml-2 text-xs text-muted">
                               <Inline text={why} />
                             </span>
                           )}
@@ -93,7 +93,7 @@ export function AnsweredQuestion({ item }: { item: Extract<ChatItem, { kind: 'qu
               )}
               {/* Words of your own, or none: said in one grey line. */}
               {given && !names.some((x) => picks.includes(x)) && (
-                <span className="text-small text-subtle">{t('chatView.msnAnswered', { reply: replyInOneLine(given) })}</span>
+                <span className="text-xs text-subtle">{t('chatView.msnAnswered', { reply: replyInOneLine(given) })}</span>
               )}
             </div>
           )

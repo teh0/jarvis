@@ -64,7 +64,7 @@ export default function McpInventory({ inv }: { inv: Survey }): React.JSX.Elemen
           ]}
           onChange={setFilter}
         />
-        <label className="flex h-9 w-64 items-center gap-2 rounded-md border border-subtle bg-input px-3 text-body text-muted transition-colors duration-120 focus-within:border-active">
+        <label className="flex h-9 w-64 items-center gap-2 rounded-md border border-subtle bg-input px-3 text-sm text-muted transition-colors duration-120 focus-within:border-active">
           <Search className="size-4 shrink-0 text-faint" />
           <Input
             variant="bare"
@@ -76,7 +76,7 @@ export default function McpInventory({ inv }: { inv: Survey }): React.JSX.Elemen
           />
         </label>
         <span className="flex-1" />
-        <span className="flex items-center gap-1 font-mono text-small text-muted">
+        <span className="flex items-center gap-1 font-mono text-xs text-muted">
           {t('mcpInventory.surveyed')} <RelativeTime date={inv.surveyedAt} />
         </span>
       </div>
@@ -85,7 +85,7 @@ export default function McpInventory({ inv }: { inv: Survey }): React.JSX.Elemen
         <RowGroup>
           <div
             role="row"
-            className="grid h-8 grid-cols-[minmax(140px,1.2fr)_minmax(120px,1fr)_minmax(160px,1.2fr)_minmax(150px,1fr)] items-center gap-3 px-3 font-mono text-small font-medium tracking-[0.08em] uppercase text-faint"
+            className="grid h-8 grid-cols-[minmax(140px,1.2fr)_minmax(120px,1fr)_minmax(160px,1.2fr)_minmax(150px,1fr)] items-center gap-3 px-3 font-mono text-xs font-medium tracking-[0.08em] uppercase text-faint"
           >
             <span>{t('mcpInventory.columns.server')}</span>
             <span>{t('mcpInventory.columns.project')}</span>
@@ -102,9 +102,9 @@ export default function McpInventory({ inv }: { inv: Survey }): React.JSX.Elemen
               title={SECRET_HINT[s.secret] || undefined}
               className="list-row grid h-9 grid-cols-[minmax(140px,1.2fr)_minmax(120px,1fr)_minmax(160px,1.2fr)_minmax(150px,1fr)] items-center gap-3 rounded-sm px-3"
             >
-              <span className="truncate font-mono text-small text-default">{s.name}</span>
-              <span className="truncate text-body">{project}</span>
-              <span className="truncate font-mono text-small text-muted">
+              <span className="truncate font-mono text-xs text-default">{s.name}</span>
+              <span className="truncate text-sm">{project}</span>
+              <span className="truncate font-mono text-xs text-muted">
                 {DECLARED_IN[s.scope]}
                 {s.committed && t('mcpInventory.committed')}
               </span>

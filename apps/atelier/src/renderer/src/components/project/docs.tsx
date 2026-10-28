@@ -52,14 +52,14 @@ export function ProjectDecisions({ project, onCount }: { project: Project; onCou
           >
             <RowIcon icon={Book} />
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-body font-medium text-default">{d.title}</span>
-              <span className="block truncate text-small text-muted"><span className="font-mono tabular-nums">{String(d.number).padStart(3, '0')}</span>{d.status && <> · {d.status}</>}</span>
+              <span className="block truncate text-sm font-medium text-default">{d.title}</span>
+              <span className="block truncate text-xs text-muted"><span className="font-mono tabular-nums">{String(d.number).padStart(3, '0')}</span>{d.status && <> · {d.status}</>}</span>
             </span>
           </Pressable>
         ))}
       </RowGroup>
       <article className={cn(cardClass(), 'doc min-w-0 px-6 py-5')}>
-        <div className="mb-3 font-mono text-small text-muted">{shown.file}</div>
+        <div className="mb-3 font-mono text-xs text-muted">{shown.file}</div>
         <ReactMarkdown>{shown.body}</ReactMarkdown>
       </article>
     </div>
@@ -82,7 +82,7 @@ export function ProjectGlossary({ project }: { project: Project }): React.JSX.El
     )
   return (
     <article className={cn(cardClass(), 'doc max-w-[820px] px-6 py-5')}>
-      <div className="mb-3 font-mono text-small text-muted">{g.file}</div>
+      <div className="mb-3 font-mono text-xs text-muted">{g.file}</div>
       <ReactMarkdown>{g.text}</ReactMarkdown>
     </article>
   )
@@ -126,7 +126,7 @@ export function ProjectMemory({ project, onCount }: { project: Project; onCount?
   }
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-body text-muted">{t('projectDocs.memoryHint')}</p>
+      <p className="text-sm text-muted">{t('projectDocs.memoryHint')}</p>
       <div className="grid grid-cols-[minmax(240px,320px)_1fr] gap-4">
         <RowGroup className="self-start">
           {list.map((m) => (
@@ -139,8 +139,8 @@ export function ProjectMemory({ project, onCount }: { project: Project; onCount?
               <RowIcon icon={Notebook} />
               {/* Its description reads as a sentence; its name is an identifier. */}
               <span className="flex min-w-0 flex-1 items-start gap-2">
-                <span className="line-clamp-2 min-w-0 flex-1 text-body leading-snug text-default">{m.description || m.name}</span>
-                <span className="mt-0.5 flex shrink-0 flex-col items-end gap-0.5 text-small text-muted">
+                <span className="line-clamp-2 min-w-0 flex-1 text-sm leading-snug text-default">{m.description || m.name}</span>
+                <span className="mt-0.5 flex shrink-0 flex-col items-end gap-0.5 text-xs text-muted">
                   {MEMORY_TYPES[m.type] && <span>{MEMORY_TYPES[m.type]}</span>}
                   {m.updated > 0 && <span title={fullDate(m.updated)}>{relativeTime(m.updated)}</span>}
                 </span>
@@ -150,13 +150,13 @@ export function ProjectMemory({ project, onCount }: { project: Project; onCount?
         </RowGroup>
         <article className={cn(cardClass(), 'min-w-0 px-6 py-5')}>
           <div className="mb-3 flex items-center gap-2">
-            <span className="min-w-0 flex-1 truncate text-small text-muted">
+            <span className="min-w-0 flex-1 truncate text-xs text-muted">
               <span className="font-mono">{shown.file}</span>
               {shown.updated > 0 && <> · {t('projectDocs.memoryUpdated', { date: fullDate(shown.updated) })}</>}
             </span>
             {editing === null ? (
               <>
-                <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-body" onClick={() => setEditing(shown.text)}>
+                <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-sm" onClick={() => setEditing(shown.text)}>
                   <Pencil className="size-3.5" />
                   {t('projectDocs.edit')}
                 </Button>
@@ -164,7 +164,7 @@ export function ProjectMemory({ project, onCount }: { project: Project; onCount?
                   <Button
                     variant="danger"
                     size="sm"
-                    className="h-7 text-body"
+                    className="h-7 text-sm"
                     onClick={() =>
                       void window.atelier.removeMemory(project.path, shown.file).then(() => {
                         setRemoving(false)
@@ -176,7 +176,7 @@ export function ProjectMemory({ project, onCount }: { project: Project; onCount?
                     {t('projectDocs.confirmRemove')}
                   </Button>
                 ) : (
-                  <Button variant="quiet" size="sm" className="h-7 gap-1.5 text-body" onClick={() => setRemoving(true)}>
+                  <Button variant="quiet" size="sm" className="h-7 gap-1.5 text-sm" onClick={() => setRemoving(true)}>
                     <Trash2 className="size-3.5" />
                     {t('projectDocs.remove')}
                   </Button>
@@ -184,12 +184,12 @@ export function ProjectMemory({ project, onCount }: { project: Project; onCount?
               </>
             ) : (
               <>
-                <Button variant="ghost" size="sm" className="h-7 text-body" onClick={() => setEditing(null)}>
+                <Button variant="ghost" size="sm" className="h-7 text-sm" onClick={() => setEditing(null)}>
                   {t('common.cancel')}
                 </Button>
                 <Button
                   size="sm"
-                  className="h-7 text-body"
+                  className="h-7 text-sm"
                   onClick={() =>
                     void window.atelier.writeMemory(project.path, shown.file, editing).then(() => {
                       setEditing(null)
@@ -204,12 +204,12 @@ export function ProjectMemory({ project, onCount }: { project: Project; onCount?
           </div>
           {editing === null ? (
             <>
-              {shown.description && <h3 className="mb-3 text-heading font-semibold">{shown.description}</h3>}
+              {shown.description && <h3 className="mb-3 heading-md">{shown.description}</h3>}
               {/* Sessions wrap their remarks by hand: the breaks join, as Markdown says. */}
               <Prose text={shown.body} wrapped />
             </>
           ) : (
-            <Textarea value={editing} onChange={(e) => setEditing(e.target.value)} rows={18} className="font-mono text-small" autoFocus />
+            <Textarea value={editing} onChange={(e) => setEditing(e.target.value)} rows={18} className="font-mono text-xs" autoFocus />
           )}
         </article>
       </div>

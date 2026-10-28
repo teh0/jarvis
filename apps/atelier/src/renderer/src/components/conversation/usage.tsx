@@ -96,12 +96,12 @@ export function UsageBreakdown({ usage, main }: { usage: SessionUsage; main: num
   const share = (n: number): string => `${Math.round((100 * n) / total)} %`
   const UsageRow = ({ name, tokens, sub = false }: { name: string; tokens: number; sub?: boolean }): React.JSX.Element => (
     <div className={cn('flex items-center gap-3 px-4', sub ? 'h-6' : 'h-7')} title={`${name} · ${formatTokens(tokens)} · ${share(tokens)}`}>
-      <span className={cn('w-[120px] shrink-0 truncate', sub ? 'pl-3 text-small text-muted' : 'text-body text-default')}>{name}</span>
+      <span className={cn('w-[120px] shrink-0 truncate', sub ? 'pl-3 text-xs text-muted' : 'text-sm text-default')}>{name}</span>
       <span className={cn('min-w-0 flex-1 overflow-hidden rounded-xs bg-input', sub ? 'h-1' : 'h-1.5')} aria-hidden>
         <i className={cn('block h-full rounded-xs bg-accent', sub && 'opacity-60')} style={{ width: `${Math.min(100, (100 * tokens) / total)}%` }} />
       </span>
-      <span className="w-12 shrink-0 text-right font-mono text-small text-muted tabular-nums">{formatTokens(tokens)}</span>
-      <span className="w-9 shrink-0 text-right font-mono text-small text-faint tabular-nums">{share(tokens)}</span>
+      <span className="w-12 shrink-0 text-right font-mono text-xs text-muted tabular-nums">{formatTokens(tokens)}</span>
+      <span className="w-9 shrink-0 text-right font-mono text-xs text-faint tabular-nums">{share(tokens)}</span>
     </div>
   )
   return (
@@ -119,11 +119,11 @@ export function UsageBreakdown({ usage, main }: { usage: SessionUsage; main: num
         </div>
       ))}
       <div className="mx-4 mt-2 flex flex-col gap-0.5 border-t border-subtle pt-2.5">
-        <div className="flex items-center gap-2 text-body font-medium text-default">
+        <div className="flex items-center gap-2 text-sm font-medium text-default">
           <span className="flex-1">{t('sessionUsage.total')}</span>
-          <span className="font-mono text-small tabular-nums">{formatTokens(usage.total)}</span>
+          <span className="font-mono text-xs tabular-nums">{formatTokens(usage.total)}</span>
         </div>
-        <span className="text-small text-muted">
+        <span className="text-xs text-muted">
           {t('sessionUsage.cacheAside', { cache: formatTokens(usage.main.cacheRead + usage.subagents.cacheRead) })}
         </span>
       </div>

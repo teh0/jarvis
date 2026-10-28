@@ -19,7 +19,7 @@ export function Avatar({ name, src, color, size = 32, relief = false, className 
       className={cn(
         'grid shrink-0 place-items-center rounded-full font-semibold select-none [&>img]:rounded-full',
         relief ? 'relief-over' : 'overflow-hidden',
-        color && !picture ? 'leading-none text-bg-base-lowest' : 'bg-selected text-body text-default',
+        color && !picture ? 'leading-none text-bg-base-lowest' : 'bg-selected text-sm text-default',
         className,
       )}
     >

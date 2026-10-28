@@ -55,7 +55,7 @@ export function TicketList({ mission: m, ctx, onOpen }: { mission: MissionView; 
         const [Icon, tone] = GROUP_ICON[g]
         return (
           <section key={g} aria-label={t(`mission.home.group.${g}`)} className="flex flex-col pt-4 first:pt-1">
-            <h3 className="flex h-6 items-center gap-1.5 px-1 text-body font-medium text-muted">
+            <h3 className="flex h-6 items-center gap-1.5 px-1 text-sm font-medium text-muted">
               <Icon className={cn('size-4 shrink-0', TONE_TEXT[tone])} aria-hidden />
               {t(`mission.home.group.${g}`)}
               <span className="tabular-nums">{list.length}</span>
@@ -96,9 +96,9 @@ function TicketCard({ ticket: x, mission: m, ctx, onOpen }: { ticket: TicketRow;
   return (
     <Card tone={dropped ? 'sunken' : 'raised'} skin={waiting ? 'attention' : phase} onClick={() => onOpen()} label={x.title} className="p-space-md">
       <div className="flex flex-col gap-1.5">
-        <h4 className={cn('line-clamp-2 text-channel font-semibold text-strong', dropped && 'font-normal text-faint line-through')}>{x.title}</h4>
-        {line && <p className="line-clamp-2 text-body text-subtle">{line}</p>}
-        <div className="mt-1 flex min-h-7 items-center gap-2 text-small text-faint">
+        <h4 className={cn('line-clamp-2 text-sm font-medium text-strong', dropped && 'font-normal text-faint line-through')}>{x.title}</h4>
+        {line && <p className="line-clamp-2 text-sm text-subtle">{line}</p>}
+        <div className="mt-1 flex min-h-7 items-center gap-2 text-xs text-faint">
           <span className="font-mono">{shortId(ctx.projectName, x.number)}</span>
           <span aria-hidden>·</span>
           <RelativeTime date={x.updated_at} />

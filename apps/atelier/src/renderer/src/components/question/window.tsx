@@ -50,8 +50,8 @@ export function AskWindow({
         <div className="flex shrink-0 items-center gap-3 px-6 pt-5 pb-4">
           {face}
           <div className="flex min-w-0 flex-1 flex-col">
-            <DialogTitle className="truncate text-heading font-semibold text-default">{title}</DialogTitle>
-            {from && <span className="truncate text-small text-muted">{from}</span>}
+            <DialogTitle className="truncate heading-md text-default">{title}</DialogTitle>
+            {from && <span className="truncate text-xs text-muted">{from}</span>}
           </div>
           {aside}
           <DialogClose asChild>
@@ -79,7 +79,7 @@ export function RoundSteps({ at, count, done, bare = false }: { at: number; coun
   return (
     <span className="flex shrink-0 items-center gap-2.5" aria-label={t('questionCard.ofRound', { n: at + 1, count })}>
       {!bare && (
-        <span className="font-mono text-small text-muted tabular-nums">
+        <span className="font-mono text-xs text-muted tabular-nums">
           {at + 1} / {count}
         </span>
       )}

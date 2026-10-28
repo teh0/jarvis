@@ -112,20 +112,20 @@ function RunLine({ run: r, ctx, now, ticketId }: { run: RunRow; ctx: Ctx; now: n
       onClick={open}
       title={t('missionChannel.members.open')}
       skin={phase}
-      className="text-body"
+      className="text-sm"
       trailing={
-        <span className={cn('flex shrink-0 items-center gap-1.5 text-small tabular-nums', running ? 'text-default' : r.outcome === 'failed' ? 'text-danger-text' : 'text-subtle')}>
+        <span className={cn('flex shrink-0 items-center gap-1.5 text-xs tabular-nums', running ? 'text-default' : r.outcome === 'failed' ? 'text-danger-text' : 'text-subtle')}>
           {running && !phase && <StateDot state="active" pulse />}
           {running || !r.outcome || r.outcome === 'done' ? formatDuration(ms) : outcomeWord(r)}
         </span>
       }
     >
       <span className="flex min-w-0 items-center gap-2">
-        <span className="w-10 shrink-0 text-small text-faint tabular-nums">{HOUR.format(new Date(r.started_at))}</span>
+        <span className="w-10 shrink-0 text-xs text-faint tabular-nums">{HOUR.format(new Date(r.started_at))}</span>
         <AuthorAvatar author={author} size={20} />
         <span className="shrink-0 font-medium" style={{ color: authorColor(author) }}>{roleName(author.role)}</span>
         <span className="min-w-0 truncate text-muted">
-          {ticketId && <span className="font-mono text-small text-subtle">{ticketId} · </span>}
+          {ticketId && <span className="font-mono text-xs text-subtle">{ticketId} · </span>}
           {r.description}
         </span>
       </span>

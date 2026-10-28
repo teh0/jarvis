@@ -38,14 +38,13 @@ export function Head({ q, size, muted = false }: { q: AskQuestion; size: 'window
     <div className="flex min-w-0 flex-col gap-2">
       <span
         className={cn(
-          'font-semibold',
-          size === 'window' ? 'text-title' : 'text-heading',
+          size === 'window' ? 'heading-lg' : 'heading-md',
           muted ? 'text-default' : 'text-default',
         )}
       >
         <Inline text={question} />
       </span>
-      {lead && <Prose text={detail && rest ? `${lead}\n\n${rest}` : lead} className={cn('text-subtle', size === 'window' ? 'text-reading' : 'text-body')} />}
+      {lead && <Prose text={detail && rest ? `${lead}\n\n${rest}` : lead} className="text-sm text-subtle" />}
       {rest && (
         <Button variant="quiet" size="xs" type="button" onClick={() => setDetail((d) => !d)} className="-ml-1 w-fit gap-1 px-1.5 text-subtle has-[>svg]:px-1.5">
           <ChevronRight className={cn('size-3.5 transition-transform duration-120', detail && 'rotate-90')} />

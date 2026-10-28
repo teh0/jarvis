@@ -72,7 +72,7 @@ function CommandInput({
       <CommandPrimitive.Input
         data-slot="command-input"
         className={cn(
-          "flex h-11 w-full bg-transparent text-reading text-strong outline-hidden placeholder:text-faint disabled:cursor-not-allowed disabled:opacity-50",
+          "flex h-11 w-full bg-transparent text-md text-strong outline-hidden placeholder:text-faint disabled:cursor-not-allowed disabled:opacity-50",
           className
         )}
         {...props}
@@ -103,7 +103,7 @@ function CommandEmpty({
   return (
     <CommandPrimitive.Empty
       data-slot="command-empty"
-      className="py-8 text-center text-body text-muted"
+      className="py-8 text-center text-sm text-muted"
       {...props}
     />
   )
@@ -118,7 +118,7 @@ function CommandGroup({
       data-slot="command-group"
       className={cn(
         // The group's heading is a menu's label (menu.ts, MENU_LABEL), written out: Tailwind only sees literal classes.
-        "overflow-hidden text-default [&_[cmdk-group-heading]]:flex [&_[cmdk-group-heading]]:h-7 [&_[cmdk-group-heading]]:items-end [&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:pb-1.5 [&_[cmdk-group-heading]]:text-small [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted",
+        "overflow-hidden text-default [&_[cmdk-group-heading]]:flex [&_[cmdk-group-heading]]:h-7 [&_[cmdk-group-heading]]:items-end [&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:pb-1.5 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted",
         className
       )}
       {...props}
@@ -165,7 +165,7 @@ function CommandShortcut({
     <span
       data-slot="command-shortcut"
       className={cn(
-        "ml-auto pl-4 font-mono text-small text-faint",
+        "ml-auto pl-4 font-mono text-xs text-faint",
         className
       )}
       {...props}

@@ -42,13 +42,13 @@ function Tabs<T extends string>({
             {...(role === "tab" ? { "aria-selected": on } : { "aria-checked": on })}
             onClick={() => onChange(x.id)}
             className={cn(
-              "flex h-8 shrink-0 items-center gap-1.5 rounded-sm px-2.5 text-body font-medium whitespace-nowrap transition-colors duration-120 [&_svg]:size-3.5 [&_svg]:shrink-0",
+              "flex h-8 shrink-0 items-center gap-1.5 rounded-sm px-2.5 text-sm font-medium whitespace-nowrap transition-colors duration-120 [&_svg]:size-3.5 [&_svg]:shrink-0",
               on ? "relief-selected active:shadow-none" : "text-muted hover:bg-hover hover:text-default",
             )}
           >
             {x.icon}
             {x.name}
-            {x.count !== undefined && x.count > 0 && <span className="text-small font-normal text-subtle tabular-nums">{x.count}</span>}
+            {x.count !== undefined && x.count > 0 && <span className="text-xs font-normal text-subtle tabular-nums">{x.count}</span>}
           </Pressable>
         )
       })}

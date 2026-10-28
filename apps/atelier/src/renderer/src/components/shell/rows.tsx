@@ -61,7 +61,7 @@ export function Category({
           onClick={toggle}
           aria-expanded={!folded}
           title={t('shell.fold', { name })}
-          className="flex min-w-0 flex-1 items-center gap-1 text-body font-medium text-muted transition-colors duration-120 hover:text-default"
+          className="flex min-w-0 flex-1 items-center gap-1 text-sm font-medium text-muted transition-colors duration-120 hover:text-default"
         >
           <span className="truncate">{name}</span>
           <ChevronDown className={cn('size-3 shrink-0 transition-transform duration-150', folded && '-rotate-90')} />
@@ -139,7 +139,7 @@ export function ChannelRow({
       sub={sub}
       selected={selected}
       trailing={waiting > 0 ? <Count n={waiting} tone="alert" /> : working ? <StateDot state="active" size="md" /> : null}
-      className={cn('text-channel', !sub && 'gap-2', selected && 'text-strong', waiting > 0 && !selected && 'font-semibold text-strong', muted && !selected && waiting === 0 && 'text-faint')}
+      className={cn('text-md', !sub && 'gap-2', selected && 'text-strong', waiting > 0 && !selected && 'font-semibold text-strong', muted && !selected && waiting === 0 && 'text-faint')}
     >
       {name}
     </Row>

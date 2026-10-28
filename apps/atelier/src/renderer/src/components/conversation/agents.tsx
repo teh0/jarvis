@@ -121,21 +121,21 @@ export function AgentLine({ item, ctx }: { item: Extract<ChatItem, { kind: 'agen
       >
         <span className="flex min-w-0 items-center gap-2">
           <AuthorAvatar author={author} size={24} />
-          <span className="shrink-0 text-body font-medium" style={{ color: authorColor(author) }}>
+          <span className="shrink-0 text-sm font-medium" style={{ color: authorColor(author) }}>
             {roleName(role)}
           </span>
-          <span className="min-w-0 truncate text-body text-default">{s(c.input.description)}</span>
+          <span className="min-w-0 truncate text-sm text-default">{s(c.input.description)}</span>
           <span className="flex-1" />
-          {elapsed >= 1000 && <span className="shrink-0 font-mono text-small text-subtle tabular-nums">{formatDuration(elapsed)}</span>}
+          {elapsed >= 1000 && <span className="shrink-0 font-mono text-xs text-subtle tabular-nums">{formatDuration(elapsed)}</span>}
         </span>
-        <span className="flex min-w-0 items-center gap-2 pl-8 text-body">
+        <span className="flex min-w-0 items-center gap-2 pl-8 text-sm">
           {running ? <TypingDots className="text-default" /> : failed && <StateDot state="danger" />}
           <span className={cn('min-w-0 flex-1 truncate', running ? 'text-default' : 'text-subtle')}>
             {failed && <span className="text-danger-text">{t('conversation.agent.failed')}{said && ' · '}</span>}
             {!failed && asks && <span className="text-default">{t('conversation.agent.asks')}{said && ' · '}</span>}
             {said}
           </span>
-          <span className="flex shrink-0 items-center gap-1 text-small text-subtle transition-colors duration-120 group-hover/agent:text-default">
+          <span className="flex shrink-0 items-center gap-1 text-xs text-subtle transition-colors duration-120 group-hover/agent:text-default">
             {actions > 0 && <span className="font-mono tabular-nums @max-[400px]:hidden">{t('conversation.agent.actions', { count: actions })} ·</span>}
             {t('conversation.openThread')}
             <ChevronRight className="size-3.5" />
@@ -143,7 +143,7 @@ export function AgentLine({ item, ctx }: { item: Extract<ChatItem, { kind: 'agen
         </span>
       </Pressable>
       {running && item.taskId && (
-        <Button variant="quiet" size="inline" type="button" onClick={() => void window.atelier.chat.stopTask(ctx.chatKey, item.taskId ?? '')} className="ml-1 self-center rounded-control px-2 py-1 text-small font-normal">
+        <Button variant="quiet" size="inline" type="button" onClick={() => void window.atelier.chat.stopTask(ctx.chatKey, item.taskId ?? '')} className="ml-1 self-center rounded-control px-2 py-1 text-xs font-normal">
           {t('conversation.agent.stop')}
         </Button>
       )}
@@ -164,12 +164,12 @@ export function TypingLine({ s, hidden = false }: { s: ChatState; hidden?: boole
   const joined = names.length > 1 ? `${names.slice(0, -1).join(', ')}${t('conversation.typing.and')}${names.at(-1)}` : (names[0] ?? '')
   const text = hidden ? '' : names.length > 0 ? capitalize(t(names.length > 1 ? 'conversation.typing.many' : 'conversation.typing.one', { names: joined })) : s.busy ? t('conversation.typing.jarvis') : ''
   return (
-    <div className="flex h-6 shrink-0 items-center gap-1.5 px-5 text-small text-default" role="status">
+    <div className="flex h-6 shrink-0 items-center gap-1.5 px-5 text-xs text-default" role="status">
       {text && (
         <>
           <TypingDots />
           <span className="min-w-0 truncate">
-            <span className="font-semibold">{text}</span>…
+            <span className="font-medium">{text}</span>…
           </span>
         </>
       )}

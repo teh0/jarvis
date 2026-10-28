@@ -45,26 +45,26 @@ export function NoteTimeline({ mission: m }: { mission: MissionView }): React.JS
       {m.brief?.trim() && (
         <Prose
           text={m.brief}
-          className="text-default prose-p:my-2 prose-p:leading-6 prose-ul:my-2 prose-ul:pl-5 prose-li:my-1 prose-li:leading-6 prose-headings:mt-7 prose-headings:mb-2 prose-headings:text-body [&>p:first-child]:text-reading [&>p:first-child]:leading-7 [&>p:first-child]:text-default"
+          className="text-default prose-p:my-2 prose-p:leading-6 prose-ul:my-2 prose-ul:pl-5 prose-li:my-1 prose-li:leading-6 prose-headings:mt-7 prose-headings:mb-2 prose-headings:text-sm [&>p:first-child]:text-md [&>p:first-child]:text-default"
         />
       )}
       {sorted.length === 0 && !m.brief?.trim() && <EmptyState inline className="px-4">{t('mission.nothing')}</EmptyState>}
       {sorted.length > 0 && (
         <div className="flex flex-col gap-6">
-          <h3 className="text-heading font-semibold text-default">{t('mission.history')}</h3>
+          <h3 className="heading-md text-default">{t('mission.history')}</h3>
           {days.map(({ day, list }) => (
             <div key={day || 'undated'} className="flex flex-col gap-3">
-              {day && <h4 className="text-small font-medium text-subtle">{day}</h4>}
+              {day && <h4 className="text-xs font-medium text-subtle">{day}</h4>}
               <ol className="flex flex-col gap-3.5">
                 {list.map((e) => {
                   const [said, who] = splitWho(e.text)
                   return (
-                    <li key={`${e.kind}:${e.at}:${e.text}`} className="grid grid-cols-[44px_minmax(0,1fr)] gap-x-3 text-body leading-6">
-                      <time className="text-small leading-6 text-subtle tabular-nums" title={e.at ? new Date(e.at).toLocaleString('fr-FR') : undefined}>
+                    <li key={`${e.kind}:${e.at}:${e.text}`} className="grid grid-cols-[44px_minmax(0,1fr)] gap-x-3 text-sm leading-6">
+                      <time className="text-xs leading-6 text-subtle tabular-nums" title={e.at ? new Date(e.at).toLocaleString('fr-FR') : undefined}>
                         {e.at ? HOUR.format(new Date(e.at)) : ''}
                       </time>
                       <p className="text-default">
-                        <span className="mr-2 text-small font-medium text-subtle">{t(NOTE_LABEL[e.kind] ?? 'mission.noteLearned')}</span>
+                        <span className="mr-2 text-xs font-medium text-subtle">{t(NOTE_LABEL[e.kind] ?? 'mission.noteLearned')}</span>
                         {e === newest ? <Typed text={said} /> : <Inline text={said} />}
                         {who && <span className="text-subtle"> — {who}</span>}
                       </p>

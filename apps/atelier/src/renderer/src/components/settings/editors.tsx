@@ -33,7 +33,7 @@ export function EditorsSection(): React.JSX.Element {
             }
           >
             {e.id === defaultEditor?.id ? (
-              <span className="flex h-8 items-center gap-1.5 px-2 text-body text-muted">
+              <span className="flex h-8 items-center gap-1.5 px-2 text-sm text-muted">
                 <Check className="size-4" aria-hidden />
                 {t('settings.editors.default')}
               </span>

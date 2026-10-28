@@ -23,7 +23,7 @@ export function UserBar({ account, onSettings }: { account: string | null; onSet
     <div className="absolute bottom-2 left-2 z-20 flex h-14 w-[304px] items-center gap-1 rounded-control border border-muted bg-base-low pr-1.5 pl-2 select-none">
       <Avatar name={name} src={githubPicture(account)} relief />
       <div className="flex min-w-0 flex-1 flex-col pl-1.5">
-        <span className="truncate text-body leading-5 font-semibold text-default">{name}</span>
+        <span className="truncate text-sm leading-5 font-semibold text-default">{name}</span>
         {song ? (
           <span className="flex min-w-0 items-center gap-1.5">
             <Button
@@ -37,12 +37,12 @@ export function UserBar({ account, onSettings }: { account: string | null; onSet
             >
               <Record playing={song.playing} artwork={song.artwork} size={14} />
             </Button>
-            <Button variant="link" size="inline" type="button" className="min-w-0 truncate text-small" onClick={() => void window.atelier.spotify.open()} title={t('shell.player.open', { track: song.track, artist: song.artist })}>
+            <Button variant="link" size="inline" type="button" className="min-w-0 truncate text-xs" onClick={() => void window.atelier.spotify.open()} title={t('shell.player.open', { track: song.track, artist: song.artist })}>
               {song.track} — {song.artist}
             </Button>
           </span>
         ) : (
-          <span className="truncate font-mono text-small text-faint">{version && t('shell.version', { version })}</span>
+          <span className="truncate font-mono text-xs text-faint">{version && t('shell.version', { version })}</span>
         )}
       </div>
       <AiGauge />

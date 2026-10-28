@@ -156,7 +156,7 @@ export default function ProjectFigmaFiles({
           placeholder={t('projectFigmaFiles.linkPlaceholder')}
           aria-label={t('projectFigmaFiles.link')}
           aria-invalid={(link.trim() !== '' && !linkValid) || undefined}
-          className="h-9 min-w-0 flex-1 font-mono text-small"
+          className="h-9 min-w-0 flex-1 font-mono text-xs"
         />
         {accounts.length > 0 && (
           <AccountPicker accounts={accounts} value={chosen} label={t('projectFigmaFiles.account')} onPick={setAccount} />
@@ -167,7 +167,7 @@ export default function ProjectFigmaFiles({
         </Button>
       </form>
       {(error || (link.trim() !== '' && !linkValid)) && (
-        <p className="mt-2 px-3 text-small text-danger-text">
+        <p className="mt-2 px-3 text-xs text-danger-text">
           {error || t('projectFigmaFiles.badLink')}
         </p>
       )}
@@ -191,7 +191,7 @@ function AccountPicker({
     <Select value={value === null ? '' : String(value)} onValueChange={(v) => onPick(Number(v))}>
       <SelectTrigger
         size="sm"
-        className="h-8 w-40 gap-1.5 px-2.5 py-0 text-body shadow-none data-[size=sm]:h-8 [&_svg]:size-3.5"
+        className="h-8 w-40 gap-1.5 px-2.5 py-0 text-sm shadow-none data-[size=sm]:h-8 [&_svg]:size-3.5"
         aria-label={label}
         title={label}
       >
@@ -199,7 +199,7 @@ function AccountPicker({
       </SelectTrigger>
       <SelectContent>
         {accounts.map((a) => (
-          <SelectItem key={a.id} value={String(a.id)} className="text-small">
+          <SelectItem key={a.id} value={String(a.id)} className="text-xs">
             {a.name}
           </SelectItem>
         ))}

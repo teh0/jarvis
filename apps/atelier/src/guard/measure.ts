@@ -128,6 +128,18 @@ function jsxText(s: Source): string[] {
   return out
 }
 
+// ── Type ──────────────────────────────────────────────────────────────────
+
+/** A size or weight utility, its variants before it: `md:text-xl`, `font-bold`, `text-[13px]`. */
+const TYPE = /(?<![\w-])((?:[\w-]+:)*)((?:text-(?:xs|sm|md|lg|base|\d?xl|small|body|reading|channel|heading|title|display|\[\d[^\]]*\]))|(?:font-(?:thin|extralight|light|normal|medium|semibold|bold|extrabold|black|\[\d[^\]]*\])))(?![\w-])/g
+/** Inside a JSX `style={…}`: a configuration's `fontSize` (a drawing library's) is not the screen's type. */
+const inStyle = (n: ts.Node): boolean => {
+  for (let p: ts.Node | undefined = n.parent; p; p = p.parent) if (ts.isJsxAttribute(p)) return p.name.getText() === 'style'
+  return false
+}
+/** The scale's sizes and weights (index.css); the headings are their own utilities. */
+const TYPE_SCALE = new Set(['text-xs', 'text-sm', 'text-md', 'text-lg', 'font-normal', 'font-medium', 'font-semibold'])
+
 // ── The counters ──────────────────────────────────────────────────────────
 
 const hits = (s: Source, items: string[]): string[] => items.map((x) => `${s.path}: ${x}`)
@@ -144,6 +156,19 @@ export const COUNTERS = {
   arbitraryColorValues: (sources: Source[]): string[] => inStrings(sources, inRenderer, ARBITRARY, (m) => COLOUR_ARBITRARY.test(m[1]) && isColourValue(m[2])),
   /** Tailwind arbitrary sizes in px or rem (`w-[240px]`, `text-[13px]`) instead of the kit's sizes. */
   arbitrarySizeValues: (sources: Source[]): string[] => inStrings(sources, inRenderer, ARBITRARY, (m) => /^-?\d*\.?\d+(?:px|rem)$/.test(m[2])),
+  /** Type outside the scale (index.css, the type scale): an old variant, a Tailwind size or weight the scale hasn't, an
+   *  arbitrary one, an inline `fontSize`/`fontWeight` style outside the kit, a size in px or a weight a stylesheet writes. */
+  typeOutsideScale: (sources: Source[]): string[] => [
+    ...inStrings(sources, inRenderer, TYPE, (m) => !TYPE_SCALE.has(m[2])),
+    ...sources.filter(outsideKit).flatMap((s) => {
+      const found: string[] = []
+      walk(s, (n) => ts.isIdentifier(n) && (n.text === 'fontSize' || n.text === 'fontWeight') && ts.isPropertyAssignment(n.parent) && inStyle(n) && found.push(n.text))
+      return hits(s, found)
+    }),
+    ...sources
+      .filter((s) => s.path.startsWith(RENDERER) && s.path.endsWith('.css'))
+      .flatMap((s) => hits(s, [...uncommented(s).matchAll(/font-(size|weight)\s*:\s*([^;}]+)/g)].filter((m) => (m[1] === 'size' ? /^\d*\.?\d+(?:px|rem)$/ : /^(?!(?:400|500|600|inherit)$)/).test(m[2].trim())).map((m) => `font-${m[1]}: ${m[2].trim()}`))),
+  ],
   /** Full-screen layers (`fixed inset-0`) drawn outside the kit's dialogs. */
   handMadeOverlays: (sources: Source[]): string[] =>
     sources.filter(outsideKit).flatMap((s) => hits(s, stringsOf(s).filter((x) => /(?<![\w-])fixed(?![\w-])/.test(x) && /(?<![\w-])inset-0(?![\w-])/.test(x)))),

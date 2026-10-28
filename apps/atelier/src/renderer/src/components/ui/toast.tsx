@@ -16,16 +16,16 @@ export type ToastTone = 'attention' | 'success' | 'neutral'
  */
 export function DesktopToast({ square, title, line, tone = 'neutral', onOpen, onClose }: { square?: React.ReactNode; title: string; line: React.ReactNode; tone?: ToastTone; onOpen: () => void; onClose: () => void }): React.JSX.Element {
   return (
-    <div className="relative w-[360px] rounded-lg border border-subtle bg-surface-high text-body text-default shadow-float">
+    <div className="relative w-[360px] rounded-lg border border-subtle bg-surface-high text-sm text-default shadow-float">
       <Pressable onClick={onOpen} className="grid w-full grid-cols-[28px_minmax(0,1fr)] items-start gap-3 p-3.5 pr-10 text-left">
         {square ?? <JarvisMark size={28} />}
         <span className="min-w-0">
           <span className="flex min-w-0 items-center gap-1.5">
             {tone === 'attention' && <TriangleAlert aria-hidden className="size-4 shrink-0 text-warning-text" />}
             {tone === 'success' && <CheckFilled aria-hidden className="size-4 shrink-0 text-success-text" />}
-            <b className="block truncate text-body font-medium text-strong">{title}</b>
+            <b className="block truncate text-sm font-medium text-strong">{title}</b>
           </span>
-          <span className="line-clamp-2 text-small text-muted">{line}</span>
+          <span className="line-clamp-2 text-xs text-muted">{line}</span>
         </span>
       </Pressable>
       <span className="toast-close absolute top-2 right-2">

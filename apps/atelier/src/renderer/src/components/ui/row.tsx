@@ -69,8 +69,8 @@ function Row({
       >
         {mark}
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-body font-medium text-default">{children}</span>
-          {detail && <span className="truncate text-small text-muted">{detail}</span>}
+          <span className="truncate text-sm font-medium text-default">{children}</span>
+          {detail && <span className="truncate text-xs text-muted">{detail}</span>}
         </span>
         {trailing}
       </Pressable>
@@ -93,7 +93,7 @@ function Row({
       {sub ? (
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate leading-5">{children}</span>
-          <span className={cn("flex min-w-0 items-center gap-1 text-small font-normal text-faint [&_svg]:size-3 [&_svg]:shrink-0", skin && SKIN[skin].sub)}>{sub}</span>
+          <span className={cn("flex min-w-0 items-center gap-1 text-xs font-normal text-faint [&_svg]:size-3 [&_svg]:shrink-0", skin && SKIN[skin].sub)}>{sub}</span>
         </span>
       ) : (
         <span className="min-w-0 flex-1 truncate">{children}</span>

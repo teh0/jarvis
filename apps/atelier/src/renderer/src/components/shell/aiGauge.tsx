@@ -43,13 +43,13 @@ export function AiGaugeView({ plan, reading = null }: { plan: PlanWindow[] | nul
   return (
     <HoverCard openDelay={300} closeDelay={80}>
       <HoverCardTrigger asChild>
-        <span className={cn('flex h-7 shrink-0 cursor-default items-center gap-2 rounded-md px-1.5 font-mono text-small whitespace-nowrap tabular-nums transition-colors duration-120 hover:bg-hover hover:text-default', ink)} aria-label={t('desktop.aiTitle')}>
+        <span className={cn('flex h-7 shrink-0 cursor-default items-center gap-2 rounded-md px-1.5 font-mono text-xs whitespace-nowrap tabular-nums transition-colors duration-120 hover:bg-hover hover:text-default', ink)} aria-label={t('desktop.aiTitle')}>
           <Progress value={left ?? 0} tone={TONE[tone]} track={left === null ? (expired ? 'expired' : 'empty') : 'normal'} className="w-10" />
           {left !== null && t('desktop.aiShare', { percent: left })}
         </span>
       </HoverCardTrigger>
       <HoverCardContent side="top" align="end" sideOffset={8} className="w-80 p-0">
-        <div className="border-b border-subtle px-4 py-3 text-body font-medium text-strong">
+        <div className="border-b border-subtle px-4 py-3 text-sm font-medium text-strong">
           {t('desktop.aiTitle')}
           {reading && <span className="font-normal text-muted"> · {planFact(reading, true)}</span>}
         </div>
@@ -62,19 +62,19 @@ export function AiGaugeView({ plan, reading = null }: { plan: PlanWindow[] | nul
               const t2 = 100 - used < 5 ? 'danger' : 100 - used < 20 ? 'attention' : 'ok'
               return (
                 <div key={`${w.kind}:${w.label}`} className="grid gap-1">
-                  <span className="flex items-baseline gap-2 text-body">
+                  <span className="flex items-baseline gap-2 text-sm">
                     <b className="font-medium">{nameOf(w)}</b>
-                    <span className="ml-auto font-mono text-small tabular-nums text-muted">{t('footer.used', { percent: w.percent })}</span>
+                    <span className="ml-auto font-mono text-xs tabular-nums text-muted">{t('footer.used', { percent: w.percent })}</span>
                   </span>
                   <Progress value={100 - used} tone={TONE[t2]} />
-                  {w.resetsAt && <span className="font-mono text-small text-muted">{t('desktop.aiReset', { reset: resetIn(w.resetsAt) })}</span>}
+                  {w.resetsAt && <span className="font-mono text-xs text-muted">{t('desktop.aiReset', { reset: resetIn(w.resetsAt) })}</span>}
                 </div>
               )
             })}
-            {reading?.reason === 'error' && <p className="text-small text-muted">{t('desktop.aiStale', { error: reading.error })}</p>}
+            {reading?.reason === 'error' && <p className="text-xs text-muted">{t('desktop.aiStale', { error: reading.error })}</p>}
           </div>
         ) : (
-          <p className="px-4 py-3 text-body text-muted">{reading?.reason === 'error' ? t('desktop.aiStale', { error: reading.error }) : t('desktop.aiNone')}</p>
+          <p className="px-4 py-3 text-sm text-muted">{reading?.reason === 'error' ? t('desktop.aiStale', { error: reading.error }) : t('desktop.aiNone')}</p>
         )}
       </HoverCardContent>
     </HoverCard>
@@ -93,13 +93,13 @@ function Expired({ reading }: { reading: PlanReading }): React.JSX.Element {
   }
   return (
     <div className="grid gap-2.5 p-4">
-      <p className="text-body text-muted">
+      <p className="text-sm text-muted">
         {reading.expiredAt ? t('desktop.aiExpired', { account, date: shortDate(reading.expiredAt) }) : t('desktop.aiExpiredNoDate', { account })}
       </p>
       <Pressable
         onClick={copy}
         title={t('desktop.aiCopy')}
-        className="flex h-7 min-w-0 items-center gap-2 rounded-md border border-subtle bg-surface-highest px-2 text-left font-mono text-small text-default transition-colors duration-120 hover:border-strong"
+        className="flex h-7 min-w-0 items-center gap-2 rounded-md border border-subtle bg-surface-highest px-2 text-left font-mono text-xs text-default transition-colors duration-120 hover:border-strong"
       >
         <span className="min-w-0 flex-1 truncate select-text">{command}</span>
         <span className="shrink-0 text-faint">{copied ? t('desktop.aiCopied') : t('desktop.aiCopy')}</span>

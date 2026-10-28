@@ -16,13 +16,13 @@ export function ConversationHeader({ project, name, facts = [] }: { project: str
     <IdentityBand
       project={project}
       name={name}
-      crumb={<span className="font-sans text-body">{t('desktop.discussion')}</span>}
+      crumb={<span className="font-sans text-sm">{t('desktop.discussion')}</span>}
       // 48 px, the height of the shell's heads beside it (GLOSSARY.md, 'The screen').
       className="h-12 justify-center py-0"
       inline={
         any && (
           <>
-            <span aria-hidden className="shrink-0 font-mono text-small text-faint">·</span>
+            <span aria-hidden className="shrink-0 font-mono text-xs text-faint">·</span>
             <Facts items={facts} className="min-w-0" />
           </>
         )

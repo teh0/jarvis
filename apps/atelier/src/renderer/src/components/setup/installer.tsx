@@ -13,7 +13,7 @@ import { Kbd } from '@/components/ui/kbd'
  * steps — and dropped its era clothes): a header band of 44 px with the title and one grey fact ('step
  * 3 / 8'), every step listed at the left in the project window's column — rows of 36 px, the number on a 20 px cap,
  * the current one on the lifted surface at 500, the done ones grey with a check in the cap's place, the ones to come
- * pale, an amber dot on the step that waits on you —, the page at the right under its title (`text-title` 600) and its
+ * pale, an amber dot on the step that waits on you —, the page at the right under its title (`heading-lg` 600) and its
  * lead, and a footer under a rule: what happens next in grey at the left, 'Previous' and 'Next' (the one
  * filled button, its ↩ on a cap) at the right.
  */
@@ -88,8 +88,8 @@ export function InstallerFrame({
           <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-7 py-6">
             {(heading || lead) && (
               <div className="flex flex-col gap-1.5">
-                {heading && <h2 className="text-title font-semibold text-default">{heading}</h2>}
-                {lead && <p className="max-w-[64ch] text-body text-muted">{lead}</p>}
+                {heading && <h2 className="heading-lg text-default">{heading}</h2>}
+                {lead && <p className="max-w-[64ch] text-sm text-muted">{lead}</p>}
               </div>
             )}
             {children}
@@ -99,7 +99,7 @@ export function InstallerFrame({
         {aside}
       </div>
       <footer className="flex h-14 shrink-0 items-center gap-3 border-t border-subtle px-5">
-        {hint && <span className="min-w-0 truncate text-body text-muted">{hint}</span>}
+        {hint && <span className="min-w-0 truncate text-sm text-muted">{hint}</span>}
         {left}
         <span className="flex-1" />
         <span className="flex shrink-0 items-center gap-2">{buttons}</span>
@@ -135,7 +135,7 @@ export function InstallerColumn({ steps }: { steps: InstallerStep[] }): React.JS
               ) : (
                 <Count n={k + 1} zero className={cn(s.look === 'current' ? 'text-default' : 'text-faint')} />
               )}
-              <span className={cn('min-w-0 flex-1 truncate text-body', s.look === 'current' ? 'font-medium text-default' : s.look === 'done' ? 'text-muted' : 'text-faint')}>{s.name}</span>
+              <span className={cn('min-w-0 flex-1 truncate text-sm', s.look === 'current' ? 'font-medium text-default' : s.look === 'done' ? 'text-muted' : 'text-faint')}>{s.name}</span>
               {s.waiting && <StateDot state="attention" />}
             </>
           )
@@ -212,8 +212,8 @@ export function FactRows({ rows, className }: { rows: FactRow[]; className?: str
       {kept.map(([label, value, Icon]) => (
         <div key={label} className="flex h-9 min-w-0 items-center gap-3">
           {Icon ? <Icon className="size-4 shrink-0 text-muted" aria-hidden /> : <span className="size-4 shrink-0" aria-hidden />}
-          <dt className="w-[108px] shrink-0 truncate text-body text-muted">{label}</dt>
-          <dd className="min-w-0 flex-1 truncate font-mono text-small text-default" title={value}>
+          <dt className="w-[108px] shrink-0 truncate text-sm text-muted">{label}</dt>
+          <dd className="min-w-0 flex-1 truncate font-mono text-xs text-default" title={value}>
             {value}
           </dd>
         </div>

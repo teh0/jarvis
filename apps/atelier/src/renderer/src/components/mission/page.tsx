@@ -89,7 +89,7 @@ export function MissionPage({ mission: m, projectName, asking, diff, ctx, events
         {pane && (
           <aside aria-label={t(`missionChannel.tabs.${pane.view}`)} className="flex w-[min(560px,46%)] shrink-0 flex-col border-l border-muted bg-base-low">
             <header className="flex h-12 shrink-0 items-center gap-2 pr-2 pl-5">
-              <h2 className="min-w-0 flex-1 truncate text-body font-semibold text-default">{t(`missionChannel.tabs.${pane.view}`)}</h2>
+              <h2 className="min-w-0 flex-1 truncate heading-sm text-default">{t(`missionChannel.tabs.${pane.view}`)}</h2>
               <CloseButton onClick={() => open(null)} label={t('shell.panel.close')} />
             </header>
             <div className="min-h-0 flex-1 overflow-hidden">
@@ -153,7 +153,7 @@ function MissionTicketSheet({ mission: m, ctx, now, sheet, onSheet }: { mission:
               next={neighbour(1)}
             />
           ) : (
-            <p className="px-6 py-5 text-body text-muted">{t('mission.ticketGone')}</p>
+            <p className="px-6 py-5 text-sm text-muted">{t('mission.ticketGone')}</p>
           )}
         </DialogSheet>
       </Dialog>

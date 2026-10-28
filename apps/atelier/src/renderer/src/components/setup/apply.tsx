@@ -28,7 +28,7 @@ export function SetupFiles({ project, cwd, sketch }: { project: Project; cwd: st
       {file && (
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
           <div className="flex h-8 shrink-0 items-center gap-2 border-b border-subtle bg-base-lowest px-3">
-            <span className="min-w-0 flex-1 truncate font-mono text-small text-muted">{file}</span>
+            <span className="min-w-0 flex-1 truncate font-mono text-xs text-muted">{file}</span>
             <Button variant="quiet" size="icon-xs" onClick={() => setFile(null)} aria-label={t('common.close')}>
               <X />
             </Button>
@@ -44,7 +44,7 @@ export function SetupFiles({ project, cwd, sketch }: { project: Project; cwd: st
 export function Apply({ apply: a, changed, applied }: { apply: ReturnType<typeof useApply>; changed: number; applied: string | null }): React.JSX.Element {
   if (applied !== null && changed === 0)
     return (
-      <p className="flex items-center gap-3 text-body">
+      <p className="flex items-center gap-3 text-sm">
         <Check className="size-3.5 shrink-0 text-success" aria-hidden />
         <span className="min-w-0 flex-1 text-default">{applied ? t('setupView.applied') : t('setupView.appliedLocal')}</span>
         {applied && (
@@ -55,21 +55,21 @@ export function Apply({ apply: a, changed, applied }: { apply: ReturnType<typeof
       </p>
     )
   return (
-    <section className="flex flex-col gap-2 rounded-lg border border-subtle bg-base-low px-4 py-3 text-body">
+    <section className="flex flex-col gap-2 rounded-lg border border-subtle bg-base-low px-4 py-3 text-sm">
       <SectionHeader className="flex h-7 items-center px-0">{t('assistant.applyTitle')}</SectionHeader>
       {a.step === 'confirm' && a.preview && !a.preview.remote && a.owners.length > 0 ? (
         <>
           <span className="text-default">{t('setupView.publishTitle')}</span>
           <RadioGroup value={a.owner} onValueChange={a.setOwner} className="flex flex-wrap items-center gap-3">
-            <span className="text-small text-muted">{t('setupView.publishOwner')}</span>
+            <span className="text-xs text-muted">{t('setupView.publishOwner')}</span>
             {a.owners.map((o) => (
               <label key={o} className="flex items-center gap-1.5">
                 <RadioGroupItem value={o} />
-                <span className="font-mono text-small">{o}</span>
+                <span className="font-mono text-xs">{o}</span>
               </label>
             ))}
           </RadioGroup>
-          <span className="font-mono text-small text-muted">
+          <span className="font-mono text-xs text-muted">
             {t('setupView.repoPath', { owner: a.owner, name: a.name })}
           </span>
           <RadioGroup value={a.visibility} onValueChange={(v) => a.setVisibility(v as 'private' | 'public')} className="flex flex-wrap items-center gap-3">
@@ -108,7 +108,7 @@ export function Apply({ apply: a, changed, applied }: { apply: ReturnType<typeof
             {a.step === 'applying' ? (a.preview && !a.preview.remote ? t('setupView.publishing') : t('setupView.applying')) : a.failure || t('setupView.changedCount', { count: changed })}
           </span>
           {a.step === 'applying' ? (
-            <span className="flex h-6 items-center gap-2 font-mono text-small text-muted" role="status">
+            <span className="flex h-6 items-center gap-2 font-mono text-xs text-muted" role="status">
               <StateDot state="active" pulse />
               {t('assistant.applying')}
             </span>

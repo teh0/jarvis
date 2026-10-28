@@ -17,7 +17,7 @@ export const MENU_ENTER =
 
 /** A row: 36 px, 10 px of side padding, the icon slot, the label at 500 in the strong ink, 6 px corners. */
 export const MENU_ROW =
-  "relative flex h-9 min-w-0 cursor-default items-center gap-2.5 rounded-sm px-2.5 text-body font-medium whitespace-nowrap text-strong outline-hidden select-none transition-colors duration-120 data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[inset]:pl-[42px] [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted"
+  "relative flex h-9 min-w-0 cursor-default items-center gap-2.5 rounded-sm px-2.5 text-sm font-medium whitespace-nowrap text-strong outline-hidden select-none transition-colors duration-120 data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[inset]:pl-[42px] [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted"
 
 /** The same row under the pointer or the keyboard: the lifted surface, its icon in the plain ink. */
 export const MENU_ROW_LIT =
@@ -27,4 +27,4 @@ export const MENU_ROW_LIT =
 export const MENU_SEPARATOR = '-mx-2 my-1.5 h-px bg-border-subtle'
 
 /** A group's label: a small word at 500 in the soft ink, sat on the row under it — a label, not a fact: never mono. */
-export const MENU_LABEL = 'flex h-7 items-end px-2.5 pb-1.5 text-small font-medium text-muted'
+export const MENU_LABEL = 'flex h-7 items-end px-2.5 pb-1.5 text-xs font-medium text-muted'

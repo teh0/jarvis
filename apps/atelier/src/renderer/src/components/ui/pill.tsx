@@ -23,8 +23,8 @@ const TONE: Record<PillTone, string> = {
 const DOT: Partial<Record<PillTone, DotState>> = { neutral: 'neutral', active: 'active', attention: 'attention', success: 'success', danger: 'danger' }
 
 const SIZE = {
-  sm: 'h-5 gap-1 px-2 text-small',
-  md: 'h-6 gap-1.5 px-2.5 text-small',
+  sm: 'h-5 gap-1 px-2 text-xs',
+  md: 'h-6 gap-1.5 px-2.5 text-xs',
 } as const
 
 /**
@@ -47,6 +47,6 @@ export function Pill({ tone = 'neutral', dot = false, size = 'md', className, ch
 export function Count({ n, tone = 'quiet', zero = false, className }: { n: number; tone?: 'alert' | 'quiet'; zero?: boolean; className?: string }): React.JSX.Element | null {
   if (n <= 0 && !(zero && tone === 'quiet')) return null
   if (tone === 'alert')
-    return <span className={cn('relief grid h-4 min-w-4 shrink-0 place-items-center rounded-full bg-danger px-1 text-small leading-none font-semibold text-strong tabular-nums', className)}>{n > 99 ? '99+' : n}</span>
-  return <span className={cn('relief-sunken inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-md bg-input px-1.5 font-mono text-small text-muted tabular-nums', className)}>{n}</span>
+    return <span className={cn('relief grid h-4 min-w-4 shrink-0 place-items-center rounded-full bg-danger px-1 text-xs leading-none font-semibold text-strong tabular-nums', className)}>{n > 99 ? '99+' : n}</span>
+  return <span className={cn('relief-sunken inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-md bg-input px-1.5 font-mono text-xs text-muted tabular-nums', className)}>{n}</span>
 }

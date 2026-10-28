@@ -76,14 +76,14 @@ export function SecretWindow({
       }
     >
       <div className="flex flex-col gap-4">
-        {r.why && <p className="text-reading text-default">{r.why}</p>}
+        {r.why && <p className="text-sm text-default">{r.why}</p>}
         {/* The name as a fact, the value as a labelled field. */}
         <div className="flex h-10 items-center gap-3 rounded-control border border-normal bg-surface-highest px-3">
-          <span className="text-body text-subtle">{t('secretRequest.name')}</span>
-          <code className="min-w-0 flex-1 truncate font-mono text-body text-default">{r.name}</code>
+          <span className="text-sm text-subtle">{t('secretRequest.name')}</span>
+          <code className="min-w-0 flex-1 truncate font-mono text-sm text-default">{r.name}</code>
         </div>
         <label className="flex flex-col gap-1.5">
-          <span className="text-body font-medium text-default">{t('secretRequest.value')}</span>
+          <span className="text-sm font-medium text-default">{t('secretRequest.value')}</span>
           <input
             id="secret-value"
             autoFocus
@@ -92,13 +92,13 @@ export function SecretWindow({
             onChange={(e) => setValue(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && value && answer(value)}
             placeholder={t('secretRequest.paste')}
-            className="h-10 w-full rounded-control border border-muted bg-input px-3 font-mono text-body text-default outline-none transition-colors duration-120 placeholder:font-sans placeholder:text-muted focus:border-active"
+            className="h-10 w-full rounded-control border border-muted bg-input px-3 font-mono text-sm text-default outline-none transition-colors duration-120 placeholder:font-sans placeholder:text-muted focus:border-active"
           />
         </label>
         {r.inEnv.length > 0 && (
           <div className="flex flex-col gap-2 rounded-card border border-normal bg-surface-highest px-4 py-3">
-            <span className="text-small font-semibold text-default">{t('secretRequest.inEnvTitle')}</span>
-            <p className="text-small leading-snug text-default">
+            <span className="text-xs font-medium text-default">{t('secretRequest.inEnvTitle')}</span>
+            <p className="text-xs leading-snug text-default">
               {r.inEnv.length === 1 ? t('secretRequest.inEnv', { name: r.name, file: r.inEnv[0] }) : t('secretRequest.inEnvMany', { name: r.name })}
             </p>
             <div className="flex flex-wrap gap-2">
@@ -110,7 +110,7 @@ export function SecretWindow({
             </div>
           </div>
         )}
-        <p className="text-small leading-snug text-subtle">{t('secretRequest.never')}</p>
+        <p className="text-xs leading-snug text-subtle">{t('secretRequest.never')}</p>
       </div>
     </AskWindow>
   )

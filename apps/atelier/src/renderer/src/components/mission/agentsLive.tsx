@@ -65,9 +65,9 @@ export function AgentsLive({ mission: m, ctx, events, ticket, focus = null }: { 
             <span className="flex min-w-0 items-baseline gap-2">
               <span aria-hidden className="shrink-0">{agentEmoji('brain')}</span>
               <span className="shrink-0 font-medium text-strong">{t('mission.agents.brain')}</span>
-              <span className={cn('min-w-0 truncate', e.kind === 'command' && !e.description && 'font-mono text-small')}>{e.kind === 'edit' ? `${t('mission.feedEdit')} ${e.file.split('/').pop()}` : e.description || readableCommand(e.command ?? '', ctx.cwd)}</span>
+              <span className={cn('min-w-0 truncate', e.kind === 'command' && !e.description && 'font-mono text-xs')}>{e.kind === 'edit' ? `${t('mission.feedEdit')} ${e.file.split('/').pop()}` : e.description || readableCommand(e.command ?? '', ctx.cwd)}</span>
             </span>
-            {e.kind === 'command' ? <span className={cn('text-small text-muted', e.state === 'failed' && 'text-danger-text')}>{outcomeOf(e).text}</span> : <span />}
+            {e.kind === 'command' ? <span className={cn('text-xs text-muted', e.state === 'failed' && 'text-danger-text')}>{outcomeOf(e).text}</span> : <span />}
           </span>
         ) : null,
       )}
@@ -79,8 +79,8 @@ export function AgentsLive({ mission: m, ctx, events, ticket, focus = null }: { 
  * A row of the journal, 36 px: the hour in mono grey (its day too when not today), the dot, the words in sans — who at 500, what in the ink —, what
  * ended it and how long. Mono only for the facts: an hour, an id, a duration, a command.
  */
-const JOURNAL_ROW = 'grid min-w-0 min-h-9 grid-cols-[96px_6px_minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-1.5 text-left text-body text-default'
-const JOURNAL_FACT = 'font-mono text-small text-muted tabular-nums'
+const JOURNAL_ROW = 'grid min-w-0 min-h-9 grid-cols-[96px_6px_minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-1.5 text-left text-sm text-default'
+const JOURNAL_FACT = 'font-mono text-xs text-muted tabular-nums'
 
 /** An agent and, set in under it along a thin rule, the agents it sent, theirs under them. */
 function AgentTree({ run: r, depth, childrenOf, mission, ctx, now, focus, hour }: { run: RunRow; depth: number; childrenOf: (id: string) => RunRow[]; mission: MissionView; ctx: Ctx; now: number; focus: { id: string; n: number } | null; hour: (iso: string) => string }): React.JSX.Element {
@@ -128,14 +128,14 @@ function AgentRun({ run: r, mission: m, ctx, now, focus, hour }: { run: RunRow; 
         <span className="flex min-w-0 items-baseline gap-2">
           <span aria-hidden className="shrink-0">{agentEmoji(r.agent)}</span>
           <span className="shrink-0 font-medium text-strong">{r.agent}</span>
-          {x && <span className="shrink-0 font-mono text-small text-muted">{shortId(ctx.projectName, x.number)}</span>}
+          {x && <span className="shrink-0 font-mono text-xs text-muted">{shortId(ctx.projectName, x.number)}</span>}
           <span className="min-w-0 truncate">{r.description}</span>
         </span>
         <span className="flex shrink-0 items-baseline gap-2">
-          {ended && <span className={cn('text-small text-muted', failed && 'text-danger-text', silent && 'text-warning-text')}>{ended}</span>}
+          {ended && <span className={cn('text-xs text-muted', failed && 'text-danger-text', silent && 'text-warning-text')}>{ended}</span>}
           <span className={JOURNAL_FACT}>{formatDuration(Math.max(0, ms))}</span>
         </span>
-        {running && doing.text && <span className="col-span-2 col-start-3 min-w-0 truncate text-small text-muted">{doing.text}</span>}
+        {running && doing.text && <span className="col-span-2 col-start-3 min-w-0 truncate text-xs text-muted">{doing.text}</span>}
       </Pressable>
       {open && (
         <div className="mb-1.5 ml-[118px] border-l border-subtle pr-4 pl-3">

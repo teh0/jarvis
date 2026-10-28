@@ -96,8 +96,8 @@ export function HomeRecap({
         <header className="flex items-center gap-space-lg">
           <JarvisMark size={64} working={working > 0} />
           <span className="flex min-w-0 flex-col gap-space-xs">
-            <h2 className="text-display font-semibold text-strong">{you ? t('shell.recap.hello', { greet, name: you }) : greet}</h2>
-            {sentence && <p className="text-reading text-muted">{sentence}</p>}
+            <h2 className="heading-xl text-strong">{you ? t('shell.recap.hello', { greet, name: you }) : greet}</h2>
+            {sentence && <p className="text-md text-muted">{sentence}</p>}
           </span>
         </header>
 
@@ -108,12 +108,12 @@ export function HomeRecap({
               <Card key={w.key} className="flex items-center gap-space-md border-warning/45 p-space-md">
                 <ProjectSquare project={w.project} name={w.projectName} size={40} />
                 <span className="flex min-w-0 flex-1 flex-col gap-1">
-                  <span className="flex items-center gap-2 text-small font-medium text-warning-text">
+                  <span className="flex items-center gap-2 text-xs font-medium text-warning-text">
                     <StateDot state="attention" size="md" />
                     {w.projectName}
                   </span>
-                  <span className="truncate text-title font-semibold text-strong">{w.title}</span>
-                  {w.detail && <span className="line-clamp-2 text-body text-muted">{plainText(w.detail)}</span>}
+                  <span className="truncate heading-md text-strong">{w.title}</span>
+                  {w.detail && <span className="line-clamp-2 text-sm text-muted">{plainText(w.detail)}</span>}
                 </span>
                 <Button size="lg" onClick={() => onOpen(w.project, w.session)}>
                   {w.verb}
@@ -169,10 +169,10 @@ function MissionRow({ mission: m, state, onClick }: { mission: HomeMission; stat
     <Row
       onClick={onClick}
       skin={state === 'waiting' ? 'attention' : phase}
-      className="px-2.5 text-channel"
+      className="px-2.5 text-md"
       mark={<ProgressRing value={m.shipped} total={m.total} tone={state === 'waiting' ? 'attention' : state === 'working' ? 'active' : 'default'} label={t('shell.recap.mission.progress', { shipped: m.shipped, total: m.total })} />}
       sub={sub}
-      trailing={m.shipped > 0 ? <span className="shrink-0 font-mono text-small text-muted tabular-nums">{t('shell.recap.mission.shipped', { shipped: m.shipped, total: m.total })}</span> : undefined}
+      trailing={m.shipped > 0 ? <span className="shrink-0 font-mono text-xs text-muted tabular-nums">{t('shell.recap.mission.shipped', { shipped: m.shipped, total: m.total })}</span> : undefined}
     >
       {m.title || t('shell.untitled')}
     </Row>
@@ -186,9 +186,9 @@ function PlanCard({ percent, resetsAt }: { percent: number; resetsAt: string | n
     <Card className="flex flex-col items-center justify-center gap-space-sm p-space-md text-center">
       <ProgressRing value={left} total={100} size={96} tone={left < 20 ? 'attention' : 'active'} />
       <span className="flex flex-col gap-1">
-        <span className="text-title font-semibold text-strong tabular-nums">{t('shell.recap.plan.left', { percent: left })}</span>
-        <span className="text-body text-muted">{t('shell.recap.plan.title')}</span>
-        {resetsAt && <span className="text-small text-faint">{t('shell.recap.plan.resets', { when: resetIn(resetsAt) })}</span>}
+        <span className="heading-lg text-strong tabular-nums">{t('shell.recap.plan.left', { percent: left })}</span>
+        <span className="text-sm text-muted">{t('shell.recap.plan.title')}</span>
+        {resetsAt && <span className="text-xs text-faint">{t('shell.recap.plan.resets', { when: resetIn(resetsAt) })}</span>}
       </span>
     </Card>
   )
@@ -211,11 +211,11 @@ function FortnightCard({ days, tokens, shipped }: { days: Date[]; tokens: number
     <Card className="flex flex-col gap-space-md p-space-md @2xl:col-span-2">
       <div className="flex flex-wrap items-baseline gap-x-space-md gap-y-1">
         <span className="flex items-baseline gap-2">
-          <span className="text-display font-semibold text-strong tabular-nums">{formatTokens(sum(tokens))}</span>
-          <span className="text-body text-muted">{t('shell.recap.chart.tokens')}</span>
+          <span className="heading-xl text-strong tabular-nums">{formatTokens(sum(tokens))}</span>
+          <span className="text-sm text-muted">{t('shell.recap.chart.tokens')}</span>
         </span>
         {total > 0 && (
-          <span className="flex items-center gap-1.5 text-body text-success-text">
+          <span className="flex items-center gap-1.5 text-sm text-success-text">
             <StateDot state="success" />
             {t('shell.recap.chart.shipped', { count: total })}
           </span>
@@ -252,9 +252,9 @@ function Projects({ home, waiting, projects, since, onProject }: { home: HomeDat
           <Card key={p.path} onClick={() => onProject(p.path)} className="flex items-center gap-space-sm p-space-sm">
             <ProjectSquare project={p.path} name={p.name} size={40} />
             <span className="flex min-w-0 flex-col">
-              <span className="truncate text-body font-semibold text-strong">{p.name}</span>
+              <span className="truncate text-sm font-medium text-strong">{p.name}</span>
               {p.facts.map((f, k) => (
-                <span key={f} className={cn('truncate text-small', k === 0 && p.waits > 0 ? 'text-warning-text' : 'text-muted')}>
+                <span key={f} className={cn('truncate text-xs', k === 0 && p.waits > 0 ? 'text-warning-text' : 'text-muted')}>
                   {f}
                 </span>
               ))}
@@ -270,13 +270,13 @@ function Projects({ home, waiting, projects, since, onProject }: { home: HomeDat
 export function Tile({ label, value, foot, tone, live = false, children }: { label: string; value: string; foot: string; tone?: 'attention'; live?: boolean; children?: React.ReactNode }): React.JSX.Element {
   return (
     <Card tone="raised" className={cn('flex min-w-0 flex-col gap-1 px-4 py-3.5', tone === 'attention' && 'border-warning/45')}>
-      <span className="flex items-center gap-2 truncate text-body text-muted">
+      <span className="flex items-center gap-2 truncate text-sm text-muted">
         {label}
         {live && <StateDot state="active" size="md" pulse />}
       </span>
-      <span className={cn('mb-1 text-display font-semibold tabular-nums', tone === 'attention' ? 'text-warning-text' : 'text-default')}>{value}</span>
+      <span className={cn('mb-1 heading-xl tabular-nums', tone === 'attention' ? 'text-warning-text' : 'text-default')}>{value}</span>
       {children}
-      <span className="mt-auto truncate text-small text-muted">{foot}</span>
+      <span className="mt-auto truncate text-xs text-muted">{foot}</span>
     </Card>
   )
 }

@@ -29,7 +29,7 @@ function StepsLine({ run, projectName, onOpen }: { run: StepMark[]; projectName:
   const from = HOUR.format(new Date(run[0].at))
   const to = HOUR.format(new Date(run[run.length - 1].at))
   return (
-    <div className="flex min-h-6 items-center gap-3 pr-4 pl-[72px] text-small text-subtle">
+    <div className="flex min-h-6 items-center gap-3 pr-4 pl-[72px] text-xs text-subtle">
       <StateDot state="neutral" className="-ml-[18px]" />
       <span className="min-w-0 truncate">
         <Button variant="link" size="inline" type="button" onClick={() => onOpen(ticket.id)} className="font-mono text-default hover:underline">
@@ -63,7 +63,7 @@ export function MarkLine({ mark, projectName, onOpen, compact = false }: { mark:
   const [before, after] = id ? words.split(id) : [words, undefined]
   const hour = HOUR.format(new Date(mark.at))
   return (
-    <div className={cn('flex min-h-6 items-center text-small text-subtle', compact ? 'gap-2 px-2' : 'gap-3 pr-4 pl-[72px]')}>
+    <div className={cn('flex min-h-6 items-center text-xs text-subtle', compact ? 'gap-2 px-2' : 'gap-3 pr-4 pl-[72px]')}>
       {compact && <span className="w-10 shrink-0 text-faint tabular-nums">{hour}</span>}
       {compact ? <span className="grid size-5 shrink-0 place-items-center"><StateDot state={dot} /></span> : <StateDot state={dot} className="-ml-[18px]" />}
       <span className="min-w-0 truncate">

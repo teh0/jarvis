@@ -21,7 +21,7 @@ import { StateDot } from '@/components/ui/state-dot'
 
 /** A result's kind, a word in grey at the end of its row. */
 function Kind({ children }: { children: React.ReactNode }): React.JSX.Element {
-  return <span className="ml-auto shrink-0 pl-4 text-small font-normal text-faint">{children}</span>
+  return <span className="ml-auto shrink-0 pl-4 text-xs font-normal text-faint">{children}</span>
 }
 
 export default function CommandPalette({
@@ -122,7 +122,7 @@ export default function CommandPalette({
             </CommandGroup>
           </CommandList>
           {/* The foot: what the keyboard does here, on caps. */}
-          <div className="flex h-9 shrink-0 items-center gap-4 border-t border-subtle bg-base-lowest px-4 text-small text-muted">
+          <div className="flex h-9 shrink-0 items-center gap-4 border-t border-subtle bg-base-lowest px-4 text-xs text-muted">
             <span className="flex items-center gap-1.5">
               <Shortcut keys="↩" />
               {tr('palette.open')}

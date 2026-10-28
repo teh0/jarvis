@@ -23,7 +23,7 @@ function EmptyState({
 }): React.JSX.Element {
   if (inline)
     return (
-      <div data-slot="empty-state" className={cn("flex min-h-10 items-center gap-3 px-3 py-1.5 text-body text-muted", className)}>
+      <div data-slot="empty-state" className={cn("flex min-h-10 items-center gap-3 px-3 py-1.5 text-sm text-muted", className)}>
         <span className="min-w-0 flex-1">{children}</span>
         {action}
       </div>
@@ -31,7 +31,7 @@ function EmptyState({
   return (
     <div data-slot="empty-state" className={cn("flex min-h-0 flex-1 flex-col items-center justify-center gap-4 px-6 py-12 text-center", className)}>
       {Icon && <Icon className="size-8 shrink-0 text-faint" aria-hidden />}
-      <p className="max-w-[44ch] text-body text-muted">{children}</p>
+      <p className="max-w-[44ch] text-sm text-muted">{children}</p>
       {action}
     </div>
   )

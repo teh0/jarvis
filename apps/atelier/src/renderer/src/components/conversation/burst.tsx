@@ -43,7 +43,7 @@ export function Burst({ calls, ctx, live = false }: { calls: ToolCall[]; ctx: Ct
           <Collapsible open={open} onOpenChange={setOpen}>
             <CollapsibleTrigger className={cn(ROW, ROW_HOVER, 'group/row')}>
               <StateDot state="neutral" />
-              <span className="min-w-0 flex-1 truncate font-sans text-body text-muted">{burstSentence(folded)}</span>
+              <span className="min-w-0 flex-1 truncate font-sans text-sm text-muted">{burstSentence(folded)}</span>
               <Chevron className="group-data-[state=open]/row:rotate-90" />
             </CollapsibleTrigger>
             <CollapsibleContent className="flex flex-col pl-[18px]">
@@ -113,7 +113,7 @@ function ToolRow({ call, ctx }: { call: ToolCall; ctx: Ctx }): React.JSX.Element
     <Collapsible open={open} onOpenChange={setChosen} className="flex min-w-0 flex-col">
       <CollapsibleTrigger className={cn(ROW, ROW_HOVER, 'group/row')}>
         <StateDot state={running ? 'active' : call.status === 'error' ? 'danger' : 'neutral'} />
-        <span className={cn('shrink-0 font-sans text-body', running ? 'shimmer-text' : 'text-muted')}>{verbOf(call.name)}</span>
+        <span className={cn('shrink-0 font-sans text-sm', running ? 'shimmer-text' : 'text-muted')}>{verbOf(call.name)}</span>
         <span className={cn('min-w-0 truncate transition-colors duration-200', running ? 'text-default' : call.status === 'error' ? 'text-default' : 'text-muted')} title={(typeof call.input.description === 'string' && call.input.description) || targetOf(call, ctx.cwd)}>
           {shownTarget(call, ctx.cwd)}
         </span>
@@ -136,7 +136,7 @@ function ToolRow({ call, ctx }: { call: ToolCall; ctx: Ctx }): React.JSX.Element
 }
 
 /** A dark well for what the machine answered: mono, a 1 px rule, scrolled inside, never the window. */
-export const WELL = 'my-1 max-h-[260px] max-w-[800px] overflow-auto rounded-md bg-surface-highest px-3 py-2 font-mono text-small leading-[18px] whitespace-pre-wrap break-all'
+export const WELL = 'my-1 max-h-[260px] max-w-[800px] overflow-auto rounded-md bg-surface-highest px-3 py-2 font-mono text-xs leading-[18px] whitespace-pre-wrap break-all'
 
 /** A well that failed: its whole frame in a soft red, its words red — no rail at its left. */
 const FAILED_FRAME = 'border-danger/45'

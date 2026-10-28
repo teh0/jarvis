@@ -63,7 +63,7 @@ export function MissionHead({
   return (
     <header className="@container flex h-12 shrink-0 items-center gap-3 border-b border-subtle pr-2 pl-4 select-none">
       <Rocket className="size-5 shrink-0 text-muted" />
-      <h1 className="min-w-0 shrink truncate text-body font-semibold text-default" title={title}>
+      <h1 className="min-w-0 shrink truncate heading-sm text-default" title={title}>
         {title}
       </h1>
       <Pill tone={tone} dot>{state.word}</Pill>
@@ -85,7 +85,7 @@ function MissionDetails({ mission: m, projectName, diff, onReleases }: { mission
   }, [copied])
   const tree = (m.folder ?? '').split('/').filter(Boolean).pop() ?? ''
   const row = 'flex min-h-9 min-w-0 items-center gap-3 rounded-control px-2'
-  const label = 'w-24 shrink-0 text-small text-subtle'
+  const label = 'w-24 shrink-0 text-xs text-subtle'
   return (
     <Popover>
       <Tooltip label={t('missionChannel.details.button')}>
@@ -98,24 +98,24 @@ function MissionDetails({ mission: m, projectName, diff, onReleases }: { mission
       <PopoverContent align="end" sideOffset={6} className="w-[360px] rounded-card p-2">
         <div className={row}>
           <span className={label}>{t('missionChannel.details.id')}</span>
-          <span className="min-w-0 flex-1 truncate font-mono text-small text-default">{missionId(projectName, m.number)}</span>
+          <span className="min-w-0 flex-1 truncate font-mono text-xs text-default">{missionId(projectName, m.number)}</span>
         </div>
         {m.branch ? (
           <div className={row}>
             <span className={label}>{t('missionChannel.details.branch')}</span>
             <GitBranch className="size-3.5 shrink-0 text-muted" />
-            <span className="min-w-0 flex-1 truncate font-mono text-small text-default" title={m.branch}>{copied ? t('missionChannel.details.copied') : m.branch}</span>
+            <span className="min-w-0 flex-1 truncate font-mono text-xs text-default" title={m.branch}>{copied ? t('missionChannel.details.copied') : m.branch}</span>
             <Button variant="quiet" size="icon-md" type="button"  title={t('missionChannel.details.copy')} aria-label={t('missionChannel.details.copy')} onClick={() => (window.atelier.copyToClipboard(m.branch ?? ''), setCopied(true))}>
               <Copy className="size-3.5" />
             </Button>
           </div>
         ) : (
-          <p className="px-2 py-2 text-small text-subtle">{t('missionChannel.details.noBranch')}</p>
+          <p className="px-2 py-2 text-xs text-subtle">{t('missionChannel.details.noBranch')}</p>
         )}
         {tree && (
           <div className={row}>
             <span className={label}>{t('missionChannel.details.folder')}</span>
-            <span className="min-w-0 flex-1 truncate font-mono text-small text-default" title={m.folder}>{tree}</span>
+            <span className="min-w-0 flex-1 truncate font-mono text-xs text-default" title={m.folder}>{tree}</span>
             <Button variant="quiet" size="icon-md" type="button"  title={t('missionChannel.details.reveal')} aria-label={t('missionChannel.details.reveal')} onClick={() => window.atelier.revealInFinder(m.folder ?? '')}>
               <FolderOpen className="size-3.5" />
             </Button>
@@ -124,13 +124,13 @@ function MissionDetails({ mission: m, projectName, diff, onReleases }: { mission
         {diff && (diff.plus > 0 || diff.minus > 0) && (
           <div className={row}>
             <span className={label}>{t('missionChannel.details.diff')}</span>
-            <span className="font-mono text-small tabular-nums">
+            <span className="font-mono text-xs tabular-nums">
               <span className="text-success-text">+{diff.plus}</span> <span className="text-danger-text">−{diff.minus}</span>
             </span>
           </div>
         )}
         <div className="mt-1 border-t border-muted pt-1">
-          <Pressable onClick={onReleases} className={cn(row, 'w-full text-left text-body text-default transition-colors duration-120 hover:bg-hover hover:text-default')}>
+          <Pressable onClick={onReleases} className={cn(row, 'w-full text-left text-sm text-default transition-colors duration-120 hover:bg-hover hover:text-default')}>
             <Rocket className="size-4 shrink-0 text-muted" />
             {t('missionChannel.details.releases')}
           </Pressable>

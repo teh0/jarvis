@@ -888,6 +888,19 @@
     "pieces": "Pièces du kit",
     "relief": "Le relief",
     "roles": "Rôles",
+    "type": {
+      "title": "Le texte",
+      "xs": "Une heure, un identifiant, une étiquette",
+      "sm": "L’interface : lignes, boutons, champs, cartes",
+      "smMedium": "Le titre d’une carte, un choix, un nom",
+      "md": "Les messages d’une conversation",
+      "mdMedium": "Le nom d’un auteur, d’un salon",
+      "lg": "Un grand chiffre en mots",
+      "headingSm": "Le titre d’un panneau",
+      "headingMd": "Le titre d’une section",
+      "headingLg": "Le titre d’une fenêtre, d’une question",
+      "headingXl": "Le titre d’une page"
+    },
     "sample": { "field": "Un champ", "check": "Un choix", "tab1": "Ticket", "tab2": "Plan", "row": "Un salon", "selected": "Le salon choisi", "sub": "Une seconde ligne", "empty": "Rien ici pour l’instant", "card": "Une carte", "composer": "Écris à Jarvis…" }
   },
   "palette": {

@@ -16,7 +16,7 @@ export function TypeIcon({ type, className }: { type: TicketType; className?: st
 
 export function TicketTypeLabel({ type, className }: { type: TicketType; className?: string }): React.JSX.Element {
   return (
-    <span className={cn('inline-flex shrink-0 items-center gap-1 text-small text-muted', className)}>
+    <span className={cn('inline-flex shrink-0 items-center gap-1 text-xs text-muted', className)}>
       <TypeIcon type={type} />
       {model(type).name}
     </span>

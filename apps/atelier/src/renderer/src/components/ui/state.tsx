@@ -166,11 +166,11 @@ export function StateLabel({
 }): React.JSX.Element {
   const e = STATES[state]
   const text = label ?? e.word
-  // No class merging here: "text-body" and "text-etat-…" look alike enough for a
+  // No class merging here: "text-sm" and "text-etat-…" look alike enough for a
   // merge tool to drop one in favor of the other.
   const classes = [
     'inline-flex shrink-0 items-center gap-1.5 font-medium',
-    large ? 'text-body' : 'text-small',
+    large ? 'text-sm' : 'text-xs',
     ink ? 'text-default' : TEXT_TONE[muted ? 'neutral' : e.tone],
     className ?? '',
   ].join(' ')

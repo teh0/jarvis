@@ -110,16 +110,16 @@ export default function GitHubAccount({
               onChange={(e) => setToken(e.target.value)}
               placeholder={t('gitHubAccount.tokenPlaceholder')}
               aria-label={t('gitHubAccount.token')}
-              className="h-9 min-w-0 flex-1 font-mono text-small"
+              className="h-9 min-w-0 flex-1 font-mono text-xs"
             />
             <Button type="submit" size="sm" disabled={!token.trim() || busy}>
               {busy ? t('gitHubAccount.connecting') : t('gitHubAccount.connect')}
             </Button>
           </div>
-          <span className="text-small text-muted">
+          <span className="text-xs text-muted">
             {t('gitHubAccount.tokenHelp')}
           </span>
-          {reason && <span className="text-small text-danger-text">{reason}</span>}
+          {reason && <span className="text-xs text-danger-text">{reason}</span>}
         </form>
       )}
     </RowGroup>

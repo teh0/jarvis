@@ -17,8 +17,8 @@ import { fadeWords } from '@/components/conversation/smooth'
 import { StateDot } from '@/components/ui/state-dot'
 import { type Ctx, AgentVoice } from '@/components/conversation/blocks'
 
-/** A row of the stream: 28 px, mono at `text-small`, grey; the dot, then its words; a chevron at the right when it opens. */
-export const ROW = 'flex h-7 w-full min-w-0 items-center gap-2 rounded-xs px-1.5 text-left font-mono text-small text-default'
+/** A row of the stream: 28 px, mono at `text-xs`, grey; the dot, then its words; a chevron at the right when it opens. */
+export const ROW = 'flex h-7 w-full min-w-0 items-center gap-2 rounded-xs px-1.5 text-left font-mono text-xs text-default'
 export const ROW_HOVER = 'transition-colors duration-120 hover:bg-hover'
 
 export function Chevron({ className }: { className?: string }): React.JSX.Element {
@@ -28,7 +28,7 @@ export function Chevron({ className }: { className?: string }): React.JSX.Elemen
 /** Something that happened without anyone speaking (a memory kept, an interruption, an error): one grey line. */
 export function Event({ danger = false, children }: { danger?: boolean; children: React.ReactNode }): React.JSX.Element {
   return (
-    <p className={cn('flex min-w-0 items-start gap-2 px-1 text-small leading-[22px]', danger ? 'text-danger-text' : 'text-muted')}>
+    <p className={cn('flex min-w-0 items-start gap-2 px-1 text-xs leading-[22px]', danger ? 'text-danger-text' : 'text-muted')}>
       <StateDot state={danger ? 'danger' : 'neutral'} className="mt-2" />
       <span className="min-w-0">{children}</span>
     </p>
@@ -49,15 +49,15 @@ export function YourWords({ item, ctx, jarvis = false }: { item: Extract<ChatIte
   return (
     <div className={cn('flex min-w-0 flex-col gap-1', item.pending && 'opacity-60')}>
       {quoted && (
-        <blockquote className="my-0.5 flex w-fit max-w-full items-start gap-2 rounded-control bg-input px-3 py-1.5 text-body whitespace-pre-wrap text-muted">
+        <blockquote className="my-0.5 flex w-fit max-w-full items-start gap-2 rounded-control bg-input px-3 py-1.5 text-sm whitespace-pre-wrap text-muted">
           <Quotes className="mt-0.5 size-3.5 shrink-0" aria-hidden />
           <span className="min-w-0">{quoted}</span>
         </blockquote>
       )}
       {item.images.length > 0 && <Thumbnails images={item.images} />}
-      {rest && <p className="text-reading whitespace-pre-wrap text-default">{rest}</p>}
+      {rest && <p className="text-md whitespace-pre-wrap text-default">{rest}</p>}
       {item.pending && (
-        <span className="flex items-center gap-2 text-small text-muted">
+        <span className="flex items-center gap-2 text-xs text-muted">
           {t('chatView.pending')}
           <Button variant="link" size="inline" type="button" onClick={() => void window.atelier.chat.stop(ctx.chatKey)} className="text-default hover:underline">
             {t('chatView.interruptToSay')}
@@ -74,14 +74,14 @@ function Brief({ text, ctx }: { text: string; ctx: Ctx }): React.JSX.Element {
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
       <CollapsibleTrigger className={cn(ROW, ROW_HOVER, 'group/row -ml-1.5 w-[calc(100%+12px)]')}>
-        <span className="min-w-0 flex-1 truncate font-sans text-body text-default">
+        <span className="min-w-0 flex-1 truncate font-sans text-sm text-default">
           <span className="text-muted">{t('conversation.agent.brief')} · </span>
           {text.split('\n')[0]}
         </span>
         <Chevron className="group-data-[state=open]/row:rotate-90" />
       </CollapsibleTrigger>
       <CollapsibleContent>
-        <MessageProse text={text} links={ctx.links} refs={ctx.refs} className="text-body text-default" />
+        <MessageProse text={text} links={ctx.links} refs={ctx.refs} className="text-sm text-default" />
       </CollapsibleContent>
     </Collapsible>
   )
@@ -136,7 +136,7 @@ export const MessageProse = memo(function MessageProse({
 /** A subagent's words, under its line in the journal (`SubagentWork`): smaller and grey. */
 export function Said({ text, ctx }: { text: string; ctx: Ctx }): React.JSX.Element {
   const agent = useContext(AgentVoice)
-  return <MessageProse text={text} links={ctx.links} refs={ctx.refs} className={cn(agent && 'text-body text-muted [&_p]:my-1.5')} />
+  return <MessageProse text={text} links={ctx.links} refs={ctx.refs} className={cn(agent && 'text-sm text-muted [&_p]:my-1.5')} />
 }
 
 /** What I thought, folded under one grey line; never open by itself. */
@@ -147,10 +147,10 @@ export function Thinking({ text, seconds }: { text: string; seconds?: number }):
     <Collapsible open={open} onOpenChange={setOpen}>
       <CollapsibleTrigger className={cn(ROW, ROW_HOVER, 'group/row text-muted')}>
         <span className="size-1.5 shrink-0" aria-hidden />
-        <span className="min-w-0 flex-1 truncate font-sans text-body">{seconds ? t('chatView.thoughtFor', { duration: formatDuration(seconds * 1000) }) : t('chatView.thought')}</span>
+        <span className="min-w-0 flex-1 truncate font-sans text-sm">{seconds ? t('chatView.thoughtFor', { duration: formatDuration(seconds * 1000) }) : t('chatView.thought')}</span>
         <Chevron className="group-data-[state=open]/row:rotate-90" />
       </CollapsibleTrigger>
-      <CollapsibleContent className="max-h-[240px] overflow-y-auto pb-1.5 pl-[18px] text-small leading-[18px] whitespace-pre-wrap text-muted">{text}</CollapsibleContent>
+      <CollapsibleContent className="max-h-[240px] overflow-y-auto pb-1.5 pl-[18px] text-xs leading-[18px] whitespace-pre-wrap text-muted">{text}</CollapsibleContent>
     </Collapsible>
   )
 }
@@ -165,7 +165,7 @@ export function Asked({ item }: { item: Extract<ChatItem, { kind: 'question' }> 
 export function Todos({ item }: { item: Extract<ChatItem, { kind: 'todos' }> }): React.JSX.Element {
   const done = item.todos.filter((x) => x.status === 'completed').length
   return (
-    <div className="flex min-w-0 flex-col px-1 font-mono text-small">
+    <div className="flex min-w-0 flex-col px-1 font-mono text-xs">
       <span className="flex h-[22px] items-center gap-2 text-muted">
         <span className="size-1.5 shrink-0" aria-hidden />
         <span className="text-default">{t('chatView.todos')}</span>

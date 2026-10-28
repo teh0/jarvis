@@ -71,11 +71,11 @@ export function TicketHead({ ticket: x, mission: m, ctx, now = Date.now(), tools
     <header className="@container flex shrink-0 flex-col border-b border-subtle px-6 pt-4 pb-4">
       {onBack ? null : <div className="mb-4">{identity}</div>}
       <div className="flex min-w-0 items-start gap-4">
-        <h1 className={cn('min-w-0 flex-1 truncate font-semibold text-default', onBack ? 'text-title' : 'text-display')} title={x.title}>
+        <h1 className="min-w-0 flex-1 truncate heading-lg text-default" title={x.title}>
           {x.title}
         </h1>
         <div className="flex h-8 shrink-0 items-center gap-2">
-          <span className={cn('shrink-0 text-small font-medium', state.attention ? 'text-warning-text' : 'text-muted')}>{state.word}</span>
+          <span className={cn('shrink-0 text-xs font-medium', state.attention ? 'text-warning-text' : 'text-muted')}>{state.word}</span>
           {tools}
           {(x.worktree || x.branch || pr) && (
             <DropdownMenu>
@@ -84,7 +84,7 @@ export function TicketHead({ ticket: x, mission: m, ctx, now = Date.now(), tools
                   <MoreHorizontal />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56 text-body">
+              <DropdownMenuContent align="end" className="w-56 text-sm">
                 {x.worktree && (
                   <DropdownMenuItem onSelect={() => window.atelier.revealInFinder(x.worktree)}>
                     <FolderOpen />
@@ -111,13 +111,13 @@ export function TicketHead({ ticket: x, mission: m, ctx, now = Date.now(), tools
       {/* Alone in its window, what it waits on you for in the amber box; inside its mission's, the mission's head says
           it already (Theo, 2026-10-26: remove it all): nothing but its title and its steps. */}
       {waiting && !onBack && (
-        <p className="mt-4 flex min-w-0 items-center gap-2.5 rounded-control border border-warning/45 bg-warning/10 px-3 py-2 text-body">
+        <p className="mt-4 flex min-w-0 items-center gap-2.5 rounded-control border border-warning/45 bg-warning/10 px-3 py-2 text-sm">
           <StateDot state="attention" />
           <span className="shrink-0 font-medium text-warning-text">{t(`mission.wait.${x.wait_kind || 'question'}`)}</span>
           {x.wait_text && <span className="min-w-0 truncate text-default" title={plainText(x.wait_text)}>{plainText(x.wait_text)}</span>}
         </p>
       )}
-      {!waiting && !onBack && phrase && <p className="mt-3 flex min-w-0 items-center gap-2 text-body text-default">{phrase}</p>}
+      {!waiting && !onBack && phrase && <p className="mt-3 flex min-w-0 items-center gap-2 text-sm text-default">{phrase}</p>}
       <StepBar ticket={x} runs={m.runs} now={now} className="mt-4" />
     </header>
   )
@@ -170,13 +170,13 @@ export function TicketSheet({
   }, [onBack])
   const lead = onBack && (
     <span className="mr-2 flex items-center gap-1 border-r border-subtle pr-3">
-      <Button variant="ghost" size="xs" type="button" onClick={onBack} title={`${t('mission.allTickets')} (Esc)`} className="self-center px-2 text-body font-normal hover:text-strong has-[>svg]:px-2">
+      <Button variant="ghost" size="xs" type="button" onClick={onBack} title={`${t('mission.allTickets')} (Esc)`} className="self-center px-2 text-sm font-normal hover:text-strong has-[>svg]:px-2">
         <ArrowLeft className="size-4" />
         {t('mission.backToBoard')}
       </Button>
       <span aria-hidden className="mx-1 text-muted">›</span>
-      <span className="font-mono text-small font-medium text-strong">{shortId(ctx.projectName, x.number)}</span>
-      <span className="ml-1 font-mono text-small text-muted">· {model(x.type).name}</span>
+      <span className="font-mono text-xs font-medium text-strong">{shortId(ctx.projectName, x.number)}</span>
+      <span className="ml-1 font-mono text-xs text-muted">· {model(x.type).name}</span>
       <Button variant="quiet" size="icon-md" type="button" disabled={!prev} onClick={prev} title={t('mission.previousTicket')} aria-label={t('mission.previousTicket')} className="ml-1 self-center hover:text-strong disabled:opacity-40">
         <ChevronUpIcon className="size-4" />
       </Button>
@@ -189,7 +189,7 @@ export function TicketSheet({
     <div className="flex h-full min-h-0 flex-col bg-surface-high">
       {onBack && <TabBar lead={lead}><Tabs tabs={tabs} value={tab} onChange={onTab} label={x.title} /></TabBar>}
       <TicketHead ticket={x} mission={m} ctx={ctx} now={now} tools={tools} onBack={onBack} />
-      {!onBack && <TabBar lead={<span className="mr-2 self-center border-r border-subtle pr-3 font-mono text-small text-muted">{model(x.type).name}</span>}><Tabs tabs={tabs} value={tab} onChange={onTab} label={x.title} /></TabBar>}
+      {!onBack && <TabBar lead={<span className="mr-2 self-center border-r border-subtle pr-3 font-mono text-xs text-muted">{model(x.type).name}</span>}><Tabs tabs={tabs} value={tab} onChange={onTab} label={x.title} /></TabBar>}
       <div className="page-surface min-h-0 flex-1 overflow-y-auto">
         {tab === 'ticket' && <TicketDetail key={x.id} ticket={x} />}
         {tab === 'plan' &&

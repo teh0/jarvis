@@ -85,7 +85,7 @@ export default function PlanView({
   return (
     <div className="flex flex-col py-1">
       <div className="flex h-10 shrink-0 items-center gap-3 px-4">
-        <span className="min-w-0 flex-1 truncate text-small text-subtle">
+        <span className="min-w-0 flex-1 truncate text-xs text-subtle">
           {done === plan.tasks.length ? t('planView.allDone', { count: plan.tasks.length }) : t('planView.progress', { done, total: plan.tasks.length })}
         </span>
         <Tabs
@@ -119,7 +119,7 @@ export default function PlanView({
 
           {plan.brief && (
             <Collapsible open={briefOpen} onOpenChange={setBriefOpen} className="flex flex-col px-4 pt-2">
-              <CollapsibleTrigger className="flex h-7 items-center gap-1.5 self-start text-small font-medium text-subtle transition-colors duration-120 hover:text-default">
+              <CollapsibleTrigger className="flex h-7 items-center gap-1.5 self-start text-xs font-medium text-subtle transition-colors duration-120 hover:text-default">
                 <ChevronRight className={cn('size-3.5 transition-transform duration-120', briefOpen && 'rotate-90')} aria-hidden />
                 {t('planView.brief')}
               </CollapsibleTrigger>
@@ -165,10 +165,10 @@ function TaskRow({
       onToggle={toggle}
       detail={
         <>
-          {x.shows && <Md text={x.shows} className="flat-code text-body text-muted [&_p]:my-0" />}
-          {blocked && <p className="text-small text-subtle">{t('planView.blockedBy', { tasks: x.blockedBy })}</p>}
-          {x.files && <p className="font-mono text-small text-subtle">{x.files.replace(/`/g, '')}</p>}
-          {x.notes && <Md text={x.notes} className="flat-code text-body text-muted [&_p]:my-0.5" />}
+          {x.shows && <Md text={x.shows} className="flat-code text-sm text-muted [&_p]:my-0" />}
+          {blocked && <p className="text-xs text-subtle">{t('planView.blockedBy', { tasks: x.blockedBy })}</p>}
+          {x.files && <p className="font-mono text-xs text-subtle">{x.files.replace(/`/g, '')}</p>}
+          {x.notes && <Md text={x.notes} className="flat-code text-sm text-muted [&_p]:my-0.5" />}
           {x.steps.length > 0 && (
             <ul className="flex flex-col gap-1.5">
               {x.steps.map((step, k) => (
@@ -188,7 +188,7 @@ function TaskRow({
 /** The plan's subagent is at work: the next part is on its way. */
 function Writing(): React.JSX.Element {
   return (
-    <p className="flex h-7 items-center gap-2 px-4 text-small text-subtle">
+    <p className="flex h-7 items-center gap-2 px-4 text-xs text-subtle">
       <StateDot state="active" pulse />
       {t('planView.writing')}
     </p>
@@ -200,12 +200,12 @@ function Builder({ text }: { text: string }): React.JSX.Element {
   const [open, setOpen] = useState(false)
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
-      <CollapsibleTrigger className="flex h-6 items-center gap-1.5 text-small font-medium text-subtle transition-colors duration-120 hover:text-default">
+      <CollapsibleTrigger className="flex h-6 items-center gap-1.5 text-xs font-medium text-subtle transition-colors duration-120 hover:text-default">
         <ChevronRight className={cn('size-3.5 transition-transform duration-120', open && 'rotate-90')} aria-hidden />
         {t('planView.builder')}
       </CollapsibleTrigger>
       <CollapsibleContent>
-        <Md text={text} className="mt-1 rounded-control bg-input px-3 py-2 text-body text-subtle [&_pre]:my-1.5" />
+        <Md text={text} className="mt-1 rounded-control bg-input px-3 py-2 text-sm text-subtle [&_pre]:my-1.5" />
       </CollapsibleContent>
     </Collapsible>
   )
@@ -217,7 +217,7 @@ function StepLine({ step }: { step: PlanStep }): React.JSX.Element {
   return (
     <li className="grid grid-cols-[12px_minmax(0,1fr)] gap-x-2.5" aria-label={step.checked ? t('planView.state.done') : t('planView.state.todo')}>
       <CheckBox state={step.checked ? 'done' : 'todo'} size={12} className={cn('mt-[3px]', step.checked && 'anim-check')} />
-      <Md text={text} className={cn('flat-code text-body text-default [&_p]:my-0 [&_pre]:my-1.5', step.checked && 'text-muted')} />
+      <Md text={text} className={cn('flat-code text-sm text-default [&_p]:my-0 [&_pre]:my-1.5', step.checked && 'text-muted')} />
     </li>
   )
 }

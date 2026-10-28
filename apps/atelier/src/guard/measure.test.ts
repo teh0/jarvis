@@ -22,6 +22,14 @@ describe('what the guard counts', () => {
     expect(count('arbitrarySizeValues', files)).toBe(2)
   })
 
+  it('counts type outside the scale: an old variant, a size or a weight it has not, an inline size or weight, a CSS one', () => {
+    const files = [
+      src(`${R}A.tsx`, `const a = <i className="text-xs text-sm text-md text-lg heading-sm heading-xl font-normal font-medium font-semibold text-muted text-small text-reading text-base text-2xl font-bold font-light text-[13px] font-[450] md:text-xl" style={{ fontSize: 13, fontWeight: 700 }} />`),
+      src(`${R}a.css`, '.a { font-size: 13px; font-weight: 700; } .b { font-size: var(--text-sm); font-weight: 600; font-size: 0.86em; }'),
+    ]
+    expect(COUNTERS.typeOutsideScale(files).map((h) => h.slice(h.indexOf(': ') + 2))).toEqual(['text-small', 'text-reading', 'text-base', 'text-2xl', 'font-bold', 'font-light', 'text-[13px]', 'font-[450]', 'md:text-xl', 'fontSize', 'fontWeight', 'font-size: 13px', 'font-weight: 700'])
+  })
+
   it('counts full-screen layers drawn by hand outside the kit', () => {
     const files = [src(`${R}A.tsx`, '<div className="fixed inset-0 z-50" /><div className="fixed top-0" />'), src(`${R}components/ui/dialog.tsx`, '<div className="fixed inset-0" />')]
     expect(count('handMadeOverlays', files)).toBe(1)

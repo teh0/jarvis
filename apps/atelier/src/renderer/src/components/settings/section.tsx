@@ -6,8 +6,8 @@ import type { LucideIcon } from '@/components/ui/icons'
  * A section of a settings page (langage.md, 'Settings'): its name in the strong ink, a grey lead under it when
  * it needs one, an action at its right ('Add…'); then its rows. No frame, no coloured title, no rule after it:
  * the text makes the hierarchy. With an icon it is the pane's head — the icon at 20 px in the soft ink, the name in
- * `text-title` at 500, the lead in `text-body` — the same head as a project's tool (pane.tsx `PaneHead`); without,
- * a section's title in `text-heading` at 500.
+ * `heading-lg` at 500, the lead in `text-sm` — the same head as a project's tool (pane.tsx `PaneHead`); without,
+ * a section's title in `heading-md` at 500.
  */
 /**
  * The settings' page a section sits in (the modal, GLOSSARY.md 'The screen'), by its title: there a section's title is
@@ -44,11 +44,11 @@ export function SettingsSection({
         <header className="flex flex-col gap-1.5">
           {(title !== page || action) && (
             <span className="flex min-h-7 items-center gap-3">
-              {title !== page && <h2 className="min-w-0 flex-1 text-title font-semibold text-default">{title}</h2>}
+              {title !== page && <h2 className="min-w-0 flex-1 heading-lg text-default">{title}</h2>}
               {action}
             </span>
           )}
-          {lead && <p className="max-w-[70ch] text-body text-muted">{lead}</p>}
+          {lead && <p className="max-w-[70ch] text-sm text-muted">{lead}</p>}
         </header>
         {children}
       </section>
@@ -57,10 +57,10 @@ export function SettingsSection({
     <section id={id && `settings-${id}`} className={cn('mb-8 flex flex-col gap-3 last:mb-0', className)}>
       <header className="flex flex-col gap-1">
         <span className="flex min-h-7 items-center gap-3">
-          <h2 className="min-w-0 flex-1 text-heading font-semibold text-default">{title}</h2>
+          <h2 className="min-w-0 flex-1 heading-md text-default">{title}</h2>
           {action}
         </span>
-        {lead && <p className="max-w-[70ch] text-small text-muted">{lead}</p>}
+        {lead && <p className="max-w-[70ch] text-xs text-muted">{lead}</p>}
       </header>
       {children}
     </section>
@@ -103,8 +103,8 @@ export function SettingsRow({
       {Icon && <Icon className="size-4 shrink-0 text-muted" aria-hidden />}
       {before}
       <div className="min-w-0 flex-1">
-        <div className={cn('truncate', mono ? 'font-mono text-small text-default' : 'text-body font-medium text-default')}>{label}</div>
-        {description && <div className="truncate text-small text-muted">{description}</div>}
+        <div className={cn('truncate', mono ? 'font-mono text-xs text-default' : 'text-sm font-medium text-default')}>{label}</div>
+        {description && <div className="truncate text-xs text-muted">{description}</div>}
       </div>
       {children && <div className="flex shrink-0 items-center gap-2">{children}</div>}
     </div>
@@ -118,7 +118,7 @@ export function SettingsRow({
 export function AccountSquare({ name, className }: { name: string; className?: string }): React.JSX.Element {
   const initial = (name.trim().match(/[\p{L}\p{N}]/u)?.[0] ?? '?').toUpperCase()
   return (
-    <span aria-hidden className={cn('flex size-7 shrink-0 items-center justify-center rounded-sm border border-normal bg-base-low text-small font-medium text-default', className)}>
+    <span aria-hidden className={cn('flex size-7 shrink-0 items-center justify-center rounded-sm border border-normal bg-base-low text-xs font-medium text-default', className)}>
       {initial}
     </span>
   )

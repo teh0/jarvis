@@ -137,8 +137,8 @@ export default function SettingsWindow({
         <div className="flex items-center gap-3 px-2 pb-4">
           <Avatar name={name} src={githubPicture(gh?.account ?? null)} size={40} />
           <span className="flex min-w-0 flex-col">
-            <span className="truncate text-body leading-5 font-semibold text-default">{name}</span>
-            {build && <span className="truncate font-mono text-small text-faint">{[`Jarvis ${build.version}`, build.commit?.slice(0, 7)].filter(Boolean).join(' · ')}</span>}
+            <span className="truncate text-sm font-medium text-default">{name}</span>
+            {build && <span className="truncate font-mono text-xs text-faint">{[`Jarvis ${build.version}`, build.commit?.slice(0, 7)].filter(Boolean).join(' · ')}</span>}
           </span>
         </div>
         <label className="mb-1 flex h-8 shrink-0 items-center gap-2 rounded-control bg-base-lowest px-2.5 text-muted focus-within:text-default">
@@ -151,13 +151,13 @@ export default function SettingsWindow({
             }}
             placeholder={t('settings.search')}
             aria-label={t('settings.search')}
-            className="min-w-0 flex-1 bg-transparent text-body text-default outline-none placeholder:text-muted"
+            className="min-w-0 flex-1 bg-transparent text-sm text-default outline-none placeholder:text-muted"
           />
         </label>
-        {shown.length === 0 && <p className="px-2 py-3 text-body text-faint">{t('settings.searchNone')}</p>}
+        {shown.length === 0 && <p className="px-2 py-3 text-sm text-faint">{t('settings.searchNone')}</p>}
         {groups.map((g) => (
           <div key={g} className="flex flex-col gap-0.5 pt-4">
-            <span className="px-2.5 pb-1 text-small font-semibold text-faint">{g}</span>
+            <span className="px-2.5 pb-1 text-xs font-medium text-faint">{g}</span>
             {shown
               .filter((x) => x.group === g)
               .map((x) => {
@@ -165,7 +165,7 @@ export default function SettingsWindow({
                 const subs = SUBS[x.id] ?? []
                 return (
                   <div key={x.id} className="flex flex-col">
-                    <Row size="lg" selected={on} mark={<x.icon aria-hidden />} onClick={() => choose(x.id)} className={cn('px-2.5 text-channel', on && 'font-medium')}>
+                    <Row size="lg" selected={on} mark={<x.icon aria-hidden />} onClick={() => choose(x.id)} className={cn('px-2.5 text-md', on && 'font-medium')}>
                       {x.title}
                     </Row>
                     {/* The selected entry's own parts, indented on a line: a click goes to that part. */}
@@ -176,7 +176,7 @@ export default function SettingsWindow({
                             key={y.id}
                             onClick={() => toSub(y.id)}
                             className={cn(
-                              '-ml-0.5 flex h-row-sm items-center border-l-2 pl-3 text-left text-body transition-colors duration-120',
+                              '-ml-0.5 flex h-row-sm items-center border-l-2 pl-3 text-left text-sm transition-colors duration-120',
                               sub === y.id ? 'border-text-default text-default' : 'border-transparent text-muted hover:text-default',
                             )}
                           >
@@ -193,7 +193,7 @@ export default function SettingsWindow({
       </nav>
       <main className="flex min-h-0 min-w-0 flex-1 flex-col bg-base-low">
         <header className="shrink-0 px-10 pt-8 pb-5 pr-20">
-          <h1 className="text-display font-semibold text-default">{page?.title}</h1>
+          <h1 className="heading-xl text-default">{page?.title}</h1>
         </header>
         <SettingsPage.Provider value={page?.title ?? ''}>
           <div ref={content} className={cn('flex min-h-0 flex-1 flex-col', wide ? '' : 'overflow-y-auto')}>

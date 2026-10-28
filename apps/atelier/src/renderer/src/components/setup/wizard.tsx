@@ -66,9 +66,9 @@ export function SetupAssistant({ project, revision = false, onClose }: { project
       buttons={<InstallerButtons onClose={onClose} closeLabel={t('common.close')} />}
     >
       {failure ? (
-        <p className="text-small text-danger-text">{failure}</p>
+        <p className="text-xs text-danger-text">{failure}</p>
       ) : (
-        <span className="flex h-8 items-center gap-2 font-mono text-small text-muted" role="status">
+        <span className="flex h-8 items-center gap-2 font-mono text-xs text-muted" role="status">
           <StateDot state="active" pulse />
           {t('assistant.starting')}
         </span>
@@ -174,8 +174,8 @@ function Journey({
             <Check className="size-6 text-success" />
           </span>
           <div className="flex flex-col gap-1.5">
-            <h2 className="text-title font-semibold text-default">{t('assistant.end.title')}</h2>
-            <p className="text-body text-muted">{t('setupView.readyTitle', { name: project.name })}</p>
+            <h2 className="heading-lg text-default">{t('assistant.end.title')}</h2>
+            <p className="text-sm text-muted">{t('setupView.readyTitle', { name: project.name })}</p>
           </div>
           {chapters.some((c) => c.state === 'done') && (
             <section className="flex flex-col">
@@ -187,7 +187,7 @@ function Journey({
             <section className="flex flex-col">
               <SectionHeader className="flex h-7 items-center px-0" count={sketch.todo.length}>{t('assistant.understood.todo')}</SectionHeader>
               {sketch.todo.map((x) => (
-                <span key={x} className="flex min-h-6 items-center gap-2 text-body text-default">
+                <span key={x} className="flex min-h-6 items-center gap-2 text-sm text-default">
                   <StateDot state="todo" />
                   <Inline text={x} />
                 </span>

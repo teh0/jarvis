@@ -96,7 +96,7 @@ function AreaChart({ points, height = 120, label, className }: { points: AreaPoi
                 {!!p.mark && (
                   <g data-mark={p.mark}>
                     <rect x={xs[k] - 9} y={ys[k] - 24} width={18} height={16} rx={8} className="fill-success/18" />
-                    <text x={xs[k]} y={ys[k] - 16} dy="0.34em" textAnchor="middle" className="fill-success-text text-small font-semibold tabular-nums">
+                    <text x={xs[k]} y={ys[k] - 16} dy="0.34em" textAnchor="middle" className="fill-success-text text-xs font-medium tabular-nums">
                       {p.mark}
                     </text>
                   </g>
@@ -113,7 +113,7 @@ function AreaChart({ points, height = 120, label, className }: { points: AreaPoi
       </div>
       <div className="relative h-4">
         {points.map((p, k) => (
-          <span key={k} style={{ left: xs[k] }} className={cn("absolute top-0 -translate-x-1/2 text-small", k === n - 1 || at === k ? "text-default" : "text-faint")}>
+          <span key={k} style={{ left: xs[k] }} className={cn("absolute top-0 -translate-x-1/2 text-xs", k === n - 1 || at === k ? "text-default" : "text-faint")}>
             {p.tick}
           </span>
         ))}

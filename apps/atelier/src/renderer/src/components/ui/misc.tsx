@@ -22,7 +22,7 @@ export function Ident({
   if (children === '' || children === null || children === undefined) return null
   return (
     <span
-      className={cn('shrink-0 whitespace-nowrap font-mono text-small text-muted', className)}
+      className={cn('shrink-0 whitespace-nowrap font-mono text-xs text-muted', className)}
       title={title}
     >
       {children}
@@ -63,7 +63,7 @@ export function Facts({
     </span>
   )
   return (
-    <span className={cn('flex min-w-0 items-center gap-2 font-mono text-small text-muted', className)}>
+    <span className={cn('flex min-w-0 items-center gap-2 font-mono text-xs text-muted', className)}>
       {facts.map((f, k) => one(f, k, k === 0))}
       {diff && (
         <>
@@ -136,7 +136,7 @@ export function RelativeTime({
     <time
       dateTime={date}
       title={fullDate(date)}
-      className={cn('shrink-0 whitespace-nowrap text-small text-muted', className)}
+      className={cn('shrink-0 whitespace-nowrap text-xs text-muted', className)}
     >
       {relativeTime(date, now)}
     </time>

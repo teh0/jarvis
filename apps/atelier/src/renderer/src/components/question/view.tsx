@@ -165,17 +165,17 @@ export function QuestionView({
           </span>
         )}
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-body font-semibold text-default">
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium text-default">
             <Inline text={names[k]} />
             {o.recommended === true && <Pill tone="success" size="sm">{t('questionDialog.recommended')}</Pill>}
           </span>
           {why && (
-            <span className="text-body text-subtle">
+            <span className="text-sm text-subtle">
               <Inline text={why} />
             </span>
           )}
           {cost && (
-            <span className="text-small text-subtle">
+            <span className="text-xs text-subtle">
               <span className="font-medium text-warning-text">{t('questionDialog.cost')}</span> <Inline text={cost} />
             </span>
           )}
@@ -186,22 +186,22 @@ export function QuestionView({
   }
 
   const fieldClass =
-    'w-full rounded-control border border-muted bg-input px-3 py-2.5 text-reading text-default outline-none transition-colors duration-120 placeholder:text-muted focus:border-active'
+    'w-full rounded-control border border-muted bg-input px-3 py-2.5 text-sm text-default outline-none transition-colors duration-120 placeholder:text-muted focus:border-active'
   const placeholder = q.input?.placeholder?.trim() || (q.input?.kind === 'link' ? t('questionCard.link') : t('questionCard.otherThing'))
   const body = (
     <div ref={box} tabIndex={-1} className="flex min-w-0 flex-col gap-4 outline-none">
       {/* The card's own head already says 'Jarvis asks you': the question comes straight under it. */}
       <Head q={q} size={inWindow ? 'window' : 'card'} />
       {count > 0 && (
-        <div role={multi ? 'group' : 'radiogroup'} className={cn('flex flex-col', inWindow ? 'gap-1' : 'gap-0.5', !inWindow && '-mx-2.5')}>
+        <div role={multi ? 'group' : 'radiogroup'} className={cn('flex flex-col', inWindow ? 'gap-inline' : 'gap-0.5', !inWindow && '-mx-2.5')}>
           {families.map((g) => (
             <div key={g} className="flex flex-col gap-1">
-              {grouped && <span className="px-3 pt-2 text-small font-semibold tracking-wide text-muted uppercase">{g}</span>}
+              {grouped && <span className="px-3 pt-2 text-xs font-medium tracking-wide text-muted uppercase">{g}</span>}
               {shown.filter(({ o }) => !grouped || (o.group || t('questionDialog.otherGroup')) === g).map(row)}
             </div>
           ))}
           {cut && onMore && (
-            <Button variant="quiet" size="sm" type="button" onClick={onMore} className="w-fit px-2.5 text-small text-subtle has-[>svg]:px-2.5">
+            <Button variant="quiet" size="sm" type="button" onClick={onMore} className="w-fit px-2.5 text-xs text-subtle has-[>svg]:px-2.5">
               {t('questionDialog.catalogue', { count: count - CARD_ROWS })}
               <ChevronRight className="size-3.5" />
             </Button>
@@ -226,11 +226,11 @@ export function QuestionView({
                 }
               }}
               placeholder={placeholder}
-              className={cn(fieldClass, 'h-10 py-0 font-mono text-body placeholder:font-sans')}
+              className={cn(fieldClass, 'h-10 py-0 font-mono text-sm placeholder:font-sans')}
             />
           ))}
           {links[links.length - 1].trim() && (
-            <Button variant="link" size="inline" type="button" onClick={() => setLinks((all) => [...all, ''])} className="flex h-7 w-fit items-center gap-1.5 text-small text-subtle">
+            <Button variant="link" size="inline" type="button" onClick={() => setLinks((all) => [...all, ''])} className="flex h-7 w-fit items-center gap-1.5 text-xs text-subtle">
               <Plus className="size-3.5" />
               {t('questionCard.addLink')}
             </Button>
@@ -265,7 +265,7 @@ export function QuestionView({
       )}
       <Quiet onClick={onDecide}>{t('creation.question.decide')}</Quiet>
       <span className="flex-1" />
-      {inWindow && count > 0 && <span className="hidden text-small text-muted md:inline">{t('questionCard.keys', { count: Math.min(9, count) })}</span>}
+      {inWindow && count > 0 && <span className="hidden text-xs text-muted md:inline">{t('questionCard.keys', { count: Math.min(9, count) })}</span>}
       <Button variant="ghost" size={inWindow ? 'sm' : 'xs'} className="text-subtle" onClick={onSkip}>
         {t('questionCard.skip')}
         {!inWindow && <Shortcut keys="Esc" />}

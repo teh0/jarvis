@@ -47,7 +47,7 @@ export function TicketDemo({ ticket: x, ctx, decision = true }: { ticket: Ticket
       {/* Read in the order of a test (Theo, 2026-10-24: it must be clear what to do): one sentence on what
           to do, the steps the AI played, then the decision at the bottom, where a task ends. */}
       {state.played && decision && (
-        <p className={cn('shrink-0 px-4 py-2 text-body', waitingTest ? 'border-b border-warning/50 bg-warning/12 text-default' : 'border-b border-subtle text-default')}>
+        <p className={cn('shrink-0 px-4 py-2 text-sm', waitingTest ? 'border-b border-warning/50 bg-warning/12 text-default' : 'border-b border-subtle text-default')}>
           {x.demo ? t('mission.action.played', { ok: x.demo.ok, total: x.demo.total }) : ''}
           {waitingTest && ` ${t('mission.action.lead')}`}
         </p>
@@ -59,7 +59,7 @@ export function TicketDemo({ ticket: x, ctx, decision = true }: { ticket: Ticket
       {ctx.say && decision && (state.played || waitingTest) && (
         <footer className="flex shrink-0 flex-wrap items-center gap-2 border-t border-subtle px-4 py-2">
           {state.played && (
-            <Button variant="link" size="inline" type="button" disabled={state.running || asked} onClick={() => (ctx.say?.(t('mission.demoAsk', { id })), setAsked(true))} className="text-small disabled:text-faint disabled:opacity-100">
+            <Button variant="link" size="inline" type="button" disabled={state.running || asked} onClick={() => (ctx.say?.(t('mission.demoAsk', { id })), setAsked(true))} className="text-xs disabled:text-faint disabled:opacity-100">
               {state.running ? t('mission.demoRunning') : asked ? t('mission.demoAsked') : t('mission.action.replay')}
             </Button>
           )}
@@ -120,7 +120,7 @@ export function TicketDetail({ ticket: x }: { ticket: TicketRow }): React.JSX.El
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex min-h-0 max-w-[78ch] flex-1 flex-col gap-5 overflow-y-auto px-6 py-5">
-        {x.body?.trim() ? <TicketBody body={x.body} done={x.status === 'shipped'} /> : x.request?.trim() ? <Prose text={x.request} /> : <p className="text-small text-muted">{t('mission.peek.noBody')}</p>}
+        {x.body?.trim() ? <TicketBody body={x.body} done={x.status === 'shipped'} /> : x.request?.trim() ? <Prose text={x.request} /> : <p className="text-xs text-muted">{t('mission.peek.noBody')}</p>}
       </div>
     </div>
   )
@@ -157,9 +157,9 @@ function TicketBody({ body, done }: { body: string; done: boolean }): React.JSX.
     const items = x.kind?.checks ? x.md.split('\n').filter((l) => /^\s*[-*+]\s+/.test(l)).map((l) => l.replace(/^\s*[-*+]\s+(\[[ xX]\]\s*)?/, '')) : []
     return (
       <section key={x.title} className="flex flex-col gap-inline">
-        <h2 className="flex items-baseline gap-2 text-body font-semibold text-default">
+        <h2 className="flex items-baseline gap-2 heading-sm text-default">
           {x.title}
-          {items.length > 0 && <span className="text-small font-normal text-subtle tabular-nums">{done ? items.length : 0}/{items.length}</span>}
+          {items.length > 0 && <span className="text-xs font-normal text-subtle tabular-nums">{done ? items.length : 0}/{items.length}</span>}
         </h2>
         {items.length > 0 ? (
           <CheckList>
@@ -181,7 +181,7 @@ function TicketBody({ body, done }: { body: string; done: boolean }): React.JSX.
       {shown.map(section)}
       {folded.length > 0 && (
         <div className="flex flex-col gap-5">
-          <Button variant="link" size="inline" type="button" onClick={() => setMore((m) => !m)} className="self-start text-small hover:text-strong">
+          <Button variant="link" size="inline" type="button" onClick={() => setMore((m) => !m)} className="self-start text-xs hover:text-strong">
             {more ? t('mission.body.less') : t('mission.body.more', { parts: folded.map((x) => x.title).join(', ') })}
           </Button>
           {more && folded.map(section)}
@@ -214,7 +214,7 @@ export function StepBar({ ticket: x, runs = [], now = Date.now(), className }: {
           shipped || (i < at && x.status !== 'upcoming') ? 'done' : i === at && (x.status === 'running' || waiting) ? (waiting ? 'attention' : 'active') : 'todo',
         )}
       />
-      <span className="grid grid-cols-6 gap-0.5 text-small leading-tight">
+      <span className="grid grid-cols-6 gap-0.5 text-xs leading-tight">
         {TICKET_STEPS.map((s, i) => {
           const done = shipped || (i < at && x.status !== 'upcoming')
           const current = !shipped && i === at && (x.status === 'running' || waiting)
@@ -222,7 +222,7 @@ export function StepBar({ ticket: x, runs = [], now = Date.now(), className }: {
             <span key={s} className={cn('flex min-w-0 flex-col', current ? 'font-medium text-strong' : done ? 'text-default' : 'text-muted')} title={t(`mission.step.${s}`)}>
               <span className="truncate">{t(`mission.step.${s}`)}</span>
               {/* The time on the step, under its name: the cells stay as wide as their segments. */}
-              {current && elapsed && <span className="truncate font-mono text-small font-normal text-muted tabular-nums">{elapsed}</span>}
+              {current && elapsed && <span className="truncate font-mono text-xs font-normal text-muted tabular-nums">{elapsed}</span>}
             </span>
           )
         })}
@@ -238,13 +238,13 @@ function DoneStep({ run: r, ctx }: { run: RunRow; ctx: Ctx }): React.JSX.Element
   const failed = r.outcome === 'failed'
   return (
     <div className="flex flex-col">
-      <Pressable onClick={() => setOpen((o) => !o)} className="list-row flex h-9 w-full min-w-0 items-center gap-2.5 px-4 text-left text-body text-default" data-on={open ? '' : undefined}>
+      <Pressable onClick={() => setOpen((o) => !o)} className="list-row flex h-9 w-full min-w-0 items-center gap-2.5 px-4 text-left text-sm text-default" data-on={open ? '' : undefined}>
         <StateDot state={failed ? 'danger' : r.outcome === 'stopped' ? 'neutral' : 'success'} />
         <span aria-hidden className="shrink-0">{agentEmoji(r.agent)}</span>
         <span className="shrink-0 font-medium text-strong">{r.step ? t(`mission.step.${r.step}` as Parameters<typeof t>[0]) : r.agent}</span>
         <span className="min-w-0 flex-1 truncate">{r.description || r.agent}</span>
-        {failed && <span className="shrink-0 text-small text-danger-text">{t('mission.agents.outcome.failed')}</span>}
-        <span className="shrink-0 font-mono text-small text-muted tabular-nums">{formatDuration(Math.max(0, ms))}</span>
+        {failed && <span className="shrink-0 text-xs text-danger-text">{t('mission.agents.outcome.failed')}</span>}
+        <span className="shrink-0 font-mono text-xs text-muted tabular-nums">{formatDuration(Math.max(0, ms))}</span>
       </Pressable>
       {open && (
         <div className="anim-arrive mx-4 mb-3 ml-[26px] flex max-w-[70ch] flex-col gap-3 border-l border-subtle pl-3">

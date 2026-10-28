@@ -68,13 +68,13 @@ export function PhoneSection(): React.JSX.Element {
                   placeholder={t('settings.phone.tokenPlaceholder')}
                   aria-label={t('settings.phone.token')}
                   autoComplete="off"
-                  className="h-9 min-w-0 flex-1 font-mono text-small"
+                  className="h-9 min-w-0 flex-1 font-mono text-xs"
                 />
                 <Button type="submit" size="sm" disabled={!token.trim() || busy}>
                   {t('settings.phone.saveToken')}
                 </Button>
               </div>
-              {refusal && <span className="text-small text-danger-text">{refusal}</span>}
+              {refusal && <span className="text-xs text-danger-text">{refusal}</span>}
             </form>
           )}
           <SettingsRow label={t('settings.phone.on')} description={t('settings.phone.onHelp')}>
@@ -91,7 +91,7 @@ export function PhoneSection(): React.JSX.Element {
           >
             {s.paired && (
               <>
-                <span className="flex items-center gap-1.5 text-body">
+                <span className="flex items-center gap-1.5 text-sm">
                   <StateIcon state={s.error ? 'error' : 'done'} />
                   {t('settings.phone.pairedTo', { group: s.group })}
                 </span>
@@ -103,7 +103,7 @@ export function PhoneSection(): React.JSX.Element {
           </SettingsRow>
           {!s.paired && s.hasToken && s.on && s.code && (
             <div className="mt-3 flex items-center gap-3 px-3">
-              <Input readOnly value={command} aria-label={t('settings.phone.codeHelp')} onFocus={(e) => e.target.select()} className="h-9 min-w-0 flex-1 font-mono text-small tracking-wider" />
+              <Input readOnly value={command} aria-label={t('settings.phone.codeHelp')} onFocus={(e) => e.target.select()} className="h-9 min-w-0 flex-1 font-mono text-xs tracking-wider" />
               <Button variant="secondary" size="sm" onClick={() => window.atelier.copyToClipboard(command)}>
                 {t('settings.phone.copy')}
               </Button>
@@ -124,7 +124,7 @@ export function PhoneSection(): React.JSX.Element {
           {(['step1', 'step2', 'step3', 'step4'] as const).map((k, i) => (
             <div key={k} className="flex min-h-9 items-center gap-3 px-3 py-1.5">
               <Count n={i + 1} className="text-default" />
-              <span className="text-body text-default">{t(`settings.phone.${k}`)}</span>
+              <span className="text-sm text-default">{t(`settings.phone.${k}`)}</span>
             </div>
           ))}
         </RowGroup>

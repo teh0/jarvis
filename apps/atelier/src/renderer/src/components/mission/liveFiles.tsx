@@ -26,7 +26,7 @@ export function LiveFiles({ mission: m, events, cwd }: { mission: MissionView; e
     <div className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto px-4 py-4">
       {files.map((x) => (
         <div key={x.path} className="anim-arrive flex min-w-0 flex-col">
-          <span className="pb-1 text-small text-subtle tabular-nums">
+          <span className="pb-1 text-xs text-subtle tabular-nums">
             {x.at ? new Date(x.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : t('mission.filesBefore')}
             {' · '}
             {x.outside ? t('mission.filesElsewhere') : x.committed ? t('mission.filesCommitted') : t('mission.filesUncommitted')}
@@ -53,7 +53,7 @@ export function FileRows({ files, onOpen }: { files: { path: string; title?: str
   return (
     <div className="flex h-full min-h-0 flex-col overflow-y-auto py-1">
       {files.map((x) => (
-        <Pressable key={x.path} onClick={onOpen} title={x.title ?? x.path} className="list-row anim-arrive flex h-7 min-w-0 items-center gap-2 px-4 text-left font-mono text-small text-default">
+        <Pressable key={x.path} onClick={onOpen} title={x.title ?? x.path} className="list-row anim-arrive flex h-7 min-w-0 items-center gap-2 px-4 text-left font-mono text-xs text-default">
           <span className="min-w-0 flex-1 truncate">{x.path}</span>
           <span className="shrink-0 tabular-nums">
             <span className="text-success-text">+{x.plus}</span> <span className="text-danger-text">−{x.minus}</span>

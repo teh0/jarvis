@@ -50,13 +50,13 @@ export function OverviewBanner({ project, about, stacks, links }: { project: Pro
           </span>
         </div>
         <div className="flex flex-col gap-1.5">
-          <h1 className="text-display font-semibold text-default">{project.name}</h1>
-          <p className="line-clamp-2 max-w-[72ch] text-reading text-muted">{about ? plainText(about) : t('overview.noAbout')}</p>
+          <h1 className="heading-xl text-default">{project.name}</h1>
+          <p className="line-clamp-2 max-w-[72ch] text-md text-muted">{about ? plainText(about) : t('overview.noAbout')}</p>
         </div>
         {stacks.length > 0 && (
           <span className="flex flex-wrap items-center gap-2 pt-1">
             {stacks.map((s) => (
-              <span key={s} className="flex h-7 items-center gap-1.5 rounded-full bg-surface-higher pr-3 pl-2 text-body text-default">
+              <span key={s} className="flex h-7 items-center gap-1.5 rounded-full bg-surface-higher pr-3 pl-2 text-sm text-default">
                 <StackLogo stack={s} size={14} />
                 {s}
               </span>
@@ -70,7 +70,7 @@ export function OverviewBanner({ project, about, stacks, links }: { project: Pro
 
 function LinkPill({ icon: Icon, label, mono = false, onClick }: { icon: LucideIcon; label: string; mono?: boolean; onClick: () => void }): React.JSX.Element {
   return (
-    <Pressable onClick={onClick} className={cn('flex h-8 max-w-[240px] items-center gap-1.5 rounded-full bg-surface-higher px-3 text-default transition-colors duration-120 hover:bg-selected hover:text-default', mono ? 'font-mono text-small' : 'text-body')}>
+    <Pressable onClick={onClick} className={cn('flex h-8 max-w-[240px] items-center gap-1.5 rounded-full bg-surface-higher px-3 text-default transition-colors duration-120 hover:bg-selected hover:text-default', mono ? 'font-mono text-xs' : 'text-sm')}>
       <Icon className="size-3.5 shrink-0" />
       <span className="truncate">{label}</span>
     </Pressable>
@@ -85,8 +85,8 @@ export function Action({ icon: Icon, label, sub, mono = false, onClick }: { icon
         <Icon className="size-[18px]" />
       </span>
       <span className="flex min-w-0 flex-col">
-        <span className="truncate text-body font-medium text-default">{label}</span>
-        <span className={cn('truncate text-muted', mono ? 'font-mono text-small' : 'text-small')}>{sub}</span>
+        <span className="truncate text-sm font-medium text-default">{label}</span>
+        <span className={cn('truncate text-muted', mono ? 'font-mono text-xs' : 'text-xs')}>{sub}</span>
       </span>
     </Card>
   )
@@ -108,11 +108,11 @@ export function OverviewMissionRow({ mission: m, projectName, onOpen }: { missio
     <Pressable onClick={onOpen} className="flex w-full min-w-0 items-center gap-3 rounded-control px-2.5 py-2.5 text-left transition-colors duration-120 hover:bg-hover">
       <StateDot state={s.dot} pulse={group === 'working'} size="lg" className="mx-1.5 mt-1.5 self-start" />
       <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="truncate text-body font-medium text-default">{m.title || t('mission.untitled')}</span>
-        <span className="truncate text-small text-muted">{plainText(nowOf(m, group, projectName))}</span>
+        <span className="truncate text-sm font-medium text-default">{m.title || t('mission.untitled')}</span>
+        <span className="truncate text-xs text-muted">{plainText(nowOf(m, group, projectName))}</span>
         {m.tickets.length > 0 && <ProgressStrip tickets={m.tickets} />}
       </span>
-      <span className={cn('shrink-0 self-start pt-0.5 text-small', s.ink)}>{t(s.word).toLowerCase()}</span>
+      <span className={cn('shrink-0 self-start pt-0.5 text-xs', s.ink)}>{t(s.word).toLowerCase()}</span>
     </Pressable>
   )
 }
@@ -135,7 +135,7 @@ export function Recent({ commits, discussions, missions, onOpen, onMore }: { com
       <span className="flex items-baseline justify-between gap-3 pr-1">
         <SectionHeader>{t('overview.recent')}</SectionHeader>
         {discussions.length > 0 && (
-          <Button variant="link" size="inline" type="button" onClick={onMore} className="text-small">
+          <Button variant="link" size="inline" type="button" onClick={onMore} className="text-xs">
             {t('overview.all')}
           </Button>
         )}
@@ -146,9 +146,9 @@ export function Recent({ commits, discussions, missions, onOpen, onMore }: { com
           const row = (
             <>
               <Icon className="size-4 shrink-0 text-muted" />
-              <span className="min-w-0 flex-1 truncate text-body text-default">{e.title}</span>
-              {e.fact && <span className="shrink-0 font-mono text-small text-faint">{e.fact}</span>}
-              <RelativeTime date={e.at} className="w-20 shrink-0 text-right font-mono text-small text-muted" />
+              <span className="min-w-0 flex-1 truncate text-sm text-default">{e.title}</span>
+              {e.fact && <span className="shrink-0 font-mono text-xs text-faint">{e.fact}</span>}
+              <RelativeTime date={e.at} className="w-20 shrink-0 text-right font-mono text-xs text-muted" />
             </>
           )
           return (

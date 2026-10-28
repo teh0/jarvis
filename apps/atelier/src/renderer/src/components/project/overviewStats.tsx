@@ -25,43 +25,43 @@ export function RepoHealth({ overview, branch: known, repo, pending }: { overvie
   return (
     <Panel title={t('overview.repo.title')}>
       <Fact icon={GitBranch} label={t('overview.repo.branch')}>
-        <span className="truncate font-mono text-small text-default">{branch || '—'}</span>
-        {repo?.accessible && repo.defaultBranch && repo.defaultBranch !== branch && <span className="shrink-0 text-small text-muted">{t('overview.repo.default', { branch: repo.defaultBranch })}</span>}
+        <span className="truncate font-mono text-xs text-default">{branch || '—'}</span>
+        {repo?.accessible && repo.defaultBranch && repo.defaultBranch !== branch && <span className="shrink-0 text-xs text-muted">{t('overview.repo.default', { branch: repo.defaultBranch })}</span>}
       </Fact>
       <Fact icon={Task} label={t('overview.repo.head')} wide>
         {head ? (
           <span className="flex min-w-0 flex-col items-end">
-            <span className="max-w-full truncate text-body text-default" title={head.subject}>
+            <span className="max-w-full truncate text-sm text-default" title={head.subject}>
               {head.subject}
             </span>
-            <span className="flex max-w-full items-center gap-1.5 text-small text-muted">
+            <span className="flex max-w-full items-center gap-1.5 text-xs text-muted">
               <span className="font-mono">{head.hash}</span>·<span className="truncate">{head.author}</span>·<RelativeTime date={head.at} className="shrink-0 font-mono" />
             </span>
           </span>
         ) : (
-          <span className="text-body text-muted">{overview ? t('overview.repo.noCommit') : '…'}</span>
+          <span className="text-sm text-muted">{overview ? t('overview.repo.noCommit') : '…'}</span>
         )}
       </Fact>
       <Fact icon={GitBranch} label={t('overview.repo.branches')}>
-        <span className="font-mono text-small text-default tabular-nums">{overview?.branches === undefined ? '—' : others}</span>
+        <span className="font-mono text-xs text-default tabular-nums">{overview?.branches === undefined ? '—' : others}</span>
       </Fact>
       {repo?.accessible && repo.openPrs !== null && (
         <Fact icon={GitPullRequest} label={t('overview.repo.prs')}>
-          <span className="font-mono text-small text-default tabular-nums">{repo.openPrs}</span>
+          <span className="font-mono text-xs text-default tabular-nums">{repo.openPrs}</span>
         </Fact>
       )}
       <Fact icon={Rocket} label={t('overview.repo.delivered')}>
         {last ? (
-          <span className="flex min-w-0 items-center gap-1.5 text-small text-default">
+          <span className="flex min-w-0 items-center gap-1.5 text-xs text-default">
             <span className="truncate">{last.stage}</span>·<RelativeTime date={last.at} className="shrink-0 font-mono text-muted" />
           </span>
         ) : (
-          <span className="text-body text-muted">{overview?.delivery ? t('overview.repo.never') : '—'}</span>
+          <span className="text-sm text-muted">{overview?.delivery ? t('overview.repo.never') : '—'}</span>
         )}
       </Fact>
       <Fact icon={Globe} label={t('overview.repo.pending')}>
         {/* the shipments on their way, and those waiting on your yes */}
-        <span className={cn('text-body', pending > 0 ? 'font-medium text-warning-text' : 'text-muted')}>{pending > 0 ? t('overview.repo.pendingCount', { count: pending }) : t('overview.repo.pendingNone')}</span>
+        <span className={cn('text-sm', pending > 0 ? 'font-medium text-warning-text' : 'text-muted')}>{pending > 0 ? t('overview.repo.pendingCount', { count: pending }) : t('overview.repo.pendingNone')}</span>
       </Fact>
     </Panel>
   )
@@ -71,7 +71,7 @@ function Fact({ icon: Icon, label, wide = false, children }: { icon: LucideIcon;
   return (
     <div className={cn('flex min-w-0 items-center gap-3 rounded-control px-2.5', wide ? 'min-h-14 py-2' : 'h-10')}>
       <Icon className="size-4 shrink-0 text-muted" />
-      <span className="shrink-0 text-body text-default">{label}</span>
+      <span className="shrink-0 text-sm text-default">{label}</span>
       <span className="flex min-w-0 flex-1 items-center justify-end gap-2">{children}</span>
     </div>
   )

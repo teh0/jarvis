@@ -104,8 +104,8 @@ export default function QuestionCard({
         <span className="flex min-w-0 items-center gap-3">
           <AskTile color="var(--warning)" icon={Help} />
           <span className="flex min-w-0 flex-1 flex-col">
-            <span className="truncate text-body font-semibold text-default">{t('questionCard.asks')}</span>
-            <span className="truncate text-small text-subtle">
+            <span className="truncate text-sm font-medium text-default">{t('questionCard.asks')}</span>
+            <span className="truncate text-xs text-subtle">
               {round ? t('questionCard.ofRound', { n: open + 1, count: qs.length }) : q.header?.trim() || t('questionCard.eyebrow')}
             </span>
           </span>

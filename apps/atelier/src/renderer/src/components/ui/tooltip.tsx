@@ -28,7 +28,7 @@ function Tooltip({
             align="center"
             sideOffset={8}
             collisionPadding={8}
-            className="z-50 rounded-control bg-surface-higher px-3 py-2 text-body font-medium whitespace-nowrap text-strong shadow-menu select-none"
+            className="z-50 rounded-control bg-surface-higher px-3 py-2 text-sm font-medium whitespace-nowrap text-strong shadow-menu select-none"
           >
             {label}
             <TooltipPrimitive.Arrow width={12} height={6} className="fill-bg-surface-higher" />

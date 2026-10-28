@@ -25,6 +25,19 @@ const THEMES = ['ash', 'dark', 'onyx'] as const
 const BUTTONS = ['primary', 'secondary', 'danger', 'ghost', 'quiet', 'link'] as const
 const PILLS: PillTone[] = ['neutral', 'active', 'attention', 'success', 'danger']
 const DOTS: DotState[] = ['neutral', 'todo', 'active', 'attention', 'success', 'danger']
+/** The type scale (index.css), each class with its size and where it goes (`kit.type.*`). */
+const TYPE = [
+  ['text-xs', '12/16', 'xs'],
+  ['text-sm', '14/18', 'sm'],
+  ['text-sm font-medium', '14/18 · 500', 'smMedium'],
+  ['text-md', '15/22', 'md'],
+  ['text-md font-medium', '15/22 · 500', 'mdMedium'],
+  ['text-lg', '18/24', 'lg'],
+  ['heading-sm', '14/18 · 600', 'headingSm'],
+  ['heading-md', '16/20 · 600', 'headingMd'],
+  ['heading-lg', '18/24 · 600', 'headingLg'],
+  ['heading-xl', '22/28 · 600', 'headingXl'],
+] as const
 /** The roles that are shadows, drawn through their utility. */
 const SHADOWS: Record<string, string> = {
   '--relief-raised': 'shadow-relief-raised',
@@ -54,7 +67,7 @@ export function KitPage(): React.JSX.Element {
 function Column({ theme }: { theme: (typeof THEMES)[number] }): React.JSX.Element {
   const [tab, setTab] = useState<'one' | 'two'>('one')
   return (
-    <section className={cn(`theme-${theme}`, 'flex min-w-0 flex-col gap-5 rounded-card border border-subtle bg-base-lower p-4 text-body text-default')}>
+    <section className={cn(`theme-${theme}`, 'flex min-w-0 flex-col gap-5 rounded-card border border-subtle bg-base-lower p-4 text-sm text-default')}>
       <SectionHeader count={t(`kit.theme.${theme}`)}>{t('kit.theme.title')}</SectionHeader>
 
       <div className="flex flex-col gap-2">
@@ -141,12 +154,24 @@ function Column({ theme }: { theme: (typeof THEMES)[number] }): React.JSX.Elemen
         <InputFrame className="flex h-11 items-center px-4 text-faint">{t('kit.sample.composer')}</InputFrame>
       </div>
 
+      <div className="flex flex-col gap-2">
+        <SectionHeader>{t('kit.type.title')}</SectionHeader>
+        {TYPE.map(([cls, size, use]) => (
+          <span key={cls} className="flex min-w-0 flex-col">
+            <span className={cn('truncate text-default', cls)}>{t(`kit.type.${use}`)}</span>
+            <span className="truncate font-mono text-xs text-muted">
+              {cls} · {size}
+            </span>
+          </span>
+        ))}
+      </div>
+
       <div className="flex flex-col gap-1">
         <SectionHeader count={ROLES.length}>{t('kit.roles')}</SectionHeader>
         {ROLES.map((role) => (
           <span key={role} className="flex items-center gap-2">
             <i aria-hidden className={cn('size-5 shrink-0 rounded-xs border border-subtle', SHADOWS[role])} style={SHADOWS[role] ? undefined : { background: `var(${role})` }} />
-            <span className="truncate font-mono text-small text-muted">{role}</span>
+            <span className="truncate font-mono text-xs text-muted">{role}</span>
           </span>
         ))}
       </div>

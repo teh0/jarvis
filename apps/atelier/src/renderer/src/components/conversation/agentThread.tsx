@@ -80,12 +80,12 @@ export function AgentThread({
           <AuthorAvatar author={author} size={32} />
           <div className="flex min-w-0 flex-1 flex-col">
             <span className="flex min-w-0 items-baseline gap-2">
-              <span className="truncate text-body font-semibold" style={{ color: authorColor(author) }}>
+              <span className="truncate text-sm font-medium" style={{ color: authorColor(author) }}>
                 {roleName(role)}
               </span>
-              <span className="shrink-0 font-mono text-small text-muted">{str(item?.call.input.subagent_type) || given.type}</span>
+              <span className="shrink-0 font-mono text-xs text-muted">{str(item?.call.input.subagent_type) || given.type}</span>
             </span>
-            <span className="truncate text-body text-default">{str(item?.call.input.description) || given.task}</span>
+            <span className="truncate text-sm text-default">{str(item?.call.input.description) || given.task}</span>
           </div>
           {!back && (
             <Button variant="quiet" size="icon-sm" type="button" onClick={onClose} title={t('conversation.agent.close')} aria-label={t('conversation.agent.close')} className="self-start">
@@ -93,7 +93,7 @@ export function AgentThread({
             </Button>
           )}
         </div>
-        <span className={cn('flex items-center gap-1.5 text-small text-muted', back ? 'pl-[76px]' : 'pl-[42px]')}>
+        <span className={cn('flex items-center gap-1.5 text-xs text-muted', back ? 'pl-[76px]' : 'pl-[42px]')}>
           {state.failed && <StateDot state="danger" />}
           {sentAt && t('conversation.agent.sentBy', { time: sentAt })}
           {state.elapsed >= 1000 && <span className="font-mono tabular-nums">· {formatDuration(state.elapsed)}</span>}
@@ -111,11 +111,11 @@ export function AgentThread({
           {thread ? (
             <Stream s={thread} known={known.current ?? new Set()} ctx={ctx} voice={author} />
           ) : (
-            <p className={cn(INDENT, 'text-body text-muted')}>{t(state.running ? 'conversation.agent.starting' : 'conversation.agent.noWork')}</p>
+            <p className={cn(INDENT, 'text-sm text-muted')}>{t(state.running ? 'conversation.agent.starting' : 'conversation.agent.noWork')}</p>
           )}
         </div>
       </div>
-      <div className="flex h-7 shrink-0 items-center gap-1.5 px-4 text-small text-default" role="status">
+      <div className="flex h-7 shrink-0 items-center gap-1.5 px-4 text-xs text-default" role="status">
         {state.running && (
           <>
             <TypingDots />

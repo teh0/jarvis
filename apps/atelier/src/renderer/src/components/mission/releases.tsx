@@ -127,11 +127,11 @@ function ShipmentRow({ s, stage, withPart, idOf, prs, open, onToggle, ctx, ask }
       <Pressable onClick={more ? onToggle : undefined} aria-expanded={more ? open : undefined} className={cn('group flex min-h-14 w-full min-w-0 items-center gap-3 rounded-md px-2 py-2 text-left transition-colors duration-120', more && 'hover:bg-hover', open && 'bg-hover')}>
         <StateMark state={s.state} />
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-body font-medium text-default">
+          <span className="truncate text-sm font-medium text-default">
             {stage?.label ?? s.stage}
             {withPart && <span className="font-normal text-subtle"> · {s.part}</span>}
           </span>
-          <span className="flex min-w-0 items-center gap-1.5 text-small text-subtle">
+          <span className="flex min-w-0 items-center gap-1.5 text-xs text-subtle">
             {word && <span className={cn('shrink-0 font-medium', s.state === 'waiting_person' ? 'text-warning-text' : s.state === 'failed' || s.state === 'rolled_back' ? 'text-danger-text' : s.state === 'running' ? 'text-accent-text' : '')}>{word}</span>}
             {word && <span aria-hidden>·</span>}
             <span className="min-w-0 truncate">{meta.join(' · ')}</span>
@@ -140,12 +140,12 @@ function ShipmentRow({ s, stage, withPart, idOf, prs, open, onToggle, ctx, ask }
         {more && <ChevronRight className={cn('size-4 shrink-0 text-muted transition-transform duration-150', open && 'rotate-90')} />}
       </Pressable>
       {ask && (
-        <Button variant="quiet" size="inline" type="button" onClick={() => ctx.say?.(t('mission.releases.askMe'))} className="mb-1 ml-10 self-start rounded-sm px-1.5 py-0.5 text-small text-warning-text hover:bg-warning/14 hover:text-warning-text">
+        <Button variant="quiet" size="inline" type="button" onClick={() => ctx.say?.(t('mission.releases.askMe'))} className="mb-1 ml-10 self-start rounded-sm px-1.5 py-0.5 text-xs text-warning-text hover:bg-warning/14 hover:text-warning-text">
           {t('mission.releases.askBrain')}
         </Button>
       )}
       {open && (
-        <div className="flex flex-col gap-2.5 pt-1 pr-3 pb-4 pl-10 text-small">
+        <div className="flex flex-col gap-2.5 pt-1 pr-3 pb-4 pl-10 text-xs">
           {s.proof.trim() && <p className="leading-relaxed whitespace-pre-wrap text-default">{s.proof.trim()}</p>}
           {s.ref && (
             <p className="text-subtle">

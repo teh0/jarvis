@@ -248,15 +248,15 @@ export default function ChatThread({
               >
                 <span className="flex w-full min-w-0 items-center gap-2.5 px-4">
                   <ArrowUp className="size-3.5 shrink-0 text-muted" />
-                  <span className="shrink-0 text-small font-medium text-muted">{t('chatView.youSaid')}</span>
-                  <span className="min-w-0 truncate text-body text-default">{lastYou.text || t('chatView.anImage')}</span>
+                  <span className="shrink-0 text-xs font-medium text-muted">{t('chatView.youSaid')}</span>
+                  <span className="min-w-0 truncate text-sm text-default">{lastYou.text || t('chatView.anImage')}</span>
                 </span>
               </Pressable>
             </div>
           )}
           <div className={COLUMN}>
             {/* A conversation not yet begun: one grey line, before anyone spoke. */}
-            {s.items.length === 0 && !s.streaming && !ask && <p className="px-4 text-body text-muted">{t('chatView.msnIntro')}</p>}
+            {s.items.length === 0 && !s.streaming && !ask && <p className="px-4 text-sm text-muted">{t('chatView.msnIntro')}</p>}
             <Stream s={s} known={known} ctx={ctx} streamed={streamed.current} unread={unread.current ?? ''} marks={marks} />
             {ask && (
               <div className={INDENT}>
@@ -274,7 +274,7 @@ export default function ChatThread({
               window.getSelection()?.removeAllRanges()
             }}
             style={{ left: cite.x, top: cite.y }}
-            className="absolute z-30 flex h-8 -translate-x-1/2 -translate-y-[calc(100%+6px)] items-center gap-1.5 rounded-control bg-surface-higher px-2.5 text-body font-medium text-default shadow-low transition-colors duration-120 hover:bg-[color-mix(in_oklab,var(--bg-surface-higher),var(--text-strong)_6%)]"
+            className="absolute z-30 flex h-8 -translate-x-1/2 -translate-y-[calc(100%+6px)] items-center gap-1.5 rounded-control bg-surface-higher px-2.5 text-sm font-medium text-default shadow-low transition-colors duration-120 hover:bg-[color-mix(in_oklab,var(--bg-surface-higher),var(--text-strong)_6%)]"
           >
             <Quotes className="size-4" />
             {t('conversation.quote')}

@@ -70,8 +70,8 @@ export function TicketPanel({
     <div className="flex min-h-0 flex-1 flex-col">
       <header className="flex shrink-0 items-start gap-3 border-b border-muted py-4 pr-3 pl-8">
         <div className="flex min-w-0 flex-1 flex-col gap-1 pt-1">
-          <h2 className="text-title font-semibold text-default">{x.title}</h2>
-          <p className="flex min-w-0 items-center gap-1.5 text-small text-subtle">
+          <h2 className="heading-lg text-default">{x.title}</h2>
+          <p className="flex min-w-0 items-center gap-1.5 text-xs text-subtle">
             <span className="font-mono">{id}</span>
             <span aria-hidden>·</span>
             <span className="truncate">{model(x.type).name}</span>
@@ -148,7 +148,7 @@ function StateBlock({ mission: m, ticket: x, now }: { mission: MissionView; tick
     : null
   return (
     <div className="flex flex-col gap-3 pt-5">
-      <div className="flex min-w-0 items-baseline gap-2 text-body">
+      <div className="flex min-w-0 items-baseline gap-2 text-sm">
         <span className={cn('font-medium', TONE_TEXT[tone])}>{ticketWord(x)}</span>
         {at >= 0 && x.status !== 'shipped' && x.status !== 'upcoming' && <span className="truncate text-subtle">{t('missionChannel.ticket.stepOf', { n: at + 1, total: TICKET_STEPS.length, step: stepWord(step) })}</span>}
       </div>
@@ -157,7 +157,7 @@ function StateBlock({ mission: m, ticket: x, now }: { mission: MissionView; tick
           <i className="block h-full rounded-full" style={{ width: `${share * 100}%`, background: tone === 'neutral' ? 'var(--text-subtle)' : TONE[tone] }} />
         </div>
       )}
-      {sentence && <p className="text-body text-default">{sentence}</p>}
+      {sentence && <p className="text-sm text-default">{sentence}</p>}
     </div>
   )
 }
@@ -175,7 +175,7 @@ function WaitBar({ ticket: x, ctx, tab, onTab, onAnswer }: { ticket: TicketRow; 
   const text = x.wait_text ? plainText(x.wait_text) : ''
   return (
     <footer className="flex min-h-16 shrink-0 items-center gap-6 bg-base-lower py-3 pr-4 pl-8">
-      <p className="line-clamp-2 min-w-0 flex-1 text-body text-default" title={text}>{text}</p>
+      <p className="line-clamp-2 min-w-0 flex-1 text-sm text-default" title={text}>{text}</p>
       <span className="flex shrink-0 items-center gap-2">
         {kind === 'test' && (
           <>
@@ -213,7 +213,7 @@ function TicketAgents({ mission: m, ticket, ctx, now, selected, onOpen }: { miss
   const group = (title: string, list: RunRow[]): React.JSX.Element | null =>
     list.length === 0 ? null : (
       <section className="flex flex-col gap-0.5">
-        <h3 className="px-2 pt-4 pb-1 text-small font-medium text-subtle">{title}</h3>
+        <h3 className="px-2 pt-4 pb-1 text-xs font-medium text-subtle">{title}</h3>
         {list.map((r) => (
           <RailMember key={r.id} run={r} ctx={ctx} now={now} selected={r.id === selected} onOpen={() => onOpen(r)} />
         ))}
@@ -222,7 +222,7 @@ function TicketAgents({ mission: m, ticket, ctx, now, selected, onOpen }: { miss
   return (
     <aside aria-label={t('missionChannel.members.title')} className="flex w-[272px] shrink-0 flex-col overflow-y-auto bg-base-lower px-2 pb-4">
       {runs.length === 0 ? (
-        <p className="px-2 pt-5 text-small text-subtle">{t('missionChannel.members.none')}</p>
+        <p className="px-2 pt-5 text-xs text-subtle">{t('missionChannel.members.none')}</p>
       ) : (
         <>
           {group(t('missionChannel.members.working'), working)}
@@ -254,11 +254,11 @@ function RailMember({ run: r, ctx, now, selected, onOpen }: { run: RunRow; ctx: 
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="flex min-w-0 items-baseline gap-2">
-          <span className="min-w-0 flex-1 truncate text-body font-medium" style={{ color: authorColor(author) }}>{roleName(author.role)}</span>
-          <span className="shrink-0 text-small text-subtle tabular-nums">{formatDuration(ms)}</span>
+          <span className="min-w-0 flex-1 truncate text-sm font-medium" style={{ color: authorColor(author) }}>{roleName(author.role)}</span>
+          <span className="shrink-0 text-xs text-subtle tabular-nums">{formatDuration(ms)}</span>
         </span>
         {running ? <RailDoing run={r} ctx={ctx} /> : (
-          <span className={cn('line-clamp-2 text-small', r.outcome === 'failed' ? 'text-danger-text' : 'text-subtle')}>
+          <span className={cn('line-clamp-2 text-xs', r.outcome === 'failed' ? 'text-danger-text' : 'text-subtle')}>
             {r.outcome === 'failed' || r.outcome === 'asks' || r.outcome === 'stopped' ? `${runWord(r)} · ${r.description}` : r.description}
           </span>
         )}
@@ -270,7 +270,7 @@ function RailMember({ run: r, ctx, now, selected, onOpen }: { run: RunRow; ctx: 
 /** What an agent at work does now, live; its task until it says. */
 function RailDoing({ run, ctx }: { run: RunRow; ctx: Ctx }): React.JSX.Element {
   const doing = useAgentNow(ctx.chatKey, ctx.project, ctx.cwd, run.id, true)
-  return <span className="line-clamp-2 text-small text-default">{doing.text || run.description}</span>
+  return <span className="line-clamp-2 text-xs text-default">{doing.text || run.description}</span>
 }
 
 /** An agent's state in words: at work, done, failed, gave a question back, stopped. */

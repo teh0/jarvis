@@ -46,7 +46,7 @@ export function HomeColumn({ home, talks, place, onSearch, onOpen }: { home: Hom
   return (
     <>
       <header className="flex h-12 shrink-0 items-center border-b border-subtle px-2.5">
-        <Pressable onClick={onSearch} className="flex h-8 w-full min-w-0 items-center gap-2 rounded-control bg-base-lowest px-2.5 text-left text-small text-muted transition-colors duration-120 hover:text-default">
+        <Pressable onClick={onSearch} className="flex h-8 w-full min-w-0 items-center gap-2 rounded-control bg-base-lowest px-2.5 text-left text-xs text-muted transition-colors duration-120 hover:text-default">
           <Search className="size-4 shrink-0" />
           <span className="min-w-0 flex-1 truncate">{t('shell.search')}</span>
           <Shortcut keys="⌘K" />
@@ -113,7 +113,7 @@ export function ProjectColumn({
             title={t('shell.projectMenu', { name: project.name })}
             className="flex h-12 shrink-0 items-center gap-2 border-b border-subtle px-4 text-left transition-colors duration-120 outline-none hover:bg-hover data-[state=open]:bg-hover"
           >
-            <span className="min-w-0 flex-1 truncate text-heading font-semibold text-strong">{project.name}</span>
+            <span className="min-w-0 flex-1 truncate heading-md text-strong">{project.name}</span>
             <ChevronDown className="size-4 shrink-0 text-muted" />
           </Pressable>
         </DropdownMenuTrigger>

@@ -104,7 +104,7 @@ export function ProjectOverview({
               mark={<StateDot state="attention" size="lg" className="mx-1.5" />}
               detail={w.detail && plainText(w.detail)}
               trailing={
-                <span className="flex h-8 shrink-0 items-center gap-1.5 rounded-control border border-warning/45 px-3 text-body font-medium text-warning-text transition-colors duration-120 group-hover:border-warning">
+                <span className="flex h-8 shrink-0 items-center gap-1.5 rounded-control border border-warning/45 px-3 text-sm font-medium text-warning-text transition-colors duration-120 group-hover:border-warning">
                   {t(`overview.go.${w.kind}`)}
                   <ArrowRight className="size-3.5" />
                 </span>
@@ -124,7 +124,7 @@ export function ProjectOverview({
               <span className="grid size-11 place-items-center rounded-full bg-surface-higher text-muted">
                 <Rocket className="size-5" />
               </span>
-              <p className="max-w-[46ch] text-body text-muted">{t('overview.noMission')}</p>
+              <p className="max-w-[46ch] text-sm text-muted">{t('overview.noMission')}</p>
               <Button size="sm" variant="secondary" onClick={onStart}>
                 <Chat />
                 {t('overview.action.discussion')}

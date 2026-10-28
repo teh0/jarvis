@@ -91,13 +91,13 @@ export function Explorer({
           <Pressable
             key={`d:${sub.path}`}
             onClick={() => setFolded((x) => (x.has(sub.path) ? new Set([...x].filter((p) => p !== sub.path)) : new Set([...x, sub.path])))}
-            className="anim-arrive flex h-7 w-full items-center gap-1.5 pr-3 text-left text-body hover:bg-hover/50"
+            className="anim-arrive flex h-7 w-full items-center gap-1.5 pr-3 text-left text-sm hover:bg-hover/50"
             style={{ paddingLeft: 8 + depth * 14 }}
           >
             <ChevronRight className={cn('size-3 shrink-0 text-muted transition-transform', open && 'rotate-90')} />
             {w?.stack && hasLogo(w.stack) ? <StackLogo stack={w.stack} size={14} /> : <Folder className="size-3.5 shrink-0 text-faint" />}
             <span className="min-w-0 shrink truncate text-default/80">{label}</span>
-            {w?.note && <span className="min-w-0 flex-1 truncate text-small text-muted">{w.note}</span>}
+            {w?.note && <span className="min-w-0 flex-1 truncate text-xs text-muted">{w.note}</span>}
           </Pressable>,
           ...(open ? rows(sub, depth + 1) : []),
         ]
@@ -113,7 +113,7 @@ export function Explorer({
             key={`f:${f.path}`}
             onClick={() => onOpen?.(f.path)}
             className={cn(
-              'anim-arrive flex h-7 w-full items-center gap-1.5 pr-3 text-left text-body transition-colors duration-1000 hover:bg-hover/50',
+              'anim-arrive flex h-7 w-full items-center gap-1.5 pr-3 text-left text-sm transition-colors duration-1000 hover:bg-hover/50',
               fresh && 'bg-accent/15',
               opened === f.path && 'bg-hover',
             )}
@@ -123,11 +123,11 @@ export function Explorer({
             <FileText className="size-3.5 shrink-0 text-faint" />
             <span className={cn('min-w-0 flex-1 truncate', NAME_TEXT[f.mark])}>{name}</span>
             {f.stat && (
-              <span className="shrink-0 font-mono text-small tabular-nums">
+              <span className="shrink-0 font-mono text-xs tabular-nums">
                 <span className="text-success-text">+{f.stat[0]}</span> <span className="text-danger-text">−{f.stat[1]}</span>
               </span>
             )}
-            {f.mark && <span className={cn('shrink-0 font-mono text-small', MARK_TEXT[f.mark])}>{f.mark}</span>}
+            {f.mark && <span className={cn('shrink-0 font-mono text-xs', MARK_TEXT[f.mark])}>{f.mark}</span>}
           </Pressable>
         )
       }),
@@ -136,14 +136,14 @@ export function Explorer({
   return (
     <div className="flex h-full min-h-0 flex-col">
       {head ?? (
-        <div className="flex h-9 shrink-0 items-center gap-2 border-b px-4 text-small">
+        <div className="flex h-9 shrink-0 items-center gap-2 border-b px-4 text-xs">
           <span className="font-medium text-default">{title}</span>
           {summary}
         </div>
       )}
       <div className="min-h-0 flex-1 overflow-y-auto py-1.5">
         {/* With a head of its own, the head already says it's empty. */}
-        {files.length === 0 ? (head ? null : <p className="px-4 py-2 text-body text-muted">{empty}</p>) : rows(root, 0)}
+        {files.length === 0 ? (head ? null : <p className="px-4 py-2 text-sm text-muted">{empty}</p>) : rows(root, 0)}
       </div>
     </div>
   )
@@ -228,8 +228,8 @@ export function FileReader({
   // A new file: every line added; it reads as the file itself, no tint.
   const fresh = rows.length > 0 && rows.every((r) => r.kind === '+')
   const tokens = useTokens(rows.map((r) => r.text).join('\n'), langOfFile(path))
-  if (!d) return <p className="p-4 text-body text-muted">{t('setupView.reading')}</p>
-  if (!d.text.startsWith('@@')) return <p className="p-4 text-body text-muted">{d.text || t('changes.noTextDiff')}</p>
+  if (!d) return <p className="p-4 text-sm text-muted">{t('setupView.reading')}</p>
+  if (!d.text.startsWith('@@')) return <p className="p-4 text-sm text-muted">{d.text || t('changes.noTextDiff')}</p>
 
   // The pieces: each line, a fold for a long unchanged stretch, a gap where git left lines out.
   const pieces: Piece[] = []
@@ -268,7 +268,7 @@ export function FileReader({
   const dir = path.split('/').slice(0, -1).join('/')
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className={cn('flex h-8 shrink-0 items-center gap-3 border-b border-text-strong/6 text-small', onBack ? 'pr-4 pl-2' : 'px-4')}>
+      <div className={cn('flex h-8 shrink-0 items-center gap-3 border-b border-text-strong/6 text-xs', onBack ? 'pr-4 pl-2' : 'px-4')}>
         {onBack && (
           <Button variant="quiet" size="icon-xs" type="button" onClick={onBack} className="-mr-1" title={t('files.back')} aria-label={t('files.back')}>
             <ArrowLeft className="size-3.5" />
@@ -292,7 +292,7 @@ export function FileReader({
           </Button>
         )}
       </div>
-      <div ref={body} className="min-h-0 flex-1 overflow-auto py-2 font-mono text-small leading-[1.7]">
+      <div ref={body} className="min-h-0 flex-1 overflow-auto py-2 font-mono text-xs leading-[1.7]">
         <div className="min-w-max">
           {folded.map((p, i) =>
             p.kind === 'fold' ? (

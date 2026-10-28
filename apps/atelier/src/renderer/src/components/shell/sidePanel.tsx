@@ -36,8 +36,8 @@ export function SidePanel({ panel, projectName, projects, onChange, onClose }: {
     <aside className={cn('flex shrink-0 flex-col border-l border-muted bg-base-lower', panel.kind === 'device' ? 'w-[420px]' : 'w-[min(560px,45%)]')}>
       <header className="flex h-12 shrink-0 items-center gap-2.5 border-b border-subtle pr-2 pl-4 select-none">
         <AppIcon app={panel.kind === 'page' ? 'browser' : panel.kind} className="size-4 shrink-0 text-muted" />
-        <span className="min-w-0 flex-1 truncate text-body font-semibold text-default">{title}</span>
-        {projectName && <span className="max-w-[40%] shrink-0 truncate text-small text-muted">{projectName}</span>}
+        <span className="min-w-0 flex-1 truncate heading-sm text-default">{title}</span>
+        {projectName && <span className="max-w-[40%] shrink-0 truncate text-xs text-muted">{projectName}</span>}
         <Button variant="quiet" size="icon-sm" type="button" onClick={onClose} title={t('shell.panel.close')} aria-label={t('shell.panel.close')} >
           <X className="size-4" />
         </Button>

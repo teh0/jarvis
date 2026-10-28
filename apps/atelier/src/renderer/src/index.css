@@ -24,26 +24,33 @@
 
   /* ── The type scale ──────────────────────────────────────────────────────
    *
-   * Discord's fixed variants (the analysis, § 8 and rule 10), since ticket 06: body 12 / 14 / 16 / 20, headings 14 /
-   * 16 / 20 / 24 / 32; the weight is chosen apart. Geist for the text, Martian Mono (`font-display`) only for a big
-   * figure, an id, a path — never a title nor running text.
+   * Discord's, size first (Theo, 2026-10-28: 'the texts are big… we never defined style classes, large, medium, as in
+   * Tailwind'): each class fixes a size and its line height, the weight chosen apart among three (400, 500, 600);
+   * the headings carry their 600 (`heading-*`, below). Nothing else: Tailwind's own sizes and weights are cleared,
+   * and the guard counts any other (`typeOutsideScale`). Which one where:
+   *
+   *   text-xs  12/16  secondary: a time, an id, a label over a value, a count, a hint
+   *   text-sm  14/18  the interface: rows, buttons, menus, fields, a card's content (the default)
+   *   text-md  15/22  what one reads at length: a conversation's messages, an author's name, a channel's name
+   *   text-lg  18/24  a big figure in words
+   *   font-normal 400 · font-medium 500 (a card's title, a choice, a name) · font-semibold 600 (an unread name, a badge)
+   *   heading-sm 14/18 · heading-md 16/20 · heading-lg 18/24 (a dialog's, a question's title) · heading-xl 22/28 (a page's)
+   *
+   * Geist for the text, Martian Mono (`font-display`) only for a big figure, an id, a path — never a title.
    */
-  --text-small: 12px;            /* text-xs: metadata, an id, a time, a key, a tiny count */
-  --text-small--line-height: 16px;
-  --text-body: 14px;             /* text-sm: the interface — lists, rows, buttons, menus */
-  --text-body--line-height: 20px;
-  --text-reading: 16px;          /* text-md: what one reads — the conversation, a ticket, a plan (Discord's messages) */
-  --text-reading--line-height: 22px;
-  --text-channel: 16px;            /* text-md: a channel's name in the side column, an entry of the settings (Discord's channels) */
-  --text-channel--line-height: 20px;
-  --text-heading: 16px;          /* heading-md: a section's title, Geist at 600 */
-  --text-heading--line-height: 20px;
-  --text-title: 20px;            /* heading-lg: a view's title, a ticket's */
-  --text-title--line-height: 24px;
-  --text-title--letter-spacing: -0.01em;
-  --text-display: 24px;          /* heading-xl: the thing a page is about (a project's name, a settings page) */
-  --text-display--line-height: 30px;
-  --text-display--letter-spacing: -0.02em;
+  --text-*: initial;
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 14px;
+  --text-sm--line-height: 18px;
+  --text-md: 15px;
+  --text-md--line-height: 22px;
+  --text-lg: 18px;
+  --text-lg--line-height: 24px;
+  --font-weight-*: initial;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
 
   /* ── Space, three steps (langage.md, the spacing section) ─────────────────
    * Inside a line, between two lines, between two sections; a title sits
@@ -67,6 +74,18 @@
   --radius-square: 12px;
 
 }
+
+/* The headings (the type scale, above): a size, its line height and 600, in one class. */
+:root {
+  --heading-sm: 14px;
+  --heading-md: 16px;
+  --heading-lg: 18px;
+  --heading-xl: 22px;
+}
+@utility heading-sm { font-size: var(--heading-sm); line-height: 18px; font-weight: 600; }
+@utility heading-md { font-size: var(--heading-md); line-height: 20px; font-weight: 600; }
+@utility heading-lg { font-size: var(--heading-lg); line-height: 24px; font-weight: 600; letter-spacing: -0.005em; }
+@utility heading-xl { font-size: var(--heading-xl); line-height: 28px; font-weight: 600; letter-spacing: -0.01em; }
 
 @layer base {
   * { @apply border-subtle outline-focus/50; }
@@ -123,14 +142,14 @@
    ─────────────────────────────────────────────────────────────────────────── */
 @layer components {
   /* The same reading text as the conversation and the panels (2026-10-21: one visual consistency). */
-  .doc { font-size: var(--text-body); line-height: 1.65; color: var(--text-default); overflow-wrap: anywhere; }
+  .doc { font-size: var(--text-sm); line-height: 1.65; color: var(--text-default); overflow-wrap: anywhere; }
   .doc > :first-child { margin-top: 0; }
   .doc h1, .doc h2, .doc h3, .doc h4 { font-weight: 600; letter-spacing: 0; color: var(--text-default); }
-  .doc h1 { font-size: var(--text-title); line-height: 24px; margin: 28px 0 10px; }
+  .doc h1 { font-size: var(--heading-lg); line-height: 24px; margin: 28px 0 10px; }
   /* A section opens on a hairline, as on GitHub: the title reads apart from the body without shouting. */
-  .doc h2 { font-size: var(--text-heading); line-height: 20px; margin: 26px 0 8px; }
-  .doc h3 { font-size: var(--text-body); line-height: 20px; margin: 20px 0 4px; }
-  .doc h4 { font-size: var(--text-body); line-height: 20px; margin: 16px 0 4px; color: var(--text-muted); }
+  .doc h2 { font-size: var(--heading-md); line-height: 20px; margin: 26px 0 8px; }
+  .doc h3 { font-size: var(--text-sm); line-height: 20px; margin: 20px 0 4px; }
+  .doc h4 { font-size: var(--text-sm); line-height: 20px; margin: 16px 0 4px; color: var(--text-muted); }
   .doc p { margin: 10px 0; }
   .doc ul, .doc ol { margin: 8px 0; padding-left: 20px; }
   .doc ul { list-style: disc; }
@@ -142,12 +161,12 @@
   .doc a { color: var(--accent-text); text-decoration: none; }
   .doc a:hover { text-decoration: underline; }
   .doc code { font-family: var(--font-mono); font-size: 0.85em; background: var(--interactive-active); border: 0; border-radius: 4px; padding: 1px 4px; color: var(--text-default); }
-  .doc pre { font-family: var(--font-mono); font-size: var(--text-small); line-height: 18px; background: var(--input-bg); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 10px 12px; margin: 10px 0; overflow-x: auto; }
+  .doc pre { font-family: var(--font-mono); font-size: var(--text-xs); line-height: 18px; background: var(--input-bg); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 10px 12px; margin: 10px 0; overflow-x: auto; }
   .doc pre code { background: none; border: 0; padding: 0; font-size: inherit; }
   .doc blockquote { border-left: 2px solid var(--border-subtle); padding-left: 12px; margin: 8px 0; color: var(--text-muted); }
   .doc hr { border: 0; border-top: 1px solid var(--border-subtle); margin: 16px 0; }
   .doc img { border: 1px solid var(--border-subtle); border-radius: 8px; margin: 8px 0; max-width: 100%; }
-  .doc table { font-size: var(--text-body); line-height: 20px; border-collapse: collapse; margin: 10px 0; }
+  .doc table { font-size: var(--text-sm); line-height: 20px; border-collapse: collapse; margin: 10px 0; }
   .doc th, .doc td { border: 1px solid var(--border-subtle); padding: 4px 8px; text-align: left; vertical-align: top; }
   .doc th { font-weight: 600; background: var(--input-bg); }
   .doc ul[data-type="taskList"] { list-style: none; padding-left: 0; }
@@ -194,7 +213,7 @@
 /* Code blocks (components/content/code.tsx): our frame, Shiki's colours, light or dark with the theme. */
 .code-block { margin: 8px 0; max-width: 100%; overflow: hidden; border: 1px solid var(--border-subtle); border-radius: 8px; background: var(--input-bg); }
 .code-block .code-shiki { margin: 0; border: 0; background: transparent; }
-.code-shiki { margin: 8px 0; max-width: 100%; overflow-x: auto; border: 1px solid var(--border-subtle); border-radius: 8px; background: var(--input-bg); font-family: var(--font-mono); font-size: var(--text-small); line-height: 1.6; }
+.code-shiki { margin: 8px 0; max-width: 100%; overflow-x: auto; border: 1px solid var(--border-subtle); border-radius: 8px; background: var(--input-bg); font-family: var(--font-mono); font-size: var(--text-xs); line-height: 1.6; }
 .code-shiki pre, pre.code-shiki { margin: 0; padding: 10px 12px; background: transparent !important; white-space: pre; }
 .code-shiki code { background: transparent; padding: 0; font-size: inherit; }
 .code-shiki .shiki span { color: var(--shiki-dark); }
@@ -219,7 +238,7 @@
 .prose code:not(pre code) {
   font-family: var(--font-mono);
   font-size: 0.86em;
-  font-weight: 450;
+  font-weight: 400;
   padding: 0.1em 0.38em;
   border-radius: 4px;
   /* A tint, no border: twenty in a paragraph must not make a grid. */
@@ -245,57 +264,59 @@
 
 /* ───────────────────────────────────────────────────────────────────────────
    The conversation's prose (ChatThread `Prose`, langage.md, the conversation's pieces): what Jarvis writes,
-   on a reading measure, with a rhythm — 12 px between paragraphs, a heading never bigger than the interface, a small
+   on a reading measure, with a rhythm — 8 px between paragraphs, a heading never bigger than a dialog's title, a small
    square for a bullet, code as a chip on the well, a quote as a note on a rail. Its own rules: a document (`.doc`)
    keeps its, a wall of grey read as raw and unfinished (2026-10-25).
    ─────────────────────────────────────────────────────────────────────────── */
 @layer components {
-  .chat-prose { position: relative; max-width: none; font-size: var(--text-reading); line-height: 1.7; color: var(--text-default); overflow-wrap: anywhere; }
+  /* Discord's message: 15/22 at 400, so a bold reads as emphasis, not as shouting (Theo, 2026-10-28: 'it became very big
+     all at once'). */
+  .chat-prose { position: relative; max-width: none; font-size: var(--text-md); line-height: 22px; font-weight: 400; color: var(--text-default); overflow-wrap: anywhere; }
   .chat-prose > :first-child { margin-top: 0; }
   .chat-prose > :last-child { margin-bottom: 0; }
-  .chat-prose p { margin: 14px 0; }
-  /* Headings inside a reply: three steps, as ChatGPT and Claude grade them — a section at 18, a part at 16, a label at
-     the reading size — semibold in the strong ink, far from what precedes, close to what they name; never a poster. */
+  .chat-prose p { margin: 8px 0; }
+  /* Headings inside a reply: the scale's (heading-lg, -md, -sm) — a section at 18, a part at 16, a label at 14 — 16 px
+     from what precedes, close to what they name; never a poster. */
   .chat-prose h1, .chat-prose h2, .chat-prose h3, .chat-prose h4 { font-weight: 600; letter-spacing: -0.005em; color: var(--text-default); }
-  .chat-prose h1, .chat-prose h2 { font-size: var(--text-title); line-height: 24px; margin: 32px 0 10px; }
-  .chat-prose h3 { font-size: var(--text-heading); line-height: 24px; margin: 24px 0 8px; }
-  .chat-prose h4 { font-size: var(--text-reading); line-height: 24px; margin: 20px 0 6px; }
-  .chat-prose ul, .chat-prose ol { margin: 14px 0; padding-left: 20px; }
+  .chat-prose h1 { font-size: var(--heading-lg); line-height: 24px; margin: 16px 0 6px; }
+  .chat-prose h2 { font-size: var(--heading-md); line-height: 20px; margin: 16px 0 4px; }
+  .chat-prose h3, .chat-prose h4, .chat-prose h5, .chat-prose h6 { font-size: var(--heading-sm); line-height: 18px; margin: 16px 0 4px; }
+  .chat-prose ul, .chat-prose ol { margin: 8px 0; padding-left: 20px; }
   .chat-prose ul { list-style: none; }
   .chat-prose ol { list-style: decimal; }
-  .chat-prose li { position: relative; margin: 8px 0; }
+  .chat-prose li { position: relative; margin: 4px 0; }
   .chat-prose ul > li::before { content: ''; position: absolute; left: -14px; top: 0.8em; width: 4px; height: 4px; margin-top: -2px; background: var(--text-default); opacity: 0.4; }
   .chat-prose li::marker { color: var(--text-muted); font-variant-numeric: tabular-nums; }
   .chat-prose li > p { margin: 0; }
   .chat-prose li ul, .chat-prose li ol { margin: 4px 0; }
-  .chat-prose li li { margin: 3px 0; }
+  .chat-prose li li { margin: 2px 0; }
   .chat-prose strong { font-weight: 600; color: var(--text-default); }
   .chat-prose a { color: var(--accent-text); text-decoration: none; }
   .chat-prose a:hover { text-decoration: underline; text-underline-offset: 2px; }
-  .chat-prose code:not(pre code) { font-family: var(--font-mono); font-size: 0.86em; font-weight: 400; padding: 2px 5px; border-radius: 4px; background: color-mix(in oklab, var(--text-default) 9%, transparent); color: var(--text-default); overflow-wrap: anywhere; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  .chat-prose code:not(pre code) { font-family: var(--font-mono); font-size: var(--text-sm); line-height: 1; font-weight: 400; padding: 2px 5px; border-radius: 4px; background: var(--input-bg); color: var(--text-default); overflow-wrap: anywhere; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
   .chat-prose a code:not(pre code) { color: inherit; }
   /* A quote: a quiet rounded surface a step off the page, its words muted — no rail at its left (2026-10-27: a left border is an AI-looking cliché). */
   .chat-prose blockquote { margin: 12px 0; padding: 6px 12px; border-radius: 8px; background: var(--input-bg); color: var(--text-muted); }
   .chat-prose blockquote p { margin: 6px 0; }
-  .chat-prose hr { border: 0; border-top: 1px solid var(--border-subtle); margin: 28px 0; }
+  .chat-prose hr { border: 0; border-top: 1px solid var(--border-subtle); margin: 16px 0; }
   /* A table: one frame, its head a shade lighter, rows parted by a hairline — no grid of boxes. */
-  .chat-prose table { font-size: var(--text-body); line-height: 20px; border-collapse: collapse; margin: 16px 0; border: 1px solid var(--border-subtle); }
-  .chat-prose th, .chat-prose td { padding: 9px 14px; text-align: left; vertical-align: top; }
+  .chat-prose table { font-size: var(--text-sm); line-height: 18px; border-collapse: collapse; margin: 12px 0; border: 1px solid var(--border-subtle); }
+  .chat-prose th, .chat-prose td { padding: 8px 12px; text-align: left; vertical-align: top; }
   .chat-prose tr + tr td, .chat-prose tbody tr:first-child td { border-top: 1px solid var(--border-subtle); }
   /* A heading cell never breaks inside a word ("Fichie / rs" in a narrow window). */
   .chat-prose th { white-space: nowrap; overflow-wrap: normal; }
   .chat-prose th { font-weight: 600; color: var(--text-default); background: color-mix(in oklab, var(--text-default) 5%, transparent); }
   /* A cell that is a number (ChatThread `tableCells`): mono, on the right, so a column compares. */
-  .chat-prose td[data-number] { font-family: var(--font-mono); font-size: var(--text-small); text-align: right; }
-  .chat-prose .code-block { max-width: 800px; margin: 16px 0; overflow: hidden; border-color: var(--border-subtle); border-radius: var(--radius-md); background: var(--bg-surface-highest); }
+  .chat-prose td[data-number] { font-family: var(--font-mono); font-size: var(--text-xs); text-align: right; }
+  .chat-prose .code-block { max-width: 800px; margin: 12px 0; overflow: hidden; border-color: var(--border-subtle); border-radius: var(--radius-md); background: var(--bg-surface-highest); }
   /* Its copy button waits under the pointer. */
   .chat-prose .code-block button { opacity: 0; transition: opacity 120ms; }
   .chat-prose .code-block:hover button, .chat-prose .code-block button:focus-visible, [data-hover] .chat-prose .code-block button { opacity: 1; }
   .chat-prose img { max-width: 100%; margin: 12px 0; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); }
   /* What the AI draws (components/content/rich.tsx): a diagram, a chart in the code block's frame; a formula; a callout. */
-  .chat-prose .rich-figure { margin: 16px 0; border: 1px solid var(--border-subtle); }
-  .chat-prose .katex-display { margin: 16px 0; overflow-x: auto; overflow-y: hidden; padding: 4px 0; }
-  .chat-prose .rich-callout { margin: 16px 0; }
+  .chat-prose .rich-figure { margin: 12px 0; border: 1px solid var(--border-subtle); }
+  .chat-prose .katex-display { margin: 12px 0; overflow-x: auto; overflow-y: hidden; padding: 4px 0; }
+  .chat-prose .rich-callout { margin: 12px 0; }
 }
 .rich-figure { margin: 8px 0; border: 1px solid var(--border-subtle); background: transparent; }
 .rich-figure .code-block { margin: 0; border: 0; }
@@ -308,22 +329,18 @@
 .rich-diagram svg rect { rx: 0; ry: 0; }
 .rich-diagram svg :is(rect, polygon, path, circle) { filter: none !important; }
 .rich-enlarged .rich-diagram svg { max-width: none; min-width: min(1100px, 80vw); }
-.rich-axis { font-family: var(--font-mono); font-size: var(--text-small); fill: var(--text-muted); font-variant-numeric: tabular-nums; }
-.rich-label { font-family: var(--font-sans); font-size: var(--text-body); fill: var(--text-default); }
+.rich-axis { font-family: var(--font-mono); font-size: var(--text-xs); fill: var(--text-muted); font-variant-numeric: tabular-nums; }
+.rich-label { font-family: var(--font-sans); font-size: var(--text-sm); fill: var(--text-default); }
 .rich-figure table { width: 100%; }
 .katex { font-size: 1.08em; }
-/* A callout: a rounded surface tinted by its tone, a hairline of it all round, its word in its tone, the text in the
-   reading ink — the tone says what kind, not more; no rail at its left (2026-10-27). */
-.rich-callout { border: 1px solid color-mix(in oklab, var(--accent) 22%, transparent); border-radius: 8px; background: color-mix(in oklab, var(--accent) 6%, transparent); padding: 10px 14px; }
-.rich-callout[data-tone='tip'] { border-color: color-mix(in oklab, var(--success) 22%, transparent); background: color-mix(in oklab, var(--success) 6%, transparent); }
-.rich-callout[data-tone='important'] { border-color: color-mix(in oklab, var(--chart-7) 22%, transparent); background: color-mix(in oklab, var(--chart-7) 6%, transparent); }
-.rich-callout[data-tone='warning'] { border-color: color-mix(in oklab, var(--warning) 22%, transparent); background: color-mix(in oklab, var(--warning) 6%, transparent); }
-.rich-callout[data-tone='caution'] { border-color: color-mix(in oklab, var(--danger) 22%, transparent); background: color-mix(in oklab, var(--danger) 6%, transparent); }
-.rich-callout-head { display: flex; align-items: center; gap: 6px; font-size: var(--text-small); font-weight: 600; line-height: 20px; color: var(--accent-text); margin-bottom: 2px; }
+/* A callout ('À noter', 'Attention'…): a neutral card (the kit's, rich.tsx), its kind said by a small glyph and a word in
+   its tone at 12/500, its text at 14 — never a box outlined or tinted in colour (Theo's rules, 2026-10-28). */
+.rich-callout-head { display: flex; align-items: center; gap: 6px; font-size: var(--text-xs); line-height: 16px; font-weight: 500; color: var(--accent-text); margin-bottom: 4px; }
 .rich-callout[data-tone='tip'] .rich-callout-head { color: var(--success-text); }
 .rich-callout[data-tone='important'] .rich-callout-head { color: var(--chart-7); }
 .rich-callout[data-tone='warning'] .rich-callout-head { color: var(--warning-text); }
 .rich-callout[data-tone='caution'] .rich-callout-head { color: var(--danger-text); }
+.rich-callout-body { font-size: var(--text-sm); line-height: 20px; }
 .rich-callout-body > :first-child { margin-top: 0; }
 .rich-callout-body > :last-child { margin-bottom: 0; }
 .rich-callout-body p { margin: 6px 0; }

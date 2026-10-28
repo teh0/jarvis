@@ -31,10 +31,10 @@ const buttonVariants = cva(
         link: "font-normal text-muted hover:text-default",
       },
       size: {
-        md: "h-9 px-4 py-2 text-body has-[>svg]:px-3",
-        xs: "h-7 gap-1.5 px-2.5 text-small has-[>svg]:px-2 [&_svg:not([class*='size-'])]:size-3.5",
-        sm: "h-8 gap-1.5 px-3 text-body has-[>svg]:px-2.5",
-        lg: "h-10 px-6 text-body has-[>svg]:px-4",
+        md: "h-9 px-4 py-2 text-sm has-[>svg]:px-3",
+        xs: "h-7 gap-1.5 px-2.5 text-xs has-[>svg]:px-2 [&_svg:not([class*='size-'])]:size-3.5",
+        sm: "h-8 gap-1.5 px-3 text-sm has-[>svg]:px-2.5",
+        lg: "h-10 px-6 text-sm has-[>svg]:px-4",
         // Inside a line: no box of its own, the line's size and flow.
         inline: "inline-block gap-1 rounded-xs border-0 text-left whitespace-normal",
         "icon-xs": "size-6 [&_svg:not([class*='size-'])]:size-3",

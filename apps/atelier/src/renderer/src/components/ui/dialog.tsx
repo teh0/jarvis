@@ -83,7 +83,7 @@ function DialogContent({
         <DialogOverlay />
         <DialogPrimitive.Content data-slot="dialog-content" className={cn(FRAME, "flex flex-col", className)} {...props}>
           <div className="flex shrink-0 items-center gap-3 pt-4 pr-3 pl-5">
-            <span className="min-w-0 flex-1 truncate text-heading font-semibold text-default">{heading}</span>
+            <span className="min-w-0 flex-1 truncate heading-md text-default">{heading}</span>
             {showCloseButton && <DialogCloseButton className="-my-1" />}
           </div>
           <div className={cn("grid gap-4 px-5 pt-3 pb-5", bodyClassName)}>{children}</div>
@@ -199,7 +199,7 @@ function DialogTitle({
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
-      className={cn("text-heading font-semibold text-default", className)}
+      className={cn("heading-md text-default", className)}
       {...props}
     />
   )
@@ -212,7 +212,7 @@ function DialogDescription({
   return (
     <DialogPrimitive.Description
       data-slot="dialog-description"
-      className={cn("text-body text-muted", className)}
+      className={cn("text-sm text-muted", className)}
       {...props}
     />
   )

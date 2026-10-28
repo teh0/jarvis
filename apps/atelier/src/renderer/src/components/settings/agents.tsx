@@ -78,7 +78,7 @@ function AgentChoice({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="max-h-[360px] w-72 overflow-y-auto">
-          {models === null && <div className="px-2 py-1.5 text-small text-muted">{t('settings.agents.loading')}</div>}
+          {models === null && <div className="px-2 py-1.5 text-xs text-muted">{t('settings.agents.loading')}</div>}
           {models?.map((m) => (
             <DropdownMenuItem
               key={m.value}
@@ -86,8 +86,8 @@ function AgentChoice({
               className="flex items-start gap-2"
             >
               <span className="min-w-0 flex-1">
-                <span className="block text-body">{m.name}</span>
-                <span className="block text-small text-muted">{m.description}</span>
+                <span className="block text-sm">{m.name}</span>
+                <span className="block text-xs text-muted">{m.description}</span>
               </span>
               {m.value === agent.model && <Check className="mt-0.5 size-3.5 shrink-0" />}
             </DropdownMenuItem>

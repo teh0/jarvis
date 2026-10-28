@@ -141,7 +141,7 @@ export default function Browser({
             }}
             spellCheck={false}
             aria-label={t('browser.address')}
-            className="h-full min-w-0 flex-1 bg-transparent font-mono text-small text-default outline-none placeholder:text-faint"
+            className="h-full min-w-0 flex-1 bg-transparent font-mono text-xs text-default outline-none placeholder:text-faint"
           />
           <Button variant="quiet" size="icon-sm" type="button" className="h-full w-8 rounded-none rounded-r-sm" onClick={() => webviewRef.current?.reload()} title={t('browser.reload')} aria-label={t('browser.reload')}>
             {loading ? <Loader2 className="size-4 animate-spin motion-reduce:animate-none" /> : <RotateCw className="size-4" />}

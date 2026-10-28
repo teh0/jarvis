@@ -107,12 +107,12 @@ export default function Conversation({
       {d?.alive ? (
         <ChatThread key={`${d.key}:${d.session}`} chatKey={d.key} project={project?.path ?? ''} cwd={d.cwd} folder={d.folder} ask={pendingAsk ?? null} onOpenInside={openInside} title={title} seenKey={d.session} />
       ) : (
-        <p className="p-4 text-body text-muted">{t('chat.starting')}</p>
+        <p className="p-4 text-sm text-muted">{t('chat.starting')}</p>
       )}
     </div>
   )
   if (!project)
-    return <div className="grid h-full place-items-center p-8 text-center text-body text-muted">{t('chat.noProject')}</div>
+    return <div className="grid h-full place-items-center p-8 text-center text-sm text-muted">{t('chat.noProject')}</div>
 
   // A mission's channel (components/mission/page.tsx): its head, its tickets, its conversation, its panel.
   if (mission && d) {
@@ -130,7 +130,7 @@ export default function Conversation({
           {d.alive ? (
             <ChatThread key={`${d.key}:${d.session}`} chatKey={d.key} project={project.path} cwd={d.cwd} folder={d.folder} ask={pendingAsk ?? null} onOpenInside={openInside} title={mission.title || title} seenKey={d.session} marks={marks} />
           ) : (
-            <p className="p-4 text-body text-muted">{t('chat.starting')}</p>
+            <p className="p-4 text-sm text-muted">{t('chat.starting')}</p>
           )}
         </div>
       ),
@@ -142,7 +142,7 @@ export default function Conversation({
     <div className="flex h-full flex-col bg-surface-high">
       <ConversationHeader project={project.path} name={project.name} facts={[where]} />
       {failure && (
-        <div className="flex min-h-8 shrink-0 items-center gap-2 border-b border-subtle px-4 font-mono text-small text-muted">
+        <div className="flex min-h-8 shrink-0 items-center gap-2 border-b border-subtle px-4 font-mono text-xs text-muted">
           <StateDot state="danger" />
           <span className="min-w-0 truncate">{failure}</span>
         </div>

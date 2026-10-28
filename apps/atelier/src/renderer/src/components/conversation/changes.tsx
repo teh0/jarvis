@@ -72,7 +72,7 @@ export function ChangeCard({
             </div>
           ))}
           {near.length > SHOWN && (
-            <Button variant="link" size="inline" type="button" onClick={() => setAll((x) => !x)} className="px-3 font-sans text-small">
+            <Button variant="link" size="inline" type="button" onClick={() => setAll((x) => !x)} className="px-3 font-sans text-xs">
               {all ? t('chatView.lessLines') : t('chatView.moreLines', { count: near.length - SHOWN })}
             </Button>
           )}
@@ -99,7 +99,7 @@ export function RunEnd({ durationMs, files, source = 'edits', fresh = false }: {
   const worked = t('chatView.worked', { duration: formatDuration(durationMs) })
   // Files outside the conversation's folder (a mission's worktree) read from their common folder, not from the disk's root.
   const common = files.length > 1 && files.every((f) => f.file.startsWith('/')) ? commonFolder(files.map((f) => f.file)) : ''
-  if (files.length === 0) return <p className={cn('py-0.5 text-small text-muted', fresh && 'stream-fade')}>{worked}</p>
+  if (files.length === 0) return <p className={cn('py-0.5 text-xs text-muted', fresh && 'stream-fade')}>{worked}</p>
   return (
     <div className={cn('my-1', fresh && 'stream-unfold')}>
       <Embed
@@ -108,7 +108,7 @@ export function RunEnd({ durationMs, files, source = 'edits', fresh = false }: {
         title={
           <>
             {t('chatView.filesChanged', { count: files.length })}{' '}
-            <span className="font-mono text-small font-normal tabular-nums">
+            <span className="font-mono text-xs font-normal tabular-nums">
               <span className="text-success-text">+{plus}</span> <span className="text-danger-text">−{minus}</span>
             </span>
           </>
@@ -116,7 +116,7 @@ export function RunEnd({ durationMs, files, source = 'edits', fresh = false }: {
         meta={`${worked}${source === 'git' ? ` · ${t('chatView.fromGit')}` : ''}`}
         className="min-w-[320px]"
       >
-        <div className={cn('mt-1 flex flex-col font-mono text-small', all && 'max-h-[336px] overflow-y-auto')}>
+        <div className={cn('mt-1 flex flex-col font-mono text-xs', all && 'max-h-[336px] overflow-y-auto')}>
           {shown.map((f) => {
             const Icon = fileKindIcon(f.file)
             return (
@@ -131,7 +131,7 @@ export function RunEnd({ durationMs, files, source = 'edits', fresh = false }: {
           })}
         </div>
         {many && (
-          <Button variant="link" size="inline" type="button" onClick={() => setAll((x) => !x)} className="flex h-7 items-center gap-2 text-small text-subtle">
+          <Button variant="link" size="inline" type="button" onClick={() => setAll((x) => !x)} className="flex h-7 items-center gap-2 text-xs text-subtle">
             <Chevron className={cn(all && 'rotate-90')} />
             {all ? t('chatView.fewerFiles') : t('chatView.moreFiles', { count: files.length - FILES_SHOWN })}
           </Button>

@@ -70,7 +70,7 @@ export function JarvisSection(): React.JSX.Element {
             </span>
           }
         >
-          <span className="px-2 font-mono text-body text-muted tabular-nums">{u.current.version}</span>
+          <span className="px-2 font-mono text-sm text-muted tabular-nums">{u.current.version}</span>
         </SettingsRow>
         <SettingsRow
           label={t('settings.jarvis.updates')}
@@ -94,7 +94,7 @@ export function JarvisSection(): React.JSX.Element {
           )}
         </SettingsRow>
         {(u.phase === 'building' || u.phase === 'failed') && u.log.length > 0 && (
-          <pre className="mx-3 max-h-48 overflow-auto rounded-md bg-input px-3 py-2 font-mono text-small leading-4 text-muted">
+          <pre className="mx-3 max-h-48 overflow-auto rounded-md bg-input px-3 py-2 font-mono text-xs leading-4 text-muted">
             {u.log.slice(-12).join('\n')}
           </pre>
         )}

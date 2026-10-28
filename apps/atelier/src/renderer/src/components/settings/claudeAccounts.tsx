@@ -110,7 +110,7 @@ export default function ClaudeAccounts(): React.JSX.Element {
           </SettingsRow>
         ))}
         {a.adding ? (
-          <div className="mt-3 flex flex-col gap-3 px-3 text-body text-muted">
+          <div className="mt-3 flex flex-col gap-3 px-3 text-sm text-muted">
             <span>{t('footer.accounts.waiting')}</span>
             {a.login?.link && (
               <a href={a.login.link} target="_blank" rel="noreferrer" className="text-accent-text underline">

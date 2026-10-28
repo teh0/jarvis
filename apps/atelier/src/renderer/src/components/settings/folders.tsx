@@ -52,7 +52,7 @@ export function FoldersSection({ reloadProjects }: { reloadProjects: () => void 
             onChange={(e) => setAdding(e.target.value)}
             placeholder={t('settings.folders.placeholder')}
             aria-label={t('settings.folders.toAdd')}
-            className="h-9 min-w-0 flex-1 font-mono text-small"
+            className="h-9 min-w-0 flex-1 font-mono text-xs"
           />
           <Button type="submit" size="sm" disabled={!adding.trim()}>
             <Plus />
@@ -111,7 +111,7 @@ export function WorktreesSection(): React.JSX.Element {
             }}
             placeholder={t('settings.worktrees.placeholder')}
             aria-label={t('settings.worktrees.folder')}
-            className="h-9 min-w-0 flex-1 font-mono text-small"
+            className="h-9 min-w-0 flex-1 font-mono text-xs"
           />
           <Button type="submit" size="sm" variant="secondary" disabled={!dirty}>
             {t('settings.save')}

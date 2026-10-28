@@ -58,7 +58,7 @@ export function ProgressStrip({ tickets }: { tickets: TicketRow[] }): React.JSX.
           <StateDot key={x.id} state={x.status === 'shipped' ? 'success' : x.status === 'running' ? 'active' : x.status === 'waiting' ? 'attention' : 'idle'} />
         ))}
       </span>
-      <span className="shrink-0 font-mono text-small text-muted tabular-nums">{t('mission.shipped', { shipped, total: kept.length })}</span>
+      <span className="shrink-0 font-mono text-xs text-muted tabular-nums">{t('mission.shipped', { shipped, total: kept.length })}</span>
     </span>
   )
 }
@@ -77,8 +77,8 @@ export function StopAll({ onStop }: { onStop: () => void }): React.JSX.Element {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent heading={t('mission.stopAll.bar')} className="w-[400px]" bodyClassName="gap-3">
           <div className="flex min-w-0 flex-col gap-1.5">
-            <DialogTitle className="text-body font-medium text-default">{t('mission.stopAll.title')}</DialogTitle>
-            <DialogDescription className="text-small leading-snug text-muted">{t('mission.stopAll.body')}</DialogDescription>
+            <DialogTitle className="text-sm font-medium text-default">{t('mission.stopAll.title')}</DialogTitle>
+            <DialogDescription className="text-xs leading-snug text-muted">{t('mission.stopAll.body')}</DialogDescription>
           </div>
           <div className="flex justify-end gap-2 pt-1">
             <Button variant="secondary" size="xs" autoFocus onClick={() => setOpen(false)}>

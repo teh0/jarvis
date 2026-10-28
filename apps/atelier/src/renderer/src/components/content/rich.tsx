@@ -7,6 +7,7 @@ import { codeComponents } from './code'
 import { InfoIcon, TriangleAlert, Idea } from '../ui/icons'
 import { Diagram } from '@/components/content/diagram'
 import { Chart } from '@/components/content/chart'
+import { cardClass } from '@/components/ui/card'
 
 /**
  * What the AI draws in its Markdown, as ChatGPT and Claude do (Theo, 2026-10-26: it should draw charts
@@ -62,7 +63,7 @@ export const richComponents: Components = {
     if (!tone) return <blockquote>{children}</blockquote>
     const Icon = TONE_ICON[tone]
     return (
-      <div className="rich-callout not-prose" data-tone={tone}>
+      <div className={`rich-callout not-prose px-3.5 py-2.5 ${cardClass('top')}`} data-tone={tone}>
         <span className="rich-callout-head">
           <Icon className="size-3.5" />
           {t(`rich.callout.${tone}`)}

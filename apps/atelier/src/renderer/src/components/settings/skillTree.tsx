@@ -78,7 +78,7 @@ export default function SkillTree({ root }: { root: SkillNode }): React.JSX.Elem
       return (
         <Pressable
           onClick={() => open(target)}
-          className="rounded-xs bg-input px-1 py-0.5 font-mono text-small text-default underline decoration-text-faint decoration-dotted underline-offset-2 hover:decoration-text-default"
+          className="rounded-xs bg-input px-1 py-0.5 font-mono text-xs text-default underline decoration-text-faint decoration-dotted underline-offset-2 hover:decoration-text-default"
         >
           {said}
         </Pressable>
@@ -98,11 +98,11 @@ export default function SkillTree({ root }: { root: SkillNode }): React.JSX.Elem
             <ArrowLeft />
           </Button>
           <Idea className="size-4 shrink-0 text-muted" aria-hidden />
-          <span className="font-mono text-body font-medium text-default">{picked.name}</span>
+          <span className="font-mono text-sm font-medium text-default">{picked.name}</span>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5">
-          <p className="mb-5 max-w-[70ch] text-body text-muted">{picked.description}</p>
-          {text === null ? <p className="text-body text-muted">…</p> : <Prose text={text} components={links} wrapped />}
+          <p className="mb-5 max-w-[70ch] text-sm text-muted">{picked.description}</p>
+          {text === null ? <p className="text-sm text-muted">…</p> : <Prose text={text} components={links} wrapped />}
         </div>
       </section>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-base-low">
@@ -120,7 +120,7 @@ export default function SkillTree({ root }: { root: SkillNode }): React.JSX.Elem
                 title={p.node.description}
                 style={{ left: p.x, top: p.y, width: NODE.w, height: NODE.h }}
                 className={cn(
-                  'absolute flex items-center rounded-sm border border-subtle bg-surface-high px-3 text-left font-mono text-small transition-colors duration-120 hover:border-strong',
+                  'absolute flex items-center rounded-sm border border-subtle bg-surface-high px-3 text-left font-mono text-xs transition-colors duration-120 hover:border-strong',
                   p.depth === 0 && 'text-default',
                   p.depth === 1 && 'text-default',
                   p.depth === 2 && 'text-muted',
@@ -128,7 +128,7 @@ export default function SkillTree({ root }: { root: SkillNode }): React.JSX.Elem
                 )}
               >
                 <span className="truncate">{p.node.name}</span>
-                {p.node.children.length > 0 && p.depth === 1 && <span className="ml-auto font-mono text-small text-faint">{p.node.children.length}</span>}
+                {p.node.children.length > 0 && p.depth === 1 && <span className="ml-auto font-mono text-xs text-faint">{p.node.children.length}</span>}
               </Pressable>
             ))}
           </div>

@@ -158,14 +158,14 @@ export default function McpSection({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-72">
-            <DropdownMenuLabel className="text-small text-muted">{t('mcpSection.knownServices')}</DropdownMenuLabel>
+            <DropdownMenuLabel className="text-xs text-muted">{t('mcpSection.knownServices')}</DropdownMenuLabel>
             <DropdownMenuSeparator />
             {addable.map((c) => (
-              <DropdownMenuItem key={c.id} onSelect={() => void add(c)} className="items-start gap-2.5 text-body">
+              <DropdownMenuItem key={c.id} onSelect={() => void add(c)} className="items-start gap-2.5 text-sm">
                 <ServiceMark icon={c.icon} tint={c.tint} size={14} />
                 <span className="flex flex-col gap-0.5">
                   <span>{c.name}</span>
-                  {c.note && <span className="text-small text-muted">{c.note}</span>}
+                  {c.note && <span className="text-xs text-muted">{c.note}</span>}
                 </span>
               </DropdownMenuItem>
             ))}
@@ -189,7 +189,7 @@ export default function McpSection({
                 <span className="flex items-center gap-2">
                   <ServiceMark icon={c?.icon} tint={c?.tint} size={14} />
                   {c?.name ?? name}
-                  <span className="font-mono text-small font-normal text-muted">
+                  <span className="font-mono text-xs font-normal text-muted">
                     {'type' in s && s.type ? s.type : 'stdio'}
                   </span>
                 </span>
@@ -314,17 +314,17 @@ function TokenDialog({
   return (
     <Dialog open onOpenChange={(open) => !open && onDone()}>
       <DialogContent showCloseButton={false} className="w-[460px] gap-0">
-        <DialogTitle className="mb-1 flex items-center gap-2.5 text-heading font-semibold">
+        <DialogTitle className="mb-1 flex items-center gap-2.5 heading-md">
           <KeyRound className="size-5 text-muted" aria-hidden />
           {t('mcpSection.tokenTitle')}
         </DialogTitle>
-        <DialogDescription className="mb-4 text-body text-muted">{t('mcpSection.tokenHelp')}</DialogDescription>
-        {leaked && <p className="mb-3 text-small text-danger-text">{t('mcpProposals.inHistory')}</p>}
+        <DialogDescription className="mb-4 text-sm text-muted">{t('mcpSection.tokenHelp')}</DialogDescription>
+        {leaked && <p className="mb-3 text-xs text-danger-text">{t('mcpProposals.inHistory')}</p>}
         {names.map((n, i) => {
           const f = fieldOf(n)
           return (
           <label key={n} className="mb-4 flex flex-col gap-1.5">
-            <span className="flex items-center gap-2 text-body font-medium text-default">
+            <span className="flex items-center gap-2 text-sm font-medium text-default">
               <span className="min-w-0 flex-1 truncate" title={n}>
                 {f?.label ?? <span className="font-mono text-muted">{n}</span>}
               </span>
@@ -355,8 +355,8 @@ function TokenDialog({
           </label>
           )
         })}
-        {error && <p className="mt-1 text-small text-danger-text">{error}</p>}
-        <p className="mt-1 text-small text-muted">{t('projectSecrets.never')}</p>
+        {error && <p className="mt-1 text-xs text-danger-text">{error}</p>}
+        <p className="mt-1 text-xs text-muted">{t('projectSecrets.never')}</p>
         <div className="mt-5 flex justify-end gap-2">
           <Button size="sm" variant="ghost" onClick={onDone}>
             {t('mcpSection.later')}

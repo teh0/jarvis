@@ -53,17 +53,17 @@ export default function McpProposals({
             <ServiceMark icon={p.entry.icon} tint={p.entry.tint} size={14} />
             <span className="min-w-0 flex-1">
               <span className="flex items-baseline gap-2">
-                <span className="font-mono text-small">{p.entry.id}</span>
-                <span className="text-small text-muted">{t('mcpProposals.for', { what: p.because })}</span>
+                <span className="font-mono text-xs">{p.entry.id}</span>
+                <span className="text-xs text-muted">{t('mcpProposals.for', { what: p.because })}</span>
               </span>
-              {p.entry.note && <span className="block text-small text-muted">{p.entry.note}</span>}
+              {p.entry.note && <span className="block text-xs text-muted">{p.entry.note}</span>}
             </span>
             {on && p.entry.vars.length > 0 && (
               <span className="flex shrink-0 flex-col items-end gap-1">
                 {p.entry.vars.map((v) => (
-                  <span key={v} className="flex items-center gap-2 text-small text-muted">
+                  <span key={v} className="flex items-center gap-2 text-xs text-muted">
                     {/(TOKEN|KEY|SECRET)/.test(v) ? t('mcpProposals.inVariable') : t('mcpProposals.valueIn')}
-                    <code className="font-mono text-small text-default">{v}</code>
+                    <code className="font-mono text-xs text-default">{v}</code>
                     <StateLabel
                       state={env[v] ? 'done' : 'pending'}
                       label={env[v] ? t('mcpProposals.set') : t('mcpProposals.toSet')}

@@ -6,3 +6,5 @@
 .project-square[data-plain] { border-color: transparent; }
 /* A count, a pill in amber. */
 .count-pill { border-radius: 999px; background: var(--warning); color: var(--text-on-warning); text-shadow: none; }
+/* Its initial follows the square, as a glyph would (about 3/8 of it, never under 11 px): not a size of the type scale. */
+.project-initial { font-size: max(11px, calc(var(--square-size) * 0.38)); }

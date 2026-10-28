@@ -44,7 +44,7 @@ function Swatches<T extends string>({
                 </span>
               )}
             </span>
-            <span className={cn("text-small transition-colors duration-120", on ? "font-medium text-default" : "text-muted group-hover/swatch:text-default")}>{x.name}</span>
+            <span className={cn("text-xs transition-colors duration-120", on ? "font-medium text-default" : "text-muted group-hover/swatch:text-default")}>{x.name}</span>
           </Pressable>
         )
       })}
