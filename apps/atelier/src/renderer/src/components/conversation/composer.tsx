@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { cn } from 'cn'
 import { ArrowUp, FileText, Notification, Plus, Quotes, Stop, X } from '@/components/ui/icons'
 import { t } from '../../../../shared/i18n'
+import { clip } from '../../../../shared/format'
 import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'
 import { Lightbox } from '@/components/ui/dialog'
@@ -189,7 +190,14 @@ export function Composer({
       reader.readAsDataURL(f)
     }
   }
-  if (attach) attach.current = addFiles
+  // The pane's drop goes through the same joining; handed over once drawn, taken back when the composer goes.
+  useEffect(() => {
+    if (!attach) return
+    attach.current = addFiles
+    return () => {
+      attach.current = null
+    }
+  })
 
   // What's joined, on one row above the words: the files as labels, the images as thumbnails.
   const attached = (images.length > 0 || files.length > 0) && (
@@ -300,7 +308,7 @@ export function Composer({
                 }
                 if (e.key === 'Escape' && busy) onStop()
               }}
-              placeholder={asking ? t('chatView.placeholderAsk') : channel ? t('conversation.placeholder', { channel: channel.length > 48 ? `${channel.slice(0, 48).trimEnd()}…` : channel }) : t('chatView.placeholder')}
+              placeholder={asking ? t('chatView.placeholderAsk') : channel ? t('conversation.placeholder', { channel: clip(channel, 48) }) : t('chatView.placeholder')}
               className="block max-h-[240px] min-h-10 flex-1 px-1.5 py-2 text-md text-default placeholder:truncate placeholder:text-muted"
             />
             <span className="flex h-10 shrink-0 items-center gap-1">

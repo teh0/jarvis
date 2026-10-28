@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { diff, formatDuration, shortId, formatTokens, prefixOf, relativeTime, shortDate } from './format.js'
+import { clip, diff, formatDuration, shortId, formatTokens, prefixOf, relativeTime, shortDate } from './format.js'
 
 describe('prefix and short id', () => {
   it('takes the start of a short name, the initials of a long one', () => {
@@ -42,5 +42,13 @@ describe('shortDate', () => {
   it('writes the day and the short month, nothing for an unreadable date', () => {
     expect(shortDate('2026-10-21T12:00:00Z')).toBe('21 oct.')
     expect(shortDate('nope')).toBe('')
+  })
+})
+
+describe('clip', () => {
+  it('keeps a short text whole and cuts a long one with an ellipsis, no space before it', () => {
+    expect(clip('essai', 48)).toBe('essai')
+    expect(clip('une très longue discussion', 9)).toBe('une très…')
+    expect(clip('abc', 3)).toBe('abc')
   })
 })

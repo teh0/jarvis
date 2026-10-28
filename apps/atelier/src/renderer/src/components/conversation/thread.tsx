@@ -5,6 +5,7 @@ import type { ChatItem } from '../../../../shared/chat'
 import { useChat } from './useChat'
 import { wroteInstead } from '../../../../shared/reply'
 import { t } from '../../../../shared/i18n'
+import { clip } from '../../../../shared/format'
 import { Pressable } from '@/components/ui/pressable'
 import { chatText, exportName, saveText } from './chatExport'
 import QuestionCard from '../question/card'
@@ -241,7 +242,7 @@ export default function ChatThread({
       <DropOverlay
         onFiles={(files) => attach.current?.(files)}
         title={t('conversation.drop.title')}
-        hint={title ? t('conversation.drop.to', { channel: title.length > 48 ? `${title.slice(0, 48).trimEnd()}…` : title }) : t('conversation.drop.toAny')}
+        hint={title ? t('conversation.drop.to', { channel: clip(title, 48) }) : t('conversation.drop.toAny')}
         note={t('conversation.drop.types')}
         className="flex h-full min-h-0 flex-col"
       >

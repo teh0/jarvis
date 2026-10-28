@@ -108,6 +108,9 @@ export function gitMoves(git: { dirty: number; ahead: number; behind: number }):
 /** A sentence's first letter in capital: 'lance les tests' → 'Lance les tests'. */
 export const capitalize = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1)
 
+/** A text cut to `max` characters, an ellipsis after the last word kept: a channel's name inside a sentence. */
+export const clip = (x: string, max: number): string => (x.length > max ? `${x.slice(0, max).trimEnd()}…` : x)
+
 /** A line of Markdown read as words: emphasis, code and links dropped, their text kept (a summary on one line). */
 export function plainText(md: string): string {
   return md
