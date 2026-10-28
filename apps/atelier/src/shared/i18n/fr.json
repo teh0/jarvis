@@ -1614,8 +1614,8 @@
       "waiting": "t'attend",
       "running": "en cours",
       "recent": "récent",
-      "discussions": "discussions",
-      "missions": "missions"
+      "discussions": "💬 discussions",
+      "missions": "🚀 missions"
     },
     "overview": "Aperçu",
     "fold": "Replier {{name}}",
