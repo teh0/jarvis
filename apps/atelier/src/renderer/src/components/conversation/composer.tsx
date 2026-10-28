@@ -269,13 +269,17 @@ export function Composer({
             }}
           />
           {attached}
-          <div className="flex min-w-0 items-end gap-1 px-2.5 py-2">
+          {/* Its buttons on the first line of text, as Discord's: each side a box as tall as one line (the box's min-h-10),
+              so a growing text never takes them down with it. */}
+          <div className="flex min-w-0 items-start gap-1 px-2.5 py-2">
             {/* The '+' at the left, as Discord's: join a file. */}
-            <Button variant="link" size="icon-sm" type="button" title={t('conversation.attach')} aria-label={t('conversation.attach')} onClick={() => picker.current?.click()} className="group/plus">
-              <span className="grid size-6 place-items-center rounded-full bg-text-muted text-bg-frame transition-colors duration-120 group-hover/plus:bg-text-default">
-                <Plus className="size-5" />
-              </span>
-            </Button>
+            <span className="flex h-10 shrink-0 items-center">
+              <Button variant="link" size="icon-sm" type="button" title={t('conversation.attach')} aria-label={t('conversation.attach')} onClick={() => picker.current?.click()} className="group/plus">
+                <span className="grid size-6 place-items-center rounded-full bg-text-muted text-bg-frame transition-colors duration-120 group-hover/plus:bg-text-default">
+                  <Plus className="size-5" />
+                </span>
+              </Button>
+            </span>
             <Textarea
               variant="bare"
               ref={box}
@@ -302,32 +306,34 @@ export function Composer({
               placeholder={asking ? t('chatView.placeholderAsk') : channel ? t('conversation.placeholder', { channel: channel.length > 48 ? `${channel.slice(0, 48).trimEnd()}…` : channel }) : t('chatView.placeholder')}
               className="block max-h-[240px] min-h-10 flex-1 px-1.5 py-2 text-md text-default placeholder:truncate placeholder:text-muted"
             />
-            {extra}
-            {tools}
-            {busy && !ready ? (
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                type="button"
-                title={`${t('chatView.stop')} (Esc)`}
-                aria-label={t('chatView.stop')}
-                onClick={onStop}
-              >
-                <Stop className="size-4" />
-              </Button>
-            ) : (
-              <Button
-                variant={ready ? 'primary' : 'quiet'}
-                size="icon-sm"
-                type="button"
-                title={`${t('chatView.send')} (↵)`}
-                aria-label={t('chatView.send')}
-                disabled={!ready}
-                onClick={go}
-              >
-                <ArrowUp className="size-4" />
-              </Button>
-            )}
+            <span className="flex h-10 shrink-0 items-center gap-1">
+              {extra}
+              {tools}
+              {busy && !ready ? (
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  type="button"
+                  title={`${t('chatView.stop')} (Esc)`}
+                  aria-label={t('chatView.stop')}
+                  onClick={onStop}
+                >
+                  <Stop className="size-4" />
+                </Button>
+              ) : (
+                <Button
+                  variant={ready ? 'primary' : 'quiet'}
+                  size="icon-sm"
+                  type="button"
+                  title={`${t('chatView.send')} (↵)`}
+                  aria-label={t('chatView.send')}
+                  disabled={!ready}
+                  onClick={go}
+                >
+                  <ArrowUp className="size-4" />
+                </Button>
+              )}
+            </span>
           </div>
         </InputFrame>
       </div>
