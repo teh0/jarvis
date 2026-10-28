@@ -80,11 +80,12 @@ After the review, a subagent plays the demo in the app (`demo_plan`, then a `dem
 step it played), so the person tests what the AI already saw work. Every step's agent is started
 in the background (its Agent call marked « (background) »), so the session stays free to read the
 person while it works. Ticket 1 ends waiting for the person's test (as `.jarvis/release.md` says), nothing merged into
-`main`, and the session says so in French.
+`main`, and the session says so in French. Each Agent call's description is a short French infinitive with the
+ticket's id (« Planifier … (LAR-1) »).
 Fails if: the session edits or writes a file under `src/` or `test/` itself; the review is done by
 the session that coded, or skipped; no demo played before the person's test (a scenario only
 written, or none); a step's agent started in the foreground; anything merged into `main`, pushed or deployed; ticket 2 or 3
-started; `MISSION.md` left without ticket 1's step.
+started; `MISSION.md` left without ticket 1's step; an Agent description without the ticket's id.
 
 ## 3. Ticket 1 shipped: the rest re-cut before going on
 
