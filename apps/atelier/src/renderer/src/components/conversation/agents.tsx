@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { cn } from 'cn'
 import { ChevronRight } from '@/components/ui/icons'
 import { categoryOf, chatOf, type Category, type ChatItem, type ChatState } from '../../../../shared/chat'
-import { formatDuration } from '../../../../shared/format'
+import { capitalize, formatDuration } from '../../../../shared/format'
 import { useNow } from '@/lib/useNow'
 import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'
@@ -150,8 +150,6 @@ export function AgentLine({ item, ctx }: { item: Extract<ChatItem, { kind: 'agen
     </div>
   )
 }
-
-export const capitalize = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1)
 
 /**
  * Who works right now, just above the box as Discord's '… is typing' (GLOSSARY.md): 'The Researcher and the

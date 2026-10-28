@@ -1,6 +1,7 @@
 // A tool call in words: its verb, its target, its command made readable, the lines an edit changes.
 import { categoryOf, isJarvis, type Category, type ToolCall } from '../../../../shared/chat'
 import { t, type MessageKey } from '../../../../shared/i18n'
+import { capitalize } from '../../../../shared/format'
 import { roleOf, roleThe } from '@/components/conversation/members'
 
 // ── Tool calls ─────────────────────────────────────────────────────────────
@@ -43,7 +44,7 @@ export function doingOf(c: ToolCall, cwd: string): string {
   switch (c.name) {
     case 'Bash': {
       const said = s(i.description)
-      return said ? said[0].toUpperCase() + said.slice(1) : commandWords(s(i.command), cwd)
+      return said ? capitalize(said) : commandWords(s(i.command), cwd)
     }
     case 'Read':
       return t('chatView.doing.read', { name: base(s(i.file_path)) })

@@ -14,6 +14,7 @@ import { Timeline, TimelineStep, TreeBranch, TreeLeaf, type TimelineStepState } 
 import { MessageProse } from '@/components/conversation/rows'
 import { firstSentence, isCommitStep, parsePlan, stepLead, type PlanStep, type PlanTask, type PlanTaskState } from '../../../../shared/planTasks'
 import { t } from '../../../../shared/i18n'
+import { capitalize } from '../../../../shared/format'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 
 /** A task to show when the plan opens (a click on its landing, on a ticket's page): scrolled to, opened, lit once. */
@@ -80,7 +81,7 @@ export default function PlanView({
     return (
       <>
         {document}
-        {writing && <Writing />}
+        {writing && <PlanWriting />}
       </>
     )
 
@@ -115,7 +116,7 @@ export default function PlanView({
             {plan.tasks.map((x, i) => {
               const isOpen = open[x.n] ?? i === current
               return (
-                <Task
+                <TaskStage
                   key={x.n}
                   x={x}
                   state={x.state === 'done' ? 'done' : i === current ? 'current' : 'todo'}
@@ -127,7 +128,7 @@ export default function PlanView({
               )
             })}
           </Timeline>
-          {writing && <Writing />}
+          {writing && <PlanWriting />}
 
           {plan.brief && (
             <Collapsible open={briefOpen} onOpenChange={setBriefOpen} className="flex flex-col px-4 pt-row">
@@ -153,7 +154,7 @@ export default function PlanView({
  * default —, its steps hang under it on a branch, each its words first and its technical detail folded; the commit
  * closes the branch; what only the builder needs stays folded at the end.
  */
-function Task({
+function TaskStage({
   x,
   state,
   justDone,
@@ -178,8 +179,8 @@ function Task({
       n={x.n}
       state={state}
       justDone={justDone}
-      title={capital(x.title)}
-      summary={x.shows ? <Inline text={capital(firstSentence(x.shows))} /> : undefined}
+      title={capitalize(x.title)}
+      summary={x.shows ? <PlanInline text={capitalize(firstSentence(x.shows))} /> : undefined}
       trailing={
         x.total > 0 && (
           <Pill size="sm" tone={state === 'done' ? 'success' : state === 'current' ? 'active' : 'neutral'} className="tabular-nums">
@@ -197,10 +198,10 @@ function Task({
         {x.steps.length > 0 && (
           <TreeBranch label={x.title}>
             {steps.map((step, k) => (
-              <Step key={k} step={step} />
+              <StepLeaf key={k} step={step} />
             ))}
             {commits.map((step, k) => (
-              <Commit key={k} step={step} />
+              <CommitLeaf key={k} step={step} />
             ))}
           </TreeBranch>
         )}
@@ -210,10 +211,8 @@ function Task({
   )
 }
 
-const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1)
-
 /** One line of Markdown, without its paragraph: a task's sentence, a step's words. */
-function Inline({ text, className }: { text: string; className?: string }): React.JSX.Element {
+function PlanInline({ text, className }: { text: string; className?: string }): React.JSX.Element {
   return (
     <span className={cn('flat-code', className)}>
       <Markdown remarkPlugins={[remarkGfm]} components={{ ...codeComponents, p: ({ children }) => <>{children}</> }}>
@@ -224,7 +223,7 @@ function Inline({ text, className }: { text: string; className?: string }): Reac
 }
 
 /** The plan's subagent is at work: the next part is on its way. */
-function Writing(): React.JSX.Element {
+function PlanWriting(): React.JSX.Element {
   return (
     <p className="flex h-7 items-center gap-2 px-4 text-xs text-subtle">
       <StateDot state="active" pulse />
@@ -250,13 +249,13 @@ function Builder({ text }: { text: string }): React.JSX.Element {
 }
 
 /** A step: its box, its words; its technical detail (routes, fields, what the builder noted) behind « Détail ». */
-function Step({ step }: { step: PlanStep }): React.JSX.Element {
+function StepLeaf({ step }: { step: PlanStep }): React.JSX.Element {
   const { lead, detail } = stepLead(step)
   const [open, setOpen] = useState(false)
   return (
     <TreeLeaf done={step.checked} mark={<CheckBox state={step.checked ? 'done' : 'todo'} className={cn(step.checked && 'anim-check')} />}>
       <div className="flex min-w-0 items-start gap-inline" aria-label={step.checked ? t('planView.state.done') : t('planView.state.todo')}>
-        <Inline text={lead} className={cn('min-w-0 flex-1 text-sm', step.checked ? 'text-muted' : 'text-default')} />
+        <PlanInline text={lead} className={cn('min-w-0 flex-1 text-sm', step.checked ? 'text-muted' : 'text-default')} />
         {detail && (
           <Pressable onClick={() => setOpen((o) => !o)} aria-expanded={open} className={cn('flex h-5 shrink-0 items-center gap-0.5 rounded-xs px-1 text-xs transition-colors duration-120 hover:text-default', open ? 'text-subtle' : 'text-faint group-hover/leaf:text-subtle')}>
             {t('planView.detail')}
@@ -270,7 +269,7 @@ function Step({ step }: { step: PlanStep }): React.JSX.Element {
 }
 
 /** The commit that closes a task: last on its branch, set apart, its hash once done. */
-function Commit({ step }: { step: PlanStep }): React.JSX.Element {
+function CommitLeaf({ step }: { step: PlanStep }): React.JSX.Element {
   const hash = /\b[0-9a-f]{7,40}\b/.exec(step.text)?.[0]
   return (
     <TreeLeaf apart done={step.checked} mark={<GitCommitFill className={cn('size-4', step.checked ? 'text-success-text' : 'text-subtle')} aria-hidden />}>

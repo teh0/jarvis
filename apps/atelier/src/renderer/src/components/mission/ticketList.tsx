@@ -1,6 +1,6 @@
 import { cn } from 'cn'
 import type { MissionView, TicketRow } from '../../../../shared/entities'
-import { plainText } from '../../../../shared/format'
+import { capitalize, plainText } from '../../../../shared/format'
 import { missionTicketNumber, missionTicketTag } from '../../../../shared/missionNumber'
 import { t } from '../../../../shared/i18n'
 import type { Ctx } from '@/components/mission/types'
@@ -106,7 +106,7 @@ function TicketCard({ ticket: x, mission: m, ctx, onOpen }: { ticket: TicketRow;
           <span aria-hidden>·</span>
           <RelativeTime date={x.updated_at} />
           <span className="ml-auto flex items-center gap-2">
-            <Pill tone={tone} size="sm">{word.charAt(0).toUpperCase() + word.slice(1)}</Pill>
+            <Pill tone={tone} size="sm">{capitalize(word)}</Pill>
             {waiting && x.wait_kind === 'test' && (
               <Button size="xs" onClick={(e) => (e.stopPropagation(), onOpen('demo'))}>
                 {t('missionChannel.ticket.test')}

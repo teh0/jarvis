@@ -7,6 +7,7 @@ import { StateIcon, type StateName } from '@/components/ui/state'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { todoOf, type DemoState, type DemoStepStatus } from '../../../../shared/demo'
 import { t as tr } from '../../../../shared/i18n'
+import { capitalize } from '../../../../shared/format'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'
@@ -290,10 +291,7 @@ function groupBySurface(steps: DemoStep[]): Surface[] {
     groups.set(name, [...(groups.get(name) ?? []), x])
   }
   // Its gesture without the surface's name before it, starting as a sentence does.
-  const label = (x: DemoStep): string => {
-    const rest = surfaceOf(x).rest
-    return rest.charAt(0).toUpperCase() + rest.slice(1)
-  }
+  const label = (x: DemoStep): string => capitalize(surfaceOf(x).rest)
   return [...groups.entries()].map(([name, list]) => ({ name, steps: list, label }))
 }
 

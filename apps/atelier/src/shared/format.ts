@@ -105,6 +105,9 @@ export function gitMoves(git: { dirty: number; ahead: number; behind: number }):
     .join(' · ')
 }
 
+/** A sentence's first letter in capital: 'lance les tests' → 'Lance les tests'. */
+export const capitalize = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1)
+
 /** A line of Markdown read as words: emphasis, code and links dropped, their text kept (a summary on one line). */
 export function plainText(md: string): string {
   return md

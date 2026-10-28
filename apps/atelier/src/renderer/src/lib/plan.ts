@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { t } from '../../../shared/i18n'
+import { capitalize } from '../../../shared/format'
 import type { PlanReading, PlanWindow } from '../../../shared/types'
 
 export type { PlanReading, PlanWindow }
@@ -28,7 +29,7 @@ export function usePlan(): PlanReading | null {
 
 /** 'Max', 'Pro', 'Team', 'Enterprise': the plan's name as it is written; '' when unknown. */
 export function planName(plan: string): string {
-  return plan ? plan.charAt(0).toUpperCase() + plan.slice(1) : ''
+  return capitalize(plan)
 }
 
 /** 'Max plan', or 'unknown plan' when `always`: the fact beside the model, the gauge's title. */
