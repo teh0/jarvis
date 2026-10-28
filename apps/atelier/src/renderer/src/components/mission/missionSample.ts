@@ -7,7 +7,7 @@ import type { Ctx } from '@/components/mission/types'
 /**
  * A sample mission, in the rows a real one is read from (shared/entities.ts): its map, five tickets
  * across every state, the agents it ran, what they changed, where it shipped — so the page shows the pieces of a
- * mission's window as they draw themselves, never a drawing of them. Beside conversationSample.ts.
+ * mission's window as they draw themselves, never a drawing of them. Its conversation, run for run: conversationSample.ts.
  */
 export function sampleMission(): { mission: MissionView; ctx: Ctx; events: TrailEvent[]; files: { path: string; plus: number; minus: number; at: number }[]; releases: MissionReleases; plan: string } {
   const day = new Date()
@@ -47,14 +47,22 @@ export function sampleMission(): { mission: MissionView; ctx: Ctx; events: Trail
     ticket(6, 't6', t('system.missionSample.t6'), { status: 'ready', step: 'release', wait_text: t('system.missionSample.t6ready'), plan: t('system.missionSample.plan'), branch: 'feat/gauge-colour', updated_at: at(12, 5), demo: { state: 'passed', ok: 2, total: 2 } }),
   ]
   const run = (id: string, more: Partial<RunRow>): RunRow => ({ id, session: 'preview', mission: 'm-preview', ticket: '', parent: '', step: '', agent: '', description: '', started_at: at(13, 0), ended_at: at(13, 10), outcome: 'done', summary: '', ...more })
+  // The day, run by run: #1 in the morning — its review fails, its code goes again —, #3 at noon, then #5 and #2 at once.
   const runs: RunRow[] = [
-    run('r1', { ticket: 't2', step: 'code', agent: 'implementer', description: t('system.missionSample.run1'), started_at: at(13, 41), ended_at: null, outcome: '' }),
-    run('r2', { ticket: 't3', step: 'demo', agent: 'demo', description: t('system.missionSample.run4'), started_at: at(13, 2), ended_at: at(13, 21) }),
-    run('r3', { ticket: 't3', step: 'plan', agent: 'planner', description: t('system.missionSample.run3'), started_at: at(12, 20), ended_at: at(12, 31) }),
-    run('r4', { ticket: 't1', step: 'review', agent: 'reviewer', description: t('system.missionSample.run2'), started_at: at(10, 48), ended_at: at(10, 55), outcome: 'failed' }),
-    run('r6', { ticket: 't5', step: 'review', agent: 'reviewer', description: t('system.missionSample.run6'), started_at: at(13, 49), ended_at: null, outcome: '' }),
-    run('r7', { ticket: 't5', step: 'code', agent: 'implementer', description: t('system.missionSample.run7'), started_at: at(13, 12), ended_at: at(13, 47) }),
+    run('r8', { ticket: 't1', step: 'plan', agent: 'planner', description: t('system.missionSample.run8'), started_at: at(9, 53), ended_at: at(10, 2) }),
     run('r5', { ticket: 't1', step: 'code', agent: 'implementer', description: t('system.missionSample.run5'), started_at: at(10, 4), ended_at: at(10, 40) }),
+    run('r4', { ticket: 't1', step: 'review', agent: 'reviewer', description: t('system.missionSample.run2'), started_at: at(10, 48), ended_at: at(10, 55), outcome: 'failed' }),
+    run('r9', { ticket: 't1', step: 'code', agent: 'implementer', description: t('system.missionSample.run9'), started_at: at(10, 56), ended_at: at(11, 1) }),
+    run('r10', { ticket: 't1', step: 'review', agent: 'reviewer', description: t('system.missionSample.run10'), started_at: at(11, 2), ended_at: at(11, 5) }),
+    run('r11', { ticket: 't1', step: 'demo', agent: 'demo', description: t('system.missionSample.run11'), started_at: at(11, 5), ended_at: at(11, 10) }),
+    run('r3', { ticket: 't3', step: 'plan', agent: 'planner', description: t('system.missionSample.run3'), started_at: at(12, 20), ended_at: at(12, 31) }),
+    run('r12', { ticket: 't3', step: 'code', agent: 'implementer', description: t('system.missionSample.run12'), started_at: at(12, 32), ended_at: at(12, 50) }),
+    run('r13', { ticket: 't3', step: 'review', agent: 'reviewer', description: t('system.missionSample.run13'), started_at: at(12, 52), ended_at: at(12, 59) }),
+    run('r2', { ticket: 't3', step: 'demo', agent: 'demo', description: t('system.missionSample.run4'), started_at: at(13, 2), ended_at: at(13, 21) }),
+    run('r7', { ticket: 't5', step: 'code', agent: 'implementer', description: t('system.missionSample.run7'), started_at: at(13, 22), ended_at: at(13, 47) }),
+    run('r14', { ticket: 't2', step: 'plan', agent: 'planner', description: t('system.missionSample.run14'), started_at: at(13, 25), ended_at: at(13, 38) }),
+    run('r1', { ticket: 't2', step: 'code', agent: 'implementer', description: t('system.missionSample.run1'), started_at: at(13, 41), ended_at: null, outcome: '' }),
+    run('r6', { ticket: 't5', step: 'review', agent: 'reviewer', description: t('system.missionSample.run6'), started_at: at(13, 49), ended_at: null, outcome: '' }),
   ]
   const notes = [
     { kind: 'decision', text: t('system.missionSample.decision1'), at: at(12, 44) },

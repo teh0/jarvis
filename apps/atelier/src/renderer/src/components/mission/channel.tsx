@@ -18,22 +18,23 @@ export const SHOW_SAMPLE = !import.meta.env.PROD
 /**
  * The sample mission (missionSample.ts: five tickets, one in each state, agents at work) in the channel, to see
  * every state of a ticket without a real session (Theo, 2026-10-27: the demo needs several tickets). Its
- * conversation is the sample's, its box sends nowhere.
+ * conversation is the sample's (conversationSample.ts, the same day run for run), its box sends nowhere.
  */
 export function MissionSampleChannel(): React.JSX.Element {
   const [sample] = useState(sampleMission)
-  const [talk] = useState(sampleConversation)
+  const [talk] = useState(() => sampleConversation(sample.mission))
+  const cwd = sample.ctx.cwd
   return (
     <MissionChannel
       mission={sample.mission}
       projectName={sample.ctx.projectName}
-      asking={false}
+      asking
       diff={{ plus: 124, minus: 9 }}
       ctx={{ ...sample.ctx, say: () => undefined, releases: sample.releases }}
       events={sample.events}
       conversation={(marks: FeedMark[] = []) => (
         <div id="mission-conversation" className="relative h-full min-h-0" aria-label={t('missionChannel.sample')}>
-          <ConversationPreview s={talk.working} since={talk.since} cwd={talk.cwd} marks={marks} />
+          <ConversationPreview s={talk.s} ask={talk.ask} cwd={cwd} marks={marks} />
         </div>
       )}
     />

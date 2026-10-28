@@ -1,182 +1,119 @@
-import { chatOf, type ChatState } from '../../../../shared/chat'
-import type { Ask } from '../../../../shared/entities'
-import { formatReply } from '../../../../shared/reply'
-import { t } from '../../../../shared/i18n'
+import { chatOf, type ChatRecord, type ChatState } from '../../../../shared/chat'
+import type { Ask, MissionView, RunRow } from '../../../../shared/entities'
+import { missionTicketTag } from '../../../../shared/missionNumber'
+import { t, type MessageKey } from '../../../../shared/i18n'
+import { REPORTS, TASKS } from './conversationReports'
 
 /**
- * A sample conversation, played through the chat's own reducer (shared/chat.ts) from transcript records
- * written here: what a real session writes, in the same shape — so the page shows the pieces as the window draws
- * them, never a drawing of them. `working`: a turn under way after a first one closed; `asking`: a question waiting
- * (`ask`, three choices); `round`: two questions in one card, the first already answered; `answered`: the same question
- * once answered, folded in the stream; `variants`: every shape a question takes (several answers, a field, a link, a
- * catalogue of technologies, a round of four); `reading`: a long reply read at rest — headings, lists, code, a quote, a table,
- * a closing proposal — after a run that changed a file.
+ * The sample mission's conversation (missionSample.ts), played through the chat's own reducer (shared/chat.ts) from
+ * transcript records written here, in the shape a brain's session writes them — so both views of the channel draw
+ * what a real session gives them, never a drawing of it. Your request; my reading of the repo; then each agent I send:
+ * its call (the run's id, its description, its brief in English) and its report when it hands back — one at a time in
+ * the morning, in the background in the afternoon when three tickets move at once. A review fails and the code goes
+ * again; a test waits on you; two agents are at work. The runs are the mission's own (`mission.runs`): the
+ * conversation and the board tell the same day.
  */
-export function sampleConversation(): {
-  working: ChatState
-  asking: ChatState
-  answered: ChatState
-  reading: ChatState
-  ask: Ask
-  round: Ask
-  variants: Record<'multi' | 'field' | 'link' | 'rich' | 'series', Ask>
-  since: number
-  cwd: string
-} {
-  const cwd = '/Users/theo/worktrees/basta/jauge-ia'
+export function sampleConversation(mission: MissionView): { s: ChatState; ask: Ask } {
+  const runs = new Map(mission.runs.map((r) => [r.id, r]))
+  const runOf = (id: string): RunRow => {
+    const r = runs.get(id)
+    if (!r) throw new Error(`no sample run ${id}`)
+    return r
+  }
   const day = new Date()
   const at = (h: number, m: number, s = 0): string => new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, m, s).toISOString()
   let n = 0
-  const uuid = (): string => `preview-${++n}`
-  const user = (text: string, time: string): Record<string, unknown> => ({ type: 'user', uuid: uuid(), timestamp: time, message: { role: 'user', content: text } })
-  const said = (text: string, time: string): Record<string, unknown> => ({ type: 'assistant', uuid: uuid(), timestamp: time, message: { role: 'assistant', content: [{ type: 'text', text }] } })
-  // Stamped like the transcript: the thought lasts from the record before it to its own time (shared/chat.ts).
-  const thought = (text: string, time?: string): Record<string, unknown> => ({ type: 'assistant', uuid: uuid(), ...(time ? { timestamp: time } : {}), message: { role: 'assistant', content: [{ type: 'thinking', thinking: text }] } })
-  const call = (id: string, name: string, input: Record<string, unknown>): Record<string, unknown> => ({ type: 'assistant', uuid: uuid(), message: { role: 'assistant', content: [{ type: 'tool_use', id, name, input }] } })
-  const result = (id: string, content: string, failed = false): Record<string, unknown> => ({ type: 'user', uuid: uuid(), message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: id, content, is_error: failed }] } })
-  const file = (p: string): string => `${cwd}/${p}`
-  const edit = `const WELL = 28
--const LABEL = true
-+const LABEL = false
-+const AMBER_UNDER = 20
-+const RED_UNDER = 5`
-  const first: Record<string, unknown>[] = [
-    user(t('system.sample.you'), at(14, 2)),
-    thought(t('system.sample.thinking'), at(14, 2, 6)),
-    call('r1', 'Read', { file_path: file('apps/atelier/src/renderer/src/Desktop.tsx') }),
-    call('r2', 'Read', { file_path: file('apps/atelier/src/renderer/src/components/bureau/window.tsx') }),
-    call('g1', 'Grep', { pattern: 'plan()' }),
-    call('r3', 'Read', { file_path: file('apps/atelier/src/preload/index.ts') }),
-    call('g2', 'Grep', { pattern: 'weekly_all' }),
-    call('r4', 'Read', { file_path: file('apps/atelier/src/renderer/src/TaskbarPlayer.tsx') }),
-    result('r1', '1\timport …'),
-    result('r2', '1\timport …'),
-    result('g1', 'apps/atelier/src/preload/index.ts:88: plan: (): Promise<Plan> => …'),
-    result('r3', '1\timport …'),
-    result('g2', 'apps/atelier/src/shared/plan.ts:12: weekly_all'),
-    result('r4', '1\timport …'),
-    said(t('system.sample.prose'), at(14, 2, 40)),
-    call('e1', 'Edit', { file_path: file('apps/atelier/src/renderer/src/components/bureau/aiGauge.tsx'), old_string: edit.split('\n').filter((l) => !l.startsWith('+')).map((l) => l.replace(/^-/, '')).join('\n'), new_string: edit.split('\n').filter((l) => !l.startsWith('-')).map((l) => l.replace(/^\+/, '')).join('\n') }),
-    result('e1', 'ok'),
-    call('w1', 'Write', { file_path: file('apps/atelier/src/renderer/src/components/bureau/aiGauge.test.tsx'), content: Array.from({ length: 58 }, (_, k) => `// ${k}`).join('\n') }),
-    result('w1', 'ok'),
-    call('b1', 'Bash', { command: 'pnpm test -- aiGauge', description: 'Lance les tests de la jauge' }),
-    result('b1', ' ✓ aiGauge.test.tsx > se remplit depuis la gauche\n ✓ aiGauge.test.tsx > ambre sous 20 %\n ✗ aiGauge.test.tsx > la carte au survol dit le forfait\n   AssertionError: expected "Aucun quota connu" to contain "semaine"\n\n Test Files  1 failed (1)\n      Tests  1 failed · 2 passed (3)\nExit code 1', true),
-    said(t('system.sample.proseAfter'), at(14, 8, 40)),
-  ]
-  const second: Record<string, unknown>[] = [
-    user(t('system.sample.youAgain'), at(14, 9)),
-    call('a1', 'Agent', { description: t('system.sample.agent'), subagent_type: 'investigator', prompt: '…' }),
-    { type: 'system', uuid: uuid(), subtype: 'task_progress', tool_use_id: 'a1', task_id: 't1', summary: t('system.sample.agentNow'), usage: { tool_uses: 6, duration_ms: 83_000 } },
-    call('e2', 'Edit', { file_path: file('apps/atelier/src/renderer/src/components/bureau/aiGauge.tsx'), old_string: 'Aucun quota connu', new_string: 'Aucun quota connu cette semaine' }),
-    result('e2', 'ok'),
-    call('b2', 'Bash', { command: 'pnpm test -- aiGauge', description: 'Relance les tests de la jauge' }),
-    { type: 'jarvis', uuid: uuid(), event: 'busy' },
-  ]
-  const working = chatOf([...first, ...second])
-  // The same conversation, its last turn done, a question waiting on you: three choices, the one I'd take marked, why I ask.
+  const uuid = (): string => `sample-${++n}`
+  const user = (text: string, time: string): ChatRecord => ({ type: 'user', uuid: uuid(), timestamp: time, message: { role: 'user', content: text } })
+  const said = (key: MessageKey, time: string): ChatRecord => ({ type: 'assistant', uuid: uuid(), timestamp: time, message: { role: 'assistant', content: [{ type: 'text', text: t(key) }] } })
+  const thought = (text: string, time: string): ChatRecord => ({ type: 'assistant', uuid: uuid(), timestamp: time, message: { role: 'assistant', content: [{ type: 'thinking', thinking: text }] } })
+  const call = (id: string, name: string, input: Record<string, unknown>, time?: string): ChatRecord => ({ type: 'assistant', uuid: uuid(), ...(time ? { timestamp: time } : {}), message: { role: 'assistant', content: [{ type: 'tool_use', id, name, input }] } })
+  const result = (id: string, content: string, time?: string): ChatRecord => ({ type: 'user', uuid: uuid(), ...(time ? { timestamp: time } : {}), message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: id, content }] } })
+
+  const tag = (r: RunRow): string => missionTicketTag(mission, r.ticket)
+  const title = (r: RunRow): string => mission.tickets.find((x) => x.id === r.ticket)?.title ?? ''
+  const brief = (r: RunRow): string =>
+    [
+      `You are the ${r.agent} on ticket ${tag(r)} "${title(r)}" of the mission "${mission.title}".`,
+      `## Your task\n${TASKS[r.id] ?? r.description}`,
+      `## Where\nWork in ${mission.folder}. Read the ticket with ticket_read first: its plan is the contract.`,
+      '## Rules\n- Stay inside the ticket: anything else goes in your report under Follow-ups.\n- Prove what you claim: a command and its output, a file and its line.\n- Never push, never merge: I do.',
+      '## Hand back\nStart with `Status: done | failed | asks`, then what you did, the proof, the files you touched, what you learned. End with one line for the person, in their language: `For the person: …`.',
+    ].join('\n\n')
+  // What it handed back: its report, then its line for the person (the catalogue's: screen text).
+  const report = (r: RunRow): string => `${REPORTS[r.id] ?? 'Status: done'}\n\nFor the person: ${t(`system.missionSample.talk.summary.${r.id}` as MessageKey)}`
+  const minutes = (r: RunRow): number => (r.ended_at ? (Date.parse(r.ended_at) - Date.parse(r.started_at)) / 60_000 : 0)
+  const usage = (r: RunRow): string => `<usage>tool_uses: ${Math.round(minutes(r) * 1.5) + 4}\nduration_ms: ${Math.round(minutes(r) * 60_000)}</usage>`
+
+  /** An agent sent in the foreground: its call, then its report when it ends. */
+  const sent = (id: string): ChatRecord[] => {
+    const r = runOf(id)
+    const out = [call(id, 'Agent', { description: r.description, subagent_type: `jarvis:${r.agent}`, prompt: brief(r) }, r.started_at)]
+    if (r.ended_at) out.push(result(id, `${report(r)}\n${usage(r)}`, r.ended_at))
+    return out
+  }
+  /** An agent sent in the background: its call, answered at once by its launch. */
+  const launched = (id: string): ChatRecord[] => {
+    const r = runOf(id)
+    return [
+      call(id, 'Agent', { description: r.description, subagent_type: `jarvis:${r.agent}`, prompt: brief(r), run_in_background: true }, r.started_at),
+      result(id, `Async agent launched successfully.\nagentId: ${id}-agent (use SendMessage with to: '${id}-agent' to continue this agent)`, r.started_at),
+    ]
+  }
+  /** A background agent back: Claude Code's notification, its report in it. */
+  const back = (id: string): ChatRecord => {
+    const r = runOf(id)
+    return user(`<task-notification>\n<task-id>${id}-task</task-id>\n<tool-use-id>${id}</tool-use-id>\n<status>completed</status>\n<result>${report(r)}</result>\n${usage(r)}\n</task-notification>`, r.ended_at ?? r.started_at)
+  }
+  /** A background agent at work: where it is, as the SDK says it. */
+  const working = (id: string, now: string, tools: number): ChatRecord => ({ type: 'system', uuid: uuid(), subtype: 'task_progress', tool_use_id: id, task_id: `${id}-task`, summary: now, usage: { tool_uses: tools, duration_ms: 0 } })
+
+  const file = (p: string): string => `${mission.folder}/${p}`
   const question: Ask['questions'][number] = {
     header: '',
-    question: t('system.sample.question'),
-    lead: t('system.sample.questionLead'),
-    context: t('system.sample.questionContext'),
+    question: t('system.missionSample.talk.question'),
+    lead: t('system.missionSample.talk.questionLead'),
     options: [
-      { label: t('system.sample.optionA'), why: t('system.sample.optionAWhy'), recommended: true },
-      { label: t('system.sample.optionB'), why: t('system.sample.optionBWhy') },
-      { label: t('system.sample.optionC'), why: t('system.sample.optionCWhy') },
+      { label: t('system.missionSample.talk.ok'), why: t('system.missionSample.talk.okWhy'), recommended: true },
+      { label: t('system.missionSample.talk.ko'), why: t('system.missionSample.talk.koWhy') },
     ],
   }
-  const askCall = call('q1', 'mcp__atelier__ask', { questions: [question] })
-  const asking = chatOf([...first, user(t('system.sample.youAgain'), at(14, 9)), askCall])
-  const ask: Ask = { qid: 'preview', session: '', questions: [question] }
-  // Two questions in one round: the first answered, the second — several answers go — open.
-  const round: Ask = {
-    qid: 'preview-round',
-    session: '',
-    questions: [
-      question,
-      {
-        header: '',
-        question: t('system.sample.question2'),
-        lead: t('system.sample.question2Lead'),
-        multiSelect: true,
-        options: [
-          { label: t('system.sample.option2A'), why: t('system.sample.option2AWhy'), recommended: true },
-          { label: t('system.sample.option2B'), why: t('system.sample.option2BWhy'), recommended: true },
-          { label: t('system.sample.option2C'), why: t('system.sample.option2CWhy') },
-        ],
-      },
-    ],
-  }
-  // Each shape a question takes, for its window and its card.
-  type Q = Ask['questions'][number]
-  const several = round.questions[1]
-  const field: Q = {
-    header: '',
-    question: t('system.sample.fieldQuestion'),
-    lead: t('system.sample.fieldLead'),
-    input: { kind: 'text', placeholder: t('system.sample.fieldPlaceholder') },
-    options: [
-      { label: t('system.sample.fieldA'), why: t('system.sample.fieldAWhy'), recommended: true },
-      { label: t('system.sample.fieldB'), why: t('system.sample.fieldBWhy') },
-    ],
-  }
-  const link: Q = {
-    header: '',
-    question: t('system.sample.linkQuestion'),
-    lead: t('system.sample.linkLead'),
-    input: { kind: 'link', placeholder: t('system.sample.linkPlaceholder') },
-    options: [{ label: t('system.sample.linkNone'), why: t('system.sample.linkNoneWhy') }],
-  }
-  const lib = t('system.sample.groupLibraries')
-  const low = t('system.sample.groupLow')
-  const services = t('system.sample.groupServices')
-  const rich: Q = {
-    header: '',
-    question: t('system.sample.richQuestion'),
-    lead: t('system.sample.richLead'),
-    context: t('system.sample.richContext'),
-    options: [
-      { label: t('system.sample.richChart'), why: t('system.sample.richChartWhy'), cost: t('system.sample.richChartCost'), stacks: ['Chart.js'], group: lib, recommended: true },
-      { label: t('system.sample.richEcharts'), why: t('system.sample.richEchartsWhy'), cost: t('system.sample.richEchartsCost'), stacks: ['Apache ECharts'], group: lib },
-      { label: t('system.sample.richPlotly'), why: t('system.sample.richPlotlyWhy'), stacks: ['Plotly'], group: lib },
-      { label: t('system.sample.richObservable'), why: t('system.sample.richObservableWhy'), stacks: ['Observable'], group: lib },
-      { label: t('system.sample.richD3'), why: t('system.sample.richD3Why'), cost: t('system.sample.richD3Cost'), stacks: ['D3'], group: low },
-      { label: t('system.sample.richCanvas'), why: t('system.sample.richCanvasWhy'), stacks: ['Canvas'], group: low },
-      { label: t('system.sample.richVega'), why: t('system.sample.richVegaWhy'), stacks: ['Vega'], group: low },
-      { label: t('system.sample.richGrafana'), why: t('system.sample.richGrafanaWhy'), stacks: ['Grafana'], group: services },
-    ],
-  }
-  const variants = {
-    multi: { qid: 'preview-multi', session: '', questions: [several] },
-    field: { qid: 'preview-field', session: '', questions: [field] },
-    link: { qid: 'preview-link', session: '', questions: [link] },
-    rich: { qid: 'preview-rich', session: '', questions: [rich] },
-    series: { qid: 'preview-series', session: '', questions: [question, several, field, link] },
-  }
-  // The question answered: its card folded in the stream, the turn gone on.
-  const answered = chatOf([
-    ...first,
-    user(t('system.sample.youAgain'), at(14, 9)),
-    askCall,
-    result('q1', formatReply([question], [t('system.sample.optionA')])),
-    said(t('system.sample.proseAnswered'), at(14, 12)),
-  ])
-  // A long reply, read at rest: the turn opened at 14:20, read two files, changed one, and answered at 14:23:09.
-  const reading = chatOf([
-    ...first,
-    user(t('system.sample.youLong'), at(14, 20)),
-    call('r5', 'Read', { file_path: file('apps/atelier/src/renderer/src/components/bureau/aiGauge.tsx') }),
-    call('r6', 'Read', { file_path: file('apps/atelier/src/renderer/src/components/bureau/aiGauge.test.tsx') }),
-    call('g3', 'Grep', { pattern: 'plan()' }),
-    result('r5', '1\timport …'),
-    result('r6', '1\timport …'),
-    result('g3', 'apps/atelier/src/renderer/src/Desktop.tsx:212: plan()'),
-    call('e3', 'Edit', { file_path: file('apps/atelier/src/renderer/src/components/bureau/aiGauge.tsx'), old_string: 'Aucun quota connu', new_string: 'Aucun forfait connu cette semaine' }),
-    result('e3', 'ok'),
-    said(t('system.sample.proseLong'), at(14, 23, 9)),
-    user(t('system.sample.youRich'), at(14, 30)),
-    said(t('system.sample.proseRich'), at(14, 30, 40)),
-  ])
-  return { working, asking, answered, reading, ask, round, variants, since: Date.now() - 83_000, cwd }
+  const records: ChatRecord[] = [
+    user(t('system.missionSample.talk.you'), at(9, 38)),
+    thought(t('system.missionSample.talk.thinking'), at(9, 39)),
+    call('g1', 'Grep', { pattern: 'plan:get' }),
+    call('c1', 'Read', { file_path: file('apps/atelier/src/main/planUsage.ts') }),
+    call('c2', 'Read', { file_path: file('apps/atelier/src/preload/index.ts') }),
+    call('c3', 'Read', { file_path: file('apps/atelier/src/renderer/src/components/shell/userBar.tsx') }),
+    result('g1', "apps/atelier/src/main/planUsage.ts:88: ipcMain.handle('plan:get', …)"),
+    result('c1', '1\timport …'),
+    result('c2', '1\timport …'),
+    result('c3', '1\timport …'),
+    said('system.missionSample.talk.go', at(9, 52)),
+    ...sent('r8'),
+    ...sent('r5'),
+    ...sent('r4'),
+    said('system.missionSample.talk.retry', at(10, 55, 30)),
+    ...sent('r9'),
+    ...sent('r10'),
+    ...sent('r11'),
+    said('system.missionSample.talk.shipped', at(11, 12)),
+    said('system.missionSample.talk.next', at(12, 18)),
+    ...sent('r3'),
+    ...sent('r12'),
+    ...sent('r13'),
+    ...sent('r2'),
+    call('q1', 'mcp__atelier__ask', { questions: [question] }, at(13, 21, 30)),
+    said('system.missionSample.talk.parallel', at(13, 22)),
+    ...launched('r7'),
+    ...launched('r14'),
+    back('r14'),
+    ...launched('r1'),
+    working('r1', t('system.missionSample.run1now'), 14),
+    back('r7'),
+    ...launched('r6'),
+    working('r6', t('system.missionSample.talk.now6'), 5),
+    { type: 'jarvis', uuid: uuid(), event: 'busy' },
+  ]
+  return { s: chatOf(records), ask: { qid: 'sample-test', session: '', questions: [question] } }
 }

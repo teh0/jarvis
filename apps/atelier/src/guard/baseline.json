@@ -96,11 +96,10 @@
     "files": {}
   },
   "frenchIdentifiers": {
-    "total": 38,
+    "total": 37,
     "files": {
       "apps/atelier/src/main/db.ts": 35,
       "apps/atelier/src/renderer/src/components/conversation/chatExport.test.ts": 1,
-      "apps/atelier/src/renderer/src/components/mission/conversationSample.ts": 1,
       "apps/atelier/src/renderer/src/components/mission/missionSample.ts": 1
     }
   },
