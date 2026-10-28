@@ -131,6 +131,9 @@ function jsxText(s: Source): string[] {
 // ── The counters ──────────────────────────────────────────────────────────
 
 const hits = (s: Source, items: string[]): string[] => items.map((x) => `${s.path}: ${x}`)
+const uncommented = (s: Source): string => s.text.replace(/\/\*[\s\S]*?\*\//g, '')
+/** The renderer's stylesheets but the token file. */
+const cssOutsideTokens = (sources: Source[]): Source[] => sources.filter((s) => s.path.startsWith(RENDERER) && s.path.endsWith('.css') && s.path !== TOKENS)
 
 export const COUNTERS = {
   /** `<button>` written by hand instead of the kit's Button. */
@@ -168,6 +171,22 @@ export const COUNTERS = {
     const colours = colourVars(sources)
     return inStrings(sources, inRenderer, /var\((--[\w-]+)\)/g, (m) => colours.has(m[1]) && !ROLES.includes(m[1]))
   },
+  /** Shadows written outside the token file (where the elevations and the relief live): arbitrary `shadow-[…]`, an inline
+   *  `boxShadow`, a `box-shadow:` in another stylesheet. */
+  boxShadowOutsideTokens: (sources: Source[]): string[] => [
+    ...inStrings(sources, inRenderer, ARBITRARY, (m) => m[1] === 'shadow'),
+    ...sources.filter(inRenderer).flatMap((s) => {
+      const found: string[] = []
+      walk(s, (n) => ts.isIdentifier(n) && n.text === 'boxShadow' && found.push('boxShadow'))
+      return hits(s, found)
+    }),
+    ...cssOutsideTokens(sources).flatMap((s) => hits(s, uncommented(s).match(/box-shadow\s*:/g) ?? [])),
+  ],
+  /** The relief material (tokens.css) reached for outside the kit: a `relief*` class or a `--relief-*` role in a screen. */
+  reliefOutsideKit: (sources: Source[]): string[] => [
+    ...inStrings(sources, outsideKit, /(?<![\w.-])relief(?:-[a-z]+)*(?![\w-])|var\(--relief-[\w-]+\)/g),
+    ...cssOutsideTokens(sources).filter((s) => !s.path.startsWith(KIT)).flatMap((s) => hits(s, uncommented(s).match(/var\(--relief-[\w-]+\)/g) ?? [])),
+  ],
 } satisfies Record<string, (sources: Source[]) => string[]>
 
 export type Counter = keyof typeof COUNTERS

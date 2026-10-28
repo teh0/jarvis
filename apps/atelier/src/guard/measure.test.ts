@@ -99,6 +99,26 @@ describe('what the guard counts', () => {
     expect(COUNTERS.nonRoleColorVars(files).sort()).toEqual(['--palette-red', '--text-color-x'])
     expect(COUNTERS.nonRoleColorVarRefs(files)).toEqual([`${R}A.tsx: var(--palette-grey-190)`])
   })
+
+  it('counts shadows written outside the token file: arbitrary shadow utilities, inline boxShadow, box-shadow in CSS', () => {
+    const files = [
+      src(`${R}tokens.css`, '.relief { box-shadow: var(--relief-raised); }'),
+      src(`${R}index.css`, '.a { box-shadow: 0 0 0 1px red; } /* box-shadow: in a comment */'),
+      src(`${R}A.tsx`, '<i className="shadow-[0_1px_0_var(--x)] shadow-menu hover:shadow-[var(--y)]" style={{ boxShadow: "none" }} />'),
+      src(`${R}components/ui/b.tsx`, '<i style={{ boxShadow: "var(--x)" }} />'),
+    ]
+    expect(count('boxShadowOutsideTokens', files)).toBe(5)
+  })
+
+  it('counts the relief material reached for outside the kit', () => {
+    const files = [
+      src(`${R}A.tsx`, '<i className="relief active:relief-sunken" /><svg><rect fill="var(--relief-rim)" /></svg>'),
+      src(`${R}a.css`, '.a { background: var(--relief-top); }'),
+      src(`${R}tokens.css`, '.relief { background: var(--relief-top); }'),
+      src(`${R}components/ui/button.tsx`, '<i className="relief active:relief-sunken" />'),
+    ]
+    expect(count('reliefOutsideKit', files)).toBe(4)
+  })
 })
 
 describe('the themes', () => {
