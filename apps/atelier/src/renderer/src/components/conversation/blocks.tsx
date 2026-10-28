@@ -6,7 +6,7 @@ import { t } from '../../../../shared/i18n'
 import type { Refs } from '@/components/conversation/refs'
 import { PrHover, TicketHover } from '@/components/mission/peek'
 import type { Author } from '@/components/conversation/members'
-import { targetOf, editDiff } from '@/components/conversation/tools'
+import { targetOf, editDiff, countLines } from '@/components/conversation/tools'
 
 /** The last message you saw in each conversation, by its time (ISO), kept in this window's storage. */
 const SEEN = 'jarvis.seen'
@@ -136,8 +136,7 @@ export function blocksOf(s: ChatState, cwd: string): Block[] {
           const path = String(c.input.file_path ?? '')
           const file = targetOf(c, cwd)
           const had = run.files.get(path) ?? { path, file, plus: 0, minus: 0 }
-          const plus = lines.filter((l) => l.sign === '+').length
-          const minus = lines.filter((l) => l.sign === '-').length
+          const { plus, minus } = countLines(lines)
           run.files.set(path, { ...had, plus: had.plus + plus, minus: had.minus + minus, edits: [...(had.edits ?? []), lines] })
         }
       }

@@ -42,10 +42,8 @@ export function doingOf(c: ToolCall, cwd: string): string {
   const s = (v: unknown): string => (typeof v === 'string' ? v.trim() : '')
   const base = (p: string): string => p.replace(/\/+$/, '').split('/').pop() ?? p
   switch (c.name) {
-    case 'Bash': {
-      const said = s(i.description)
-      return said ? capitalize(said) : commandWords(s(i.command), cwd)
-    }
+    case 'Bash':
+      return commandDoing(s(i.command), s(i.description), cwd)
     case 'Read':
       return t('chatView.doing.read', { name: base(s(i.file_path)) })
     case 'Write':
@@ -64,6 +62,11 @@ export function doingOf(c: ToolCall, cwd: string): string {
       return t('chatView.doing.agent', { role: roleThe(roleOf(i.subagent_type)) })
   }
   return verbOf(c.name)
+}
+
+/** A command in words: the agent's own description of it, else its first command's (`commandWords`). */
+export function commandDoing(command: string, description: string, cwd: string): string {
+  return description.trim() ? capitalize(description.trim()) : commandWords(command, cwd)
 }
 
 /** A pattern or a name cut to what a line can hold. */
@@ -147,8 +150,14 @@ export function burstSentence(calls: ToolCall[]): string {
 /** A change's count: what a Write adds, what an Edit adds and takes away; null for anything else. */
 export function editStat(c: ToolCall): { plus: number; minus: number } | null {
   const lines = editDiff(c)
-  return lines && { plus: lines.filter((l) => l.sign === '+').length, minus: lines.filter((l) => l.sign === '-').length }
+  return lines && countLines(lines)
 }
+
+/** Diff lines counted: how many added, how many taken away. */
+export const countLines = (lines: { sign: ' ' | '-' | '+' }[]): { plus: number; minus: number } => ({
+  plus: lines.filter((l) => l.sign === '+').length,
+  minus: lines.filter((l) => l.sign === '-').length,
+})
 
 /** A change's lines: a Write's content all added, an Edit's sides compared, one edit after the other; null for anything else. */
 export function editDiff(c: ToolCall): { sign: ' ' | '-' | '+'; text: string }[] | null {

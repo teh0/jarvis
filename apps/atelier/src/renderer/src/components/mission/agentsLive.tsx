@@ -8,7 +8,7 @@ import { formatDuration } from '../../../../shared/format'
 import { missionTicketTag } from '../../../../shared/missionNumber'
 import { t } from '../../../../shared/i18n'
 import { outcomeOf } from '@/components/mission/liveTrail'
-import { doingOf } from '@/components/conversation/tools'
+import { commandDoing } from '@/components/conversation/tools'
 import { SubagentWork } from '@/components/conversation/stream'
 import { useAgentNow } from '@/components/conversation/agents'
 import { StateDot } from '@/components/ui/state-dot'
@@ -66,7 +66,7 @@ export function AgentsLive({ mission: m, ctx, events, ticket, focus = null }: { 
             <span className="flex min-w-0 items-baseline gap-2">
               <span aria-hidden className="shrink-0">{agentEmoji('brain')}</span>
               <span className="shrink-0 font-medium text-strong">{t('mission.agents.brain')}</span>
-              <span className="min-w-0 truncate">{e.kind === 'edit' ? `${t('mission.feedEdit')} ${e.file.split('/').pop()}` : doingOf({ id: '', name: 'Bash', input: { command: e.command ?? '', description: e.description ?? '' }, status: 'done', result: '' }, ctx.cwd)}</span>
+              <span className="min-w-0 truncate">{e.kind === 'edit' ? `${t('mission.feedEdit')} ${e.file.split('/').pop()}` : commandDoing(e.command ?? '', e.description ?? '', ctx.cwd)}</span>
             </span>
             {e.kind === 'command' ? <span className={cn('text-xs text-muted', e.state === 'failed' && 'text-danger-text')}>{outcomeOf(e).text}</span> : <span />}
           </span>
