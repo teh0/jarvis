@@ -1,13 +1,20 @@
 import { AgentFace, type FaceDrawing } from '@/components/ui/agent-face'
+import { ROLES, roleColor } from '@/components/conversation/roles'
 
-/** The mascot's face (build/logo.png): its `>_`, still — no cursor blinking (Theo, 2026-10-28). */
-const FACE: FaceDrawing = { lines: 'M7.6 8.8l3 2.6l-3 2.6M13.1 14.95h3.3' }
+/** A round eye at (x, y), as path data. */
+const dot = (x: number, y: number, r: number): string => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`
+
+/** Its face, calm and kind, as its agents': two eyes that blink and a smile. */
+const FACE: FaceDrawing = { eyes: `${dot(8.6, 10.9, 1.2)}${dot(15.4, 10.9, 1.2)}`, lines: 'M10 14.8q2 1.3 4 0' }
+/** Its shell: one part for each member of its team, in their colours — the guide made of all of them. */
+const TEAM = ROLES.map(roleColor)
 
 /**
- * Jarvis's face, everywhere it shows (the rail, the home, the conversation, a toast): the mascot, of the same family as
- * its agents' faces — the logo's near-black plate, its `>_` in the mascot's cyan and violet turning slowly, no pink (Theo, 2026-10-28: « une anim stylée dans le fond avec ce beau gradient », « mets à jour le logo
- * partout »). `working`: the colours turn twice as fast.
+ * Jarvis's face, everywhere it shows (the rail, the home, the conversation, a toast): a member of its own team's
+ * family, its shell cut in the colours of all its agents to show it guides them (Theo, 2026-10-29: « un fond découpé
+ * en parts de gâteau de toutes les couleurs de ses sous-agents pour montrer qu'il est le guide »). `working`: the
+ * parts turn slowly.
  */
 export function JarvisMark({ size = 40, working = false, className }: { size?: number; working?: boolean; className?: string }): React.JSX.Element {
-  return <AgentFace face={FACE} tint="var(--accent)" size={size} working={working} flowing className={`agent-face-jarvis ${className ?? ''}`.trim()} />
+  return <AgentFace face={FACE} tint="var(--accent)" size={size} working={working} slices={TEAM} className={className} />
 }

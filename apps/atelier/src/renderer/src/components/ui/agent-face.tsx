@@ -14,6 +14,16 @@ export const PLATE_CORNER = 186 / 824
  */
 export type FaceDrawing = { eyes?: string; lines: string }
 
+/** The k-th of n equal parts of the face, as a wedge from its centre past its corners, the first just left of the top. */
+function slice(k: number, n: number): string {
+  const at = (deg: number): string => {
+    const rad = (deg * Math.PI) / 180
+    return `${(BOX / 2 + BOX * Math.sin(rad)).toFixed(2)} ${(BOX / 2 - BOX * Math.cos(rad)).toFixed(2)}`
+  }
+  const from = -20 + (k * 360) / n
+  return `M${BOX / 2} ${BOX / 2}L${at(from)}L${at(from + 360 / n)}Z`
+}
+
 /** A blink's delay, stable for a face and different from its neighbours', so a row of faces never blinks together. */
 function blinkDelay(face: FaceDrawing): number {
   const hash = [...(face.eyes ?? '') + face.lines].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 997, 7)
@@ -23,23 +33,23 @@ function blinkDelay(face: FaceDrawing): number {
 /**
  * An agent's face, a little character of the mascot's family: a glossy shell in the agent's colour, lighter at its
  * top, and inside it a dark screen where its expression glows in the logo's off-white, haloed by its colour. Its eyes
- * blink now and then, as someone there. `tint`: a colour role (`var(--chart-7)`); `working`: while it works;
- * `flowing`: the shell is the logo's near-black, no screen, and its expression is drawn in the mascot's cyan and violet turning
- * slowly, glowing, instead of off-white (Jarvis's alone).
+ * blink now and then, as someone there. `tint`: a colour role (`var(--chart-7)`), its halo; `working`: while it works;
+ * `slices`: the shell cut in equal parts of these colours instead of one, turning slowly while it works (Jarvis's,
+ * made of its whole team).
  */
 export function AgentFace({
   face,
   tint,
   size = 40,
   working = false,
-  flowing = false,
+  slices,
   className,
 }: {
   face: FaceDrawing
   tint: string
   size?: number
   working?: boolean
-  flowing?: boolean
+  slices?: readonly string[]
   className?: string
 }): React.JSX.Element {
   const id = `af${useId().replace(/[^\w-]/g, '')}`
@@ -47,15 +57,6 @@ export function AgentFace({
   const marks = (cls: string): React.JSX.Element => (
     <g className={cls}>
       {face.eyes && <path className="agent-face-eyes" d={face.eyes} style={{ animationDelay: `${blinkDelay(face)}s` }} />}
-      <path className="agent-face-lines" d={face.lines} />
-    </g>
-  )
-  // Under reduced motion the colours stay where they are.
-  const still = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  // The expression painted in the mascot's colours instead of off-white (Jarvis's).
-  const flow = (): React.JSX.Element => (
-    <g fill={`url(#${id}flow)`} stroke={`url(#${id}flow)`}>
-      {face.eyes && <path d={face.eyes} />}
       <path className="agent-face-lines" d={face.lines} />
     </g>
   )
@@ -79,34 +80,38 @@ export function AgentFace({
           <stop offset="0" style={{ stopColor: 'var(--logo-plate-top)' }} />
           <stop offset="1" style={{ stopColor: 'var(--logo-plate-bottom)' }} />
         </linearGradient>
-        {flowing && (
-          // Drawn across the whole face and turned round its centre, so the strokes it paints change colour slowly.
-          <linearGradient id={`${id}flow`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2={BOX} y2={BOX}>
-            <stop offset="0" className="agent-face-flow-1" />
-            <stop offset="0.5" className="agent-face-flow-2" />
-            <stop offset="1" className="agent-face-flow-3" />
-            {!still && (
-              <animateTransform attributeName="gradientTransform" type="rotate" from={`0 ${BOX / 2} ${BOX / 2}`} to={`360 ${BOX / 2} ${BOX / 2}`} dur={working ? '5s' : '10s'} repeatCount="indefinite" />
-            )}
-          </linearGradient>
+        {slices && (
+          <>
+            <clipPath id={`${id}clip`}>
+              <rect width={BOX} height={BOX} rx={BOX * PLATE_CORNER} />
+            </clipPath>
+            {/* The shell's volume over its parts: lighter at its top, shaded at its bottom, as the other shells. */}
+            <linearGradient id={`${id}volume`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" className="agent-face-volume-light" />
+              <stop offset="0.4" className="agent-face-volume-none" />
+              <stop offset="1" className="agent-face-volume-shade" />
+            </linearGradient>
+          </>
         )}
         <filter id={`${id}glow`} x="-50%" y="-50%" width="200%" height="200%">
           <feGaussianBlur stdDeviation="0.8" />
         </filter>
       </defs>
-      <rect width={BOX} height={BOX} rx={BOX * PLATE_CORNER} fill={`url(#${id}shell)`} />
-      {flowing ? (
-        <>
-          <g filter={`url(#${id}glow)`}>{flow()}</g>
-          {flow()}
-        </>
+      {slices ? (
+        <g clipPath={`url(#${id}clip)`}>
+          <g className="agent-face-slices">
+            {slices.map((color, k) => (
+              <path key={k} d={slice(k, slices.length)} className="agent-face-slice" style={{ '--slice': color } as React.CSSProperties} />
+            ))}
+          </g>
+          <rect width={BOX} height={BOX} fill={`url(#${id}volume)`} />
+        </g>
       ) : (
-        <>
-          <rect className="agent-face-screen" x="3.5" y="5" width="17" height="14" rx="4.5" fill={`url(#${id}screen)`} />
-          <g filter={`url(#${id}glow)`}>{marks('agent-face-halo')}</g>
-          {marks('agent-face-mark')}
-        </>
+        <rect width={BOX} height={BOX} rx={BOX * PLATE_CORNER} fill={`url(#${id}shell)`} />
       )}
+      <rect className="agent-face-screen" x="3.5" y="5" width="17" height="14" rx="4.5" fill={`url(#${id}screen)`} />
+      <g filter={`url(#${id}glow)`}>{marks('agent-face-halo')}</g>
+      {marks('agent-face-mark')}
     </svg>
   )
 }

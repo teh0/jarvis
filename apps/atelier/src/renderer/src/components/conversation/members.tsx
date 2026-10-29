@@ -5,41 +5,18 @@ import { Avatar, githubPicture } from '@/components/ui/avatar'
 import { AgentFace, type FaceDrawing } from '@/components/ui/agent-face'
 import { JarvisMark } from '@/components/ui/jarvis-mark'
 import { ModelFrame } from '@/components/ui/model-frame'
+import { roleColor, type Role } from './roles'
 
 /**
  * Who speaks in a conversation (GLOSSARY.md, 'Message'): you, Jarvis, and each subagent as a member of the team —
- * its role in French, read from its agent type (agents/*.md), a colour of its own taken from the chart tokens, a
- * face drawn in the logo's cells (`FACES`; its colour and initial for a role not drawn yet), framed by its model's
- * rank. Every face a rounded square, never a disc (Theo, 2026-10-28).
+ * its role in French, read from its agent type (agents/*.md), a colour of its own (roles.ts), a little character's
+ * face (`FACES`; its colour and initial for an unknown agent), framed by its model's rank. Every face a rounded square, never a disc (Theo, 2026-10-28).
  */
 
 /** `model`: the one Jarvis or the agent answers with (`claude-opus-5-5`), when known: the frame round its face. */
 export type Author = { kind: 'you' } | { kind: 'jarvis'; model?: string } | { kind: 'agent'; role: Role; model?: string }
 
-export const ROLES = ['researcher', 'planner', 'builder', 'implementer', 'reviewer', 'investigator', 'demo', 'foundation-updater', 'release'] as const
-export type Role = (typeof ROLES)[number] | 'agent'
-
-/** An agent type as the Agent tool names it ('jarvis:planner', 'planner', 'Explore'): its role, else 'agent'. */
-export function roleOf(type: unknown): Role {
-  const bare = (typeof type === 'string' ? type : '').split(':').pop()?.toLowerCase() ?? ''
-  return (ROLES as readonly string[]).includes(bare) ? (bare as Role) : 'agent'
-}
-
-/** Each role's colour: one per member, stable, from the tokens (never the red, kept for failures). */
-const COLOR: Record<Role, string> = {
-  researcher: 'var(--phase-implement)',
-  planner: 'var(--chart-7)',
-  builder: 'var(--chart-2)',
-  implementer: 'var(--chart-3)',
-  reviewer: 'var(--chart-5)',
-  investigator: 'var(--chart-4)',
-  demo: 'var(--phase-demo)',
-  'foundation-updater': 'var(--phase-plan)',
-  release: 'var(--chart-6)',
-  agent: 'var(--text-faint)',
-}
-
-export const roleColor = (role: Role): string => COLOR[role]
+export { ROLES, roleOf, roleColor, type Role } from './roles'
 
 /** A round eye at (x, y), as path data. */
 const dot = (x: number, y: number, r = 1.2): string => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`
