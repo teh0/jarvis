@@ -6,8 +6,8 @@ import { capitalize, plainText } from '../../../../shared/format'
 import { missionTicketNumber, missionTicketTag } from '../../../../shared/missionNumber'
 import { t } from '../../../../shared/i18n'
 import type { Ctx } from '@/components/mission/types'
-import { TypingDots, useAgentModel, useAgentNow } from '@/components/conversation/agents'
-import { AuthorAvatar, authorColor, roleName, roleOf, type Role } from '@/components/conversation/members'
+import { TypingDots, useAgentNow } from '@/components/conversation/agents'
+import { authorColor, roleName, roleOf, type Role } from '@/components/conversation/members'
 import '@/components/conversation/burst.css'
 import { RelativeTime } from '@/components/ui/misc'
 import { AgentFigure, FIGURE_END, type FigureState } from '@/components/ui/agent-figure'
@@ -169,18 +169,16 @@ function useUntil(until: number): boolean {
 
 /**
  * Who is at work on a ticket and what it does now, live (Theo, 2026-10-29: the raw task in English « pas très belle »,
- * « se faire plaisir au niveau des anims »): its face, framed by its model, its name in its colour and the dots of
- * someone typing; under them what it does in words, a light crossing it, each new action fading in. Never its raw
- * task: 'starting' until its first call is read.
+ * « se faire plaisir au niveau des anims »): its name in its colour and the dots of someone typing — its picture is its
+ * figure at the card's right, alone (Theo: the face here as well was « too much »); under them what it does in words, a
+ * light crossing it, each new action fading in. Never its raw task: 'starting' until its first call is read.
  */
 function AgentDoing({ run, ctx }: { run: MissionView['runs'][number]; ctx: Ctx }): React.JSX.Element {
   const doing = useAgentNow(ctx.chatKey, ctx.project, ctx.cwd, run.id, true)
-  const model = useAgentModel(ctx, run.id, true)
-  const author = { kind: 'agent', role: roleOf(run.agent), model } as const
+  const author = { kind: 'agent', role: roleOf(run.agent) } as const
   return (
     <span className="flex min-w-0 flex-col gap-1">
       <span className="flex min-w-0 items-center gap-2 text-xs">
-        <AuthorAvatar author={author} size={20} working />
         <span className="truncate font-medium" style={{ color: authorColor(author) }}>
           {roleName(author.role)}
         </span>
