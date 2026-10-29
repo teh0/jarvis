@@ -19,6 +19,20 @@ import { TeamToggle, useTeamView } from '@/components/conversation/teamNow'
 
 /** What the page's right panel holds: one of the mission's views. */
 type Pane = { kind: 'view'; view: PaneView }
+
+/**
+ * The panel's view a key asks for, the one open being `now` (`MissionPage`): ⌘ or ⌃ and a digit, read from the key
+ * itself (`code`), the view at that place — none when it is the one open —; ⌥⌘→, ⌥⌘←, ⌃Tab and ⌃⇧Tab the next or the
+ * previous, round. `undefined` for any other key, left to whoever else wants it.
+ */
+export function paneOfKey(e: Pick<KeyboardEvent, 'code' | 'key' | 'metaKey' | 'ctrlKey' | 'altKey' | 'shiftKey'>, now: PaneView | null): PaneView | null | undefined {
+  const n = Number(/^(?:Digit|Numpad)(\d)$/.exec(e.code)?.[1])
+  if ((e.metaKey || e.ctrlKey) && !e.altKey && n >= 1 && n <= PANE_ORDER.length) return now === PANE_ORDER[n - 1] ? null : PANE_ORDER[n - 1]
+  const step = e.ctrlKey && e.key === 'Tab' ? (e.shiftKey ? -1 : 1) : e.metaKey && e.altKey && e.key === 'ArrowRight' ? 1 : e.metaKey && e.altKey && e.key === 'ArrowLeft' ? -1 : 0
+  if (!step) return undefined
+  const at = now ? PANE_ORDER.indexOf(now) : step < 0 ? 0 : -1
+  return PANE_ORDER[(at + step + PANE_ORDER.length) % PANE_ORDER.length]
+}
 /**
  * A ticket open over the channel: on one of its tabs — the one its state calls for until you pick another (`null`) —,
  * or on one of its agents' threads.
@@ -83,17 +97,10 @@ export function MissionPage({ mission: m, projectName, asking, diff, ctx, events
     const onKey = (e: KeyboardEvent): void => {
       const { view: now, sheet: over, open: show } = keys.current
       if (over || document.querySelector('[role=dialog]')) return
-      const n = Number(/^(?:Digit|Numpad)(\d)$/.exec(e.code)?.[1])
-      const step = e.ctrlKey && e.key === 'Tab' ? (e.shiftKey ? -1 : 1) : e.metaKey && e.altKey && e.key === 'ArrowRight' ? 1 : e.metaKey && e.altKey && e.key === 'ArrowLeft' ? -1 : 0
-      if ((e.metaKey || e.ctrlKey) && !e.altKey && n >= 1 && n <= PANE_ORDER.length) {
-        e.preventDefault()
-        const v = PANE_ORDER[n - 1]
-        show(now === v ? null : { kind: 'view', view: v })
-      } else if (step) {
-        e.preventDefault()
-        const at = now ? PANE_ORDER.indexOf(now) : step < 0 ? 0 : -1
-        show({ kind: 'view', view: PANE_ORDER[(at + step + PANE_ORDER.length) % PANE_ORDER.length] })
-      }
+      const to = paneOfKey(e, now)
+      if (to === undefined) return
+      e.preventDefault()
+      show(to && { kind: 'view', view: to })
     }
     // Caught on the way down: the composer's editor keeps the arrows it is given.
     window.addEventListener('keydown', onKey, true)
