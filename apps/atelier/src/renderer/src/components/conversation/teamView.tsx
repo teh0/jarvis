@@ -30,6 +30,7 @@ import { stepWord } from '@/components/mission/parts'
 import { ReportSheet, type Reading } from './teamReport'
 import { TeamNow } from './teamNow'
 import { askOf, folds, personLine, reportBody, sectionDigest, sentAgents, teamSectionsOf, wordCount, type TeamMessage, type TeamSection } from './teamModel'
+import './stream.css'
 
 /** A step's phase, for its colour (as the ticket list's). */
 const PHASE: Partial<Record<string, Phase>> = { plan: 'plan', code: 'implement', review: 'review', demo: 'demo', release: 'release' }
@@ -123,7 +124,7 @@ export function TeamStream({ s, mission = null, ctx, jump }: { s: ChatState; mis
       continue
     }
     out.push(
-      <section key={section.id} className="mt-space-message flex flex-col first:mt-0">
+      <section key={section.id} className="stream-group mt-space-message flex flex-col first:mt-0">
         {section.ticket && mission && <TicketBar ticket={section.ticket} mission={mission} section={section} onFold={folds(section, now) ? () => unfold(section.id, false) : undefined} />}
         {section.messages.map((m, k) => {
           const prev = section.messages[k - 1]

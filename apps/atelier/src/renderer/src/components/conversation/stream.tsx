@@ -16,6 +16,7 @@ import { navigation } from '@/lib/navigation'
 import { Writing } from '@/components/conversation/writing'
 import { useCopied } from '@/lib/useCopied'
 import { openAgentThread, useAgentLog, AgentLine } from '@/components/conversation/agents'
+import './stream.css'
 
 /** '↓ New messages' or 'Back to the present', over the box: you're up reading; a click goes back down. */
 export function BackToPresent({ onClick, fresh }: { onClick: () => void; fresh: boolean }): React.JSX.Element {
@@ -96,7 +97,7 @@ export function Stream({
     // The conversation's own words speak with its model — mine, or an agent's in its thread: the frame round the face.
     const author = g.author.kind === 'you' || g.author.model ? g.author : { ...g.author, model: s.model }
     out.push(
-      <section key={g.id} className="mt-space-message flex flex-col first:mt-0">
+      <section key={g.id} className="stream-group mt-space-message flex flex-col first:mt-0">
         {g.blocks.map((b, k) => {
           const live = b.kind === 'item' && b.item.kind === 'ai' && streamed !== '' && b.item.text.trim().startsWith(streamed.trim().slice(0, 200))
           const fresh = b.kind === 'run' ? !known.has(b.id === 'fin' ? lastId : b.id.slice(4)) : b.kind !== 'writing' && !known.has(b.id) && !live

@@ -1,0 +1,5 @@
+/* A group of messages far off screen is laid out but not painted (Theo, 2026-10-29: the longer the conversation, the
+   less smooth its scroll): the browser skips its faces, halos and blinking until it comes near the view, and keeps
+   the height it last had so the scroll doesn't jump. The clip margin lets a message's floating actions, above its
+   first line, still show. */
+.stream-group { content-visibility: auto; contain-intrinsic-size: auto 120px; overflow-clip-margin: 24px; }
