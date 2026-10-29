@@ -12,6 +12,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Count, Pill } from '@/components/ui/pill'
 import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'
+import { Shortcut } from '@/components/ui/kbd'
 import { Tooltip } from '@/components/ui/tooltip'
 import { useCopied } from '@/lib/useCopied'
 
@@ -142,19 +143,29 @@ function MissionDetails({ mission: m, projectName, diff, onReleases }: { mission
 /** The views the right panel opens: the tickets, the agents' journal, the files, the releases, the note. */
 export type PaneView = 'tickets' | 'feed' | 'files' | 'releases' | 'note'
 const PANE_VIEWS: [PaneView, LucideIcon][] = [['tickets', TicketFill], ['feed', PulseFill], ['files', FolderFill], ['releases', RocketLaunchFill], ['note', NotebookFill]]
+/** The views in the head's order: ⌘1 opens the first, ⌃Tab steps to the next. */
+export const PANE_ORDER: PaneView[] = PANE_VIEWS.map(([id]) => id)
 
 /**
  * The head's icons that open them, as Discord's channel head (threads, pins, members): a filled grey glyph each, its
- * name in the kit's tooltip under it, the open one in the strong ink, no ground; a click on it again closes the panel. The tickets' one
+ * name and its shortcut (⌘1 to ⌘5, mission/page.tsx) in the kit's tooltip under it, the open one in the strong ink, no ground; a click on it again closes the panel. The tickets' one
  * says how many in its tooltip, and wears Discord's red badge on its corner when some wait on you.
  */
 export function PaneTabs({ current, onPick, tickets, waiting }: { current: PaneView | null; onPick: (v: PaneView) => void; tickets: number; waiting: number }): React.JSX.Element {
   return (
     <div role="tablist" aria-label={t('missionChannel.views')} className="flex shrink-0 items-center gap-4">
-      {PANE_VIEWS.map(([id, Icon]) => {
+      {PANE_VIEWS.map(([id, Icon], k) => {
         const name = id === 'tickets' && tickets > 0 ? t('missionChannel.tabs.ticketsCount', { n: tickets }) : t(`missionChannel.tabs.${id}`)
         return (
-          <Tooltip key={id} label={name}>
+          <Tooltip
+            key={id}
+            label={
+              <span className="flex items-center gap-3">
+                {name}
+                <Shortcut keys={`⌘${k + 1}`} />
+              </span>
+            }
+          >
             <Button variant="glyph" size="glyph" type="button" role="tab" aria-selected={current === id} aria-label={name} onClick={() => onPick(id)} className="relative">
               <Icon />
               {id === 'tickets' && <Count n={waiting} tone="alert" className="absolute -right-1.5 -bottom-1 ring-2 ring-bg-pane" />}

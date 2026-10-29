@@ -738,7 +738,6 @@
     "retry": "Réessayer"
   },
   "sessionUsage": {
-    "conversation": "La conversation",
     "total": "{{tokens}} tokens",
     "cacheAside": "{{cache}} relus du cache",
     "more": "+ {{count}} autres",

@@ -88,13 +88,13 @@ const colorOf = (g: TokenGroup): string => (g.role ? roleColor(g.role) : 'var(--
 /** Who a group is, to show its face: the conversation is mine, an agent's tokens its role's. */
 const authorOf = (g: TokenGroup): Author => (g.role ? { kind: 'agent', role: g.role } : { kind: 'jarvis' })
 
-/** A group's name: 'La conversation', or its role in French. */
-const groupName = (g: TokenGroup): string => (g.role ? roleName(g.role) : t('sessionUsage.conversation'))
+/** A group's name: Jarvis for the conversation's own (Theo, 2026-10-29: « nomme Jarvis à la place de conversation »), or its role in French. */
+const groupName = (g: TokenGroup): string => (g.role ? roleName(g.role) : t('conversation.jarvis'))
 
 /**
  * Where the tokens went (Theo, 2026-10-23: the detail per agent and main session, as shares; 2026-10-28: a ring, a
  * legend and the heaviest runs were « too much », a dev tool's): the total and the cache read on one line, the shares
- * on one slim bar in each member's colour (the conversation grey), the kit's tooltip naming each, then the four
+ * on one slim bar in each member's colour (Jarvis's grey), the kit's tooltip naming each, then the four
  * heaviest as a little leaderboard (Theo, 2026-10-29: « maintenant qu'on a un visage pour chaque tâche… un pas de plus
  * vers un polishing gamifié ») — each member's face, its name in its colour over a line of its share against the
  * heaviest's, growing in when the card opens, its tokens and its share — and « + n autres » unfolding the rest in place. Cache reads aside, as in the total; what the API would have billed in the total's tooltip.

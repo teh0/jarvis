@@ -6,7 +6,7 @@ import { claimTickets } from './ticketClaims'
 import { useNow } from '../../lib/useNow'
 import { ShellPanel } from '@/components/shell/panelSlot'
 import { Dialog, DialogSheet } from '@/components/ui/dialog'
-import { BoardBody, CloseButton, MissionHead, PaneTabs, type PaneView, type MissionChannelProps } from './parts'
+import { BoardBody, CloseButton, MissionHead, PANE_ORDER, PaneTabs, type PaneView, type MissionChannelProps } from './parts'
 import { TicketList, ticketOrder } from './ticketList'
 import { missionTicketTag } from '../../../../shared/missionNumber'
 import { TicketPanel, ticketTab, type TicketTab } from './ticketPanel'
@@ -69,6 +69,29 @@ export function MissionPage({ mission: m, projectName, asking, diff, ctx, events
 
   const marks = missionFeedMarks(m, (id) => openTicket(id))
   const view = pane?.view ?? null
+
+  // The panel's views from the keyboard (Theo, 2026-10-29): ⌘1 to ⌘5 open them in the head's order — again closes, as
+  // a click —, ⌃Tab and ⌃⇧Tab step to the next and the previous; not while a ticket or a dialog is open over the page.
+  const keys = useRef({ view, sheet, open })
+  keys.current = { view, sheet, open }
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent): void => {
+      const { view: now, sheet: over, open: show } = keys.current
+      if (over || document.querySelector('[role=dialog]')) return
+      const n = Number(e.key)
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && n >= 1 && n <= PANE_ORDER.length) {
+        e.preventDefault()
+        const v = PANE_ORDER[n - 1]
+        show(now === v ? null : { kind: 'view', view: v })
+      } else if (e.ctrlKey && e.key === 'Tab') {
+        e.preventDefault()
+        const at = now ? PANE_ORDER.indexOf(now) : e.shiftKey ? 0 : -1
+        show({ kind: 'view', view: PANE_ORDER[(at + (e.shiftKey ? -1 : 1) + PANE_ORDER.length) % PANE_ORDER.length] })
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-pane">
