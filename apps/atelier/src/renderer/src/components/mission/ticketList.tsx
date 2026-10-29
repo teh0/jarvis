@@ -5,7 +5,9 @@ import { capitalize, plainText } from '../../../../shared/format'
 import { missionTicketNumber, missionTicketTag } from '../../../../shared/missionNumber'
 import { t } from '../../../../shared/i18n'
 import type { Ctx } from '@/components/mission/types'
-import { useAgentNow } from '@/components/conversation/agents'
+import { TypingDots, useAgentModel, useAgentNow } from '@/components/conversation/agents'
+import { AuthorAvatar, authorColor, roleName, roleOf } from '@/components/conversation/members'
+import '@/components/conversation/burst.css'
 import { RelativeTime } from '@/components/ui/misc'
 import { Pill, type PillTone } from '@/components/ui/pill'
 import type { Phase } from '@/components/ui/row'
@@ -20,7 +22,8 @@ import type { TicketTab } from './ticketTab'
  * A mission's tickets as a list in the right panel (Theo, 2026-10-27: the tickets as one of the blocks at the right,
  * no board, but their state at a glance): grouped as they move — to do, in progress, ready (built, held for a release
  * grouped with others), shipped —, the dropped ones last. What asks you something is no group of its own (Theo: 'the state "waiting on you" changes the ticket's skin'): it stays in
- * progress, first there, its card washed amber.
+ * progress, first there, its card washed amber. A ticket that waits but asks nothing (a release held for later) is
+ * ready, and sits with them (Theo, 2026-10-29: « Prêt » cards were still in progress).
  */
 const GROUPS = ['upcoming', 'running', 'ready', 'shipped', 'dropped'] as const
 type Group = (typeof GROUPS)[number]
@@ -33,11 +36,14 @@ const GROUP_ICON: Record<Group, [LucideIcon, Tone]> = {
   dropped: [XCircleFill, 'neutral'],
 }
 
-const groupOf = (x: TicketRow): Group =>
-  x.status === 'waiting' || x.status === 'running' ? 'running' : x.status === 'ready' || x.status === 'shipped' || x.status === 'dropped' ? x.status : 'upcoming'
+const groupOf = (x: TicketRow, gates: number | undefined): Group =>
+  x.status === 'waiting' ? (asksUser(x, gates) ? 'running' : 'ready')
+  : x.status === 'running' ? 'running'
+  : x.status === 'ready' || x.status === 'shipped' || x.status === 'dropped' ? x.status
+  : 'upcoming'
 const inGroup = (m: MissionView, g: Group): TicketRow[] => {
   const n = missionTicketNumber(m)
-  return m.tickets.filter((x) => groupOf(x) === g).sort((a, b) => Number(asksUser(b, m.gates)) - Number(asksUser(a, m.gates)) || (n.get(a.id) ?? 0) - (n.get(b.id) ?? 0))
+  return m.tickets.filter((x) => groupOf(x, m.gates) === g).sort((a, b) => Number(asksUser(b, m.gates)) - Number(asksUser(a, m.gates)) || (n.get(a.id) ?? 0) - (n.get(b.id) ?? 0))
 }
 
 /** A ticket's step as the phase its card is lit with while it is at work; none for your test, nor before a step. */
@@ -90,10 +96,10 @@ export function TicketCard({ ticket: x, mission: m, ctx, onOpen }: { ticket: Tic
   const run = runs[runs.length - 1]
   // Amber only when it really asks you something (shared/asks.ts): a release held for later asks nothing.
   const waiting = asksUser(x, m.gates)
-  const ready = x.status === 'ready'
+  const ready = groupOf(x, m.gates) === 'ready'
   const dropped = x.status === 'dropped'
   const phase = x.status === 'running' ? PHASE[x.step ?? ''] : undefined
-  const word = phase && x.step ? stepWord(x.step) : groupOf(x) === 'upcoming' ? t('mission.home.group.upcoming') : ticketWord(x, m.gates)
+  const word = phase && x.step ? stepWord(x.step) : groupOf(x, m.gates) === 'upcoming' ? t('mission.home.group.upcoming') : ticketWord(x, m.gates)
   const tone: PillTone = waiting ? 'attention' : phase ? phase : x.status === 'shipped' || ready ? 'success' : x.status === 'running' ? 'active' : 'neutral'
   const line =
     waiting ? (x.wait_text ? plainText(x.wait_text) : null)
@@ -105,7 +111,7 @@ export function TicketCard({ ticket: x, mission: m, ctx, onOpen }: { ticket: Tic
     <Card tone={dropped ? 'sunken' : 'raised'} skin={waiting ? 'attention' : phase} onClick={() => onOpen()} label={x.title} className="p-space-md">
       <div className="flex flex-col gap-1.5">
         <h4 className={cn('line-clamp-2 text-sm font-medium text-strong', dropped && 'font-normal text-faint line-through')}>{x.title}</h4>
-        {line && <p className="line-clamp-2 text-sm text-subtle">{line}</p>}
+        {line && <div className="line-clamp-2 text-sm text-subtle">{line}</div>}
         <div className="mt-1 flex min-h-7 items-center gap-2 text-xs text-faint">
           <span className="font-mono">{missionTicketTag(m, x.id)}</span>
           <span aria-hidden>·</span>
@@ -124,8 +130,28 @@ export function TicketCard({ ticket: x, mission: m, ctx, onOpen }: { ticket: Tic
   )
 }
 
-/** What the agent at work on a ticket does now, live; its task until it says. */
+/**
+ * Who is at work on a ticket and what it does now, live (Theo, 2026-10-29: the raw task in English « pas très belle »,
+ * « se faire plaisir au niveau des anims »): its face, framed by its model, its name in its colour and the dots of
+ * someone typing; under them what it does in words, a light crossing it, each new action fading in. Never its raw
+ * task: 'starting' until its first call is read.
+ */
 function AgentDoing({ run, ctx }: { run: MissionView['runs'][number]; ctx: Ctx }): React.JSX.Element {
   const doing = useAgentNow(ctx.chatKey, ctx.project, ctx.cwd, run.id, true)
-  return <>{doing.text || run.description}</>
+  const model = useAgentModel(ctx, run.id, true)
+  const author = { kind: 'agent', role: roleOf(run.agent), model } as const
+  return (
+    <span className="flex min-w-0 flex-col gap-1">
+      <span className="flex min-w-0 items-center gap-2 text-xs">
+        <AuthorAvatar author={author} size={20} working />
+        <span className="truncate font-medium" style={{ color: authorColor(author) }}>
+          {roleName(author.role)}
+        </span>
+        <TypingDots />
+      </span>
+      <span key={doing.id} className="anim-appear line-clamp-2 shimmer-text">
+        {doing.text || t('conversation.agent.starting')}
+      </span>
+    </span>
+  )
 }
