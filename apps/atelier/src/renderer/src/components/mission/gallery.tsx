@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { cn } from 'cn'
 import { t } from '../../../../shared/i18n'
@@ -22,24 +22,40 @@ function keepFailed(): void {
   toast.custom((id) => <DesktopToast tone="attention" title={t('gallery.failed')} line={t('gallery.failedLine')} onOpen={() => toast.dismiss(id)} onClose={() => toast.dismiss(id)} />)
 }
 
+/** What makes a gallery another: its items, by id, in order (an item is never edited, only kept or removed). */
+const signatureOf = (items: GalleryItem[]): string => items.map((x) => x.id).join(' ')
+
 /**
  * A mission's gallery as its page holds it (Theo, 2026-10-29): what the person or its brain kept from the conversation,
  * read every few seconds — its brain keeps through the MCP server, in another process —, and the reach its
- * conversation gets to keep one more or take one back (content/keep.tsx).
+ * conversation gets to keep one more or take one back (content/keep.tsx). A reading that finds the same items leaves
+ * the state as it was, so the page doesn't draw again every few seconds for nothing; a hidden window doesn't read, and
+ * reads at once when it shows again.
  */
 export function useGallery(mission: string): { items: GalleryItem[]; reach: GalleryReach } {
   const [items, setItems] = useState<GalleryItem[]>([])
-  const read = useCallback(() => window.atelier.mission.gallery(mission).then(setItems), [mission])
+  // What was last put in the state: compared outside React, a same reading never even asks it to draw again.
+  const shown = useRef('')
+  const read = useCallback(
+    () =>
+      window.atelier.mission.gallery(mission).then((next) => {
+        const signature = signatureOf(next)
+        if (signature === shown.current) return
+        shown.current = signature
+        setItems(next)
+      }),
+    [mission],
+  )
   useEffect(() => {
-    let alive = true
-    const tick = (): void => void window.atelier.mission.gallery(mission).then((x) => alive && setItems(x))
+    const tick = (): void => void (document.visibilityState !== 'hidden' && read())
     tick()
     const timer = setInterval(tick, 3000)
+    document.addEventListener('visibilitychange', tick)
     return () => {
-      alive = false
       clearInterval(timer)
+      document.removeEventListener('visibilitychange', tick)
     }
-  }, [mission])
+  }, [read])
   const reach = useMemo<GalleryReach>(
     () => ({
       kept: new Map(items.map((x) => [x.anchor, x.id])),
@@ -69,15 +85,42 @@ const momentOf = (x: GalleryItem, short = false): string =>
 const shownAt = (x: GalleryItem): HTMLElement | null => document.querySelector<HTMLElement>(`[data-media="${CSS.escape(x.anchor)}"]`)
 
 /**
+ * Which items the conversation still shows (`shownAt`): read when the items change, and again once the page changes
+ * — a message drawn, a section scrolled into view, a summary that rewrote the thread —, at most every half second, so
+ * a stream that writes every frame costs two readings a second. A reading that finds the same ones keeps the state as it was.
+ */
+function usePresent(items: GalleryItem[]): ReadonlySet<string> {
+  const [present, setPresent] = useState<ReadonlySet<string>>(() => new Set())
+  useEffect(() => {
+    const check = (): void => {
+      const next = new Set(items.filter((x) => shownAt(x)).map((x) => x.id))
+      setPresent((now) => (now.size === next.size && [...next].every((id) => now.has(id)) ? now : next))
+    }
+    check()
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const observer = new MutationObserver(() => {
+      timer ??= setTimeout(() => {
+        timer = undefined
+        check()
+      }, 500)
+    })
+    observer.observe(document.body, { childList: true, subtree: true })
+    return () => {
+      observer.disconnect()
+      clearTimeout(timer)
+    }
+  }, [items])
+  return present
+}
+
+/**
  * The gallery's pane: its items in a grid of thumbnails, the newest first — each its title, who kept it and when,
  * « Voir dans la conversation » while the conversation still shows it, and its removal —; a click opens it in large
  * in the app's one viewer, from where one goes through the others.
  */
 export function MissionGallery({ items, reach }: { items: GalleryItem[]; reach: GalleryReach }): React.JSX.Element {
   const [shown, setShown] = useState<number | null>(null)
-  // Which ones the conversation still shows, read once it is drawn.
-  const [present, setPresent] = useState<Set<string>>(new Set())
-  useEffect(() => setPresent(new Set(items.filter((x) => shownAt(x)).map((x) => x.id))), [items])
+  const present = usePresent(items)
   if (items.length === 0) return <EmptyState icon={ImagesFill}>{t('gallery.empty')}</EmptyState>
   const media: Media[] = items.map((x) =>
     x.kind === 'image' ?

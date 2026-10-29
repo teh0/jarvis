@@ -134,4 +134,54 @@ describe('useGallery', () => {
     await act(async () => got!.reach.keep({ kind: 'image', title: 'Grande', src: 'data:image/png;base64,AAAA' }))
     await waitFor(() => expect(toast.custom).toHaveBeenCalledTimes(2))
   })
+
+  it('leaves the state alone while nothing changes, and does not read in a hidden window', async () => {
+    let got: ReturnType<typeof useGallery> | null = null
+    let renders = 0
+    const Probe = (): null => {
+      got = useGallery('m1')
+      renders++
+      return null
+    }
+    vi.useFakeTimers()
+    try {
+      render(<Probe />)
+      await act(async () => got!.reach.keep({ kind: 'image', title: 'Capture', src: 'atelier://demo/4' }))
+      await act(async () => void (await vi.advanceTimersByTimeAsync(0)))
+      expect(got!.items).toHaveLength(1)
+      const before = renders
+      const reads = vi.mocked(window.atelier.mission.gallery).mock.calls.length
+      await act(async () => void (await vi.advanceTimersByTimeAsync(9000)))
+      expect(vi.mocked(window.atelier.mission.gallery).mock.calls.length).toBe(reads + 3)
+      expect(renders).toBe(before)
+      const hidden = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+      await act(async () => void (await vi.advanceTimersByTimeAsync(9000)))
+      expect(vi.mocked(window.atelier.mission.gallery).mock.calls.length).toBe(reads + 3)
+      hidden.mockRestore()
+      await act(async () => void document.dispatchEvent(new Event('visibilitychange')))
+      expect(vi.mocked(window.atelier.mission.gallery).mock.calls.length).toBe(reads + 4)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})
+
+describe("the gallery's place in the conversation", () => {
+  it('appears once the conversation draws the media, after the gallery was read', async () => {
+    vi.useFakeTimers()
+    try {
+      const { queryByRole } = render(<MissionGallery items={[item({ anchor: 'k9' })]} reach={reach()} />)
+      expect(queryByRole('button', { name: 'Voir dans la conversation' })).toBeNull()
+      const drawn = document.createElement('figure')
+      drawn.dataset.media = 'k9'
+      await act(async () => {
+        document.body.appendChild(drawn)
+        await vi.advanceTimersByTimeAsync(600)
+      })
+      expect(queryByRole('button', { name: 'Voir dans la conversation' })).toBeTruthy()
+      drawn.remove()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })
