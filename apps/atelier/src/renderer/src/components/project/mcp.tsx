@@ -313,7 +313,7 @@ function TokenDialog({
   }
   return (
     <Dialog open onOpenChange={(open) => !open && onDone()}>
-      <DialogContent showCloseButton={false} className="w-[460px] gap-0">
+      <DialogContent showCloseButton={false} className="w-dialog gap-0">
         <DialogTitle className="mb-1 flex items-center gap-2.5 heading-md">
           <KeyRound className="size-5 text-muted" aria-hidden />
           {t('mcpSection.tokenTitle')}

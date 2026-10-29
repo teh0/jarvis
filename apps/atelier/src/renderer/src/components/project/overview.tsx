@@ -117,7 +117,7 @@ export function ProjectOverview({
       )}
 
       {/* What runs, beside the state of the repo. */}
-      <div className="grid grid-cols-1 gap-8 @min-[900px]:grid-cols-[minmax(0,1fr)_minmax(0,380px)]">
+      <div className="grid grid-cols-1 gap-8 @min-4xl:grid-cols-[minmax(0,1fr)_minmax(0,380px)]">
         <Panel title={t('overview.running')} count={running.length}>
           {running.length === 0 ? (
             <div className="flex flex-col items-center gap-3 px-6 py-8 text-center">

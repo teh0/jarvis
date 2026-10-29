@@ -55,7 +55,7 @@ export default function ProjectPiece({
       </RowGroup>
     )
   return (
-    <article className={cn(cardClass(), 'doc max-w-[820px] px-6 py-5')}>
+    <article className={cn(cardClass(), 'doc max-w-reading px-6 py-5')}>
       <div className="mb-3 font-mono text-xs text-muted">{piece.file}</div>
       <ReactMarkdown>{text.replace(/<!--[\s\S]*?-->/g, '')}</ReactMarkdown>
     </article>

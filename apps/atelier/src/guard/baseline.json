@@ -22,25 +22,8 @@
     }
   },
   "arbitrarySizeValues": {
-    "total": 31,
-    "files": {
-      "apps/atelier/src/renderer/src/components/content/chart.tsx": 2,
-      "apps/atelier/src/renderer/src/components/mission/agentsLive.tsx": 3,
-      "apps/atelier/src/renderer/src/components/mission/demo.tsx": 7,
-      "apps/atelier/src/renderer/src/components/mission/header.tsx": 1,
-      "apps/atelier/src/renderer/src/components/mission/markLine.tsx": 2,
-      "apps/atelier/src/renderer/src/components/mission/notes.tsx": 1,
-      "apps/atelier/src/renderer/src/components/mission/parts.tsx": 1,
-      "apps/atelier/src/renderer/src/components/mission/ticketPanel.tsx": 1,
-      "apps/atelier/src/renderer/src/components/mission/ticketTabs.tsx": 1,
-      "apps/atelier/src/renderer/src/components/project/docs.tsx": 1,
-      "apps/atelier/src/renderer/src/components/project/mcp.tsx": 1,
-      "apps/atelier/src/renderer/src/components/project/overview.tsx": 1,
-      "apps/atelier/src/renderer/src/components/project/overviewParts.tsx": 3,
-      "apps/atelier/src/renderer/src/components/project/overviewStats.tsx": 4,
-      "apps/atelier/src/renderer/src/components/project/piece.tsx": 1,
-      "apps/atelier/src/renderer/src/components/project/secrets.tsx": 1
-    }
+    "total": 0,
+    "files": {}
   },
   "handMadeOverlays": {
     "total": 0,

@@ -86,7 +86,7 @@ export function NoteTimeline({ mission: m }: { mission: MissionView }): React.JS
     ),
   )
   return (
-    <section className="flex max-w-[680px] flex-col gap-section px-6 pt-4 pb-10">
+    <section className="flex max-w-thread flex-col gap-section px-6 pt-4 pb-10">
       {m.brief?.trim() && <NoteBrief mission={m} />}
       {moments.length === 0 && !m.brief?.trim() && <EmptyState icon={NotebookFill}>{t('mission.nothing')}</EmptyState>}
       {(moments.length > 0 || m.brief?.trim()) && (

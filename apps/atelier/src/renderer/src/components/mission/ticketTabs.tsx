@@ -249,7 +249,7 @@ function DoneStep({ run: r, ctx }: { run: RunRow; ctx: Ctx }): React.JSX.Element
         <span className="shrink-0 font-mono text-xs text-muted tabular-nums">{formatDuration(Math.max(0, ms))}</span>
       </Pressable>
       {open && (
-        <div className="anim-arrive mx-4 mb-3 ml-[26px] flex max-w-[70ch] flex-col gap-3 border-l border-subtle pl-3">
+        <div className="anim-arrive mx-4 mb-3 ml-6.5 flex max-w-[70ch] flex-col gap-3 border-l border-subtle pl-3">
           {r.summary && <Prose text={r.summary} />}
           <SubagentWork chatKey={ctx.chatKey} project={ctx.project} cwd={ctx.cwd} callId={r.id} running={false} onOpenInside={ctx.openInside} />
         </div>

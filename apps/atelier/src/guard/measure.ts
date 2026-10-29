@@ -59,7 +59,8 @@ const HARDCODED = new RegExp(
   ].join('|'),
   'g',
 )
-const ARBITRARY = /(?<![\w-])(?:[\w-]+:)*!?([a-z][a-z0-9-]*)-\[([^\]\s]+)\]/g
+// A negative utility (`-ml-[18px]`, `hover:-mt-[2px]`) carries its sign before the name, inside the class
+const ARBITRARY = /(?<![\w-])(?:[\w-]+:)*!?-?([a-z][a-z0-9-]*)-\[([^\]\s]+)\]/g
 const COLOUR_ARBITRARY = new RegExp(`^(?:${COLOUR_UTILITY})$`)
 const isColourValue = (v: string): boolean => /^(?:var\(--|#|rgb|hsl|oklch|oklab|color-mix|color:|image:)/.test(v)
 

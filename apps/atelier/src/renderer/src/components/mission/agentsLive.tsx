@@ -90,7 +90,7 @@ function AgentTree({ run: r, depth, childrenOf, mission, ctx, now, focus, hour }
     <>
       <AgentRun run={r} mission={mission} ctx={ctx} now={now} focus={focus} hour={hour(r.started_at)} />
       {kids.length > 0 && (
-        <div className={cn('border-l border-subtle', depth === 0 ? 'ml-[118px]' : 'ml-[16px]')}>
+        <div className={cn('border-l border-subtle', depth === 0 ? 'ml-29.5' : 'ml-4')}>
           {kids.map((k) => (
             <AgentTree key={k.id} run={k} depth={depth + 1} childrenOf={childrenOf} mission={mission} ctx={ctx} now={now} focus={focus} hour={hour} />
           ))}
@@ -139,7 +139,7 @@ function AgentRun({ run: r, mission: m, ctx, now, focus, hour }: { run: RunRow; 
         {running && doing.text && <span className="col-span-2 col-start-3 min-w-0 truncate text-xs text-muted">{doing.text}</span>}
       </Pressable>
       {open && (
-        <div className="mb-1.5 ml-[118px] border-l border-subtle pr-4 pl-3">
+        <div className="mb-1.5 ml-29.5 border-l border-subtle pr-4 pl-3">
           <SubagentWork chatKey={ctx.chatKey} project={ctx.project} cwd={ctx.cwd} callId={r.id} running={running} onOpenInside={ctx.openInside} compact />
         </div>
       )}

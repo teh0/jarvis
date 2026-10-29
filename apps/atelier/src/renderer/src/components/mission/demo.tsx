@@ -38,12 +38,12 @@ const DEMO_STEP_STATE: Record<DemoStepStatus, { state: StateName; label: string 
  * turns while it's played, an empty ring to play.
  */
 function StepMark({ status, running = false }: { status: DemoStepStatus; running?: boolean }): React.JSX.Element {
-  const box = 'grid size-[18px] shrink-0 place-items-center rounded-full'
+  const box = 'grid size-4.5 shrink-0 place-items-center rounded-full'
   if (running && status === 'todo') return <span aria-label={tr('demo.result.running')} className={cn(box, 'animate-spin border-2 border-accent border-t-transparent motion-reduce:animate-none')} />
   if (status === 'ok') return <span aria-label={DEMO_STEP_STATE.ok.label} className={cn(box, 'bg-success text-bg-base-low')}><Check className="size-3" /></span>
   if (status === 'failed') return <span aria-label={DEMO_STEP_STATE.failed.label} className={cn(box, 'bg-danger text-bg-base-low')}><X className="size-3" /></span>
   if (status === 'blocked') return <span aria-label={DEMO_STEP_STATE.blocked.label} className={cn(box, 'border-2 border-warning')}><i className="size-1.5 rounded-full bg-warning" /></span>
-  return <span aria-label={DEMO_STEP_STATE.todo.label} className={cn(box, 'border-[1.5px] border-active')} />
+  return <span aria-label={DEMO_STEP_STATE.todo.label} className={cn(box, 'border-2 border-active')} />
 }
 
 /**
@@ -169,7 +169,7 @@ export default function Demo({ ticket, plain = false, summary = false }: DemoPro
               {tr('demo.summary', { count: passed, total: steps.length })}
               {failedOnly > 0 && <span className="text-danger-text"> · {tr('demo.v3.failed', { count: failedOnly })}</span>}
             </p>
-            <div className="flex h-[3px] overflow-hidden rounded-full bg-border-normal" aria-hidden>
+            <div className="flex h-1 overflow-hidden rounded-full bg-border-normal" aria-hidden>
               <i className="block h-full bg-success" style={{ width: `${(passed / steps.length) * 100}%` }} />
               <i className="block h-full bg-danger" style={{ width: `${(failedOnly / steps.length) * 100}%` }} />
             </div>
@@ -182,7 +182,7 @@ export default function Demo({ ticket, plain = false, summary = false }: DemoPro
               <ul className="mt-1 flex flex-col">
                 {todo.map((line, i) => (
                   <li key={i} className="flex items-start gap-2 py-0.5">
-                    <Circle className="mt-[5px] size-2 shrink-0 text-faint" />
+                    <Circle className="mt-1.5 size-2 shrink-0 text-faint" />
                     <span>{line}</span>
                   </li>
                 ))}
@@ -215,7 +215,7 @@ export default function Demo({ ticket, plain = false, summary = false }: DemoPro
                       <ChevronRight className={cn('size-4 shrink-0 text-subtle transition-transform duration-120', open && 'rotate-90')} />
                     </Pressable>
                     {open && (
-                      <div className="flex flex-col gap-3 pt-0.5 pr-3 pb-4 pl-[42px] text-sm leading-[1.55]">
+                      <div className="flex flex-col gap-3 pt-0.5 pr-3 pb-4 pl-10.5 text-sm leading-[1.55]">
                         {x.title && !plain && (
                           <p className="text-default">
                             <Inline text={g.label(x)} />
@@ -244,7 +244,7 @@ export default function Demo({ ticket, plain = false, summary = false }: DemoPro
                               {tr(terminal ? 'demo.showOutput' : 'demo.showCapture')}
                             </Button>
                             {output[x.id] && (
-                              <Pressable onClick={() => setZoom(x.id)} title={tr('demo.enlarge')} className="max-h-[240px] w-full max-w-[640px] overflow-y-auto rounded-control text-left">
+                              <Pressable onClick={() => setZoom(x.id)} title={tr('demo.enlarge')} className="max-h-60 w-full max-w-thread overflow-y-auto rounded-control text-left">
                                 <img src={`atelier://demo/${x.id}?v=${encodeURIComponent(x.ended_at ?? '')}`} alt={tr('demo.screenshotAlt', { n: x.n })} className="w-full object-contain object-top" />
                               </Pressable>
                             )}

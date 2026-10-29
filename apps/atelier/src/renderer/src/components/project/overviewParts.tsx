@@ -31,7 +31,7 @@ export function OverviewBanner({ project, about, stacks, links }: { project: Pro
     <section className="overflow-hidden rounded-card border border-muted bg-input">
       <div
         aria-hidden
-        className="project-banner relative h-[136px] overflow-hidden"
+        className="project-banner relative h-34 overflow-hidden"
         style={{ '--hue': h, '--hue-2': (h + 60) % 360 } as React.CSSProperties}
       >
         {icon && <img src={icon.url} alt="" draggable={false} className="absolute inset-0 size-full scale-[1.8] object-cover opacity-80 blur-3xl saturate-150" />}
@@ -70,7 +70,7 @@ export function OverviewBanner({ project, about, stacks, links }: { project: Pro
 
 function LinkPill({ icon: Icon, label, mono = false, onClick }: { icon: LucideIcon; label: string; mono?: boolean; onClick: () => void }): React.JSX.Element {
   return (
-    <Pressable onClick={onClick} className={cn('flex h-8 max-w-[240px] items-center gap-1.5 rounded-full bg-surface-higher px-3 text-default transition-colors duration-120 hover:bg-selected hover:text-default', mono ? 'font-mono text-xs' : 'text-sm')}>
+    <Pressable onClick={onClick} className={cn('flex h-8 max-w-60 items-center gap-1.5 rounded-full bg-surface-higher px-3 text-default transition-colors duration-120 hover:bg-selected hover:text-default', mono ? 'font-mono text-xs' : 'text-sm')}>
       <Icon className="size-3.5 shrink-0" />
       <span className="truncate">{label}</span>
     </Pressable>
@@ -82,7 +82,7 @@ export function Action({ icon: Icon, label, sub, mono = false, onClick }: { icon
   return (
     <Card tone="sunken" onClick={onClick} className="group flex min-w-0 items-center gap-3 px-3.5 py-3">
       <span className="grid size-10 shrink-0 place-items-center rounded-full bg-surface-higher text-default transition-colors duration-120 group-hover:bg-selected group-hover:text-default">
-        <Icon className="size-[18px]" />
+        <Icon className="size-4.5" />
       </span>
       <span className="flex min-w-0 flex-col">
         <span className="truncate text-sm font-medium text-default">{label}</span>

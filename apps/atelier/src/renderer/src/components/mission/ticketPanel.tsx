@@ -272,7 +272,7 @@ function TicketAgents({ mission: m, ticket, ctx, now, selected, onOpen }: { miss
       </section>
     )
   return (
-    <aside aria-label={t('missionChannel.members.title')} className="flex w-[272px] shrink-0 flex-col overflow-y-auto border-l border-region bg-column px-2 pb-4">
+    <aside aria-label={t('missionChannel.members.title')} className="flex w-members shrink-0 flex-col overflow-y-auto border-l border-region bg-column px-2 pb-4">
       {runs.length === 0 ? (
         <p className="px-2 pt-5 text-xs text-subtle">{t('missionChannel.members.none')}</p>
       ) : (

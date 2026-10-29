@@ -76,7 +76,7 @@ export function StopAll({ onStop }: { onStop: () => void }): React.JSX.Element {
         {t('mission.stopAll.button')}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent heading={t('mission.stopAll.bar')} className="w-[400px]" bodyClassName="gap-3">
+        <DialogContent heading={t('mission.stopAll.bar')} className="w-dialog" bodyClassName="gap-3">
           <div className="flex min-w-0 flex-col gap-1.5">
             <DialogTitle className="text-sm font-medium text-default">{t('mission.stopAll.title')}</DialogTitle>
             <DialogDescription className="text-xs leading-snug text-muted">{t('mission.stopAll.body')}</DialogDescription>

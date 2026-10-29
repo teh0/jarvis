@@ -94,7 +94,7 @@ function MissionDetails({ mission: m, projectName, diff, onReleases }: { mission
           </Button>
         </PopoverTrigger>
       </Tooltip>
-      <PopoverContent align="end" sideOffset={6} className="w-[360px] rounded-card p-2">
+      <PopoverContent align="end" sideOffset={6} className="w-sheet rounded-card p-2">
         <div className={row}>
           <span className={label}>{t('missionChannel.details.id')}</span>
           <span className="min-w-0 flex-1 truncate font-mono text-xs text-default">{missionId(projectName, m.number)}</span>

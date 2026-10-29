@@ -86,7 +86,7 @@ export default function ProjectSecrets({ project }: { project: Project }): React
 
       {adding && (
         <Dialog open onOpenChange={(open) => !open && setAdding(null)}>
-          <DialogContent showCloseButton={false} className="w-[440px] gap-0" aria-describedby={undefined}>
+          <DialogContent showCloseButton={false} className="w-dialog gap-0" aria-describedby={undefined}>
             <DialogTitle className="mb-4 flex items-center gap-2.5 heading-md">
               <KeyRound className="size-5 text-muted" aria-hidden />
               {adding.scope === 'studio' ? t('projectSecrets.addStudio') : t('projectSecrets.add')}

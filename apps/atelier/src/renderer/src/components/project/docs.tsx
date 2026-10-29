@@ -81,7 +81,7 @@ export function ProjectGlossary({ project }: { project: Project }): React.JSX.El
       </RowGroup>
     )
   return (
-    <article className={cn(cardClass(), 'doc max-w-[820px] px-6 py-5')}>
+    <article className={cn(cardClass(), 'doc max-w-reading px-6 py-5')}>
       <div className="mb-3 font-mono text-xs text-muted">{g.file}</div>
       <ReactMarkdown>{g.text}</ReactMarkdown>
     </article>

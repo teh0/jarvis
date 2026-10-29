@@ -103,16 +103,16 @@ export function Fortnight({ project, overview, home, discussions }: { project: s
   return (
     <section className="flex flex-col gap-3">
       <SectionHeader>{t('overview.fortnight')}</SectionHeader>
-      <div className="grid grid-cols-2 gap-3 @min-[900px]:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 @min-4xl:grid-cols-4">
         <Tile label={t('overview.kpi.commits')} value={String(commits.length)} foot={overview?.before === undefined ? t('overview.kpi.on14') : versus(commits.length, overview.before)}>
           {commits.length > 0 && (
             // A bar a day, the busiest at full height; a day at zero keeps a hairline so the days stay in place.
-            <span className="mb-1 flex h-8 items-end gap-[3px]" role="img" aria-label={t('overview.kpi.perDay')}>
+            <span className="mb-1 flex h-8 items-end gap-1" role="img" aria-label={t('overview.kpi.perDay')}>
               {perDay.map((n, k) => (
                 <i
                   key={k}
                   title={`${DAY_LABEL.format(days[k])} : ${t('overview.commits', { count: n })}`}
-                  className={cn('flex-1 rounded-t-[3px] rounded-b-[1px]', n > 0 ? 'bg-accent' : 'bg-border-muted')}
+                  className={cn('flex-1 rounded-t-cell', n > 0 ? 'bg-accent' : 'bg-border-muted')}
                   style={{ height: n > 0 ? `${Math.max(18, (n / top) * 100)}%` : 2 }}
                 />
               ))}

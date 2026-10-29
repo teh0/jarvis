@@ -156,7 +156,7 @@ export function Chart({ source, bare = false, height: H = 240 }: { source: strin
           )}
           {at !== null && !across && (
             <div
-              className="pointer-events-none absolute top-2 z-10 flex min-w-[140px] flex-col gap-1 rounded-control border border-strong bg-base-lowest px-3 py-2 text-xs shadow-float"
+              className="pointer-events-none absolute top-2 z-10 flex min-w-35 flex-col gap-1 rounded-control border border-strong bg-base-lowest px-3 py-2 text-xs shadow-float"
               style={cx(at) > width / 2 ? { right: width - cx(at) + 12 } : { left: cx(at) + 12 }}
             >
               <span className="font-medium text-default">{x[at]}</span>
@@ -277,7 +277,7 @@ function BarsAcross({ spec, width, at, setAt, lo, hi }: { spec: ChartSpec; width
         })}
       </svg>
       {at !== null && !one && (
-        <div className="pointer-events-none absolute z-10 flex min-w-[140px] flex-col gap-1 rounded-control border border-strong bg-base-lowest px-3 py-2 text-xs shadow-float" style={{ top: at * rowH + rowH + 8, right: 12 }}>
+        <div className="pointer-events-none absolute z-10 flex min-w-35 flex-col gap-1 rounded-control border border-strong bg-base-lowest px-3 py-2 text-xs shadow-float" style={{ top: at * rowH + rowH + 8, right: 12 }}>
           <span className="font-medium text-default">{x[at]}</span>
           {series.map((s, k) => (
             <span key={k} className="flex items-center gap-2 text-default">
