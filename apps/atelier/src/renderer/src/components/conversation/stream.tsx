@@ -101,6 +101,8 @@ export function Stream({
         {g.blocks.map((b, k) => {
           const live = b.kind === 'item' && b.item.kind === 'ai' && streamed !== '' && b.item.text.trim().startsWith(streamed.trim().slice(0, 200))
           const fresh = b.kind === 'run' ? !known.has(b.id === 'fin' ? lastId : b.id.slice(4)) : b.kind !== 'writing' && !known.has(b.id) && !live
+          // A reply seen being written is known once landed: it doesn't fade in again when its writing ends.
+          if (live) known.add(b.id)
           return (
             <BlockLine
               key={b.id}

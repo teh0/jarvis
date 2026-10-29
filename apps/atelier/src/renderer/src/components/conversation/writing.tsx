@@ -1,7 +1,7 @@
 // The reply I'm writing, let out smoothly (Theo, 2026-10-28: 'the text comes out in jolts, I want it smooth').
 import { useEffect, useRef, useState } from 'react'
 import type { Components } from 'react-markdown'
-import { advance, safeCut, FADE_MS, type Chunk } from '@/components/conversation/smooth'
+import { advance, pace, safeCut, FADE_MS, MIN_CPS, type Chunk } from '@/components/conversation/smooth'
 import { MessageProse } from '@/components/conversation/rows'
 import type { Refs } from '@/components/conversation/refs'
 
@@ -22,10 +22,10 @@ const headOf = (text: string): string => text.trimStart().slice(0, 120)
 export function useSmooth(text: string, whole = false): { shown: string; chunks: Chunk[]; now: number; done: boolean } {
   const latest = useRef(text)
   latest.current = text
-  const st = useRef<{ p: number; cut: number; chunks: Chunk[]; last: number; now: number; seen: string }>(null)
+  const st = useRef<{ p: number; cut: number; chunks: Chunk[]; last: number; now: number; seen: string; cps: number }>(null)
   if (!st.current) {
     const from = carry && carry.head && headOf(text).startsWith(carry.head.slice(0, Math.min(carry.head.length, headOf(text).length))) ? Math.min(carry.cut, text.length) : text.length > 80 ? text.length : 0
-    st.current = { p: from, cut: from, chunks: [], last: 0, now: 0, seen: '' }
+    st.current = { p: from, cut: from, chunks: [], last: 0, now: 0, seen: '', cps: MIN_CPS }
   }
   const [, render] = useState(0)
   useEffect(() => {
@@ -47,7 +47,9 @@ export function useSmooth(text: string, whole = false): { shown: string; chunks:
         frame = requestAnimationFrame(step)
         return
       }
-      s.p = advance(s.p, all.length, dt)
+      // The pace eased towards what waits, then the words let out at it: an even flow rather than bursts.
+      s.cps = pace(s.cps, all.length - s.p, dt)
+      s.p = advance(s.p, all.length, dt, s.cps)
       const cut = safeCut(all, Math.floor(s.p), whole, s.cut)
       const now = performance.now()
       const moved = cut > s.cut
@@ -87,5 +89,7 @@ export function useSmooth(text: string, whole = false): { shown: string; chunks:
 export function Writing({ text, links, refs, whole = false }: { text: string; links: Components; refs?: Refs; whole?: boolean }): React.JSX.Element {
   const { shown, chunks, now, done } = useSmooth(text, whole)
   if (done) return <MessageProse text={text} links={links} refs={refs} />
-  return <MessageProse text={shown} links={links} refs={refs} streaming fade={chunks.length > 0 ? { chunks, now } : undefined} />
+  // Landed (`whole`), it goes on from where the writing was: what is already there doesn't rise in again (Theo,
+  // 2026-10-29: at the end the whole block faded in once more).
+  return <MessageProse text={shown} links={links} refs={refs} streaming rise={!whole} fade={chunks.length > 0 ? { chunks, now } : undefined} />
 }

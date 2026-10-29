@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { advance, fadeWords, safeCut, FADE_MS, MIN_CPS } from './smooth'
+import { advance, fadeWords, pace, safeCut, FADE_MS, MIN_CPS } from './smooth'
 
 describe('how fast the words I write come out', () => {
   it('goes at a calm pace when little is waiting', () => {
@@ -13,18 +13,27 @@ describe('how fast the words I write come out', () => {
     const fast = advance(0, 2000, 16)
     expect(fast).toBeGreaterThan(slow * 10)
   })
+  it('eases its pace towards what waits, never jumping', () => {
+    const calm = pace(MIN_CPS, 10, 16)
+    const burst = pace(MIN_CPS, 4000, 16)
+    expect(burst).toBeGreaterThan(calm)
+    // One frame moves the pace only part of the way to what a burst calls for.
+    expect(burst).toBeLessThan(4000 / 0.7 / 4)
+  })
   it('never goes past what has arrived', () => {
     expect(advance(95, 100, 1000)).toBe(100)
   })
-  it('takes about the same short time to catch up whatever the burst', () => {
+  // A burst is spread over a couple of seconds (the writing flows between two of them, rather than jumping on each), and
+  // never lingers: a long one is out within about four.
+  it('lets a burst out over a couple of seconds, a long one within about four', () => {
     const frames = (n: number): number => {
       let p = 0
       let k = 0
       while (p < n && k < 1000) (p = advance(p, n, 16)), k++
       return k
     }
-    expect(frames(400)).toBeLessThan(75)
-    expect(frames(4000)).toBeLessThan(110)
+    expect(frames(400)).toBeLessThan(160)
+    expect(frames(4000)).toBeLessThan(260)
   })
 })
 

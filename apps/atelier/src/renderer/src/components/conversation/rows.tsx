@@ -116,6 +116,7 @@ export const MessageProse = memo(function MessageProse({
   refs = null,
   className,
   streaming = false,
+  rise = true,
   fade,
 }: {
   text: string
@@ -124,13 +125,15 @@ export const MessageProse = memo(function MessageProse({
   className?: string
   /** being written: a caret at its end */
   streaming?: boolean
+  /** being written: each new paragraph rises in (not when it goes on from words already shown) */
+  rise?: boolean
   /** being written: the words just let out, fading in (writing.tsx) */
   fade?: Parameters<typeof fadeWords>[0]
 }): React.JSX.Element {
   return (
     // Bare, the feed's whole width as Discord's (Theo, 2026-10-27), with a rhythm (index.css `.chat-prose`): a long
     // answer reads as paragraphs, not as a block (Theo, 2026-10-14, then 2026-10-25: a raw block reads as unfinished).
-    <div className={cn('chat-prose min-w-0', className)} data-streaming={streaming ? '' : undefined}>
+    <div className={cn('chat-prose min-w-0', className)} data-streaming={streaming ? '' : undefined} data-rise={streaming && rise ? '' : undefined}>
       <Markdown remarkPlugins={[remarkGfm, ...richRemark, [refsPlugin, { refs }]]} rehypePlugins={fade ? [...richRehype, [fadeWords, fade]] : richRehype} components={{ ...links, ...codeComponents, ...richComponents, ...tableCells }} urlTransform={keepJarvisLinks}>
         {text}
       </Markdown>

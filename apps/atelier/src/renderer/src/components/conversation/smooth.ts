@@ -1,16 +1,28 @@
 // The words I write, let out smoothly: how fast, and where they may stop (no React here; `writing.tsx` drives it).
 
 /** The calm pace when little is waiting, in characters a second. */
-export const MIN_CPS = 90
-/** What waits is let out within about this long: a burst catches up quickly, a trickle stays calm. */
-const CATCH_UP_MS = 250
+export const MIN_CPS = 70
+/**
+ * What waits is let out within about this long. Long enough to spread a burst over the pause before the next one
+ * (Theo, 2026-10-29: the writing still came in jolts — fast on each burst, then still), short enough to keep up.
+ */
+const CATCH_UP_MS = 700
+/** How long the pace takes to follow what waits: it changes smoothly, never in a jump. */
+const EASE_MS = 300
 
-/** Where the reveal goes after `dt` ms, from `shown` towards the `target` characters arrived. */
-export function advance(shown: number, target: number, dt: number): number {
-  const backlog = target - shown
-  if (backlog <= 0) return target
-  const cps = Math.max(MIN_CPS, (backlog * 1000) / CATCH_UP_MS)
-  return Math.min(target, shown + (cps * dt) / 1000)
+/** The pace what waits calls for, in characters a second. */
+const wanted = (backlog: number): number => Math.max(MIN_CPS, (backlog * 1000) / CATCH_UP_MS)
+
+/** The pace after `dt` ms, eased from `cps` towards what the `backlog` calls for. */
+export function pace(cps: number, backlog: number, dt: number): number {
+  const to = wanted(Math.max(0, backlog))
+  return cps + (to - cps) * Math.min(1, dt / EASE_MS)
+}
+
+/** Where the reveal goes after `dt` ms, from `shown` towards the `target` characters arrived, at `cps` (else the pace the backlog calls for). */
+export function advance(shown: number, target: number, dt: number, cps = wanted(target - shown)): number {
+  if (target - shown <= 0) return target
+  return Math.min(target, shown + (Math.max(MIN_CPS, cps) * dt) / 1000)
 }
 
 /** A line's marks left open: half a bold, a code, a link — raw marks would flash before turning into style. */
