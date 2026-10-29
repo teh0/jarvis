@@ -1,4 +1,4 @@
-import { AgentFace, type FaceDrawing } from '@/components/ui/agent-face'
+import { AgentFace, SliceTile, type FaceDrawing } from '@/components/ui/agent-face'
 import { ROLES, roleColor } from '@/components/conversation/roles'
 
 /** A round eye at (x, y), as path data. */
@@ -17,4 +17,9 @@ const TEAM = ROLES.map(roleColor)
  */
 export function JarvisMark({ size = 40, working = false, className }: { size?: number; working?: boolean; className?: string }): React.JSX.Element {
   return <AgentFace face={FACE} tint="var(--accent)" size={size} working={working} slices={TEAM} className={className} />
+}
+
+/** Jarvis's colours as a logo, without his face, drawn inside another drawing: the back of the Implementer's laptop. */
+export function JarvisTile({ x, y, size }: { x: number; y: number; size: number }): React.JSX.Element {
+  return <SliceTile slices={TEAM} x={x} y={y} size={size} />
 }

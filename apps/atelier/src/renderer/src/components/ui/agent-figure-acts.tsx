@@ -1,5 +1,6 @@
 import type { Role } from '@/components/conversation/roles'
 import { Arm, Group, Part, Reach } from './agent-figure-rig'
+import { JarvisTile } from './jarvis-mark'
 import './agent-figure-acts.css'
 
 /**
@@ -132,7 +133,8 @@ export const WORK: Record<Exclude<Role, 'agent'>, { props: React.ReactNode } | {
       </>
     ),
   },
-  // Behind his laptop, its lid up to two thirds of his face: he types in bursts, the screen's light flickering on him.
+  // Behind his laptop, its lid up to two thirds of his face, Jarvis's colours as its logo: he types in bursts, the
+  // screen's light flickering on him.
   implementer: {
     props: (
       <>
@@ -144,7 +146,8 @@ export const WORK: Record<Exclude<Role, 'agent'>, { props: React.ReactNode } | {
         <Part>
           <path d="M23.5 34.5H56.5L55 50H25Z" className="fig-lid" />
           <path d="M20 50H60" className="fig-laptop-base" />
-          <path d="M37 40l2.2 1.6l-2.2 1.6M40.6 44h3" className="fig-prompt" />
+          {/* Jarvis's own colours on the back of the lid, his laptop's logo (Theo, 2026-10-29). */}
+          <JarvisTile x={36.6} y={38.6} size={6.8} />
         </Part>
         {(
           [

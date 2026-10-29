@@ -24,6 +24,26 @@ function slice(k: number, n: number): string {
   return `M${BOX / 2} ${BOX / 2}L${at(from)}L${at(from + 360 / n)}Z`
 }
 
+/**
+ * The shell's parts alone, without a face, as a small square drawn inside another drawing at (x, y): Jarvis's colours
+ * as a logo (on the back of the Implementer's laptop), rounded as the plate is.
+ */
+export function SliceTile({ slices, x, y, size }: { slices: readonly string[]; x: number; y: number; size: number }): React.JSX.Element {
+  const id = `st${useId().replace(/[^\w-]/g, '')}`
+  return (
+    <svg x={x} y={y} width={size} height={size} viewBox={`0 0 ${BOX} ${BOX}`} aria-hidden>
+      <clipPath id={id}>
+        <rect width={BOX} height={BOX} rx={BOX * PLATE_CORNER} />
+      </clipPath>
+      <g clipPath={`url(#${id})`}>
+        {slices.map((color, k) => (
+          <path key={k} d={slice(k, slices.length)} className="agent-face-slice" style={{ '--slice': color } as React.CSSProperties} />
+        ))}
+      </g>
+    </svg>
+  )
+}
+
 /** A blink's delay, stable for a face and different from its neighbours', so a row of faces never blinks together. */
 function blinkDelay(face: FaceDrawing): number {
   const hash = [...(face.eyes ?? '') + face.lines].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 997, 7)

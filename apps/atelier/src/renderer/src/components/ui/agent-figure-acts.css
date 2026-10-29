@@ -139,7 +139,6 @@
 .fig-lid { fill: var(--figure-graphite); stroke: var(--figure-steel); stroke-width: 1; stroke-linejoin: round; }
 .fig-laptop-base { stroke: var(--figure-steel); stroke-width: 2; stroke-linecap: round; }
 /* The `>_` on the lid's back, the app's own mark. */
-.fig-prompt { fill: none; stroke: var(--figure-limb); stroke-width: 0.9; stroke-linecap: round; stroke-linejoin: round; opacity: 0.85; }
 .fig-screen-light { opacity: 0; }
 .fig-screen-glow { fill: var(--figure-screen); filter: blur(3px); }
 @keyframes fig-screen-light { 0% { opacity: 0.28; } 8% { opacity: 0.2; } 14% { opacity: 0.32; } 22% { opacity: 0.22; } 30% { opacity: 0.3; } 46% { opacity: 0.36; } 70% { opacity: 0.26; } 80% { opacity: 0.32; } 90% { opacity: 0.22; } }
