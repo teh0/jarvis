@@ -2,15 +2,29 @@ import { useEffect, useRef, useState } from 'react'
 import { chatOf, reduceChat, type ChatState } from '../../../../shared/chat'
 
 /**
+ * The last conversations opened, as they were left: going back to one draws it at once, from here, while its transcript
+ * is read again underneath (Theo, 2026-10-29: going from one discussion to another « saccade / blink », as if data
+ * reloaded). A few only, the most recent kept.
+ */
+const recent = new Map<string, ChatState>()
+const KEEP = 8
+function remember(chatKey: string, s: ChatState): void {
+  recent.delete(chatKey)
+  recent.set(chatKey, s)
+  if (recent.size > KEEP) recent.delete(recent.keys().next().value as string)
+}
+
+/**
  * A session's conversation, as the chat reads it: its transcript first, then what arrives live.
  * `known` holds the items there when it opened (they don't animate in); `loads` counts the
- * readings, for whoever must react to a fresh one. One render per frame at most: text streams in
- * many small pieces.
+ * readings, for whoever must react to a fresh one — one already, when it opens from `recent`. One render per frame at
+ * most: text streams in many small pieces.
  */
 export function useChat(chatKey: string, project: string, closed = ''): { s: ChatState; known: Set<string>; loads: number } {
-  const state = useRef<ChatState>(chatOf([]))
-  const known = useRef(new Set<string>())
-  const [loads, setLoads] = useState(0)
+  const kept = recent.get(chatKey)
+  const state = useRef<ChatState>(kept ?? chatOf([]))
+  const known = useRef(new Set<string>(kept?.items.map((i) => i.id)))
+  const [loads, setLoads] = useState(kept ? 1 : 0)
   const [, setTick] = useState(0)
   const frame = useRef(0)
   const redraw = (): void => {
@@ -23,7 +37,8 @@ export function useChat(chatKey: string, project: string, closed = ''): { s: Cha
 
   useEffect(() => {
     let alive = true
-    state.current = chatOf([])
+    const shown = recent.get(chatKey)
+    state.current = shown ?? chatOf([])
     const early: unknown[] = []
     let loaded = false
     const off = window.atelier.chat.onRecord((key, r) => {
@@ -38,13 +53,17 @@ export function useChat(chatKey: string, project: string, closed = ''): { s: Cha
       for (const r of early) reduceChat(s, r as Record<string, unknown>)
       if (busy) s.busy = true
       state.current = s
-      known.current = new Set(s.items.map((i) => i.id))
+      // What was already drawn from `recent` doesn't come in again; only what is new since does.
+      known.current = new Set((shown ?? s).items.map((i) => i.id))
       loaded = true
-      setLoads((n) => n + 1)
+      remember(chatKey, s)
+      if (shown) redraw()
+      else setLoads((n) => n + 1)
     })
     return () => {
       alive = false
       off()
+      if (loaded) remember(chatKey, state.current)
     }
   }, [chatKey, project])
 
