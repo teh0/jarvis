@@ -20,12 +20,13 @@ import {
 import { DatabaseSync } from 'node:sqlite'
 import { execFileSync } from 'node:child_process'
 import { writeFileSync, readFileSync, existsSync, rmSync, mkdirSync, readdirSync } from 'node:fs'
-import { join, dirname } from 'node:path'
+import { join, dirname, resolve } from 'node:path'
 // The one rule for a shipment's links, shared with the screen (bundled with this file by build:mcp).
 import { checkShipmentLinks, shipmentLinksOf } from '../shared/shipmentLinks.mjs'
 import { baseBranchOf } from '../shared/foundationBase.mjs'
 import { linkEnvs } from '../shared/envLinks.mjs'
 import { committedAfterCode, tickBox } from '../shared/planBoxes.mjs'
+import { checkGalleryItem, imageTypeOf, mediaKey, MAX_GALLERY_BYTES } from '../shared/gallery.mjs'
 
 const arg = (name) => {
   const i = process.argv.indexOf(`--${name}`)
@@ -580,6 +581,22 @@ const TOOLS = [
     },
   },
   {
+    name: 'gallery_keep',
+    description:
+      "Keep a diagram, a chart or a picture in this mission's gallery, a tab beside the conversation where the user finds it again — what they will want to come back to, such as the architecture diagram they validated or the demo capture they accepted. The gallery holds its own copy, so it outlives the conversation. The same media is kept once.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        kind: { type: 'string', enum: ['diagram', 'chart', 'image'] },
+        title: { type: 'string', maxLength: 80, description: "a few words in the user's language: \"Architecture validée\"" },
+        source: { type: 'string', description: "a diagram's Mermaid source or a chart's JSON, exactly as written in the conversation's ```mermaid or ```chart block" },
+        path: { type: 'string', description: 'an image: its file (PNG, JPEG, GIF or WebP, 15 MB at most), absolute or from your working folder' },
+      },
+      required: ['kind', 'title'],
+      additionalProperties: false,
+    },
+  },
+  {
     name: 'release_stages',
     description:
       "Declare the project's release tracks as `.jarvis/release.md` writes them: one per part, its stages in order. Each part you pass is replaced whole; a stage no longer listed is kept retired, for the shipments that reached it; parts you don't pass stay as they are. Call it before recording a shipment, and again whenever release.md changed. Labels in the person's language.",
@@ -865,7 +882,7 @@ const JARVIS_TOOLS = [
   'setup_open', 'secret_request', 'secret_list', 'secret_set',
   'ticket_read', 'plan_write', 'plan_section', 'plan_check', 'preview', 'device',
   'demo_plan', 'demo_step', 'demo_summary', 'project_sketch', 'mission_read', 'mission_write', 'mission_ticket',
-  'release_stages', 'release_record',
+  'release_stages', 'release_record', 'gallery_keep',
 ]
 const TOOLS_BY_PHASE = {
   discussion: JARVIS_TOOLS,
@@ -1249,6 +1266,37 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           (checked.links.length ? ` Links: ${checked.links.map((l) => `${l.label} (${l.kind})`).join(', ')}.` : '') +
           (a.link !== undefined ? ' link is deprecated and shows untyped: give links, each with its kind.' : ''),
       )
+    }
+
+    case 'gallery_keep': {
+      const m = SESSION ? db.prepare('select * from mission where session = ?').get(SESSION) : null
+      if (!m) return textResult("gallery_keep keeps a media in this session's mission's gallery, and this session carries no mission.", true)
+      const checked = checkGalleryItem(a)
+      if (checked.error) return textResult(checked.error, true)
+      let bytes = null
+      let mediaType = ''
+      let anchor = mediaKey(checked.source)
+      if (checked.kind === 'image') {
+        if (!a.path) return textResult('Refused: an image needs its path.', true)
+        const file = resolve(String(a.path))
+        try {
+          bytes = readFileSync(file)
+        } catch {
+          return textResult(`Refused: ${file} can't be read.`, true)
+        }
+        mediaType = imageTypeOf(bytes)
+        if (!mediaType) return textResult('Refused: the image must be a PNG, JPEG, GIF or WebP file.', true)
+        if (bytes.length > MAX_GALLERY_BYTES) return textResult('Refused: the image is over 15 MB.', true)
+        // Known by the address it was given, as the conversation would show it (`![](path)`).
+        anchor = mediaKey(String(a.path))
+      }
+      const kept = db.prepare('select title from gallery_item where mission = ? and anchor = ?').get(m.id, anchor)
+      if (kept) return textResult(`Already in the gallery: « ${kept.title} ».`)
+      const id = `g${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
+      db.prepare("insert into gallery_item (id, mission, kind, title, source, bytes, media_type, anchor, kept_by, kept_at) values (?, ?, ?, ?, ?, ?, ?, ?, 'jarvis', ?)").run(
+        id, m.id, checked.kind, checked.title, checked.source, bytes, mediaType, anchor, now(),
+      )
+      return textResult(`In the gallery: « ${checked.title} » (${checked.kind}).`)
     }
 
     case 'mission_ticket': {

@@ -70,6 +70,8 @@ production): only then is a ticket « livré ». Skip one that doesn't apply, sa
 
 **What you'd keep in your head goes on the map**, where `mission_write` says (what was learned, what
 to follow up, what waits on the person), so a fresh session can take over.
+What the person will want to find again — a diagram they validated, a demo capture they accepted —
+goes in the mission's gallery with `gallery_keep`.
 
 Done when the map has the ticket's current step.
 

@@ -1262,6 +1262,29 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
         create index if not exists idx_turn_facts_session on turn_facts(session);
       `),
   },
+  {
+    // A mission's gallery (2026-10-29): a diagram, a chart or a picture kept from its conversation, by the person or by
+    // its brain (gallery_keep), each with a copy of what it shows — the source, the spec, the bytes —, never a link
+    // into the transcript, which a summary rewrites. `anchor` finds it again in the conversation (shared/gallery.mjs);
+    // the same media is kept once.
+    name: "a mission's gallery",
+    run: (d) =>
+      d.exec(`
+        create table if not exists gallery_item (
+          id         text primary key,
+          mission    text not null,
+          kind       text not null,
+          title      text not null default '',
+          source     text not null default '',
+          bytes      blob,
+          media_type text not null default '',
+          anchor     text not null,
+          kept_by    text not null,
+          kept_at    text not null,
+          unique (mission, anchor)
+        );
+      `),
+  },
 ]
 
 /** A folder's GitHub repo, `owner/name`, from its `origin`; '' when it has none. */
