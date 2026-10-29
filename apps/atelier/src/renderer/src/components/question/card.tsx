@@ -5,7 +5,6 @@ import { formatReply } from '../../../../shared/reply'
 import { t } from '../../../../shared/i18n'
 import { skippedAnswer, withOptions, type AskQuestion } from './ask'
 import { AskTile, AskWindow, RoundSteps } from '@/components/question/window'
-import { AuthorAvatar } from '@/components/conversation/members'
 import { Button } from '@/components/ui/button'
 import { Help, Maximize2 } from '@/components/ui/icons'
 import { QuestionFrame } from '@/components/question/frame'
@@ -17,8 +16,8 @@ const later = new Set<string>()
 
 /**
  * A question I ask you (GLOSSARY.md; 'Jarvis's powers'): a real window opens over the shell, and the message where I
- * ask carries the same question as a card in the stream — answered from either, the same way (`answer`). The window: my
- * face, 'Jarvis asks you', where it comes from, a round's steps, the × that leaves it for later (the question stays,
+ * ask carries the same question as a card in the stream — answered from either, the same way (`answer`). The window: me
+ * peeking over it, 'Jarvis asks you', where it comes from, a round's steps, the × that leaves it for later (the question stays,
  * its card in the stream). The card: a tinted tile, the same rows, compact, 'Open' to bring the window back. A round
  * folds each answered question and goes out whole once every question has its answer.
  */
@@ -121,7 +120,8 @@ export default function QuestionCard({
         <AskWindow
           open
           onClose={close}
-          face={<AuthorAvatar author={{ kind: 'jarvis' }} size={40} />}
+          // He is there in person, peeking over the window: no small face of his in its head any more.
+          peek
           title={t('questionCard.asks')}
           from={from || undefined}
           aside={round ? <RoundSteps at={open} count={qs.length} done={(k) => !!answers[k]} /> : undefined}

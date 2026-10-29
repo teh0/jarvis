@@ -1,0 +1,105 @@
+/* Jarvis peeking over the question window (peek.tsx), the moves of .scratch/jarvis-question/prototype.html kept as
+   they are, scaled on his size. Only transforms and opacities move, each on its own element, so the compositor plays
+   them without painting; the arms' strokes alone are painted, once, as they draw themselves. No filter is under a
+   move: his face's shadow is painted once, carried by the body's transform.
+
+   Room: his top stands above the card by half his size and a little more (--peek-room), so the window leaves that room
+   — moved down by half of it, so the room and the card are centred together, and its height capped by it (its body
+   scrolls inside, as before). On a short window (under 760 px high: the app's own minimum is 600) he is smaller, 160
+   instead of 240, so the room shrinks from 127 to 86 px and the card keeps at least 450 px: the card stays usable
+   first, Jarvis only shows his eyes over a smaller head. The arms hold the card at a fixed depth (its first 150 px),
+   which every question's window has. */
+
+.ask-peek {
+  --peek-size: 240px;
+  --peek-unit: calc(var(--peek-size) / 240);
+  /* How far he rises: his eyes (at 0.45 of his height) just over the card's top edge. */
+  --peek-rise: calc(var(--peek-size) * -0.5125);
+  --peek-room: calc(var(--peek-size) * 0.5125 + 4px);
+  margin-top: calc(var(--peek-room) / 2);
+  max-height: min(760px, calc(100% - 4rem - var(--peek-room)));
+  /* The frame lends its surface and hairline to the card inside it (AskWindow), and shows what comes out of it, him;
+     it keeps its shadow, cast by the same box. */
+  overflow: visible;
+  background: none;
+  border: 0;
+}
+@media (max-height: 760px) {
+  .ask-peek { --peek-size: 160px; }
+}
+
+/* Laid over the frame, under the pointer's notice; no stacking of its own, so its pieces layer with the card. */
+.jarvis-peek { position: absolute; inset: 0; pointer-events: none; }
+
+/* Where he climbs from: behind the card, down to its bottom edge, so before he rises nothing of him shows under a short card. */
+.peek-pit { position: absolute; left: 0; right: 0; top: calc(var(--peek-size) * -1); bottom: 0; z-index: 0; overflow: hidden; }
+.peek-body {
+  position: absolute;
+  top: var(--peek-size);
+  left: calc(50% - var(--peek-size) / 2);
+  width: var(--peek-size);
+  height: var(--peek-size);
+  transform-origin: 50% 100%;
+  transform: translateY(var(--peek-rise));
+  animation: peek-rise 2.3s cubic-bezier(0.3, 0.9, 0.4, 1) both, peek-read 8s ease-in-out 2.5s infinite;
+}
+.peek-body .agent-face { width: 100%; height: 100%; }
+.jarvis-peek:not([data-paused]) .peek-body { will-change: transform; }
+
+@keyframes peek-rise {
+  0%, 42% { transform: translateY(calc(40 * var(--peek-unit))); }
+  70% { transform: translateY(calc(var(--peek-rise) - 16 * var(--peek-unit))); }
+  80% { transform: translateY(calc(var(--peek-rise) + 6 * var(--peek-unit))) scale(1.03, 0.97); }
+  90% { transform: translateY(calc(var(--peek-rise) - 3 * var(--peek-unit))); }
+  100% { transform: translateY(var(--peek-rise)); }
+}
+/* He reads: a slow, tiny sway. */
+@keyframes peek-read {
+  0%, 100% { transform: translateY(var(--peek-rise)) rotate(0); }
+  25% { transform: translateY(var(--peek-rise)) rotate(-2deg) translateX(calc(-5 * var(--peek-unit))); }
+  50% { transform: translateY(calc(var(--peek-rise) + 1 * var(--peek-unit))) rotate(1.5deg) translateX(calc(5 * var(--peek-unit))); }
+  75% { transform: translateY(var(--peek-rise)) rotate(-1deg) translateX(calc(-3 * var(--peek-unit))); }
+}
+
+/* The arms, behind the card, and the hands, in front of it: each a drawing of 110 × 180 at the card's top corners. */
+.peek-arm, .peek-hold { position: absolute; top: -20px; width: 110px; height: 180px; overflow: visible; }
+.peek-arm { z-index: 0; }
+.peek-hold { z-index: 2; animation: peek-squeeze 8s ease-in-out 3s infinite; }
+.peek-arm.peek-l, .peek-hold.peek-l { left: -56px; }
+.peek-arm.peek-r, .peek-hold.peek-r { right: -56px; }
+.peek-hand { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+
+.peek-limb { fill: none; stroke: var(--figure-limb); stroke-width: 11; stroke-linecap: round; stroke-dasharray: 190; stroke-dashoffset: 0; }
+.peek-limb-shade { stroke: var(--figure-steel); opacity: 0.6; }
+.peek-l .peek-limb { animation: peek-reach 0.55s cubic-bezier(0.4, 0, 0.2, 1) 0.05s both; }
+.peek-r .peek-limb { animation: peek-reach 0.55s cubic-bezier(0.4, 0, 0.2, 1) 0.3s both; }
+@keyframes peek-reach { from { stroke-dashoffset: 190; } }
+
+.peek-palm { fill: color-mix(in oklab, var(--figure-limb), var(--figure-paper) 40%); stroke: var(--figure-steel); stroke-width: 1.5; }
+.peek-finger { fill: none; stroke: var(--figure-steel); stroke-width: 1.4; stroke-linecap: round; }
+
+/* The hand closes on the card's edge with a little bounce, the left first, the right just after; turning round its
+   palm (the right one mirrored, so its turn too). */
+.peek-l .peek-hand { --peek-turn: -20deg; transform-origin: 51px 133.5px; animation: peek-grab 0.5s cubic-bezier(0.3, 1.7, 0.5, 1) 0.4s both; }
+.peek-r .peek-hand { --peek-turn: 20deg; transform-origin: 59px 133.5px; animation: peek-grab 0.5s cubic-bezier(0.3, 1.7, 0.5, 1) 0.65s both; }
+@keyframes peek-grab {
+  0% { opacity: 0; transform: scale(0.4) rotate(var(--peek-turn)); }
+  50% { opacity: 1; }
+  70% { transform: scale(1.12, 0.92); }
+  100% { opacity: 1; transform: scale(1); }
+}
+/* A squeeze now and then (the hands' holders, above), as one holds a sheet one reads. */
+.peek-hold.peek-l { transform-origin: 48px 133.5px; }
+.peek-hold.peek-r { transform-origin: 62px 133.5px; }
+@keyframes peek-squeeze {
+  0%, 90%, 100% { transform: scale(1); }
+  94% { transform: scale(1.05, 0.95); }
+}
+
+/* Paused while the app's window is hidden (agent-figure-watch.ts). */
+.jarvis-peek[data-paused] *, :root[data-figures-hidden] .jarvis-peek * { animation-play-state: paused !important; }
+
+/* Still when motion is reduced: he is shown in place, risen, his hands on the card, nothing moving. */
+@media (prefers-reduced-motion: reduce) {
+  .jarvis-peek * { animation: none !important; will-change: auto !important; }
+}
