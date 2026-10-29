@@ -71,26 +71,29 @@ export function MissionPage({ mission: m, projectName, asking, diff, ctx, events
   const view = pane?.view ?? null
 
   // The panel's views from the keyboard (Theo, 2026-10-29): ⌘1 to ⌘5 open them in the head's order — again closes, as
-  // a click —, ⌃Tab and ⌃⇧Tab step to the next and the previous; not while a ticket or a dialog is open over the page.
+  // a click —, read from the key itself so a French keyboard needs no ⇧ for its digits (« pas pratique sur Mac »);
+  // ⌥⌘→ and ⌥⌘← (or ⌃Tab and ⌃⇧Tab) step to the next and the previous; not while a ticket or a dialog is open over the page.
   const keys = useRef({ view, sheet, open })
   keys.current = { view, sheet, open }
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       const { view: now, sheet: over, open: show } = keys.current
       if (over || document.querySelector('[role=dialog]')) return
-      const n = Number(e.key)
-      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && n >= 1 && n <= PANE_ORDER.length) {
+      const n = Number(/^(?:Digit|Numpad)(\d)$/.exec(e.code)?.[1])
+      const step = e.ctrlKey && e.key === 'Tab' ? (e.shiftKey ? -1 : 1) : e.metaKey && e.altKey && e.key === 'ArrowRight' ? 1 : e.metaKey && e.altKey && e.key === 'ArrowLeft' ? -1 : 0
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && n >= 1 && n <= PANE_ORDER.length) {
         e.preventDefault()
         const v = PANE_ORDER[n - 1]
         show(now === v ? null : { kind: 'view', view: v })
-      } else if (e.ctrlKey && e.key === 'Tab') {
+      } else if (step) {
         e.preventDefault()
-        const at = now ? PANE_ORDER.indexOf(now) : e.shiftKey ? 0 : -1
-        show({ kind: 'view', view: PANE_ORDER[(at + (e.shiftKey ? -1 : 1) + PANE_ORDER.length) % PANE_ORDER.length] })
+        const at = now ? PANE_ORDER.indexOf(now) : step < 0 ? 0 : -1
+        show({ kind: 'view', view: PANE_ORDER[(at + step + PANE_ORDER.length) % PANE_ORDER.length] })
       }
     }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    // Caught on the way down: the composer's editor keeps the arrows it is given.
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
   }, [])
 
   return (
