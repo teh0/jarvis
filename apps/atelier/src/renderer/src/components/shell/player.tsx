@@ -32,7 +32,9 @@ function useSpotify(): [SpotifyState, (p: SpotifyState) => void] {
  * What plays, at the foot of the project column (Theo, 2026-10-28: out of the user bar, « tout en bas » of the rail): a
  * 48 px tile in the logo's relief as a project's square, the cover on its face (notes without one), and in its corner
  * three thin cyan bars rising and falling, slowly, while the track plays (Theo: « une petite animation quand c'est en
- * train de jouer ») — frozen on pause, at rest for whoever asked for less motion. Hovered, the kit's tooltip names the
+ * train de jouer ») — frozen on pause, at rest for whoever asked for less motion. Playing, a glow of the cover's own
+ * colours beats behind it, waves leave it and now and then a note rises (`Aura`; Theo, 2026-10-29: « une lueur musicale
+ * qui émane du widget Spotify »). Hovered, the kit's tooltip names the
  * track; clicked, the mini player. Pushed to the foot under the rail's `rule`; nothing at all while Spotify plays nothing.
  */
 export function RailPlayer({ rule }: { rule: React.ReactNode }): React.JSX.Element | null {
@@ -45,8 +47,9 @@ export function RailPlayer({ rule }: { rule: React.ReactNode }): React.JSX.Eleme
       {rule}
       <Popover>
         <Tooltip label={now} side="right">
-          <PopoverTrigger className="relative rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-focus/50" aria-label={now}>
-            <Cover artwork={song.artwork} className="size-12 rounded-2xl transition-[filter] duration-150 hover:brightness-125" />
+          <PopoverTrigger className="relative isolate rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-focus/50" aria-label={now}>
+            <Aura artwork={song.artwork} playing={song.playing} />
+            <Cover artwork={song.artwork} className="relative size-12 rounded-2xl transition-[filter] duration-150 hover:brightness-125" />
             <span aria-hidden className="absolute -right-1 -bottom-1 grid size-5 place-items-center rounded-full bg-surface-higher ring-3 ring-bg-base-lowest">
               <span className="player-eq flex h-2 items-end gap-px" data-playing={song.playing || undefined}>
                 <i className="block h-full w-0.5 rounded-full bg-accent" />
@@ -72,6 +75,26 @@ export function RailPlayer({ rule }: { rule: React.ReactNode }): React.JSX.Eleme
         </PopoverContent>
       </Popover>
     </div>
+  )
+}
+
+/**
+ * The glow a playing track gives off: the cover itself, blurred and saturated behind the tile so it takes its colours
+ * (the accent without one), beating at a song's pace, a wave of it leaving the tile on every other beat, and three
+ * notes rising out of step. It fades in on play and out on pause (player.css); still for whoever asked for less motion.
+ */
+function Aura({ artwork, playing }: { artwork: string; playing: boolean }): React.JSX.Element {
+  const glow = artwork ? <img src={artwork} alt="" draggable={false} className="size-full object-cover" /> : <span className="block size-full bg-accent" />
+  return (
+    <span aria-hidden className="player-aura" data-playing={playing || undefined}>
+      <span className="player-aura-beat">{glow}</span>
+      <span className="player-aura-wave">{glow}</span>
+      <span className="player-aura-notes">
+        <MusicNotesFill />
+        <MusicNotesFill />
+        <MusicNotesFill />
+      </span>
+    </span>
   )
 }
 
