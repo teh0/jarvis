@@ -222,7 +222,7 @@ export default function Shell({
         />
 
         <div className="flex min-w-0 flex-1 overflow-hidden rounded-tl-control border-t border-l border-region">
-          <aside className="flex w-[248px] shrink-0 flex-col border-r border-region bg-column select-none">
+          <aside className="flex w-column shrink-0 flex-col border-r border-region bg-column select-none">
             {project ? (
               <ProjectColumn
                 project={project}
@@ -256,7 +256,7 @@ export default function Shell({
               <>
                 <PageHeader size="shell" mark={<LayoutDashboard />} title={t('shell.overview')} sub={project.name} />
                 <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-                  <div className="mx-auto flex min-h-full w-full max-w-[1200px] flex-col">
+                  <div className="mx-auto flex min-h-full w-full max-w-page flex-col">
                     <ProjectOverview
                       project={project}
                       missions={missions}

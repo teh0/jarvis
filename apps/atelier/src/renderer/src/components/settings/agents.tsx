@@ -72,12 +72,12 @@ function AgentChoice({
       )}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="secondary" size="sm" className="w-[160px] justify-between gap-2">
+          <Button variant="secondary" size="sm" className="w-40 justify-between gap-2">
             <span className="truncate">{model?.name ?? agent.model}</span>
             <ChevronDown className="size-3.5 shrink-0 text-muted" />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="max-h-[360px] w-72 overflow-y-auto">
+        <DropdownMenuContent align="end" className="max-h-90 w-72 overflow-y-auto">
           {models === null && <div className="px-2 py-1.5 text-xs text-muted">{t('settings.agents.loading')}</div>}
           {models?.map((m) => (
             <DropdownMenuItem

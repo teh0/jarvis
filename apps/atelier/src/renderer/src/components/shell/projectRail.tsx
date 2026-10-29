@@ -33,7 +33,7 @@ export function ProjectRail({
   onAdd: () => void
 }): React.JSX.Element {
   return (
-    <nav aria-label={t('shell.projects')} className="flex w-[72px] shrink-0 flex-col items-center gap-2 overflow-y-auto pt-1 pb-[76px] [scrollbar-width:none] select-none">
+    <nav aria-label={t('shell.projects')} className="flex w-rail shrink-0 flex-col items-center gap-2 overflow-y-auto pt-1 pb-user-bar-clear [scrollbar-width:none] select-none">
       <RailItem label={t('shell.home')} selected={selected === ''} onClick={onHome}>
         <span className={cn('flex transition-[filter] duration-150', selected === '' ? 'brightness-125' : 'group-hover/rail:brightness-125')}>
           <JarvisMark size={48} />
@@ -45,7 +45,7 @@ export function ProjectRail({
         return (
           <RailItem key={p.path} label={p.name} selected={selected === p.path} dot={n > 0} onClick={() => onProject(p.path)}>
             <ProjectSquare project={p.path} name={p.name} size={48} radius="var(--radius-2xl)" plain raised selected={selected === p.path} className={cn('transition-[filter] duration-150', selected === p.path ? 'brightness-125' : 'group-hover/rail:brightness-125')} />
-            <Count n={n} tone="alert" className="absolute -right-1 -bottom-1 h-[18px] min-w-[18px] ring-[3px] ring-bg-base-lowest" />
+            <Count n={n} tone="alert" className="absolute -right-1 -bottom-1 h-4.5 min-w-4.5 ring-3 ring-bg-base-lowest" />
           </RailItem>
         )
       })}

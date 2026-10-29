@@ -123,7 +123,7 @@ export function InstallerColumn({ steps }: { steps: InstallerStep[] }): React.JS
     items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus()
   }
   return (
-    <nav ref={nav} onKeyDown={onKeyDown} aria-label={t('assistant.steps')} className="flex w-[220px] shrink-0 flex-col gap-px overflow-y-auto border-r border-subtle bg-base-low p-2">
+    <nav ref={nav} onKeyDown={onKeyDown} aria-label={t('assistant.steps')} className="flex w-55 shrink-0 flex-col gap-px overflow-y-auto border-r border-subtle bg-base-low p-2">
       <ol className="contents">
         {steps.map((s, k) => {
           const inner = (
@@ -189,7 +189,7 @@ export function InstallerButtons({
       <Button variant="quiet" size="sm" disabled={!onBack} onClick={onBack}>
         {t('assistant.back')}
       </Button>
-      <Button size="sm" className="min-w-[96px] pr-2" disabled={nextDisabled || !onNext} onClick={onNext} title={nextTitle}>
+      <Button size="sm" className="min-w-24 pr-2" disabled={nextDisabled || !onNext} onClick={onNext} title={nextTitle}>
         {nextLabel}
         <Kbd aria-hidden className="ml-1">↩</Kbd>
       </Button>
@@ -212,7 +212,7 @@ export function FactRows({ rows, className }: { rows: FactRow[]; className?: str
       {kept.map(([label, value, Icon]) => (
         <div key={label} className="flex h-9 min-w-0 items-center gap-3">
           {Icon ? <Icon className="size-4 shrink-0 text-muted" aria-hidden /> : <span className="size-4 shrink-0" aria-hidden />}
-          <dt className="w-[108px] shrink-0 truncate text-sm text-muted">{label}</dt>
+          <dt className="w-27 shrink-0 truncate text-sm text-muted">{label}</dt>
           <dd className="min-w-0 flex-1 truncate font-mono text-xs text-default" title={value}>
             {value}
           </dd>

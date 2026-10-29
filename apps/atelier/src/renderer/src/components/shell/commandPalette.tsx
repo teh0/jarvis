@@ -61,12 +61,12 @@ export default function CommandPalette({
     // Dialog + Command rather than CommandDialog: the latter forces 48 px rows
     // through descendant selectors that no class can undo.
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent showCloseButton={false} className="top-[14%] translate-y-0 gap-0 overflow-hidden rounded-lg p-0 sm:max-w-[560px]">
+      <DialogContent showCloseButton={false} className="top-[14%] translate-y-0 gap-0 overflow-hidden rounded-lg p-0 sm:max-w-dialog-lg">
         <DialogTitle className="sr-only">{tr('palette.title')}</DialogTitle>
         <DialogDescription className="sr-only">{tr('palette.description')}</DialogDescription>
         <Command className="bg-surface-high">
           <CommandInput value={search} onValueChange={setSearch} placeholder={tr('palette.placeholder')} autoFocus />
-          <CommandList className="max-h-[400px] p-2">
+          <CommandList className="max-h-100 p-2">
             <CommandEmpty>{tr('palette.noResults')}</CommandEmpty>
             {projects.length > 0 && (
               <CommandGroup heading={tr('desktop.projects')}>
@@ -83,7 +83,7 @@ export default function CommandPalette({
               <CommandGroup heading={tr('desktop.gadget')}>
                 {missions.map((m) => (
                   <CommandItem key={m.id} value={`mission ${m.title} ${m.projectName}`} onSelect={run(() => desk?.openMission(m.project, m.session))}>
-                    <StateDot state={m.state === 'asks' ? 'attention' : m.state === 'working' || m.status === 'running' ? 'active' : 'neutral'} className="mx-[5px]" />
+                    <StateDot state={m.state === 'asks' ? 'attention' : m.state === 'working' || m.status === 'running' ? 'active' : 'neutral'} className="mx-1.25" />
                     <span className="min-w-0 flex-1 truncate">{m.title || tr('desktop.discussion')}</span>
                     <Kind>{m.projectName}</Kind>
                   </CommandItem>

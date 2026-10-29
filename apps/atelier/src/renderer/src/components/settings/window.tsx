@@ -132,7 +132,7 @@ export default function SettingsWindow({
 
   return (
     <div className="flex min-h-0 flex-1 text-default">
-      <nav aria-label={t('settings.nav')} className="flex w-[248px] shrink-0 flex-col overflow-y-auto border-r border-region bg-column px-3 pt-5 pb-4">
+      <nav aria-label={t('settings.nav')} className="flex w-column shrink-0 flex-col overflow-y-auto border-r border-region bg-column px-3 pt-5 pb-4">
         {/* Who you are, as Discord's settings open on: your face, your name, the Jarvis you run. */}
         <div className="flex items-center gap-3 px-2 pb-4">
           <Avatar name={name} src={githubPicture(gh?.account ?? null)} size={40} />
@@ -170,7 +170,7 @@ export default function SettingsWindow({
                     </Row>
                     {/* The selected entry's own parts, indented on a line: a click goes to that part. */}
                     {on && subs.length > 0 && (
-                      <div className="my-1 ml-[19px] flex flex-col border-l-2 border-muted">
+                      <div className="my-1 ml-4.75 flex flex-col border-l-2 border-muted">
                         {subs.map((y) => (
                           <Pressable
                             key={y.id}
@@ -200,7 +200,7 @@ export default function SettingsWindow({
             {section === 'skills' ? (
               <SkillsSection />
             ) : (
-              <div className={cn('flex flex-col', wide ? 'min-h-0 flex-1' : 'max-w-[820px] px-10 pb-12')}>
+              <div className={cn('flex flex-col', wide ? 'min-h-0 flex-1' : 'max-w-reading px-10 pb-12')}>
                 {section === 'mcp' &&
                   (survey ? <McpInventory inv={survey} /> : <EmptyState inline>{t('app.loadingMcp')}</EmptyState>)}
                 {section === 'appearance' && <AppearanceSection />}

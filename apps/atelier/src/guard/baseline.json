@@ -22,7 +22,7 @@
     }
   },
   "arbitrarySizeValues": {
-    "total": 118,
+    "total": 68,
     "files": {
       "apps/atelier/src/renderer/src/components/content/chart.tsx": 2,
       "apps/atelier/src/renderer/src/components/conversation/agents.tsx": 2,
@@ -53,30 +53,7 @@
       "apps/atelier/src/renderer/src/components/question/answered.tsx": 2,
       "apps/atelier/src/renderer/src/components/question/frame.tsx": 3,
       "apps/atelier/src/renderer/src/components/question/secretRequests.tsx": 1,
-      "apps/atelier/src/renderer/src/components/question/window.tsx": 1,
-      "apps/atelier/src/renderer/src/components/settings/agents.tsx": 2,
-      "apps/atelier/src/renderer/src/components/settings/window.tsx": 3,
-      "apps/atelier/src/renderer/src/components/setup/apply.tsx": 1,
-      "apps/atelier/src/renderer/src/components/setup/installer.tsx": 3,
-      "apps/atelier/src/renderer/src/components/setup/start.tsx": 4,
-      "apps/atelier/src/renderer/src/components/shell/columns.tsx": 3,
-      "apps/atelier/src/renderer/src/components/shell/commandPalette.tsx": 3,
-      "apps/atelier/src/renderer/src/components/shell/identityRow.tsx": 1,
-      "apps/atelier/src/renderer/src/components/shell/projectRail.tsx": 5,
-      "apps/atelier/src/renderer/src/components/shell/shell.tsx": 2,
-      "apps/atelier/src/renderer/src/components/shell/sidePanel.tsx": 1,
-      "apps/atelier/src/renderer/src/components/shell/trash.tsx": 1,
-      "apps/atelier/src/renderer/src/components/shell/userBar.tsx": 2,
-      "apps/atelier/src/renderer/src/components/ui/alert-dialog.tsx": 1,
-      "apps/atelier/src/renderer/src/components/ui/check-list.tsx": 2,
-      "apps/atelier/src/renderer/src/components/ui/checkbox.tsx": 2,
-      "apps/atelier/src/renderer/src/components/ui/command.tsx": 1,
-      "apps/atelier/src/renderer/src/components/ui/diff-view.tsx": 3,
-      "apps/atelier/src/renderer/src/components/ui/dropdown-menu.tsx": 5,
-      "apps/atelier/src/renderer/src/components/ui/menu.ts": 1,
-      "apps/atelier/src/renderer/src/components/ui/radio-group.tsx": 2,
-      "apps/atelier/src/renderer/src/components/ui/select.tsx": 1,
-      "apps/atelier/src/renderer/src/components/ui/toast.tsx": 1
+      "apps/atelier/src/renderer/src/components/question/window.tsx": 1
     }
   },
   "handMadeOverlays": {

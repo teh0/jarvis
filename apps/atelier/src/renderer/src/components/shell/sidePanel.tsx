@@ -40,7 +40,7 @@ export function SidePanel({ panel, projectName, projects, onChange, onClose }: {
       </aside>
     )
   return (
-    <aside className={cn('flex shrink-0 flex-col border-l border-region bg-column', panel.kind === 'device' ? 'w-[420px]' : 'w-[min(560px,45%)]')}>
+    <aside className={cn('flex shrink-0 flex-col border-l border-region bg-column', panel.kind === 'device' ? 'w-panel' : 'w-[min(560px,45%)]')}>
       <header className="flex h-12 shrink-0 items-center gap-2.5 border-b border-region pr-2 pl-4 select-none">
         <AppIcon app={panel.kind === 'page' ? 'browser' : panel.kind} className="size-4 shrink-0 text-muted" />
         <span className="min-w-0 flex-1 truncate heading-sm text-default">{title}</span>

@@ -18,7 +18,7 @@ export function UserBar({ account, onSettings }: { account: string | null; onSet
   const name = account ?? t('shell.you')
   const plan = planName(reading?.plan ?? '')
   return (
-    <div className="absolute bottom-2 left-2 z-20 flex h-14 w-[304px] items-center gap-3 rounded-control border border-muted bg-base-low px-2 select-none">
+    <div className="absolute bottom-2 left-2 z-20 flex h-14 w-user-bar items-center gap-3 rounded-control border border-muted bg-base-low px-2 select-none">
       <span className="relative shrink-0">
         <Avatar name={name} src={githubPicture(account)} size={32} />
         <StateDot state="success" size="md" className="absolute -right-0.5 -bottom-0.5 ring-2 ring-bg-base-low" />
@@ -37,7 +37,7 @@ export function UserBar({ account, onSettings }: { account: string | null; onSet
           title={`${t('shell.settings')}  (⌘,)`}
           aria-label={t('shell.settings')}
         >
-          <Settings className="size-[18px]" />
+          <Settings className="size-4.5" />
         </Button>
       </span>
     </div>

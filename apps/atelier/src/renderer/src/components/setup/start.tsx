@@ -155,7 +155,7 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
               aria-checked={kind === k}
               onClick={() => setKind(k)}
               onDoubleClick={() => (setKind(k), setPage(k === 'create' ? 'name' : 'source'))}
-              className={cn('flex min-h-[180px] flex-col gap-3 rounded-card border p-5 text-left transition-colors duration-120', kind === k ? 'border-active bg-surface-highest' : 'border-subtle hover:border-strong')}
+              className={cn('flex min-h-45 flex-col gap-3 rounded-card border p-5 text-left transition-colors duration-120', kind === k ? 'border-active bg-surface-highest' : 'border-subtle hover:border-strong')}
             >
               <span className="flex items-center justify-between">
                 <span className="flex size-10 items-center justify-center rounded-control border border-normal bg-base-low">
@@ -298,10 +298,10 @@ function RepoList({ repos, chosen, onChoose, onBrowse, browseLabel }: { repos: R
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={t('tunnel.code.search')}
-          className="h-7 w-[220px] border-subtle bg-input text-xs shadow-none focus-visible:border-active focus-visible:ring-0"
+          className="h-7 w-55 border-subtle bg-input text-xs shadow-none focus-visible:border-active focus-visible:ring-0"
         />
       </span>
-      <div className="-mx-2 flex max-h-[240px] flex-col overflow-y-auto" role="listbox">
+      <div className="-mx-2 flex max-h-60 flex-col overflow-y-auto" role="listbox">
         {repos === null ? (
           <span className="px-2 py-2 text-xs text-muted">{t('tunnel.code.looking')}</span>
         ) : shown.length === 0 ? (
@@ -317,7 +317,7 @@ function RepoList({ repos, chosen, onChoose, onBrowse, browseLabel }: { repos: R
               title={r.inJarvis ? t('tunnel.code.inJarvis', { name: r.inJarvis }) : home(r.path)}
               className={cn('list-row flex h-7 shrink-0 items-center gap-3 px-2 text-left outline-none focus-visible:bg-hover', r.inJarvis && 'opacity-50')}
             >
-              <span className="w-[180px] shrink-0 truncate text-sm text-default">{r.name}</span>
+              <span className="w-45 shrink-0 truncate text-sm text-default">{r.name}</span>
               <span className="min-w-0 flex-1 truncate font-mono text-xs text-muted">{r.inJarvis ? t('tunnel.code.inJarvis', { name: r.inJarvis }) : parentOf(r.path)}</span>
               {r.touchedAt > 0 && <RelativeTime date={new Date(r.touchedAt).toISOString()} className="font-mono text-faint" />}
             </Pressable>

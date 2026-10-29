@@ -30,7 +30,7 @@ export function IdentityRow({
   className?: string
 }): React.JSX.Element {
   return (
-    <span className={cn('flex h-[22px] min-w-0 items-center gap-2', className)}>
+    <span className={cn('flex h-5.5 min-w-0 items-center gap-2', className)}>
       {square ?? <ProjectSquare project={project} name={name} size={20} />}
       <span className={cn('shrink-0 truncate text-sm', crumb ? 'text-muted' : 'font-medium text-default')}>{name}</span>
       {crumb && (

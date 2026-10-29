@@ -45,7 +45,7 @@ export function HomeColumn({ home, talks, place, onSearch, onOpen }: { home: Hom
           <Shortcut keys="⌘K" />
         </Pressable>
       </header>
-      <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-[76px]">
+      <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-user-bar-clear">
         {groups.waiting.length > 0 && (
           <Category id="home.waiting" name={t('shell.group.waiting')}>
             {groups.waiting.map(row)}
@@ -104,7 +104,7 @@ export function ProjectColumn({
             <ChevronDown className="size-4 shrink-0 text-muted" />
           </Pressable>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" sideOffset={6} className="w-[232px] rounded-control">
+        <DropdownMenuContent align="start" sideOffset={6} className="w-menu rounded-control">
           {PROJECT_TOOLS.map((id) => (
             <DropdownMenuItem key={id} onSelect={() => go({ kind: 'tool', project: project.path, tool: id })}>
               <AppIcon app={id} />
@@ -122,7 +122,7 @@ export function ProjectColumn({
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-      <div className="min-h-0 flex-1 overflow-y-auto px-2 pt-2 pb-[76px]">
+      <div className="min-h-0 flex-1 overflow-y-auto px-2 pt-2 pb-user-bar-clear">
         <ChannelRow mark={<LayoutDashboard />} name={t('shell.overview')} selected={place.kind === 'overview'} onClick={() => go({ kind: 'overview', project: project.path })} />
         <hr className="mx-2 mt-3 border-subtle" />
         <Category id="project.missions" name={t('shell.group.missions')} onAdd={onStart} addLabel={t('shell.newMission')}>

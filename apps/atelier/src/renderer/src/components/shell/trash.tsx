@@ -121,7 +121,7 @@ export default function Trash(): React.JSX.Element {
           <>
             <span className="shrink-0">{t('trash.removingOf', { n: Math.min(progress.done + 1, progress.total), count: progress.total })}</span>
             {/* A bar of cells, one per folder: done white, the one under way breathing. */}
-            <span className="flex flex-1 gap-[2px]" aria-hidden>
+            <span className="flex flex-1 gap-0.5" aria-hidden>
               {Array.from({ length: progress.total }, (_, k) => (
                 <i key={k} className={cn('block h-1.5 flex-1', k < progress.done ? 'bg-text-default' : k === progress.done ? 'animate-pulse bg-text-muted motion-reduce:animate-none' : 'bg-hover')} />
               ))}
