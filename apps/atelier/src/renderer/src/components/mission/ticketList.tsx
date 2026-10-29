@@ -1,14 +1,16 @@
+import { useEffect, useState } from 'react'
 import { cn } from 'cn'
-import type { MissionView, TicketRow } from '../../../../shared/entities'
+import type { MissionView, RunRow, TicketRow } from '../../../../shared/entities'
 import { asksUser } from '../../../../shared/asks'
 import { capitalize, plainText } from '../../../../shared/format'
 import { missionTicketNumber, missionTicketTag } from '../../../../shared/missionNumber'
 import { t } from '../../../../shared/i18n'
 import type { Ctx } from '@/components/mission/types'
 import { TypingDots, useAgentModel, useAgentNow } from '@/components/conversation/agents'
-import { AuthorAvatar, authorColor, roleName, roleOf } from '@/components/conversation/members'
+import { AuthorAvatar, authorColor, roleName, roleOf, type Role } from '@/components/conversation/members'
 import '@/components/conversation/burst.css'
 import { RelativeTime } from '@/components/ui/misc'
+import { AgentFigure, FIGURE_END, type FigureState } from '@/components/ui/agent-figure'
 import { Pill, type PillTone } from '@/components/ui/pill'
 import type { Phase } from '@/components/ui/row'
 import { Card } from '@/components/ui/card'
@@ -94,6 +96,7 @@ export function TicketList({ mission: m, ctx, onOpen }: { mission: MissionView; 
 export function TicketCard({ ticket: x, mission: m, ctx, onOpen }: { ticket: TicketRow; mission: MissionView; ctx: Ctx; onOpen: (tab?: TicketTab) => void }): React.JSX.Element {
   const runs = m.runs.filter((r) => r.ticket === x.id && !r.ended_at && !r.parent)
   const run = runs[runs.length - 1]
+  const figure = useFigure(m, x.id, run)
   // Amber only when it really asks you something (shared/asks.ts): a release held for later asks nothing.
   const waiting = asksUser(x, m.gates)
   const ready = groupOf(x, m.gates) === 'ready'
@@ -110,8 +113,13 @@ export function TicketCard({ ticket: x, mission: m, ctx, onOpen }: { ticket: Tic
   return (
     <Card tone={dropped ? 'sunken' : 'raised'} skin={waiting ? 'attention' : phase} onClick={() => onOpen()} label={x.title} className="p-space-md">
       <div className="flex flex-col gap-1.5">
-        <h4 className={cn('line-clamp-2 text-sm font-medium text-strong', dropped && 'font-normal text-faint line-through')}>{x.title}</h4>
-        {line && <div className="line-clamp-2 text-sm text-subtle">{line}</div>}
+        <div className="flex items-start gap-2">
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+            <h4 className={cn('line-clamp-2 text-md font-medium text-strong', dropped && 'font-normal text-faint line-through')}>{x.title}</h4>
+            {line && <div className="line-clamp-2 text-sm text-subtle">{line}</div>}
+          </div>
+          {figure && <AgentFigure role={figure.role} state={figure.state} size={FIGURE_WIDTH} ground={false} className="mt-1" />}
+        </div>
         <div className="mt-1 flex min-h-7 items-center gap-2 text-xs text-faint">
           <span className="font-mono">{missionTicketTag(m, x.id)}</span>
           <span aria-hidden>·</span>
@@ -128,6 +136,35 @@ export function TicketCard({ ticket: x, mission: m, ctx, onOpen }: { ticket: Tic
       </div>
     </Card>
   )
+}
+
+/** The figure's width on a card, as the prototype's card (.scratch/agents-animes): beside the title, under its height. */
+const FIGURE_WIDTH = 76
+
+/**
+ * The figure of the agent on a ticket (ui/agent-figure.tsx), at the card's right: at work while its run goes on; once
+ * it has ended, as long as its end plays (FIGURE_END), jumping for joy when it handed back, falling when it failed;
+ * nothing otherwise — a run stopped under it, or one that ended longer ago, plays nothing.
+ */
+function useFigure(m: MissionView, ticket: string, running: RunRow | undefined): { role: Role; state: FigureState } | null {
+  const last = running ? undefined : m.runs.filter((r) => r.ticket === ticket && r.ended_at && !r.parent).sort((a, b) => (a.ended_at ?? '').localeCompare(b.ended_at ?? '')).at(-1)
+  const end = last?.outcome === 'done' ? 'done' : last?.outcome === 'failed' ? 'fail' : null
+  const until = last?.ended_at && end ? Date.parse(last.ended_at) + FIGURE_END[end] : 0
+  const fresh = useUntil(until)
+  if (running) return { role: roleOf(running.agent), state: 'work' }
+  return last && end && fresh ? { role: roleOf(last.agent), state: end } : null
+}
+
+/** Whether `until` (a time in ms) is still to come: the card draws again when it passes. */
+function useUntil(until: number): boolean {
+  const [, passed] = useState(0)
+  useEffect(() => {
+    const left = until - Date.now()
+    if (left <= 0) return
+    const timer = setTimeout(() => passed(until), left)
+    return () => clearTimeout(timer)
+  }, [until])
+  return until > Date.now()
 }
 
 /**
