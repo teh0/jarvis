@@ -100,10 +100,16 @@ export default function ChatThread({
   const scroller = useRef<HTMLDivElement>(null)
   const stuck = useRef(true)
   const jumped = useRef(false)
-  // A fresh reading opens at its end.
+  // A fresh reading opens at its end; so does switching between the thread and its team view (another drawing of it).
   useEffect(() => {
     jumped.current = false
-  }, [loads])
+    stuck.current = true
+  }, [loads, team])
+  // Just opened, the thread settles: groups drawn late take their real height (stream.css, `content-visibility`), and
+  // the end moves under the eye. Until then it is held at its end at once, never glided to (Theo, 2026-10-29: opening
+  // or switching view, the thread went up, bits of charts passing, then came back down).
+  const opened = useRef(0)
+  const SETTLE = 800
   const following = useRef(0)
   // Scrolled up to read while the stream grew: a pill says so, and leads back down (Theo, 2026-10-21). Far up, the
   // same pill says 'Back to the present', as Discord's.
@@ -141,11 +147,21 @@ export default function ChatThread({
         if (z.scrollTop === opened && mark.isConnected) z.scrollTop = Math.max(0, mark.offsetTop - 56)
       })
     } else z.scrollTop = z.scrollHeight
-    if (s.items.length > 0) jumped.current = true
+    if (s.items.length > 0) {
+      jumped.current = true
+      opened.current = performance.now()
+    }
   })
   const follow = (): void => {
     const z = scroller.current
     if (!z || !stuck.current || !jumped.current) return
+    // Still settling from the opening: held at the end at once.
+    if (performance.now() - opened.current < SETTLE && !unread.current) {
+      cancelAnimationFrame(following.current)
+      following.current = 0
+      z.scrollTop = z.scrollHeight
+      return
+    }
     if (following.current) return
     const step = (): void => {
       const left = z.scrollHeight - z.clientHeight - z.scrollTop
