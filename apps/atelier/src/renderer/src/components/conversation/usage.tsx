@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { formatTokens } from '../../../../shared/format'
 import { t } from '../../../../shared/i18n'
-import { ShareBar, ShareSwatch } from '@/components/ui/progress'
+import { ShareBar } from '@/components/ui/progress'
 import { Tooltip } from '@/components/ui/tooltip'
 import { Button } from '@/components/ui/button'
-import { roleColor, roleName } from './members'
+import { AuthorAvatar, authorColor, roleColor, roleName, type Author } from './members'
 import { foldShares, tokenShares, type TokenGroup } from './tokenShares'
 
 /**
@@ -85,6 +85,9 @@ const percentOf = (share: number): string => (share > 0 && share < 1 ? '< 1 %' :
 /** A group's colour: its role's, the conversation's a neutral grey. */
 const colorOf = (g: TokenGroup): string => (g.role ? roleColor(g.role) : 'var(--text-muted)')
 
+/** Who a group is, to show its face: the conversation is mine, an agent's tokens its role's. */
+const authorOf = (g: TokenGroup): Author => (g.role ? { kind: 'agent', role: g.role } : { kind: 'jarvis' })
+
 /** A group's name: 'La conversation', or its role in French. */
 const groupName = (g: TokenGroup): string => (g.role ? roleName(g.role) : t('sessionUsage.conversation'))
 
@@ -92,8 +95,9 @@ const groupName = (g: TokenGroup): string => (g.role ? roleName(g.role) : t('ses
  * Where the tokens went (Theo, 2026-10-23: the detail per agent and main session, as shares; 2026-10-28: a ring, a
  * legend and the heaviest runs were « too much », a dev tool's): the total and the cache read on one line, the shares
  * on one slim bar in each member's colour (the conversation grey), the kit's tooltip naming each, then the four
- * heaviest as tight rows — a dot of its colour, its name, its tokens, its share — and « + n autres » unfolding the rest
- * in place. Cache reads aside, as in the total; what the API would have billed in the total's tooltip.
+ * heaviest as a little leaderboard (Theo, 2026-10-29: « maintenant qu'on a un visage pour chaque tâche… un pas de plus
+ * vers un polishing gamifié ») — each member's face, its name in its colour over a line of its share against the
+ * heaviest's, growing in when the card opens, its tokens and its share — and « + n autres » unfolding the rest in place. Cache reads aside, as in the total; what the API would have billed in the total's tooltip.
  */
 export function UsageBreakdown({ usage, main, cost = 0 }: { usage: SessionUsage; main: number; cost?: number }): React.JSX.Element {
   const [all, setAll] = useState(false)
@@ -110,13 +114,8 @@ export function UsageBreakdown({ usage, main, cost = 0 }: { usage: SessionUsage;
       {cost > 0 ? <Tooltip label={t('composer.cost', { cost: dollars(cost) })} side="top">{total}</Tooltip> : total}
       <ShareBar shares={groups.map((g) => ({ key: g.key, value: g.tokens, color: colorOf(g), label: `${groupName(g)} · ${formatTokens(g.tokens)} · ${percentOf(g.share)}` }))} />
       <div className="-mx-1 flex flex-col">
-        {(all ? groups : shown).map((g) => (
-          <div key={g.key} className="flex h-7 items-center gap-2.5 px-1 text-sm">
-            <ShareSwatch color={colorOf(g)} />
-            <span className="min-w-0 flex-1 truncate">{groupName(g)}</span>
-            <span className="shrink-0 text-muted tabular-nums">{formatTokens(g.tokens)}</span>
-            <span className="w-10 shrink-0 text-right text-xs text-faint tabular-nums">{percentOf(g.share)}</span>
-          </div>
+        {(all ? groups : shown).map((g, k) => (
+          <UsageRow key={g.key} group={g} of={groups[0]?.tokens ?? 0} delay={k} />
         ))}
         {rest.length > 0 && (
           <Button variant="quiet" size="xs" type="button" onClick={() => setAll(!all)} className="mt-0.5 self-start">
@@ -124,6 +123,37 @@ export function UsageBreakdown({ usage, main, cost = 0 }: { usage: SessionUsage;
           </Button>
         )}
       </div>
+    </div>
+  )
+}
+
+/**
+ * One member in the leaderboard: its face, its name in its colour, under it a line of its tokens against the
+ * heaviest's that grows in on mount (one after the other, at once without motion), then its tokens and its share.
+ */
+function UsageRow({ group: g, of, delay }: { group: TokenGroup; of: number; delay: number }): React.JSX.Element {
+  const [shown, setShown] = useState(false)
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setShown(true))
+    return () => cancelAnimationFrame(frame)
+  }, [])
+  const author = authorOf(g)
+  return (
+    <div className="flex h-10 items-center gap-2.5 px-1 text-sm">
+      <AuthorAvatar author={author} size={24} />
+      <span className="flex min-w-0 flex-1 flex-col gap-1">
+        <span className="truncate font-medium" style={{ color: authorColor(author) }}>
+          {groupName(g)}
+        </span>
+        <span aria-hidden className="block h-1 overflow-hidden rounded-full bg-text-strong/8">
+          <span
+            className="block h-full rounded-full transition-[width] duration-600 ease-out motion-reduce:transition-none"
+            style={{ width: shown && of > 0 ? `${(g.tokens / of) * 100}%` : 0, backgroundColor: colorOf(g), transitionDelay: `${delay * 80}ms` }}
+          />
+        </span>
+      </span>
+      <span className="shrink-0 text-muted tabular-nums">{formatTokens(g.tokens)}</span>
+      <span className="w-10 shrink-0 text-right text-xs text-faint tabular-nums">{percentOf(g.share)}</span>
     </div>
   )
 }

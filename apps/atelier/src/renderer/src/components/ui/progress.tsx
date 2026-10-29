@@ -61,11 +61,6 @@ export function ShareBar({ shares, className }: { shares: Share[]; className?: s
   )
 }
 
-/** A share's colour as a small tile, 8 px, as the bar draws it: the mark of its row in a legend. */
-export function ShareSwatch({ color }: { color: string }): React.JSX.Element {
-  return <i aria-hidden data-slot="share-swatch" className="block size-2 shrink-0 rounded-cell" style={{ backgroundColor: color }} />
-}
-
 /** held: its turn came and it waits on no one — a release grouped with others, later. */
 export type StepState = 'done' | 'active' | 'attention' | 'held' | 'todo'
 
