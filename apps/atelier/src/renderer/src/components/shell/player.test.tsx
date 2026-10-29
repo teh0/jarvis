@@ -67,7 +67,9 @@ describe('RailPlayer', () => {
     // Spotify hasn't answered yet: the button and the DJ have already changed.
     expect(getByRole('button', { name: 'Lecture' })).toBeTruthy()
     expect(container.querySelector('.player-dj')?.hasAttribute('data-playing')).toBe(false)
-    await act(async () => answer(song({ playing: false })))
+    // Spotify still says « playing » just after the pause: the pause asked for holds.
+    await act(async () => answer(song({ playing: true })))
     expect(getByRole('button', { name: 'Lecture' })).toBeTruthy()
+    expect(container.querySelector('.player-dj')?.hasAttribute('data-playing')).toBe(false)
   })
 })

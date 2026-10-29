@@ -15,25 +15,31 @@ import './player.css'
 /** A button of the player: what it asks Spotify. */
 type Command = 'playpause' | 'next' | 'previous'
 
+/** How long a play or pause asked for wins over Spotify's own word: it says the old state for a moment after. */
+const HOLD = 2000
+
 /**
  * What the Mac's Spotify plays, read every five seconds; null while nothing does. `run` sends a button's command: play
- * or pause shows at once (Theo, 2026-10-29: the button and Jarvis changed seconds after the click), Spotify's answer
- * then replaces the guess; a reading begun before the last command is dropped, so it never flips the button back.
+ * or pause shows at once (Theo, 2026-10-29: the button and Jarvis changed seconds after the click), and holds for a
+ * moment against Spotify's answers — right after a pause it still says « playing » (the button went back to play,
+ * then to pause again) —, read again once the moment is over to be sure.
  */
 function useSpotify(): [SpotifyState, (c: Command, at: number) => void] {
   const [p, setP] = useState<SpotifyState>(null)
-  const sent = useRef(0)
+  const asked = useRef<{ playing: boolean; until: number } | null>(null)
+  const readRef = useRef<() => void>(() => undefined)
+  // A reading, kept as it is unless a play or pause just asked for the other state.
+  const take = (x: SpotifyState): void => {
+    const held = asked.current
+    if (x && held && Date.now() < held.until && x.playing !== held.playing) return setP({ ...x, playing: held.playing })
+    setP(x)
+  }
   useEffect(() => {
     // A Jarvis started before the player has no `spotify` yet.
     if (typeof window.atelier.spotify?.state !== 'function') return
     let alive = true
-    const read = (): void => {
-      const asked = sent.current
-      void window.atelier.spotify
-        .state()
-        .then((x) => alive && asked === sent.current && setP(x))
-        .catch(() => undefined)
-    }
+    const read = (): void => void window.atelier.spotify.state().then((x) => alive && take(x)).catch(() => undefined)
+    readRef.current = read
     read()
     const timer = setInterval(read, 5000)
     return () => {
@@ -42,9 +48,12 @@ function useSpotify(): [SpotifyState, (c: Command, at: number) => void] {
     }
   }, [])
   const run = (c: Command, at: number): void => {
-    const mine = ++sent.current
-    if (c === 'playpause') setP((x) => (x ? { ...x, playing: !x.playing, position: at } : x))
-    void window.atelier.spotify.command(c).then((x) => mine === sent.current && setP(x))
+    if (c === 'playpause' && p) {
+      asked.current = { playing: !p.playing, until: Date.now() + HOLD }
+      setP({ ...p, playing: !p.playing, position: at })
+      setTimeout(() => readRef.current(), HOLD + 100)
+    }
+    void window.atelier.spotify.command(c).then(take)
   }
   return [p, run]
 }
