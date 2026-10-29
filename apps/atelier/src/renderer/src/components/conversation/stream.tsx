@@ -242,9 +242,9 @@ function BlockLine({
 
 /**
  * A message's actions, floating at its top right under the pointer as Discord's: Reply (the message quoted in the
- * box), Copy, and on an agent's line Open thread.
+ * box), Copy, and on an agent's line Open thread. Its line carries `group/line` (the thread's and the team view's).
  */
-function LineActions({ text, agent, ctx }: { text: string; agent: Extract<ChatItem, { kind: 'agent' }> | null; ctx: Ctx }): React.JSX.Element {
+export function LineActions({ text, agent, ctx }: { text: string; agent: Extract<ChatItem, { kind: 'agent' }> | null; ctx: Ctx }): React.JSX.Element {
   const quote = useContext(QuoteTo)
   const [copied, copy] = useCopied()
   return (

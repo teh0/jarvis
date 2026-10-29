@@ -20,7 +20,7 @@ import { ChevronUpIcon } from '@/components/ui/icons'
 import type { Phase } from '@/components/ui/row'
 import { HOUR, FULL, INDENT, dayOf, headTime, useLinks, type Ctx } from '@/components/conversation/blocks'
 import { ConversationPreview } from '@/components/conversation/preview'
-import { DayLine } from '@/components/conversation/stream'
+import { DayLine, LineActions } from '@/components/conversation/stream'
 import { Event, MessageProse } from '@/components/conversation/rows'
 import { AuthorAvatar, authorColor, roleColor, roleName, type Author } from '@/components/conversation/members'
 import { TypingDots, openAgentThread, useAgentDoing, useAgentModel } from '@/components/conversation/agents'
@@ -248,7 +248,7 @@ function TeamLine({
       id={teamAnchor(m.id)}
       data-line
       data-you={m.kind === 'you' ? m.id : undefined}
-      className={cn('relative min-w-0 py-0.5 transition-colors duration-300', INDENT, head && 'mt-space-xs', asking ? 'bg-warning/10' : lit ? 'bg-hover' : 'hover:bg-hover')}
+      className={cn('group/line relative min-w-0 py-0.5 transition-colors duration-300', INDENT, head && 'mt-space-xs', asking ? 'bg-warning/10' : lit ? 'bg-hover' : 'hover:bg-hover')}
     >
       {m.kind === 'answer' && (
         <ReplyLine
@@ -262,6 +262,8 @@ function TeamLine({
       )}
       {head && <MessageHead author={author} at={m.at} live={live} failed={!!state?.failed} asks={!!state?.asks} />}
       <Body m={m} mission={mission} ctx={ctx} now={now} live={live} onRead={onRead} />
+      {/* Reply and Copy as in the thread (Theo, 2026-10-29: gone in the team view); an agent's line also opens its thread. */}
+      {!live && <LineActions text={'text' in m ? m.text : m.kind === 'answer' ? reportBody(m.agent.call.result) : ''} agent={m.kind === 'answer' || m.kind === 'brief' ? m.agent : null} ctx={ctx} />}
     </div>
   )
 }
