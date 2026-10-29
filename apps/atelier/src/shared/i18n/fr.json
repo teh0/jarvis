@@ -661,6 +661,7 @@
     "keepShort": "Garder",
     "keptShort": "Gardé",
     "failed": "Je n'ai pas pu le garder dans la galerie.",
+    "failedLine": "Une image se garde jusqu'à 15 Mo, en PNG, JPEG, GIF ou WebP, depuis le projet, la conversation ou le web public.",
     "empty": "Rien de gardé pour l'instant. Garde un schéma, un graphique ou une image de la conversation avec « Garder » à son survol ; j'y mets aussi ce que tu voudras retrouver.",
     "open": "Voir « {{title}} » en grand",
     "byJarvis": "Gardé par Jarvis · {{when}}",

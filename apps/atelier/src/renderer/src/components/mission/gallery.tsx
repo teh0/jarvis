@@ -15,6 +15,12 @@ import { ImagesFill, Trash2 } from '@/components/ui/icons'
 import { MediaViewer, type Media } from '@/components/ui/media-viewer'
 import { Pressable } from '@/components/ui/pressable'
 import { Tooltip } from '@/components/ui/tooltip'
+import { DesktopToast } from '@/components/ui/toast'
+
+/** Keeping failed — a picture too big or out of reach, the base busy —: said in the kit's toast, the keep left undone. */
+function keepFailed(): void {
+  toast.custom((id) => <DesktopToast tone="attention" title={t('gallery.failed')} line={t('gallery.failedLine')} onOpen={() => toast.dismiss(id)} onClose={() => toast.dismiss(id)} />)
+}
 
 /**
  * A mission's gallery as its page holds it (Theo, 2026-10-29): what the person or its brain kept from the conversation,
@@ -38,10 +44,13 @@ export function useGallery(mission: string): { items: GalleryItem[]; reach: Gall
     () => ({
       kept: new Map(items.map((x) => [x.anchor, x.id])),
       keep: (m) =>
-        void window.atelier.mission.keep({ mission, ...m }).then((r) => {
-          if ('error' in r) toast(t('gallery.failed'))
-          void read()
-        }),
+        void window.atelier.mission
+          .keep({ mission, ...m })
+          .then((r) => {
+            if ('error' in r) keepFailed()
+            return read()
+          })
+          .catch(keepFailed),
       unkeep: (id) => void window.atelier.mission.unkeep(id).then(read),
     }),
     [items, mission, read],

@@ -3,8 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react'
 import type { GalleryItem } from '../../../../shared/gallery.mjs'
 import { mediaKey } from '../../../../shared/gallery.mjs'
+import { toast } from 'sonner'
 import { MissionGallery, useGallery } from './gallery'
 import { GalleryContext, ThreadImage, type GalleryReach } from '@/components/content/keep'
+
+vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { custom: vi.fn(), dismiss: vi.fn() }) }))
 
 afterEach(cleanup)
 
@@ -114,5 +117,21 @@ describe('useGallery', () => {
     await act(async () => got!.reach.unkeep('g1'))
     await waitFor(() => expect(got!.items).toEqual([]))
     expect(calls).toEqual(['keep Capture', 'unkeep g1'])
+  })
+
+  it('says when keeping failed, refused or broken, without an unhandled rejection', async () => {
+    let got: ReturnType<typeof useGallery> | null = null
+    const Probe = (): null => {
+      got = useGallery('m1')
+      return null
+    }
+    render(<Probe />)
+    vi.mocked(toast.custom).mockClear()
+    vi.mocked(window.atelier.mission.keep).mockResolvedValueOnce({ error: 'Refused: the picture is over 15 MB.' })
+    await act(async () => got!.reach.keep({ kind: 'image', title: 'Grande', src: 'data:image/png;base64,AAAA' }))
+    await waitFor(() => expect(toast.custom).toHaveBeenCalledTimes(1))
+    vi.mocked(window.atelier.mission.keep).mockRejectedValueOnce(new Error('ipc closed'))
+    await act(async () => got!.reach.keep({ kind: 'image', title: 'Grande', src: 'data:image/png;base64,AAAA' }))
+    await waitFor(() => expect(toast.custom).toHaveBeenCalledTimes(2))
   })
 })
