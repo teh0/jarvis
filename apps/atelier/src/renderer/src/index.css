@@ -60,6 +60,29 @@
   --spacing-row: 12px;
   --spacing-section: 32px;
 
+  /* ── Sizes, one scale (ticket 09, the harmony) ──────────────────────────
+   * The same need gets the same measure everywhere (Theo: « ce qui crée une harmonie visuelle, c'est justement la
+   * réutilisation d'espacements et de tailles globaux »); the guard counts any size written in place
+   * (`arbitrarySizeValues`). Three sources, nothing else:
+   *
+   *   Tailwind's 4 px steps for the small measures, a quarter step only where an edge must land on a centre or a
+   *   column (`ml-4.75`, `pl-16.5`). Icons: size-3.5 14 (a check, a field's) · size-4 16 (a row's, a button's) ·
+   *   size-4.5 18 (a bar's button) · size-5 20 (a mark).
+   *   The density's spacings and row heights (density.css: `p-space-*`, `h-row-*`), wherever the density must act.
+   *   The widths a layout is cut into, named here once by what they hold (`w-column`, `max-w-reading`…): */
+  --container-rail: 72px;          /* the projects' rail */
+  --container-column: 248px;       /* a column: the channels, the settings' sections */
+  --container-user-bar: 304px;     /* spans the rail and the column, 8 px in from each side */
+  --container-menu: 240px;         /* a menu that lists places */
+  --container-sheet: 360px;        /* a toast, a side tracker */
+  --container-panel: 420px;        /* a side panel */
+  --container-dialog: 440px;       /* a dialog */
+  --container-dialog-lg: 560px;    /* the command palette, a wide panel */
+  --container-reading: 820px;      /* a page one reads */
+  --container-page: 1200px;        /* a page of cards */
+  /* A column's foot left free under the user bar: its 56 px, its 8 px from the bottom, 12 px of air. */
+  --spacing-user-bar-clear: 76px;
+
   /* Every corner, in one place so every rounded-* follows: rounded as Discord since 2026-10-27 (the square
      corners of 2026-10-16 looked blocky beside its forms). One scale, 4 / 8 / 12 / 16: rows, controls and fields at 8,
      panels, cards and menus at 12, large popups at 16. */

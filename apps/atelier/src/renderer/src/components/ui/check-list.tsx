@@ -62,7 +62,7 @@ export function CheckRow({
 }): React.JSX.Element {
   const words = (
     <>
-      <CheckBox state={state} className="mt-[3px]" />
+      <CheckBox state={state} className="mt-0.75" />
       <span className={cn('min-w-0 flex-1 text-sm', state === 'done' ? 'text-muted' : state === 'running' ? 'font-medium text-default' : 'text-default')}>{children}</span>
       {fact !== undefined && fact !== null && fact !== '' && <span className="shrink-0 pt-0.5 text-xs text-subtle tabular-nums">{fact}</span>}
     </>
@@ -76,7 +76,7 @@ export function CheckRow({
       ) : (
         <span className="flex w-full min-w-0 items-start gap-3 px-3 py-2">{words}</span>
       )}
-      {open && detail && <div className="flex max-w-[70ch] flex-col gap-2 pr-3 pb-3 pl-[38px] text-sm">{detail}</div>}
+      {open && detail && <div className="flex max-w-[70ch] flex-col gap-2 pr-3 pb-3 pl-9.5 text-sm">{detail}</div>}
     </li>
   )
 }

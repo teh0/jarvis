@@ -16,7 +16,7 @@ export type ToastTone = 'attention' | 'success' | 'neutral'
  */
 export function DesktopToast({ square, title, line, tone = 'neutral', onOpen, onClose }: { square?: React.ReactNode; title: string; line: React.ReactNode; tone?: ToastTone; onOpen: () => void; onClose: () => void }): React.JSX.Element {
   return (
-    <div className="relative w-[360px] rounded-lg border border-subtle bg-surface-high text-sm text-default shadow-float">
+    <div className="relative w-sheet rounded-lg border border-subtle bg-surface-high text-sm text-default shadow-float">
       <Pressable onClick={onOpen} className="grid w-full grid-cols-[28px_minmax(0,1fr)] items-start gap-3 p-3.5 pr-10 text-left">
         {square ?? <JarvisMark size={28} />}
         <span className="min-w-0">

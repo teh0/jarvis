@@ -15,9 +15,10 @@ export const MENU_PANEL =
 export const MENU_ENTER =
   'duration-120 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[side=top]:slide-in-from-bottom-1 data-[side=bottom]:slide-in-from-top-1 data-[side=left]:slide-in-from-right-1 data-[side=right]:slide-in-from-left-1 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:duration-80 motion-reduce:animate-none'
 
-/** A row: 36 px, 10 px of side padding, the icon slot, the label at 500 in the strong ink, 6 px corners. */
+/** A row: 36 px, 10 px of side padding, the icon slot, the label at 500 in the strong ink, 6 px corners. An inset row
+ *  (a check's, a label's) starts its words where a row with an icon does: 10 + 16 + 10. */
 export const MENU_ROW =
-  "relative flex h-9 min-w-0 cursor-default items-center gap-2.5 rounded-sm px-2.5 text-sm font-medium whitespace-nowrap text-strong outline-hidden select-none transition-colors duration-120 data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[inset]:pl-[42px] [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted"
+  "relative flex h-9 min-w-0 cursor-default items-center gap-2.5 rounded-sm px-2.5 text-sm font-medium whitespace-nowrap text-strong outline-hidden select-none transition-colors duration-120 data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[inset]:pl-9 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted"
 
 /** The same row under the pointer or the keyboard: the lifted surface, its icon in the plain ink. */
 export const MENU_ROW_LIT =

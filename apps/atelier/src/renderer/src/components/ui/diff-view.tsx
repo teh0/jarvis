@@ -117,12 +117,12 @@ export function DiffView({
               <Pressable
                 key={`fold:${p.at}`}
                 onClick={() => setOpened((x) => new Set([...x, p.at]))}
-                className="flex w-full items-center gap-3 bg-text-strong/2 py-0.5 pl-[66px] text-left text-muted hover:bg-hover/50 hover:text-default"
+                className="flex w-full items-center gap-3 bg-text-strong/2 py-0.5 pl-16.5 text-left text-muted hover:bg-hover/50 hover:text-default"
               >
                 ⋯ {t('fileReader.unchanged', { count: p.rows.length })}
               </Pressable>
             ) : p.kind === 'gap' ? (
-              <div key={`gap:${i}`} data-slot="diff-gap" className="py-0.5 pl-[66px] text-muted/60">
+              <div key={`gap:${i}`} data-slot="diff-gap" className="py-0.5 pl-16.5 text-muted/60">
                 ⋯ {p.text}
               </div>
             ) : (
@@ -145,7 +145,7 @@ function Line({ row, tokens, plain, glow }: { row: Row; tokens?: Token[]; plain:
       <span className={cn('w-12 shrink-0 pr-3 text-right text-muted/45 select-none', (added || removed) && 'text-muted')}>
         {row.newLine ?? row.oldLine}
       </span>
-      <span className={cn('mr-3 w-[3px] shrink-0', added && 'bg-success-text', removed && 'bg-danger-text')} />
+      <span className={cn('mr-3 w-0.75 shrink-0', added && 'bg-success-text', removed && 'bg-danger-text')} />
       <span className={cn('pr-6 whitespace-pre', removed && 'line-through decoration-danger-text/50 opacity-60')}>
         {tokens ? tokens.map((x, k) => <span key={k} className="tok" style={x.style}>{x.content}</span>) : row.text || ' '}
       </span>

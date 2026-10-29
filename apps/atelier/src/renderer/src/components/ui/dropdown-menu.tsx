@@ -40,7 +40,7 @@ function DropdownMenuContent({
         data-slot="dropdown-menu-content"
         sideOffset={sideOffset}
         className={cn(
-          "z-50 max-h-(--radix-dropdown-menu-content-available-height) min-w-[10rem] origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto",
+          "z-50 max-h-(--radix-dropdown-menu-content-available-height) min-w-40 origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto",
           MENU_PANEL,
           MENU_ENTER,
           className
@@ -96,7 +96,7 @@ function DropdownMenuCheckboxItem({
       className={cn(
         MENU_ROW,
         MENU_ROW_LIT,
-        "pl-[42px]",
+        "pl-9",
         className
       )}
       checked={checked}
@@ -134,7 +134,7 @@ function DropdownMenuRadioItem({
       className={cn(
         MENU_ROW,
         MENU_ROW_LIT,
-        "pl-[42px]",
+        "pl-9",
         className
       )}
       {...props}
@@ -162,7 +162,7 @@ function DropdownMenuLabel({
       data-inset={inset}
       className={cn(
         MENU_LABEL,
-        "data-[inset]:pl-[42px]",
+        "data-[inset]:pl-9",
         className
       )}
       {...props}
@@ -238,7 +238,7 @@ function DropdownMenuSubContent({
     <DropdownMenuPrimitive.SubContent
       data-slot="dropdown-menu-sub-content"
       className={cn(
-        "z-50 min-w-[10rem] origin-(--radix-dropdown-menu-content-transform-origin) overflow-hidden",
+        "z-50 min-w-40 origin-(--radix-dropdown-menu-content-transform-origin) overflow-hidden",
         MENU_PANEL,
         MENU_ENTER,
         className
