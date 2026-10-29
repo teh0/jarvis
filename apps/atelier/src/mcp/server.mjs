@@ -26,7 +26,7 @@ import { checkShipmentLinks, shipmentLinksOf } from '../shared/shipmentLinks.mjs
 import { baseBranchOf } from '../shared/foundationBase.mjs'
 import { linkEnvs } from '../shared/envLinks.mjs'
 import { committedAfterCode, tickBox } from '../shared/planBoxes.mjs'
-import { checkGalleryItem, imageTypeOf, mediaKey, MAX_GALLERY_BYTES } from '../shared/gallery.mjs'
+import { checkGalleryItem, insertGalleryItem, MAX_GALLERY_BYTES } from '../shared/gallery.mjs'
 
 const arg = (name) => {
   const i = process.argv.indexOf(`--${name}`)
@@ -1273,30 +1273,20 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       if (!m) return textResult("gallery_keep keeps a media in this session's mission's gallery, and this session carries no mission.", true)
       const checked = checkGalleryItem(a)
       if (checked.error) return textResult(checked.error, true)
-      let bytes = null
-      let mediaType = ''
-      let anchor = mediaKey(checked.source)
+      let image
       if (checked.kind === 'image') {
         if (!a.path) return textResult('Refused: an image needs its path.', true)
         const file = resolve(String(a.path))
         try {
-          bytes = readFileSync(file)
+          // Known by the address it was given, as the conversation would show it (`![](path)`).
+          image = { bytes: readFileSync(file), address: String(a.path) }
         } catch {
           return textResult(`Refused: ${file} can't be read.`, true)
         }
-        mediaType = imageTypeOf(bytes)
-        if (!mediaType) return textResult('Refused: the image must be a PNG, JPEG, GIF or WebP file.', true)
-        if (bytes.length > MAX_GALLERY_BYTES) return textResult('Refused: the image is over 15 MB.', true)
-        // Known by the address it was given, as the conversation would show it (`![](path)`).
-        anchor = mediaKey(String(a.path))
       }
-      const kept = db.prepare('select title from gallery_item where mission = ? and anchor = ?').get(m.id, anchor)
-      if (kept) return textResult(`Already in the gallery: « ${kept.title} ».`)
-      const id = `g${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
-      db.prepare("insert into gallery_item (id, mission, kind, title, source, bytes, media_type, anchor, kept_by, kept_at) values (?, ?, ?, ?, ?, ?, ?, ?, 'jarvis', ?)").run(
-        id, m.id, checked.kind, checked.title, checked.source, bytes, mediaType, anchor, now(),
-      )
-      return textResult(`In the gallery: « ${checked.title} » (${checked.kind}).`)
+      const r = insertGalleryItem(db, { mission: m.id, kind: checked.kind, title: checked.title, source: checked.source, image, by: 'jarvis', at: now() })
+      if (r.error !== undefined) return textResult(r.error, true)
+      return textResult(r.fresh ? `In the gallery: « ${r.item.title} » (${r.item.kind}).` : `Already in the gallery: « ${r.item.title} ».`)
     }
 
     case 'mission_ticket': {
@@ -1425,7 +1415,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         }
         const png = bytes.length > 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47
         if (!png) return textResult('Refused: the screenshot must be a PNG image.', true)
-        if (bytes.length > 15 * 1024 * 1024) return textResult('Refused: the screenshot is over 15 MB.', true)
+        if (bytes.length > MAX_GALLERY_BYTES) return textResult('Refused: the screenshot is over 15 MB.', true)
       }
       db.prepare(
         'update demo_step set status = ?, note = ?, ended_at = ?, screenshot = coalesce(?, screenshot), screenshot_path = ? where id = ?',
