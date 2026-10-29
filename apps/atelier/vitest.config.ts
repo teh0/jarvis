@@ -12,4 +12,6 @@ export default defineConfig({
       { find: /^cn$/, replacement: resolve('src/renderer/src/lib/cn.ts') },
     ],
   },
+  // A stylesheet read as text keeps its text (`cn` reads the named sizes from the theme); Vitest empties CSS otherwise.
+  test: { css: { include: [/\.css\?raw$/] } },
 })
