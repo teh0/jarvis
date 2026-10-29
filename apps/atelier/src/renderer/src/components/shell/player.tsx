@@ -12,14 +12,28 @@ import { JarvisMark } from '@/components/ui/jarvis-mark'
 import { watchFigure } from '@/components/ui/agent-figure-watch'
 import './player.css'
 
-/** What the Mac's Spotify plays, read every five seconds; null while nothing does. The setter takes a command's answer. */
-function useSpotify(): [SpotifyState, (p: SpotifyState) => void] {
+/** A button of the player: what it asks Spotify. */
+type Command = 'playpause' | 'next' | 'previous'
+
+/**
+ * What the Mac's Spotify plays, read every five seconds; null while nothing does. `run` sends a button's command: play
+ * or pause shows at once (Theo, 2026-10-29: the button and Jarvis changed seconds after the click), Spotify's answer
+ * then replaces the guess; a reading begun before the last command is dropped, so it never flips the button back.
+ */
+function useSpotify(): [SpotifyState, (c: Command, at: number) => void] {
   const [p, setP] = useState<SpotifyState>(null)
+  const sent = useRef(0)
   useEffect(() => {
     // A Jarvis started before the player has no `spotify` yet.
     if (typeof window.atelier.spotify?.state !== 'function') return
     let alive = true
-    const read = (): void => void window.atelier.spotify.state().then((x) => alive && setP(x)).catch(() => undefined)
+    const read = (): void => {
+      const asked = sent.current
+      void window.atelier.spotify
+        .state()
+        .then((x) => alive && asked === sent.current && setP(x))
+        .catch(() => undefined)
+    }
     read()
     const timer = setInterval(read, 5000)
     return () => {
@@ -27,7 +41,12 @@ function useSpotify(): [SpotifyState, (p: SpotifyState) => void] {
       clearInterval(timer)
     }
   }, [])
-  return [p, setP]
+  const run = (c: Command, at: number): void => {
+    const mine = ++sent.current
+    if (c === 'playpause') setP((x) => (x ? { ...x, playing: !x.playing, position: at } : x))
+    void window.atelier.spotify.command(c).then((x) => mine === sent.current && setP(x))
+  }
+  return [p, run]
 }
 
 /**
@@ -41,7 +60,7 @@ function useSpotify(): [SpotifyState, (p: SpotifyState) => void] {
  * track; clicked, the mini player. Pushed to the foot under the rail's `rule`; nothing at all while Spotify plays nothing.
  */
 export function RailPlayer({ rule }: { rule: React.ReactNode }): React.JSX.Element | null {
-  const [song, setSong] = useSpotify()
+  const [song, run] = useSpotify()
   const key = useRef<HTMLButtonElement>(null)
   if (!song) return null
   const now = t('shell.player.now', { track: song.track, artist: song.artist })
@@ -77,7 +96,7 @@ export function RailPlayer({ rule }: { rule: React.ReactNode }): React.JSX.Eleme
             key.current?.focus()
           }}
         >
-          <MiniPlayer song={song} onChange={setSong} keyRef={key} />
+          <MiniPlayer song={song} onCommand={run} keyRef={key} />
         </PopoverContent>
       </Popover>
     </div>
@@ -153,7 +172,7 @@ function Cover({ artwork, className }: { artwork: string; className: string }): 
  * — moving each second between two readings — with its times, and previous and next as filled glyphs around play or
  * pause on a round cyan key (Theo: « enlève-moi ces boutons cubiques à l'ancienne »).
  */
-function MiniPlayer({ song, onChange, keyRef }: { song: NonNullable<SpotifyState>; onChange: (p: SpotifyState) => void; /** play or pause, focused on opening */ keyRef: React.Ref<HTMLButtonElement> }): React.JSX.Element {
+function MiniPlayer({ song, onCommand, keyRef }: { song: NonNullable<SpotifyState>; onCommand: (c: Command, at: number) => void; /** play or pause, focused on opening */ keyRef: React.Ref<HTMLButtonElement> }): React.JSX.Element {
   // When this reading came: the line moves on from it. Taken as the reading is drawn, never one frame late (an effect
   // would first draw the new position plus the old reading's elapsed time, a jump at each reading).
   const [read, setRead] = useState(() => ({ song, at: Date.now() }))
@@ -166,7 +185,7 @@ function MiniPlayer({ song, onChange, keyRef }: { song: NonNullable<SpotifyState
     return () => clearInterval(timer)
   }, [song.playing])
   const at = Math.min(song.position + (song.playing ? (Date.now() - since) / 1000 : 0), song.duration)
-  const command = (c: 'playpause' | 'next' | 'previous'): void => void window.atelier.spotify.command(c).then(onChange)
+  const command = (c: Command): void => onCommand(c, at)
   return (
     <div className="grid gap-3">
       <div className="flex items-center gap-3">

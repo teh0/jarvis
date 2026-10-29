@@ -53,4 +53,21 @@ describe('RailPlayer', () => {
     expect(document.body.textContent).toContain('0:35')
     expect(document.body.textContent).not.toMatch(/0:(3[6-9]|4\d)/)
   })
+
+  it('shows play or pause at once on a click, before Spotify answers, and Jarvis with it', async () => {
+    withSpotify([song({ playing: true })])
+    let answer: (x: SpotifyState) => void = () => undefined
+    const spotify = (window as unknown as { atelier: { spotify: { command: ReturnType<typeof vi.fn> } } }).atelier.spotify
+    spotify.command.mockImplementation(() => new Promise<SpotifyState>((done) => (answer = done)))
+    const { getByRole, container } = render(<RailPlayer rule={<i />} />)
+    await act(async () => undefined)
+    fireEvent.click(getByRole('button', { name: 'Mirya — Lóni Alma' }))
+    await act(async () => undefined)
+    fireEvent.click(getByRole('button', { name: 'Pause' }))
+    // Spotify hasn't answered yet: the button and the DJ have already changed.
+    expect(getByRole('button', { name: 'Lecture' })).toBeTruthy()
+    expect(container.querySelector('.player-dj')?.hasAttribute('data-playing')).toBe(false)
+    await act(async () => answer(song({ playing: false })))
+    expect(getByRole('button', { name: 'Lecture' })).toBeTruthy()
+  })
 })

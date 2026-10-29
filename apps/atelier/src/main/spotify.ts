@@ -19,8 +19,10 @@ end if
 return ""`
 
 /** What plays: null when Spotify is closed or stopped. */
-export async function spotifyState(): Promise<SpotifyState> {
-  const out = await osa(READ)
+export const spotifyState = async (): Promise<SpotifyState> => stateOf(await osa(READ))
+
+/** The reading's lines as what plays. */
+function stateOf(out: string): SpotifyState {
   if (!out) return null
   const [state, track = '', artist = '', artwork = '', album = '', position = '0', duration = '0'] = out.split('\n')
   // AppleScript writes decimals the Mac's way ("12,5" in French); the duration is in milliseconds.
@@ -30,11 +32,14 @@ export async function spotifyState(): Promise<SpotifyState> {
 
 const COMMANDS = { playpause: 'playpause', next: 'next track', previous: 'previous track' } as const
 
-/** A button pressed: sent to Spotify only if it runs. */
+/**
+ * A button pressed: sent to Spotify only if it runs, and what plays read back in the same script — one `osascript`
+ * instead of two, each costing its start (the click's answer came seconds late).
+ */
 export async function spotifyCommand(c: keyof typeof COMMANDS): Promise<SpotifyState> {
   if (!(c in COMMANDS)) return spotifyState()
-  await osa(`if application "Spotify" is running then tell application "Spotify" to ${COMMANDS[c]}`)
-  return spotifyState()
+  // A short pause before reading back: Spotify updates its state just after the command, not with it.
+  return stateOf(await osa(`if application "Spotify" is running then tell application "Spotify" to ${COMMANDS[c]}\ndelay 0.15\n${READ}`))
 }
 
 /** Spotify opened, on the person's click only. */
