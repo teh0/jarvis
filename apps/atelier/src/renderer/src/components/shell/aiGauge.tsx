@@ -3,7 +3,7 @@ import { t } from '../../../../shared/i18n'
 import { shortDate } from '../../../../shared/format'
 import { planZone, refreshCommand, type PlanReading, type PlanWindow } from '../../lib/plan'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
-import { CellMeter } from '@/components/ui/gauge'
+import { Meter } from '@/components/ui/gauge'
 import type { ZoneTone } from '@/components/ui/arc'
 import { Pressable } from '@/components/ui/pressable'
 import { PlanDials, PlanHead } from './planDials'
@@ -18,13 +18,13 @@ function remainingOf(plan: PlanWindow[] | null): { left: number | null; tone: Zo
 
 /**
  * The AI's consumption in the user bar (Theo, 2026-10-23: show the AI's consumption right away; 2026-10-25: a battery
- * must show the state of AI consumption): what is left of the week's Claude plan as five of the logo's cells
- * (2026-10-28, echoing the card's gauges), cyan, amber under 20 %, red under 5 % (the plan's zones), the share in mono
+ * must show the state of AI consumption): what is left of the week's Claude plan as a fine line
+ * (2026-10-29, echoing the card's gauges), cyan, amber under 20 %, red under 5 % (the plan's zones), the share in mono
  * beside it. Hovered, a card of
- * gauges in the logo's cells (Theo, 2026-10-28: the three flat bars were ugly, then the car's dials too real): the plan's gauges (planDials.tsx) — what it used and when it
- * starts over. With no plan known (no Claude login read yet), the cells alone are drawn, carved and unlit, nothing beside
+ * gauges (Theo, 2026-10-28: the three flat bars were ugly, then the car's dials too real): the plan's gauges (planDials.tsx) — what it used and when it
+ * starts over. With no plan known (no Claude login read yet), the empty track alone is drawn, nothing beside
  * it (Theo, 2026-10-25: an empty well with '—' read as a bug), and the card says so. The account's token expired:
- * the carved cells turn amber — said once, there — and the card says whose token, since when, and the command that
+ * the track turns amber — said once, there — and the card says whose token, since when, and the command that
  * refreshes it, to copy. The endpoint refusing: the last windows stay, the card says it in grey. The reading is the bar's (`usePlan`).
  */
 export function AiGauge({ reading }: { reading: PlanReading | null }): React.JSX.Element {
@@ -42,7 +42,7 @@ export function AiGauge({ reading }: { reading: PlanReading | null }): React.JSX
           aria-label={left !== null ? `${t('desktop.aiTitle')} · ${t('desktop.aiShare', { percent: left })}` : t('desktop.aiTitle')}
           className={cn('flex h-7 shrink-0 cursor-default items-center gap-2 rounded-md px-1.5 font-mono text-xs whitespace-nowrap tabular-nums outline-none transition-colors duration-120 hover:bg-hover hover:text-default focus-visible:ring-2 focus-visible:ring-focus/50', ink)}
         >
-          <CellMeter value={left ?? 0} tone={tone} expired={expired} />
+          <Meter value={left ?? 0} tone={tone} expired={expired} />
           {left !== null && t('desktop.aiShare', { percent: left })}
         </span>
       </HoverCardTrigger>

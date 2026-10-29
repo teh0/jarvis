@@ -10,7 +10,7 @@ import { AgentFace } from './agent-face'
 import { ModelFrame } from './model-frame'
 import { Avatar } from './avatar'
 import { Milestones, Progress, ProgressRing, ShareBar, Steps } from './progress'
-import { CellMeter, Gauge } from './gauge'
+import { Gauge, Meter } from './gauge'
 import { Button } from './button'
 import { Kbd, Shortcut } from './kbd'
 import { Pressable } from './pressable'
@@ -232,38 +232,32 @@ describe('Gauge', () => {
     expect(meter.getAttribute('aria-valuenow')).toBe('96')
     expect(meter.getAttribute('aria-label')).toBe('Fable')
     expect(meter.dataset.tone).toBe('danger')
+    expect(meter.getAttribute('class')).toContain('text-danger')
     expect(container.textContent).toContain('96')
     expect(nonRoles(container)).toEqual([])
   })
 
-  it('draws its cells carved, then lights the used share in the relief, staggered, at once without motion', async () => {
+  it('draws its track, then grows its share along the arc, at once without motion', async () => {
     const { container } = render(<Gauge value={50} size="sm" />)
-    const cells = container.querySelectorAll('[data-slot=gauge] > i')
-    expect(cells).toHaveLength(14)
-    await waitFor(() => expect(container.querySelectorAll('[data-lit]')).toHaveLength(7))
-    expect(cells[0].getAttribute('class')).toContain('relief')
-    expect(cells[0].getAttribute('class')).toContain('bg-accent')
-    expect(cells[0].getAttribute('class')).toContain('motion-reduce:transition-none')
-    expect(cells[13].getAttribute('class')).toContain('relief-sunken')
-    expect((cells[3] as HTMLElement).style.transitionDelay).toBe('72ms')
+    const share = container.querySelector('[data-slot=gauge-share]') as SVGPathElement
+    await waitFor(() => expect(share.getAttribute('stroke-dasharray')).toBe('50 100'))
+    expect(share.getAttribute('class')).toContain('motion-reduce:transition-none')
+    expect(render(<Gauge value={0} />).container.querySelector('[data-slot=gauge-share]')).toBeNull()
   })
 })
 
-describe('CellMeter', () => {
-  it('lights its share of cells in the tone, raised, the rest carved, in roles only', () => {
-    const { container } = render(<CellMeter value={89} tone="warning" />)
-    const cells = container.querySelectorAll('[data-slot=cell-meter] > i')
-    expect(cells).toHaveLength(5)
-    expect(container.querySelectorAll('[data-lit]')).toHaveLength(4)
-    expect(cells[0].getAttribute('class')).toContain('bg-warning')
-    expect(cells[4].getAttribute('class')).toContain('relief-sunken')
+describe('Meter', () => {
+  it('fills its share of the line in the tone, in roles only', () => {
+    const { container } = render(<Meter value={89} tone="warning" />)
+    const meter = container.querySelector('[data-slot=meter]') as HTMLElement
+    expect(meter.getAttribute('class')).toContain('text-warning')
+    expect((meter.firstElementChild as HTMLElement).style.width).toBe('89%')
     expect(nonRoles(container)).toEqual([])
   })
 
-  it('tints its carved cells amber once the reading expired', () => {
-    const { container } = render(<CellMeter value={0} expired />)
-    expect(container.querySelectorAll('[data-lit]')).toHaveLength(0)
-    expect(container.querySelector('[data-slot=cell-meter] > i')?.getAttribute('class')).toContain('bg-warning/35')
+  it('tints its track amber once the reading expired', () => {
+    const { container } = render(<Meter value={0} expired />)
+    expect(container.querySelector('[data-slot=meter]')?.getAttribute('class')).toContain('bg-warning/35')
   })
 })
 

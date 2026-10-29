@@ -1,22 +1,25 @@
 import { useEffect, useState } from 'react'
 import { cn } from 'cn'
-import { GAUGE_ZONES, cellAngles, litCells, pointAt, zoneAt, type Zone, type ZoneTone } from './arc'
+import { GAUGE_ZONES, pointAt, zoneAt, type Zone, type ZoneTone } from './arc'
+import './gauge.css'
 
-const LIT: Record<ZoneTone, string> = { calm: 'bg-accent', warning: 'bg-warning', danger: 'bg-danger' }
-/** One of the logo's cells, as every gauge draws it: lit in its tone and raised, else carved into the ground. */
-const cell = (on: boolean, tone: ZoneTone, carved = 'bg-text-strong/8'): string => (on ? cn('relief', LIT[tone]) : cn('relief-sunken', carved))
+/** Each zone's ink: the stroke and the fill draw in it (calm cyan, amber, red). */
+const INK: Record<ZoneTone, string> = { calm: 'text-accent', warning: 'text-warning', danger: 'text-danger' }
 
-/** Two sizes: the gauge that leads a card and its small neighbours. */
+/** Two sizes: the gauge that leads a card and its small neighbours; `line`, the stroke's width. */
 const SIZE = {
-  lg: { box: 184, cells: 24, w: 11, h: 11, stagger: 18 },
-  sm: { box: 100, cells: 14, w: 8, h: 8, stagger: 24 },
+  lg: { box: 184, line: 10 },
+  sm: { box: 100, line: 6 },
 } as const
 
+/** How far the arc turns: 240°, its opening at the bottom (0° straight up). */
+const SWEEP = 240
+
 /**
- * The kit's gauge, in the logo's cells (Theo, 2026-10-28: a car's dial was too real, « raccrocher à notre DA »): small
- * rounded tiles along a 240° arc open at the bottom, the used share lit in the tone of its zone (calm cyan, amber, red)
- * and raised in the kit's relief, the rest carved into the ground. On mount the cells light one after the other, at
- * once for whoever turned motion off. `children`: what reads in its middle, the value in words.
+ * The kit's gauge (Theo, 2026-10-29: the cells « pas très joli en fin de compte », the fine line chosen): one smooth
+ * stroke along a 240° arc open at the bottom, rounded at its ends, the used share drawn over a faint track in the tone of
+ * its zone with a soft glow of it. On mount the share grows from nothing, at once for whoever turned motion off.
+ * `children`: what reads in its middle, the value in words.
  */
 export function Gauge({
   value,
@@ -42,10 +45,13 @@ export function Gauge({
     return () => cancelAnimationFrame(frame)
   }, [])
   const c = s.box / 2
-  const r = c - s.h / 2 - 1
-  const height = Math.ceil(c + r * Math.cos(Math.PI / 3) + s.h / 2 + 2)
+  const r = c - s.line / 2 - 2
+  const height = Math.ceil(c + r * Math.cos(Math.PI / 3) + s.line / 2 + 2)
+  const from = pointAt(c, c, r, -SWEEP / 2)
+  const to = pointAt(c, c, r, SWEEP / 2)
+  const arc = `M${from.x} ${from.y}A${r} ${r} 0 1 1 ${to.x} ${to.y}`
   const tone = zoneAt(value, zones)
-  const lit = litCells(value, s.cells)
+  const share = Math.max(0, Math.min(100, value))
   return (
     <div
       data-slot="gauge"
@@ -53,34 +59,27 @@ export function Gauge({
       role="meter"
       aria-valuemin={0}
       aria-valuemax={100}
-      aria-valuenow={Math.round(Math.max(0, Math.min(100, value)))}
+      aria-valuenow={Math.round(share)}
       aria-label={label}
-      className={cn('relative shrink-0', className)}
+      className={cn('relative shrink-0', INK[tone], className)}
       style={{ width: s.box, height }}
     >
-      {cellAngles(s.cells).map((angle, k) => {
-        const p = pointAt(c, c, r, angle)
-        const on = k < lit
-        return (
-          <i
-            key={k}
-            aria-hidden
-            data-lit={(on && shown) || undefined}
-            className={cn(
-              'absolute block rounded-cell transition-[background-color,box-shadow] duration-200 ease-out motion-reduce:transition-none',
-              cell(on && shown, tone),
-            )}
-            style={{
-              width: s.w,
-              height: s.h,
-              left: p.x - s.w / 2,
-              top: p.y - s.h / 2,
-              transform: `rotate(${angle}deg)`,
-              transitionDelay: on ? `${k * s.stagger}ms` : undefined,
-            }}
+      <svg aria-hidden width={s.box} height={height} viewBox={`0 0 ${s.box} ${height}`} className="absolute inset-0 overflow-visible">
+        <path d={arc} pathLength={100} fill="none" strokeWidth={s.line} strokeLinecap="round" className="stroke-text-strong/10" />
+        {share > 0 && (
+          <path
+            data-slot="gauge-share"
+            d={arc}
+            pathLength={100}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={s.line}
+            strokeLinecap="round"
+            strokeDasharray={`${shown ? share : 0} 100`}
+            className="gauge-glow transition-[stroke-dasharray] duration-600 ease-out motion-reduce:transition-none"
           />
-        )
-      })}
+        )}
+      </svg>
       {children && (
         <div className="absolute inset-x-0 flex -translate-y-1/2 flex-col items-center text-center" style={{ top: c + (size === 'lg' ? 10 : 4) }}>
           {children}
@@ -91,17 +90,14 @@ export function Gauge({
 }
 
 /**
- * The gauge laid in a line, for a bar (the user bar's AI): `cells` small tiles of the logo side by side, 8 px, 2 px
- * apart, the share lit in its tone and raised, the rest carved into the ground. `expired`: nothing to measure any more,
- * the carved cells tinted amber.
+ * The gauge laid in a line, for a bar (the user bar's AI): a 4 px track with rounded ends, the share filled in its tone
+ * with the same soft glow. `expired`: nothing to measure any more, the track tinted amber.
  */
-export function CellMeter({ value, tone = 'calm', cells = 5, expired = false, className }: { value: number; tone?: ZoneTone; cells?: number; expired?: boolean; className?: string }): React.JSX.Element {
-  const lit = litCells(value, cells)
+export function Meter({ value, tone = 'calm', expired = false, className }: { value: number; tone?: ZoneTone; expired?: boolean; className?: string }): React.JSX.Element {
+  const share = Math.max(0, Math.min(100, value))
   return (
-    <span aria-hidden data-slot="cell-meter" data-tone={tone} className={cn('flex gap-0.5', className)}>
-      {Array.from({ length: cells }, (_, k) => (
-        <i key={k} data-lit={k < lit || undefined} className={cn('block size-2 rounded-cell transition-[background-color] duration-120', cell(k < lit, tone, expired ? 'bg-warning/35' : undefined))} />
-      ))}
+    <span aria-hidden data-slot="meter" data-tone={tone} className={cn('block h-1 w-14 overflow-hidden rounded-full', expired ? 'bg-warning/35' : 'bg-text-strong/10', INK[tone], className)}>
+      <span className="gauge-glow block h-full rounded-full bg-current transition-[width] duration-200" style={{ width: `${share}%` }} />
     </span>
   )
 }

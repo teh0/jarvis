@@ -13,7 +13,7 @@ import { Avatar } from '@/components/ui/avatar'
 import { Plate } from '@/components/ui/plate'
 import { Count, Pill, type PillTone } from '@/components/ui/pill'
 import { Progress, ProgressRing, ShareBar } from '@/components/ui/progress'
-import { CellMeter, Gauge } from '@/components/ui/gauge'
+import { Gauge, Meter } from '@/components/ui/gauge'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Row } from '@/components/ui/row'
 import { SectionHeader } from '@/components/ui/section-header'
@@ -123,7 +123,7 @@ function Column({ theme }: { theme: (typeof THEMES)[number] }): React.JSX.Elemen
           <Gauge value={72} size="sm" />
           <Gauge value={88} size="sm" />
           <Gauge value={97} size="sm" />
-          <CellMeter value={60} />
+          <Meter value={60} />
           <ShareBar
             className="flex-1"
             shares={[

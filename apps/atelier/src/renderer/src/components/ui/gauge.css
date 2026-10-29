@@ -1,0 +1,2 @@
+/* The gauges' glow (gauge.tsx): a soft light of the share's own tone round it, as a lit line. */
+.gauge-glow { filter: drop-shadow(0 0 3px color-mix(in oklab, currentColor 50%, transparent)); }

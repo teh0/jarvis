@@ -33,8 +33,8 @@ function Share({ w, big = false }: { w: PlanWindow; big?: boolean }): React.JSX.
 }
 
 /**
- * The plan in the logo's cells (Theo, 2026-10-28: the car's dials were too real, and the week should be the biggest):
- * the whole week on the big cell gauge — its share in its middle, its name and when it starts over under it —, the
+ * The plan on the kit's gauges (Theo, 2026-10-28: the car's dials were too real, and the week should be the biggest):
+ * the whole week on the big gauge — its share in its middle, its name and when it starts over under it —, the
  * session and a model's own week on small ones side by side, each with its name and its reset under it.
  */
 export function PlanDials({ windows }: { windows: PlanWindow[] }): React.JSX.Element | null {
