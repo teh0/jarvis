@@ -9,7 +9,7 @@ import { InfoIcon, TriangleAlert, Idea } from '../ui/icons'
 import { Diagram } from '@/components/content/diagram'
 import { Chart } from '@/components/content/chart'
 import { cardClass } from '@/components/ui/card'
-import { Pressable } from '@/components/ui/pressable'
+import { ThreadImage } from '@/components/content/keep'
 import { MediaViewer } from '@/components/ui/media-viewer'
 import { MEDIA_CAP, MEDIA_HEIGHT } from '@/components/content/figure'
 import { cn } from 'cn'
@@ -80,14 +80,14 @@ export const richComponents: Components = {
   },
 }
 
-/** A picture in a message, opened in large on a click. */
+/** A picture in a message, a media's measure at most, opened in large on a click. */
 function ProseImage({ src, alt }: { src: string; alt: string }): React.JSX.Element {
   const [open, setOpen] = useState(false)
   return (
     <>
-      <Pressable onClick={() => setOpen(true)} title={t('chatView.enlarge')} className={cn('block cursor-zoom-in', MEDIA_CAP)}>
-        <img src={src} alt={alt} className={cn('w-auto', MEDIA_HEIGHT)} />
-      </Pressable>
+      <span className={cn('block', MEDIA_CAP)}>
+        <ThreadImage src={src} alt={alt} title={alt || t('gallery.kind.image')} onOpen={() => setOpen(true)} className={cn('w-auto', MEDIA_HEIGHT)} />
+      </span>
       <MediaViewer items={[{ kind: 'image', src, alt: alt || t('chatView.imageN', { n: 1 }), caption: alt || undefined }]} index={open ? 0 : null} onIndex={(k) => setOpen(k !== null)} />
     </>
   )

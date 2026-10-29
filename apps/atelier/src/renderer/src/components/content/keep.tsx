@@ -1,0 +1,64 @@
+// Keeping a media of a mission's conversation in its gallery: the action under the pointer, and what it reads.
+import { createContext, useContext } from 'react'
+import { cn } from 'cn'
+import { t } from '../../../../shared/i18n'
+import { mediaKey, type GalleryKind } from '../../../../shared/gallery.mjs'
+import { Bookmark, BookmarkFilled } from '@/components/ui/icons'
+import { Button } from '@/components/ui/button'
+import { Pressable } from '@/components/ui/pressable'
+import { Tooltip } from '@/components/ui/tooltip'
+import { HeadButton } from '@/components/content/figure'
+
+/** A media of the conversation as it would be kept: a diagram or a chart by its source, a picture by where it was shown. */
+export type KeptMedia = { kind: GalleryKind; title: string; source?: string; src?: string }
+
+/**
+ * A mission's gallery as its conversation reaches it (mission/gallery.tsx provides it): what is kept, by the media's key
+ * (`mediaKey`) to its item, keeping one, and taking one back. None outside a mission: nothing to keep there.
+ */
+export type GalleryReach = { kept: Map<string, string>; keep: (m: KeptMedia) => void; unkeep: (id: string) => void }
+export const GalleryContext = createContext<GalleryReach | null>(null)
+
+/** What the conversation knows a media by, the same key the gallery keeps (shared/gallery.mjs). */
+export const keyOf = (m: Pick<KeptMedia, 'kind' | 'source' | 'src'>): string => mediaKey(m.kind === 'image' ? (m.src ?? '') : (m.source ?? ''))
+
+/** A diagram's title when its source gives one (`title: …` in its front matter, or a `title …` line), else its kind's word. */
+export function diagramTitle(code: string): string {
+  return /^\s*title:?\s+(.+)$/m.exec(code)?.[1]?.trim() || t('gallery.kind.diagram')
+}
+
+/**
+ * « Garder dans la galerie », beside a media's other actions under the pointer: in a drawing's head (`head`) as its
+ * other buttons, on a picture's corner as a small plate; pressed once kept, a click then takes it back.
+ */
+export function KeepButton({ media, head = false, className }: { media: KeptMedia; head?: boolean; className?: string }): React.JSX.Element | null {
+  const gallery = useContext(GalleryContext)
+  if (!gallery) return null
+  const id = gallery.kept.get(keyOf(media))
+  const toggle = (): void => (id ? gallery.unkeep(id) : gallery.keep(media))
+  const label = t(id ? 'gallery.kept' : 'gallery.keep')
+  if (head) return <HeadButton on={!!id} onClick={toggle} icon={id ? BookmarkFilled : Bookmark} label={t(id ? 'gallery.keptShort' : 'gallery.keepShort')} />
+  return (
+    <Tooltip label={label}>
+      <Button variant="secondary" size="icon-md" type="button" aria-label={label} aria-pressed={!!id} onClick={toggle} className={cn('rich-keep', className)}>
+        {id ? <BookmarkFilled className="size-3.5" /> : <Bookmark className="size-3.5" />}
+      </Button>
+    </Tooltip>
+  )
+}
+
+/**
+ * A picture in the thread: a click opens it in large (`onOpen`, the caller's viewer), « Garder dans la galerie » on its
+ * corner under the pointer; known by its address, for the gallery to find it again (`data-media`).
+ */
+export function ThreadImage({ src, alt, title, onOpen, className }: { src: string; alt: string; title: string; onOpen: () => void; className?: string }): React.JSX.Element {
+  const media: KeptMedia = { kind: 'image', title, src }
+  return (
+    <span data-media={keyOf(media)} className="group/media relative inline-block max-w-full align-top">
+      <Pressable onClick={onOpen} title={t('chatView.enlarge')} className="block max-w-full cursor-zoom-in rounded-md">
+        <img src={src} alt={alt} className={className} />
+      </Pressable>
+      <KeepButton media={media} className="absolute top-2 right-2 opacity-0 group-hover/media:opacity-100 focus-visible:opacity-100 aria-pressed:opacity-100" />
+    </span>
+  )
+}

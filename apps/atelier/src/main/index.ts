@@ -1,9 +1,10 @@
 import { execFileSync } from 'node:child_process'
 import { spotifyCommand, spotifyOpen, spotifyState } from './spotify.js'
-import { app, shell, BrowserWindow, dialog, ipcMain, protocol, Notification } from 'electron'
+import { app, shell, BrowserWindow, dialog, ipcMain, protocol, Notification, net } from 'electron'
 import { join, extname, basename, dirname } from 'node:path'
 import { readFileSync, writeFileSync, existsSync, readdirSync, rmSync, statSync, appendFileSync } from 'node:fs'
 import { trustFolder } from './trust.js'
+import { dropFromGallery, galleryImage, galleryOf, keepInGallery } from './gallery.js'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { survey, trackedByGit } from './inventory.js'
 import type { McpContext } from '../shared/mcp.js'
@@ -376,6 +377,12 @@ app.whenReady().then(() => {
       const bytes = demos.screenshotOf(Number(segments[1]))
       if (!bytes) return new Response('', { status: 404 })
       return new Response(bytes as unknown as BodyInit, { headers: { 'content-type': 'image/png' } })
+    }
+    // atelier://gallery/<item>: a picture kept in a mission's gallery, read from the database.
+    if (segments[0] === 'gallery' && segments.length === 2) {
+      const kept = galleryImage(segments[1])
+      if (!kept) return new Response('', { status: 404 })
+      return new Response(kept.bytes as unknown as BodyInit, { headers: { 'content-type': kept.type } })
     }
     if (segments[0] !== 'image' || segments.length < 3) {
       console.log('[atelier] adresse d’image incomprise :', request.url)
@@ -1059,6 +1066,21 @@ app.whenReady().then(() => {
     const r = mission ? releasesOfMission(mission) : null
     return r ? { stages: r.stages, shipments: r.shipments, ...releaseCells(r.stages, r.shipments, r.tickets) } : null
   })
+  /** A mission's gallery (shared/gallery.mjs): what the person or its brain kept from the conversation, the newest first. */
+  ipcMain.handle('gallery:list', (_e, mission: string) => (mission ? galleryOf(mission) : []))
+  /**
+   * The person keeps a media from the conversation: a diagram or a chart by its source, a picture by its bytes, read
+   * here from where the conversation showed it — a file, a data URL, a ticket's or a demo's picture, the web.
+   */
+  ipcMain.handle('gallery:keep', async (_e, k: { mission: string; kind: string; title: string; source?: string; src?: string }) => {
+    if (k.kind !== 'image' || !k.src) return keepInGallery(k)
+    try {
+      return keepInGallery({ ...k, image: { bytes: await pictureAt(k.src), src: k.src } })
+    } catch (e) {
+      return { error: String((e as Error)?.message ?? e) }
+    }
+  })
+  ipcMain.handle('gallery:drop', (_e, id: string) => dropFromGallery(id))
   ipcMain.handle('mission:ofSession', (_e, session: string) => {
     const m = session ? missionOfSession(session) : null
     if (m) {
@@ -2043,3 +2065,12 @@ app.on('before-quit', () => {
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()
 })
+
+/** A picture's bytes where the conversation showed it: a file on the Mac, or an address read through Chromium (data:, atelier://, https:). */
+async function pictureAt(src: string): Promise<Uint8Array> {
+  if (src.startsWith('/') || src.startsWith('file://')) return readFileSync(src.startsWith('/') ? src : new URL(src))
+  if (!/^(data|atelier|https?):/.test(src)) throw new Error(`Unreadable picture: ${src}`)
+  const r = await net.fetch(src)
+  if (!r.ok) throw new Error(`Unreadable picture (${r.status}): ${src}`)
+  return new Uint8Array(await r.arrayBuffer())
+}

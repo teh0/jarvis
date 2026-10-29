@@ -655,6 +655,24 @@
       "max": "Max"
     }
   },
+  "gallery": {
+    "keep": "Garder dans la galerie",
+    "kept": "Gardé dans la galerie · retirer",
+    "keepShort": "Garder",
+    "keptShort": "Gardé",
+    "failed": "Je n'ai pas pu le garder dans la galerie.",
+    "empty": "Rien de gardé pour l'instant. Garde un schéma, un graphique ou une image de la conversation avec « Garder » à son survol ; j'y mets aussi ce que tu voudras retrouver.",
+    "open": "Voir « {{title}} » en grand",
+    "byJarvis": "Gardé par Jarvis · {{when}}",
+    "byYou": "Gardé par toi · {{when}}",
+    "seeInConversation": "Voir dans la conversation",
+    "remove": "Retirer de la galerie",
+    "kind": {
+      "diagram": "Schéma",
+      "chart": "Graphique",
+      "image": "Image"
+    }
+  },
   "rich": {
     "diagram": "schéma",
     "chart": "graphique",
@@ -1800,7 +1818,8 @@
       "feed": "Journal",
       "files": "Fichiers",
       "releases": "Livraisons",
-      "note": "Note"
+      "note": "Note",
+      "gallery": "Galerie"
     },
     "ago": "il y a {{time}}",
     "members": {

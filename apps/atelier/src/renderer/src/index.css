@@ -86,6 +86,8 @@
   --spacing-user-bar-clear: 76px;
   /* The tallest a media stands in a conversation's thread (a diagram, a chart, a picture), as wide as a thread's card at most. */
   --spacing-media: 480px;
+  /* A kept media's thumbnail in a mission's gallery. */
+  --spacing-thumb: 128px;
 
   /* Every corner, in one place so every rounded-* follows: rounded as Discord since 2026-10-27 (the square
      corners of 2026-10-16 looked blocky beside its forms). One scale, 4 / 8 / 12 / 16: rows, controls and fields at 8,
@@ -377,6 +379,8 @@
 /* Right angles and no shadow, as everything else (langage.md): Mermaid rounds its boxes and drops a shadow under them. */
 .rich-diagram svg rect { rx: 0; ry: 0; }
 .rich-diagram svg :is(rect, polygon, path, circle) { filter: none !important; }
+/* A gallery's thumbnail: the same drawing, as tall as its tile less its padding. */
+.rich-thumb .rich-diagram svg { width: min(100%, var(--w), calc((var(--spacing-thumb) - var(--spacing) * 6) * var(--ratio))); }
 .rich-enlarged .rich-diagram svg { max-width: none; width: max(var(--w), min(1100px, 80vw)); }
 .rich-axis { font-family: var(--font-mono); font-size: var(--text-xs); fill: var(--text-muted); font-variant-numeric: tabular-nums; }
 .rich-label { font-family: var(--font-sans); font-size: var(--text-sm); fill: var(--text-default); }

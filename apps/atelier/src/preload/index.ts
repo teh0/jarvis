@@ -168,6 +168,13 @@ const atelier = {
       ipcRenderer.invoke('mission:list', project),
     /** what reached where: the project's stages, the mission's shipments, each ticket stage by stage */
     releases: (mission: string): Promise<import('../shared/releases').MissionReleases | null> => ipcRenderer.invoke('mission:releases', mission),
+    /** its gallery: what the person or its brain kept from the conversation, the newest first */
+    gallery: (mission: string): Promise<import('../shared/gallery.mjs').GalleryItem[]> => ipcRenderer.invoke('gallery:list', mission),
+    /** keep a media of its conversation: a diagram or a chart by its source, a picture by where it was shown (`src`) */
+    keep: (k: { mission: string; kind: string; title: string; source?: string; src?: string }): Promise<{ item: import('../shared/gallery.mjs').GalleryItem } | { error: string }> =>
+      ipcRenderer.invoke('gallery:keep', k),
+    /** remove an item from its gallery */
+    unkeep: (id: string): Promise<void> => ipcRenderer.invoke('gallery:drop', id),
     /** when the project last shipped (ISO), by its release agent's records; null before the first */
     lastShipment: (project: string): Promise<string | null> => ipcRenderer.invoke('project:lastShipment', project),
   },

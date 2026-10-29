@@ -7,7 +7,7 @@ import { MissionDashboard } from './dashboard'
 import type { Ctx } from '@/components/mission/types'
 import { missionId, missionState, StopAll } from '@/components/mission/header'
 import type { FeedMark } from '@/components/conversation/blocks'
-import { Copy, FolderFill, FolderOpen, GitBranch, InfoFill, NotebookFill, PulseFill, Rocket, RocketLaunchFill, TicketFill, X, type LucideIcon } from '@/components/ui/icons'
+import { Copy, FolderFill, FolderOpen, GitBranch, ImagesFill, InfoFill, NotebookFill, PulseFill, Rocket, RocketLaunchFill, TicketFill, X, type LucideIcon } from '@/components/ui/icons'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Count, Pill } from '@/components/ui/pill'
 import { Button } from '@/components/ui/button'
@@ -140,15 +140,15 @@ function MissionDetails({ mission: m, projectName, diff, onReleases }: { mission
   )
 }
 
-/** The views the right panel opens: the tickets, the agents' journal, the files, the releases, the note. */
-export type PaneView = 'tickets' | 'feed' | 'files' | 'releases' | 'note'
-const PANE_VIEWS: [PaneView, LucideIcon][] = [['tickets', TicketFill], ['feed', PulseFill], ['files', FolderFill], ['releases', RocketLaunchFill], ['note', NotebookFill]]
+/** The views the right panel opens: the tickets, the agents' journal, the files, the releases, the note, the gallery. */
+export type PaneView = 'tickets' | 'feed' | 'files' | 'releases' | 'note' | 'gallery'
+const PANE_VIEWS: [PaneView, LucideIcon][] = [['tickets', TicketFill], ['feed', PulseFill], ['files', FolderFill], ['releases', RocketLaunchFill], ['note', NotebookFill], ['gallery', ImagesFill]]
 /** The views in the head's order: ⌘1 opens the first, ⌃Tab steps to the next. */
 export const PANE_ORDER: PaneView[] = PANE_VIEWS.map(([id]) => id)
 
 /**
  * The head's icons that open them, as Discord's channel head (threads, pins, members): a filled grey glyph each, its
- * name and its shortcut (⌘1 to ⌘5, mission/page.tsx) in the kit's tooltip under it, the open one in the strong ink, no ground; a click on it again closes the panel. The tickets' one
+ * name and its shortcut (⌘1 and on, in their order, mission/page.tsx) in the kit's tooltip under it, the open one in the strong ink, no ground; a click on it again closes the panel. The tickets' one
  * says how many in its tooltip, and wears Discord's red badge on its corner when some wait on you.
  */
 export function PaneTabs({ current, onPick, tickets, waiting }: { current: PaneView | null; onPick: (v: PaneView) => void; tickets: number; waiting: number }): React.JSX.Element {
@@ -177,8 +177,8 @@ export function PaneTabs({ current, onPick, tickets, waiting }: { current: PaneV
   )
 }
 
-/** One of the panel's views but the tickets (mission/ticketList.tsx) and the journal (mission/journal.tsx): the dashboard's own. */
-export function BoardBody({ view, mission, asking, ctx, events }: { view: Exclude<PaneView, 'tickets' | 'feed'>; mission: MissionView; asking: boolean; ctx: Ctx; events: TrailEvent[] }): React.JSX.Element {
+/** One of the panel's views but the tickets (mission/ticketList.tsx), the journal (mission/journal.tsx) and the gallery (mission/gallery.tsx): the dashboard's own. */
+export function BoardBody({ view, mission, asking, ctx, events }: { view: Exclude<PaneView, 'tickets' | 'feed' | 'gallery'>; mission: MissionView; asking: boolean; ctx: Ctx; events: TrailEvent[] }): React.JSX.Element {
   return <MissionDashboard view={view} mission={mission} asking={asking} ctx={ctx} events={events} />
 }
 

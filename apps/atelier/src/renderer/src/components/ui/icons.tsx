@@ -8,6 +8,8 @@ import {
   ArrowDown as CArrowDown,
   Attachment as CAttachment,
   Book as CBook,
+  Bookmark as CBookmark,
+  BookmarkFilled as CBookmarkFilled,
   Bot as CBot,
   Box as CBox,
   Branch as CBranch,
@@ -100,6 +102,7 @@ import { PulseIcon as PPulse } from '@phosphor-icons/react/dist/csr/Pulse'
 import { FolderIcon as PFolder } from '@phosphor-icons/react/dist/csr/Folder'
 import { RocketLaunchIcon as PRocketLaunch } from '@phosphor-icons/react/dist/csr/RocketLaunch'
 import { NotebookIcon as PNotebook } from '@phosphor-icons/react/dist/csr/Notebook'
+import { ImagesIcon as PImages } from '@phosphor-icons/react/dist/csr/Images'
 import { InfoIcon as PInfo } from '@phosphor-icons/react/dist/csr/Info'
 import { CircleDashedIcon as PCircleDashed } from '@phosphor-icons/react/dist/csr/CircleDashed'
 import { PlayCircleIcon as PPlayCircle } from '@phosphor-icons/react/dist/csr/PlayCircle'
@@ -148,6 +151,8 @@ export const Quotes = icon(CQuotes)
 export const Commit = icon(CCommit)
 export const Ticket = icon(CTicket)
 export const Book = icon(CBook)
+export const Bookmark = icon(CBookmark)
+export const BookmarkFilled = icon(CBookmarkFilled)
 export const Bot = icon(CBot)
 export const Code = icon(CCode)
 export const Idea = icon(CIdea)
@@ -269,6 +274,7 @@ export const PulseFill = filled(PPulse)
 export const FolderFill = filled(PFolder)
 export const RocketLaunchFill = filled(PRocketLaunch)
 export const NotebookFill = filled(PNotebook)
+export const ImagesFill = filled(PImages)
 export const InfoFill = filled(PInfo)
 // Filled, its dashes merge into a cog at 16 px: drawn bold instead.
 export const CircleDashedFill = filled(PCircleDashed, 'bold')

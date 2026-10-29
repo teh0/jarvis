@@ -18,15 +18,18 @@ export function Figure({
   kind,
   title,
   actions,
+  media,
   children,
 }: {
   kind: string
   title?: string
   actions: React.ReactNode
+  /** what the conversation knows it by, for its gallery to find it again (content/keep.tsx, `keyOf`) */
+  media?: string
   children: React.ReactNode
 }): React.JSX.Element {
   return (
-    <figure className={cn('rich-figure not-prose', MEDIA_CAP)}>
+    <figure data-media={media} className={cn('rich-figure not-prose', MEDIA_CAP)}>
       <div className="flex h-8 items-center gap-2 border-b border-subtle pr-1.5 pl-3">
         <span className="shrink-0 font-mono text-xs text-faint">{kind}</span>
         {title && <span className="min-w-0 truncate text-xs font-medium text-default">{title}</span>}

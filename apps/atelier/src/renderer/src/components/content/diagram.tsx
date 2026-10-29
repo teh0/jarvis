@@ -6,6 +6,7 @@ import { Code, Maximize2 } from '@/components/ui/icons'
 import { MediaViewer } from '@/components/ui/media-viewer'
 import { Figure, HeadButton } from '@/components/content/figure'
 import { Pressable } from '@/components/ui/pressable'
+import { diagramTitle, KeepButton, keyOf, type KeptMedia } from '@/components/content/keep'
 
 // ── A diagram (Mermaid) ────────────────────────────────────────────────────
 
@@ -140,13 +141,16 @@ export function Diagram({ code }: { code: string }): React.JSX.Element {
   const [big, setBig] = useState(false)
   if (!svg) return <CodeBlock code={code} lang={failed ? 'mermaid' : ''} />
   const drawing = <Drawing svg={svg} />
+  const media: KeptMedia = { kind: 'diagram', title: diagramTitle(code), source: code }
   return (
     <Figure
       kind={t('rich.diagram')}
+      media={keyOf(media)}
       actions={
         <>
           <HeadButton on={source} onClick={() => setSource((x) => !x)} icon={Code} label={t('rich.code')} />
           <HeadButton onClick={() => setBig(true)} icon={Maximize2} label={t('rich.enlarge')} />
+          <KeepButton media={media} head />
           <CopyButton text={code} label={false} />
         </>
       }

@@ -13,6 +13,8 @@ import { TicketPanel, ticketTab, type TicketTab } from './ticketPanel'
 import type { Ctx } from '@/components/mission/types'
 import { missionFeedMarks } from './markLine'
 import { MissionJournal } from './journal'
+import { MissionGallery, useGallery } from './gallery'
+import { GalleryContext } from '@/components/content/keep'
 import { TeamToggle, useTeamView } from '@/components/conversation/teamNow'
 
 /** What the page's right panel holds: one of the mission's views. */
@@ -51,6 +53,8 @@ export function MissionPage({ mission: m, projectName, asking, diff, ctx, events
     if (p) shell.close()
   }
   const now = useNow(m.runs.some((r) => !r.ended_at))
+  // Its gallery, read here for its pane and for its conversation, where a media is kept from (content/keep.tsx).
+  const gallery = useGallery(m.id)
 
   // A ticket of this mission named anywhere opens here, in its modal (mission/ticketClaims.ts).
   const mine = useRef<Set<string>>(new Set())
@@ -70,7 +74,7 @@ export function MissionPage({ mission: m, projectName, asking, diff, ctx, events
   const marks = missionFeedMarks(m, (id) => openTicket(id))
   const view = pane?.view ?? null
 
-  // The panel's views from the keyboard (Theo, 2026-10-29): ⌘1 to ⌘5 open them in the head's order — again closes, as
+  // The panel's views from the keyboard (Theo, 2026-10-29): ⌘1, ⌘2… open them in the head's order — again closes, as
   // a click —, read from the key itself so a French keyboard needs no ⇧ for its digits (« pas pratique sur Mac »);
   // ⌥⌘→ and ⌥⌘← (or ⌃Tab and ⌃⇧Tab) step to the next and the previous; not while a ticket or a dialog is open over the page.
   const keys = useRef({ view, sheet, open })
@@ -119,7 +123,9 @@ export function MissionPage({ mission: m, projectName, asking, diff, ctx, events
       />
       <div className="flex min-h-0 flex-1">
         {/* Always here, in the same place: opening or closing a panel never draws it again. */}
-        <div className="min-h-0 min-w-0 flex-1">{conversation(marks, teamView)}</div>
+        <div className="min-h-0 min-w-0 flex-1">
+          <GalleryContext.Provider value={gallery.reach}>{conversation(marks, teamView)}</GalleryContext.Provider>
+        </div>
         {pane && (
           <aside aria-label={t(`missionChannel.tabs.${pane.view}`)} className="flex w-[min(560px,46%)] shrink-0 flex-col border-l border-region bg-column">
             <header className="flex h-12 shrink-0 items-center gap-2 pr-2 pl-5">
@@ -131,6 +137,8 @@ export function MissionPage({ mission: m, projectName, asking, diff, ctx, events
                 <TicketList mission={m} ctx={ctx} onOpen={(id, tab) => openTicket(id, tab)} />
               : pane.view === 'feed' ?
                 <MissionJournal mission={m} ctx={ctx} now={now} onTicket={(id) => openTicket(id)} />
+              : pane.view === 'gallery' ?
+                <MissionGallery items={gallery.items} reach={gallery.reach} />
               : <BoardBody view={pane.view} mission={m} asking={asking} ctx={ctx} events={events} />}
             </div>
           </aside>

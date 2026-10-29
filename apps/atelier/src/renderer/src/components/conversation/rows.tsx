@@ -10,8 +10,8 @@ import type { ChatItem } from '../../../../shared/chat'
 import { formatDuration } from '../../../../shared/format'
 import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'
-import { Pressable } from '@/components/ui/pressable'
 import { MediaViewer } from '@/components/ui/media-viewer'
+import { ThreadImage } from '@/components/content/keep'
 import { AnsweredQuestion } from '@/components/question/answered'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { refsPlugin, type Refs } from '@/components/conversation/refs'
@@ -194,9 +194,7 @@ function Thumbnails({ images }: { images: string[] }): React.JSX.Element | null 
   return (
     <div className="flex flex-wrap gap-1.5">
       {images.map((src, k) => (
-        <Pressable key={k} onClick={() => setShown(k)} title={t('chatView.enlarge')} className="cursor-zoom-in rounded-md">
-          <img src={src} alt={t('chatView.imageN', { n: k + 1 })} className="max-h-40 max-w-60 rounded-md border border-strong object-contain" />
-        </Pressable>
+        <ThreadImage key={k} src={src} alt={t('chatView.imageN', { n: k + 1 })} title={t('gallery.kind.image')} onOpen={() => setShown(k)} className="max-h-40 max-w-60 rounded-md border border-strong object-contain" />
       ))}
       <MediaViewer items={images.map((src, k) => ({ kind: 'image', src, alt: t('chatView.imageN', { n: k + 1 }) }))} index={shown} onIndex={setShown} />
     </div>

@@ -5,6 +5,7 @@ import { t } from '../../../../shared/i18n'
 import { CodeBlock, CopyButton } from '@/components/content/code'
 import { ChartBar } from '@/components/ui/icons'
 import { Figure, HeadButton } from '@/components/content/figure'
+import { KeepButton, keyOf, type KeptMedia } from '@/components/content/keep'
 
 // ── A chart (```chart, JSON) ───────────────────────────────────────────────
 
@@ -172,13 +173,16 @@ export function Chart({ source, bare = false, height: H = 240 }: { source: strin
         </div>
   )
   if (bare) return plot
+  const media: KeptMedia = { kind: 'chart', title: spec.title || t('gallery.kind.chart'), source }
   return (
     <Figure
       kind={t('rich.chart')}
       title={spec.title}
+      media={keyOf(media)}
       actions={
         <>
           <HeadButton on={table} onClick={() => setTable((v) => !v)} icon={ChartBar} label={t('rich.table')} />
+          <KeepButton media={media} head />
           <CopyButton text={source} label={false} />
         </>
       }
