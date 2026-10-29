@@ -25,6 +25,12 @@ export function keepInGallery(k: Keep, by: GalleryItem['kept_by'] = 'person', at
   return r.error !== undefined ? { error: r.error } : { item: r.item }
 }
 
+/** The folders a mission works in, where its conversation's pictures on the Mac live: its project's and its own worktree. */
+export function missionFolders(mission: string): string[] {
+  const m = open(dbPath()).prepare('select project, folder from mission where id = ?').get(mission) as { project: string; folder: string } | undefined
+  return m ? [m.project, m.folder].filter(Boolean) : []
+}
+
 /** Removes an item from its gallery. */
 export function dropFromGallery(id: string): void {
   open(dbPath()).prepare('delete from gallery_item where id = ?').run(id)

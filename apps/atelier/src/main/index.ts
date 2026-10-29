@@ -4,7 +4,8 @@ import { app, shell, BrowserWindow, dialog, ipcMain, protocol, Notification, net
 import { join, extname, basename, dirname } from 'node:path'
 import { readFileSync, writeFileSync, existsSync, readdirSync, rmSync, statSync, appendFileSync } from 'node:fs'
 import { trustFolder } from './trust.js'
-import { dropFromGallery, galleryImage, galleryOf, keepInGallery } from './gallery.js'
+import { dropFromGallery, galleryImage, galleryOf, keepInGallery, missionFolders } from './gallery.js'
+import { pictureAt } from './picture.js'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { survey, trackedByGit } from './inventory.js'
 import type { McpContext } from '../shared/mcp.js'
@@ -52,7 +53,7 @@ import {
 } from '../shared/demo.js'
 import { readPr } from './pr.js'
 import { randomUUID } from 'node:crypto'
-import { homedir } from 'node:os'
+import { homedir, tmpdir } from 'node:os'
 import { APP_NAME, dataFolder, worktreesFolder } from './dataFolder.js'
 import {
   figmaAccounts, addFigmaAccount, removeFigmaAccount, setFigmaFileAccount,
@@ -1070,12 +1071,17 @@ app.whenReady().then(() => {
   ipcMain.handle('gallery:list', (_e, mission: string) => (mission ? galleryOf(mission) : []))
   /**
    * The person keeps a media from the conversation: a diagram or a chart by its source, a picture by its bytes, read
-   * here from where the conversation showed it — a file, a data URL, a ticket's or a demo's picture, the web.
+   * here from where the conversation showed it — a file, a data URL, a ticket's or a demo's picture, the web
+   * (main/picture.ts). A file is read only from the folders the mission's conversation can show pictures from: its
+   * project and worktrees, Jarvis's data folder where its sessions write, and the temporary folders agents drop
+   * captures in. Any failure comes back as a refusal the screen says, never as a rejected call.
    */
   ipcMain.handle('gallery:keep', async (_e, k: { mission: string; kind: string; title: string; source?: string; src?: string }) => {
-    if (k.kind !== 'image' || !k.src) return keepInGallery(k)
     try {
-      return keepInGallery({ ...k, image: { bytes: await pictureAt(k.src), src: k.src } })
+      if (k.kind !== 'image' || !k.src) return keepInGallery(k)
+      const folders = [...missionFolders(k.mission), worktreesRoot(), app.getPath('userData'), tmpdir(), '/tmp']
+      const bytes = await pictureAt(k.src, { folders, internal: (src) => net.fetch(src) })
+      return keepInGallery({ ...k, image: { bytes, src: k.src } })
     } catch (e) {
       return { error: String((e as Error)?.message ?? e) }
     }
@@ -2066,11 +2072,3 @@ app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()
 })
 
-/** A picture's bytes where the conversation showed it: a file on the Mac, or an address read through Chromium (data:, atelier://, https:). */
-async function pictureAt(src: string): Promise<Uint8Array> {
-  if (src.startsWith('/') || src.startsWith('file://')) return readFileSync(src.startsWith('/') ? src : new URL(src))
-  if (!/^(data|atelier|https?):/.test(src)) throw new Error(`Unreadable picture: ${src}`)
-  const r = await net.fetch(src)
-  if (!r.ok) throw new Error(`Unreadable picture (${r.status}): ${src}`)
-  return new Uint8Array(await r.arrayBuffer())
-}
