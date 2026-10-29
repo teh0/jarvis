@@ -1,6 +1,7 @@
 // The thread's composer: its box, its pasted images and its drafts kept per conversation.
 import { useEffect, useRef, useState } from 'react'
 import { cn } from 'cn'
+import { quoteParts } from './quote'
 import { ArrowUp, FileText, Notification, Plus, Quotes, Stop, X } from '@/components/ui/icons'
 import { t } from '../../../../shared/i18n'
 import { clip } from '../../../../shared/format'
@@ -253,7 +254,7 @@ export function Composer({
               <Quotes />
               {t('conversation.quote')}
             </Pill>
-            <span className="line-clamp-2 min-w-0 flex-1 pt-0.5 text-sm whitespace-pre-wrap text-muted">{quote}</span>
+            <QuotePreview quote={quote} />
             <Button variant="quiet" size="icon-xs" type="button" onClick={() => onQuote?.('')} title={t('conversation.removeQuote')} aria-label={t('conversation.removeQuote')} className="rounded-full">
               <X className="size-3.5" />
             </Button>
@@ -350,5 +351,18 @@ export function Wizz({ chatKey }: { chatKey: string }): React.JSX.Element {
     <Button variant="quiet" size="icon-sm" type="button" title={t('chatView.msnWizzTitle')} aria-label={t('chatView.msnWizz')} onClick={() => chatKey && void window.atelier.chat.send(chatKey, t('chatView.msnWizzMessage'))}>
       <Notification />
     </Button>
+  )
+}
+
+/** A quote waiting above the box: its images as small thumbnails, then its words in plain text, on two lines at most. */
+function QuotePreview({ quote }: { quote: string }): React.JSX.Element {
+  const { images, text } = quoteParts(quote)
+  return (
+    <span className="flex min-w-0 flex-1 items-center gap-2">
+      {images.slice(0, 3).map((i) => (
+        <img key={i.src} src={i.src} alt={i.alt} draggable={false} className="size-10 shrink-0 rounded-md border border-muted object-cover" />
+      ))}
+      <span className="line-clamp-2 min-w-0 flex-1 text-sm text-muted">{text}</span>
+    </span>
   )
 }
