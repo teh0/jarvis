@@ -50,10 +50,13 @@ export function AgentFace({
       <path className="agent-face-lines" d={face.lines} />
     </g>
   )
-  // The mascot's colours turning slowly, seen through the expression's stencil.
+  // Under reduced motion the colours stay where they are.
+  const still = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  // The expression painted in the mascot's colours instead of off-white (Jarvis's).
   const flow = (): React.JSX.Element => (
-    <g mask={`url(#${id}marks)`}>
-      <rect className="agent-face-flow" x={-BOX / 2} y={-BOX / 2} width={BOX * 2} height={BOX * 2} fill={`url(#${id}flow)`} />
+    <g fill={`url(#${id}flow)`} stroke={`url(#${id}flow)`}>
+      {face.eyes && <path d={face.eyes} />}
+      <path className="agent-face-lines" d={face.lines} />
     </g>
   )
   return (
@@ -77,18 +80,15 @@ export function AgentFace({
           <stop offset="1" style={{ stopColor: 'var(--logo-plate-bottom)' }} />
         </linearGradient>
         {flowing && (
-          <>
-            <linearGradient id={`${id}flow`} x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" className="agent-face-flow-1" />
-              <stop offset="0.35" className="agent-face-flow-2" />
-              <stop offset="0.65" className="agent-face-flow-3" />
-              <stop offset="1" className="agent-face-flow-1" />
-            </linearGradient>
-            {/* Its expression as a stencil: the colours turning behind it show only through its strokes. */}
-            <mask id={`${id}marks`} maskUnits="userSpaceOnUse" x="0" y="0" width={BOX} height={BOX}>
-              {marks('agent-face-stencil')}
-            </mask>
-          </>
+          // Drawn across the whole face and turned round its centre, so the strokes it paints change colour slowly.
+          <linearGradient id={`${id}flow`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2={BOX} y2={BOX}>
+            <stop offset="0" className="agent-face-flow-1" />
+            <stop offset="0.5" className="agent-face-flow-2" />
+            <stop offset="1" className="agent-face-flow-3" />
+            {!still && (
+              <animateTransform attributeName="gradientTransform" type="rotate" from={`0 ${BOX / 2} ${BOX / 2}`} to={`360 ${BOX / 2} ${BOX / 2}`} dur={working ? '5s' : '10s'} repeatCount="indefinite" />
+            )}
+          </linearGradient>
         )}
         <filter id={`${id}glow`} x="-50%" y="-50%" width="200%" height="200%">
           <feGaussianBlur stdDeviation="0.8" />

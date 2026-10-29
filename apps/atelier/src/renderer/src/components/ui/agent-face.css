@@ -21,11 +21,6 @@
 .agent-face-flow-1 { stop-color: var(--frame-fable-1); }
 .agent-face-flow-2 { stop-color: var(--frame-fable-2); }
 .agent-face-flow-3 { stop-color: var(--accent); }
-.agent-face-stencil { fill: white; stroke: white; }
 .agent-face-jarvis .agent-face-shell-gloss, .agent-face-jarvis .agent-face-shell-top { stop-color: var(--logo-plate-top); }
 .agent-face-jarvis .agent-face-shell-bottom { stop-color: var(--logo-plate-bottom); }
-.agent-face-flow { transform-box: view-box; transform-origin: 12px 12px; animation: agent-face-flow 10s linear infinite; }
-[data-working] .agent-face-flow { animation-duration: 5s; }
-@keyframes agent-face-flow { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .agent-face-flow { animation: none; } }
 .agent-face-jarvis .agent-face-lines { stroke-width: 2.1; }
