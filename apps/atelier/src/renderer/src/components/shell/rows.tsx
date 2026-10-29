@@ -62,7 +62,8 @@ export function Category({
           title={t('shell.fold', { name })}
           className="flex min-w-0 flex-1 items-center gap-1 text-sm font-semibold text-subtle transition-colors duration-120 hover:text-strong"
         >
-          <span className="truncate">{name}</span>
+          {/* A little room above and below its line: truncating clips at the line, and an emoji (🚀, 💬) is taller. */}
+          <span className="truncate py-0.5">{name}</span>
           <ChevronDown className={cn('size-3.5 shrink-0 transition-transform duration-150', folded && '-rotate-90')} />
         </Pressable>
         {onAdd && (
