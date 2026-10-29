@@ -1,0 +1,123 @@
+/* An agent's figure (agent-figure.tsx, its gear and work in agent-figure-acts.tsx), the moves Theo validated in
+   .scratch/agents-animes/agents-anim-v3.html, kept as they are. Every move turns round a point of the figure's box
+   (`transform-box: view-box`, its coordinates in px) — the face's own parts aside, which keep theirs (agent-face.css).
+   Every move has its rhythm: an anticipation before the gesture, a squash on landing, arms that follow a beat late,
+   pauses. Its colour, `--figure-tint`, is its role's. */
+:where(.agent-figure) * { transform-box: view-box; }
+
+/* The rig: the arms' strokes, the ground, the shadow laid at a quarter, the body squashing from its feet. */
+.fig-limb { fill: none; stroke: var(--figure-limb); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.fig-ground { stroke: var(--figure-ground); stroke-width: 1.5; }
+.fig-shadow { fill: var(--figure-shadow); opacity: 0.25; transform-origin: 40px 50.5px; }
+.fig-body { transform-origin: 40px 50px; }
+
+/* IDLE — breathing with squash and stretch, arms lagging behind, a look around and a little hop now and then. */
+.agent-figure[data-state='idle'] {
+  .fig-body { animation: fig-idle-body 5.2s ease-in-out infinite; }
+  .fig-tilt { transform-origin: 40px 50px; animation: fig-idle-tilt 5.2s ease-in-out infinite; }
+  .fig-arm-l { animation: fig-idle-arm-l 5.2s ease-in-out infinite 0.12s; }
+  .fig-arm-r { animation: fig-idle-arm-r 5.2s ease-in-out infinite 0.2s; }
+  .fig-shadow { animation: fig-idle-shadow 5.2s ease-in-out infinite; }
+}
+@keyframes fig-idle-body {
+  0%, 100% { transform: scale(1, 1); }
+  12% { transform: scale(1.025, 0.97); }
+  26% { transform: scale(0.985, 1.02); }
+  40% { transform: scale(1, 1); }
+  52% { transform: translateX(-1.2px) scale(1.01, 0.99); }
+  60% { transform: translateX(-1.2px) scale(0.99, 1.012); }
+  72% { transform: translateX(0); }
+  80% { transform: translateY(-2.5px) scale(0.97, 1.04); animation-timing-function: cubic-bezier(0.5, 0, 1, 0.5); }
+  86% { transform: translateY(0) scale(1.05, 0.95); }
+  92% { transform: scale(0.99, 1.01); }
+}
+@keyframes fig-idle-tilt { 0%, 40%, 100% { transform: rotate(0); } 48%, 58% { transform: rotate(-5deg); } 64% { transform: rotate(-5deg); } 70%, 76% { transform: rotate(3deg); } }
+@keyframes fig-idle-arm-l { 0%, 100% { transform: rotate(0); } 14% { transform: rotate(7deg); } 30% { transform: rotate(-3deg); } 52% { transform: rotate(10deg); } 80% { transform: rotate(-14deg); } 88% { transform: rotate(6deg); } }
+@keyframes fig-idle-arm-r { 0%, 100% { transform: rotate(0); } 14% { transform: rotate(-7deg); } 30% { transform: rotate(3deg); } 52% { transform: rotate(-4deg); } 80% { transform: rotate(14deg); } 88% { transform: rotate(-6deg); } }
+@keyframes fig-idle-shadow { 0%, 76%, 92%, 100% { transform: scale(1); } 80% { transform: scale(0.8); opacity: 0.15; } 86% { transform: scale(1.08); } }
+
+/* DONE — anticipation crouch, jump with stretch, arms whipping late, landing squash, confetti bursting out, the tick popping. */
+.agent-figure[data-state='done'] {
+  .fig-jump { animation: fig-jump 1.8s infinite; }
+  .fig-body { animation: fig-done-body 1.8s infinite; }
+  .fig-arm-l { animation: fig-whip-l 1.8s ease-in-out infinite 0.05s; }
+  .fig-arm-r { animation: fig-whip-r 1.8s ease-in-out infinite 0.1s; }
+  .fig-shadow { animation: fig-jump-shadow 1.8s infinite; }
+}
+@keyframes fig-jump {
+  0% { transform: translateY(0); animation-timing-function: ease-out; }
+  16% { transform: translateY(0); animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
+  38% { transform: translateY(-13px); animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4); }
+  60% { transform: translateY(0); }
+  100% { transform: translateY(0); }
+}
+@keyframes fig-done-body { 0% { transform: scale(1, 1); } 14% { transform: scale(1.14, 0.84); } 22% { transform: scale(0.88, 1.14); } 36% { transform: scale(1, 1); } 58% { transform: scale(1, 1); } 62% { transform: scale(1.16, 0.84); } 72% { transform: scale(0.96, 1.05); } 80%, 100% { transform: scale(1, 1); } }
+@keyframes fig-whip-l { 0%, 100% { transform: rotate(0); } 14% { transform: rotate(-30deg); } 30% { transform: rotate(16deg); } 44% { transform: rotate(-6deg); } 60% { transform: rotate(8deg); } 74% { transform: rotate(-12deg); } }
+@keyframes fig-whip-r { 0%, 100% { transform: rotate(0); } 14% { transform: rotate(30deg); } 30% { transform: rotate(-16deg); } 44% { transform: rotate(6deg); } 60% { transform: rotate(-8deg); } 74% { transform: rotate(12deg); } }
+@keyframes fig-jump-shadow { 0%, 16%, 60%, 100% { transform: scale(1); opacity: 0.25; } 38% { transform: scale(0.55); opacity: 0.1; } 62% { transform: scale(1.15); } }
+.fig-confetti rect { opacity: 0; transform-origin: 39.5px 19.5px; animation: fig-burst 1.8s cubic-bezier(0.15, 0.6, 0.35, 1) infinite; }
+.fig-confetti [data-tone='success'] { fill: var(--success-text); }
+.fig-confetti [data-tone='screen'] { fill: var(--figure-screen); }
+.fig-confetti [data-tone='spark'] { fill: var(--figure-spark); }
+.fig-confetti [data-tone='pink'] { fill: var(--figure-confetti-pink); }
+.fig-confetti [data-tone='lilac'] { fill: var(--figure-confetti-lilac); }
+@keyframes fig-burst {
+  0%, 24% { opacity: 0; transform: translate(0, 0) rotate(0) scale(0.4); }
+  30% { opacity: 1; transform: translate(calc(var(--dx) * 0.4), calc(var(--dy) * 0.4)) scale(1); }
+  62% { opacity: 1; transform: translate(var(--dx), var(--dy)) rotate(var(--turn)); }
+  100% { opacity: 0; transform: translate(var(--dx), calc(var(--dy) + 22px)) rotate(calc(var(--turn) * 2)); }
+}
+.fig-ok {
+  fill: none; stroke: var(--success-text); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round;
+  stroke-dasharray: 20; stroke-dashoffset: 20; transform-origin: 67px 4px;
+  animation: fig-ok-pop 1.8s cubic-bezier(0.3, 1.6, 0.5, 1) infinite;
+}
+@keyframes fig-ok-pop { 0%, 30% { stroke-dashoffset: 20; transform: scale(0.6); } 44% { stroke-dashoffset: 0; transform: scale(1.25); } 54%, 90% { stroke-dashoffset: 0; transform: scale(1); } 100% { stroke-dashoffset: 0; transform: scale(1); opacity: 0; } }
+
+/* FAIL — a hop of surprise, then it drops and sags on impact, arms flopping late, dust puffs, the red cross bursting in
+   and shaking its « no ». */
+.agent-figure[data-state='fail'] {
+  .fig-drop { animation: fig-drop 3.4s infinite; }
+  .fig-body { animation: fig-fail-body 3.4s infinite; }
+  .fig-slump { transform-origin: 40px 50px; animation: fig-slump 3.4s ease-out infinite; }
+  .fig-arm-l { animation: fig-flop-l 3.4s infinite; }
+  .fig-arm-r { animation: fig-flop-r 3.4s infinite; }
+  .fig-shadow { animation: fig-fail-shadow 3.4s infinite; }
+}
+@keyframes fig-drop {
+  0% { transform: translateY(0); animation-timing-function: cubic-bezier(0.2, 0.8, 0.4, 1); }
+  8% { transform: translateY(-6px); animation-timing-function: cubic-bezier(0.6, 0, 1, 0.6); }
+  18% { transform: translateY(1px); }
+  24%, 100% { transform: translateY(0); }
+}
+@keyframes fig-fail-body { 0% { transform: scale(1, 1); } 6% { transform: scale(0.94, 1.08); } 18% { transform: scale(1.14, 0.82); } 26% { transform: scale(1.04, 0.92); } 34%, 100% { transform: scale(1.06, 0.9); } }
+@keyframes fig-slump { 0%, 16% { transform: rotate(0); } 26% { transform: rotate(12deg); } 34% { transform: rotate(7deg); } 42%, 100% { transform: rotate(9deg); } }
+@keyframes fig-flop-l { 0% { transform: rotate(0); } 8% { transform: rotate(-40deg); } 22% { transform: rotate(18deg); } 32% { transform: rotate(-6deg); } 40%, 100% { transform: rotate(4deg); } }
+@keyframes fig-flop-r { 0% { transform: rotate(0); } 8% { transform: rotate(40deg); } 22% { transform: rotate(-18deg); } 32% { transform: rotate(6deg); } 40%, 100% { transform: rotate(-4deg); } }
+@keyframes fig-fail-shadow { 0%, 24%, 100% { transform: scale(1.1); } 8% { transform: scale(0.8); opacity: 0.15; } 18% { transform: scale(1.25); opacity: 0.35; } }
+.fig-dust circle { fill: var(--figure-steel); opacity: 0; animation: fig-dust 3.4s ease-out infinite; }
+.fig-dust circle:first-child { --drift: -8px; transform-origin: 24px 50px; }
+.fig-dust circle:last-child { --drift: 8px; transform-origin: 56px 50px; }
+@keyframes fig-dust { 0%, 17% { opacity: 0; transform: translate(0, 0) scale(0.5); } 20% { opacity: 0.7; } 40% { opacity: 0; transform: translate(var(--drift), -4px) scale(2); } 100% { opacity: 0; } }
+.fig-cross { transform-origin: 70px 6px; animation: fig-cross 3.4s infinite; }
+.fig-cross-disc { fill: var(--danger); }
+.fig-cross-mark { stroke: var(--logo-cell); stroke-width: 2.2; stroke-linecap: round; }
+@keyframes fig-cross {
+  0%, 22% { transform: scale(0) rotate(-120deg); opacity: 0; }
+  30% { transform: scale(1.35) rotate(10deg); opacity: 1; animation-timing-function: ease-out; }
+  36% { transform: scale(0.9) rotate(0); }
+  40% { transform: scale(1); }
+  46% { transform: rotate(-14deg); }
+  52% { transform: rotate(12deg); }
+  58% { transform: rotate(-8deg); }
+  64% { transform: rotate(4deg); }
+  70%, 88% { transform: rotate(0) scale(1); opacity: 1; }
+  100% { transform: scale(0) rotate(30deg); opacity: 0; }
+}
+
+/* Still when motion is reduced, the figure's work and gear included (agent-figure-acts.css): each part stays on its
+   first frame. The done tick alone is drawn whole, so a still figure still says its work is done. */
+@media (prefers-reduced-motion: reduce) {
+  .agent-figure * { animation: none !important; }
+  .agent-figure .fig-ok { stroke-dashoffset: 0; }
+}

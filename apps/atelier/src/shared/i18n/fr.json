@@ -880,6 +880,13 @@
     "relief": "Le relief",
     "roles": "Rôles",
     "faces": "Visages et cadres",
+    "figures": "Les agents en mouvement",
+    "figureState": {
+      "idle": "Au repos",
+      "work": "Au travail",
+      "done": "Fini",
+      "fail": "Échec"
+    },
     "noModel": "aucun",
     "type": {
       "title": "Le texte",

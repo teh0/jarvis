@@ -7,6 +7,9 @@ import { StateDot } from './state-dot'
 import { Count, Pill } from './pill'
 import { JarvisMark } from './jarvis-mark'
 import { AgentFace } from './agent-face'
+import { AgentFigure, FIGURE_STATES } from './agent-figure'
+import figureCss from './agent-figure.css?raw'
+import { ROLES as MEMBERS } from '@/components/conversation/roles'
 import { ModelFrame } from './model-frame'
 import { Avatar } from './avatar'
 import { Milestones, Progress, ProgressRing, ShareBar, Steps } from './progress'
@@ -144,6 +147,85 @@ describe('AgentFace', () => {
     expect(a.getAttribute('viewBox')).toBe('0 0 24 24')
     expect(b.querySelector('.agent-face-eyes')).toBeNull()
     expect(a.querySelector('linearGradient')?.id).not.toBe(b.querySelector('linearGradient')?.id)
+  })
+})
+
+describe('AgentFigure', () => {
+  /** What each role works with: the prop its work state draws. */
+  const PROP = {
+    researcher: '.fig-book',
+    planner: '.fig-easel',
+    builder: '.fig-wall',
+    implementer: '.fig-lid',
+    reviewer: '.fig-spyglass .fig-eye',
+    investigator: '.fig-bang',
+    demo: '.fig-board',
+    'foundation-updater': '.fig-pillar',
+    release: '.fig-rocket',
+  } as const
+
+  it('is each role\'s own face with two arms, in each of its four states, in roles only', () => {
+    for (const role of MEMBERS)
+      for (const state of FIGURE_STATES) {
+        const { container, unmount } = render(<AgentFigure role={role} state={state} size={84} />)
+        const svg = container.querySelector('svg.agent-figure') as SVGElement
+        expect(svg.dataset.state).toBe(state)
+        expect(svg.getAttribute('width')).toBe('84')
+        expect(svg.getAttribute('height')).toBe('62')
+        // The kit's face, nested, at the size of the body.
+        expect(svg.querySelectorAll('svg.agent-face')).toHaveLength(1)
+        expect(svg.querySelector('svg.agent-face')?.getAttribute('width')).toBe('40')
+        expect(svg.querySelectorAll('.fig-limb').length).toBeGreaterThanOrEqual(2)
+        expect(nonRoles(container)).toEqual([])
+        unmount()
+      }
+  })
+
+  it('works with its own prop, and only at work', () => {
+    for (const role of MEMBERS) {
+      const { container, unmount } = render(<AgentFigure role={role} state="work" />)
+      const svg = container.querySelector('svg') as SVGElement
+      expect(svg.dataset.act).toBe(role)
+      expect(svg.querySelector(PROP[role]), role).not.toBeNull()
+      unmount()
+      const idle = render(<AgentFigure role={role} state="idle" />)
+      expect(idle.container.querySelector('svg')?.hasAttribute('data-act')).toBe(false)
+      expect(idle.container.querySelector(PROP[role])).toBeNull()
+      idle.unmount()
+    }
+  })
+
+  it('wears its gear in every state: the Investigator his deerstalker and pipe, the Release his helmet; the others nothing', () => {
+    for (const state of FIGURE_STATES) {
+      const investigator = render(<AgentFigure role="investigator" state={state} />).container
+      expect(investigator.querySelector('.fig-hat')).not.toBeNull()
+      expect(investigator.querySelector('.fig-pipe')).not.toBeNull()
+      const release = render(<AgentFigure role="release" state={state} />).container
+      expect(release.querySelector('.fig-aviator')).not.toBeNull()
+      const planner = render(<AgentFigure role="planner" state={state} />).container
+      expect(planner.querySelector('.fig-hat, .fig-pipe, .fig-aviator')).toBeNull()
+      cleanup()
+    }
+  })
+
+  it('jumps for joy with confetti and a tick when done, falls under a cross when it fails', () => {
+    const done = render(<AgentFigure role="builder" state="done" />).container
+    expect(done.querySelectorAll('.fig-confetti rect')).toHaveLength(6)
+    expect(done.querySelector('.fig-ok')).not.toBeNull()
+    expect(done.querySelector('.fig-cross')).toBeNull()
+    const fail = render(<AgentFigure role="builder" state="fail" />).container
+    expect(fail.querySelector('.fig-cross')).not.toBeNull()
+    expect(fail.querySelector('.fig-ok')).toBeNull()
+  })
+
+  it('leaves its ground line out when asked, and draws nothing for an agent without a face', () => {
+    expect(render(<AgentFigure role="demo" state="idle" ground={false} />).container.querySelector('.fig-ground')).toBeNull()
+    expect(render(<AgentFigure role="demo" state="idle" />).container.querySelector('.fig-ground')).not.toBeNull()
+    expect(render(<AgentFigure role="agent" state="work" />).container.innerHTML).toBe('')
+  })
+
+  it('stands still when motion is reduced', () => {
+    expect(figureCss).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.agent-figure \* \{ animation: none !important; \}/)
   })
 })
 

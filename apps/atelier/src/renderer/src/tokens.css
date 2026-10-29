@@ -106,6 +106,28 @@
   --palette-frame-cyan: oklch(0.82 calc(0.13 * var(--saturation-factor)) 215);
   --palette-frame-violet: oklch(0.66 calc(0.2 * var(--saturation-factor)) 292);
   --palette-frame-pink: oklch(0.74 calc(0.18 * var(--saturation-factor)) 345);
+  /* The props and gear of the agents' figures (ui/agent-figure.tsx), the materials of the validated prototype
+     (.scratch/agents-animes): steel and graphite, a chalkboard, paper, wood, brass, a spark's yellow, a flame, an
+     ember, the brick, the stone, the tweed, the leather and the briar of the gear, two confetti colours. Their shades
+     are mixed from them with black or white, in the figure's stylesheet. */
+  --palette-steel: oklch(0.641 calc(0.0121 * var(--saturation-factor)) 274.8);
+  --palette-graphite: oklch(0.3579 calc(0.0121 * var(--saturation-factor)) 279.3);
+  --palette-chalkboard: oklch(0.2733 calc(0.0075 * var(--saturation-factor)) 274.68);
+  --palette-paper: oklch(0.9349 calc(0.004 * var(--saturation-factor)) 286.32);
+  --palette-wood: oklch(0.5863 calc(0.0474 * var(--saturation-factor)) 82.98);
+  --palette-brass: oklch(0.6548 calc(0.0726 * var(--saturation-factor)) 86.68);
+  --palette-brass-light: oklch(0.7703 calc(0.0782 * var(--saturation-factor)) 88.14);
+  --palette-spark: oklch(0.8332 calc(0.1167 * var(--saturation-factor)) 87.98);
+  --palette-flame: oklch(0.7661 calc(0.1321 * var(--saturation-factor)) 70.26);
+  --palette-ember: oklch(0.6845 calc(0.1604 * var(--saturation-factor)) 44.98);
+  --palette-glass-blue: oklch(0.9003 calc(0.0428 * var(--saturation-factor)) 215.01);
+  --palette-brick: oklch(0.6473 calc(0.1105 * var(--saturation-factor)) 49.71);
+  --palette-stone: oklch(0.7237 calc(0.0288 * var(--saturation-factor)) 255.13);
+  --palette-tweed: oklch(0.5472 calc(0.0673 * var(--saturation-factor)) 70.45);
+  --palette-leather: oklch(0.4684 calc(0.0749 * var(--saturation-factor)) 57.13);
+  --palette-briar: oklch(0.4751 calc(0.0708 * var(--saturation-factor)) 58.61);
+  --palette-candy-pink: oklch(0.7911 calc(0.0914 * var(--saturation-factor)) 349.17);
+  --palette-lilac: oklch(0.7591 calc(0.1106 * var(--saturation-factor)) 306.81);
 }
 
 /* ── 2–3. The roles, in each theme ─────────────────────────────────────────
@@ -206,6 +228,31 @@
   --frame-fable-1: var(--palette-frame-cyan);
   --frame-fable-2: var(--palette-frame-violet);
   --frame-fable-3: var(--palette-frame-pink);
+  /* The agents' figures (ui/agent-figure.tsx), the same in every theme as the mark: their limbs and the ground they
+     stand on, their shadow (laid at a quarter), and the materials of their props and gear. */
+  --figure-limb: var(--palette-neutral-16);
+  --figure-ground: color-mix(in oklab, var(--palette-white) 11%, transparent);
+  --figure-shadow: var(--palette-black);
+  --figure-steel: var(--palette-steel);
+  --figure-graphite: var(--palette-graphite);
+  --figure-board: var(--palette-chalkboard);
+  --figure-paper: var(--palette-paper);
+  --figure-wood: var(--palette-wood);
+  --figure-brass: var(--palette-brass);
+  --figure-brass-light: var(--palette-brass-light);
+  --figure-spark: var(--palette-spark);
+  --figure-flame: var(--palette-flame);
+  --figure-ember: var(--palette-ember);
+  --figure-signal: var(--palette-red);
+  --figure-screen: var(--palette-cyan-light);
+  --figure-lens: var(--palette-glass-blue);
+  --figure-brick: var(--palette-brick);
+  --figure-stone: var(--palette-stone);
+  --figure-tweed: var(--palette-tweed);
+  --figure-leather: var(--palette-leather);
+  --figure-briar: var(--palette-briar);
+  --figure-confetti-pink: var(--palette-candy-pink);
+  --figure-confetti-lilac: var(--palette-lilac);
   /* The relief: the old logo's material, kept for the few things one presses or that stand for the logo
      (Theo, 2026-10-28: « pas sur tous », the rest flat as Discord's). A veil lighter at the top and darker at the
      bottom laid over any fill, so it follows the theme, the tint and the accent; a pixel of light along the top edge
@@ -300,6 +347,31 @@
   --frame-fable-1: var(--palette-frame-cyan);
   --frame-fable-2: var(--palette-frame-violet);
   --frame-fable-3: var(--palette-frame-pink);
+  /* The agents' figures (ui/agent-figure.tsx), the same in every theme as the mark: their limbs and the ground they
+     stand on, their shadow (laid at a quarter), and the materials of their props and gear. */
+  --figure-limb: var(--palette-neutral-16);
+  --figure-ground: color-mix(in oklab, var(--palette-white) 11%, transparent);
+  --figure-shadow: var(--palette-black);
+  --figure-steel: var(--palette-steel);
+  --figure-graphite: var(--palette-graphite);
+  --figure-board: var(--palette-chalkboard);
+  --figure-paper: var(--palette-paper);
+  --figure-wood: var(--palette-wood);
+  --figure-brass: var(--palette-brass);
+  --figure-brass-light: var(--palette-brass-light);
+  --figure-spark: var(--palette-spark);
+  --figure-flame: var(--palette-flame);
+  --figure-ember: var(--palette-ember);
+  --figure-signal: var(--palette-red);
+  --figure-screen: var(--palette-cyan-light);
+  --figure-lens: var(--palette-glass-blue);
+  --figure-brick: var(--palette-brick);
+  --figure-stone: var(--palette-stone);
+  --figure-tweed: var(--palette-tweed);
+  --figure-leather: var(--palette-leather);
+  --figure-briar: var(--palette-briar);
+  --figure-confetti-pink: var(--palette-candy-pink);
+  --figure-confetti-lilac: var(--palette-lilac);
   --relief-top: color-mix(in oklab, var(--palette-white) 7%, transparent);
   --relief-bottom: color-mix(in oklab, var(--palette-black) 14%, transparent);
   --relief-rim: color-mix(in oklab, var(--palette-white) 11%, transparent);
@@ -388,6 +460,31 @@
   --frame-fable-1: var(--palette-frame-cyan);
   --frame-fable-2: var(--palette-frame-violet);
   --frame-fable-3: var(--palette-frame-pink);
+  /* The agents' figures (ui/agent-figure.tsx), the same in every theme as the mark: their limbs and the ground they
+     stand on, their shadow (laid at a quarter), and the materials of their props and gear. */
+  --figure-limb: var(--palette-neutral-16);
+  --figure-ground: color-mix(in oklab, var(--palette-white) 11%, transparent);
+  --figure-shadow: var(--palette-black);
+  --figure-steel: var(--palette-steel);
+  --figure-graphite: var(--palette-graphite);
+  --figure-board: var(--palette-chalkboard);
+  --figure-paper: var(--palette-paper);
+  --figure-wood: var(--palette-wood);
+  --figure-brass: var(--palette-brass);
+  --figure-brass-light: var(--palette-brass-light);
+  --figure-spark: var(--palette-spark);
+  --figure-flame: var(--palette-flame);
+  --figure-ember: var(--palette-ember);
+  --figure-signal: var(--palette-red);
+  --figure-screen: var(--palette-cyan-light);
+  --figure-lens: var(--palette-glass-blue);
+  --figure-brick: var(--palette-brick);
+  --figure-stone: var(--palette-stone);
+  --figure-tweed: var(--palette-tweed);
+  --figure-leather: var(--palette-leather);
+  --figure-briar: var(--palette-briar);
+  --figure-confetti-pink: var(--palette-candy-pink);
+  --figure-confetti-lilac: var(--palette-lilac);
   /* On black, barely there. */
   --relief-top: color-mix(in oklab, var(--palette-white) 4%, transparent);
   --relief-bottom: color-mix(in oklab, var(--palette-black) 8%, transparent);
