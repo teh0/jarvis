@@ -8,6 +8,8 @@ import { Tooltip } from '@/components/ui/tooltip'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { MusicNotesFill, PauseFill, PlayFill, SkipBackFill, SkipForwardFill } from '@/components/ui/icons'
+import { JarvisMark } from '@/components/ui/jarvis-mark'
+import { watchFigure } from '@/components/ui/agent-figure-watch'
 import './player.css'
 
 /** What the Mac's Spotify plays, read every five seconds; null while nothing does. The setter takes a command's answer. */
@@ -32,7 +34,8 @@ function useSpotify(): [SpotifyState, (p: SpotifyState) => void] {
  * What plays, at the foot of the project column (Theo, 2026-10-28: out of the user bar, « tout en bas » of the rail): a
  * 48 px tile in the logo's relief as a project's square, the cover on its face (notes without one), and in its corner
  * three thin cyan bars rising and falling, slowly, while the track plays (Theo: « une petite animation quand c'est en
- * train de jouer ») — frozen on pause, at rest for whoever asked for less motion. Playing, a glow of the cover's own
+ * train de jouer ») — frozen on pause, at rest for whoever asked for less motion. On it sits Jarvis the DJ (`Dj`), the
+ * cover his record while it plays. Playing, a glow of the cover's own
  * colours beats behind it, waves leave it and now and then a note rises (`Aura`; Theo, 2026-10-29: « une lueur musicale
  * qui émane du widget Spotify »). Hovered, the kit's tooltip names the
  * track; clicked, the mini player. Pushed to the foot under the rail's `rule`; nothing at all while Spotify plays nothing.
@@ -49,7 +52,10 @@ export function RailPlayer({ rule }: { rule: React.ReactNode }): React.JSX.Eleme
         <Tooltip label={now} side="right">
           <PopoverTrigger className="relative isolate rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-focus/50" aria-label={now}>
             <Aura artwork={song.artwork} playing={song.playing} />
-            <Cover artwork={song.artwork} className="relative size-12 rounded-2xl transition-[filter] duration-150 hover:brightness-125" />
+            <span className="player-vinyl relative block" data-playing={song.playing || undefined}>
+              <Cover artwork={song.artwork} className="size-12 rounded-2xl transition-[filter,border-radius] duration-300 hover:brightness-125" />
+            </span>
+            <Dj playing={song.playing} />
             <span aria-hidden className="absolute -right-1 -bottom-1 grid size-5 place-items-center rounded-full bg-surface-higher ring-3 ring-bg-base-lowest">
               <span className="player-eq flex h-2 items-end gap-px" data-playing={song.playing || undefined}>
                 <i className="block h-full w-0.5 rounded-full bg-accent" />
@@ -75,6 +81,38 @@ export function RailPlayer({ rule }: { rule: React.ReactNode }): React.JSX.Eleme
         </PopoverContent>
       </Popover>
     </div>
+  )
+}
+
+/**
+ * Jarvis at the decks (Theo, 2026-10-29: « un petit Jarvis musicien qui joue sur le widget, assis », a DJ): his face,
+ * small, sitting on the tile with headphones on; playing, the cover turns into a record spinning under his hand, he
+ * scratches it and nods to the beat; on pause he dozes on it, a « z » rising now and then. Transforms only, paused off
+ * screen and while the window is hidden (the figures' watcher), still for whoever asked for less motion.
+ */
+function Dj({ playing }: { playing: boolean }): React.JSX.Element {
+  const box = useRef<HTMLSpanElement>(null)
+  useEffect(() => {
+    const el = box.current
+    return el ? watchFigure(el) : undefined
+  }, [])
+  return (
+    <span ref={box} aria-hidden className="player-dj" data-playing={playing || undefined}>
+      <span className="player-dj-body">
+        <JarvisMark size={26} />
+        <svg viewBox="0 0 48 34" className="player-dj-gear">
+          <path d="M12 15Q24 -1 36 15" className="player-dj-band" />
+          <rect x="9.6" y="13" width="4.4" height="7.4" rx="1.8" className="player-dj-cup" />
+          <rect x="34" y="13" width="4.4" height="7.4" rx="1.8" className="player-dj-cup" />
+        </svg>
+      </span>
+      <svg viewBox="0 0 48 34" className="player-dj-arms">
+        <g className="player-dj-scratch">
+          <path d="M13 23Q7 29 10 37" />
+        </g>
+        <path d="M35 23Q41 27 39 35" />
+      </svg>
+    </span>
   )
 }
 
