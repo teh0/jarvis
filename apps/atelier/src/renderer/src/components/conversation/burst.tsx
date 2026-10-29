@@ -11,6 +11,7 @@ import { verbOf, targetOf, shownTarget, burstSentence, editStat, editLines } fro
 import type { Ctx } from '@/components/conversation/blocks'
 import { ROW, ROW_HOVER, Chevron } from '@/components/conversation/rows'
 import './burst.css'
+import '@/components/ui/shimmer.css'
 
 /** An agent's work shown at a glance (a ticket's card): only its changes stand, the rest folds into one sentence. */
 export const CompactWork = createContext(false)
