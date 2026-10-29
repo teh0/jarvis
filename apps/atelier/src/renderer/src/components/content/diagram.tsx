@@ -142,15 +142,16 @@ export function Diagram({ code }: { code: string }): React.JSX.Element {
   if (!svg) return <CodeBlock code={code} lang={failed ? 'mermaid' : ''} />
   const drawing = <Drawing svg={svg} />
   const media: KeptMedia = { kind: 'diagram', title: diagramTitle(code), source: code }
+  const anchor = keyOf(media)
   return (
     <Figure
       kind={t('rich.diagram')}
-      media={keyOf(media)}
+      media={anchor}
       actions={
         <>
           <HeadButton on={source} onClick={() => setSource((x) => !x)} icon={Code} label={t('rich.code')} />
           <HeadButton onClick={() => setBig(true)} icon={Maximize2} label={t('rich.enlarge')} />
-          <KeepButton media={media} head />
+          <KeepButton media={media} anchor={anchor} head />
           <CopyButton text={code} label={false} />
         </>
       }

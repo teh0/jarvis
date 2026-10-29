@@ -175,15 +175,16 @@ export function Chart({ source, bare = false, height: H = 240 }: { source: strin
   )
   if (bare) return plot
   const media: KeptMedia = { kind: 'chart', title: spec.title || t('gallery.kind.chart'), source }
+  const anchor = keyOf(media)
   return (
     <Figure
       kind={t('rich.chart')}
       title={spec.title}
-      media={keyOf(media)}
+      media={anchor}
       actions={
         <>
           <HeadButton on={table} onClick={() => setTable((v) => !v)} icon={ChartBar} label={t('rich.table')} />
-          <KeepButton media={media} head />
+          <KeepButton media={media} anchor={anchor} head />
           <CopyButton text={source} label={false} />
         </>
       }
