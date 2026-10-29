@@ -9,7 +9,6 @@ import { proofTests } from './releaseProof'
 import { latestAt, releasesOf, trackOf, type Release } from './releaseTrack'
 import { Check, ChevronRight, ExternalLink, GitCommitFill, RocketLaunchFill, X } from '@/components/ui/icons'
 import { Pipeline, type PipelineNode, type PipelineState } from '@/components/ui/pipeline'
-import { Card } from '@/components/ui/card'
 import { relativeTime } from '../../../../shared/format'
 import { StateDot } from '@/components/ui/state-dot'
 import { Button } from '@/components/ui/button'
@@ -56,7 +55,7 @@ const NODE: Record<ShipmentState, PipelineState> = { done: 'done', running: 'run
 /**
  * The releases (Theo, 2026-10-28: the release drawn as a graph was gone, only a list was left): the latest one, and
  * any other still on its way, as a pipeline of its part's stages declared in release.md — where it is, its proofs,
- * the yes it waits for —, a stage's proof, commit and links open under it on a click; the releases before it as
+ * the yes it waits for —, top to bottom, a stage's proof, commit and links open under it on a click; the releases before it as
  * the compact list. Only what the release agent declared (release_stages, release_record): nothing guessed from git.
  */
 export function ReleaseList({ r, mission: m, ctx, ticket = null, asking = false }: { r: Releases | null; mission: MissionView; ctx: Ctx; ticket?: string | null; asking?: boolean }): React.JSX.Element {
@@ -103,7 +102,7 @@ export function ReleaseList({ r, mission: m, ctx, ticket = null, asking = false 
  * One release as its pipeline: what it carries and when over it, then its part's stages in their order (`trackOf`: a
  * retired one only if it reached it, one reached but declared nowhere after them), each the latest shipment of the
  * release there — the last one a rocket, the others a commit —; a stage that ran opens its proof, commit and links
- * under the pipeline.
+ * under it.
  */
 function ReleasePipeline({ release: x, stages, withPart, idOf, prsOf, ctx, ask }: { release: Release; stages: ReleaseStage[]; withPart: boolean; idOf: (id: string) => string; prsOf: (s: ShipmentWithTickets) => { url: string; repo: string; number: number }[]; ctx: Ctx; ask: boolean }): React.JSX.Element {
   const [open, setOpen] = useState<string | null>(null)
@@ -127,16 +126,16 @@ function ReleasePipeline({ release: x, stages, withPart, idOf, prsOf, ctx, ask }
         : s.state === 'waiting_person' ? t('mission.releases.gate.person')
         : s.state === 'done' ? when(s.updated_at)
         : t(`mission.releases.state.${s.state}` as Parameters<typeof t>[0]),
-      proof: s ? (tests != null ? t('mission.releases.tests', { count: tests }) : s.rollout != null && s.rollout < 100 ? `${s.rollout} %` : s.ref || undefined) : undefined,
+      proof: s ? (tests != null ? t('mission.releases.tests', { count: tests }) : s.rollout != null && s.rollout < 100 ? `${s.rollout} %` : shortRef(s.ref) || undefined) : undefined,
       action:
         ask && s?.state === 'waiting_person' ? (
           <Button size="xs" type="button" onClick={() => ctx.say?.(t('mission.releases.askMe'))}>
             {t('mission.releases.askBrain')}
           </Button>
         ) : undefined,
+      detail: s && open === st.key ? <ShipmentDetails s={s} prs={prsOf(s)} ctx={ctx} /> : undefined,
     }
   })
-  const chosen = open ? latest(open) : undefined
   return (
     <section className="flex flex-col gap-3">
       <header className="flex min-w-0 items-baseline gap-2 px-2">
@@ -144,11 +143,6 @@ function ReleasePipeline({ release: x, stages, withPart, idOf, prsOf, ctx, ask }
         <span className="min-w-0 truncate text-xs text-subtle">{[x.tickets.map(idOf).filter(Boolean).join(', '), withPart ? x.part : '', when(x.updated)].filter(Boolean).join(' · ')}</span>
       </header>
       <Pipeline nodes={nodes} label={t('mission.releases.pipeline')} selected={open} onSelect={(id) => setOpen(open === id || !latest(id) ? null : id)} />
-      {chosen && (
-        <Card tone="sunken" className="anim-appear mx-2 px-4 py-3">
-          <ShipmentDetails s={chosen} prs={prsOf(chosen)} ctx={ctx} />
-        </Card>
-      )}
     </section>
   )
 }
@@ -174,6 +168,9 @@ function StateMark({ state }: { state: ShipmentState }): React.JSX.Element {
     </span>
   )
 }
+
+/** A commit's hash cut to its first seven signs, as git shows it; any other reference as declared. */
+const shortRef = (ref: string): string => (/^[0-9a-f]{12,40}$/.test(ref) ? ref.slice(0, 7) : ref)
 
 const DAY = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' })
 /** Today's hour, or the day. */

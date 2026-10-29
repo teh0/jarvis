@@ -32,9 +32,12 @@ describe('Pipeline', () => {
     expect(container.querySelector('[style*="color"], [style*="background"]')).toBeNull()
   })
 
-  it('opens a stage on a click when asked, the chosen one pressed', () => {
+  it('opens a stage on a click when asked, the chosen one pressed, its detail under it alone', () => {
     const onSelect = vi.fn()
-    const { getAllByRole } = render(<Pipeline nodes={nodes} label="Les étapes" selected="staging" onSelect={onSelect} />)
+    const withDetail = nodes.map((n) => ({ ...n, detail: <p>détail {n.id}</p> }))
+    const { getAllByRole, queryByText } = render(<Pipeline nodes={withDetail} label="Les étapes" selected="staging" onSelect={onSelect} />)
+    expect(queryByText('détail staging')).toBeTruthy()
+    expect(queryByText('détail main')).toBeNull()
     const buttons = getAllByRole('button').filter((b) => b.hasAttribute('aria-pressed'))
     expect(buttons.map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'true', 'false', 'false'])
     fireEvent.click(buttons[0])
