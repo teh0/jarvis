@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'react'
 import { cn } from 'cn'
 import type { LucideIcon } from '@/components/ui/icons'
+import { Row } from '@/components/ui/row'
 
 /**
  * A section of a settings page (langage.md, 'Settings'): its name in the strong ink, a grey lead under it when
@@ -73,7 +74,7 @@ export function RowGroup({ children, className }: { children: React.ReactNode; c
 }
 
 /**
- * One row of settings (`.list-row`): 40 px, 44 on two lines — an icon of its kind at 16 px in the soft ink when it
+ * One row of settings (the kit's pane Row): 40 px, 44 on two lines — an icon of its kind at 16 px in the soft ink when it
  * has one, the label at 500 in the strong ink, a short grey description under it, the control at the right; lit under
  * the pointer, nothing else. `mono` for a label that comes from the machine: a path, a skill name.
  */
@@ -99,15 +100,21 @@ export function SettingsRow({
   className?: string
 }): React.JSX.Element {
   return (
-    <div className={cn('list-row flex items-center gap-3 rounded-sm px-3 py-1.5', description ? 'min-h-11' : 'min-h-10', className)}>
-      {Icon && <Icon className="size-4 shrink-0 text-muted" aria-hidden />}
-      {before}
-      <div className="min-w-0 flex-1">
-        <div className={cn('truncate', mono ? 'font-mono text-xs text-default' : 'text-sm font-medium text-default')}>{label}</div>
-        {description && <div className="truncate text-xs text-muted">{description}</div>}
-      </div>
-      {children && <div className="flex shrink-0 items-center gap-2">{children}</div>}
-    </div>
+    <Row
+      variant="pane"
+      as="div"
+      icon={Icon}
+      mark={before}
+      detail={description}
+      trailing={children && <div className="flex shrink-0 items-center gap-2">{children}</div>}
+      className={className}
+    >
+      {description ? (
+        mono ? <span className="font-mono text-xs font-normal">{label}</span> : label
+      ) : (
+        <div className={cn('min-w-0 flex-1 truncate', mono ? 'font-mono text-xs text-default' : 'text-sm font-medium text-default')}>{label}</div>
+      )}
+    </Row>
   )
 }
 

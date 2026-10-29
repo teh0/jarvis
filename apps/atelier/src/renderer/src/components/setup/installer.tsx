@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 import { cn } from 'cn'
 import { t } from '../../../../shared/i18n'
+import { rowStates } from '@/components/ui/row'
 import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'
 import { Check, type LucideIcon } from '@/components/ui/icons'
@@ -139,15 +140,15 @@ export function InstallerColumn({ steps }: { steps: InstallerStep[] }): React.JS
               {s.waiting && <StateDot state="attention" />}
             </>
           )
-          const row = 'flex h-9 w-full items-center gap-2.5 rounded-sm px-2.5 text-left'
+          const row = 'flex h-9 w-full items-center gap-2.5 rounded-control px-2.5 text-left'
           return (
             <li key={`${k}:${s.name}`} className="contents" aria-current={s.look === 'current' ? 'step' : undefined}>
               {s.onGo ? (
-                <Pressable onClick={s.onGo} className={cn('list-row outline-none focus-visible:bg-hover', row)}>
+                <Pressable onClick={s.onGo} className={cn(rowStates(), 'outline-none focus-visible:bg-hover', row)}>
                   {inner}
                 </Pressable>
               ) : (
-                <span className={cn('list-row', row)} data-on={s.look === 'current' ? '' : undefined}>
+                <span className={cn(rowStates(s.look === 'current'), row)}>
                   {inner}
                 </span>
               )}

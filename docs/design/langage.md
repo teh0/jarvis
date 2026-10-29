@@ -214,7 +214,7 @@ compare des nombres (`.font-mono`, `kbd`, `time` les ont d'office) [32].
 
 - **Des lignes sans filet dans une liste** : 36 px (40 dans le volet d'un outil, 44 quand une ligne porte deux
   lignes de texte, 28 pour une ligne d'outil dans la conversation). Le survol éclaire, la ligne choisie est sur
-  la surface levée, celle qui t'attend sur le fond ambre (`.list-row`).
+  la plaque de sélection, celle qui t'attend sur le fond ambre (la `Row` du kit, `rowStates` pour une ligne en grille).
 - **Barres** : la barre de titre d'une fenêtre 44 px, une bande d'onglets 36 à 40 px, une ligne de faits 28 px, la
   barre du bas 44 px. Une seule ligne chacune.
 - **Une colonne de fenêtre** : 200 px, des entrées de 36 px, texte `text-body`, icône 16 px.
@@ -303,7 +303,7 @@ reconnaît d'un coup d'œil dans un fil mêlé. Il ne dit pas un état et ne ser
 - **La corbeille** (`shell/trash.tsx`) : un carré avec un bac dessiné, gris quand elle est vide, en encre quand un
   dossier peut partir (une mission finie, un ticket livré, une mise en place faite : `purge.ts`). Sa fenêtre : une
   barre de 44 px où chaque geste a son icône (Vider la corbeille au verre, Supprimer, Ouvrir dans le Finder), des
-  lignes `.list-row` de 40 px (ce que c'était à 500, le projet, la taille en mono, l'état en un mot — ambre
+  lignes de 40 px sur les états de ligne du kit (ce que c'était à 500, le projet, la taille en mono, l'état en un mot — ambre
   seulement pour ce qui garde du travail non commité, qui ne se coche pas) ; vide : la composition centrée ; les
   faits au pied. Supprimer demande d'abord.
 - **Le clic droit sur le bureau** : ajouter un projet, F3, ⌘D, la cascade, les réglages.
@@ -653,7 +653,7 @@ mesure : 1 200 px au plus, alignée à gauche, ses actions près de son titre.
   carte pointillée « + Nouvelle mission » ferme la grille. Sans mission : la composition centrée (`EmptyState`).
   Un clic ouvre la fenêtre de la mission.
 - **Un outil** s'ouvre dans le volet de droite sous **une barre de 40 px** (`PaneHead` : son icône et son nom à
-  600, « Réviser la fondation » à droite, l'amorce au survol), ses onglets texte de 36 px avec leur compte sur une touche, ses listes en lignes `.list-row` de 40 px avec
+  600, « Réviser la fondation » à droite, l'amorce au survol), ses onglets texte de 36 px avec leur compte sur une touche, ses listes en lignes `Row variant="pane"` de 40 px avec
   l'icône de leur sorte (une clé pour un secret, le glyphe Figma pour un fichier, un livre pour une décision, un
   carnet pour une mémoire), ses formulaires en champs de 36 px sous une étiquette à 500, son geste principal
   plein. Un titre de section dans une page (`SectionTitle`) en `text-heading`, Figtree à 600.

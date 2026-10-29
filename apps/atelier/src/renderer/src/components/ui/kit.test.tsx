@@ -19,7 +19,8 @@ import { Swatches } from './swatches'
 import { Dialog, DialogSheet } from './dialog'
 import { MediaViewer, type Media } from './media-viewer'
 import { EmptyState } from './empty-state'
-import { Row } from './row'
+import { Row, rowStates } from './row'
+import { Book } from './icons'
 import { Tooltip } from './tooltip'
 import { Card } from './card'
 import { AreaChart, smoothPath } from './area-chart'
@@ -690,6 +691,32 @@ describe('Row', () => {
     expect(chosen.className).toContain('relief-selected')
     expect(chosen.querySelectorAll('span span')).toHaveLength(1)
     expect(nonRoles(chosen)).toEqual([])
+  })
+
+  it('draws the pane variant: its icon in the soft ink, 40 px at least, 44 with a detail, chosen on the selection plate', async () => {
+    const onClick = vi.fn()
+    const { getByRole, getByText, container, rerender } = render(<Row variant="pane" icon={Book} onClick={onClick} trailing={<span>3</span>}>Décisions</Row>)
+    const row = getByRole('button', { name: 'Décisions 3' })
+    expect(row.className).toContain('min-h-row-xl')
+    expect(row.className).toContain('hover:bg-hover')
+    expect(row.querySelector('svg')?.getAttribute('class')).toContain('text-muted')
+    await userEvent.click(row)
+    expect(onClick).toHaveBeenCalledTimes(1)
+    rerender(<Row variant="pane" icon={Book} selected detail="001 · acceptée" onClick={onClick}>Décisions</Row>)
+    const chosen = getByRole('button')
+    expect(chosen.className).toContain('min-h-row-sub')
+    expect(chosen.className).toContain('relief-selected')
+    expect(chosen.querySelector('svg')?.getAttribute('class')).not.toContain('text-muted')
+    expect(getByText('001 · acceptée').className).toContain('text-muted')
+    expect(nonRoles(chosen)).toEqual([])
+    rerender(<Row variant="pane" as="div" icon={Book}><button type="button">Retirer</button></Row>)
+    expect(container.querySelector('[data-slot="row"]')?.tagName).toBe('DIV')
+  })
+
+  it('lends its states to a row it does not draw: lit under the pointer, the chosen one on the selection plate', () => {
+    expect(rowStates()).toContain('hover:bg-hover')
+    expect(rowStates(true)).toContain('relief-selected')
+    expect(rowStates(true)).not.toContain('hover:bg-hover')
   })
 })
 

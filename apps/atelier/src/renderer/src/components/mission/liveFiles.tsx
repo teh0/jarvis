@@ -4,6 +4,7 @@ import type { TrailEvent } from '../../../../shared/trail'
 import type { MissionView } from '../../../../shared/entities'
 import { t } from '../../../../shared/i18n'
 import { ChangeCard } from '@/components/conversation/changes'
+import { rowStates } from '@/components/ui/row'
 import { Pressable } from '@/components/ui/pressable'
 import { EmptyState } from '@/components/ui/empty-state'
 import { cn } from 'cn'
@@ -54,7 +55,7 @@ export function FileRows({ files, onOpen, current }: { files: { path: string; ti
   return (
     <div className="flex h-full min-h-0 flex-col overflow-y-auto py-1">
       {files.map((x) => (
-        <Pressable key={x.path} onClick={() => onOpen?.(x.path)} title={x.title ?? x.path} aria-current={current === x.path || undefined} className={cn('list-row anim-arrive flex h-7 min-w-0 shrink-0 items-center gap-2 px-4 text-left font-mono text-xs text-default', current === x.path && 'bg-hover')}>
+        <Pressable key={x.path} onClick={() => onOpen?.(x.path)} title={x.title ?? x.path} aria-current={current === x.path || undefined} className={cn(rowStates(current === x.path), 'anim-arrive flex h-7 min-w-0 shrink-0 items-center gap-2 px-4 text-left font-mono text-xs text-default')}>
           <span className="min-w-0 flex-1 truncate">{x.path}</span>
           <span className="shrink-0 tabular-nums">
             <span className="text-success-text">+{x.plus}</span> <span className="text-danger-text">−{x.minus}</span>

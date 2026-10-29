@@ -66,9 +66,9 @@
     "files": {}
   },
   "boxShadowOutsideTokens": {
-    "total": 4,
+    "total": 3,
     "files": {
-      "apps/atelier/src/renderer/src/index.css": 4
+      "apps/atelier/src/renderer/src/index.css": 3
     }
   },
   "reliefOutsideKit": {

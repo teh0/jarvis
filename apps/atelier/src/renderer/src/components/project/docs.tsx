@@ -7,10 +7,9 @@ import { fullDate, relativeTime } from '../../../../shared/format'
 import { RowGroup } from '@/components/settings/section'
 import { Prose } from '@/components/content/prose'
 import { Button } from '@/components/ui/button'
-import { Pressable } from '@/components/ui/pressable'
 import { Textarea } from '@/components/ui/textarea'
 import { Book, Notebook, Pencil, Trash2 } from '@/components/ui/icons'
-import { RowIcon } from '@/components/ui/pane'
+import { Row } from '@/components/ui/row'
 import { cardClass } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 
@@ -44,18 +43,16 @@ export function ProjectDecisions({ project, onCount }: { project: Project; onCou
     <div className="grid grid-cols-[minmax(240px,320px)_1fr] gap-4">
       <RowGroup className="self-start">
         {[...list].reverse().map((d) => (
-          <Pressable
+          <Row
             key={d.file}
+            variant="pane"
+            icon={Book}
+            selected={d.file === shown.file}
             onClick={() => setOpen(d.file)}
-            className="list-row flex min-h-11 w-full items-center gap-3 rounded-sm px-3 py-1.5 text-left"
-            data-on={d.file === shown.file ? '' : undefined}
+            detail={<><span className="font-mono tabular-nums">{String(d.number).padStart(3, '0')}</span>{d.status && <> · {d.status}</>}</>}
           >
-            <RowIcon icon={Book} />
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-medium text-default">{d.title}</span>
-              <span className="block truncate text-xs text-muted"><span className="font-mono tabular-nums">{String(d.number).padStart(3, '0')}</span>{d.status && <> · {d.status}</>}</span>
-            </span>
-          </Pressable>
+            {d.title}
+          </Row>
         ))}
       </RowGroup>
       <article className={cn(cardClass(), 'doc min-w-0 px-6 py-5')}>
@@ -130,13 +127,7 @@ export function ProjectMemory({ project, onCount }: { project: Project; onCount?
       <div className="grid grid-cols-[minmax(240px,320px)_1fr] gap-4">
         <RowGroup className="self-start">
           {list.map((m) => (
-            <Pressable
-              key={m.file}
-              onClick={() => pick(m.file)}
-              className="list-row flex min-h-11 w-full items-center gap-3 rounded-sm px-3 py-1.5 text-left"
-              data-on={m.file === shown.file ? '' : undefined}
-            >
-              <RowIcon icon={Notebook} />
+            <Row key={m.file} variant="pane" icon={Notebook} selected={m.file === shown.file} onClick={() => pick(m.file)} className="min-h-row-sub">
               {/* Its description reads as a sentence; its name is an identifier. */}
               <span className="flex min-w-0 flex-1 items-start gap-2">
                 <span className="line-clamp-2 min-w-0 flex-1 text-sm leading-snug text-default">{m.description || m.name}</span>
@@ -145,7 +136,7 @@ export function ProjectMemory({ project, onCount }: { project: Project; onCount?
                   {m.updated > 0 && <span title={fullDate(m.updated)}>{relativeTime(m.updated)}</span>}
                 </span>
               </span>
-            </Pressable>
+            </Row>
           ))}
         </RowGroup>
         <article className={cn(cardClass(), 'min-w-0 px-6 py-5')}>

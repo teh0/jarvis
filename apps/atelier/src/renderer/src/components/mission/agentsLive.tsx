@@ -11,6 +11,7 @@ import { outcomeOf } from '@/components/mission/liveTrail'
 import { commandDoing } from '@/components/conversation/tools'
 import { SubagentWork } from '@/components/conversation/stream'
 import { useAgentNow } from '@/components/conversation/agents'
+import { rowStates } from '@/components/ui/row'
 import { StateDot } from '@/components/ui/state-dot'
 import { Pressable } from '@/components/ui/pressable'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -123,7 +124,7 @@ function AgentRun({ run: r, mission: m, ctx, now, focus, hour }: { run: RunRow; 
   const doing = useAgentNow(ctx.chatKey, ctx.project, ctx.cwd, r.id, running)
   return (
     <div ref={box} className="flex min-w-0 flex-col">
-      <Pressable onClick={() => setOpen((o) => !o)} className={cn(JOURNAL_ROW, 'list-row w-full')} data-on={open ? '' : undefined}>
+      <Pressable onClick={() => setOpen((o) => !o)} className={cn(JOURNAL_ROW, rowStates(open), 'w-full')}>
         <span className={JOURNAL_FACT}>{hour}</span>
         <StateDot state={running ? 'active' : failed ? 'danger' : r.outcome === 'stopped' ? 'neutral' : 'success'} pulse={running} />
         <span className="flex min-w-0 items-baseline gap-2">

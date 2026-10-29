@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { cn } from 'cn'
 import type { Project } from '../../../../shared/types'
 import { t } from '../../../../shared/i18n'
+import { rowStates } from '@/components/ui/row'
 import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'
 import { Input } from '@/components/ui/input'
@@ -256,7 +257,7 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
         <section className="flex flex-col">
           <SectionHeader className="flex h-7 items-center px-0">{t('assistant.chosen')}</SectionHeader>
           {(primary ? chosen.slice(0, 1) : chosen).map((c, i) => (
-            <div key={c.path} className="group/row list-row -mx-2 flex h-8 min-w-0 items-center gap-3 px-2">
+            <div key={c.path} className={cn(rowStates(), 'group/row -mx-2 flex h-8 min-w-0 items-center gap-3 px-2')}>
               <span className="shrink-0 text-sm text-default">{c.name}</span>
               {i === 0 && <span className="shrink-0 font-mono text-xs text-faint">{t('tunnel.code.primary').toLowerCase()}</span>}
               {c.stacks.length > 0 && <span className="shrink-0 font-mono text-xs text-muted">{c.stacks.join(' · ')}</span>}
@@ -315,7 +316,7 @@ function RepoList({ repos, chosen, onChoose, onBrowse, browseLabel }: { repos: R
               disabled={r.inJarvis !== null}
               onClick={() => onChoose(r.path)}
               title={r.inJarvis ? t('tunnel.code.inJarvis', { name: r.inJarvis }) : home(r.path)}
-              className={cn('list-row flex h-7 shrink-0 items-center gap-3 px-2 text-left outline-none focus-visible:bg-hover', r.inJarvis && 'opacity-50')}
+              className={cn(rowStates(), 'flex h-7 shrink-0 items-center gap-3 px-2 text-left outline-none focus-visible:bg-hover', r.inJarvis && 'opacity-50')}
             >
               <span className="w-45 shrink-0 truncate text-sm text-default">{r.name}</span>
               <span className="min-w-0 flex-1 truncate font-mono text-xs text-muted">{r.inJarvis ? t('tunnel.code.inJarvis', { name: r.inJarvis }) : parentOf(r.path)}</span>

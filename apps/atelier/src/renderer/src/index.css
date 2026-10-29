@@ -422,12 +422,6 @@
 /* A panel's head band, a page's ground. */
 .panel-head { background: var(--bg-base-lowest); border-bottom: 1px solid var(--border-subtle); }
 .page-surface { background: var(--bg-surface-high); }
-/* A row of a list: a lift under the pointer, the chosen one on a lifted surface; the one that waits on you on the
-   amber ground with its rule, said once. */
-.list-row { transition: background-color 120ms ease; }
-.list-row:hover { background: var(--interactive-hover); }
-.list-row[data-on] { background: var(--bg-surface-highest); }
-.list-row[data-tone='attention'] { background: color-mix(in oklab, var(--warning) 12%, transparent); box-shadow: inset 0 1px 0 color-mix(in oklab, var(--warning) 30%, transparent), inset 0 -1px 0 color-mix(in oklab, var(--warning) 30%, transparent); }
 /* A dialog: its rule, radius and shadow on one surface (ui/dialog.tsx draws its title and its ×). */
 .dialog-surface { border-radius: 12px; box-shadow: var(--elevation-high); overflow: hidden; background: var(--bg-surface-high); border: 1px solid var(--border-subtle); }
 /* The toast (components/ui/toast.tsx): a card that floats, so a rule and a shadow; Sonner slides it in. Its rail:

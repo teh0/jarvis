@@ -14,6 +14,7 @@ import { loadFigmaFiles } from '../../lib/figma'
 import { Button } from '@/components/ui/button'
 import { navigation, type ProjectTool } from '@/lib/navigation'
 import { PageHeader } from '@/components/ui/section-header'
+import { Row } from '@/components/ui/row'
 import { Book, Brain, KeyRound, LogoFigma, Plug, type LucideIcon } from '@/components/ui/icons'
 import { Tabs } from '@/components/ui/tabs'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -133,7 +134,7 @@ export default function ProjectPage({
         <div className="-mx-2 flex flex-col">
           {project.scopes.length === 0 && <EmptyState inline className="px-3">{t('projectPage.noScopes')}</EmptyState>}
           {project.scopes.map((x) => (
-            <div key={x.path} className={cn('list-row flex h-10 items-center gap-3 rounded-sm px-3', x.kind !== 'app' && 'opacity-60')}>
+            <Row key={x.path} variant="pane" as="div" className={cn(x.kind !== 'app' && 'opacity-60')}>
               <span className="flex w-40 min-w-0 items-baseline gap-2">
                 <span className="truncate font-mono text-xs">{x.path}</span>
                 {x.kind !== 'app' && (
@@ -154,7 +155,7 @@ export default function ProjectPage({
               <span className="truncate text-right font-mono text-xs text-muted">
                 {[...x.stacks.map((h) => h.evidence), x.kindEvidence].filter(Boolean).join(' · ')}
               </span>
-            </div>
+            </Row>
           ))}
         </div>
       )}

@@ -1,6 +1,7 @@
 // A ticket's pages: the ticket itself, its test, its release, and the bar of its six steps.
 import { useEffect, useState } from 'react'
 import { cn } from 'cn'
+import { rowStates } from '@/components/ui/row'
 import { CheckList, CheckRow } from '@/components/ui/check-list'
 import { agentEmoji } from '@/components/mission/agentEmoji'
 import { TICKET_STEPS, type MissionView, type RunRow, type TicketRow } from '../../../../shared/entities'
@@ -240,7 +241,7 @@ function DoneStep({ run: r, ctx }: { run: RunRow; ctx: Ctx }): React.JSX.Element
   const failed = r.outcome === 'failed'
   return (
     <div className="flex flex-col">
-      <Pressable onClick={() => setOpen((o) => !o)} className="list-row flex h-9 w-full min-w-0 items-center gap-2.5 px-4 text-left text-sm text-default" data-on={open ? '' : undefined}>
+      <Pressable onClick={() => setOpen((o) => !o)} className={cn(rowStates(open), 'flex h-9 w-full min-w-0 items-center gap-2.5 px-4 text-left text-sm text-default')}>
         <StateDot state={failed ? 'danger' : r.outcome === 'stopped' ? 'neutral' : 'success'} />
         <span aria-hidden className="shrink-0">{agentEmoji(r.agent)}</span>
         <span className="shrink-0 font-medium text-strong">{r.step ? t(`mission.step.${r.step}` as Parameters<typeof t>[0]) : r.agent}</span>

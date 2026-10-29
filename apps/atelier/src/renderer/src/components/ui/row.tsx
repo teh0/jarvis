@@ -1,6 +1,7 @@
 import * as React from "react"
 import { cn } from "cn"
 import { Pressable } from "@/components/ui/pressable"
+import type { LucideIcon } from "@/components/ui/icons"
 import "./skin.css"
 
 const HEIGHT = { sm: "h-row-sm", md: "h-row-md", lg: "h-row-lg", xl: "h-row-xl" } as const
@@ -19,6 +20,15 @@ const SKIN: Record<RowSkin, { row: string; sub: string }> = {
 }
 
 /**
+ * A row's states, said once: lit under the pointer (`bg-hover`); the chosen, the open or the current one on the
+ * selection plate (`relief-selected`), flat again while pressed. Row draws with it; a list whose rows hold what Row
+ * can't (a grid of columns, a checkbox, a disclosure of its own) puts it on them, its layout, height and corners its own.
+ */
+function rowStates(selected = false): string {
+  return cn("transition-colors duration-120", selected ? "relief-selected active:shadow-none" : "hover:bg-hover")
+}
+
+/**
  * The kit's one row of a list, as Discord's channels: radius 8, its states as layers over any ground — hovered,
  * pressed (`bg-hover`, `bg-active`) —, the muted ink turned default under the pointer; the chosen one a plate in the
  * logo's relief (`relief-selected`: a step lighter, its rim, a soft shadow, the strong ink), flat again while pressed. An optional mark before it (an icon, a disc), its name on one line, or a second small grey line
@@ -30,9 +40,16 @@ const SKIN: Record<RowSkin, { row: string; sub: string }> = {
  *
  * `variant="rich"`: a recap's row — a large mark (a project's square, a dot), its title at 500 in the default ink over
  * one grey line of `detail`, then what stands at its right; 56 px at least (`min-h-row-rich`), lit under the pointer.
+ *
+ * `variant="pane"`: a pane's row (a page of settings, a project's documents, its secrets): 40 px at least
+ * (`min-h-row-xl`), 44 with a `detail` (`min-h-row-sub`), a 16 px `icon` of its kind in the soft ink, then its content
+ * laid out by the page — or, with a `detail`, its title at 500 over that grey line —, `trailing` at its right. `as="div"`
+ * for a row that holds its own controls (a checkbox, a button), lit under the pointer all the same.
  */
 function Row({
   variant = "list",
+  as = "button",
+  icon: Icon,
   mark,
   sub,
   detail,
@@ -44,7 +61,11 @@ function Row({
   children,
   ...props
 }: Omit<React.ComponentProps<"button">, "children"> & {
-  variant?: "list" | "rich"
+  variant?: "list" | "rich" | "pane"
+  /** the pane row's element: a `div` when it holds its own controls */
+  as?: "button" | "div"
+  /** the pane row's kind */
+  icon?: LucideIcon
   mark?: React.ReactNode
   sub?: React.ReactNode
   /** the rich row's grey line under its title */
@@ -55,16 +76,41 @@ function Row({
   skin?: RowSkin
   children: React.ReactNode
 }): React.JSX.Element {
+  if (variant === "pane") {
+    const pane = cn("flex w-full min-w-0 items-center gap-3 rounded-control px-3 py-1.5 text-left", detail ? "min-h-row-sub" : "min-h-row-xl", rowStates(selected), className)
+    const content = (
+      <>
+        {Icon && <Icon className={cn("size-4 shrink-0", !selected && "text-muted")} aria-hidden />}
+        {mark}
+        {detail ? (
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-medium text-default">{children}</span>
+            <span className="block truncate text-xs text-muted">{detail}</span>
+          </span>
+        ) : (
+          children
+        )}
+        {trailing}
+      </>
+    )
+    if (as === "div")
+      return (
+        <div data-slot="row" className={pane} {...(props as React.ComponentProps<"div">)}>
+          {content}
+        </div>
+      )
+    return (
+      <Pressable data-slot="row" aria-current={selected ? "page" : undefined} className={cn(pane, "outline-none focus-visible:bg-hover")} {...props}>
+        {content}
+      </Pressable>
+    )
+  }
   if (variant === "rich")
     return (
       <Pressable
         data-slot="row"
         aria-current={selected ? "page" : undefined}
-        className={cn(
-          "group flex min-h-row-rich w-full min-w-0 items-center gap-3 rounded-control px-2.5 py-2 text-left transition-colors duration-120",
-          selected ? "relief-selected active:shadow-none" : "hover:bg-hover",
-          className,
-        )}
+        className={cn("group flex min-h-row-rich w-full min-w-0 items-center gap-3 rounded-control px-2.5 py-2 text-left", rowStates(selected), className)}
         {...props}
       >
         {mark}
@@ -81,9 +127,10 @@ function Row({
       data-skin={skin}
       aria-current={selected ? "page" : undefined}
       className={cn(
-        "flex w-full min-w-0 items-center rounded-control px-2 text-left transition-colors duration-120",
+        "flex w-full min-w-0 items-center rounded-control px-2 text-left",
         sub ? "h-row-sub gap-3" : cn(HEIGHT[size], "gap-2.5"),
-        selected ? "relief-selected active:shadow-none" : "text-muted hover:bg-hover hover:text-default active:bg-active",
+        rowStates(selected),
+        !selected && "text-muted hover:text-default active:bg-active",
         skin && SKIN[skin].row,
         className,
       )}
@@ -103,4 +150,4 @@ function Row({
   )
 }
 
-export { Row }
+export { Row, rowStates }

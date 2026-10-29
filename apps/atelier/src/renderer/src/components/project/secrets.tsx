@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { KeyRound, Plus, Trash2 } from '@/components/ui/icons'
-import { PANE_ROW, RowIcon } from '@/components/ui/pane'
+import { Row } from '@/components/ui/row'
 import { cn } from 'cn'
 import type { Project } from '../../../../shared/types'
 import { t } from '../../../../shared/i18n'
@@ -140,8 +140,7 @@ function SecretRow({
   onRemove: () => void
 }): React.JSX.Element {
   return (
-    <div className={cn(PANE_ROW, 'group', linkable && !s.linked && 'opacity-60')}>
-      <RowIcon icon={KeyRound} />
+    <Row variant="pane" as="div" icon={KeyRound} className={cn('group', linkable && !s.linked && 'opacity-60')}>
       <span className="font-mono text-sm text-default">{s.name}</span>
       <span className="font-mono text-xs tracking-widest text-muted">••••••••</span>
       {s.leaked_at && (
@@ -160,6 +159,6 @@ function SecretRow({
       <Button variant="quiet" size="icon-md" onClick={onRemove} className="invisible group-hover:visible" aria-label={t('projectSecrets.remove')}>
         <Trash2 />
       </Button>
-    </div>
+    </Row>
   )
 }
