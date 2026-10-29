@@ -183,7 +183,7 @@ function Column({ theme }: { theme: (typeof THEMES)[number] }): React.JSX.Elemen
         <InputFrame className="flex h-11 items-center px-4 text-faint">{t('kit.sample.composer')}</InputFrame>
       </div>
 
-      <div className="flex flex-col gap-3">
+      <div className="flex min-w-0 flex-col gap-3">
         <SectionHeader count={MODEL_TIERS.length}>{t('kit.faces')}</SectionHeader>
         <div className="flex flex-wrap items-center gap-3">
           <AuthorAvatar author={{ kind: 'jarvis' }} size={32} />
@@ -191,17 +191,20 @@ function Column({ theme }: { theme: (typeof THEMES)[number] }): React.JSX.Elemen
             <AuthorAvatar key={role} author={{ kind: 'agent', role }} size={32} />
           ))}
         </div>
-        {MODELS.map((model) => (
-          <div key={model} className="flex items-center gap-4">
-            <span className="w-14 shrink-0 font-mono text-xs text-muted">{model ? modelLabel(model).split(' ')[0] : t('kit.noModel')}</span>
-            {FACE_SIZES.map((size) => (
-              <AuthorAvatar key={size} author={{ kind: 'agent', role: 'planner', model }} size={size} />
-            ))}
-            <AuthorAvatar author={{ kind: 'agent', role: 'reviewer', model }} size={40} />
-            <AuthorAvatar author={{ kind: 'jarvis', model }} size={40} />
-            <AuthorAvatar author={{ kind: 'agent', role: 'builder', model }} size={40} />
-          </div>
-        ))}
+        {/* Wider than a theme's column: the rows scroll in place rather than run over the next column. */}
+        <div className="-mx-1 flex min-w-0 flex-col gap-3 overflow-x-auto px-1 py-1">
+          {MODELS.map((model) => (
+            <div key={model} className="flex shrink-0 items-center gap-4">
+              <span className="w-14 shrink-0 font-mono text-xs text-muted">{model ? modelLabel(model).split(' ')[0] : t('kit.noModel')}</span>
+              {FACE_SIZES.map((size) => (
+                <AuthorAvatar key={size} author={{ kind: 'agent', role: 'planner', model }} size={size} />
+              ))}
+              <AuthorAvatar author={{ kind: 'agent', role: 'reviewer', model }} size={40} />
+              <AuthorAvatar author={{ kind: 'jarvis', model }} size={40} />
+              <AuthorAvatar author={{ kind: 'agent', role: 'builder', model }} size={40} />
+            </div>
+          ))}
+        </div>
       </div>
 
       <div className="flex flex-col gap-2">
