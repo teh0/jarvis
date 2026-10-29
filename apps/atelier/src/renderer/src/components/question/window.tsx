@@ -96,7 +96,7 @@ export function RoundSteps({ at, count, done, bare = false }: { at: number; coun
 export function AskTile({ color, icon: Icon }: { color: string; icon: React.ComponentType<{ className?: string }> }): React.JSX.Element {
   return (
     <span className="grid size-9 shrink-0 place-items-center rounded-lg" style={{ background: `color-mix(in oklab, ${color} 16%, transparent)`, color }} aria-hidden>
-      <Icon className="size-[18px]" />
+      <Icon className="size-4.5" />
     </span>
   )
 }

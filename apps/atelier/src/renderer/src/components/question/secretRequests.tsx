@@ -68,7 +68,7 @@ export function SecretWindow({
           <Button variant="ghost" size="sm" className="text-subtle" onClick={() => answer(null)}>
             {t('secretRequest.refuse')}
           </Button>
-          <Button size="sm" className="min-w-[96px]" disabled={!value} onClick={() => answer(value)}>
+          <Button size="sm" className="min-w-24" disabled={!value} onClick={() => answer(value)}>
             <Locked />
             {t('secretRequest.store')}
           </Button>

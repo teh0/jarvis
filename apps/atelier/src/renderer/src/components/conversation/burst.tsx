@@ -46,7 +46,7 @@ export function Burst({ calls, ctx, live = false }: { calls: ToolCall[]; ctx: Ct
               <span className="min-w-0 flex-1 truncate font-sans text-sm text-muted">{burstSentence(folded)}</span>
               <Chevron className="group-data-[state=open]/row:rotate-90" />
             </CollapsibleTrigger>
-            <CollapsibleContent className="flex flex-col pl-[18px]">
+            <CollapsibleContent className="flex flex-col pl-4.5">
               {folded.map((c) => (
                 <ToolRow key={c.id} call={c} ctx={ctx} />
               ))}
@@ -126,7 +126,7 @@ function ToolRow({ call, ctx }: { call: ToolCall; ctx: Ctx }): React.JSX.Element
         {running && elapsed >= 1000 && <span className="shrink-0 text-faint tabular-nums">{formatDuration(elapsed)}</span>}
         <Chevron className="group-data-[state=open]/row:rotate-90" />
       </CollapsibleTrigger>
-      <CollapsibleContent className="call-detail pl-[18px]">
+      <CollapsibleContent className="call-detail pl-4.5">
         <div>
           <Output call={call} />
         </div>
@@ -136,7 +136,7 @@ function ToolRow({ call, ctx }: { call: ToolCall; ctx: Ctx }): React.JSX.Element
 }
 
 /** A dark well for what the machine answered: mono, a 1 px rule, scrolled inside, never the window. */
-export const WELL = 'my-1 max-h-[260px] max-w-[800px] overflow-auto rounded-md bg-surface-highest px-3 py-2 font-mono text-xs leading-[18px] whitespace-pre-wrap break-all'
+export const WELL = 'my-1 max-h-65 max-w-reading overflow-auto rounded-md bg-surface-highest px-3 py-2 font-mono text-xs leading-4.5 whitespace-pre-wrap break-all'
 
 /** A well that failed: its whole frame in a soft red, its words red — no rail at its left. */
 const FAILED_FRAME = 'border-danger/45'

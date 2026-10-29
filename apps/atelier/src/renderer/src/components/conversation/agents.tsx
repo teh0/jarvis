@@ -114,7 +114,7 @@ export function AgentLine({ item, ctx }: { item: Extract<ChatItem, { kind: 'agen
   const doing = useAgentDoing(ctx, item, running)
   const said = running ? doing : personLine(item, null, { taskShown: true })
   return (
-    <div className="my-1 flex w-full max-w-[640px] min-w-0 items-stretch">
+    <div className="my-1 flex w-full max-w-thread min-w-0 items-stretch">
       <Pressable
         onClick={() => openAgentThread(ctx, item)}
         className="group/agent @container flex min-w-0 flex-1 flex-col gap-1 rounded-card bg-surface-highest px-3 py-2.5 text-left transition-colors duration-120 hover:bg-[color-mix(in_oklab,var(--bg-surface-highest),var(--text-strong)_4%)]"
@@ -136,7 +136,7 @@ export function AgentLine({ item, ctx }: { item: Extract<ChatItem, { kind: 'agen
             {said}
           </span>
           <span className="flex shrink-0 items-center gap-1 text-xs text-subtle transition-colors duration-120 group-hover/agent:text-default">
-            {actions > 0 && <span className="font-mono tabular-nums @max-[400px]:hidden">{t('conversation.agent.actions', { count: actions })} ·</span>}
+            {actions > 0 && <span className="font-mono tabular-nums @max-sm:hidden">{t('conversation.agent.actions', { count: actions })} ·</span>}
             {t('conversation.openThread')}
             <ChevronRight className="size-3.5" />
           </span>

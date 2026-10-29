@@ -99,7 +99,7 @@ export function Embed({
     </span>
   )
   return (
-    <Card tone="top" href={href} onClick={onClick} className={cn('group/embed flex w-fit max-w-[min(520px,100%)] min-w-[260px] flex-col gap-2 p-3 text-left', className)}>
+    <Card tone="top" href={href} onClick={onClick} className={cn('group/embed flex w-fit max-w-[min(520px,100%)] min-w-65 flex-col gap-2 p-3 text-left', className)}>
       {head}
       {children}
     </Card>

@@ -30,7 +30,7 @@ export function Chevron({ className }: { className?: string }): React.JSX.Elemen
 /** Something that happened without anyone speaking (a memory kept, an interruption, an error): one grey line. */
 export function Event({ danger = false, children }: { danger?: boolean; children: React.ReactNode }): React.JSX.Element {
   return (
-    <p className={cn('flex min-w-0 items-start gap-2 px-1 text-xs leading-[22px]', danger ? 'text-danger-text' : 'text-muted')}>
+    <p className={cn('flex min-w-0 items-start gap-2 px-1 text-xs leading-5.5', danger ? 'text-danger-text' : 'text-muted')}>
       <StateDot state={danger ? 'danger' : 'neutral'} className="mt-2" />
       <span className="min-w-0">{children}</span>
     </p>
@@ -152,7 +152,7 @@ export function Thinking({ text, seconds }: { text: string; seconds?: number }):
         <span className="min-w-0 flex-1 truncate font-sans text-sm">{seconds ? t('chatView.thoughtFor', { duration: formatDuration(seconds * 1000) }) : t('chatView.thought')}</span>
         <Chevron className="group-data-[state=open]/row:rotate-90" />
       </CollapsibleTrigger>
-      <CollapsibleContent className="max-h-[240px] overflow-y-auto pb-1.5 pl-[18px] text-xs leading-[18px] whitespace-pre-wrap text-muted">{text}</CollapsibleContent>
+      <CollapsibleContent className="max-h-60 overflow-y-auto pb-1.5 pl-4.5 text-xs leading-4.5 whitespace-pre-wrap text-muted">{text}</CollapsibleContent>
     </Collapsible>
   )
 }
@@ -168,7 +168,7 @@ export function Todos({ item }: { item: Extract<ChatItem, { kind: 'todos' }> }):
   const done = item.todos.filter((x) => x.status === 'completed').length
   return (
     <div className="flex min-w-0 flex-col px-1 font-mono text-xs">
-      <span className="flex h-[22px] items-center gap-2 text-muted">
+      <span className="flex h-5.5 items-center gap-2 text-muted">
         <span className="size-1.5 shrink-0" aria-hidden />
         <span className="text-default">{t('chatView.todos')}</span>
         <span className="tabular-nums">
@@ -176,7 +176,7 @@ export function Todos({ item }: { item: Extract<ChatItem, { kind: 'todos' }> }):
         </span>
       </span>
       {item.todos.map((x, k) => (
-        <span key={k} className="flex h-[22px] min-w-0 items-center gap-2">
+        <span key={k} className="flex h-5.5 min-w-0 items-center gap-2">
           <StateDot state={x.status === 'completed' ? 'neutral' : x.status === 'in_progress' ? 'active' : 'todo'} />
           <span className={cn('min-w-0 truncate', x.status === 'completed' ? 'text-faint line-through' : x.status === 'in_progress' ? 'text-default' : 'text-default')}>
             {x.status === 'in_progress' && x.activeForm ? x.activeForm : x.content}
@@ -195,7 +195,7 @@ function Thumbnails({ images }: { images: string[] }): React.JSX.Element | null 
     <div className="flex flex-wrap gap-1.5">
       {images.map((src, k) => (
         <Pressable key={k} onClick={() => setShown(k)} title={t('chatView.enlarge')} className="cursor-zoom-in rounded-md">
-          <img src={src} alt={t('chatView.imageN', { n: k + 1 })} className="max-h-40 max-w-[240px] rounded-md border border-strong object-contain" />
+          <img src={src} alt={t('chatView.imageN', { n: k + 1 })} className="max-h-40 max-w-60 rounded-md border border-strong object-contain" />
         </Pressable>
       ))}
       <MediaViewer items={images.map((src, k) => ({ kind: 'image', src, alt: t('chatView.imageN', { n: k + 1 }) }))} index={shown} onIndex={setShown} />

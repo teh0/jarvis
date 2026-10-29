@@ -111,7 +111,7 @@ export function ModelButton({
           <ChevronDown className="size-3.5 text-faint" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" side="top" className="min-w-[240px]">
+      <DropdownMenuContent align="end" side="top" className="min-w-menu">
         <DropdownMenuLabel>{t('composer.model')}</DropdownMenuLabel>
         {models.map((m) => (
           // Its name alone: the SDK's descriptions are in English, and a name says enough here.

@@ -138,7 +138,7 @@ function UnreadLine(): React.JSX.Element {
   return (
     <div data-unread role="separator" aria-label={t('conversation.unread')} className="relative mt-4 mr-4 ml-4 flex h-0 items-center">
       <span className="h-px flex-1 bg-danger" aria-hidden />
-      <span className="rounded-r-[4px] bg-danger py-px pr-1.5 pl-1 text-xs leading-[14px] font-semibold text-default">{t('conversation.unread')}</span>
+      <span className="rounded-r-xs bg-danger py-px pr-1.5 pl-1 text-xs leading-3.5 font-semibold text-default">{t('conversation.unread')}</span>
     </div>
   )
 }
@@ -200,7 +200,7 @@ function BlockLine({
         </>
       ) : (
         at && (
-          <time dateTime={at} title={FULL.format(new Date(at))} className="absolute top-1 left-0 w-[64px] text-right text-xs leading-5 text-muted opacity-0 group-hover/line:opacity-100">
+          <time dateTime={at} title={FULL.format(new Date(at))} className="absolute top-1 left-0 w-16 text-right text-xs leading-5 text-muted opacity-0 group-hover/line:opacity-100">
             {HOUR.format(new Date(at))}
           </time>
         )
@@ -251,7 +251,7 @@ function LineActions({ text, agent, ctx }: { text: string; agent: Extract<ChatIt
     <div className="absolute -top-4 right-4 z-10 hidden items-center rounded-control border border-muted bg-base-low p-0.5 shadow-low group-hover/line:flex focus-within:flex [[data-hover]_&]:flex">
       {quote && text && (
         <Button variant="quiet" size="icon-sm" type="button"  title={t('conversation.reply')} aria-label={t('conversation.reply')} onClick={() => quote(text)}>
-          <Reply className="size-[18px]" />
+          <Reply className="size-4.5" />
         </Button>
       )}
       {text && (
@@ -263,7 +263,7 @@ function LineActions({ text, agent, ctx }: { text: string; agent: Extract<ChatIt
           aria-label={t('conversation.copy')}
           onClick={() => copy(text)}
         >
-          {copied ? <Check className="size-[18px]" /> : <Copy className="size-[18px]" />}
+          {copied ? <Check className="size-4.5" /> : <Copy className="size-4.5" />}
         </Button>
       )}
       {agent && (
@@ -368,7 +368,7 @@ export function SubagentWork({
           <Chevron className="group-data-[state=open]/row:rotate-90" />
         </Pressable>
       )}
-      {briefed && brief && <MessageProse text={first.text} links={ctx.links} className="pl-[18px] text-sm text-muted" />}
+      {briefed && brief && <MessageProse text={first.text} links={ctx.links} className="pl-4.5 text-sm text-muted" />}
       {shown.map((x) => (
         <Item key={x.id} item={x} ctx={ctx} />
       ))}

@@ -95,7 +95,7 @@ export function AgentThread({
             </Button>
           )}
         </div>
-        <span className={cn('flex items-center gap-1.5 text-xs text-muted', back ? 'pl-[76px]' : 'pl-[42px]')}>
+        <span className={cn('flex items-center gap-1.5 text-xs text-muted', back ? 'pl-19' : 'pl-10.5')}>
           {state.failed && <StateDot state="danger" />}
           {sentAt && t('conversation.agent.sentBy', { time: sentAt })}
           {state.elapsed >= 1000 && <span className="font-mono tabular-nums">· {formatDuration(state.elapsed)}</span>}

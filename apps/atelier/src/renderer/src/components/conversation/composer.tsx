@@ -205,7 +205,7 @@ export function Composer({
   const attached = (images.length > 0 || files.length > 0) && (
     <div className="flex flex-wrap items-center gap-2 px-3 pt-2.5">
       {files.map((f) => (
-        <span key={f.path} title={f.path} className="flex h-6 max-w-[260px] items-center gap-1.5 rounded-md border border-strong pr-0.5 pl-2 font-mono text-xs text-default">
+        <span key={f.path} title={f.path} className="flex h-6 max-w-65 items-center gap-1.5 rounded-md border border-strong pr-0.5 pl-2 font-mono text-xs text-default">
           <FileText className="size-3 shrink-0 text-faint" />
           <span className="truncate">{f.name}</span>
           <Button variant="ghost" size="icon-xs" type="button" title={t('chatView.removeFile')} onClick={() => setFiles((x) => x.filter((y) => y.path !== f.path))} className="size-5 text-faint">
@@ -307,7 +307,7 @@ export function Composer({
                 if (e.key === 'Escape' && busy) onStop()
               }}
               placeholder={asking ? t('chatView.placeholderAsk') : channel ? t('conversation.placeholder', { channel: clip(channel, 48) }) : t('chatView.placeholder')}
-              className="block max-h-[240px] min-h-10 flex-1 px-1.5 py-2 text-md text-default placeholder:truncate placeholder:text-muted"
+              className="block max-h-60 min-h-10 flex-1 px-1.5 py-2 text-md text-default placeholder:truncate placeholder:text-muted"
             />
             <span className="flex h-10 shrink-0 items-center gap-1">
               {extra}

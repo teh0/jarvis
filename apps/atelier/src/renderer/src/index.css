@@ -78,6 +78,7 @@
   --container-panel: 420px;        /* a side panel */
   --container-dialog: 440px;       /* a dialog */
   --container-dialog-lg: 560px;    /* the command palette, a wide panel */
+  --container-thread: 640px;       /* a card in a conversation's thread: a question, an agent's run */
   --container-reading: 820px;      /* a page one reads */
   --container-page: 1200px;        /* a page of cards */
   /* A column's foot left free under the user bar: its 56 px, its 8 px from the bottom, 12 px of air. */

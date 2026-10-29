@@ -16,7 +16,7 @@ export function QuestionFrame({ waiting, children }: { waiting: boolean; childre
       data-question
       className={cn(
         cardClass('top'),
-        'flex w-full max-w-[640px] min-w-0 flex-col gap-4 overflow-hidden border border-normal p-4',
+        'flex w-full max-w-thread min-w-0 flex-col gap-4 overflow-hidden border border-normal p-4',
         waiting && 'question-waiting',
       )}
     >
@@ -62,7 +62,7 @@ export function Mark({ multi = false, on }: { multi?: boolean; on: boolean }): R
       <span
         aria-hidden
         className={cn(
-          'mt-0.5 grid size-[18px] shrink-0 place-items-center rounded-full border transition-colors duration-120',
+          'mt-0.5 grid size-4.5 shrink-0 place-items-center rounded-full border transition-colors duration-120',
           on ? 'border-transparent bg-text-default text-bg-base-lowest' : 'border-active',
         )}
       >
@@ -72,7 +72,7 @@ export function Mark({ multi = false, on }: { multi?: boolean; on: boolean }): R
   return (
     <span
       aria-hidden
-      className={cn('mt-0.5 grid size-[18px] shrink-0 place-items-center rounded-full border transition-colors duration-120', on ? 'border-text-default' : 'border-active')}
+      className={cn('mt-0.5 grid size-4.5 shrink-0 place-items-center rounded-full border transition-colors duration-120', on ? 'border-text-default' : 'border-active')}
     >
       {on && <span className="size-2 rounded-full bg-text-default" />}
     </span>

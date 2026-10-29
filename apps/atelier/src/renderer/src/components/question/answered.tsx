@@ -76,9 +76,9 @@ export function AnsweredQuestion({ item }: { item: Extract<ChatItem, { kind: 'qu
                     const on = picks.includes(names[k])
                     const why = o.why?.trim() || splitCost(o.description ?? '').why
                     return (
-                      <span key={names[k]} className="flex min-w-0 items-start gap-2.5 px-2 py-[5px]">
+                      <span key={names[k]} className="flex min-w-0 items-start gap-2.5 px-2 py-1.5">
                         <Mark multi={q.multiSelect === true} on={on} />
-                        <span className={cn('min-w-0 flex-1 text-sm leading-[18px]', on ? 'text-default' : 'text-subtle')}>
+                        <span className={cn('min-w-0 flex-1 text-sm', on ? 'text-default' : 'text-subtle')}>
                           <Inline text={names[k]} />
                           {why && (
                             <span className="ml-2 text-xs text-muted">

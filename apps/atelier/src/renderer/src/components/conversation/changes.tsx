@@ -132,9 +132,9 @@ export function RunEnd({
           </Pressable>
         }
         meta={`${worked}${source === 'git' ? ` · ${t('chatView.fromGit')}` : ''}`}
-        className="min-w-[320px]"
+        className="min-w-80"
       >
-        <div className={cn('mt-1 flex flex-col font-mono text-xs', all && 'max-h-[336px] overflow-y-auto')}>
+        <div className={cn('mt-1 flex flex-col font-mono text-xs', all && 'max-h-84 overflow-y-auto')}>
           {shown.map((f) => {
             const Icon = fileKindIcon(f.file)
             return (

@@ -157,7 +157,7 @@ function TicketFold({ ticket, mission, section, now, onOpen }: { ticket: TicketR
       title={t('conversation.team.fold.open', { id })}
       className={cn('mt-space-message flex min-h-7 w-full min-w-0 items-center gap-3 text-left text-sm text-subtle transition-colors duration-120 first:mt-0 hover:bg-hover', INDENT)}
     >
-      <StateDot state="success" className="-ml-[18px]" />
+      <StateDot state="success" className="-ml-4.5" />
       <span className="min-w-0 truncate">
         <span className="font-medium text-default">{t(`conversation.team.fold.${ticket.status === 'ready' ? 'ready' : 'shipped'}`, { id })}</span>{' '}
         {steps.map((x, k) => (

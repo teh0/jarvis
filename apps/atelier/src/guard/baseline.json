@@ -22,19 +22,9 @@
     }
   },
   "arbitrarySizeValues": {
-    "total": 68,
+    "total": 31,
     "files": {
       "apps/atelier/src/renderer/src/components/content/chart.tsx": 2,
-      "apps/atelier/src/renderer/src/components/conversation/agents.tsx": 2,
-      "apps/atelier/src/renderer/src/components/conversation/agentThread.tsx": 2,
-      "apps/atelier/src/renderer/src/components/conversation/blocks.tsx": 1,
-      "apps/atelier/src/renderer/src/components/conversation/burst.tsx": 5,
-      "apps/atelier/src/renderer/src/components/conversation/cards.tsx": 1,
-      "apps/atelier/src/renderer/src/components/conversation/changes.tsx": 2,
-      "apps/atelier/src/renderer/src/components/conversation/composer.tsx": 2,
-      "apps/atelier/src/renderer/src/components/conversation/composerTools.tsx": 1,
-      "apps/atelier/src/renderer/src/components/conversation/rows.tsx": 7,
-      "apps/atelier/src/renderer/src/components/conversation/stream.tsx": 7,
       "apps/atelier/src/renderer/src/components/mission/agentsLive.tsx": 3,
       "apps/atelier/src/renderer/src/components/mission/demo.tsx": 7,
       "apps/atelier/src/renderer/src/components/mission/header.tsx": 1,
@@ -49,11 +39,7 @@
       "apps/atelier/src/renderer/src/components/project/overviewParts.tsx": 3,
       "apps/atelier/src/renderer/src/components/project/overviewStats.tsx": 4,
       "apps/atelier/src/renderer/src/components/project/piece.tsx": 1,
-      "apps/atelier/src/renderer/src/components/project/secrets.tsx": 1,
-      "apps/atelier/src/renderer/src/components/question/answered.tsx": 2,
-      "apps/atelier/src/renderer/src/components/question/frame.tsx": 3,
-      "apps/atelier/src/renderer/src/components/question/secretRequests.tsx": 1,
-      "apps/atelier/src/renderer/src/components/question/window.tsx": 1
+      "apps/atelier/src/renderer/src/components/project/secrets.tsx": 1
     }
   },
   "handMadeOverlays": {

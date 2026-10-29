@@ -42,7 +42,7 @@ export const COLUMN = 'flex min-h-full w-full flex-col justify-end pt-4 pb-6'
 export type FeedMark = { id: string; at: string; node: React.ReactNode }
 
 /** What sits under a message's head: past the 72 px of the avatar's gutter, as Discord's. */
-export const INDENT = 'pr-4 pl-[72px]'
+export const INDENT = 'pr-4 pl-18'
 
 export type Ctx = {
   cwd: string
