@@ -220,7 +220,7 @@ function Column({ theme }: { theme: (typeof THEMES)[number] }): React.JSX.Elemen
           ))}
           {MEMBERS.map((role) => (
             <Fragment key={role}>
-              <span className="self-center truncate text-xs text-muted">{roleName(role)}</span>
+              <span className="self-center whitespace-nowrap text-xs text-muted">{roleName(role)}</span>
               {FIGURE_STATES.map((state) => (
                 <AgentFigure key={state} role={role} state={state} />
               ))}

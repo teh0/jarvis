@@ -7,7 +7,7 @@ import { StateDot } from './state-dot'
 import { Count, Pill } from './pill'
 import { JarvisMark } from './jarvis-mark'
 import { AgentFace } from './agent-face'
-import { AgentFigure, FIGURE_STATES } from './agent-figure'
+import { AgentFigure, FIGURE_END, FIGURE_STATES } from './agent-figure'
 import figureCss from './agent-figure.css?raw'
 import { ROLES as MEMBERS } from '@/components/conversation/roles'
 import { ModelFrame } from './model-frame'
@@ -153,43 +153,52 @@ describe('AgentFace', () => {
 describe('AgentFigure', () => {
   /** What each role works with: the prop its work state draws. */
   const PROP = {
-    researcher: '.fig-book',
-    planner: '.fig-easel',
-    builder: '.fig-wall',
-    implementer: '.fig-lid',
+    researcher: '.fig-magnifier',
+    planner: '.fig-marker',
+    builder: '.fig-hammer',
+    implementer: '.fig-screen-light',
     reviewer: '.fig-spyglass .fig-eye',
     investigator: '.fig-bang',
     demo: '.fig-board',
-    'foundation-updater': '.fig-pillar',
-    release: '.fig-rocket',
+    'foundation-updater': '.fig-carry',
+    release: '.fig-flight .fig-rocket',
   } as const
 
   it('is each role\'s own face with two arms, in each of its four states, in roles only', () => {
     for (const role of MEMBERS)
       for (const state of FIGURE_STATES) {
-        const { container, unmount } = render(<AgentFigure role={role} state={state} size={84} />)
-        const svg = container.querySelector('svg.agent-figure') as SVGElement
-        expect(svg.dataset.state).toBe(state)
-        expect(svg.getAttribute('width')).toBe('84')
-        expect(svg.getAttribute('height')).toBe('62')
-        // The kit's face, nested, at the size of the body.
-        expect(svg.querySelectorAll('svg.agent-face')).toHaveLength(1)
-        expect(svg.querySelector('svg.agent-face')?.getAttribute('width')).toBe('40')
-        expect(svg.querySelectorAll('.fig-limb').length).toBeGreaterThanOrEqual(2)
+        const { container, unmount } = render(<AgentFigure role={role} state={state} size={168} />)
+        const figure = container.querySelector('.agent-figure') as HTMLElement
+        expect(figure.dataset.state).toBe(state)
+        expect(figure.getAttribute('aria-hidden')).toBe('true')
+        // Twice the box of 84 × 62 it is drawn in, zoomed whole.
+        expect(figure.style.width).toBe('168px')
+        expect(figure.style.height).toBe('124px')
+        expect((figure.querySelector('.fig-stage') as HTMLElement).style.zoom).toBe('2')
+        // The kit's face, the body's size, once.
+        expect(figure.querySelectorAll('svg.agent-face')).toHaveLength(1)
+        expect(figure.querySelector('svg.agent-face')?.getAttribute('width')).toBe('40')
+        expect(figure.querySelectorAll('.fig-limb').length).toBeGreaterThanOrEqual(2)
         expect(nonRoles(container)).toEqual([])
         unmount()
       }
   })
 
+  it('moves its pieces round their own points of the box', () => {
+    const figure = render(<AgentFigure role="builder" state="idle" />).container
+    // The box starts at -6: the left shoulder (21, 34) is 40 px down its element.
+    expect((figure.querySelector('.fig-arm-l') as HTMLElement).style.transformOrigin).toBe('21px 40px')
+    expect((figure.querySelector('.fig-body') as HTMLElement).style.transformOrigin).toBe('40px 56px')
+  })
+
   it('works with its own prop, and only at work', () => {
     for (const role of MEMBERS) {
       const { container, unmount } = render(<AgentFigure role={role} state="work" />)
-      const svg = container.querySelector('svg') as SVGElement
-      expect(svg.dataset.act).toBe(role)
-      expect(svg.querySelector(PROP[role]), role).not.toBeNull()
+      expect((container.querySelector('.agent-figure') as HTMLElement).dataset.act).toBe(role)
+      expect(container.querySelector(PROP[role]), role).not.toBeNull()
       unmount()
       const idle = render(<AgentFigure role={role} state="idle" />)
-      expect(idle.container.querySelector('svg')?.hasAttribute('data-act')).toBe(false)
+      expect(idle.container.querySelector('.agent-figure')?.hasAttribute('data-act')).toBe(false)
       expect(idle.container.querySelector(PROP[role])).toBeNull()
       idle.unmount()
     }
@@ -210,7 +219,7 @@ describe('AgentFigure', () => {
 
   it('jumps for joy with confetti and a tick when done, falls under a cross when it fails', () => {
     const done = render(<AgentFigure role="builder" state="done" />).container
-    expect(done.querySelectorAll('.fig-confetti rect')).toHaveLength(6)
+    expect(done.querySelectorAll('.fig-confetti')).toHaveLength(6)
     expect(done.querySelector('.fig-ok')).not.toBeNull()
     expect(done.querySelector('.fig-cross')).toBeNull()
     const fail = render(<AgentFigure role="builder" state="fail" />).container
@@ -224,8 +233,53 @@ describe('AgentFigure', () => {
     expect(render(<AgentFigure role="agent" state="work" />).container.innerHTML).toBe('')
   })
 
-  it('stands still when motion is reduced', () => {
-    expect(figureCss).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.agent-figure \* \{ animation: none !important; \}/)
+  it('stands still when motion is reduced, its done tick drawn', () => {
+    expect(figureCss).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.agent-figure \* \{ animation: none !important;/)
+    expect(figureCss).toMatch(/\.agent-figure \.fig-ok-stroke \{ stroke-dashoffset: 0; \}/)
+  })
+
+  it('plays its end a few times, then rests', () => {
+    expect(figureCss).toMatch(/\.fig-jump \{ animation: fig-jump 1\.8s 3 forwards; \}/)
+    expect(figureCss).toMatch(/\.fig-drop \{ animation: fig-drop 3\.4s 2 forwards; \}/)
+    expect(FIGURE_END).toEqual({ done: 3 * 1800, fail: 2 * 3400 })
+  })
+
+  it('pauses off screen, all watched by one observer, and all while the window is hidden', async () => {
+    const watched: Element[] = []
+    let made = 0
+    let report: (entries: { target: Element; isIntersecting: boolean }[]) => void = () => undefined
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(callback: typeof report) {
+          made++
+          report = callback
+        }
+        observe(el: Element): void {
+          watched.push(el)
+        }
+        unobserve(): void {}
+      },
+    )
+    vi.resetModules()
+    const { watchFigure } = await import('./agent-figure-watch')
+    const [a, b] = [document.createElement('span'), document.createElement('span')]
+    const stops = [watchFigure(a), watchFigure(b)]
+    expect(made).toBe(1)
+    expect(watched).toEqual([a, b])
+    report([{ target: a, isIntersecting: false }, { target: b, isIntersecting: true }])
+    expect(a.hasAttribute('data-paused')).toBe(true)
+    expect(b.hasAttribute('data-paused')).toBe(false)
+    const shown = Object.getOwnPropertyDescriptor(document, 'visibilityState')
+    Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true })
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(document.documentElement.hasAttribute('data-figures-hidden')).toBe(true)
+    if (shown) Object.defineProperty(document, 'visibilityState', shown)
+    else delete (document as { visibilityState?: string }).visibilityState
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(document.documentElement.hasAttribute('data-figures-hidden')).toBe(false)
+    stops.forEach((stop) => stop())
+    vi.unstubAllGlobals()
   })
 })
 

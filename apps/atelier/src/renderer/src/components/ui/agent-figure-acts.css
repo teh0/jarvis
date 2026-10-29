@@ -1,19 +1,22 @@
 /* What differs from one agent's figure to another's (agent-figure-acts.tsx): its gear, in every state, and its work,
    under the figure's `data-act` — the moves Theo validated in .scratch/agents-animes/agents-anim-v3.html, kept as they
-   are. The materials are the figure's roles (tokens.css), their shades mixed here with black or white. */
+   are. A move on a piece (`.fig-hat`, `.fig-magnifier`…) is a transform or an opacity, played by the compositor; a move
+   inside a piece (an arm's `d`, a stroke drawing itself) is painted, and kept to those. A glow (a blur, a drop shadow)
+   sits still inside a piece that moves. The materials are the figure's roles (tokens.css), their shades mixed here. */
 
-/* THE GEAR, worn in every state. The Investigator's deerstalker and pipe, the pipe smoking softly. */
+/* THE GEAR, worn in every state. The Investigator's deerstalker and pipe, the pipe smoking softly, its ember glowing. */
 .fig-tweed { fill: var(--figure-tweed); stroke: color-mix(in oklab, var(--figure-tweed), black 35%); stroke-width: 0.8; }
 .fig-tweed-line { fill: none; stroke: color-mix(in oklab, var(--figure-tweed), black 20%); stroke-width: 0.6; }
 .fig-brim { fill: color-mix(in oklab, var(--figure-tweed), black 10%); stroke: color-mix(in oklab, var(--figure-tweed), black 35%); stroke-width: 0.8; stroke-linejoin: round; }
 .fig-bow { fill: none; stroke: color-mix(in oklab, var(--figure-tweed), black 35%); stroke-width: 1; stroke-linecap: round; }
 .fig-stem { fill: none; stroke: color-mix(in oklab, var(--figure-briar), black 45%); stroke-width: 1.8; stroke-linecap: round; }
 .fig-bowl { fill: var(--figure-briar); stroke: color-mix(in oklab, var(--figure-briar), black 45%); stroke-width: 0.8; }
-.fig-ash { stroke: var(--figure-ember); stroke-width: 1.2; stroke-linecap: round; animation: fig-ember 1.8s ease-in-out infinite; }
-@keyframes fig-ember { 50% { stroke: color-mix(in oklab, var(--figure-flame), white 25%); } }
-.fig-puff circle { fill: var(--figure-limb); opacity: 0; animation: fig-puff 3.6s ease-out infinite; }
-.fig-puff circle:nth-child(2) { animation-delay: 1.2s; }
-.fig-puff circle:nth-child(3) { animation-delay: 2.4s; }
+.fig-ash { stroke: var(--figure-ember); stroke-width: 1.2; stroke-linecap: round; }
+.fig-ember-glow { stroke: color-mix(in oklab, var(--figure-flame), white 25%); stroke-width: 1.2; stroke-linecap: round; }
+.fig-ember { opacity: 0; animation: fig-ember 1.8s ease-in-out infinite; }
+@keyframes fig-ember { 50% { opacity: 1; } }
+.fig-smoke { fill: var(--figure-limb); }
+.fig-puff { opacity: 0; animation: fig-puff 3.6s ease-out infinite; }
 @keyframes fig-puff { 0% { opacity: 0; transform: translate(0, 4px) scale(0.5); } 20% { opacity: 0.55; } 100% { opacity: 0; transform: translate(-3px, -8px) scale(1.6); } }
 
 /* The Release's aviator helmet and goggles. */
@@ -25,20 +28,21 @@
 .fig-goggle-glass { fill: var(--figure-screen); opacity: 0.75; }
 .fig-glint { stroke: var(--logo-cell); stroke-width: 0.7; stroke-linecap: round; opacity: 0.8; }
 
-/* What several props share: a wooden handle, a steel stroke. */
+/* What several props share: a wooden handle. */
 .fig-handle { stroke: var(--figure-wood); stroke-width: 1.8; stroke-linecap: round; }
 
 /* RESEARCHER — he reads an open book, a magnifier wandering over its lines, a page turning, an idea lighting up. */
 .agent-figure[data-act='researcher'] {
   .fig-body { animation: fig-researcher-body 6s ease-in-out infinite; }
-  .fig-flip { transform-origin: 40px 43px; transform: scaleX(0); animation: fig-flip 6s ease-in-out infinite; }
+  .fig-flip { animation: fig-flip 6s ease-in-out infinite; }
   .fig-magnifier-arm { animation: fig-magnifier-arm 6s cubic-bezier(0.5, 0, 0.3, 1) infinite; }
   .fig-magnifier { animation: fig-magnifier 6s cubic-bezier(0.5, 0, 0.3, 1) infinite; }
-  .fig-idea { opacity: 0; transform-origin: 66px 10px; animation: fig-idea 6s cubic-bezier(0.3, 1.6, 0.5, 1) infinite; }
+  .fig-idea { animation: fig-idea 6s cubic-bezier(0.3, 1.6, 0.5, 1) infinite; }
 }
 @keyframes fig-researcher-body { 0%, 100% { transform: translateY(1px) rotate(-1deg); } 30% { transform: translateY(1px) rotate(1.5deg); } 60% { transform: translateY(0.4px); } 70% { transform: translateY(-1.4px); } 80% { transform: translateY(1px); } }
 .fig-page { fill: var(--figure-paper); stroke: color-mix(in oklab, var(--figure-steel), white 14%); stroke-width: 0.7; stroke-linejoin: round; }
 .fig-print { stroke: color-mix(in oklab, var(--figure-steel), white 14%); stroke-width: 1; stroke-linecap: round; }
+.fig-flip { transform: scaleX(0); }
 @keyframes fig-flip { 0%, 60% { transform: scaleX(0); } 61% { transform: scaleX(1); } 68% { transform: scaleX(-1); } 69%, 100% { transform: scaleX(0); } }
 @keyframes fig-magnifier-arm {
   0%, 100% { d: path('M59 36Q56 46 34 42'); }
@@ -58,6 +62,7 @@
 }
 .fig-lens-ring { fill: none; stroke: var(--figure-brass-light); stroke-width: 1.4; }
 .fig-lens-glass { fill: var(--figure-lens); opacity: 0.35; }
+.fig-idea { opacity: 0; }
 .fig-bulb { fill: var(--figure-spark); filter: drop-shadow(0 0 3px var(--figure-spark)); }
 .fig-bulb-base { stroke: var(--figure-steel); stroke-width: 1.4; stroke-linecap: round; }
 @keyframes fig-idea { 0%, 70% { opacity: 0; transform: scale(0); } 76% { opacity: 1; transform: scale(1.25); } 82%, 92% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(0.8); } }
@@ -104,10 +109,10 @@
 /* BUILDER — he winds his hammer up, strikes, sparks fly, the wall squashes and a new brick drops on top. */
 .agent-figure[data-act='builder'] {
   .fig-body { animation: fig-builder-body 1.6s infinite; }
-  .fig-hammer { transform-origin: 59px 35px; animation: fig-hammer 1.6s infinite; }
-  .fig-wall { transform-origin: 69px 50.5px; animation: fig-wall 1.6s infinite; }
+  .fig-hammer { animation: fig-hammer 1.6s infinite; }
+  .fig-wall { animation: fig-wall 1.6s infinite; }
   .fig-brick-new { animation: fig-brick-new 3.2s infinite; }
-  .fig-sparks path { stroke: var(--figure-spark); stroke-width: 1.3; stroke-linecap: round; opacity: 0; transform-origin: 70px 30px; animation: fig-sparks 1.6s ease-out infinite; }
+  .fig-sparks { animation: fig-sparks 1.6s ease-out infinite; }
 }
 @keyframes fig-builder-body { 0%, 100% { transform: rotate(0); } 40% { transform: rotate(-4deg) translateY(-0.6px); } 58% { transform: rotate(3deg) translateY(0.8px); } 70% { transform: rotate(1deg); } }
 @keyframes fig-hammer { 0% { transform: rotate(0); } 40% { transform: rotate(-58deg); animation-timing-function: cubic-bezier(0.7, 0, 1, 0.4); } 56% { transform: rotate(22deg); } 62% { transform: rotate(16deg); } 74% { transform: rotate(20deg); } 100% { transform: rotate(0); } }
@@ -115,6 +120,8 @@
 .fig-brick { fill: var(--figure-brick); stroke: color-mix(in oklab, var(--figure-brick), black 35%); stroke-width: 0.8; }
 @keyframes fig-wall { 0%, 54%, 100% { transform: scale(1, 1); } 58% { transform: scale(1.06, 0.93); } 66% { transform: scale(0.98, 1.02); } }
 @keyframes fig-brick-new { 0%, 30% { transform: translateY(-18px); opacity: 0; } 36% { transform: translateY(0); opacity: 1; } 40% { transform: translateY(-1.5px); } 44%, 92% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(0); opacity: 0; } }
+.fig-spark { stroke: var(--figure-spark); stroke-width: 1.3; stroke-linecap: round; }
+.fig-sparks { opacity: 0; }
 @keyframes fig-sparks { 0%, 55% { opacity: 0; transform: scale(0.4); } 58% { opacity: 1; transform: scale(1); } 72%, 100% { opacity: 0; transform: scale(1.6); } }
 
 /* IMPLEMENTER — behind his laptop, its lid up to two thirds of his face, eyes over it: he types in bursts, leaning in,
@@ -124,10 +131,7 @@
   .fig-type-l { animation: fig-type-l 4s linear infinite; }
   .fig-type-r { animation: fig-type-r 4s linear infinite; }
   .fig-screen-light { animation: fig-screen-light 4s steps(1) infinite; }
-  .fig-glyphs text { animation: fig-glyph 4s cubic-bezier(0.2, 0.8, 0.3, 1) infinite; }
-  .fig-glyphs text:nth-child(2) { animation-delay: 0.9s; }
-  .fig-glyphs text:nth-child(3) { animation-delay: 2.9s; }
-  .fig-glyphs text:nth-child(4) { animation-delay: 3.3s; }
+  .fig-glyph { animation: fig-glyph 4s cubic-bezier(0.2, 0.8, 0.3, 1) infinite; }
 }
 @keyframes fig-implementer-body { 0%, 100% { transform: translateY(0); } 8%, 46% { transform: translateY(0.8px) rotate(1deg); } 52%, 70% { transform: translateY(-1px) rotate(-1.5deg); } 76%, 94% { transform: translateY(0.8px) rotate(0.8deg); } }
 @keyframes fig-type-l { 0%, 4%, 10%, 16%, 22%, 28%, 34%, 40%, 46%, 76%, 82%, 88%, 94%, 100% { transform: rotate(0); } 7%, 19%, 31%, 43%, 79%, 91% { transform: rotate(-9deg); } 13%, 25%, 37%, 85% { transform: rotate(4deg); } 52%, 70% { transform: rotate(14deg); } }
@@ -136,18 +140,21 @@
 .fig-laptop-base { stroke: var(--figure-steel); stroke-width: 2; stroke-linecap: round; }
 /* The `>_` on the lid's back, the app's own mark. */
 .fig-prompt { fill: none; stroke: var(--figure-limb); stroke-width: 0.9; stroke-linecap: round; stroke-linejoin: round; opacity: 0.85; }
-.fig-screen-light { fill: var(--figure-screen); opacity: 0; filter: blur(3px); }
+.fig-screen-light { opacity: 0; }
+.fig-screen-glow { fill: var(--figure-screen); filter: blur(3px); }
 @keyframes fig-screen-light { 0% { opacity: 0.28; } 8% { opacity: 0.2; } 14% { opacity: 0.32; } 22% { opacity: 0.22; } 30% { opacity: 0.3; } 46% { opacity: 0.36; } 70% { opacity: 0.26; } 80% { opacity: 0.32; } 90% { opacity: 0.22; } }
-.fig-glyphs text { fill: var(--figure-screen); font-family: var(--font-mono); opacity: 0; }
+.fig-glyph { opacity: 0; }
+.fig-glyph-text { fill: var(--figure-screen); font-family: var(--font-mono); }
 @keyframes fig-glyph { 0% { opacity: 0; transform: translateY(6px) scale(0.6); } 6% { opacity: 1; transform: translateY(0) scale(1.15); } 10% { transform: scale(1); } 28% { opacity: 0; transform: translateY(-10px); } 100% { opacity: 0; } }
 
 /* REVIEWER — he sweeps with his spyglass in stops, the eyepiece never leaving his eye, the eye in the lens darting,
    blinking, widening on a find, then a tick. */
 .agent-figure[data-act='reviewer'] {
   .fig-body { animation: fig-reviewer-body 4.8s ease-in-out infinite; }
-  .fig-spyglass { transform-origin: 45.8px 28.3px; animation: fig-sweep 4.8s cubic-bezier(0.6, 0, 0.3, 1) infinite; }
-  .fig-eye { transform-origin: 70.5px 17.4px; animation: fig-dart 4.8s steps(1) infinite, fig-eye-blink 4.8s ease-in-out infinite; }
+  .fig-spyglass { animation: fig-sweep 4.8s cubic-bezier(0.6, 0, 0.3, 1) infinite; }
+  .fig-eye { animation: fig-dart 4.8s steps(1) infinite, fig-eye-blink 4.8s ease-in-out infinite; }
   .fig-tick { animation: fig-tick 4.8s ease-out infinite; }
+  .fig-tick-stroke { animation: fig-tick-draw 4.8s ease-out infinite; }
 }
 @keyframes fig-reviewer-body { 0%, 100% { transform: rotate(0); } 20%, 34% { transform: rotate(-3deg); } 48%, 60% { transform: rotate(2deg); } 70% { transform: rotate(-1deg) translateY(-1px); } 74% { transform: rotate(0) translateY(0.6px); } }
 @keyframes fig-sweep { 0%, 10%, 100% { transform: rotate(0); } 20%, 32% { transform: rotate(-9deg); } 44%, 58% { transform: rotate(6deg); } 66% { transform: rotate(-2deg); } 72% { transform: rotate(1deg); } }
@@ -165,8 +172,9 @@
 .fig-eye-dot { fill: var(--logo-cell); }
 @keyframes fig-dart { 0% { translate: 0 0; } 14% { translate: -2px 1px; } 24% { translate: 1.5px -1px; } 36% { translate: -1px -1.5px; } 48% { translate: 2px 0.5px; } 62% { translate: 0 0; } }
 @keyframes fig-eye-blink { 0%, 40%, 44%, 62%, 66%, 78%, 86%, 90%, 100% { transform: scale(1, 1); } 42%, 88% { transform: scale(1, 0.12); } 66%, 78% { transform: scale(1.18, 1.18); } }
-.fig-tick { fill: none; stroke: var(--success-text); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 20; stroke-dashoffset: 20; }
-@keyframes fig-tick { 0%, 72% { stroke-dashoffset: 20; opacity: 1; transform: scale(1); } 80% { stroke-dashoffset: 0; } 84% { transform: scale(1.2); } 88% { transform: scale(1); } 96% { opacity: 1; } 100% { opacity: 0; stroke-dashoffset: 0; } }
+.fig-tick-stroke { fill: none; stroke: var(--success-text); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 20; stroke-dashoffset: 20; }
+@keyframes fig-tick { 0%, 72% { opacity: 1; transform: scale(1); } 84% { transform: scale(1.2); } 88% { transform: scale(1); } 96% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes fig-tick-draw { 0%, 72% { stroke-dashoffset: 20; } 80%, 100% { stroke-dashoffset: 0; } }
 
 /* INVESTIGATOR — deerstalker and pipe: he puffs and thinks, tapping his chin, then it clicks: « ! » and his hat jumps. */
 .agent-figure[data-act='investigator'] {
@@ -180,7 +188,8 @@
 @keyframes fig-chin { 0%, 56%, 100% { transform: rotate(0); } 10%, 30%, 46% { transform: rotate(-7deg); } 20%, 38% { transform: rotate(0); } 62%, 80% { transform: rotate(40deg); } }
 @keyframes fig-rest { 0%, 56%, 100% { transform: rotate(0); } 62%, 80% { transform: rotate(-30deg); } }
 @keyframes fig-hat { 0%, 60%, 100% { transform: translateY(0); } 64% { transform: translateY(-4px) rotate(-3deg); } 70% { transform: translateY(0); } 73% { transform: translateY(-1px); } 76% { transform: translateY(0); } }
-.fig-bang { fill: var(--figure-spark); font-family: var(--font-sans); opacity: 0; transform-origin: 64px 6px; }
+.fig-bang { opacity: 0; }
+.fig-bang-text { fill: var(--figure-spark); font-family: var(--font-sans); }
 @keyframes fig-bang { 0%, 60% { opacity: 0; transform: scale(0); } 66% { opacity: 1; transform: scale(1.3); } 72%, 88% { opacity: 1; transform: scale(1); } 94%, 100% { opacity: 0; } }
 
 /* DEMO — it holds its checklist in front of it, looks down, reaches with its pencil and ticks the next box, then looks
@@ -189,7 +198,7 @@
   .fig-body { animation: fig-demo-look 7.2s cubic-bezier(0.5, 0, 0.3, 1) infinite; }
   .fig-pencil-arm { animation: fig-pencil-arm 7.2s cubic-bezier(0.5, 0, 0.3, 1) infinite; }
   .fig-pencil { animation: fig-pencil 7.2s cubic-bezier(0.5, 0, 0.3, 1) infinite; }
-  .fig-board { transform-origin: 38px 50px; animation: fig-board-tilt 7.2s cubic-bezier(0.5, 0, 0.3, 1) infinite; }
+  .fig-board { animation: fig-board-tilt 7.2s cubic-bezier(0.5, 0, 0.3, 1) infinite; }
   .fig-check-1 { animation: fig-check-1 6s ease-out infinite; }
   .fig-check-2 { animation: fig-check-2 6s ease-out infinite; }
 }
@@ -239,7 +248,7 @@
   .fig-body { animation: fig-foundation-body 4.4s ease-in-out infinite; }
   .fig-lift-arm { animation: fig-lift-arm 4.4s cubic-bezier(0.5, 0, 0.3, 1) infinite; }
   .fig-carry { animation: fig-carry 4.4s cubic-bezier(0.5, 0, 0.3, 1) infinite; }
-  .fig-pat path { stroke: var(--figure-limb); stroke-width: 1.2; stroke-linecap: round; opacity: 0; animation: fig-pat 4.4s ease-out infinite; }
+  .fig-pat { animation: fig-pat 4.4s ease-out infinite; }
 }
 @keyframes fig-foundation-body { 0%, 100% { transform: translateY(0.8px); } 20% { transform: translateY(-1.2px) rotate(-2deg); } 50% { transform: rotate(4deg); } 60% { transform: rotate(3deg) translateY(0.6px); } }
 .fig-block { fill: var(--figure-stone); stroke: color-mix(in oklab, var(--figure-stone), black 30%); stroke-width: 0.8; }
@@ -260,25 +269,21 @@
   96% { opacity: 1; }
   100% { opacity: 0; }
 }
+.fig-pat { opacity: 0; }
+.fig-pat-stroke { stroke: var(--figure-limb); stroke-width: 1.2; stroke-linecap: round; }
 @keyframes fig-pat { 0%, 60% { opacity: 0; } 63% { opacity: 1; } 68% { opacity: 0; } 70% { opacity: 1; } 75%, 100% { opacity: 0; } }
 
 /* RELEASE — he rides his rocket like a rodeo: flames roaring, speed lines streaming past, the whole ride bucking, one
    hand holding on, the other swinging over his head. */
 .agent-figure[data-act='release'] {
   .fig-flight { animation: fig-ride 1.4s ease-in-out infinite; }
-  .fig-body { transform-origin: 40px 47px; animation: fig-ride-body 0.7s ease-in-out infinite alternate; }
+  .fig-body { animation: fig-ride-body 0.7s ease-in-out infinite alternate; }
   .fig-wave { animation: fig-wave 0.7s ease-in-out infinite alternate; }
   .fig-shadow { animation: fig-ride-shadow 1.4s ease-in-out infinite; }
-  .fig-flame-out { transform-origin: 8px 51px; animation: fig-roar 0.12s steps(2) infinite; }
-  .fig-flame-in { transform-origin: 8px 51px; animation: fig-roar 0.12s steps(2) infinite reverse; }
-  .fig-speed path { animation: fig-speed 0.7s linear infinite; }
-  .fig-speed path:nth-child(2) { animation-delay: 0.14s; }
-  .fig-speed path:nth-child(3) { animation-delay: 0.28s; }
-  .fig-speed path:nth-child(4) { animation-delay: 0.42s; }
-  .fig-speed path:nth-child(5) { animation-delay: 0.56s; }
-  .fig-stars circle { animation: fig-speed 1.4s linear infinite; }
-  .fig-stars circle:nth-child(2) { animation-delay: 0.5s; }
-  .fig-stars circle:nth-child(3) { animation-delay: 1s; }
+  .fig-flame-out { animation: fig-roar 0.12s steps(2) infinite; }
+  .fig-flame-in { animation: fig-roar 0.12s steps(2) infinite reverse; }
+  .fig-speed { animation: fig-speed 0.7s linear infinite; }
+  .fig-star { animation: fig-speed 1.4s linear infinite; }
 }
 @keyframes fig-ride { 0%, 100% { transform: translate(0, 0) rotate(0); } 25% { transform: translate(1px, -2.4px) rotate(-3deg); } 50% { transform: translate(0, -0.6px) rotate(1.5deg); } 75% { transform: translate(-1px, -2px) rotate(-1.5deg); } }
 @keyframes fig-ride-body { to { transform: translateY(-1.2px) rotate(-2deg); } }
@@ -286,11 +291,12 @@
 @keyframes fig-ride-shadow { 25%, 75% { transform: scaleX(0.85); opacity: 0.15; } }
 @keyframes fig-roar { from { transform: scaleX(1); } to { transform: scaleX(1.35); } }
 @keyframes fig-speed { 0% { opacity: 0; transform: translateX(10px); } 20% { opacity: 0.6; } 100% { opacity: 0; transform: translateX(-60px); } }
-.fig-flame-out { fill: var(--figure-flame); }
-.fig-flame-in { fill: color-mix(in oklab, var(--figure-spark), white 60%); }
+.fig-flame-outer { fill: var(--figure-flame); }
+.fig-flame-inner { fill: color-mix(in oklab, var(--figure-spark), white 60%); }
 .fig-rocket { fill: var(--figure-paper); stroke: var(--figure-steel); stroke-width: 0.7; }
 .fig-fin { fill: var(--figure-signal); }
 .fig-rocket-band { stroke: var(--figure-signal); stroke-width: 1.6; }
 .fig-porthole { fill: var(--figure-screen); }
-.fig-speed path { stroke: var(--figure-limb); stroke-width: 1; stroke-linecap: round; opacity: 0; }
-.fig-stars circle { fill: var(--figure-spark); }
+.fig-speed { opacity: 0; }
+.fig-speed-lines { stroke: var(--figure-limb); stroke-width: 1; stroke-linecap: round; }
+.fig-star-dot { fill: var(--figure-spark); }
