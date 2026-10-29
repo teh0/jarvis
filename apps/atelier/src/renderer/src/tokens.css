@@ -59,8 +59,8 @@
   /* The layer the interactive states and the rules are made of: Discord's #97979f. */
   --palette-layer: oklch(0.6789 calc(0.0116 * var(--saturation-factor)) 286.1);
 
-  /* Jarvis's accent: the cyan of its mascot's glow (build/logo.png), the one hue in its icons (the app's J is white
-     cells on black, scripts/icon.py) — far from Discord's blurple and from the states' red, green and amber. A fill
+  /* Jarvis's accent: the cyan of its mascot's glow (build/logo.png), the one hue in its icons (the app's icon is
+     Jarvis's face, scripts/icon.mjs) — far from Discord's blurple and from the states' red, green and amber. A fill
      takes the dark ink; on a dark ground the accent writes in its lighter tint. */
   --palette-cyan: oklch(0.76 calc(0.115 * var(--saturation-factor)) 222);
   --palette-cyan-hover: oklch(0.81 calc(0.1 * var(--saturation-factor)) 222);
@@ -86,7 +86,7 @@
   --palette-viz-7: oklch(0.4331 calc(0.1671 * var(--saturation-factor)) 283.62);
   --palette-viz-8: oklch(0.6226 calc(0.1909 * var(--saturation-factor)) 24.91);
   /* A ticket's phases, muted (chroma ≤ 0.09), far from the states' hues. */
-  /* The faces' screen and marks (components/ui/agent-face.tsx), from the app icon (scripts/icon.py): a near-black plate
+  /* The faces' screen and marks (components/ui/agent-face.tsx), from the old app icon: a near-black plate
      lighter at its top, the off-white of what glows on it. */
   --palette-mark-top: oklch(0.2359 calc(0.0038 * var(--saturation-factor)) 286.11);
   --palette-mark-bottom: oklch(0.1349 calc(0.0024 * var(--saturation-factor)) 286.07);
@@ -206,7 +206,7 @@
   --frame-fable-1: var(--palette-frame-cyan);
   --frame-fable-2: var(--palette-frame-violet);
   --frame-fable-3: var(--palette-frame-pink);
-  /* The relief: the logo's material (scripts/icon.py), kept for the few things one presses or that stand for the logo
+  /* The relief: the old logo's material, kept for the few things one presses or that stand for the logo
      (Theo, 2026-10-28: « pas sur tous », the rest flat as Discord's). A veil lighter at the top and darker at the
      bottom laid over any fill, so it follows the theme, the tint and the accent; a pixel of light along the top edge
      (the rim), a darker one along the bottom (the edge), a soft shadow under it. Raised for a key, sunken for a key
