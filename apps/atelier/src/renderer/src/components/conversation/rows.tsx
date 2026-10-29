@@ -89,8 +89,11 @@ function Brief({ text, ctx }: { text: string; ctx: Ctx }): React.JSX.Element {
   )
 }
 
-/** Markdown drops links it doesn't know: Jarvis's own (`jarvis://ticket/…`) are kept. */
-const keepJarvisLinks = (url: string): string => (url.startsWith('jarvis://') ? url : defaultUrlTransform(url))
+/**
+ * Markdown drops links it doesn't know: Jarvis's own are kept — a ticket (`jarvis://ticket/…`), and a picture it serves
+ * (`atelier://demo/<step>`, a demo's capture), which its brain shows in a reply.
+ */
+const keepJarvisLinks = (url: string): string => (/^(jarvis|atelier):\/\//.test(url) ? url : defaultUrlTransform(url))
 
 const NUMBER = /^[\s\d.,%€$+−-]+$/
 
