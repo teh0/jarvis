@@ -168,7 +168,8 @@ function Shown({ item, index, total, onIndex }: { item: Media; index: number; to
   return (
     <>
       <DialogPrimitive.Title className="sr-only">{item.alt}</DialogPrimitive.Title>
-      <div className="flex h-12 shrink-0 items-center gap-space-xs px-space-md pt-space-xs">
+      {/* Under the window's title bar (40 px, its traffic lights at its left, main/index.ts): never behind them. */}
+      <div className="mt-10 flex h-12 shrink-0 items-center gap-space-xs px-space-md pt-space-xs">
         {total > 1 && (
           <div className="flex items-center gap-0.5 rounded-control bg-surface-higher p-0.5 shadow-low">
             <Tool label={t("media.prev")} onClick={() => onIndex(index - 1)} disabled={index === 0}>
