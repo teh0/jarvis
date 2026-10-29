@@ -11,6 +11,8 @@ import { Chart } from '@/components/content/chart'
 import { cardClass } from '@/components/ui/card'
 import { Pressable } from '@/components/ui/pressable'
 import { MediaViewer } from '@/components/ui/media-viewer'
+import { MEDIA_CAP, MEDIA_HEIGHT } from '@/components/content/figure'
+import { cn } from 'cn'
 
 /**
  * What the AI draws in its Markdown, as ChatGPT and Claude do (Theo, 2026-10-26: it should draw charts
@@ -83,8 +85,8 @@ function ProseImage({ src, alt }: { src: string; alt: string }): React.JSX.Eleme
   const [open, setOpen] = useState(false)
   return (
     <>
-      <Pressable onClick={() => setOpen(true)} title={t('chatView.enlarge')} className="cursor-zoom-in">
-        <img src={src} alt={alt} />
+      <Pressable onClick={() => setOpen(true)} title={t('chatView.enlarge')} className={cn('block cursor-zoom-in', MEDIA_CAP)}>
+        <img src={src} alt={alt} className={cn('w-auto', MEDIA_HEIGHT)} />
       </Pressable>
       <MediaViewer items={[{ kind: 'image', src, alt: alt || t('chatView.imageN', { n: 1 }), caption: alt || undefined }]} index={open ? 0 : null} onIndex={(k) => setOpen(k !== null)} />
     </>

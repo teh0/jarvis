@@ -5,7 +5,15 @@ import { Button } from '@/components/ui/button'
 
 // ── The frame every drawing shares ─────────────────────────────────────────
 
-/** A drawing's frame: the code block's — its kind and title over it, its actions under the pointer. */
+/**
+ * The measure of a media in a thread — a diagram, a chart, a picture —, written once: as wide as a thread's card and as
+ * tall as a media's height at most (index.css, `--spacing-media`), scaled down whole, its real size one click away in
+ * the viewer.
+ */
+export const MEDIA_CAP = 'max-w-thread'
+export const MEDIA_HEIGHT = 'max-h-media'
+
+/** A drawing's frame: the code block's — its kind and title over it, its actions under the pointer —, a media's measure at most. */
 export function Figure({
   kind,
   title,
@@ -18,7 +26,7 @@ export function Figure({
   children: React.ReactNode
 }): React.JSX.Element {
   return (
-    <figure className="rich-figure not-prose">
+    <figure className={cn('rich-figure not-prose', MEDIA_CAP)}>
       <div className="flex h-8 items-center gap-2 border-b border-subtle pr-1.5 pl-3">
         <span className="shrink-0 font-mono text-xs text-faint">{kind}</span>
         {title && <span className="min-w-0 truncate text-xs font-medium text-default">{title}</span>}

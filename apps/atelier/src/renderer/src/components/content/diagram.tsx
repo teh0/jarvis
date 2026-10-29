@@ -5,6 +5,7 @@ import { CodeBlock, CopyButton } from '@/components/content/code'
 import { Code, Maximize2 } from '@/components/ui/icons'
 import { MediaViewer } from '@/components/ui/media-viewer'
 import { Figure, HeadButton } from '@/components/content/figure'
+import { Pressable } from '@/components/ui/pressable'
 
 // ── A diagram (Mermaid) ────────────────────────────────────────────────────
 
@@ -93,12 +94,10 @@ function mermaidReady(): Promise<typeof import('mermaid').default> {
 
 let drawn = 0
 
-/** A ```mermaid block: drawn once it parses (a beat after the last change, so a diagram being written isn't redrawn on each word). */
-export function Diagram({ code }: { code: string }): React.JSX.Element {
+/** A Mermaid source drawn as SVG, once it parses (a beat after the last change, so a diagram being written isn't redrawn on each word): '' until then, `failed` when it doesn't. */
+export function useMermaid(code: string): { svg: string; failed: boolean } {
   const [svg, setSvg] = useState('')
   const [failed, setFailed] = useState(false)
-  const [source, setSource] = useState(false)
-  const [big, setBig] = useState(false)
   const base = useId().replace(/[^a-zA-Z0-9]/g, '')
   useEffect(() => {
     let alive = true
@@ -123,11 +122,24 @@ export function Diagram({ code }: { code: string }): React.JSX.Element {
       clearTimeout(wait)
     }
   }, [code, base])
+  return { svg, failed }
+}
+
+/** A drawn diagram, whole: its own width and ratio, read in its viewBox, for the media's frame to scale it down (index.css, `.rich-diagram`). */
+export function Drawing({ svg }: { svg: string }): React.JSX.Element {
+  const box = /viewBox="[\d.-]+ [\d.-]+ ([\d.]+) ([\d.]+)"/.exec(svg)
+  const [w, h] = [Number(box?.[1] ?? 0), Number(box?.[2] ?? 0)]
+  const size = w && h ? ({ '--w': `${Math.round(w)}px`, '--ratio': w / h } as React.CSSProperties) : undefined
+  return <div className="rich-diagram" style={size} dangerouslySetInnerHTML={{ __html: svg }} />
+}
+
+/** A ```mermaid block: drawn once it parses, at most a media's size in the thread, its real size in the viewer. */
+export function Diagram({ code }: { code: string }): React.JSX.Element {
+  const { svg, failed } = useMermaid(code)
+  const [source, setSource] = useState(false)
+  const [big, setBig] = useState(false)
   if (!svg) return <CodeBlock code={code} lang={failed ? 'mermaid' : ''} />
-  // Fitted to the column, but never under 80 % of its size: a wide diagram scrolls sideways rather than shrinking
-  // its words to 8 px (first real run, a left-to-right flow of six boxes).
-  const natural = Number(/viewBox="[\d.-]+ [\d.-]+ ([\d.]+)/.exec(svg)?.[1] ?? 0)
-  const drawing = <div className="rich-diagram" style={natural ? ({ '--natural': `${Math.round(natural * 0.8)}px` } as React.CSSProperties) : undefined} dangerouslySetInnerHTML={{ __html: svg }} />
+  const drawing = <Drawing svg={svg} />
   return (
     <Figure
       kind={t('rich.diagram')}
@@ -139,7 +151,13 @@ export function Diagram({ code }: { code: string }): React.JSX.Element {
         </>
       }
     >
-      {source ? <CodeBlock code={code} lang="" /> : <div className="overflow-x-auto px-4 py-5">{drawing}</div>}
+      {source ? (
+        <CodeBlock code={code} lang="" />
+      ) : (
+        <Pressable onClick={() => setBig(true)} title={t('rich.enlarge')} className="block w-full cursor-zoom-in px-4 py-5">
+          {drawing}
+        </Pressable>
+      )}
       <MediaViewer items={[{ kind: 'drawing', node: <div className="rich-enlarged">{drawing}</div>, alt: t('rich.diagram') }]} index={big ? 0 : null} onIndex={(k) => setBig(k !== null)} />
     </Figure>
   )

@@ -84,6 +84,8 @@
   --container-page: 1200px;        /* a page of cards */
   /* A column's foot left free under the user bar: its 56 px, its 8 px from the bottom, 12 px of air. */
   --spacing-user-bar-clear: 76px;
+  /* The tallest a media stands in a conversation's thread (a diagram, a chart, a picture), as wide as a thread's card at most. */
+  --spacing-media: 480px;
 
   /* Every corner, in one place so every rounded-* follows: rounded as Discord since 2026-10-27 (the square
      corners of 2026-10-16 looked blocky beside its forms). One scale, 4 / 8 / 12 / 16: rows, controls and fields at 8,
@@ -367,13 +369,15 @@
 .rich-figure .code-block { margin: 0; border: 0; }
 .rich-actions > * { opacity: 0; transition: opacity 120ms; }
 .rich-figure:hover .rich-actions > *, .rich-actions > [aria-pressed='true'], .rich-actions > :focus-visible, [data-hover] .rich-actions > * { opacity: 1; }
-.rich-diagram { display: flex; justify-content: safe center; }
-.rich-diagram svg { max-width: 100%; min-width: var(--natural, 0); height: auto; }
-.rich-diagram { min-width: min-content; }
+/* A drawing whole, its ratio kept (`--ratio`, its viewBox's), never past its own width (`--w`): as wide as its frame
+   allows, narrower when a media's height stops it — scaled down, never cropped nor scrolled (Theo, 2026-10-29: a
+   sequence diagram ran 1 900 px wide and as tall). Its real size is in the viewer. */
+.rich-diagram { display: flex; justify-content: center; }
+.rich-diagram svg { width: min(100%, var(--w), calc(var(--spacing-media) * var(--ratio))); height: auto; aspect-ratio: var(--ratio); }
 /* Right angles and no shadow, as everything else (langage.md): Mermaid rounds its boxes and drops a shadow under them. */
 .rich-diagram svg rect { rx: 0; ry: 0; }
 .rich-diagram svg :is(rect, polygon, path, circle) { filter: none !important; }
-.rich-enlarged .rich-diagram svg { max-width: none; min-width: min(1100px, 80vw); }
+.rich-enlarged .rich-diagram svg { max-width: none; width: max(var(--w), min(1100px, 80vw)); }
 .rich-axis { font-family: var(--font-mono); font-size: var(--text-xs); fill: var(--text-muted); font-variant-numeric: tabular-nums; }
 .rich-label { font-family: var(--font-sans); font-size: var(--text-sm); fill: var(--text-default); }
 .rich-figure table { width: 100%; }
