@@ -583,14 +583,16 @@ const TOOLS = [
   {
     name: 'gallery_keep',
     description:
-      "Keep a diagram, a chart or a picture in this mission's gallery, a tab beside the conversation where the user finds it again — what they will want to come back to, such as the architecture diagram they validated or the demo capture they accepted. The gallery holds its own copy, so it outlives the conversation. The same media is kept once.",
+      "Keep a diagram, a chart or a picture in this mission's gallery, a tab beside the conversation where the user finds it again — what they will want to come back to, such as the architecture diagram they validated or the demo capture they accepted. The gallery holds its own copy, so it outlives the conversation. The same media is kept once. A demo capture is kept by its `ticket` and `step`; the answer gives its address, to show it in the conversation as `![title](address)`.",
     inputSchema: {
       type: 'object',
       properties: {
         kind: { type: 'string', enum: ['diagram', 'chart', 'image'] },
         title: { type: 'string', maxLength: 80, description: "a few words in the user's language: \"Architecture validée\"" },
         source: { type: 'string', description: "a diagram's Mermaid source or a chart's JSON, exactly as written in the conversation's ```mermaid or ```chart block" },
-        path: { type: 'string', description: 'an image: its file (PNG, JPEG, GIF or WebP, 15 MB at most), absolute or from your working folder' },
+        path: { type: 'string', description: 'an image: its file (PNG, JPEG, GIF or WebP, 15 MB at most), absolute or from your working folder, or a demo capture\'s address (atelier://demo/…)' },
+        ticket: { type: 'string', description: 'a demo capture: its ticket, as the brain gave it ("LAR-3")' },
+        step: { type: 'integer', description: "a demo capture: its step's number in the scenario, with `ticket`" },
       },
       required: ['kind', 'title'],
       additionalProperties: false,
@@ -1275,18 +1277,30 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       if (checked.error) return textResult(checked.error, true)
       let image
       if (checked.kind === 'image') {
-        if (!a.path) return textResult('Refused: an image needs its path.', true)
-        const file = resolve(String(a.path))
-        try {
-          // Known by the address it was given, as the conversation would show it (`![](path)`).
-          image = { bytes: readFileSync(file), address: String(a.path) }
-        } catch {
-          return textResult(`Refused: ${file} can't be read.`, true)
+        // A demo capture lives in the base, and the screen shows it at Jarvis's address (`atelier://demo/<step id>`):
+        // read from there and known by that address, it is the one the conversation shows, a single item either way.
+        const demo = /^atelier:\/\/demo\/(\d+)/.exec(String(a.path ?? ''))
+        if (demo || a.ticket !== undefined || a.step !== undefined) {
+          const capture = demo
+            ? db.prepare('select s.id, s.screenshot from demo_step s join demo d on d.id = s.demo join ticket t on t.id = d.ticket where s.id = ? and t.mission = ?').get(Number(demo[1]), m.id)
+            : db.prepare('select s.id, s.screenshot from demo_step s join demo d on d.id = s.demo where d.ticket = ? and s.n = ? and s.screenshot is not null order by d.id desc limit 1').get(missionTicketOf(a.ticket)?.id ?? '', Number(a.step))
+          if (!capture?.screenshot) return textResult("Refused: no capture of this mission's demos there: a ticket of the mission and a step that has a screenshot.", true)
+          image = { bytes: capture.screenshot, address: `atelier://demo/${capture.id}` }
+        } else {
+          if (!a.path) return textResult('Refused: an image needs its path, or a demo capture its ticket and step.', true)
+          const file = resolve(String(a.path))
+          try {
+            // Known by the address it was given, as the conversation would show it (`![](path)`).
+            image = { bytes: readFileSync(file), address: String(a.path) }
+          } catch {
+            return textResult(`Refused: ${file} can't be read.`, true)
+          }
         }
       }
       const r = insertGalleryItem(db, { mission: m.id, kind: checked.kind, title: checked.title, source: checked.source, image, by: 'jarvis', at: now() })
       if (r.error !== undefined) return textResult(r.error, true)
-      return textResult(r.fresh ? `In the gallery: « ${r.item.title} » (${r.item.kind}).` : `Already in the gallery: « ${r.item.title} ».`)
+      const shown = image?.address.startsWith('atelier://') ? ` Its address: ${image.address}.` : ''
+      return textResult((r.fresh ? `In the gallery: « ${r.item.title} » (${r.item.kind}).` : `Already in the gallery: « ${r.item.title} ».`) + shown)
     }
 
     case 'mission_ticket': {

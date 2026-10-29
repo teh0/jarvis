@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { migrate } from '../main/db.js'
-import { mediaKey } from '../shared/gallery.mjs'
+import { anchorOf, mediaKey } from '../shared/gallery.mjs'
 
 /** A mission's brain keeps what the user will want to find again in the mission's gallery (gallery_keep). */
 const folder = mkdtempSync(join(tmpdir(), 'mcp-gallery-'))
@@ -75,5 +75,26 @@ describe('gallery_keep', () => {
     ])
       expect((await callTool('gallery_keep', args)).isError).toBe(true)
     expect(items()).toHaveLength(3)
+  })
+
+  it("keeps a demo capture by its ticket and step, known as the screen shows it, once either way", async () => {
+    const t = await callTool('mission_ticket', { position: 1, title: 'Le coupon' })
+    expect(t.isError).toBe(false)
+    const ticket = db.prepare('select id, number from ticket where title = ?').get('Le coupon') as { id: string; number: number }
+    db.prepare("insert into demo (ticket, attempt, state, queued_at) values (?, 1, 'passed', '')").run(ticket.id)
+    const demo = db.prepare('select id from demo where ticket = ?').get(ticket.id) as { id: number }
+    const capture = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 9, 9, 9])
+    db.prepare("insert into demo_step (demo, n, action, expected, status, screenshot) values (?, 2, 'a', 'b', 'ok', ?)").run(demo.id, capture)
+    const step = db.prepare('select id from demo_step where demo = ? and n = 2').get(demo.id) as { id: number }
+    const before = items().length
+    const r = await callTool('gallery_keep', { kind: 'image', title: 'Coupon accepté', ticket: `#${ticket.number}`, step: 2 })
+    expect(r.isError).toBe(false)
+    expect(r.text).toContain(`atelier://demo/${step.id}`)
+    expect(items().at(-1)).toMatchObject({ media_type: 'image/png', anchor: anchorOf('image', `atelier://demo/${step.id}?v=x`), size: capture.length })
+    // The same capture by its address, as the conversation shows it: the one already kept.
+    expect((await callTool('gallery_keep', { kind: 'image', title: 'Encore', path: `atelier://demo/${step.id}` })).text).toContain('Already in the gallery')
+    expect(items()).toHaveLength(before + 1)
+    expect((await callTool('gallery_keep', { kind: 'image', title: 'x', ticket: `#${ticket.number}`, step: 7 })).isError).toBe(true)
+    expect((await callTool('gallery_keep', { kind: 'image', title: 'x', path: 'atelier://demo/999999' })).isError).toBe(true)
   })
 })
