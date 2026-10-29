@@ -7,6 +7,7 @@ import { Chart } from '@/components/content/chart'
 import { Drawing, useMermaid } from '@/components/content/diagram'
 import type { GalleryReach } from '@/components/content/keep'
 import { headTime } from '@/components/conversation/blocks'
+import { relativeTime } from '../../../../shared/format'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -51,8 +52,9 @@ export function useGallery(mission: string): { items: GalleryItem[]; reach: Gall
 /** Where a kept picture is read from: the base, through Jarvis's protocol (main/index.ts). */
 const imageOf = (x: GalleryItem): string => `atelier://gallery/${x.id}`
 
-/** Who kept it and when, in a line. */
-const momentOf = (x: GalleryItem): string => t(x.kept_by === 'jarvis' ? 'gallery.byJarvis' : 'gallery.byYou', { when: headTime(x.kept_at) })
+/** Who kept it and when, in a line: how long ago under its thumbnail (`short`), the day and the hour in the viewer. */
+const momentOf = (x: GalleryItem, short = false): string =>
+  t(x.kept_by === 'jarvis' ? 'gallery.byJarvis' : 'gallery.byYou', { when: short ? relativeTime(x.kept_at) : headTime(x.kept_at) })
 
 /** Where the conversation shows it, when it still does: a media keeps its key there (`data-media`). */
 const shownAt = (x: GalleryItem): HTMLElement | null => document.querySelector<HTMLElement>(`[data-media="${CSS.escape(x.anchor)}"]`)
@@ -84,8 +86,8 @@ export function MissionGallery({ items, reach }: { items: GalleryItem[]; reach: 
               </Pressable>
               <div className="flex min-w-0 items-start gap-2 py-2 pr-1.5 pl-3">
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="truncate text-sm font-medium text-default" title={x.title}>{x.title}</span>
-                  <span className="truncate text-xs text-subtle">{momentOf(x)}</span>
+                  <span className="line-clamp-2 text-sm font-medium text-default" title={x.title}>{x.title}</span>
+                  <span className="truncate text-xs text-subtle" title={momentOf(x)}>{momentOf(x, true)}</span>
                   {present.has(x.id) && (
                     <Button variant="link" size="inline" type="button" onClick={() => shownAt(x)?.scrollIntoView({ block: 'center', behavior: 'smooth' })} className="mt-1 self-start text-xs">
                       {t('gallery.seeInConversation')}

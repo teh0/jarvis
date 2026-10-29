@@ -81,10 +81,11 @@ export function Chart({ source, bare = false, height: H = 240 }: { source: strin
   useEffect(() => {
     const el = box.current
     if (!el) return
-    const seen = new ResizeObserver(([e]) => setWidth(Math.max(240, Math.floor(e.contentRect.width))))
+    // A message's chart keeps room for its labels; a plot alone fits wherever it is put (a gallery's thumbnail).
+    const seen = new ResizeObserver(([e]) => setWidth(Math.max(bare ? 120 : 240, Math.floor(e.contentRect.width))))
     seen.observe(el)
     return () => seen.disconnect()
-  }, [spec === null])
+  }, [spec === null, bare])
   if (!spec) return <CodeBlock code={source} lang="json" />
   const { x, series, unit } = spec
   const values = series.flatMap((s) => s.data.filter((d): d is number => d !== null))
