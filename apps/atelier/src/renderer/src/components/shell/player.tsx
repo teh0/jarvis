@@ -79,9 +79,11 @@ export function RailPlayer({ rule }: { rule: React.ReactNode }): React.JSX.Eleme
 }
 
 /**
- * The glow a playing track gives off: the cover itself, blurred and saturated behind the tile so it takes its colours,
- * over a faint glow of the accent so a dark cover still gives off light (the accent alone without a cover), beating at a song's pace, a wave of it leaving the tile on every other beat, and three
- * notes rising out of step. It fades in on play and out on pause (player.css); still for whoever asked for less motion.
+ * The glow a playing track gives off, kept faint: the cover itself, blurred and saturated behind the tile so it takes
+ * its colours, breathing over 4 s (between 14 and 26 % opacity), over a fainter glow of the accent so a dark cover
+ * still glows a little (the accent alone without a cover); a barely visible wave of it leaving the tile every 8 s, and
+ * now and then a pale note rising. It fades in on play and out on pause (player.css); still for whoever asked for less
+ * motion.
  */
 function Aura({ artwork, playing }: { artwork: string; playing: boolean }): React.JSX.Element {
   const glow = artwork ? <img src={artwork} alt="" draggable={false} className="size-full object-cover" /> : <span className="block size-full bg-accent" />
