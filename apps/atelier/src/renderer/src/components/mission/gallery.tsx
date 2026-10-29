@@ -8,6 +8,7 @@ import { Drawing, useMermaid } from '@/components/content/diagram'
 import type { GalleryReach } from '@/components/content/keep'
 import { headTime } from '@/components/conversation/blocks'
 import { relativeTime } from '../../../../shared/format'
+import { landOn } from '@/lib/landOn'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -141,7 +142,10 @@ export function MissionGallery({ items, reach }: { items: GalleryItem[]; reach: 
                   <span className="line-clamp-2 text-sm font-medium text-default" title={x.title}>{x.title}</span>
                   <span className="truncate text-xs text-subtle" title={momentOf(x)}>{momentOf(x, true)}</span>
                   {present.has(x.id) && (
-                    <Button variant="link" size="inline" type="button" onClick={() => shownAt(x)?.scrollIntoView({ block: 'center', behavior: 'smooth' })} className="mt-1 self-start text-xs">
+                    <Button variant="link" size="inline" type="button" onClick={() => {
+                        const at = shownAt(x)
+                        if (at) landOn(at, 'center')
+                      }} className="mt-1 self-start text-xs">
                       {t('gallery.seeInConversation')}
                     </Button>
                   )}

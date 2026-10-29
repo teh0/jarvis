@@ -134,6 +134,12 @@ export default function ChatThread({
       z.scrollTop = Math.max(0, mark.offsetTop - 56)
       stuck.current = z.scrollHeight - z.scrollTop - z.clientHeight < 32
       setFar(z.scrollHeight - z.scrollTop - z.clientHeight > z.clientHeight * 1.5)
+      // The groups around the line are drawn only now that they are in view (stream.css, `content-visibility`), at
+      // their real height rather than the guessed one: the line moved, aimed again once they are.
+      const opened = z.scrollTop
+      requestAnimationFrame(() => {
+        if (z.scrollTop === opened && mark.isConnected) z.scrollTop = Math.max(0, mark.offsetTop - 56)
+      })
     } else z.scrollTop = z.scrollHeight
     if (s.items.length > 0) jumped.current = true
   })
