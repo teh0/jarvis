@@ -42,3 +42,35 @@ export function trackOf(x: Release, stages: ReleaseStage[]): TrackStage[] {
     .map((key): TrackStage => ({ key, label: key, gate: null, retired: false, declared: false }))
   return [...declared, ...others]
 }
+
+/** Where a release stands, as its title says it: its latest shipment at each stage read together, the most pressing first. */
+export type ReleaseStanding = 'failed' | 'waiting' | 'running' | 'external' | 'done'
+
+/**
+ * A release's standing (Theo, 2026-10-30: five « Livraison en cours », one failed two days before): failed when a stage's
+ * latest shipment failed or was rolled back, then waiting on your yes, at work, waiting on the outside, else done. A stage
+ * redone since its failure counts by its new shipment.
+ */
+export function standingOf(x: Release): ReleaseStanding {
+  const latest = [...new Set(x.shipments.map((s) => s.stage))].map((key) => latestAt(x, key)!.state)
+  if (latest.some((s) => s === 'failed' || s === 'rolled_back')) return 'failed'
+  if (latest.includes('waiting_person')) return 'waiting'
+  if (latest.includes('running')) return 'running'
+  if (latest.includes('waiting_external')) return 'external'
+  return 'done'
+}
+
+/** The shipments waiting on your yes: each stage's latest one, across the releases given. */
+export const awaitingYes = (releases: Release[]): ShipmentWithTickets[] =>
+  releases.flatMap((x) => [...new Set(x.shipments.map((s) => s.stage))].map((key) => latestAt(x, key)!)).filter((s) => s.state === 'waiting_person')
+
+/** Shipments by the day they last changed, the latest day first, each day's in the order given: `day` a local `YYYY-MM-DD`. */
+export function byDay(shipments: ShipmentWithTickets[]): { day: string; shipments: ShipmentWithTickets[] }[] {
+  const days = new Map<string, ShipmentWithTickets[]>()
+  for (const s of shipments) {
+    const d = new Date(s.updated_at)
+    const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+    days.set(day, [...(days.get(day) ?? []), s])
+  }
+  return [...days].sort(([a], [b]) => b.localeCompare(a)).map(([day, list]) => ({ day, shipments: list }))
+}

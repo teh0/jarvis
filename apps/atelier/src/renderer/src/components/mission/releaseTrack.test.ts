@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ReleaseStage, ShipmentWithTickets } from '../../../../shared/releases'
-import { latestAt, releasesOf, trackOf } from './releaseTrack'
+import { awaitingYes, byDay, latestAt, releasesOf, standingOf, trackOf } from './releaseTrack'
 
 const stage = (key: string, position: number, more: Partial<ReleaseStage> = {}): ReleaseStage =>
   ({ project: 'p', part: 'App', position, key, label: key.toUpperCase(), gate: 'auto', irreversible: 0, retired: 0, updated_at: '', ...more }) as ReleaseStage
@@ -26,5 +26,39 @@ describe('trackOf', () => {
     expect(trackOf(r, [stage('main', 1)]).map((s) => [s.key, s.label, s.declared])).toEqual([['main', 'MAIN', true], ['preview', 'preview', false], ['canary', 'canary', false]])
     expect(trackOf(r, []).map((s) => s.key)).toEqual(['preview', 'canary'])
     expect(latestAt(r, 'canary')?.id).toBe('c')
+  })
+})
+
+describe('standingOf', () => {
+  it('says failed before anything else, then waiting on your yes, at work, waiting on the outside, done', () => {
+    const one = (...xs: ShipmentWithTickets[]) => standingOf(releasesOf(xs)[0])
+    expect(one(shipment('a', 'main', '1'), shipment('b', 'staging', '2', { state: 'failed' }))).toBe('failed')
+    expect(one(shipment('a', 'main', '1', { state: 'running' }), shipment('b', 'prod', '2', { state: 'waiting_person' }))).toBe('waiting')
+    expect(one(shipment('a', 'main', '1', { state: 'running' }), shipment('b', 'prod', '2', { state: 'waiting_external' }))).toBe('running')
+    expect(one(shipment('a', 'main', '1'), shipment('b', 'prod', '2', { state: 'waiting_external' }))).toBe('external')
+    expect(one(shipment('a', 'main', '1'), shipment('b', 'prod', '2'))).toBe('done')
+  })
+
+  it('reads a stage redone since its failure by its new shipment', () => {
+    expect(standingOf(releasesOf([shipment('a', 'staging', '1', { state: 'failed' }), shipment('b', 'staging', '2')])[0])).toBe('done')
+  })
+})
+
+describe('awaitingYes', () => {
+  it("counts each stage's latest shipment waiting on your yes, once", () => {
+    const rs = releasesOf([
+      shipment('a', 'prod', '1', { state: 'waiting_person' }),
+      shipment('b', 'prod', '2', { state: 'waiting_person' }),
+      shipment('c', 'publish', '3', { state: 'waiting_person', tickets: ['t2'] }),
+      shipment('d', 'main', '4', { tickets: ['t2'] }),
+    ])
+    expect(awaitingYes(rs).map((s) => s.id).sort()).toEqual(['b', 'c'])
+  })
+})
+
+describe('byDay', () => {
+  it('groups by the local day of their last change, the latest day first', () => {
+    const days = byDay([shipment('a', 'x', '2026-10-30T10:00:00'), shipment('b', 'x', '2026-10-29T18:00:00'), shipment('c', 'x', '2026-10-30T08:00:00')])
+    expect(days.map((d) => [d.day, d.shipments.map((s) => s.id)])).toEqual([['2026-10-30', ['a', 'c']], ['2026-10-29', ['b']]])
   })
 })

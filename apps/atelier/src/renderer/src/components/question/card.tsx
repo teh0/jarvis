@@ -10,6 +10,7 @@ import { Help, Maximize2 } from '@/components/ui/icons'
 import { QuestionFrame } from '@/components/question/frame'
 import { QuestionView } from '@/components/question/view'
 import { Stage, SLIDE_MS, type Way } from '@/components/question/stage'
+import { onReopenQuestion } from '@/components/question/reopen'
 
 /** The questions whose window was closed ('later'): it doesn't open again by itself when the card remounts. */
 const later = new Set<string>()
@@ -65,6 +66,14 @@ export default function QuestionCard({
     later.add(ask.qid)
     setWindowed(false)
   }
+  // Asked for again from elsewhere (question/reopen.ts): the window comes back. Not a sample's card.
+  useEffect(() => {
+    if (!opens) return
+    return onReopenQuestion(() => {
+      later.delete(ask.qid)
+      setWindowed(true)
+    })
+  }, [opens, ask.qid])
 
   const answer = (i: number, r: string): void => {
     if (!r) return

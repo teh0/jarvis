@@ -6,8 +6,8 @@ import { missionTicketTag } from '../../../../shared/missionNumber'
 import { t } from '../../../../shared/i18n'
 import type { Ctx } from '@/components/mission/types'
 import { proofTests } from './releaseProof'
-import { latestAt, releasesOf, trackOf, type Release } from './releaseTrack'
-import { Check, ChevronRight, ExternalLink, GitCommitFill, RocketLaunchFill, X } from '@/components/ui/icons'
+import { awaitingYes, byDay, latestAt, releasesOf, standingOf, trackOf, type Release } from './releaseTrack'
+import { BellFill, Check, ChevronRight, ExternalLink, GitCommitFill, RocketLaunchFill, X } from '@/components/ui/icons'
 import { Pipeline, type PipelineNode, type PipelineState } from '@/components/ui/pipeline'
 import { relativeTime } from '../../../../shared/format'
 import { StateDot } from '@/components/ui/state-dot'
@@ -15,6 +15,8 @@ import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'
 import { EmptyState } from '@/components/ui/empty-state'
 import { HOUR } from '@/components/conversation/blocks'
+import { Tooltip } from '@/components/ui/tooltip'
+import { reopenQuestion } from '@/components/question/reopen'
 
 /**
  * A mission's releases (Theo, 2026-10-27: the same two shipments told three times, raw proofs): one list, the newest
@@ -68,31 +70,68 @@ export function ReleaseList({ r, mission: m, ctx, ticket = null, asking = false 
   const all = releasesOf(shipments)
   const drawn = all.filter((x, k) => k === 0 || x.shipments.some((s) => s.state !== 'done'))
   const past = all.filter((x) => !drawn.includes(x)).flatMap((x) => x.shipments)
+  const waiting = awaitingYes(drawn).length
   const prsOf = (s: ShipmentWithTickets): { url: string; repo: string; number: number }[] => m.tickets.filter((x) => s.tickets.includes(x.id)).flatMap((x) => x.prs ?? [])
   return (
     <div className="flex flex-col gap-6 px-3 py-3">
+      {waiting > 0 && <AwaitingYes count={waiting} asking={asking} ctx={ctx} />}
       {drawn.map((x) => (
-        <ReleasePipeline key={x.key} release={x} stages={r.stages} withPart={parts > 1} idOf={idOf} prsOf={prsOf} ctx={ctx} ask={!asking && !!ctx.say} />
+        <ReleasePipeline key={x.key} release={x} stages={r.stages} withPart={parts > 1} idOf={idOf} prsOf={prsOf} ctx={ctx} />
       ))}
       {past.length > 0 && (
-        <section className="flex flex-col gap-1">
-          <h3 className="px-2 text-xs font-medium text-subtle">{t('mission.releases.history')}</h3>
-          <ol className="flex flex-col">
-            {past.map((s) => (
-              <ShipmentRow
-                key={s.id}
-                s={s}
-                stage={r.stages.find((y) => y.part === s.part && y.key === s.stage)}
-                withPart={parts > 1}
-                idOf={idOf}
-                prs={prsOf(s)}
-                open={open === s.id}
-                onToggle={() => setOpen(open === s.id ? null : s.id)}
-                ctx={ctx}
-              />
-            ))}
-          </ol>
+        <section className="flex flex-col gap-3">
+          <h3 className="px-2 text-sm font-medium text-default">{t('mission.releases.history')}</h3>
+          {byDay(past).map(({ day, shipments: list }) => (
+            <div key={day} className="flex flex-col gap-1">
+              <h4 className="px-2 text-xs font-medium text-subtle">{dayName(day)}</h4>
+              <ol className="flex flex-col">
+                {list.map((s) => (
+                  <ShipmentRow
+                    key={s.id}
+                    s={s}
+                    stage={r.stages.find((y) => y.part === s.part && y.key === s.stage)}
+                    withPart={parts > 1}
+                    idOf={idOf}
+                    prs={prsOf(s)}
+                    open={open === s.id}
+                    onToggle={() => setOpen(open === s.id ? null : s.id)}
+                    ctx={ctx}
+                  />
+                ))}
+              </ol>
+            </div>
+          ))}
         </section>
+      )}
+    </div>
+  )
+}
+
+/**
+ * The yes the releases wait for, said once over them (Theo, 2026-10-30: « il faut qu'on passe tout le temps par Jarvis »):
+ * this page gives no yes — Jarvis asks it in the conversation, with what goes and its proof. Its question already
+ * open, a link brings its window back; not yet asked, a link asks Jarvis to.
+ */
+function AwaitingYes({ count, asking, ctx }: { count: number; asking: boolean; ctx: Ctx }): React.JSX.Element {
+  return (
+    <div className="flex items-start gap-3 rounded-card bg-input px-3 py-2.5">
+      <span className="grid size-8 shrink-0 place-items-center rounded-full bg-warning/18 text-warning-text">
+        <BellFill className="size-4" aria-hidden />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="text-sm font-medium text-default">{t('mission.releases.awaiting', { count })}</span>
+        <span className="text-xs text-subtle">{t('mission.releases.viaJarvis')}</span>
+      </span>
+      {asking ? (
+        <Button variant="link" size="inline" type="button" className="mt-1.5 shrink-0 text-xs" onClick={() => reopenQuestion()}>
+          {t('mission.releases.seeQuestion')}
+        </Button>
+      ) : (
+        ctx.say && (
+          <Button variant="link" size="inline" type="button" className="mt-1.5 shrink-0 text-xs" onClick={() => ctx.say?.(t('mission.releases.askMe'))}>
+            {t('mission.releases.askJarvis')}
+          </Button>
+        )
       )}
     </div>
   )
@@ -104,13 +143,12 @@ export function ReleaseList({ r, mission: m, ctx, ticket = null, asking = false 
  * release there — the last one a rocket, the others a commit —; a stage that ran opens its proof, commit and links
  * under it.
  */
-function ReleasePipeline({ release: x, stages, withPart, idOf, prsOf, ctx, ask }: { release: Release; stages: ReleaseStage[]; withPart: boolean; idOf: (id: string) => string; prsOf: (s: ShipmentWithTickets) => { url: string; repo: string; number: number }[]; ctx: Ctx; ask: boolean }): React.JSX.Element {
+function ReleasePipeline({ release: x, stages, withPart, idOf, prsOf, ctx }: { release: Release; stages: ReleaseStage[]; withPart: boolean; idOf: (id: string) => string; prsOf: (s: ShipmentWithTickets) => { url: string; repo: string; number: number }[]; ctx: Ctx }): React.JSX.Element {
   const [open, setOpen] = useState<string | null>(null)
   const latest = (key: string): ShipmentWithTickets | undefined => latestAt(x, key)
   const track = trackOf(x, stages)
   // The rocket on the last stage release.md declares; on the last one reached when it declares none.
   const last = (track.filter((s) => s.declared && !s.retired).at(-1) ?? track.at(-1))?.key
-  const going = x.shipments.some((s) => s.state !== 'done')
   const nodes: PipelineNode[] = track.map((st) => {
     const s = latest(st.key)
     const tests = s ? proofTests(s.proof) : null
@@ -127,20 +165,26 @@ function ReleasePipeline({ release: x, stages, withPart, idOf, prsOf, ctx, ask }
         : s.state === 'done' ? when(s.updated_at)
         : t(`mission.releases.state.${s.state}` as Parameters<typeof t>[0]),
       proof: s ? (tests != null ? t('mission.releases.tests', { count: tests }) : s.rollout != null && s.rollout < 100 ? `${s.rollout} %` : shortRef(s.ref) || undefined) : undefined,
-      action:
-        ask && s?.state === 'waiting_person' ? (
-          <Button size="xs" type="button" onClick={() => ctx.say?.(t('mission.releases.askMe'))}>
-            {t('mission.releases.askBrain')}
-          </Button>
-        ) : undefined,
       detail: s && open === st.key ? <ShipmentDetails s={s} prs={prsOf(s)} ctx={ctx} /> : undefined,
     }
   })
+  // Its tickets, the numbers in the tooltip when they are counted.
+  const tags = x.tickets.map(idOf).filter(Boolean)
+  const carried = carriedOf(tags)
   return (
     <section className="flex flex-col gap-3">
       <header className="flex min-w-0 items-baseline gap-2 px-2">
-        <h3 className="shrink-0 text-sm font-medium text-default">{t(going ? 'mission.releases.current' : 'mission.releases.latest')}</h3>
-        <span className="min-w-0 truncate text-xs text-subtle">{[x.tickets.map(idOf).filter(Boolean).join(', '), withPart ? x.part : '', when(x.updated)].filter(Boolean).join(' · ')}</span>
+        <h3 className="shrink-0 text-sm font-medium text-default">{t(`mission.releases.standing.${standingOf(x)}`)}</h3>
+        <span className="min-w-0 truncate text-xs text-subtle">
+          {tags.length > 3 ? (
+            <Tooltip label={tags.join(', ')}>
+              <span className="cursor-default underline decoration-dotted underline-offset-2">{carried}</span>
+            </Tooltip>
+          ) : (
+            carried
+          )}
+          {[withPart ? x.part : '', when(x.updated)].filter(Boolean).map((w) => ` · ${w}`)}
+        </span>
       </header>
       <Pipeline nodes={nodes} label={t('mission.releases.pipeline')} selected={open} onSelect={(id) => setOpen(open === id || !latest(id) ? null : id)} />
     </section>
@@ -173,6 +217,19 @@ function StateMark({ state }: { state: ShipmentState }): React.JSX.Element {
 const shortRef = (ref: string): string => (/^[0-9a-f]{12,40}$/.test(ref) ? ref.slice(0, 7) : ref)
 
 const DAY = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' })
+/** What a release carried: its tickets' numbers when a few, how many past three (« 8 tickets »). */
+const carriedOf = (tags: string[]): string => (tags.length > 3 ? t('mission.releases.tickets', { count: tags.length }) : tags.join(', '))
+
+/** A day of the past releases (`YYYY-MM-DD`, local): today, yesterday, or its date. */
+function dayName(day: string): string {
+  const [y, m, d] = day.split('-').map(Number)
+  const at = new Date(y, m - 1, d)
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  const ago = Math.round((today.getTime() - at.getTime()) / 86_400_000)
+  return ago === 0 ? t('mission.releases.today') : ago === 1 ? t('mission.releases.yesterday') : DAY.format(at)
+}
+
 /** Today's hour, or the day. */
 const when = (iso: string): string => (new Date(iso).toDateString() === new Date().toDateString() ? HOUR.format(new Date(iso)) : DAY.format(new Date(iso)))
 
@@ -186,8 +243,9 @@ function ShipmentRow({ s, stage, withPart, idOf, prs, open, onToggle, ctx }: { s
   const word = s.state === 'done' ? '' : t(`mission.releases.state.${s.state}` as Parameters<typeof t>[0])
   const meta = [
     // Its tickets of this mission: another mission's carried along has no name here.
-    s.tickets.map(idOf).filter(Boolean).join(', '),
-    when(s.updated_at),
+    carriedOf(s.tickets.map(idOf).filter(Boolean)),
+    // The day heads its group: the hour alone.
+    HOUR.format(new Date(s.updated_at)),
     stage?.gate === 'person' ? t('mission.releases.gate.person') : '',
     tests != null ? t('mission.releases.tests', { count: tests }) : '',
     s.rollout != null && s.rollout < 100 ? `${s.rollout} %` : '',
