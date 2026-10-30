@@ -5,6 +5,7 @@ import type { ChatItem, ChatState, ToolCall } from '../../../../shared/chat'
 import { t } from '../../../../shared/i18n'
 import type { Refs } from '@/components/conversation/refs'
 import { PrHover, TicketHover } from '@/components/mission/peek'
+import { PR_URL } from '@/components/content/webLink'
 import type { Author } from '@/components/conversation/members'
 import { targetOf, editDiff, countLines } from '@/components/conversation/tools'
 import { openNamedTicket } from '@/lib/navigation'
@@ -212,4 +213,3 @@ export function headTime(iso: string): string {
 const WORK: ChatItem['kind'][] = ['thinking', 'tools', 'todos', 'memory', 'note']
 export const isWork = (b: Block): boolean => b.kind === 'burst' || b.kind === 'run' || (b.kind === 'item' && WORK.includes(b.item.kind))
 
-const PR_URL = /^https:\/\/github\.com\/[^/]+\/[^/]+\/pull\/\d+\/?$/

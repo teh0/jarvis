@@ -17,6 +17,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { HOUR } from '@/components/conversation/blocks'
 import { Tooltip } from '@/components/ui/tooltip'
 import { reopenQuestion } from '@/components/question/reopen'
+import { WebLink } from '@/components/content/webLink'
 
 /**
  * A mission's releases (Theo, 2026-10-27: the same two shipments told three times, raw proofs): one list, the newest
@@ -76,7 +77,7 @@ export function ReleaseList({ r, mission: m, ctx, ticket = null, asking = false 
     <div className="flex flex-col gap-6 px-3 py-3">
       {waiting > 0 && <AwaitingYes count={waiting} asking={asking} ctx={ctx} />}
       {drawn.map((x) => (
-        <ReleasePipeline key={x.key} release={x} stages={r.stages} withPart={parts > 1} idOf={idOf} prsOf={prsOf} ctx={ctx} />
+        <ReleasePipeline key={x.key} release={x} stages={r.stages} withPart={parts > 1} idOf={idOf} prsOf={prsOf} />
       ))}
       {past.length > 0 && (
         <section className="flex flex-col gap-3">
@@ -95,7 +96,6 @@ export function ReleaseList({ r, mission: m, ctx, ticket = null, asking = false 
                     prs={prsOf(s)}
                     open={open === s.id}
                     onToggle={() => setOpen(open === s.id ? null : s.id)}
-                    ctx={ctx}
                   />
                 ))}
               </ol>
@@ -143,7 +143,7 @@ function AwaitingYes({ count, asking, ctx }: { count: number; asking: boolean; c
  * release there — the last one a rocket, the others a commit —; a stage that ran opens its proof, commit and links
  * under it.
  */
-function ReleasePipeline({ release: x, stages, withPart, idOf, prsOf, ctx }: { release: Release; stages: ReleaseStage[]; withPart: boolean; idOf: (id: string) => string; prsOf: (s: ShipmentWithTickets) => { url: string; repo: string; number: number }[]; ctx: Ctx }): React.JSX.Element {
+function ReleasePipeline({ release: x, stages, withPart, idOf, prsOf }: { release: Release; stages: ReleaseStage[]; withPart: boolean; idOf: (id: string) => string; prsOf: (s: ShipmentWithTickets) => { url: string; repo: string; number: number }[] }): React.JSX.Element {
   const [open, setOpen] = useState<string | null>(null)
   const latest = (key: string): ShipmentWithTickets | undefined => latestAt(x, key)
   const track = trackOf(x, stages)
@@ -165,7 +165,7 @@ function ReleasePipeline({ release: x, stages, withPart, idOf, prsOf, ctx }: { r
         : s.state === 'done' ? when(s.updated_at)
         : t(`mission.releases.state.${s.state}` as Parameters<typeof t>[0]),
       proof: s ? (tests != null ? t('mission.releases.tests', { count: tests }) : s.rollout != null && s.rollout < 100 ? `${s.rollout} %` : shortRef(s.ref) || undefined) : undefined,
-      detail: s && open === st.key ? <ShipmentDetails s={s} prs={prsOf(s)} ctx={ctx} /> : undefined,
+      detail: s && open === st.key ? <ShipmentDetails s={s} prs={prsOf(s)} /> : undefined,
     }
   })
   // Its tickets, the numbers in the tooltip when they are counted.
@@ -238,7 +238,7 @@ const when = (iso: string): string => (new Date(iso).toDateString() === new Date
  * proof in a few words — its state in words only when it isn't done —; a click unfolds the proof as declared, the commit
  * and the links.
  */
-function ShipmentRow({ s, stage, withPart, idOf, prs, open, onToggle, ctx }: { s: ShipmentWithTickets; stage: ReleaseStage | undefined; withPart: boolean; idOf: (id: string) => string; prs: { url: string; repo: string; number: number }[]; open: boolean; onToggle: () => void; ctx: Ctx }): React.JSX.Element {
+function ShipmentRow({ s, stage, withPart, idOf, prs, open, onToggle }: { s: ShipmentWithTickets; stage: ReleaseStage | undefined; withPart: boolean; idOf: (id: string) => string; prs: { url: string; repo: string; number: number }[]; open: boolean; onToggle: () => void }): React.JSX.Element {
   const tests = proofTests(s.proof)
   const word = s.state === 'done' ? '' : t(`mission.releases.state.${s.state}` as Parameters<typeof t>[0])
   const meta = [
@@ -270,7 +270,7 @@ function ShipmentRow({ s, stage, withPart, idOf, prs, open, onToggle, ctx }: { s
       </Pressable>
       {open && (
         <div className="pt-1 pr-3 pb-4 pl-10">
-          <ShipmentDetails s={s} prs={prs} ctx={ctx} />
+          <ShipmentDetails s={s} prs={prs} />
         </div>
       )}
     </li>
@@ -283,8 +283,8 @@ const linksOf = (s: ShipmentWithTickets, prs: { url: string; repo: string; numbe
   ...prs.filter((p) => !s.links.some((l) => l.url === p.url)).map((p) => ({ label: `${p.repo.split('/').pop()}#${p.number}`, url: p.url })),
 ]
 
-/** What a shipment declared, as it is: its proof, its commit (a retry said), its links opened beside. */
-function ShipmentDetails({ s, prs, ctx }: { s: ShipmentWithTickets; prs: { url: string; repo: string; number: number }[]; ctx: Ctx }): React.JSX.Element {
+/** What a shipment declared, as it is: its proof, its commit (a retry said), its links — opened as the conversation's are. */
+function ShipmentDetails({ s, prs }: { s: ShipmentWithTickets; prs: { url: string; repo: string; number: number }[] }): React.JSX.Element {
   const links = linksOf(s, prs)
   return (
     <div className="flex flex-col gap-2.5 text-xs">
@@ -298,10 +298,10 @@ function ShipmentDetails({ s, prs, ctx }: { s: ShipmentWithTickets; prs: { url: 
       {links.length > 0 && (
         <p className="flex flex-wrap gap-x-4 gap-y-1">
           {links.map((l, k) => (
-            <Button variant="link" size="inline" key={`${k}:${l.url}`} type="button" title={l.url} onClick={() => ctx.openInside(l.url)} className="inline-flex items-center gap-1 text-default underline-offset-2 hover:underline">
+            <WebLink key={`${k}:${l.url}`} href={l.url} className="inline-flex items-center gap-1 text-default underline-offset-2 hover:underline">
               {l.label}
               <ExternalLink className="size-3 text-muted" />
-            </Button>
+            </WebLink>
           ))}
         </p>
       )}
