@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Bilan de mission — maquette</title>
+<!-- PROTOTYPE, jetable : la maquette du bilan d'une mission (données fictives), pour valider le visuel avant de coder. -->
+<style>
+@font-face { font-family: 'Figtree'; src: url('../../apps/atelier/node_modules/@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2') format('woff2'); font-weight: 300 900; }
+@font-face { font-family: 'Geist Mono'; src: url('../../apps/atelier/node_modules/@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2') format('woff2'); font-weight: 100 900; }
+:root {
+  --paper: #ffffff;
+  --ground: oklch(0.975 0.003 260);
+  --line: oklch(0.91 0.005 260);
+  --ink: oklch(0.22 0.01 270);
+  --ink-2: oklch(0.42 0.01 270);
+  --ink-3: oklch(0.58 0.01 270);
+  --accent: oklch(0.76 0.115 222);
+  --accent-ink: oklch(0.5 0.12 225);
+  --accent-soft: oklch(0.95 0.03 222);
+  --ok: oklch(0.55 0.14 150);
+  --ok-soft: oklch(0.95 0.04 150);
+  --warn: oklch(0.6 0.14 70);
+  --warn-soft: oklch(0.96 0.05 80);
+  --plate-top: oklch(0.26 0.02 265);
+  --plate-bottom: oklch(0.17 0.015 265);
+}
+@page { size: A4; margin: 0; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #e9e9ec; }
+body { font-family: 'Figtree', system-ui, sans-serif; color: var(--ink); -webkit-print-color-adjust: exact; print-color-adjust: exact; font-size: 10.5pt; line-height: 1.5; }
+.page { width: 210mm; height: 297mm; background: var(--paper); margin: 0 auto 8mm; position: relative; padding: 20mm 18mm 22mm; overflow: hidden; page-break-after: always; display: flex; flex-direction: column; }
+@media print { html, body { background: none; } .page { margin: 0; } }
+.mono { font-family: 'Geist Mono', ui-monospace, monospace; font-feature-settings: 'tnum'; }
+
+/* The foot of every page: the mark, the mission, the page. */
+.foot { position: absolute; left: 18mm; right: 18mm; bottom: 9mm; display: flex; align-items: center; gap: 8px; font-size: 8pt; color: var(--ink-3); border-top: 1px solid var(--line); padding-top: 3mm; }
+.foot .num { margin-left: auto; }
+
+/* Running head: which part of the report. */
+.kicker { display: flex; align-items: center; gap: 8px; font-size: 8.5pt; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-ink); margin-bottom: 3mm; }
+.kicker::before { content: ''; width: 8px; height: 8px; border-radius: 2px; background: var(--accent); }
+h1 { font-size: 22pt; line-height: 1.15; font-weight: 700; margin: 0; letter-spacing: -0.01em; }
+h2 { font-size: 15pt; line-height: 1.25; font-weight: 700; margin: 0 0 3mm; letter-spacing: -0.005em; }
+h3 { font-size: 11pt; font-weight: 650; margin: 0 0 1.5mm; }
+p { margin: 0 0 2.5mm; }
+.lead { font-size: 12pt; line-height: 1.55; color: var(--ink); }
+.muted { color: var(--ink-2); }
+.faint { color: var(--ink-3); }
+section + section { margin-top: 8mm; }
+
+/* Pills: a state in a word. */
+.pill { display: inline-flex; align-items: center; gap: 5px; padding: 1px 8px; border-radius: 999px; font-size: 8.5pt; font-weight: 600; white-space: nowrap; }
+.pill::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.pill.ok { color: var(--ok); background: var(--ok-soft); }
+.pill.warn { color: var(--warn); background: var(--warn-soft); }
+.pill.accent { color: var(--accent-ink); background: var(--accent-soft); }
+.pill.pause { color: var(--ink-2); background: var(--ground); }
+
+/* Cover */
+.cover { padding: 0; background: linear-gradient(180deg, var(--plate-top), var(--plate-bottom)); color: white; }
+.cover .slices { position: absolute; inset: 0; opacity: 0.16; }
+.cover .inner { position: relative; padding: 26mm 20mm; display: flex; flex-direction: column; height: 100%; }
+.cover .brand { display: flex; align-items: center; gap: 10px; font-size: 10pt; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: oklch(0.85 0.05 222); }
+.cover .what { margin-top: auto; font-size: 10pt; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: oklch(0.8 0.08 222); }
+.cover h1 { font-size: 34pt; color: white; margin: 4mm 0 6mm; max-width: 150mm; }
+.cover .facts { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: 2mm 14mm; margin-top: 4mm; font-size: 10pt; }
+.cover .facts dt { color: oklch(0.72 0.02 260); font-size: 8.5pt; text-transform: uppercase; letter-spacing: 0.06em; }
+.cover .facts dd { margin: 0; font-weight: 600; }
+.cover .team { display: flex; gap: 6px; margin-top: 14mm; }
+.cover .bottom { margin-top: 12mm; padding-top: 5mm; border-top: 1px solid oklch(1 0 0 / 0.15); font-size: 9pt; color: oklch(0.75 0.02 260); display: flex; justify-content: space-between; }
+
+/* Before → after */
+.change { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; padding: 5mm 0; border-top: 1px solid var(--line); }
+.change:first-of-type { border-top: 0; padding-top: 0; }
+.change .text h3 { margin-bottom: 1mm; }
+.shots { display: flex; gap: 3mm; align-items: center; }
+.shot { flex: 1; border-radius: 8px; background: var(--ground); border: 1px solid var(--line); padding: 3mm; }
+.shot .label { font-size: 7.5pt; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-3); margin-bottom: 2mm; }
+.arrow { color: var(--ink-3); font-size: 12pt; }
+
+/* A fake phone screen, drawn: the capture's place in the mock-up. */
+.screen { background: white; border-radius: 6px; border: 1px solid var(--line); padding: 2.5mm; display: flex; flex-direction: column; gap: 1.6mm; height: 34mm; }
+.bar { height: 2.2mm; border-radius: 2px; background: var(--line); }
+.bar.w60 { width: 60%; } .bar.w40 { width: 40%; } .bar.w80 { width: 80%; }
+.btn { margin-top: auto; height: 5mm; border-radius: 3px; background: var(--ink); color: white; font-size: 6pt; display: grid; place-items: center; font-weight: 600; }
+.btn.new { background: var(--accent); color: var(--plate-bottom); }
+.chip { font-size: 6pt; padding: 0.6mm 1.6mm; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); align-self: flex-start; font-weight: 600; }
+
+/* Tables */
+table { width: 100%; border-collapse: collapse; font-size: 9.5pt; }
+th { text-align: left; font-weight: 600; font-size: 8pt; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-3); padding: 0 3mm 2mm 0; border-bottom: 1px solid var(--line); }
+td { padding: 2.2mm 3mm 2.2mm 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+td.n { width: 12mm; color: var(--ink-3); }
+td.r, th.r { text-align: right; padding-right: 0; }
+
+/* Decisions and open points */
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 8mm; }
+.item { display: flex; gap: 3mm; padding: 2.5mm 0; border-top: 1px solid var(--line); }
+.item:first-of-type { border-top: 0; }
+.dot { flex: none; width: 6mm; height: 6mm; border-radius: 50%; display: grid; place-items: center; font-size: 8pt; font-weight: 700; margin-top: 0.4mm; }
+.dot.ok { background: var(--ok-soft); color: var(--ok); }
+.dot.warn { background: var(--warn-soft); color: var(--warn); }
+.who { font-size: 8.5pt; color: var(--ink-3); }
+
+/* Design: components and strings */
+.comp { display: grid; grid-template-columns: 34mm 1fr; gap: 5mm; padding: 3mm 0; border-top: 1px solid var(--line); align-items: center; }
+.comp:first-of-type { border-top: 0; }
+.swatch { border-radius: 8px; background: var(--ground); border: 1px solid var(--line); height: 18mm; display: grid; place-items: center; }
+.tag { display: inline-block; font-size: 7.5pt; font-weight: 600; padding: 0.4mm 1.8mm; border-radius: 4px; background: var(--ground); color: var(--ink-2); margin-left: 2mm; vertical-align: 1px; }
+.tag.new { background: var(--accent-soft); color: var(--accent-ink); }
+
+/* Diagrams */
+.diagram { border: 1px solid var(--line); border-radius: 10px; padding: 5mm; background: var(--ground); }
+.diagram svg { display: block; width: 100% !important; max-width: 100% !important; height: auto !important; }
+.layers { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm 8mm; }
+.layer h3 { display: flex; align-items: center; gap: 2mm; }
+.layer h3 i { width: 2.4mm; height: 2.4mm; border-radius: 1mm; display: inline-block; }
+.layer ul { margin: 0; padding-left: 4mm; color: var(--ink-2); font-size: 9.5pt; }
+.layer li { margin: 1mm 0; }
+code { font-family: 'Geist Mono', monospace; font-size: 8.5pt; background: var(--ground); border: 1px solid var(--line); border-radius: 3px; padding: 0 1mm; color: var(--ink); }
+
+/* Last page: the team and the numbers */
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4mm; }
+.stat { border: 1px solid var(--line); border-radius: 10px; padding: 4mm; }
+.stat .v { font-size: 22pt; font-weight: 750; line-height: 1.1; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.stat .k { font-size: 8.5pt; color: var(--ink-2); margin-top: 1mm; }
+.member { display: grid; grid-template-columns: 9mm 32mm 1fr 18mm 18mm; gap: 3mm; align-items: center; padding: 2mm 0; border-top: 1px solid var(--line); font-size: 9.5pt; }
+.member:first-of-type { border-top: 0; }
+.member .name { font-weight: 650; }
+.member .model { font-size: 8pt; color: var(--ink-3); }
+.track { height: 2.4mm; border-radius: 99px; background: var(--ground); overflow: hidden; }
+.track i { display: block; height: 100%; border-radius: 99px; }
+.quota { display: grid; grid-template-columns: 1fr auto; gap: 2mm 6mm; align-items: center; border: 1px solid var(--line); border-radius: 10px; padding: 4mm 5mm; }
+.quota .track { height: 3.2mm; }
+</style>
+</head>
+<body>
+
+<!-- ─────────────── 1. Couverture ─────────────── -->
+<div class="page cover">
+  <svg class="slices" viewBox="0 0 210 297" preserveAspectRatio="xMidYMid slice" aria-hidden="true" id="cover-slices"></svg>
+  <div class="inner">
+    <div class="brand"><span data-face="jarvis" data-size="34"></span>Jarvis</div>
+    <div class="what">Bilan de mission</div>
+    <h1>Parrainage : un mois offert à chaque ami invité</h1>
+    <dl class="facts">
+      <div><dt>Projet</dt><dd>Basilic · iOS, Android, web</dd></div>
+      <div><dt>Durée</dt><dd>14 → 28 oct. 2026</dd></div>
+      <div><dt>État</dt><dd>Livrée en production</dd></div>
+    </dl>
+    <div class="team" id="cover-team"></div>
+    <div class="bottom"><span>Bilan du 30 oct. 2026, demandé par Camille</span><span>7 tickets · 3 livraisons en prod</span></div>
+  </div>
+</div>
+
+<!-- ─────────────── 2. En bref + ce qui change ─────────────── -->
+<div class="page">
+  <div class="kicker">Pour toute l'équipe</div>
+  <section>
+    <h2>En bref</h2>
+    <p class="lead">Chaque utilisateur peut maintenant inviter ses amis depuis son profil. Un ami qui s'abonne reçoit un mois offert, et celui qui l'a invité aussi, dans la limite de six mois par an.</p>
+    <p class="muted">La mission devait poser le parrainage sur les trois apps et le suivre côté back-office. Tout est en production depuis le 28 oct., sauf le tableau de bord des parrainages, mis en pause en attendant les chiffres du premier mois.</p>
+  </section>
+  <section>
+    <h2>Ce qui change pour les utilisateurs</h2>
+    <div class="change">
+      <div class="text"><h3>Un bouton « Inviter un ami » dans le profil</h3><p class="muted">Il ouvre la feuille de partage du téléphone avec un lien personnel. Sur le web, le lien se copie en un clic.</p></div>
+      <div class="shots">
+        <div class="shot"><div class="label">Avant</div><div class="screen"><div class="bar w60"></div><div class="bar w80"></div><div class="bar w40"></div><div class="btn">Se déconnecter</div></div></div>
+        <span class="arrow">→</span>
+        <div class="shot"><div class="label">Après</div><div class="screen"><div class="bar w60"></div><div class="bar w80"></div><span class="chip">1 mois offert</span><div class="btn new">Inviter un ami</div></div></div>
+      </div>
+    </div>
+    <div class="change">
+      <div class="text"><h3>Le mois offert s'affiche à l'abonnement</h3><p class="muted">Un ami arrivé par un lien voit « Premier mois offert » sur la page des offres, et le prix barré du premier mois.</p></div>
+      <div class="shots">
+        <div class="shot"><div class="label">Avant</div><div class="screen"><div class="bar w40"></div><div class="bar w80"></div><div class="bar w60"></div><div class="btn">S'abonner · 7,99 €</div></div></div>
+        <span class="arrow">→</span>
+        <div class="shot"><div class="label">Après</div><div class="screen"><span class="chip">Premier mois offert</span><div class="bar w80"></div><div class="bar w60"></div><div class="btn new">S'abonner · 0 € puis 7,99 €</div></div></div>
+      </div>
+    </div>
+    <div class="change">
+      <div class="text"><h3>Un e-mail quand un ami s'abonne</h3><p class="muted">« Léo s'est abonné grâce à toi : ton mois offert commence le 1er novembre. »</p></div>
+      <div class="muted" style="font-size:9pt;align-self:center">Pas de capture : un e-mail, son texte est dans la partie Design.</div>
+    </div>
+  </section>
+  <div class="foot"><span data-face="jarvis" data-size="14"></span>Bilan · Parrainage<span class="num">2</span></div>
+</div>
+
+<!-- ─────────────── 3. Tickets + décisions ─────────────── -->
+<div class="page">
+  <div class="kicker">Pour toute l'équipe</div>
+  <section>
+    <h2>Les tickets</h2>
+    <table>
+      <thead><tr><th>N°</th><th>Ticket</th><th>État</th><th class="r">Livré</th></tr></thead>
+      <tbody>
+        <tr><td class="n mono">#1</td><td>Le modèle des parrainages et des mois offerts</td><td><span class="pill ok">Livré</span></td><td class="r mono">17 oct.</td></tr>
+        <tr><td class="n mono">#2</td><td>Le lien personnel et sa page d'arrivée</td><td><span class="pill ok">Livré</span></td><td class="r mono">21 oct.</td></tr>
+        <tr><td class="n mono">#3</td><td>« Inviter un ami » dans le profil, iOS et Android</td><td><span class="pill ok">Livré</span></td><td class="r mono">23 oct.</td></tr>
+        <tr><td class="n mono">#4</td><td>Le même bouton sur le web, lien à copier</td><td><span class="pill ok">Livré</span></td><td class="r mono">23 oct.</td></tr>
+        <tr><td class="n mono">#5</td><td>Le mois offert sur la page des offres et dans Stripe</td><td><span class="pill ok">Livré</span></td><td class="r mono">27 oct.</td></tr>
+        <tr><td class="n mono">#6</td><td>L'e-mail « ton ami s'est abonné »</td><td><span class="pill ok">Livré</span></td><td class="r mono">28 oct.</td></tr>
+        <tr><td class="n mono">#7</td><td>Le tableau de bord des parrainages</td><td><span class="pill pause">En pause</span></td><td class="r faint">—</td></tr>
+      </tbody>
+    </table>
+  </section>
+  <section>
+    <h2>Décisions et points d'attention</h2>
+    <div class="cols">
+      <div>
+        <h3>Ce qui a été tranché</h3>
+        <div class="item"><span class="dot ok">✓</span><div>Six mois offerts au plus par an et par parrain, pour éviter les abus.<div class="who">Camille, le 15 oct.</div></div></div>
+        <div class="item"><span class="dot ok">✓</span><div>Le mois offert passe par un coupon Stripe, pas par une remise maison.<div class="who">Camille, le 18 oct.</div></div></div>
+        <div class="item"><span class="dot ok">✓</span><div>Pas de parrainage pour les comptes famille en v1.<div class="who">Camille, le 22 oct.</div></div></div>
+      </div>
+      <div>
+        <h3>Ce qui reste ouvert</h3>
+        <div class="item"><span class="dot warn">!</span><div>Le tableau de bord (#7) attend un mois de chiffres réels pour choisir ses indicateurs.</div></div>
+        <div class="item"><span class="dot warn">!</span><div>Les liens partagés avant une mise à jour de l'app ouvrent le site web, pas l'app : à suivre côté Universal Links.</div></div>
+        <div class="item"><span class="dot warn">!</span><div>Le texte de l'e-mail n'a pas encore été relu en anglais par une personne.</div></div>
+      </div>
+    </div>
+  </section>
+  <div class="foot"><span data-face="jarvis" data-size="14"></span>Bilan · Parrainage<span class="num">3</span></div>
+</div>
+
+<!-- ─────────────── 4. Design ─────────────── -->
+<div class="page">
+  <div class="kicker">Design</div>
+  <section>
+    <h2>Les changements de design</h2>
+    <p class="muted">Deux écrans touchés, un composant ajouté et un modifié, huit textes nouveaux. Tout suit la maquette Figma « Parrainage v2 », à un écart près.</p>
+  </section>
+  <section>
+    <h3>Composants</h3>
+    <div class="comp"><div class="swatch"><div class="btn new" style="width:26mm;height:6mm;font-size:7pt">Inviter un ami</div></div><div><strong>Bouton principal, variante « offre »</strong><span class="tag new">Nouveau</span><p class="muted" style="margin:1mm 0 0">Le bouton principal dans la couleur d'accent, réservé à ce qui fait gagner quelque chose à l'utilisateur. Utilisé dans le profil et sur la page des offres.</p></div></div>
+    <div class="comp"><div class="swatch"><span class="chip" style="font-size:8pt;padding:1mm 3mm">1 mois offert</span></div><div><strong>Badge</strong><span class="tag">Modifié</span><p class="muted" style="margin:1mm 0 0">Prend une teinte « offre » en plus de ses teintes d'état.</p></div></div>
+  </section>
+  <section>
+    <h3>Écrans</h3>
+    <table>
+      <thead><tr><th>Écran</th><th>Changement</th><th>Plateformes</th></tr></thead>
+      <tbody>
+        <tr><td>Profil</td><td>Bouton « Inviter un ami » et badge sous l'abonnement</td><td class="muted">iOS · Android · web</td></tr>
+        <tr><td>Offres</td><td>Bandeau « Premier mois offert », prix barré du premier mois</td><td class="muted">iOS · Android · web</td></tr>
+        <tr><td>Arrivée par un lien</td><td>Nouvelle page : qui t'invite et ce que tu gagnes</td><td class="muted">web</td></tr>
+      </tbody>
+    </table>
+  </section>
+  <section>
+    <h3>Textes de l'interface</h3>
+    <table>
+      <thead><tr><th>Clé</th><th>Français</th><th>Anglais</th></tr></thead>
+      <tbody>
+        <tr><td class="mono" style="font-size:8pt">referral.invite</td><td>Inviter un ami</td><td>Invite a friend</td></tr>
+        <tr><td class="mono" style="font-size:8pt">referral.badge</td><td>1 mois offert</td><td>1 month free</td></tr>
+        <tr><td class="mono" style="font-size:8pt">offers.firstFree</td><td>Premier mois offert</td><td>First month free</td></tr>
+        <tr><td class="mono" style="font-size:8pt">email.friendJoined</td><td>{name} s'est abonné grâce à toi</td><td>{name} subscribed thanks to you</td></tr>
+      </tbody>
+    </table>
+    <p class="faint" style="margin-top:2mm;font-size:8.5pt">Et quatre autres, sur la page d'arrivée.</p>
+  </section>
+  <section>
+    <h3>Écart avec la maquette Figma</h3>
+    <div class="item"><span class="dot warn">!</span><div>Sur Android, le badge passe sous le bouton et non à côté : la largeur des petits écrans (360 px) le coupait. Validé par Camille le 23 oct.</div></div>
+  </section>
+  <div class="foot"><span data-face="jarvis" data-size="14"></span>Bilan · Parrainage<span class="num">4</span></div>
+</div>
+
+<!-- ─────────────── 5. Dev : vue d'ensemble + couches ─────────────── -->
+<div class="page">
+  <div class="kicker">Rubrique dev</div>
+  <section>
+    <h2>Vue d'ensemble</h2>
+    <div class="diagram"><pre class="mermaid">
+flowchart LR
+  A["Apps iOS / Android<br/>bouton Inviter"] -->|lien personnel| W["Page d'arrivée<br/>web"]
+  W -->|code de parrainage| API["API<br/>/referrals"]
+  A --> API
+  API --> DB[("Postgres<br/>referral, reward")]
+  API -->|coupon 1 mois| S["Stripe"]
+  S -->|webhook abonnement| API
+  API -->|ami abonné| M["E-mails<br/>Resend"]
+    </pre></div>
+  </section>
+  <section>
+    <div class="layers">
+      <div class="layer"><h3><i style="background:var(--c-implementer)"></i>Front</h3><ul>
+        <li>Profil : bouton d'invitation, partage natif (<code>Share</code> sur iOS, <code>Intent</code> sur Android)</li>
+        <li>Offres : prix du premier mois lu dans l'API, plus jamais en dur</li>
+        <li>Web : page <code>/invite/[code]</code>, rendue côté serveur</li>
+      </ul></div>
+      <div class="layer"><h3><i style="background:var(--c-builder)"></i>Back</h3><ul>
+        <li>Trois routes : créer un lien, lire un code, réclamer le mois offert</li>
+        <li>Le webhook Stripe <code>customer.subscription.created</code> déclenche la récompense</li>
+        <li>Limite de six mois par an vérifiée dans une transaction</li>
+      </ul></div>
+      <div class="layer"><h3><i style="background:var(--c-planner)"></i>Infra</h3><ul>
+        <li>Un secret de plus : le coupon Stripe, en staging et en prod</li>
+        <li>Universal Links et App Links déclarés pour <code>/invite</code></li>
+      </ul></div>
+      <div class="layer"><h3><i style="background:var(--c-reviewer)"></i>Tests</h3><ul>
+        <li>59 tests ajoutés, dont le parcours complet de bout en bout sur staging</li>
+        <li>Le double paiement d'une récompense testé contre deux webhooks simultanés</li>
+      </ul></div>
+    </div>
+  </section>
+  <div class="foot"><span data-face="jarvis" data-size="14"></span>Bilan · Parrainage<span class="num">5</span></div>
+</div>
+
+<!-- ─────────────── 6. Dev : entités + livraisons ─────────────── -->
+<div class="page">
+  <div class="kicker">Rubrique dev</div>
+  <section>
+    <h2>Entités</h2>
+    <p class="muted">Deux tables nouvelles, une colonne ajoutée sur <code>user</code>. La migration est réversible.</p>
+    <div class="diagram"><pre class="mermaid">
+erDiagram
+  direction LR
+  USER ||--o| REFERRAL_LINK : "possède"
+  USER ||--o{ REFERRAL : "parraine"
+  REFERRAL_LINK ||--o{ REFERRAL : "amène"
+  REFERRAL ||--o| REWARD : "donne"
+  USER { uuid id  string referred_by "nouveau" }
+  REFERRAL_LINK { string code  uuid owner_id  datetime created_at }
+  REFERRAL { uuid id  uuid referrer_id  uuid friend_id  string state }
+  REWARD { uuid id  string stripe_coupon  date starts_on }
+    </pre></div>
+  </section>
+  <section>
+    <h2>Livraisons</h2>
+    <table>
+      <thead><tr><th>Où</th><th>Tickets</th><th>Commit</th><th class="r">Quand</th></tr></thead>
+      <tbody>
+        <tr><td>Staging</td><td class="muted">#1, #2</td><td class="mono" style="font-size:8.5pt">3b5e92f</td><td class="r mono">17 oct.</td></tr>
+        <tr><td><strong>Production</strong> <span class="pill ok">oui de Camille</span></td><td class="muted">#1, #2</td><td class="mono" style="font-size:8.5pt">3b5e92f</td><td class="r mono">21 oct.</td></tr>
+        <tr><td>Staging</td><td class="muted">#3, #4, #5</td><td class="mono" style="font-size:8.5pt">f249965</td><td class="r mono">24 oct.</td></tr>
+        <tr><td><strong>Production</strong> <span class="pill ok">oui de Camille</span></td><td class="muted">#3, #4, #5</td><td class="mono" style="font-size:8.5pt">f249965</td><td class="r mono">27 oct.</td></tr>
+        <tr><td><strong>Stores</strong> <span class="pill accent">en revue Apple</span></td><td class="muted">#3</td><td class="mono" style="font-size:8.5pt">2.14.0</td><td class="r mono">27 oct.</td></tr>
+        <tr><td><strong>Production</strong> <span class="pill ok">oui de Camille</span></td><td class="muted">#6</td><td class="mono" style="font-size:8.5pt">fd508e3</td><td class="r mono">28 oct.</td></tr>
+      </tbody>
+    </table>
+    <p class="faint" style="margin-top:2mm;font-size:8.5pt">PR : basilic-api #231, #234, #236 · basilic-app #88, #90 · basilic-web #57</p>
+  </section>
+  <div class="foot"><span data-face="jarvis" data-size="14"></span>Bilan · Parrainage<span class="num">6</span></div>
+</div>
+
+<!-- ─────────────── 7. L'équipe et les chiffres ─────────────── -->
+<div class="page">
+  <div class="kicker">L'équipe et les chiffres</div>
+  <section>
+    <h2>La mission en chiffres</h2>
+    <div class="stats">
+      <div class="stat"><div class="v">14 j</div><div class="k">du lancement à la dernière livraison</div></div>
+      <div class="stat"><div class="v">3</div><div class="k">livraisons en production</div></div>
+      <div class="stat"><div class="v">42</div><div class="k">commits, <span class="mono">+3 412 / −618</span> lignes</div></div>
+      <div class="stat"><div class="v">59</div><div class="k">tests ajoutés, tous verts</div></div>
+    </div>
+  </section>
+  <section>
+    <h2>L'équipe</h2>
+    <div id="members"></div>
+  </section>
+  <section>
+    <h2>Consommation IA</h2>
+    <div class="quota">
+      <div><strong>11 % du quota d'abonnement de la période</strong><div class="muted" style="font-size:9pt">4,8 M de tokens sur les 14 jours, dont 71 % lus depuis le cache.</div></div>
+      <div class="mono" style="font-size:18pt;font-weight:700">11 %</div>
+      <div class="track" style="grid-column:1/-1"><i style="width:11%;background:var(--accent)"></i></div>
+    </div>
+  </section>
+  <div class="foot"><span data-face="jarvis" data-size="14"></span>Bilan · Parrainage<span class="num">7</span></div>
+</div>
+
+<script src="faces.js"></script>
+<script src="../../apps/atelier/node_modules/mermaid/dist/mermaid.min.js"></script>
+<script>
+// Faces: the app's own drawings (faces.js, exported from the running app), each copy with its own ids.
+let copy = 0
+const face = (role, size) => FACES.faces[role].replace(/ (width|height)="64"/g, ` $1="${size}"`).replace(/(id="|url\(#)([^")]+)/g, (_, a, id) => `${a}${id}-${copy}`) + ((copy += 1), '')
+document.querySelectorAll('[data-face]').forEach((el) => (el.outerHTML = face(el.dataset.face, el.dataset.size)))
+for (const [r, c] of Object.entries(FACES.colors)) document.documentElement.style.setProperty(`--c-${r}`, c)
+
+// The cover's background: Jarvis's slices, very faint.
+const ROLES = ['researcher', 'planner', 'builder', 'implementer', 'reviewer', 'investigator', 'demo', 'foundation-updater', 'release']
+const sl = document.getElementById('cover-slices')
+const cx = 190, cy = 40, R = 400
+sl.innerHTML = ROLES.map((r, k) => {
+  const a0 = ((-20 + (k * 360) / 9) * Math.PI) / 180, a1 = ((-20 + ((k + 1) * 360) / 9) * Math.PI) / 180
+  return `<path d="M${cx} ${cy}L${cx + R * Math.sin(a0)} ${cy - R * Math.cos(a0)}L${cx + R * Math.sin(a1)} ${cy - R * Math.cos(a1)}Z" fill="${FACES.colors[r]}"/>`
+}).join('')
+
+// Who worked (fictional figures for the mock-up).
+const TEAM = [
+  ['planner', 'Planificateur', '7 plans', '2 h 10', 'Opus', 14],
+  ['implementer', 'Implémenteur', '7 tickets', '9 h 40', 'Opus', 31],
+  ['builder', 'Builder', '23 tâches', '11 h 05', 'Sonnet', 27],
+  ['reviewer', 'Relecteur', '9 revues', '1 h 50', 'Opus', 9],
+  ['demo', 'Démo', '6 démos', '2 h 35', 'Sonnet', 8],
+  ['release', 'Livraison', '6 envois', '1 h 15', 'Sonnet', 4],
+  ['investigator', 'Enquêteur', '2 enquêtes', '0 h 40', 'Opus', 3],
+]
+document.getElementById('cover-team').innerHTML = TEAM.map(([r]) => face(r, 30)).join('')
+document.getElementById('members').innerHTML =
+  `<div class="member" style="padding-top:0;border:0;font-size:8pt;color:var(--ink-3);text-transform:uppercase;letter-spacing:.05em;font-weight:600"><span></span><span>Agent</span><span>Part de l'usage IA</span><span style="text-align:right">Temps</span><span style="text-align:right">Modèle</span></div>` +
+  `<div class="member">${face('jarvis', 30)}<div><div class="name">Jarvis</div><div class="model">le cerveau · 1 conversation</div></div><div class="track"><i style="width:${4 * 3}%;background:var(--accent)"></i></div><span class="mono" style="text-align:right">14 j</span><span class="model" style="text-align:right">Opus · 4 %</span></div>` +
+  TEAM.map(([r, name, did, time, model, share]) => `<div class="member">${face(r, 30)}<div><div class="name" style="color:${FACES.colors[r]}">${name}</div><div class="model">${did}</div></div><div class="track"><i style="width:${share * 3}%;background:${FACES.colors[r]}"></i></div><span class="mono" style="text-align:right">${time}</span><span class="model" style="text-align:right">${model} · ${share} %</span></div>`).join('')
+
+mermaid.initialize({ startOnLoad: false, theme: 'base', fontFamily: 'Figtree', themeVariables: { fontFamily: 'Figtree', fontSize: '13px', primaryColor: '#ffffff', primaryBorderColor: '#c9ccd3', primaryTextColor: '#2a2b33', lineColor: '#8b8f99', secondaryColor: '#eef6fb', tertiaryColor: '#f6f7f9' } })
+Promise.all([document.fonts.load('400 10pt "Geist Mono"'), document.fonts.load('400 10pt Figtree')]).then(() => mermaid.run()).then(() => (document.body.dataset.ready = '1'))
+</script>
+</body>
+</html>
