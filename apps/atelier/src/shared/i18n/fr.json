@@ -1820,6 +1820,10 @@
     "sample": "Mission d'exemple",
     "sampleRow": "Exemple · 5 tickets (maquette)",
     "views": "Ce que le panneau de droite ouvre",
+    "history": {
+      "back": "Vue précédente",
+      "forward": "Vue suivante"
+    },
     "tabs": {
       "tickets": "Tickets",
       "ticketsCount": "Tickets · {{n}}",

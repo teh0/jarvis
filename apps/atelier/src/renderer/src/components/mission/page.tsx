@@ -16,6 +16,11 @@ import { MissionJournal } from './journal'
 import { MissionGallery, useGallery } from './gallery'
 import { GalleryContext } from '@/components/content/keep'
 import { TeamToggle, useTeamView } from '@/components/conversation/teamNow'
+import { Button } from '@/components/ui/button'
+import { Tooltip } from '@/components/ui/tooltip'
+import { Shortcut } from '@/components/ui/kbd'
+import { ArrowLeft, ArrowRight } from '@/components/ui/icons'
+import { canStep, NO_HISTORY, step, stepOfKey, visit, type PaneHistory } from './paneHistory'
 
 /** What the page's right panel holds: one of the mission's views. */
 type Pane = { kind: 'view'; view: PaneView }
@@ -51,9 +56,12 @@ export function MissionPage({ mission: m, projectName, asking, diff, ctx, events
   const [teamView] = useTeamView()
   const [pane, setPane] = useState<Pane | null>(null)
   const [sheet, setSheet] = useState<Sheet | null>(null)
+  // The views the panel went through, back and forward with its arrows (paneHistory.ts).
+  const [history, setHistory] = useState<PaneHistory>(NO_HISTORY)
   useEffect(() => {
     setPane(null)
     setSheet(null)
+    setHistory(NO_HISTORY)
   }, [m.id])
   const openTicket = (id: string, tab: TicketTab | null = null): void => setSheet({ id, tab, agent: null })
   // The shell's panel opening (an agent's thread, a page) takes the place.
@@ -64,7 +72,16 @@ export function MissionPage({ mission: m, projectName, asking, diff, ctx, events
   }, [shell.open])
   const open = (p: Pane | null): void => {
     setPane(p)
-    if (p) shell.close()
+    if (!p) return
+    setHistory((h) => visit(h, p.view))
+    shell.close()
+  }
+  /** One view back (`-1`) or forward (`1`) in the panel's history. */
+  const go = (by: -1 | 1): void => {
+    const h = step(history, by)
+    if (h === history) return
+    setHistory(h)
+    setPane({ kind: 'view', view: h.stack[h.at] })
   }
   const now = useNow(m.runs.some((r) => !r.ended_at))
   // Its gallery, read here for its pane and for its conversation, where a media is kept from (content/keep.tsx).
@@ -90,13 +107,19 @@ export function MissionPage({ mission: m, projectName, asking, diff, ctx, events
 
   // The panel's views from the keyboard (Theo, 2026-10-29): ⌘1, ⌘2… open them in the head's order — again closes, as
   // a click —, read from the key itself so a French keyboard needs no ⇧ for its digits (« pas pratique sur Mac »);
-  // ⌥⌘→ and ⌥⌘← (or ⌃Tab and ⌃⇧Tab) step to the next and the previous; not while a ticket or a dialog is open over the page.
-  const keys = useRef({ view, sheet, open })
-  keys.current = { view, sheet, open }
+  // ⌥⌘→ and ⌥⌘← (or ⌃Tab and ⌃⇧Tab) step to the next and the previous; ⌘[ and ⌘] go back and forward in the panel's
+  // history; not while a ticket or a dialog is open over the page.
+  const keys = useRef({ view, sheet, open, go })
+  keys.current = { view, sheet, open, go }
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
-      const { view: now, sheet: over, open: show } = keys.current
+      const { view: now, sheet: over, open: show, go: move } = keys.current
       if (over || document.querySelector('[role=dialog]')) return
+      const by = now ? stepOfKey(e) : undefined
+      if (by) {
+        e.preventDefault()
+        return move(by)
+      }
       const to = paneOfKey(e, now)
       if (to === undefined) return
       e.preventDefault()
@@ -135,7 +158,11 @@ export function MissionPage({ mission: m, projectName, asking, diff, ctx, events
         </div>
         {pane && (
           <aside aria-label={t(`missionChannel.tabs.${pane.view}`)} className="flex w-[min(560px,46%)] shrink-0 flex-col border-l border-region bg-column">
-            <header className="flex h-12 shrink-0 items-center gap-2 pr-2 pl-5">
+            <header className="flex h-12 shrink-0 items-center gap-2 px-2">
+              <span className="flex shrink-0 items-center">
+                <HistoryArrow by={-1} disabled={!canStep(history, -1)} onClick={() => go(-1)} />
+                <HistoryArrow by={1} disabled={!canStep(history, 1)} onClick={() => go(1)} />
+              </span>
               <h2 className="min-w-0 flex-1 truncate heading-sm text-default">{t(`missionChannel.tabs.${pane.view}`)}</h2>
               <CloseButton onClick={() => open(null)} label={t('shell.panel.close')} />
             </header>
@@ -153,6 +180,26 @@ export function MissionPage({ mission: m, projectName, asking, diff, ctx, events
       </div>
       <MissionTicketSheet mission={m} ctx={ctx} now={now} sheet={sheet} onSheet={setSheet} />
     </div>
+  )
+}
+
+/** The panel's back or forward arrow, its shortcut in its tooltip; faded when there is nowhere to go that way. */
+function HistoryArrow({ by, disabled, onClick }: { by: -1 | 1; disabled: boolean; onClick: () => void }): React.JSX.Element {
+  const label = t(by < 0 ? 'missionChannel.history.back' : 'missionChannel.history.forward')
+  const Icon = by < 0 ? ArrowLeft : ArrowRight
+  return (
+    <Tooltip
+      label={
+        <span className="flex items-center gap-3">
+          {label}
+          <Shortcut keys={by < 0 ? '⌘[' : '⌘]'} />
+        </span>
+      }
+    >
+      <Button variant="quiet" size="icon-sm" type="button" className="disabled:opacity-30" disabled={disabled} onClick={onClick} aria-label={label}>
+        <Icon />
+      </Button>
+    </Tooltip>
   )
 }
 
