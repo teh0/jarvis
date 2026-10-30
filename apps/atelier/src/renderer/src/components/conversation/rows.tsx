@@ -5,11 +5,13 @@ import { codeComponents } from '@/components/content/code'
 import { richComponents, richRehype, richRemark } from '@/components/content/rich'
 import remarkGfm from 'remark-gfm'
 import { cn } from 'cn'
-import { ChevronRight, Quotes } from '@/components/ui/icons'
+import { ChevronRight, FileText, Quotes } from '@/components/ui/icons'
 import type { ChatItem } from '../../../../shared/chat'
 import { formatDuration } from '../../../../shared/format'
 import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'
+import { Pressable } from '@/components/ui/pressable'
+import { attachedFiles, fileParts } from './attachments'
 import { MediaViewer } from '@/components/ui/media-viewer'
 import { ThreadImage } from '@/components/content/keep'
 import { AnsweredQuestion } from '@/components/question/answered'
@@ -47,7 +49,7 @@ export function YourWords({ item, ctx, jarvis = false }: { item: Extract<ChatIte
   let n = 0
   while (n < lines.length && /^>/.test(lines[n])) n++
   const quoted = lines.slice(0, n).map((l) => l.replace(/^> ?/, '')).join('\n')
-  const rest = lines.slice(n).join('\n').trim()
+  const { text: rest, files } = attachedFiles(lines.slice(n).join('\n').trim())
   return (
     <div className={cn('flex min-w-0 flex-col gap-1', item.pending && 'opacity-60')}>
       {quoted && (
@@ -58,6 +60,13 @@ export function YourWords({ item, ctx, jarvis = false }: { item: Extract<ChatIte
       )}
       {item.images.length > 0 && <Thumbnails images={item.images} />}
       {rest && <p className="text-md whitespace-pre-wrap text-default">{rest}</p>}
+      {files.length > 0 && (
+        <div className="flex flex-col gap-1.5 pt-0.5">
+          {files.map((f) => (
+            <FileCard key={f} path={f} />
+          ))}
+        </div>
+      )}
       {item.pending && (
         <span className="flex items-center gap-2 text-xs text-muted">
           {t('chatView.pending')}
@@ -67,6 +76,29 @@ export function YourWords({ item, ctx, jarvis = false }: { item: Extract<ChatIte
         </span>
       )}
     </div>
+  )
+}
+
+/**
+ * A file joined to your message, as an attachment on Discord: its kind on a tile, its name, its kind and folder in grey;
+ * a click opens it with the Mac's own app for it (Preview for a PDF). The path, which the AI reads, on hover.
+ */
+function FileCard({ path }: { path: string }): React.JSX.Element {
+  const { name, kind, folder } = fileParts(path)
+  return (
+    <Pressable
+      onClick={() => window.atelier.revealInFinder(path)}
+      title={path}
+      className="flex w-fit max-w-thread min-w-0 items-center gap-3 rounded-card border border-subtle bg-input py-2 pr-4 pl-2 text-left transition-colors duration-120 hover:border-strong"
+    >
+      <span className="grid size-10 shrink-0 place-items-center rounded-control bg-hover text-muted">
+        <FileText className="size-5" aria-hidden />
+      </span>
+      <span className="flex min-w-0 flex-col">
+        <span className="truncate text-sm font-medium text-default">{name}</span>
+        <span className="truncate text-xs text-muted">{[kind, folder].filter(Boolean).join(' · ')}</span>
+      </span>
+    </Pressable>
   )
 }
 

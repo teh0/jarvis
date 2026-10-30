@@ -1,6 +1,7 @@
 // The thread's composer: its box, its pasted images and its drafts kept per conversation.
 import { useEffect, useRef, useState } from 'react'
 import { cn } from 'cn'
+import { withFiles } from './attachments'
 import { quoteParts } from './quote'
 import { ArrowUp, FileText, Notification, Plus, Quotes, Stop, X } from '@/components/ui/icons'
 import { t } from '../../../../shared/i18n'
@@ -170,9 +171,8 @@ export function Composer({
   }, [quote])
   const go = (): void => {
     if (!ready) return
-    const joined = files.length > 0 ? `\n\n${t('chatView.filesJoined')}\n${files.map((f) => `- ${f.path}`).join('\n')}` : ''
     const quoted = quote ? `${quote.split('\n').map((l) => `> ${l}`).join('\n')}\n\n` : ''
-    onSend(`${quoted}${text.trim()}${joined}`.trim(), images)
+    onSend(withFiles(`${quoted}${text.trim()}`, files.map((f) => f.path)).trim(), images)
     setText('')
     setImages([])
     setFiles([])
