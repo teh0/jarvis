@@ -210,6 +210,13 @@
   .doc ul[data-type="taskList"] li > div > p { margin: 0; }
 }
 
+/* A quote in Markdown read through `Prose` (a question, a panel) reads as in the conversation: a quiet surface, no
+   rail, no added quote marks. Out of any layer, to win over the typography plugin's own rules; its colours point at
+   the roles in tokens.css. */
+.prose blockquote { margin: 12px 0; padding: 6px 12px; border: 0; border-radius: 8px; background: var(--input-bg); font-style: normal; font-weight: inherit; }
+.prose blockquote p { margin: 6px 0; }
+.prose blockquote p::before, .prose blockquote p::after { content: none; }
+
 @keyframes appear {
   from { opacity: 0; transform: translateY(4px); }
   to   { opacity: 1; transform: none; }

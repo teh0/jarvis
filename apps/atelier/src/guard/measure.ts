@@ -88,8 +88,9 @@ function colourVars(sources: Source[]): Map<string, { value: string; path: strin
   }
   return colour
 }
-/** A Tailwind utility's variable: `--color-*`, or a family's own namespace (`--background-color-*`, `--shadow-*`…). */
-const UTILITY = /^--(?:color|background-color|text-color|border-color|shadow)-/
+/** A Tailwind utility's variable: `--color-*`, or a family's own namespace (`--background-color-*`, `--shadow-*`…), or
+ *  the typography plugin's (`--tw-prose-*`). */
+const UTILITY = /^--(?:color|background-color|text-color|border-color|shadow|tw-prose)-/
 /** A role; inside the token file, also the palette and a utility that points at a role. */
 const isRole = (name: string, def: { value: string; path: string }): boolean =>
   ROLES.includes(name) ||

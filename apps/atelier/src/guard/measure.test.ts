@@ -104,12 +104,12 @@ describe('what the guard counts', () => {
     const files = [
       src(
         `${R}tokens.css`,
-        ':root { --palette-grey-190: oklch(0.19 0 0); --tint: oklch(0.2 0 0); } :root { --bg-base-low: var(--palette-grey-190); } @theme inline { --background-color-base-low: var(--bg-base-low); --text-color-x: var(--palette-grey-190); }',
+        ':root { --palette-grey-190: oklch(0.19 0 0); --tint: oklch(0.2 0 0); } :root { --bg-base-low: var(--palette-grey-190); } @theme inline { --background-color-base-low: var(--bg-base-low); --text-color-x: var(--palette-grey-190); } .prose { --tw-prose-body: var(--bg-base-low); }',
       ),
-      src(`${R}index.css`, '.a { --palette-red: #f00; }'),
+      src(`${R}index.css`, '.a { --palette-red: #f00; } .prose { --tw-prose-links: var(--bg-base-low); }'),
       src(`${R}A.tsx`, '<i className="bg-[var(--bg-base-low)] text-[var(--palette-grey-190)]" />'),
     ]
-    expect(COUNTERS.nonRoleColorVars(files).sort()).toEqual(['--palette-red', '--text-color-x'])
+    expect(COUNTERS.nonRoleColorVars(files).sort()).toEqual(['--palette-red', '--text-color-x', '--tw-prose-links'])
     expect(COUNTERS.nonRoleColorVarRefs(files)).toEqual([`${R}A.tsx: var(--palette-grey-190)`])
   })
 
