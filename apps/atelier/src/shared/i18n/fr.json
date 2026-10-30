@@ -1519,6 +1519,7 @@
       "history": "Livraisons précédentes",
       "pipeline": "Les étapes de la livraison",
       "live": "en cours · {{time}}",
+      "stale": "plus attendu",
       "askMe": "Des envois attendent mon oui dans les livraisons : pose-moi la question, avec ce qui part et sa preuve.",
       "gate": { "person": "ton oui" },
       "state": { "running": "en cours", "done": "réussi", "failed": "échec", "waiting_person": "t'attend", "waiting_external": "attend l'extérieur", "rolled_back": "retour arrière" }

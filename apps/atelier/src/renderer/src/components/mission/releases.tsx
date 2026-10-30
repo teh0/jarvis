@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
 import { cn } from 'cn'
 import type { MissionView } from '../../../../shared/entities'
-import type { MissionReleases as Releases, ReleaseStage, ShipmentState, ShipmentWithTickets } from '../../../../shared/releases'
+import { awaitingShipments, type MissionReleases as Releases, type ReleaseStage, type ShipmentState, type ShipmentWithTickets } from '../../../../shared/releases'
 import { missionTicketTag } from '../../../../shared/missionNumber'
 import { t } from '../../../../shared/i18n'
 import type { Ctx } from '@/components/mission/types'
 import { proofTests } from './releaseProof'
-import { awaitingYes, byDay, latestAt, releasesOf, standingOf, trackOf, type Release } from './releaseTrack'
+import { byDay, latestAt, releasesOf, standingOf, trackOf, type Release } from './releaseTrack'
 import { BellFill, Check, ChevronRight, ExternalLink, GitCommitFill, RocketLaunchFill, X } from '@/components/ui/icons'
 import { Pipeline, type PipelineNode, type PipelineState } from '@/components/ui/pipeline'
 import { relativeTime } from '../../../../shared/format'
@@ -68,16 +68,20 @@ export function ReleaseList({ r, mission: m, ctx, ticket = null, asking = false 
   if (!r || shipments.length === 0) return <EmptyState icon={RocketLaunchFill}>{t(ticket ? 'mission.releases.noneTicket' : 'mission.releases.none')}</EmptyState>
   // The part named only when the project ships more than one.
   const parts = new Set(r.stages.map((s) => s.part)).size
+  // The yes still awaited: a ticket shipped or dropped, or a stage passed since, waits on no one (shared/releases.ts).
+  const settled = new Set(m.tickets.filter((x) => x.status === 'shipped' || x.status === 'dropped').map((x) => x.id))
+  const waits = new Set(awaitingShipments(shipments, (id) => settled.has(id)).map((s) => s.id))
   const all = releasesOf(shipments)
-  const drawn = all.filter((x, k) => k === 0 || x.shipments.some((s) => s.state !== 'done'))
+  // Drawn: the latest, and any other not done whose tickets are not all shipped since (a failure redone by another release).
+  const drawn = all.filter((x, k) => k === 0 || (standingOf(x, waits) !== 'done' && !x.tickets.every((id) => settled.has(id))))
   const past = all.filter((x) => !drawn.includes(x)).flatMap((x) => x.shipments)
-  const waiting = awaitingYes(drawn).length
+  const waiting = waits.size
   const prsOf = (s: ShipmentWithTickets): { url: string; repo: string; number: number }[] => m.tickets.filter((x) => s.tickets.includes(x.id)).flatMap((x) => x.prs ?? [])
   return (
     <div className="flex flex-col gap-6 px-3 py-3">
       {waiting > 0 && <AwaitingYes count={waiting} asking={asking} ctx={ctx} />}
       {drawn.map((x) => (
-        <ReleasePipeline key={x.key} release={x} stages={r.stages} withPart={parts > 1} idOf={idOf} prsOf={prsOf} />
+        <ReleasePipeline key={x.key} release={x} stages={r.stages} waits={waits} withPart={parts > 1} idOf={idOf} prsOf={prsOf} />
       ))}
       {past.length > 0 && (
         <section className="flex flex-col gap-3">
@@ -91,6 +95,7 @@ export function ReleaseList({ r, mission: m, ctx, ticket = null, asking = false 
                     key={s.id}
                     s={s}
                     stage={r.stages.find((y) => y.part === s.part && y.key === s.stage)}
+                    stale={s.state === 'waiting_person' && !waits.has(s.id)}
                     withPart={parts > 1}
                     idOf={idOf}
                     prs={prsOf(s)}
@@ -143,7 +148,7 @@ function AwaitingYes({ count, asking, ctx }: { count: number; asking: boolean; c
  * release there — the last one a rocket, the others a commit —; a stage that ran opens its proof, commit and links
  * under it.
  */
-function ReleasePipeline({ release: x, stages, withPart, idOf, prsOf }: { release: Release; stages: ReleaseStage[]; withPart: boolean; idOf: (id: string) => string; prsOf: (s: ShipmentWithTickets) => { url: string; repo: string; number: number }[] }): React.JSX.Element {
+function ReleasePipeline({ release: x, stages, waits, withPart, idOf, prsOf }: { release: Release; stages: ReleaseStage[]; waits: ReadonlySet<string>; withPart: boolean; idOf: (id: string) => string; prsOf: (s: ShipmentWithTickets) => { url: string; repo: string; number: number }[] }): React.JSX.Element {
   const [open, setOpen] = useState<string | null>(null)
   const latest = (key: string): ShipmentWithTickets | undefined => latestAt(x, key)
   const track = trackOf(x, stages)
@@ -152,7 +157,9 @@ function ReleasePipeline({ release: x, stages, withPart, idOf, prsOf }: { releas
   const nodes: PipelineNode[] = track.map((st) => {
     const s = latest(st.key)
     const tests = s ? proofTests(s.proof) : null
-    const state = s ? NODE[s.state] : 'todo'
+    // A yes no longer awaited (its stage passed since, its tickets shipped): grey, said so, never amber.
+    const stale = s?.state === 'waiting_person' && !waits.has(s.id)
+    const state = stale ? 'external' : s ? NODE[s.state] : 'todo'
     return {
       id: st.key,
       label: st.label,
@@ -160,6 +167,7 @@ function ReleasePipeline({ release: x, stages, withPart, idOf, prsOf }: { releas
       icon: st.key === last ? RocketLaunchFill : GitCommitFill,
       status:
         !s ? (st.gate === 'person' ? t('mission.releases.gate.person') : undefined)
+        : stale ? t('mission.releases.stale')
         : s.state === 'running' ? t('mission.releases.live', { time: relativeTime(s.started_at) })
         : s.state === 'waiting_person' ? t('mission.releases.gate.person')
         : s.state === 'done' ? when(s.updated_at)
@@ -174,7 +182,7 @@ function ReleasePipeline({ release: x, stages, withPart, idOf, prsOf }: { releas
   return (
     <section className="flex flex-col gap-3">
       <header className="flex min-w-0 items-baseline gap-2 px-2">
-        <h3 className="shrink-0 text-sm font-medium text-default">{t(`mission.releases.standing.${standingOf(x)}`)}</h3>
+        <h3 className="shrink-0 text-sm font-medium text-default">{t(`mission.releases.standing.${standingOf(x, waits)}`)}</h3>
         <span className="min-w-0 truncate text-xs text-subtle">
           {tags.length > 3 ? (
             <Tooltip label={tags.join(', ')}>
@@ -238,9 +246,9 @@ const when = (iso: string): string => (new Date(iso).toDateString() === new Date
  * proof in a few words — its state in words only when it isn't done —; a click unfolds the proof as declared, the commit
  * and the links.
  */
-function ShipmentRow({ s, stage, withPart, idOf, prs, open, onToggle }: { s: ShipmentWithTickets; stage: ReleaseStage | undefined; withPart: boolean; idOf: (id: string) => string; prs: { url: string; repo: string; number: number }[]; open: boolean; onToggle: () => void }): React.JSX.Element {
+function ShipmentRow({ s, stage, stale, withPart, idOf, prs, open, onToggle }: { s: ShipmentWithTickets; stage: ReleaseStage | undefined; /** a yes no longer awaited */ stale: boolean; withPart: boolean; idOf: (id: string) => string; prs: { url: string; repo: string; number: number }[]; open: boolean; onToggle: () => void }): React.JSX.Element {
   const tests = proofTests(s.proof)
-  const word = s.state === 'done' ? '' : t(`mission.releases.state.${s.state}` as Parameters<typeof t>[0])
+  const word = stale ? t('mission.releases.stale') : s.state === 'done' ? '' : t(`mission.releases.state.${s.state}` as Parameters<typeof t>[0])
   const meta = [
     // Its tickets of this mission: another mission's carried along has no name here.
     carriedOf(s.tickets.map(idOf).filter(Boolean)),
@@ -254,14 +262,14 @@ function ShipmentRow({ s, stage, withPart, idOf, prs, open, onToggle }: { s: Shi
   return (
     <li className="flex flex-col">
       <Pressable onClick={more ? onToggle : undefined} aria-expanded={more ? open : undefined} className={cn('group flex min-h-14 w-full min-w-0 items-center gap-3 rounded-md px-2 py-2 text-left transition-colors duration-120', more && 'hover:bg-hover', open && 'bg-hover')}>
-        <StateMark state={s.state} />
+        <StateMark state={stale ? 'waiting_external' : s.state} />
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate text-sm font-medium text-default">
             {stage?.label ?? s.stage}
             {withPart && <span className="font-normal text-subtle"> · {s.part}</span>}
           </span>
           <span className="flex min-w-0 items-center gap-1.5 text-xs text-subtle">
-            {word && <span className={cn('shrink-0 font-medium', s.state === 'waiting_person' ? 'text-warning-text' : s.state === 'failed' || s.state === 'rolled_back' ? 'text-danger-text' : s.state === 'running' ? 'text-accent-text' : '')}>{word}</span>}
+            {word && <span className={cn('shrink-0 font-medium', stale ? '' : s.state === 'waiting_person' ? 'text-warning-text' : s.state === 'failed' || s.state === 'rolled_back' ? 'text-danger-text' : s.state === 'running' ? 'text-accent-text' : '')}>{word}</span>}
             {word && <span aria-hidden>·</span>}
             <span className="min-w-0 truncate">{meta.join(' · ')}</span>
           </span>

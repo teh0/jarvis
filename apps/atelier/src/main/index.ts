@@ -82,7 +82,7 @@ import * as telegram from './telegram.js'
 import { wroteInstead } from '../shared/reply.js'
 import { electronCipher, nodeFetch, figmaPopups, displayState, signIn, signOut } from './figmaDisplay.js'
 import { figmaChoices } from '../shared/figma.js'
-import { releaseCells, type MissionReleases } from '../shared/releases.js'
+import { awaitingShipments, releaseCells, type MissionReleases } from '../shared/releases.js'
 
 /**
  * What a session gets of Figma: one Framelink per account concerned that has
@@ -1954,7 +1954,9 @@ app.whenReady().then(() => {
         // goes, as release.md names it (2026-10-22: the home said nothing was waiting while a yes was awaited).
         if (state !== 'asks') {
           const r = releasesOfMission(m.id)
-          for (const x of r?.shipments.filter((y) => y.state === 'waiting_person') ?? [])
+          const settled = new Set(tickets.filter((y) => y.status === 'shipped').map((y) => y.id))
+          const gone = new Set(ticketsOfMission(m.id).filter((y) => y.status === 'dropped').map((y) => y.id))
+          for (const x of awaitingShipments(r?.shipments ?? [], (id) => settled.has(id) || gone.has(id)))
             waiting.push({ ...base, kind: 'release', detail: tr('home.releaseWaits', { stage: r!.stages.find((y) => y.part === x.part && y.key === x.stage)?.label ?? x.stage, part: x.part }) })
         }
       }

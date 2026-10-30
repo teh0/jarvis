@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { releaseCells, type ReleaseGate, type ReleaseStage, type ShipmentState, type ShipmentWithTickets } from './releases.js'
+import { awaitingShipments, releaseCells, type ReleaseGate, type ReleaseStage, type ShipmentState, type ShipmentWithTickets } from './releases.js'
 
 const stage = (part: string, position: number, key: string, gate: ReleaseGate = 'auto', more: Partial<ReleaseStage> = {}): ReleaseStage => ({
   project: '/p', part, position, key, label: key, gate, irreversible: 0, retired: 0, updated_at: '', ...more,
@@ -109,5 +109,26 @@ describe('where a ticket is on its way', () => {
     expect(states(r, 'T1', 'API')).toEqual({ preprod: 'done', prod: 'done' })
     expect(states(r, 'T2', 'API')).toEqual({ prod: 'done' })
     expect(r.summary.shipped).toEqual(['T1', 'T2'])
+  })
+})
+
+describe('the shipments still waiting on the yes', () => {
+  const open = (): boolean => false
+  it('drops one a later shipment to the same stage passed, with one of its tickets', () => {
+    const asked = ship('API', 'prod', 'waiting_person', ['a', 'b'])
+    const shipped = ship('API', 'prod', 'done', ['a'])
+    expect(awaitingShipments([asked, shipped], open)).toEqual([])
+  })
+
+  it('keeps one whose stage nothing passed since, or only with other tickets or elsewhere', () => {
+    const asked = ship('API', 'prod', 'waiting_person', ['a'])
+    const others = [ship('API', 'prod', 'done', ['z']), ship('Web', 'prod', 'done', ['a']), ship('API', 'staging', 'done', ['a'])]
+    expect(awaitingShipments([asked, ...others], open)).toEqual([asked])
+  })
+
+  it('drops one whose tickets are all shipped or dropped, renamed parts and all', () => {
+    const asked = ship('SDKs', 'publish', 'waiting_person', ['a', 'b'])
+    expect(awaitingShipments([asked], (x) => x === 'a' || x === 'b')).toEqual([])
+    expect(awaitingShipments([asked], (x) => x === 'a')).toEqual([asked])
   })
 })

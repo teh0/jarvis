@@ -151,3 +151,18 @@ export function releaseCells(
     summary: { waitingPerson: count('waiting_person'), waitingExternal: count('waiting_external'), running: count('running'), failed: count('failed'), shipped },
   }
 }
+
+/**
+ * The shipments that still wait on the person's yes. The log is append-only: a yes given shows as a new shipment, and the
+ * one that waited keeps its state — five such stayed counted on a finished mission (Theo, 2026-10-30). One waits no more
+ * once a later shipment went to the same stage of its part with one of its tickets, or once every ticket it carries is
+ * shipped or dropped (`settled`).
+ */
+export function awaitingShipments<S extends ShipmentWithTickets>(shipments: S[], settled: (ticket: string) => boolean): S[] {
+  return shipments.filter(
+    (s) =>
+      s.state === 'waiting_person' &&
+      !s.tickets.every(settled) &&
+      !shipments.some((y) => y !== s && y.part === s.part && y.stage === s.stage && latestFirst(y, s) < 0 && y.tickets.some((x) => s.tickets.includes(x))),
+  )
+}
