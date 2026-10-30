@@ -3,7 +3,7 @@ import { execFile } from 'node:child_process'
 import { join, relative } from 'node:path'
 import { structuredPatch } from 'diff'
 import type { TrailEvent, TrailHunk } from '../shared/trail.js'
-import { closeRunTree, openRun } from './db.js'
+import { closeRunTree, openRun, reopenRun } from './db.js'
 
 /**
  * WHAT A SESSION READS AND WRITES, AS IT DOES IT.
@@ -89,7 +89,7 @@ type Payload = {
   hook_event_name?: string
   tool_name?: string
   tool_use_id?: string
-  tool_input?: { file_path?: string; notebook_path?: string; content?: string; command?: string; description?: string; subagent_type?: string }
+  tool_input?: { file_path?: string; notebook_path?: string; content?: string; command?: string; description?: string; subagent_type?: string; to?: string }
   tool_response?: { type?: string; structuredPatch?: TrailHunk[] | null; content?: string; stdout?: string; stderr?: string } | null
   error?: string
   agent_id?: string
@@ -115,7 +115,8 @@ function callOf(transcript: string | undefined, agent: string): string {
 
 /**
  * An agent's start or end, for a mission's runs (db.ts): the Agent call that starts it — from the brain,
- * or from another agent (`agent_id` names that one) —, and the SubagentStop that ends it.
+ * or from another agent (`agent_id` names that one) —, the SendMessage that wakes it again, and the SubagentStop
+ * that ends it.
  */
 function recordRun(p: Payload, at: string): void {
   const tool = p.tool_name ?? ''
@@ -129,7 +130,11 @@ function recordRun(p: Payload, at: string): void {
       at,
     })
   else if (p.hook_event_name === 'PostToolUseFailure' && (tool === 'Agent' || tool === 'Task') && p.tool_use_id) closeRunTree(p.tool_use_id, at, 'failed', p.error ?? '')
-  else if (p.hook_event_name === 'SubagentStop' && p.agent_id) {
+  // An agent written to: one that had ended works again (its id, as `to`; another session's name finds no call).
+  else if (p.hook_event_name === 'PreToolUse' && tool === 'SendMessage' && p.tool_input?.to) {
+    const call = callOf(p.transcript_path, p.tool_input.to)
+    if (call) reopenRun(call)
+  } else if (p.hook_event_name === 'SubagentStop' && p.agent_id) {
     const call = callOf(p.transcript_path, p.agent_id)
     if (call) closeRunTree(call, at, 'done', p.last_assistant_message ?? '')
   }

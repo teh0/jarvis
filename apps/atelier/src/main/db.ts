@@ -1511,8 +1511,20 @@ export function closeRunTree(id: string, at: string, outcome: 'done' | 'failed' 
   if (!row.ended_at) d.prepare('update run set ended_at = ?, outcome = ?, summary = ? where id = ?').run(at, final, text, id)
   else if (!row.summary && text) d.prepare('update run set outcome = ?, summary = ? where id = ?').run(final, text, id)
   if (text && final === 'done') tickCommittedFrom(id, text)
+  // Stopped or failed, it stops what it had sent. Handing back, it may leave an agent working in the background (2026-10-30:
+  // an implementer « waiting on the builder's commit ») — that one ends on its own SubagentStop, or with the session.
+  if (final !== 'stopped' && final !== 'failed') return
   const kids = d.prepare('select id from run where parent = ? and ended_at is null').all(id) as { id: string }[]
   for (const k of kids) closeRunTree(k.id, at, final === 'failed' ? 'failed' : 'stopped')
+}
+
+/**
+ * An agent that had ended is written to again (SendMessage): it works again, its run open as it was started, until its next
+ * end brings its new hand-back (2026-10-30: an implementer and its builder resumed this way worked unseen, « je ne vois
+ * pas d'agent qui tourne »).
+ */
+export function reopenRun(id: string): void {
+  open(dbPath()).prepare("update run set ended_at = null, outcome = '', summary = '' where id = ? and ended_at is not null").run(id)
 }
 
 /**

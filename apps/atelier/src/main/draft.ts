@@ -162,6 +162,8 @@ export function settingsFile(id: string, writes = false, suffix = '', memory = '
           { matcher: 'Bash', hooks: [{ type: 'command', command: `"${trailHookFile(folderOf(id))}"`, timeout: 5 }] },
           // An agent starts: a mission's run opens (main/trail.ts, db.ts openRun).
           { matcher: 'Agent|Task', hooks: [{ type: 'command', command: `"${trailHookFile(folderOf(id))}"`, timeout: 5 }] },
+          // An agent written to again: its run opens again (main/trail.ts, db.ts reopenRun).
+          { matcher: 'SendMessage', hooks: [{ type: 'command', command: `"${trailHookFile(folderOf(id))}"`, timeout: 5 }] },
           // An agent a subagent sends runs in the foreground, or is refused (main/trail.ts).
           { matcher: 'Agent|Task', hooks: [{ type: 'command', command: `"${foregroundHookFile(folderOf(id))}"`, timeout: 5 }] },
           {

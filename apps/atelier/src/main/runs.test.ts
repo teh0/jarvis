@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest'
-import { closeRunTree, open, dbPath, openRun, runsOfMission } from './db.js'
+import { closeRunTree, open, dbPath, openRun, reopenRun, runsOfMission } from './db.js'
 
 /**
  * A mission's runs close on whichever event comes first; the hand-back fills in whenever it arrives. The transcript
@@ -46,11 +46,37 @@ describe('closing a mission agent', () => {
     expect(row('r-caps').outcome).toBe('done')
   })
 
-  it('stops the agents it had sent, which cannot outlive it', () => {
+  it('stops the agents it had sent when it is stopped or fails', () => {
     seed('r-lead')
     seed('r-kid', 'r-lead')
-    closeRunTree('r-lead', '2026-10-25T09:00:00Z', 'done', 'Status: done')
+    closeRunTree('r-lead', '2026-10-25T09:00:00Z', 'stopped')
     expect(row('r-kid')).toMatchObject({ outcome: 'stopped', ended_at: '2026-10-25T09:00:00Z' })
+  })
+
+  it('leaves the agents it sent in the background working when it hands back', () => {
+    // 2026-10-30: an implementer handed back « waiting on the builder's commit » while its builder still worked.
+    seed('r-waits')
+    seed('r-bg', 'r-waits')
+    closeRunTree('r-waits', '2026-10-25T09:00:00Z', 'done', 'Status: done')
+    expect(row('r-bg').ended_at).toBeNull()
+  })
+})
+
+describe('an agent written to again (SendMessage)', () => {
+  it('works again, and keeps the hand-back of its new end', () => {
+    seed('r-again')
+    closeRunTree('r-again', '2026-10-25T09:00:00Z', 'done', 'Status: done\nFirst answer')
+    reopenRun('r-again')
+    expect(row('r-again')).toMatchObject({ ended_at: null, outcome: '', summary: '' })
+    closeRunTree('r-again', '2026-10-25T09:10:00Z', 'done', 'Status: done\nSecond answer')
+    expect(row('r-again')).toMatchObject({ ended_at: '2026-10-25T09:10:00Z', summary: 'Status: done\nSecond answer' })
+  })
+
+  it('changes nothing for one still working, or unknown', () => {
+    seed('r-busy')
+    reopenRun('r-busy')
+    reopenRun('nobody')
+    expect(row('r-busy').ended_at).toBeNull()
   })
 })
 
