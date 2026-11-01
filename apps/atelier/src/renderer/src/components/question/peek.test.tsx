@@ -2,11 +2,12 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, render } from '@testing-library/react'
 import { AskWindow } from './window'
+import type { PeekMood } from './peek'
 import peekCss from './peek.css?raw'
 
 afterEach(cleanup)
 
-const open = (peek: boolean): void =>
+const open = (peek?: PeekMood): void =>
   void render(
     <AskWindow open onClose={() => undefined} title="Jarvis asks you" closeLabel="Later" peek={peek}>
       <p>What should we do?</p>
@@ -18,7 +19,7 @@ const rule = (selector: string): string => peekCss.match(new RegExp(`(?:^|\\n)${
 
 describe('Jarvis peeking over the question window', () => {
   it('draws his face behind the card, his arms behind it and his hands in front of it', () => {
-    open(true)
+    open('read')
     const peek = document.querySelector('[data-peek]')
     expect(peek).not.toBeNull()
     expect(peek?.querySelector('.peek-body .agent-face')).not.toBeNull()
@@ -29,8 +30,13 @@ describe('Jarvis peeking over the question window', () => {
     expect(document.querySelector('.ask-peek > .z-1')?.textContent).toContain('What should we do?')
   })
 
-  it('is not there in a window that is not his question (a secret asked)', () => {
-    open(false)
+  it('wears no glasses to read a question', () => {
+    open('read')
+    expect(document.querySelector('.peek-shades')).toBeNull()
+  })
+
+  it('is not there in a window that does not ask for him', () => {
+    open()
     expect(document.querySelector('[data-peek]')).toBeNull()
     expect(document.querySelector('.ask-peek')).toBeNull()
   })

@@ -27,6 +27,11 @@
 @media (max-height: 760px) {
   .ask-peek { --peek-size: 160px; }
 }
+/* Keeping watch over a secret, he rises a little higher: his dark glasses whole over the card's top. */
+.ask-peek:has([data-peek="secret"]) {
+  --peek-rise: calc(var(--peek-size) * -0.58);
+  --peek-room: calc(var(--peek-size) * 0.58 + 4px);
+}
 
 /* Laid over the frame, under the pointer's notice; no stacking of its own, so its pieces layer with the card. */
 .jarvis-peek { position: absolute; inset: 0; pointer-events: none; }
@@ -59,6 +64,35 @@
   25% { transform: translateY(var(--peek-rise)) rotate(-2deg) translateX(calc(-5 * var(--peek-unit))); }
   50% { transform: translateY(calc(var(--peek-rise) + 1 * var(--peek-unit))) rotate(1.5deg) translateX(calc(5 * var(--peek-unit))); }
   75% { transform: translateY(var(--peek-rise)) rotate(-1deg) translateX(calc(-3 * var(--peek-unit))); }
+}
+
+/* The secret agent (peek.tsx `secret`): his glasses over his face, in its own box; his head turns to look left, then
+   right, then back, and the lenses glance the same way — a glint crosses them once the coast is clear. */
+.peek-shades { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.peek-lens { fill: var(--figure-shadow); stroke: var(--figure-graphite); stroke-width: 0.25; }
+.peek-shades-brow { fill: none; stroke: var(--figure-shadow); stroke-width: 0.8; stroke-linecap: round; }
+.peek-shades-arm { fill: none; stroke: var(--figure-shadow); stroke-width: 0.6; stroke-linecap: round; }
+.peek-glint { fill: none; stroke: var(--figure-paper); stroke-width: 0.9; stroke-linecap: round; opacity: 0; }
+[data-peek="secret"] .peek-body { animation: peek-rise 2.3s cubic-bezier(0.3, 0.9, 0.4, 1) both, peek-watch 7s ease-in-out 2.5s infinite; }
+[data-peek="secret"] .peek-glance { animation: peek-glance 7s ease-in-out 2.5s infinite; }
+[data-peek="secret"] .peek-glint { animation: peek-glint 7s ease-in-out 2.5s infinite; }
+/* His head: still, a quick turn to his left and a hold, back, to his right and a hold, back, the coast clear. */
+@keyframes peek-watch {
+  0%, 8%, 44%, 52%, 88%, 100% { transform: translateY(var(--peek-rise)) rotate(0); }
+  14%, 32% { transform: translateY(var(--peek-rise)) translateX(calc(-7 * var(--peek-unit))) rotate(-4deg); }
+  58%, 76% { transform: translateY(var(--peek-rise)) translateX(calc(7 * var(--peek-unit))) rotate(4deg); }
+}
+/* His eyes behind the lenses, the same way a beat earlier: a glance leads the head. */
+@keyframes peek-glance {
+  0%, 6%, 42%, 50%, 86%, 100% { transform: translateX(0); }
+  11%, 34% { transform: translateX(-1.1px); }
+  55%, 78% { transform: translateX(1.1px); }
+}
+@keyframes peek-glint {
+  0%, 88% { opacity: 0; transform: translateX(0); }
+  90% { opacity: 0.55; }
+  97% { opacity: 0.4; transform: translateX(13px); }
+  100% { opacity: 0; transform: translateX(13px); }
 }
 
 /* The arms, behind the card, and the hands, in front of it: each a drawing of 110 × 180 at the card's top corners. */

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'
-import { AskTile, AskWindow } from '@/components/question/window'
-import { KeyRound, Locked } from '@/components/ui/icons'
+import { AskWindow } from '@/components/question/window'
+import { Locked } from '@/components/ui/icons'
 
 type Request = Awaited<ReturnType<typeof window.atelier.secrets.requests>>[number]
 
@@ -57,7 +57,8 @@ export function SecretWindow({
     <AskWindow
       open
       onClose={onClose ?? (() => answer(null))}
-      face={<AskTile color="var(--warning)" icon={KeyRound} />}
+      // He keeps watch over it in person, dark glasses on (question/peek.tsx): no tile in its head.
+      peek="secret"
       title={t('secretRequest.from', { project })}
       from={t('secretRequest.bar', { project })}
       closeLabel={t('secretRequest.refuse')}

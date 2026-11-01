@@ -130,7 +130,7 @@ export default function QuestionCard({
           open
           onClose={close}
           // He is there in person, peeking over the window: no small face of his in its head any more.
-          peek
+          peek="read"
           title={t('questionCard.asks')}
           from={from || undefined}
           aside={round ? <RoundSteps at={open} count={qs.length} done={(k) => !!answers[k]} /> : undefined}

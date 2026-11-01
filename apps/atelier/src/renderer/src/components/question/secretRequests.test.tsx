@@ -34,9 +34,9 @@ describe('SecretWindow', () => {
     expect(onFromEnv).toHaveBeenCalledWith('.env.local')
   })
 
-  it('opens without Jarvis peeking over it: the secret window keeps its own tile', () => {
+  it('opens with Jarvis keeping watch over it, dark glasses on', () => {
     render(<SecretWindow request={request} project="appwin-v2" onAnswer={vi.fn()} onFromEnv={vi.fn()} />)
-    expect(document.querySelector('.ask-peek')).toBeNull()
+    expect(document.querySelector('[data-peek="secret"] .peek-shades')).not.toBeNull()
     expect(document.body.textContent).toContain('STRIPE_SECRET_KEY')
   })
 })

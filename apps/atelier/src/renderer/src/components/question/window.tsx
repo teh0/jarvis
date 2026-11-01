@@ -4,7 +4,7 @@ import { X } from '@/components/ui/icons'
 import { StateDot } from '@/components/ui/state-dot'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogClose, DialogSheet, DialogTitle } from '@/components/ui/dialog'
-import { JarvisPeek } from '@/components/question/peek'
+import { JarvisPeek, type PeekMood } from '@/components/question/peek'
 
 /**
  * The window I open when I need you (a question, a secret): a medium modal centred over the shell, the veil dimming it,
@@ -24,7 +24,7 @@ export function AskWindow({
   closeLabel,
   footer,
   children,
-  peek = false,
+  peek,
   className,
 }: {
   open: boolean
@@ -40,8 +40,8 @@ export function AskWindow({
   closeLabel: string
   footer?: React.ReactNode
   children: React.ReactNode
-  /** Jarvis peeking over the window, in person */
-  peek?: boolean
+  /** Jarvis peeking over the window, in person: reading the question with you, or keeping watch over a secret */
+  peek?: PeekMood
   className?: string
 }): React.JSX.Element {
   return (
@@ -52,7 +52,7 @@ export function AskWindow({
         onOpenAutoFocus={(e) => e.preventDefault()}
         className={cn('w-[min(680px,calc(100%-2rem))] flex-col font-sans text-default', peek ? 'ask-peek' : 'max-h-[min(760px,calc(100%-4rem))]', className)}
       >
-        {peek && <JarvisPeek />}
+        {peek && <JarvisPeek mood={peek} />}
         {/* With him, the card is this inner surface (the frame's, drawn again), over his body and arms and under his hands. */}
         <div className={cn('flex min-h-0 w-full flex-1 flex-col', peek && 'relative z-1 overflow-hidden rounded-card border border-muted bg-base-low')}>
           <div className="flex shrink-0 items-center gap-3 px-6 pt-5 pb-4">

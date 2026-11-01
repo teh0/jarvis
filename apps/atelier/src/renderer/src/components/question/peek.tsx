@@ -1,5 +1,5 @@
 // Jarvis in person over the window where he asks you something: he climbs up from behind it and reads it with you.
-import { useEffect, useRef } from 'react'
+import { useEffect, useId, useRef } from 'react'
 import { JarvisMark } from '@/components/ui/jarvis-mark'
 import { watchFigure } from '@/components/ui/agent-figure-watch'
 import './peek.css'
@@ -35,21 +35,56 @@ function Side({ side }: { side: 'l' | 'r' }): React.JSX.Element {
   )
 }
 
+/** How he peeks: reading your question with you, or keeping watch while you hand over a secret. */
+export type PeekMood = 'read' | 'secret'
+
+/** The two lenses, flat on top and round below, as a secret agent's. */
+const LENS = 'M5.2 9 H11.6 V10.5 Q11.6 13.1 9.1 13.1 H7.7 Q5.2 13.1 5.2 10.5 Z M12.4 9 H18.8 V10.5 Q18.8 13.1 16.3 13.1 H14.9 Q12.4 13.1 12.4 10.5 Z'
+
+/**
+ * A secret agent's dark glasses, over his eyes in his face's own box of 24 (ui/jarvis-mark.tsx: eyes at 8.6 and 15.4,
+ * 10.9 down): two black lenses under one straight brow, their arms to the screen's edges, a glint that crosses them when the coast is
+ * clear. The lenses glance left and right with his head (peek.css).
+ */
+function Shades(): React.JSX.Element {
+  const id = `ps${useId().replace(/[^\w-]/g, '')}`
+  return (
+    <svg viewBox="0 0 24 24" className="peek-shades" aria-hidden>
+      <defs>
+        <clipPath id={`${id}lens`}>
+          <path d={LENS} />
+        </clipPath>
+      </defs>
+      <g className="peek-glance">
+        <path d="M5.3 9.6 L3.6 9.2 M18.7 9.6 L20.4 9.2" className="peek-shades-arm" />
+        <path d="M5 9 H19" className="peek-shades-brow" />
+        <path d={LENS} className="peek-lens" />
+        <g clipPath={`url(#${id}lens)`}>
+          <path d="M4.6 13.4 L7.4 8.6" className="peek-glint" />
+        </g>
+      </g>
+    </svg>
+  )
+}
+
 /**
  * Jarvis peeking over the question window (Theo validated .scratch/jarvis-question/prototype.html): his arms come out
  * from behind the card's top corners and his hands close on its edges, then he rises from behind it until his eyes
  * are just over its top, and reads — a slow sway, a squeeze of the hands now and then. Laid inside the window's frame
  * (AskWindow `peek`), the frame's surface between his back pieces and his hands; it plays once as the window opens,
- * stands still on its last pose when motion is reduced, and pauses while the app's window is hidden.
+ * stands still on its last pose when motion is reduced, and pauses while the app's window is hidden. `secret` (Theo,
+ * 2026-11-01: the window that asks for a secret): dark glasses on, he glances left, then right, as if checking no one
+ * looks while it is handed over.
  */
-export function JarvisPeek(): React.JSX.Element {
+export function JarvisPeek({ mood = 'read' }: { mood?: PeekMood }): React.JSX.Element {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => (ref.current ? watchFigure(ref.current) : undefined), [])
   return (
-    <div ref={ref} className="jarvis-peek" data-peek aria-hidden>
+    <div ref={ref} className="jarvis-peek" data-peek={mood} aria-hidden>
       <div className="peek-pit">
         <div className="peek-body">
           <JarvisMark size={240} />
+          {mood === 'secret' && <Shades />}
         </div>
       </div>
       <Side side="l" />
