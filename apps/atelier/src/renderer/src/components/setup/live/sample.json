@@ -120,5 +120,114 @@
     "pnpm install · ok",
     "next build · ok",
     "supabase db reset · 1 migration"
+  ],
+  "domains": [
+    {
+      "id": "onboarding",
+      "name": "Onboarding",
+      "source": "mockup",
+      "where": "écrans Bienvenue 1 à 3, puis Créer un compte",
+      "options": [
+        "Questions, récap, puis inscription",
+        "Présentation en quelques écrans",
+        "Essai direct sans compte"
+      ]
+    },
+    {
+      "id": "payment",
+      "name": "Paiement",
+      "source": "docs",
+      "where": "cahier des charges, p. 4",
+      "options": [
+        "Abonnement mensuel, 7 jours d'essai, paywall en fin d'onboarding",
+        "Achat unique",
+        "Freemium"
+      ]
+    },
+    {
+      "id": "sign-in",
+      "name": "Connexion",
+      "source": "mockup",
+      "where": "écran Créer un compte : Google et e-mail",
+      "options": [
+        "Apple, Google et e-mail",
+        "Google et e-mail",
+        "E-mail seul"
+      ],
+      "note": "Avec Google, Apple impose aussi « Se connecter avec Apple » : ajouté."
+    },
+    {
+      "id": "analytics",
+      "name": "Analytics",
+      "source": "studio",
+      "options": [
+        "Entonnoir d'onboarding, conversion au paywall, retour des utilisateurs",
+        "Le strict minimum"
+      ]
+    },
+    {
+      "id": "attribution",
+      "name": "Attribution",
+      "source": "studio",
+      "options": [
+        "Un partenaire de mesure, fenêtre de suivi expliquée dans l'onboarding",
+        "Aucune pour l'instant"
+      ]
+    },
+    {
+      "id": "notifications",
+      "name": "Notifications",
+      "source": "mockup",
+      "where": "écran Réglages : rappels de séance",
+      "options": [
+        "Rappels de séance et confirmations, permission au premier rappel",
+        "Aucune"
+      ]
+    },
+    {
+      "id": "languages",
+      "name": "Langues",
+      "source": "studio",
+      "options": [
+        "Français, textes extraits dès le départ",
+        "Français et anglais"
+      ]
+    },
+    {
+      "id": "deep-links",
+      "name": "Liens profonds",
+      "source": "studio",
+      "options": [
+        "Notifications et e-mails ouvrent leur écran, une séance se partage",
+        "Aucun"
+      ]
+    },
+    {
+      "id": "support",
+      "name": "Support",
+      "source": "studio",
+      "options": [
+        "Chat dans l'app",
+        "E-mail pré-rempli"
+      ]
+    },
+    {
+      "id": "remote-config",
+      "name": "Remote config",
+      "source": "studio",
+      "options": [
+        "Version minimale et maintenance, plus les textes du client",
+        "Aucune"
+      ]
+    },
+    {
+      "id": "utility-pages",
+      "name": "Pages utilitaires",
+      "source": "studio",
+      "options": [
+        "Les cinq : mise à jour forcée et conseillée, maintenance, hors connexion, erreur",
+        "Mise à jour forcée seulement"
+      ]
+    }
   ]
 }

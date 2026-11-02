@@ -16,7 +16,7 @@ import { Work, type Live } from './work'
  * (what you drop, the draft writing itself, the stack in cards) and what waits on you, never blocking; on the
  * right the project's files appearing as they are written. Throwaway: a script plays what a session will do.
  */
-const SEEN: Live = { states: {}, dropped: false, findings: 0, draft: 0, asks: [], answered: {}, stack: {}, files: [], proof: 0, writing: '' }
+const SEEN: Live = { states: {}, domains: {}, dropped: false, findings: 0, draft: 0, asks: [], answered: {}, stack: {}, files: [], proof: 0, writing: '' }
 
 export function LivePrototype(): React.JSX.Element {
   const [flow, setFlow] = useState<Step | null>(null)
@@ -60,6 +60,8 @@ export function LivePrototype(): React.JSX.Element {
           await wait(40)
         }
       })
+      // Every recurring domain shown, pre-selected from the sources or the studio's default, for the person's yes.
+      await human('brief/domains')
       // The questions go on the list and Jarvis goes on: nothing waits for them but the brief's own yes.
       set((l) => ({ ...l, asks: ASKS }))
       state('brief/gaps', 'done')
@@ -99,6 +101,7 @@ export function LivePrototype(): React.JSX.Element {
 
   const done = (path: string): void => setLive((l) => ({ ...l, states: { ...l.states, [path]: 'done' } }))
   const answer = (a: Ask, label: string): void => setLive((l) => ({ ...l, asks: l.asks.filter((x) => x.id !== a.id), answered: { ...l.answered, [a.id]: label } }))
+  const choose = (domain: string, option: string): void => setLive((l) => ({ ...l, domains: { ...l.domains, [domain]: option } }))
   const pick = (part: string, stack: string): void => setLive((l) => ({ ...l, stack: { ...l.stack, [part]: stack } }))
   const waiting = Object.values(live.states).includes('waiting') || live.asks.length > 0
   const at = flow?.steps.find((s) => live.states[s.id] === 'running' || live.states[s.id] === 'waiting')
@@ -130,7 +133,7 @@ export function LivePrototype(): React.JSX.Element {
           {flow && <Pipeline label={flow.title} nodes={flow.steps.map((s) => node(s, ''))} selected={at?.steps.length ? at.id : null} />}
         </nav>
         <main className="min-w-0 flex-1 overflow-y-auto">
-          <Work live={live} step={at ? `${at.id}${sub ? `/${sub.id}` : ''}` : 'ready'} title={sub?.title ?? at?.title ?? ''} onDone={done} onAnswer={answer} onPick={pick} />
+          <Work live={live} step={at ? `${at.id}${sub ? `/${sub.id}` : ''}` : 'ready'} title={sub?.title ?? at?.title ?? ''} onDone={done} onAnswer={answer} onPick={pick} onChoose={choose} />
         </main>
         <aside className="w-72 shrink-0 overflow-y-auto border-l border-subtle">
           <Explorer files={live.files as FolderFile[]} title={t('proto.files')} empty={t('proto.noFiles')} words={WORDS} open={live.writing || null} />

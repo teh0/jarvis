@@ -8,10 +8,12 @@ import { Button } from '@/components/ui/button'
 import { Check, FileText, Loader2 } from '@/components/ui/icons'
 import { Pill } from '@/components/ui/pill'
 import { Pressable } from '@/components/ui/pressable'
+import { DomainsStep } from './domainsStep'
 import { DRAFT, DROPPED, FINDINGS, LAYERS, PARTS, PROOF, type Ask } from './script'
 
 export type Live = {
   states: Record<string, string>
+  domains: Record<string, string>
   dropped: boolean
   findings: number
   draft: number
@@ -35,6 +37,7 @@ export function Work({
   onDone,
   onAnswer,
   onPick,
+  onChoose,
 }: {
   live: Live
   step: string
@@ -42,6 +45,7 @@ export function Work({
   onDone: (path: string) => void
   onAnswer: (a: Ask, label: string) => void
   onPick: (part: string, stack: string) => void
+  onChoose: (domain: string, option: string) => void
 }): React.JSX.Element {
   const human = live.states[step] === 'waiting'
   const top = step.split('/')[0]
@@ -82,7 +86,8 @@ export function Work({
           ))}
         </ul>
       )}
-      {top === 'brief' && live.draft > 0 && (
+      {step === 'brief/domains' && <DomainsStep chosen={live.domains} onChoose={onChoose} />}
+      {top === 'brief' && live.draft > 0 && step !== 'brief/domains' && (
         <div className="rounded-card border border-subtle bg-surface-high px-5 py-4">
           <Prose text={DRAFT.slice(0, live.draft)} />
         </div>

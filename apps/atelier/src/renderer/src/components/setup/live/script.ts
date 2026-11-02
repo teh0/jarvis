@@ -7,6 +7,7 @@ import type { FolderFile } from '@/components/project/files'
 import sample from './sample.json'
 
 export type Ask = { id: string; question: string; options: { label: string; reco?: boolean; cost: string }[] }
+export type Domain = { id: string; name: string; source: 'mockup' | 'docs' | 'studio'; where?: string; options: string[]; note?: string }
 export type Part = { id: string; name: string; choices: { stack: string; reco?: boolean; why: string }[] }
 
 // The words of the sample live in sample.json: screen text is never written in the code.
@@ -16,6 +17,7 @@ export const DRAFT: string = sample.draft
 export const ASKS: Ask[] = sample.asks
 export const PARTS: Part[] = sample.parts
 export const PROOF: string[] = sample.proof
+export const DOMAINS = sample.domains as Domain[]
 export const WORDS = new Map(sample.words as [string, { note: string; stack: string }][])
 
 export const LAYERS = ['domain', 'application', 'infrastructure', 'presentation']
