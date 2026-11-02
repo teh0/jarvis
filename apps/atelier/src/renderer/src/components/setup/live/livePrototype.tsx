@@ -48,6 +48,7 @@ export function LivePrototype(): React.JSX.Element {
     }
     void (async () => {
       setLive(SEEN)
+      state('understand', 'running')
       state('brief', 'running')
       await human('brief/sources')
       await work('brief/mockup', 3000, async () => {
@@ -79,19 +80,27 @@ export function LivePrototype(): React.JSX.Element {
         for (const p of ['.jarvis/architecture.md', '.jarvis/jarvis.yaml']) await wait(500).then(() => write(p))
       })
       state('stack', 'done')
+      state('understand', 'done')
+
+      state('ground-rules', 'running')
 
       await work('rules', 1400, () => wait(700).then(() => write('.jarvis/guardrails.md')))
       await work('sign-in', 1100, () => wait(500).then(() => write('.jarvis/sign-in.md')))
       await work('release', 1100, () => wait(500).then(() => write('.jarvis/release.md')))
+      state('ground-rules', 'done')
       await human('recap')
+      state('build', 'running')
       await work('scaffold', 400, async () => {
         for (const p of SKELETON) await wait(230).then(() => write(p))
       })
       await work('prove', 400, async () => {
         for (let i = 1; i <= PROOF.length && alive; i++) await wait(650).then(() => set((l) => ({ ...l, proof: i })))
       })
+      state('build', 'done')
+      state('deliver', 'running')
       await human('apply')
       state('ready', 'done')
+      state('deliver', 'done')
       set((l) => ({ ...l, writing: '' }))
     })()
     return () => {
@@ -104,17 +113,20 @@ export function LivePrototype(): React.JSX.Element {
   const choose = (domain: string, option: string): void => setLive((l) => ({ ...l, domains: { ...l.domains, [domain]: option } }))
   const pick = (part: string, stack: string): void => setLive((l) => ({ ...l, stack: { ...l.stack, [part]: stack } }))
   const waiting = Object.values(live.states).includes('waiting') || live.asks.length > 0
-  const at = flow?.steps.find((s) => live.states[s.id] === 'running' || live.states[s.id] === 'waiting')
-  const sub = at?.steps.find((s) => ['running', 'waiting'].includes(live.states[`${at.id}/${s.id}`] ?? ''))
-  const node = (s: Step, prefix: string): PipelineNode => {
-    const state = (live.states[prefix + s.id] as PipelineState | undefined) ?? 'todo'
+  // Where it stands: the phase (or the gate between two), the step at work in it, and that step's own sub-step.
+  const busy = (k: string): boolean => live.states[k] === 'running' || live.states[k] === 'waiting'
+  const at = flow?.steps.find((s) => busy(s.id))
+  const step = at?.steps.find((c) => busy(c.id))
+  const sub = step?.steps.find((s) => busy(`${step.id}/${s.id}`))
+  const node = (s: Step): PipelineNode => {
+    const state = (live.states[s.id] as PipelineState | undefined) ?? 'todo'
+    const here = s === at && step ? [step.title, sub?.title].filter(Boolean).join(' · ') : undefined
     return {
       id: s.id,
       label: s.title,
       state,
       icon: s.steps.length > 0 ? PackageFill : s.by === 'jarvis' ? FlagFill : PlayCircleFill,
-      status: state === 'running' ? t('proto.running') : state === 'waiting' ? t('proto.waiting') : undefined,
-      detail: s.steps.length > 0 ? <Pipeline label={s.title} nodes={s.steps.map((c) => node(c, `${s.id}/`))} /> : undefined,
+      status: here ?? (state === 'running' ? t('proto.running') : state === 'waiting' ? t('proto.waiting') : undefined),
     }
   }
   return (
@@ -130,10 +142,10 @@ export function LivePrototype(): React.JSX.Element {
       </div>
       <div className="flex min-h-0 flex-1">
         <nav className="w-72 shrink-0 overflow-y-auto border-r border-subtle px-2 py-3">
-          {flow && <Pipeline label={flow.title} nodes={flow.steps.map((s) => node(s, ''))} selected={at?.steps.length ? at.id : null} />}
+          {flow && <Pipeline label={flow.title} nodes={flow.steps.map(node)} />}
         </nav>
         <main className="min-w-0 flex-1 overflow-y-auto">
-          <Work live={live} step={at ? `${at.id}${sub ? `/${sub.id}` : ''}` : 'ready'} title={sub?.title ?? at?.title ?? ''} onDone={done} onAnswer={answer} onPick={pick} onChoose={choose} />
+          <Work live={live} step={step ? `${step.id}${sub ? `/${sub.id}` : ''}` : (at?.id ?? 'ready')} title={sub?.title ?? step?.title ?? at?.title ?? ''} onDone={done} onAnswer={answer} onPick={pick} onChoose={choose} />
         </main>
         <aside className="w-72 shrink-0 overflow-y-auto border-l border-subtle">
           <Explorer files={live.files as FolderFile[]} title={t('proto.files')} empty={t('proto.noFiles')} words={WORDS} open={live.writing || null} />
