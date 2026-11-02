@@ -199,6 +199,26 @@
       "encryption": "Le trousseau du Mac n’est pas disponible : le secret ne peut pas être rangé chiffré."
     }
   },
+  "channelMenu": {
+    "mission": {
+      "delete": "Supprimer la mission…",
+      "title": "Supprimer « {{name}} » ?",
+      "body": "Je l'arrête, je supprime son dossier de travail et elle sort de la liste ; ses tickets non livrés passent en abandonnés. Sa branche reste dans git, ses commits ne sont pas perdus.",
+      "folder": "Dossier supprimé :",
+      "localCommits_one": "{{count}} commit pas encore poussé, gardé sur sa branche",
+      "localCommits_other": "{{count}} commits pas encore poussés, gardés sur sa branche",
+      "unsaved_one": "{{count}} fichier modifié n'a jamais été commité : il sera perdu. Supprimer quand même.",
+      "unsaved_other": "{{count}} fichiers modifiés n'ont jamais été commités : ils seront perdus. Supprimer quand même.",
+      "confirm": "Supprimer la mission"
+    },
+    "discussion": {
+      "delete": "Supprimer la discussion…",
+      "title": "Supprimer « {{name}} » ?",
+      "body": "Je l'arrête et elle sort de la liste. Sa conversation reste dans l'historique de Claude.",
+      "confirm": "Supprimer la discussion"
+    },
+    "failed": "Je n'ai pas pu la supprimer : {{reason}}"
+  },
   "mcpAlerts": {
     "line": "{{server}} n'est pas branché dans cette session",
     "cause": { "failed": "il n'a pas démarré", "needs_login": "connexion à faire", "refused": "son jeton est refusé" },

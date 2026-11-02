@@ -327,6 +327,11 @@ const atelier = {
     ipcRenderer.on('plan:changed', h)
     return () => ipcRenderer.off('plan:changed', h)
   },
+  /** A mission or a discussion deleted from a right click: what its folder would lose, then the deletion itself. */
+  channel: {
+    risk: (project: string, session: string): Promise<{ folder: string; uncommitted: number; localCommits: number }> => ipcRenderer.invoke('channel:risk', project, session),
+    delete: (project: string, session: string, force = false): Promise<{ ok: boolean; reason: string }> => ipcRenderer.invoke('channel:delete', project, session, force),
+  },
   /** The Claude accounts, one picked in Settings (main/claudeAccounts.ts). */
   claude: {
     accounts: (): Promise<{ accounts: import('../shared/types').ClaudeAccountView[]; login: { link: string; ended: boolean | null }; lost: string | null }> =>

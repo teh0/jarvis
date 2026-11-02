@@ -1285,6 +1285,12 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
         );
       `),
   },
+  {
+    // A mission deleted by the person (2026-11-02, a right click): out of every list, its folder freed, its rows kept —
+    // its tickets travel in releases that carry other missions' too.
+    name: 'a mission can be deleted',
+    run: (d) => addColumn(d, 'mission', 'deleted_at', 'text'),
+  },
 ]
 
 /** A folder's GitHub repo, `owner/name`, from its `origin`; '' when it has none. */
@@ -1606,14 +1612,32 @@ export function ticketsOfMission(mission: string): TicketRow[] {
   })
 }
 
-/** A project's missions, the most recent first. */
+/** A project's missions, the most recent first; not those the person deleted. */
 export function missionsOf(project: string): MissionRow[] {
-  return open(dbPath()).prepare('select * from mission where project = ? order by number desc').all(project) as MissionRow[]
+  return open(dbPath()).prepare('select * from mission where project = ? and deleted_at is null order by number desc').all(project) as MissionRow[]
 }
 
 /** The missions at work, whatever the project: what the sentinel watches (main/sentinel.ts). */
 export function runningMissions(): { id: string; session: string }[] {
-  return open(dbPath()).prepare("select id, session from mission where status = 'running'").all() as { id: string; session: string }[]
+  return open(dbPath()).prepare("select id, session from mission where status = 'running' and deleted_at is null").all() as { id: string; session: string }[]
+}
+
+/**
+ * A mission deleted (a right click, shell/channelMenu.tsx): gone from every list, its tickets not shipped dropped with
+ * why, its rows kept for the releases its tickets travelled in; its conversation no longer listed either.
+ */
+export function deleteMission(id: string, at: string): void {
+  const d = open(dbPath())
+  const m = d.prepare('select session from mission where id = ?').get(id) as { session: string } | undefined
+  if (!m) return
+  d.prepare('update mission set deleted_at = ?, updated_at = ? where id = ?').run(at, at, id)
+  d.prepare("update ticket set status = 'dropped', drop_reason = 'mission deleted', updated_at = ? where mission = ? and status not in ('shipped', 'dropped')").run(at, id)
+  d.prepare('delete from discussion where session = ?').run(m.session)
+}
+
+/** A discussion deleted (a right click): out of the list; its transcript stays where Claude keeps it. */
+export function deleteDiscussion(session: string): void {
+  open(dbPath()).prepare('delete from discussion where session = ?').run(session)
 }
 
 /** The tickets in production: their mission marked them shipped. */

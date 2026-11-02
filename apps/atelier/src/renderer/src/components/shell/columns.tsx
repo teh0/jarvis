@@ -9,6 +9,7 @@ import { BellFill, CheckCircleFill, ChevronDown, CircleDashedFill, FolderOpen, L
 import { Shortcut } from '@/components/ui/kbd'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Category, ChannelRow } from '@/components/shell/rows'
+import { ChannelMenu } from '@/components/shell/channelMenu'
 import { homeGroups, type HomeChannel, type Talk } from '@/components/shell/lists'
 import { GROUPS, groupOf, type Group, type Mission } from '@/lib/missions'
 import { TONE_TEXT, type Tone } from '@/components/mission/parts'
@@ -144,17 +145,18 @@ export function ProjectColumn({
             const group = groupOf(m)
             const [Icon, tone] = MISSION_MARK[group]
             return (
-              <ChannelRow
-                key={m.id}
-                // Its state in the glyph before it, at work included: no second dot at its end.
-                mark={<Icon className={TONE_TEXT[tone]} aria-label={t(`missions.state.${group}`)} />}
-                title={`${t(`missions.state.${group}`)} · ${m.title || t('shell.untitled')}`}
-                name={m.title || t('shell.untitled')}
-                selected={isChannel(m.session)}
-                waiting={Math.max(waitingOn(m.session), group === 'waiting' ? 1 : 0)}
-                muted={group === 'done' || group === 'paused'}
-                onClick={() => go({ kind: 'channel', project: project.path, session: m.session })}
-              />
+              <ChannelMenu key={m.id} project={project.path} session={m.session} kind="mission" name={m.title || t('shell.untitled')} onDeleted={() => isChannel(m.session) && go({ kind: 'overview', project: project.path })}>
+                <ChannelRow
+                  // Its state in the glyph before it, at work included: no second dot at its end.
+                  mark={<Icon className={TONE_TEXT[tone]} aria-label={t(`missions.state.${group}`)} />}
+                  title={`${t(`missions.state.${group}`)} · ${m.title || t('shell.untitled')}`}
+                  name={m.title || t('shell.untitled')}
+                  selected={isChannel(m.session)}
+                  waiting={Math.max(waitingOn(m.session), group === 'waiting' ? 1 : 0)}
+                  muted={group === 'done' || group === 'paused'}
+                  onClick={() => go({ kind: 'channel', project: project.path, session: m.session })}
+                />
+              </ChannelMenu>
             )
           })}
           {missions && missions.length === 0 && <EmptyState inline className="px-2">{t('shell.empty')}</EmptyState>}
@@ -164,7 +166,9 @@ export function ProjectColumn({
         <Category id="project.discussions" name={t('shell.group.discussions')} onAdd={onStart} addLabel={t('shell.newDiscussion')}>
           {place.kind === 'new' && <ChannelRow name={t('shell.starting')} selected onClick={() => undefined} />}
           {talks.map((d) => (
-            <ChannelRow key={d.session} name={d.title || t('shell.untitled')} working={d.state === 'working'} selected={isChannel(d.session)} waiting={waitingOn(d.session)} onClick={() => go({ kind: 'channel', project: project.path, session: d.session })} />
+            <ChannelMenu key={d.session} project={project.path} session={d.session} kind="discussion" name={d.title || t('shell.untitled')} onDeleted={() => isChannel(d.session) && go({ kind: 'overview', project: project.path })}>
+              <ChannelRow name={d.title || t('shell.untitled')} working={d.state === 'working'} selected={isChannel(d.session)} waiting={waitingOn(d.session)} onClick={() => go({ kind: 'channel', project: project.path, session: d.session })} />
+            </ChannelMenu>
           ))}
           {talks.length === 0 && place.kind !== 'new' && <EmptyState inline className="px-2">{t('shell.empty')}</EmptyState>}
         </Category>

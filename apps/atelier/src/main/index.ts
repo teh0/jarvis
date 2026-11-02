@@ -58,6 +58,8 @@ import { APP_NAME, dataFolder, worktreesFolder } from './dataFolder.js'
 import {
   figmaAccounts, addFigmaAccount, removeFigmaAccount, setFigmaFileAccount,
   missionOfSession,
+  deleteMission,
+  deleteDiscussion,
   missionOfTicket,
   shippedTickets,
   missionsOf,
@@ -1913,6 +1915,34 @@ app.whenReady().then(() => {
       })
     const jarvisBytes = mine.filter((pid) => !counted.has(pid)).reduce((n, pid) => n + (byPid.get(pid)?.kb ?? 0) * 1024, 0)
     return { sessions: out, jarvisBytes, totalBytes: mine.reduce((n, pid) => n + (byPid.get(pid)?.kb ?? 0) * 1024, 0) }
+  })
+  // ── A channel deleted (a right click on a mission or a discussion, shell/channelMenu.tsx) ─────────────────
+  /** What deleting it would lose: a mission's folder and what it holds that exists nowhere else. */
+  ipcMain.handle('channel:risk', async (_e, project: string, session: string) => {
+    const m = missionOfSession(session)
+    if (!m || m.project !== project || !m.folder || !existsSync(m.folder)) return { folder: '', uncommitted: 0, localCommits: 0 }
+    return { folder: m.folder, ...(await repo.folderRisk(m.folder)) }
+  })
+  /**
+   * Delete it: its session stopped; a mission's folder freed (git refuses one holding uncommitted work unless `force`),
+   * its branch kept — its commits live on —, then the mission out of every list; a discussion out of the list. Its
+   * transcript stays where Claude keeps it.
+   */
+  ipcMain.handle('channel:delete', async (_e, project: string, session: string, force = false): Promise<{ ok: boolean; reason: string }> => {
+    const p = declaredProjects().find((x) => x.path === project)
+    if (!p) return { ok: false, reason: 'unknown project' }
+    const key = DISCUSSION_KEY(p.slug, session)
+    if (sessions.alive().includes(key)) sessions.close(key)
+    const m = missionOfSession(session)
+    if (m && m.project === project) {
+      if (m.folder && existsSync(m.folder)) {
+        const freed = await repo.freeWorktree(project, m.folder, bin())
+        const r = freed.ok ? freed : force ? await repo.removeWorktree(project, m.folder, true) : freed
+        if (!r.ok) return r
+      }
+      deleteMission(m.id, new Date().toISOString())
+    } else deleteDiscussion(session)
+    return { ok: true, reason: '' }
   })
   /** End a conversation's task: its session stops (its transcript stays; it resumes when reopened). */
   ipcMain.handle('tasks:end', (_e, key: string) => {
