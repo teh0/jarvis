@@ -320,7 +320,7 @@ const atelier = {
   },
   /** The Claude accounts, one picked in Settings (main/claudeAccounts.ts). */
   claude: {
-    accounts: (): Promise<{ accounts: import('../shared/types').ClaudeAccountView[]; login: { link: string; ended: boolean | null } }> =>
+    accounts: (): Promise<{ accounts: import('../shared/types').ClaudeAccountView[]; login: { link: string; ended: boolean | null }; lost: string | null }> =>
       ipcRenderer.invoke('claude:accounts'),
     use: (slug: string): Promise<void> => ipcRenderer.invoke('claude:use', slug),
     add: (): Promise<void> => ipcRenderer.invoke('claude:add'),
@@ -334,8 +334,8 @@ const atelier = {
       ipcRenderer.on('claude:login', h)
       return () => ipcRenderer.off('claude:login', h)
     },
-    /** That account logged back in where it is, through the browser: watched as `add` is, through `accounts`. */
-    reconnect: (): Promise<void> => ipcRenderer.invoke('claude:reconnect'),
+    /** An account logged back in where it is, through the browser — `slug`, else the one Claude refused: watched as `add` is, through `accounts`. */
+    reconnect: (slug?: string): Promise<void> => ipcRenderer.invoke('claude:reconnect', slug),
   },
   /** The rail's mini player: the Spotify app of the Mac, if it plays (main/spotify.ts). */
   spotify: {

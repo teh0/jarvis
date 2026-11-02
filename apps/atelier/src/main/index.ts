@@ -1798,7 +1798,7 @@ app.whenReady().then(() => {
   ipcMain.handle('claude:accounts', async () => {
     const list = await accounts.listAccounts()
     const withPlans = await Promise.all(list.map(async (a) => ({ ...a, windows: a.loggedIn ? await planUsage(a.slug) : [] })))
-    return { accounts: withPlans, login: { link: accounts.loginLink(), ended: loginEnded } }
+    return { accounts: withPlans, login: { link: accounts.loginLink(), ended: loginEnded }, lost: lostAccount() }
   })
   ipcMain.handle('claude:use', (_e, slug: string) => {
     accounts.useAccount(slug)
@@ -1817,14 +1817,15 @@ app.whenReady().then(() => {
     const slug = lostAccount()
     return slug === null ? null : { slug, label: accounts.knownStatus(slug).label }
   })
-  ipcMain.handle('claude:reconnect', () => {
-    const slug = lostAccount()
+  // An account logged back in where it is: the one asked for (Settings), else the one Claude refused (Jarvis down).
+  ipcMain.handle('claude:reconnect', (_e, asked?: string) => {
+    const slug = asked ?? lostAccount()
     if (slug === null) return
     loginEnded = null
     accounts.reconnect(slug, (ok) => {
       loginEnded = ok
       if (!ok) return
-      markFound()
+      if (lostAccount() === slug) markFound()
       void refreshPlan(slug).then(() => toAllWindows('plan:changed'))
     })
   })

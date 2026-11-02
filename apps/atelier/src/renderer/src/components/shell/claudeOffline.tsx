@@ -64,7 +64,7 @@ export default function ClaudeOffline(): React.JSX.Element | null {
           <>
             {login.login?.ended === false && <p className="mt-3 text-sm text-danger-text">{t('footer.accounts.failed')}</p>}
             <div className="mt-6 flex w-full flex-col gap-2">
-              <Button onClick={login.reconnect}>
+              <Button onClick={() => login.reconnect()}>
                 <Login />
                 {t('claudeOffline.reconnect')}
               </Button>

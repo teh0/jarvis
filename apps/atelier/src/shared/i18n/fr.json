@@ -1412,6 +1412,8 @@
     "inUse": "Utilisé",
     "use": "Utiliser",
     "forget": "Oublier",
+    "reconnect": "Reconnecter",
+    "refused": "refusé par Claude",
     "addHelp": "Un autre abonnement Claude, pour basculer quand celui-ci est à court."
   },
   "tunnel": {

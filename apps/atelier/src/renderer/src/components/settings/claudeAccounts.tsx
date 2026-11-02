@@ -20,6 +20,8 @@ import { EmptyState } from '@/components/ui/empty-state'
 export function useClaudeAccounts(watching: boolean, onChanged: () => void = () => undefined) {
   const [list, setList] = useState<ClaudeAccountView[] | null>(null)
   const [login, setLogin] = useState<{ link: string; ended: boolean | null } | null>(null)
+  // The account Claude refused (main/claudeLogin.ts), even when the CLI still thinks it logged in.
+  const [lost, setLost] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
   const [code, setCode] = useState('')
   const load = useCallback((): void => {
@@ -28,6 +30,7 @@ export function useClaudeAccounts(watching: boolean, onChanged: () => void = () 
     void window.atelier.claude.accounts().then((r) => {
       setList(r.accounts)
       setLogin(r.login)
+      setLost(r.lost ?? null)
     })
   }, [])
   useEffect(() => {
@@ -50,6 +53,7 @@ export function useClaudeAccounts(watching: boolean, onChanged: () => void = () 
   return {
     list,
     login,
+    lost,
     adding,
     code,
     setCode,
@@ -59,10 +63,10 @@ export function useClaudeAccounts(watching: boolean, onChanged: () => void = () 
       setAdding(true)
       void window.atelier.claude.add()
     },
-    /** The account Claude refused, logged back in where it is (main/claudeLogin.ts). */
-    reconnect: (): void => {
+    /** An account logged back in where it is: `slug`, else the one Claude refused (main/claudeLogin.ts). */
+    reconnect: (slug?: string): void => {
       setAdding(true)
-      void window.atelier.claude.reconnect()
+      void window.atelier.claude.reconnect(slug)
     },
     send: (): void => void window.atelier.claude.code(code),
     cancel: (): void => {
@@ -82,7 +86,8 @@ const windowsOf = (a: ClaudeAccountView): string =>
 /**
  * Settings › Accounts › Claude: the accounts in the Control Panel's frame, as GitHub's and Figma's beside it — each a
  * row (its email, its plan and windows, the one in use ticked), 'Use' to move onto another, 'Forget' to drop
- * it; 'Add an account' logs one in through the browser.
+ * it; 'Add an account' logs one in through the browser; 'Reconnect' logs back in one logged out or refused by Claude
+ * (Theo, 2026-11-02), where it is.
  */
 export default function ClaudeAccounts(): React.JSX.Element {
   const a = useClaudeAccounts(true)
@@ -98,8 +103,14 @@ export default function ClaudeAccounts(): React.JSX.Element {
             label={x.email || t('footer.accounts.unknown')}
             description={[x.plan && x.plan[0].toUpperCase() + x.plan.slice(1), x.loggedIn && windowsOf(x)].filter(Boolean).join(' · ') || undefined}
           >
-            {!x.loggedIn ? (
-              <StateLabel state="waitingOnYou" label={t('footer.accounts.loggedOut')} />
+            {!x.loggedIn || a.lost === x.slug ? (
+              <>
+                <StateLabel state="waitingOnYou" label={t(x.loggedIn ? 'claudeAccounts.refused' : 'footer.accounts.loggedOut')} />
+                <Button variant="secondary" size="sm" disabled={a.adding} onClick={() => a.reconnect(x.slug)}>
+                  <Login />
+                  {t('claudeAccounts.reconnect')}
+                </Button>
+              </>
             ) : x.active ? (
               <StateLabel state="done" label={t('claudeAccounts.inUse')} />
             ) : (
