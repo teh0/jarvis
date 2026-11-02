@@ -578,7 +578,8 @@ app.whenReady().then(() => {
       const file = join(root, skill, 'flow.yaml')
       return /^[a-z][a-z-]*$/.test(skill) && existsSync(file) ? readFileSync(file, 'utf8') : null
     }
-    const flows = names.flatMap((n) => {
+    // A workflow can be drawn before its skill is written: every folder with a flow.yaml counts.
+    const flows = readdirSync(root).flatMap((n) => {
       const text = flow(n)
       return text ? [parseFlow(text, flow)] : []
     })

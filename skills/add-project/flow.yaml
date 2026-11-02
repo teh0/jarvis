@@ -1,0 +1,36 @@
+# A BPMN-like process written in YAML (docs/manifeste-des-workflows.md).
+# step = task · steps = subprocess · next with choices = exclusive gateway
+# each = multi-instance · by = lane (human, jarvis, or an agent) · uses = the skills the task applies
+add-project:
+  title: Ajouter un projet
+  by: jarvis
+  steps:
+    pick:
+      title: Je choisis le dossier du projet
+      by: human
+      next: others
+    others:
+      title: D'autres dépôts pour ce projet ?
+      by: human
+      next: has-jarvis
+    has-jarvis:
+      title: Le dossier a déjà un .jarvis/ ?
+      by: jarvis
+      next: { oui: prepared, non: is-empty }
+    prepared:
+      title: Projet déjà préparé
+      by: human
+      next: { tel quel: added, refaire une passe: import }
+    is-empty:
+      title: Le dossier est vide ?
+      by: jarvis
+      next: { oui: create, non: import }
+    create:
+      title: Créer un projet
+      steps: create-project
+    import:
+      title: Importer un projet
+      steps: import-project
+    added:
+      title: Le projet est dans Jarvis
+      by: jarvis

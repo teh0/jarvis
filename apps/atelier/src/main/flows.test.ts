@@ -12,10 +12,11 @@ const ROOT = join(__dirname, '..', '..', '..', '..')
 describe("Jarvis's workflows", () => {
   const skills = readdirSync(join(ROOT, 'skills')).filter((n) => existsSync(join(ROOT, 'skills', n, 'SKILL.md')))
   const agents = readdirSync(join(ROOT, 'agents')).filter((f) => f.endsWith('.md')).map((f) => f.slice(0, -3))
-  const flows = skills.filter((n) => existsSync(join(ROOT, 'skills', n, 'flow.yaml')))
+  // A workflow can be drawn before its skill is written: its folder holds only its flow.yaml.
+  const flows = readdirSync(join(ROOT, 'skills')).filter((n) => existsSync(join(ROOT, 'skills', n, 'flow.yaml')))
 
-  it('mission has its own', () => {
-    expect(flows).toContain('mission')
+  it('mission and the ways a project comes in have theirs', () => {
+    expect(flows).toEqual(expect.arrayContaining(['mission', 'add-project', 'create-project', 'import-project']))
   })
 
   it.each(flows)('%s names only steps, agents and skills that exist', (name) => {

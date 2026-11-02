@@ -1,0 +1,50 @@
+# A BPMN-like process written in YAML (docs/manifeste-des-workflows.md).
+# step = task · steps = subprocess · next with choices = exclusive gateway
+# each = multi-instance · by = lane (human, jarvis, or an agent) · uses = the skills the task applies
+create-project:
+  title: Créer un projet
+  by: jarvis
+  steps:
+    brief:
+      title: Brief
+      steps: foundation-product
+      next: stack
+    stack:
+      title: Stack et architecture
+      steps: foundation-architecture
+      next: rules
+    rules:
+      title: Règles
+      by: jarvis
+      uses: [foundation-guardrails]
+      next: sign-in
+    sign-in:
+      title: Se connecter à l'app
+      by: jarvis
+      uses: [foundation-sign-in]
+      next: release
+    release:
+      title: Livraison
+      by: jarvis
+      uses: [foundation-release]
+      next: recap
+    recap:
+      title: Je valide le récap ?
+      by: human
+      next: { oui: scaffold, à revoir: brief }
+    scaffold:
+      title: Jarvis pose le squelette
+      by: jarvis
+      uses: [scaffold]
+      next: prove
+    prove:
+      title: Prouver que ça tourne
+      by: jarvis
+      next: apply
+    apply:
+      title: J'applique la mise en place
+      by: human
+      next: ready
+    ready:
+      title: Prêt pour un premier ticket
+      by: jarvis

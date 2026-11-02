@@ -1,0 +1,34 @@
+# A BPMN-like process written in YAML (docs/manifeste-des-workflows.md).
+# step = task · steps = subprocess · next with choices = exclusive gateway
+# each = multi-instance · by = lane (human, jarvis, or an agent) · uses = the skills the task applies
+foundation-architecture:
+  title: Stack et architecture
+  by: jarvis
+  steps:
+    parts:
+      title: Les parties du projet
+      by: jarvis
+      next: stack
+    stack:
+      title: La stack, brique par brique
+      each: part
+      by: jarvis
+      uses: [foundation-architecture, research]
+      next: stack-ok
+    stack-ok:
+      title: Je valide la stack ?
+      by: human
+      next: { oui: layers, à revoir: stack }
+    layers:
+      title: L'architecture de chaque partie
+      each: part
+      by: jarvis
+      uses: [foundation-architecture, codebase-design]
+      next: layers-ok
+    layers-ok:
+      title: Je valide l'architecture ?
+      by: human
+      next: { oui: write, à revoir: layers }
+    write:
+      title: Écrire architecture.md et les AGENTS.md
+      by: jarvis

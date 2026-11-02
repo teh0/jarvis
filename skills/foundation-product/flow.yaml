@@ -1,0 +1,34 @@
+# A BPMN-like process written in YAML (docs/manifeste-des-workflows.md).
+# step = task · steps = subprocess · next with choices = exclusive gateway
+# each = multi-instance · by = lane (human, jarvis, or an agent) · uses = the skills the task applies
+foundation-product:
+  title: Brief
+  by: jarvis
+  steps:
+    sources:
+      title: Ce que tu as sous la main
+      when: the repo doesn't already say what the product is
+      by: human
+      next: mockup
+    mockup:
+      title: Lire la maquette, en surface
+      when: there is a mockup
+      by: jarvis
+      next: draft
+    draft:
+      title: Jarvis écrit le brouillon
+      by: jarvis
+      uses: [foundation-product]
+      next: gaps
+    gaps:
+      title: Questions sur les trous
+      by: jarvis
+      uses: [grilling]
+      next: validate
+    validate:
+      title: Je valide le brief ?
+      by: human
+      next: { oui: write, à revoir: draft }
+    write:
+      title: Écrire product.md
+      by: jarvis
