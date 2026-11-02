@@ -59,7 +59,7 @@ export function SkillsSection(): React.JSX.Element {
       ) : data === null ? (
         <EmptyState inline>{t('settings.skills.mapNone')}</EmptyState>
       ) : view === 'workflows' ? (
-        <WorkflowsView flows={data.flows} agents={data.agents} path={path} onPath={setPath} onAgent={goAgent} onSkill={goSkill} />
+        <WorkflowsView flows={data.flows} skills={data.skills.map((x) => x.name)} agents={data.agents} path={path} onPath={setPath} onAgent={goAgent} onSkill={goSkill} />
       ) : view === 'agents' ? (
         <AgentsView data={data} picked={agent ?? data.agents[0]?.name ?? null} onPick={setAgent} onStep={goStep} onSkill={goSkill} />
       ) : (

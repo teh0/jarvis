@@ -113,3 +113,20 @@ export function usages(roots: Step[]): { agents: Map<string, StepPath[]>; skills
   }
   return { agents, skills }
 }
+
+/**
+ * The bricks: workflows plugged whole into at least two others (`steps: <name>`), each with the workflows that
+ * plug it in directly — a brick's own bricks are its business, not the workflow above it.
+ */
+export function bricks(flows: Step[]): Map<string, string[]> {
+  const plugs = new Map<string, string[]>()
+  const visit = (owner: string, s: Step): void => {
+    for (const c of s.steps) {
+      if (c.flow) {
+        if (!(plugs.get(c.flow) ?? []).includes(owner)) plugs.set(c.flow, [...(plugs.get(c.flow) ?? []), owner])
+      } else visit(owner, c)
+    }
+  }
+  for (const f of flows) visit(f.id, f)
+  return new Map([...plugs].filter(([, by]) => by.length > 1))
+}

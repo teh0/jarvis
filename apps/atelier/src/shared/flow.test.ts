@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkFlow, parseFlow, usages } from './flow'
+import { bricks, checkFlow, parseFlow, usages } from './flow'
 
 const mission = `
 mission:
@@ -50,5 +50,15 @@ describe('where agents and skills serve', () => {
     expect(u.agents.get('reviewer')).toEqual([['mission', 'ticket', 'review']])
     expect(u.skills.get('review')).toEqual([['mission', 'ticket', 'review']])
     expect(u.agents.has('human')).toBe(false)
+  })
+})
+
+describe('the bricks', () => {
+  it('are the workflows plugged into two others or more, with who plugs them in directly', () => {
+    const load = (n: string) => (n === 'brief' ? 'brief:\n  steps:\n    draft:\n      by: jarvis\n' : null)
+    const create = parseFlow('create:\n  steps:\n    brief:\n      steps: brief\n', load)
+    const imp = parseFlow('import:\n  steps:\n    brief:\n      steps: brief\n', load)
+    const add = parseFlow('add:\n  steps:\n    create:\n      steps: create\n', (n) => (n === 'create' ? 'create:\n  steps:\n    brief:\n      steps: brief\n' : load(n)))
+    expect(bricks([add, create, imp, parseFlow(load('brief')!)])).toEqual(new Map([['brief', ['create', 'import']]]))
   })
 })

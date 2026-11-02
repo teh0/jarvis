@@ -1,6 +1,6 @@
 // The skills page's Workflows view: the workflows one can start, then one read top to bottom as a pipeline.
 import { cn } from 'cn'
-import type { AgentFacts, Step, StepPath } from '../../../../shared/flow'
+import { bricks, type AgentFacts, type Step, type StepPath } from '../../../../shared/flow'
 import { t } from '../../../../shared/i18n'
 import { Chip } from '@/components/settings/skillParts'
 import { RowGroup, SettingsRow, SettingsSection } from '@/components/settings/section'
@@ -16,6 +16,7 @@ import { Pipeline, type PipelineNode } from '@/components/ui/pipeline'
  */
 export function WorkflowsView({
   flows,
+  skills,
   agents,
   path,
   onPath,
@@ -23,6 +24,8 @@ export function WorkflowsView({
   onSkill,
 }: {
   flows: Step[]
+  /** the skills written, to say which workflow has none yet */
+  skills: string[]
   agents: AgentFacts[]
   /** the workflow open and the step picked in it, from the workflow's id; empty: the list */
   path: StepPath
@@ -31,27 +34,34 @@ export function WorkflowsView({
   onSkill: (name: string) => void
 }): React.JSX.Element {
   const flow = flows.find((f) => f.id === path[0])
-  if (!flow)
+  if (!flow) {
+    const used = bricks(flows)
+    const title = (id: string): string => flows.find((f) => f.id === id)?.title ?? id
+    const row = (f: Step): React.JSX.Element => (
+      <SettingsRow
+        key={f.id}
+        label={f.title}
+        description={[f.id, !skills.includes(f.id) && t('settings.skills.noSkill'), used.has(f.id) && t('settings.skills.usedIn', { flows: used.get(f.id)!.map(title).join(', ') })].filter(Boolean).join(' · ')}
+      >
+        <Button variant="quiet" size="sm" onClick={() => onPath([f.id])}>
+          {t('settings.skills.stepCount', { count: f.steps.length })}
+          <ChevronRight />
+        </Button>
+      </SettingsRow>
+    )
     return (
       <div className="min-h-0 flex-1 overflow-y-auto px-8 py-8">
         <SettingsSection title={t('settings.skills.tab.workflows')} lead={t('settings.skills.flowsLead')}>
-          {flows.length === 0 ? (
-            <p className="text-sm text-muted">{t('settings.skills.noFlows')}</p>
-          ) : (
-            <RowGroup>
-              {flows.map((f) => (
-                <SettingsRow key={f.id} label={f.title} description={f.id}>
-                  <Button variant="quiet" size="sm" onClick={() => onPath([f.id])}>
-                    {t('settings.skills.stepCount', { count: f.steps.length })}
-                    <ChevronRight />
-                  </Button>
-                </SettingsRow>
-              ))}
-            </RowGroup>
-          )}
+          {flows.length === 0 ? <p className="text-sm text-muted">{t('settings.skills.noFlows')}</p> : <RowGroup>{flows.filter((f) => !used.has(f.id)).map(row)}</RowGroup>}
         </SettingsSection>
+        {used.size > 0 && (
+          <SettingsSection title={t('settings.skills.bricks')} lead={t('settings.skills.bricksLead')}>
+            <RowGroup>{flows.filter((f) => used.has(f.id)).map(row)}</RowGroup>
+          </SettingsSection>
+        )}
       </div>
     )
+  }
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex h-10 shrink-0 items-center gap-2 border-b border-subtle px-3">
@@ -118,7 +128,7 @@ function FlowSteps({
 }): React.JSX.Element {
   const here = path.slice(0, prefix.length).join('/') === prefix.join('/') ? (path[prefix.length] ?? null) : null
   const nodes: PipelineNode[] = steps.map((s) => {
-    const who = [actor(s), s.steps.length > 0 ? t('settings.skills.stepCount', { count: s.steps.length }) : s.uses.join(', ')].filter(Boolean)
+    const who = [s.flow ? t('settings.skills.brick') : actor(s), s.steps.length > 0 ? t('settings.skills.stepCount', { count: s.steps.length }) : s.uses.join(', ')].filter(Boolean)
     const said = notes(s, steps)
     const agent = agents.find((a) => a.name === s.by)
     return {
