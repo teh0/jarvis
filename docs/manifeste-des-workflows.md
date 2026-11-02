@@ -59,7 +59,7 @@ Chaque workflow a son `flow.yaml`, à côté de son skill.
 | Clé | Ce qu'elle dit |
 |---|---|
 | `title` | le nom de l'étape, tel qu'on le lit à l'écran |
-| `steps` | les sous-étapes : l'étape est composée |
+| `steps` | les sous-étapes : l'étape est composée ; ou le nom d'un autre workflow, branché tel quel (`steps: mission`), sa forme restant dans son propre fichier |
 | `by` | qui la fait : `human`, `jarvis`, ou le nom d'un fichier de `agents/` |
 | `uses` | les skills qu'elle applique, des dossiers de `skills/` |
 | `next` | l'étape d'après ; plusieurs, nommées, quand c'est un choix (`{ ok: demo, ko: build }`) |
