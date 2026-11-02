@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { cn } from 'cn'
 import type { ClaudeAccountView } from '../../../../shared/types'
 import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'
@@ -58,6 +59,11 @@ export function useClaudeAccounts(watching: boolean, onChanged: () => void = () 
       setAdding(true)
       void window.atelier.claude.add()
     },
+    /** The account Claude refused, logged back in where it is (main/claudeLogin.ts). */
+    reconnect: (): void => {
+      setAdding(true)
+      void window.atelier.claude.reconnect()
+    },
     send: (): void => void window.atelier.claude.code(code),
     cancel: (): void => {
       void window.atelier.claude.cancel()
@@ -110,35 +116,7 @@ export default function ClaudeAccounts(): React.JSX.Element {
           </SettingsRow>
         ))}
         {a.adding ? (
-          <div className="mt-3 flex flex-col gap-3 px-3 text-sm text-muted">
-            <span>{t('footer.accounts.waiting')}</span>
-            {a.login?.link && (
-              <a href={a.login.link} target="_blank" rel="noreferrer" className="text-accent-text underline">
-                {t('footer.accounts.openLink')}
-              </a>
-            )}
-            <form
-              className="flex items-center gap-2"
-              onSubmit={(e) => {
-                e.preventDefault()
-                if (a.code.trim()) a.send()
-              }}
-            >
-              <Input
-                value={a.code}
-                onChange={(e) => a.setCode(e.target.value)}
-                placeholder={t('footer.accounts.codePlaceholder')}
-                aria-label={t('footer.accounts.codePlaceholder')}
-                className="h-9 min-w-0 flex-1"
-              />
-              <Button type="submit" size="sm" disabled={!a.code.trim()}>
-                {t('footer.accounts.send')}
-              </Button>
-              <Button type="button" variant="ghost" size="sm" onClick={a.cancel}>
-                {t('footer.accounts.cancel')}
-              </Button>
-            </form>
-          </div>
+          <LoginWaiting login={a} className="mt-3 px-3" />
         ) : (
           <EmptyState inline
             action={
@@ -152,6 +130,44 @@ export default function ClaudeAccounts(): React.JSX.Element {
           </EmptyState>
         )}
       </RowGroup>
+    </div>
+  )
+}
+
+/**
+ * A login under way through the browser (`add` or `reconnect`): what to do there, the page's link when the browser
+ * didn't open, the code to paste back when the page shows one, and cancel. Settings and Jarvis down share it.
+ */
+export function LoginWaiting({ login: a, className }: { login: ReturnType<typeof useClaudeAccounts>; className?: string }): React.JSX.Element {
+  return (
+    <div className={cn('flex flex-col gap-3 text-sm text-muted', className)}>
+      <span>{t('footer.accounts.waiting')}</span>
+      {a.login?.link && (
+        <a href={a.login.link} target="_blank" rel="noreferrer" className="text-accent-text underline">
+          {t('footer.accounts.openLink')}
+        </a>
+      )}
+      <form
+        className="flex items-center gap-2"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (a.code.trim()) a.send()
+        }}
+      >
+        <Input
+          value={a.code}
+          onChange={(e) => a.setCode(e.target.value)}
+          placeholder={t('footer.accounts.codePlaceholder')}
+          aria-label={t('footer.accounts.codePlaceholder')}
+          className="h-9 min-w-0 flex-1"
+        />
+        <Button type="submit" size="sm" disabled={!a.code.trim()}>
+          {t('footer.accounts.send')}
+        </Button>
+        <Button type="button" variant="ghost" size="sm" onClick={a.cancel}>
+          {t('footer.accounts.cancel')}
+        </Button>
+      </form>
     </div>
   )
 }

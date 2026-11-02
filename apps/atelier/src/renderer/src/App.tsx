@@ -14,6 +14,7 @@ import { FOUNDATION_VERSION } from '../../shared/foundationVersion'
 import { SetupAssistant } from './components/setup/wizard'
 import { SetupStart } from '@/components/setup/start'
 import SecretRequests from './components/question/secretRequests'
+import ClaudeOffline from './components/shell/claudeOffline'
 import SettingsWindow, { openSettings } from './components/settings/window'
 import { useUpdateState } from '@/components/settings/jarvis'
 import { newer } from '../../shared/update'
@@ -340,6 +341,7 @@ export default function App(): React.JSX.Element {
 
       {/* A session asked for a secret: its card, wherever you are. */}
       <SecretRequests projectName={(path) => (projects ?? []).find((p) => p.path === path)?.name ?? path.split('/').pop() ?? path} />
+      <ClaudeOffline />
 
       <Toaster offset={{ bottom: 16, right: 16 }} />
 

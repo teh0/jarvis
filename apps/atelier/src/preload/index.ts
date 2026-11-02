@@ -327,6 +327,15 @@ const atelier = {
     code: (code: string): Promise<void> => ipcRenderer.invoke('claude:code', code),
     cancel: (): Promise<void> => ipcRenderer.invoke('claude:cancel'),
     remove: (slug: string): Promise<void> => ipcRenderer.invoke('claude:remove', slug),
+    /** The account Claude refused, if any (main/claudeLogin.ts): Jarvis is down until it is logged back in. */
+    lost: (): Promise<{ slug: string; label: string } | null> => ipcRenderer.invoke('claude:lost'),
+    onLost: (f: () => void): (() => void) => {
+      const h = (): void => f()
+      ipcRenderer.on('claude:login', h)
+      return () => ipcRenderer.off('claude:login', h)
+    },
+    /** That account logged back in where it is, through the browser: watched as `add` is, through `accounts`. */
+    reconnect: (): Promise<void> => ipcRenderer.invoke('claude:reconnect'),
   },
   /** The rail's mini player: the Spotify app of the Mac, if it plays (main/spotify.ts). */
   spotify: {

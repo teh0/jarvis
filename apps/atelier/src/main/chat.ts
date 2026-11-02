@@ -1,5 +1,6 @@
 import { query, type Query, type SDKUserMessage, type Options } from '@anthropic-ai/claude-agent-sdk'
 import { accountEnv } from './claudeAccounts.js'
+import { markLost } from './claudeLogin.js'
 import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
@@ -196,6 +197,8 @@ function start(key: string, c: Live): void {
   void (async () => {
     try {
       for await (const m of q) {
+        // Claude refused the account: Jarvis is down until the person logs back in (main/claudeLogin.ts).
+        if (m.type === 'assistant' && m.error === 'authentication_failed') markLost()
         if (m.type === 'result') {
           c.busy = false
           // The turn ends: what it changed, by git's count.

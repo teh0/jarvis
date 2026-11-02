@@ -170,6 +170,7 @@ import { pluginDir, mcpServerPath, jarvisMap } from './plugin.js'
 import { adoptLoginPath } from './shellPath.js'
 import * as update from './update.js'
 import * as accounts from './claudeAccounts.js'
+import { checkLogin, lostAccount, markFound, onLoginChange } from './claudeLogin.js'
 import { startDevice, stopDevices } from './devices.js'
 
 /** A declared project's sub-projects, as the detection sees them now. */
@@ -422,6 +423,8 @@ app.whenReady().then(() => {
 
   // The database lives in the app's data folder, not in the repo.
   process.env['ATELIER_BASE'] = join(app.getPath('userData'), 'atelier.db')
+  // Can Jarvis reach Claude, on the account its settings pick? Down from the start when it is logged out (main/claudeLogin.ts).
+  void checkLogin()
   // Its base known: no agent outlives Jarvis, whatever was still marked running stopped with it.
   stopAllOpenRuns(new Date().toISOString())
   // The hand-backs the events lost, read again from the agents' transcripts (two weeks back: the rest is history).
@@ -1807,6 +1810,23 @@ app.whenReady().then(() => {
   ipcMain.handle('claude:add', () => {
     loginEnded = null
     accounts.addAccount((ok) => (loginEnded = ok))
+  })
+  // Claude refused the account (main/claudeLogin.ts): which one, and logging it back in where it is.
+  onLoginChange(() => toAllWindows('claude:login'))
+  ipcMain.handle('claude:lost', () => {
+    const slug = lostAccount()
+    return slug === null ? null : { slug, label: accounts.knownStatus(slug).label }
+  })
+  ipcMain.handle('claude:reconnect', () => {
+    const slug = lostAccount()
+    if (slug === null) return
+    loginEnded = null
+    accounts.reconnect(slug, (ok) => {
+      loginEnded = ok
+      if (!ok) return
+      markFound()
+      void refreshPlan(slug).then(() => toAllWindows('plan:changed'))
+    })
   })
   ipcMain.handle('claude:code', (_e, code: string) => accounts.loginCode(code))
   ipcMain.handle('claude:cancel', () => accounts.cancelLogin())

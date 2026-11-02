@@ -132,19 +132,12 @@ export function useAccount(slug: string): void {
 let login: { slug: string; proc: ChildProcess; output: string; cancelled: boolean } | null = null
 
 /**
- * A new account: its folder, the shared transcripts linked in, then `claude auth login`, which opens
- * the browser. The CLI also prints a link and waits for a code: `loginCode` hands it one when the
- * browser couldn't send it back by itself.
+ * `claude auth login` on an account's folder, which opens the browser. The CLI also prints a link and waits for a code:
+ * `loginCode` hands it one when the browser couldn't send it back by itself. `onExit` hears whether it is logged in
+ * after; not when the person cancelled.
  */
-export function addAccount(onDone: (ok: boolean) => void): { slug: string } {
+function startLogin(slug: string, onExit: (loggedIn: boolean, email: string) => void, onCancel: () => void): void {
   cancelLogin()
-  let n = 1
-  while (slugs().includes(`compte-${n}`) || existsSync(dirOf(`compte-${n}`))) n++
-  const slug = `compte-${n}`
-  const dir = dirOf(slug)
-  mkdirSync(dir, { recursive: true })
-  mkdirSync(SHARED, { recursive: true })
-  symlinkSync(SHARED, join(dir, 'projects'))
   const proc = spawn(claude(), ['auth', 'login'], {
     env: cliEnv(slug),
     stdio: ['pipe', 'pipe', 'pipe'],
@@ -157,23 +150,50 @@ export function addAccount(onDone: (ok: boolean) => void): { slug: string } {
   proc.on('exit', () => {
     if (login === l) login = null
     statuses.delete(slug)
-    // Cancelled by the person: nothing to report, only the folder to clear.
-    if (l.cancelled) return removeFolder(slug)
-    void status(slug).then((s) => {
-      if (s.loggedIn) {
-        setSetting('claudeAccounts', JSON.stringify([...slugs().filter((x) => x !== slug), slug]))
-        // A second login of the same account adds nothing: it is dropped.
-        void listAccounts().then((all) => {
-          if (all.some((a) => a.slug !== slug && a.email && a.email === s.email)) removeAccount(slug)
-          onDone(true)
-        })
-      } else {
-        removeFolder(slug)
-        onDone(false)
-      }
-    })
+    if (l.cancelled) return onCancel()
+    void status(slug).then((s) => onExit(s.loggedIn, s.email))
   })
+}
+
+/** A new account: its folder, the shared transcripts linked in, then its login. */
+export function addAccount(onDone: (ok: boolean) => void): { slug: string } {
+  cancelLogin()
+  let n = 1
+  while (slugs().includes(`compte-${n}`) || existsSync(dirOf(`compte-${n}`))) n++
+  const slug = `compte-${n}`
+  const dir = dirOf(slug)
+  mkdirSync(dir, { recursive: true })
+  mkdirSync(SHARED, { recursive: true })
+  symlinkSync(SHARED, join(dir, 'projects'))
+  startLogin(
+    slug,
+    (loggedIn, email) => {
+      if (!loggedIn) {
+        removeFolder(slug)
+        return onDone(false)
+      }
+      setSetting('claudeAccounts', JSON.stringify([...slugs().filter((x) => x !== slug), slug]))
+      // A second login of the same account adds nothing: it is dropped.
+      void listAccounts().then((all) => {
+        if (all.some((a) => a.slug !== slug && a.email && a.email === email)) removeAccount(slug)
+        onDone(true)
+      })
+    },
+    // Cancelled by the person: nothing to report, only the folder to clear.
+    () => removeFolder(slug),
+  )
   return { slug }
+}
+
+/** An account whose login no longer holds (Claude refused it), logged in again where it is: its folder, its sessions, kept. */
+export function reconnect(slug: string, onDone: (ok: boolean) => void): void {
+  startLogin(slug, (loggedIn) => onDone(loggedIn), () => undefined)
+}
+
+/** Whether an account is logged in, asked of the CLI now (the kept answer dropped). */
+export function loggedIn(slug: string): Promise<boolean> {
+  statuses.delete(slug)
+  return status(slug).then((s) => s.loggedIn)
 }
 
 /** The link to open by hand, when the browser didn't open. */

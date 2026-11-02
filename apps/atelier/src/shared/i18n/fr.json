@@ -1398,6 +1398,15 @@
       "note": "Les sessions lancées ou reprises ensuite partent sur le compte coché ; celles en cours gardent le leur."
     }
   },
+  "claudeOffline": {
+    "title": "Jarvis est HS",
+    "body": "Claude ne reconnaît plus le compte {{account}} : sa connexion a expiré. Sans elle, je ne peux plus rien faire. Reconnecte-la et je reprends.",
+    "bodyMac": "Claude ne reconnaît plus le compte de ce Mac : sa connexion a expiré. Sans elle, je ne peux plus rien faire. Reconnecte-la et je reprends.",
+    "reconnect": "Reconnecter Claude",
+    "later": "Plus tard",
+    "back": "Jarvis est HS",
+    "note": "Tes conversations et missions restent là. Un message envoyé pendant la coupure sera à renvoyer."
+  },
   "claudeAccounts": {
     "none": "Aucun compte Claude sur ce Mac.",
     "inUse": "Utilisé",

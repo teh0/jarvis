@@ -1,0 +1,39 @@
+/* Jarvis down (claudeOffline.tsx): the app grey behind, Jarvis slumped, sparks crackling over him. Transforms and
+   opacities only; still when motion is reduced. */
+:root[data-claude-lost] #root { filter: grayscale(1) brightness(0.8); transition: filter 600ms ease; }
+
+.claude-offline-figure { position: relative; width: 112px; height: 112px; }
+/* Slumped to one side, and now and then a jolt, as a machine that tries to start again. */
+.claude-offline-body { transform: rotate(-9deg) translateY(4px); transform-origin: 50% 100%; animation: claude-offline-jolt 5s ease-in-out 1s infinite; }
+/* Greyed, on a still wrapper inside the moving one: the face keeps its own shadow, painted once. */
+.claude-offline-grey { display: block; filter: grayscale(0.85); }
+@keyframes claude-offline-jolt {
+  0%, 86%, 100% { transform: rotate(-9deg) translateY(4px); }
+  89% { transform: rotate(-4deg) translateY(0); }
+  92% { transform: rotate(-10deg) translateY(5px); }
+  95% { transform: rotate(-7deg) translateY(2px); }
+}
+/* Its screen flickers with the jolt. */
+.claude-offline-body .agent-face-mark, .claude-offline-body .agent-face-halo { animation: claude-offline-flicker 5s steps(1) 1s infinite; }
+@keyframes claude-offline-flicker {
+  0%, 87%, 100% { opacity: 1; }
+  88% { opacity: 0.2; }
+  90% { opacity: 0.9; }
+  91% { opacity: 0.3; }
+  93% { opacity: 1; }
+}
+
+/* Sparks: small strokes that leap from over his head and fade, each at its own moment of the jolt. */
+.claude-offline-spark { position: absolute; top: 6px; width: 3px; height: 10px; border-radius: 2px; background: var(--warning); opacity: 0; animation: claude-offline-spark 5s ease-out 1s infinite; }
+.claude-offline-spark-a { left: 30px; --spark-turn: -30deg; --spark-x: -10px; }
+.claude-offline-spark-b { left: 54px; --spark-turn: 0deg; --spark-x: 0px; animation-delay: 1.08s; }
+.claude-offline-spark-c { left: 78px; --spark-turn: 30deg; --spark-x: 10px; animation-delay: 1.16s; }
+@keyframes claude-offline-spark {
+  0%, 87% { opacity: 0; transform: translate(0, 0) rotate(var(--spark-turn)); }
+  89% { opacity: 1; }
+  96%, 100% { opacity: 0; transform: translate(var(--spark-x), -16px) rotate(var(--spark-turn)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .claude-offline-body, .claude-offline-body *, .claude-offline-spark { animation: none !important; }
+}
