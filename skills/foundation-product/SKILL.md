@@ -1,6 +1,6 @@
 ---
 name: foundation-product
-description: Use when a project's foundation needs its product piece (`.jarvis/product.md` and the mockups' links): a project coming into Jarvis, a piece « À compléter », or a product that changed.
+description: "Use when a project's foundation needs its product piece (`.jarvis/product.md` and the mockups' links): a project coming into Jarvis, a piece « À compléter », or a product that changed."
 ---
 
 # The product piece

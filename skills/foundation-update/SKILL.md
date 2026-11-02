@@ -1,6 +1,6 @@
 ---
 name: foundation-update
-description: Use when review has accepted a ticket and what it changed may concern the project's foundation (`.jarvis/`): a rule that became true, a decision the ticket took, a written line it made false.
+description: "Use when review has accepted a ticket and what it changed may concern the project's foundation (`.jarvis/`): a rule that became true, a decision the ticket took, a written line it made false."
 ---
 
 # Update the foundation after a ticket

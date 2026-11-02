@@ -1,6 +1,6 @@
 ---
 name: retro
-description: Use when the person asks why a ticket went wrong: a step looped, a verdict was wrong, the AI did something it shouldn't.
+description: "Use when the person asks why a ticket went wrong: a step looped, a verdict was wrong, the AI did something it shouldn't."
 ---
 
 # Find why a ticket went wrong

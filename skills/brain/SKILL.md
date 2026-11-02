@@ -1,6 +1,6 @@
 ---
 name: brain
-description: The map, in every Jarvis session's prompt from its first message (main/jarvis.ts): which path a request takes, which skill each step loads.
+description: "The map, in every Jarvis session's prompt from its first message (main/jarvis.ts): which path a request takes, which skill each step loads."
 ---
 
 # The brain
