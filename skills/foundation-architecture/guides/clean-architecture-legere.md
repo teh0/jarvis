@@ -1,14 +1,9 @@
----
-name: clean-architecture
-description: Use when writing, reviewing, planning or restructuring code in a part whose architecture is « Clean Architecture légère » (its `.jarvis/architecture.md` or `architecture.yaml` says so) — where a piece of code goes, what it is called, how errors and tests flow between layers.
----
-
 # Clean Architecture légère
 
 The studio's architecture for client apps, web fronts and APIs: a lightweight clean architecture,
-filed by feature. This skill is about code practice only; it names no language, framework or
-vendor. How to write it in a given stack is read live in that stack's official docs, and each
-project keeps its own mapping (layers → folders, allowed dependencies) in `architecture.yaml`.
+filed by feature. A guide of `foundation-architecture`: code practice only, it names no language,
+framework or vendor. How to write it in a stack is read live in that stack's official docs; each
+part keeps its own mapping (layers → folders, allowed dependencies) in its `AGENTS.md`.
 
 ## When it applies
 
@@ -104,13 +99,13 @@ directly under access rules is fine; a write that carries a business rule goes t
 
 ## Applying it in a stack
 
-1. Read `architecture.yaml`: it names the folders of each layer and the allowed dependencies.
+1. Read the part's `AGENTS.md`: it names each layer's folders and the allowed dependencies.
 2. Before writing a layer in a way the project has not done yet, read the stack's official docs
    of the day with the docs tool of the session (never from memory), and follow the project's own
    reference feature when it has one.
-3. A mapping the project lacks (a new layer's folder, a new kind of file) is added to
-   `architecture.yaml` in the same commit as the code that needs it.
+3. A mapping the part lacks (a new layer's folder, a new kind of file) is added to its `AGENTS.md`
+   in the same commit as the code that needs it.
 4. The dependency direction is checked in CI by the stack's import-checking tool, configured from
-   `architecture.yaml`. A known exception is listed there, dated; the list only shrinks.
+   those rules. A known exception is listed in the `AGENTS.md`, dated; the list only shrinks.
 
-A whole feature, layer by layer, in pseudo-code: [example.md](example.md).
+A whole feature, layer by layer, and its tests, in pseudo-code: [clean-architecture-legere.example.md](clean-architecture-legere.example.md).

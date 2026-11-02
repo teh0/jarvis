@@ -1,6 +1,6 @@
 ---
 name: foundation-architecture
-description: Use when a project's architecture (`.jarvis/architecture.md` and its parts' `AGENTS.md`, how new code is filed and the rules it follows) needs writing — a project coming into Jarvis, a piece « À compléter », a structure that changed, or a new project whose structure is being decided.
+description: Use when a project's architecture (`.jarvis/architecture.md` and its parts' `AGENTS.md`, how new code is filed and the rules it follows) needs writing — a project coming into Jarvis, a piece « À compléter », a structure that changed, or a new project whose structure is being decided — or when code is written in a part that follows one of the studio's architecture guides (`guides/`).
 ---
 
 # The architecture piece
@@ -18,6 +18,17 @@ so each rule lives where it applies.
 - **A new project** (no code): follow [new-project.md](new-project.md) instead of steps 1 to 3.
 - **Several parts built alike** (SDKs, apps of one stack): read [alike-parts.md](alike-parts.md).
 
+## The studio's architectures
+
+Every part follows one of the studio's guides, so code reads the same across projects and over
+time. A guide is code practice only — no language, framework or vendor; how to write it in a stack
+is read live in that stack's official docs, and the part's `AGENTS.md` keeps the mapping.
+
+- **Clean Architecture légère** — client apps, web fronts, APIs: [guides/clean-architecture-legere.md](guides/clean-architecture-legere.md).
+
+A part's `AGENTS.md` names its guide in one line (`part.md`); code written there follows it. A part
+on another way of its own is the person's exception, written with its why.
+
 ## 1. Read, then sort what you found
 
 Read each part: its best-filed domain, how dependencies, state, navigation and data access are done,
@@ -32,6 +43,10 @@ repo: a subagent per part, returning candidate rules sorted and sourced. Each la
 - **A tool's claim** — a check script, lint rule or CI step a rule would lean on. Run it; one that
   doesn't run is written as such (« points at an old path: check by hand »). Then restore what it
   rewrote and remove what it installed (`git status --ignored`).
+
+**Measure each part against the guide that fits it** (« The studio's architectures »): what matches
+is proven; where the code differs, ask the person — keep the project's way, or take the guide as
+the target (new code follows it; existing code moves through proposed tickets).
 
 **The model domain** is the part's best-filed one, shown as it is; a name filed two ways stays
 « À compléter », asked as a habit. A coherent logic followed everywhere (filed by type, say) is kept:
