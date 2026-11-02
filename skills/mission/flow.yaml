@@ -1,0 +1,62 @@
+# A BPMN-like process written in YAML (docs/manifeste-des-workflows.md).
+# step = task · steps = subprocess · next with choices = exclusive gateway
+# each = multi-instance · by = lane (human, jarvis, or an agent) · uses = the skills the task applies
+mission:
+  title: Mission
+  by: jarvis
+  steps:
+    cut:
+      title: Découper en tickets
+      by: jarvis
+      next: go
+    go:
+      title: Go de l'humain ?
+      by: human
+      next: { go: ticket, à revoir: cut }
+    ticket:
+      title: Un ticket
+      each: ticket
+      by: jarvis
+      steps:
+        plan:
+          title: Plan
+          by: planner
+          uses: [plan]
+          next: build
+        build:
+          title: Construire
+          by: implementer
+          uses: [implement]
+          steps:
+            task:
+              title: Une tâche
+              each: task
+              by: builder
+              uses: [tdd]
+          next: review
+        review:
+          title: Relecture
+          by: reviewer
+          uses: [review]
+          next: { ok: demo, à corriger: build }
+        demo:
+          title: Démo
+          by: demo
+          uses: [demo, simulator]
+          next: { ok: release, à corriger: build }
+        release:
+          title: Livraison
+          by: release
+          uses: [release]
+          next: learn
+        learn:
+          title: Ce que le ticket apprend
+          when: the ticket taught something durable about the project
+          by: foundation-updater
+          uses: [foundation-update]
+      next: recut
+    recut:
+      title: Revoir les tickets suivants
+      when: a ticket is left
+      by: jarvis
+      next: ticket
