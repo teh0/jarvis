@@ -5,51 +5,71 @@ import-project:
   title: Importer un projet
   by: jarvis
   steps:
-    read:
-      title: Jarvis lit le dépôt
+    understand:
+      title: Comprendre le projet
       by: jarvis
-      uses: [foundation]
-      next: understood
-    understood:
-      title: Ce que j'ai compris, juste ?
+      steps:
+        read:
+          title: Jarvis lit le dépôt
+          by: jarvis
+          uses: [foundation]
+          next: understood
+        understood:
+          title: Ce que j'ai compris, juste ?
+          by: human
+          next: { oui: brief, à corriger: read }
+        brief:
+          title: Brief
+          steps: foundation-product
+          next: stack
+        stack:
+          title: Stack et architecture
+          steps: foundation-architecture
+      next: ground-rules
+    ground-rules:
+      title: Les règles du jeu
+      by: jarvis
+      steps:
+        rules:
+          title: Règles
+          by: jarvis
+          uses: [foundation-guardrails]
+          next: sign-in
+        sign-in:
+          title: Se connecter à l'app
+          by: jarvis
+          uses: [foundation-sign-in]
+          next: release
+        release:
+          title: Livraison
+          by: jarvis
+          uses: [foundation-release]
+      next: recap
+    recap:
+      title: Je valide le récap ?
       by: human
-      next: { oui: brief, à corriger: read }
-    brief:
-      title: Brief
-      steps: foundation-product
-      next: stack
-    stack:
-      title: Stack et architecture
-      steps: foundation-architecture
-      next: rules
-    rules:
-      title: Règles
+      next: { oui: build, à revoir: understand }
+    build:
+      title: Remettre en ordre
       by: jarvis
-      uses: [foundation-guardrails]
-      next: sign-in
-    sign-in:
-      title: Se connecter à l'app
+      steps:
+        tidy:
+          title: Ranger le dépôt
+          by: jarvis
+          uses: [foundation-tidy-up]
+          next: prove
+        prove:
+          title: Prouver que ça tourne
+          by: jarvis
+      next: deliver
+    deliver:
+      title: Livrer
       by: jarvis
-      uses: [foundation-sign-in]
-      next: release
-    release:
-      title: Livraison
-      by: jarvis
-      uses: [foundation-release]
-      next: tidy
-    tidy:
-      title: Ranger le dépôt
-      by: jarvis
-      uses: [foundation-tidy-up]
-      next: prove
-    prove:
-      title: Prouver que ça tourne
-      by: jarvis
-      next: apply
-    apply:
-      title: J'applique la mise en place
-      by: human
-      next: ready
-    ready:
-      title: Prêt pour un premier ticket
-      by: jarvis
+      steps:
+        apply:
+          title: J'applique la mise en place
+          by: human
+          next: ready
+        ready:
+          title: Prêt pour un premier ticket
+          by: jarvis
