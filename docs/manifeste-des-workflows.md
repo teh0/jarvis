@@ -74,6 +74,19 @@ chaque `by` est `human`, `jarvis` ou un agent qui existe, et chaque `uses` un sk
 passer deux tests : elle s'explique en une phrase à un collègue, et un vrai cas en a besoin. Tout
 ce qui ressemble à du code reste en prose dans les skills, là où l'IA juge.
 
+## Les briques
+
+Une **brique** est un flow branché tel quel dans deux autres ou plus (`steps: foundation-product`). Ce
+n'est pas une sorte de flow : même fichier, mêmes clés, même forme. C'est un usage, **calculé** en lisant
+qui le branche, jamais déclaré — un `brick: true` écrit à la main pourrait mentir.
+
+Le Brief (`skills/foundation-product/flow.yaml`) en est une : Créer et Importer le branchent tous deux, il
+est écrit une fois. Il reste aussi un flow à part entière, qu'on pourrait lancer seul pour refaire le
+brief d'un projet. Un flow branché une seule fois (Créer, dans Ajouter un projet) reste un workflow : il
+deviendra brique le jour où un deuxième le branchera.
+
+La page des skills les range à part, chacune avec les workflows qui la branchent.
+
 ## Décrit, pas exécuté
 
 On a déjà eu un fichier de chaîne : `chain.yaml` ([019](decisions/019-les-skills-sont-les-etapes.md)),
