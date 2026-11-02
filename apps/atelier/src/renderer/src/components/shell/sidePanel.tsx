@@ -59,7 +59,8 @@ export function SidePanel({ panel, projectName, projects, onChange, onClose }: {
             key={panel.kind}
             url={panel.url}
             ticket={`discussion:${panel.kind === 'page' ? panel.project : 'device'}`.replace(/[^a-z0-9-]/gi, '-').slice(0, 80)}
-            onNavigate={(url) => onChange({ ...panel, url })}
+            // A new address drops the last one's title: the page's own comes with it (a jump inside the page keeps it).
+            onNavigate={(url) => onChange({ ...panel, url, ...(panel.kind === 'page' && url.split('#')[0] !== panel.url.split('#')[0] && { title: '' }) })}
             onTitle={panel.kind === 'page' ? (title) => onChange({ ...panel, title }) : undefined}
           />
         )}
