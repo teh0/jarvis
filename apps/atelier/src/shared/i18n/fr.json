@@ -1777,6 +1777,10 @@
       "missions": "🚀 missions"
     },
     "overview": "Aperçu",
+    "browser": "Navigateur",
+    "recentPages": "Pages récentes",
+    "newPage": "Nouvelle page",
+    "device": "Simulateur",
     "fold": "Replier {{name}}",
     "newDiscussion": "Nouvelle discussion",
     "newMission": "Nouvelle mission",

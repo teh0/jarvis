@@ -2,7 +2,9 @@ import { cn } from 'cn'
 import { Plate } from '@/components/ui/plate'
 import type { Project } from '../../../../shared/types'
 import { t } from '../../../../shared/i18n'
-import { Plus } from '@/components/ui/icons'
+import { Globe, Plus, Smartphone } from '@/components/ui/icons'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { pageName, type RecentPage } from '@/lib/recentPages'
 import { JarvisMark } from '@/components/ui/jarvis-mark'
 import { ProjectSquare } from '@/components/project/projectSquare'
 import { Count } from '@/components/ui/pill'
@@ -23,6 +25,12 @@ export function ProjectRail({
   onHome,
   onProject,
   onAdd,
+  pages,
+  browsing,
+  onPage,
+  onNewPage,
+  device,
+  onDevice,
 }: {
   projects: Project[]
   /** the project on screen; '' for Home, null for neither */
@@ -31,6 +39,14 @@ export function ProjectRail({
   onHome: () => void
   onProject: (project: string) => void
   onAdd: () => void
+  /** the web pages shown in the panel, the latest first (lib/recentPages.ts), and whether one is open */
+  pages: RecentPage[]
+  browsing: boolean
+  onPage: (p: RecentPage) => void
+  onNewPage: () => void
+  /** whether the device is open in the panel */
+  device: boolean
+  onDevice: () => void
 }): React.JSX.Element {
   return (
     <nav aria-label={t('shell.projects')} className="flex w-rail shrink-0 flex-col items-center gap-2 overflow-y-auto pt-1 pb-user-bar-clear [scrollbar-width:none] select-none">
@@ -54,6 +70,46 @@ export function ProjectRail({
           <Plus className="size-5" />
         </Plate>
       </RailItem>
+      {/* The browser and the device, open again from anywhere once their panel is closed (Theo, 2026-11-02: « créer un
+          accès global aux pages de navigateur et de simulateur »): the globe lists the pages opened, the phone toggles. */}
+      <RailRule />
+      <DropdownMenu>
+        <div className="group/rail relative flex w-full shrink-0 justify-center">
+          <RailPill selected={browsing} />
+          <DropdownMenuTrigger asChild>
+            <Pressable title={t('shell.browser')} aria-label={t('shell.browser')} className="relative rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-focus/50">
+              <RailTool on={browsing}>
+                <Globe className="size-5" />
+              </RailTool>
+            </Pressable>
+          </DropdownMenuTrigger>
+        </div>
+        <DropdownMenuContent side="right" align="end" sideOffset={10} className="w-menu">
+          {pages.length > 0 && <DropdownMenuLabel>{t('shell.recentPages')}</DropdownMenuLabel>}
+          {pages.map((p) => {
+            const n = pageName(p)
+            return (
+              <DropdownMenuItem key={p.url} onSelect={() => onPage(p)} title={p.url} className="h-auto py-1.5">
+                <Globe />
+                <span className="flex min-w-0 flex-col">
+                  <span className="truncate">{n.title}</span>
+                  <span className="truncate text-xs font-normal text-muted">{n.site}</span>
+                </span>
+              </DropdownMenuItem>
+            )
+          })}
+          {pages.length > 0 && <DropdownMenuSeparator />}
+          <DropdownMenuItem onSelect={onNewPage}>
+            <Plus />
+            {t('shell.newPage')}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <RailItem label={t('shell.device')} selected={device} onClick={onDevice}>
+        <RailTool on={device}>
+          <Smartphone className="size-5" />
+        </RailTool>
+      </RailItem>
       <RailPlayer rule={<RailRule />} />
     </nav>
   )
@@ -74,6 +130,26 @@ function RailItem({ label, selected = false, dot = false, onClick, children }: {
         {children}
       </Pressable>
     </div>
+  )
+}
+
+/** A tool's round square in the column (the browser, the device), as the '+': lit while its panel is open. */
+function RailTool({ on, children }: { on: boolean; children: React.ReactNode }): React.JSX.Element {
+  return (
+    <Plate className={cn('size-12 rounded-2xl transition-colors duration-150', on ? 'bg-selected text-default' : 'bg-surface-higher text-muted group-hover/rail:bg-selected group-hover/rail:text-default')}>{children}</Plate>
+  )
+}
+
+/** Discord's pill at a place's left edge: 40 px for the one open, 20 px under the pointer. */
+function RailPill({ selected }: { selected: boolean }): React.JSX.Element {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        'absolute top-1/2 left-0 w-1 -translate-y-1/2 rounded-r-full bg-text-default transition-[height,opacity] duration-150',
+        selected ? 'h-10' : 'h-0 opacity-0 group-hover/rail:h-5 group-hover/rail:opacity-100',
+      )}
+    />
   )
 }
 

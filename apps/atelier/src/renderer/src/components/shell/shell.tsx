@@ -27,6 +27,7 @@ import { type Place, type Panel, PLACE, LAST, read, readLast, keep, settled, pro
 import { HomeColumn, ProjectColumn } from '@/components/shell/columns'
 import { AppScreen } from '@/components/shell/appScreen'
 import { SidePanel } from '@/components/shell/sidePanel'
+import { keepPages, readPages, remember, type RecentPage } from '@/lib/recentPages'
 
 /**
  * Jarvis in one window, shaped as Discord (GLOSSARY.md, 'The screen', 2026-10-27): no desktop, no bar, no floating
@@ -89,6 +90,26 @@ export default function Shell({
   }
   useEffect(() => keep(PLACE, settled(place)), [place])
   const [panel, setPanel] = useState<Panel | null>(null)
+  // The web pages shown in the panel, to open again from the rail once closed (lib/recentPages.ts); the device's last
+  // address, the same way.
+  const [pages, setPages] = useState<RecentPage[]>(readPages)
+  const lastDevice = useRef('')
+  const shown = useRef<Panel | null>(null)
+  // A link followed inside the panel (its own change), not a page opened anew: the same entry moves on.
+  const followed = useRef(false)
+  useEffect(() => {
+    const was = shown.current
+    const inside = followed.current
+    shown.current = panel
+    followed.current = false
+    if (panel?.kind === 'device' && panel.url) lastDevice.current = panel.url
+    if (panel?.kind !== 'page') return
+    setPages((list) => {
+      const next = remember(list, { url: panel.url, title: panel.title ?? '', project: panel.project }, inside && was?.kind === 'page' ? was.url : '')
+      if (next !== list) keepPages(next)
+      return next
+    })
+  }, [panel])
   const [settings, setSettings] = useState(false)
   const root = useRef<HTMLDivElement>(null)
   const [setup, setSetup] = useState<{ app: 'setup' | 'revise'; project: string } | null>(null)
@@ -219,6 +240,12 @@ export default function Shell({
           onHome={() => go({ kind: 'home' })}
           onProject={openProject}
           onAdd={() => openApp('setup')}
+          pages={pages}
+          browsing={panel?.kind === 'page'}
+          onPage={(p) => setPanel({ kind: 'page', url: p.url, project: p.project, title: p.title })}
+          onNewPage={() => setPanel({ kind: 'page', url: '', project: here ?? '' })}
+          device={panel?.kind === 'device'}
+          onDevice={() => setPanel(panel?.kind === 'device' ? null : { kind: 'device', url: lastDevice.current })}
         />
 
         <div className="flex min-w-0 flex-1 overflow-hidden rounded-tl-control border-t border-l border-region">
@@ -302,7 +329,18 @@ export default function Shell({
             ) : null}
           </main>
 
-          {panel && <SidePanel panel={panel} projectName={panel.kind === 'device' ? '' : nameOf(panel.project)} projects={projects} onChange={setPanel} onClose={() => setPanel(null)} />}
+          {panel && (
+            <SidePanel
+              panel={panel}
+              projectName={panel.kind === 'device' ? '' : nameOf(panel.project)}
+              projects={projects}
+              onChange={(p) => {
+                followed.current = true
+                setPanel(p)
+              }}
+              onClose={() => setPanel(null)}
+            />
+          )}
         </div>
 
         <UserBar account={account} onSettings={() => setSettings(true)} />
