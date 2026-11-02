@@ -158,6 +158,8 @@ export type MissionView = MissionRow & {
   runs: RunRow[]
   /** its shipments waiting on the user's yes (release_record, waiting_person): what makes a release wait an ask */
   gates?: number
+  /** its brain's session at work right now (main/index.ts, `discussionState`): what « Tout arrêter » can stop */
+  working?: boolean
 }
 
 /** A mission's ticket, as its brain declares it (mission_ticket). */

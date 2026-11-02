@@ -74,7 +74,9 @@ export function MissionHead({
       <Pill tone={tone} dot>{state.word}</Pill>
       <span className="min-w-0 flex-1" />
       {right}
-      {onStopAll && running && <StopAll onStop={onStopAll} />}
+      {/* Only when something really runs — its brain at work, or an agent —: a ticket left « in progress » by a session that
+          is gone has nothing to stop (Theo, 2026-11-02: « quand je clique sur tout arrêter ça ne fait rien »). */}
+      {onStopAll && (m.working || m.runs.some((r) => !r.ended_at)) && <StopAll onStop={onStopAll} />}
       <MissionDetails mission={m} projectName={projectName} diff={diff} onReleases={onReleases} />
     </header>
   )

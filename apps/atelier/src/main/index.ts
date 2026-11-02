@@ -1116,7 +1116,9 @@ app.whenReady().then(() => {
       digestDiscussion(m.project)
       closeOrphans(m)
     }
-    return m ? { ...m, tickets: withFreshPrs(ticketsOfMission(m.id)), runs: withSilence(m.session, runsOfMission(m.id)), gates: gatesOfMission(m.id) } : null
+    if (!m) return null
+    const slug = declaredProjects().find((p) => p.path === m.project)?.slug ?? ''
+    return { ...m, tickets: withFreshPrs(ticketsOfMission(m.id)), runs: withSilence(m.session, runsOfMission(m.id)), gates: gatesOfMission(m.id), working: !!slug && discussionState(slug, m.session) === 'working' }
   })
   ipcMain.handle('setupView:sketch', async (_e, project: string) => {
     const s = sketchOf(projectSketch(project))
