@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { asksUser, ticketsAsking } from './asks.js'
+import { asksOf, asksUser, ticketsAsking } from './asks.js'
 
 const ticket = (status: string, wait_kind = '', wait_text = '') => ({ status, wait_kind, wait_text }) as Parameters<typeof asksUser>[0]
 
@@ -31,5 +31,16 @@ describe('ticketsAsking', () => {
     const c = { id: 'c', ...ticket('ready') }
     expect(ticketsAsking({ tickets: [a, b, c] }).map((x) => x.id)).toEqual(['b'])
     expect(ticketsAsking({ tickets: [a, b, c], gates: 1 }).map((x) => x.id)).toEqual(['a', 'b'])
+  })
+})
+
+describe('what a mission asks, once per ask', () => {
+  const t = (id: string, wait_text: string, wait_kind = 'question') => ({ id, status: 'waiting', wait_kind, wait_text }) as never
+  it('counts the same words on several tickets once, and different ones apart', () => {
+    const m = { tickets: [t('a', 'Dis-moi quand les builds sont passés.'), t('b', 'Dis-moi quand les builds sont passés. '), t('c', 'À toi de tester', 'test')] }
+    expect(asksOf(m).map((g) => g.tickets.length)).toEqual([2, 1])
+  })
+  it('keeps a wait with no words its ticket own', () => {
+    expect(asksOf({ tickets: [t('a', '', 'test'), t('b', '', 'test')] })).toHaveLength(2)
   })
 })

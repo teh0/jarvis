@@ -12,7 +12,7 @@ import type { McpContext } from '../shared/mcp.js'
 import { t as tr } from '../shared/i18n/index.js'
 import { shortId } from '../shared/format.js'
 import { missionTicketTag } from '../shared/missionNumber.js'
-import { asksUser } from '../shared/asks.js'
+import { asksOf, asksUser } from '../shared/asks.js'
 import {
   record, declaredProjects, projectSketch, clearProjectSketch, projectRepos, setProjectRepos, declareProject, forgetProject, setting, setSetting, openRunOfTicketMission,
   localTickets,
@@ -2021,8 +2021,9 @@ app.whenReady().then(() => {
         const all = { tickets: ticketsOfMission(m.id) }
         // Only what really asks (shared/asks.ts): a release held for the mission's end waits on no one.
         const gates = gatesOfMission(m.id)
-        for (const x of tickets)
-          if (asksUser(x, gates)) waiting.push({ ...base, kind: x.wait_kind === 'test' ? 'demo' : x.wait_kind === 'release' ? 'release' : 'question', detail: [missionTicketTag(all, x.id), x.wait_text || x.title].filter(Boolean).join(' · ') })
+        // Each ask once: the same words on several tickets are one thing to answer (shared/asks.ts).
+        for (const g of asksOf({ tickets, gates }))
+          waiting.push({ ...base, kind: g.kind === 'test' ? 'demo' : g.kind === 'release' ? 'release' : 'question', detail: [g.tickets.map((x) => missionTicketTag(all, x.id)).filter(Boolean).join(', '), g.text || g.tickets[0].title].filter(Boolean).join(' · ') })
         // A shipment waiting on your yes (release_record), unless the brain's question already carries it: where it
         // goes, as release.md names it (2026-10-22: the home said nothing was waiting while a yes was awaited).
         if (state !== 'asks') {

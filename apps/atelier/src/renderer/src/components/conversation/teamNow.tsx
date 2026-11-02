@@ -4,7 +4,7 @@ import { useSyncExternalStore } from 'react'
 import type { ChatState } from '../../../../shared/chat'
 import type { MissionView } from '../../../../shared/entities'
 import { missionTicketTag } from '../../../../shared/missionNumber'
-import { ticketsAsking } from '../../../../shared/asks'
+import { asksOf } from '../../../../shared/asks'
 import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import { Pill } from '@/components/ui/pill'
@@ -76,7 +76,8 @@ export function TeamNow({ s, mission = null, asking, ctx, onJump }: { s: ChatSta
   const agents = sentAgents(s)
   const working = agents.filter((a) => agentState(a, 0).running)
   const back = agents.filter((a) => !agentState(a, 0).running && a.endedAt).sort((a, b) => (b.endedAt ?? 0) - (a.endedAt ?? 0))[0]
-  const waiting = (mission ? ticketsAsking(mission).length : 0) || (asking ? 1 : 0)
+  // Each ask once (shared/asks.ts: one question on two tickets is one thing), and the brain's own question besides.
+  const waiting = (mission ? asksOf(mission).length : 0) + (asking ? 1 : 0)
   const question = s.items.find((i) => i.kind === 'question' && i.call.status === 'running')
   return (
     <div className="flex shrink-0 flex-col gap-1 border-b border-subtle px-4 py-2">
