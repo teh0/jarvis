@@ -19,6 +19,12 @@ foundation-product:
       title: Jarvis écrit le brouillon
       by: jarvis
       uses: [foundation-product]
+      next: domains
+    domains:
+      title: Les domaines
+      each: domain
+      by: jarvis
+      uses: [foundation-product]
       next: gaps
     gaps:
       title: Questions sur les trous

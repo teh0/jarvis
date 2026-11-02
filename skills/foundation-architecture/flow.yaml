@@ -28,7 +28,13 @@ foundation-architecture:
     layers-ok:
       title: Je valide l'architecture ?
       by: human
-      next: { oui: write, à revoir: layers }
+      next: { oui: domains, à revoir: layers }
+    domains:
+      title: La mise en œuvre des domaines
+      each: domain
+      by: jarvis
+      uses: [foundation-architecture]
+      next: write
     write:
       title: Écrire architecture.md et les AGENTS.md
       by: jarvis
