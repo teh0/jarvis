@@ -64,7 +64,7 @@ export function conformance(root: string): Record<string, string[]> {
     else if (!d.startsWith('Use when')) add(file, 'description does not start with « Use when »')
     const kind = kindOf(dir, front)
     if (kind === 'unknown') add(file, 'kind unknown: a flow.yaml, or metadata.kind step | know-how')
-    if (words(body) > MAX_WORDS[kind]) add(file, `${words(body)} words, over ${MAX_WORDS[kind]} for its kind`)
+    if (words(body) > MAX_WORDS[kind]) add(file, `over ${MAX_WORDS[kind]} words for its kind`)
     for (const h of HEADINGS[kind]) if (!body.includes(h)) add(file, `missing « ${h} »`)
     if (kind === 'step' || kind === 'workflow')
       for (const section of body.split(/\n(?=## \d+\.)/).slice(1)) {
@@ -102,7 +102,7 @@ export function conformance(root: string): Record<string, string[]> {
     if (!d.startsWith('Use when')) add(file, 'description does not start with « Use when »')
     if (!front.model) add(file, 'no model: it inherits the session’s')
     for (const s of Array.isArray(front.skills) ? front.skills : []) if (!skills.includes(String(s))) add(file, `skill « ${s} » does not exist`)
-    if (words(body) > 150) add(file, `${words(body)} words, over 150`)
+    if (words(body) > 150) add(file, 'over 150 words')
   }
 
   for (const name of readdirSync(skillsDir).filter((n) => existsSync(join(skillsDir, n, 'flow.yaml')))) {
