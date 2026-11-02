@@ -1,0 +1,124 @@
+{
+  "dropped": [
+    "cahier-des-charges-ritmo.pdf",
+    "Figma · Ritmo — maquettes v2",
+    "notes-appel-client.md"
+  ],
+  "findings": [
+    "14 écrans, trois parcours : réserver un créneau, payer, retrouver ses séances",
+    "Connexion par Google et par e-mail",
+    "Un abonnement mensuel, payé dans l’app",
+    "Le planning doit marcher hors ligne",
+    "Deux rôles : le client et le coach"
+  ],
+  "draft": "# Ritmo\n\nUne app pour réserver ses séances de sport avec son coach, et les payer sans y penser.\n\n## Qui l'utilise\n- **Le client** réserve un créneau, paie son abonnement, retrouve ses séances.\n- **Le coach** ouvre ses créneaux et voit qui vient.\n\n## Ce qui compte pour eux\n- Réserver en moins de trois gestes, même sans réseau.\n- Ne jamais être débité deux fois.\n\n## Pas ce produit\n- Pas de messagerie entre client et coach.",
+  "asks": [
+    {
+      "id": "pay",
+      "question": "Qui paie l’abonnement : le client directement, ou le coach qui refacture ?",
+      "options": [
+        {
+          "label": "Le client, dans l’app",
+          "reco": true,
+          "cost": "Stripe + RevenueCat, une semaine"
+        },
+        {
+          "label": "Le coach refacture",
+          "cost": "pas de paiement dans l’app"
+        }
+      ]
+    },
+    {
+      "id": "offline",
+      "question": "Hors ligne : seulement consulter le planning, ou aussi réserver ?",
+      "options": [
+        {
+          "label": "Consulter seulement",
+          "reco": true,
+          "cost": "un cache, simple"
+        },
+        {
+          "label": "Réserver aussi",
+          "cost": "synchronisation et conflits, deux semaines"
+        }
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "app",
+      "name": "App mobile",
+      "choices": [
+        {
+          "stack": "Flutter",
+          "reco": true,
+          "why": "iOS et Android, le studio la connaît"
+        },
+        {
+          "stack": "React Native",
+          "why": "si l’équipe client fait du React"
+        }
+      ]
+    },
+    {
+      "id": "api",
+      "name": "Back-end",
+      "choices": [
+        {
+          "stack": "Supabase",
+          "reco": true,
+          "why": "auth Google, base, temps réel"
+        },
+        {
+          "stack": "Firebase",
+          "why": "hors ligne natif, requêtes plus pauvres"
+        }
+      ]
+    },
+    {
+      "id": "web",
+      "name": "Espace coach",
+      "choices": [
+        {
+          "stack": "Next.js",
+          "reco": true,
+          "why": "le site et l’espace coach ensemble"
+        },
+        {
+          "stack": "Astro",
+          "why": "si ce n’est qu’une vitrine"
+        }
+      ]
+    }
+  ],
+  "words": [
+    [
+      "app",
+      {
+        "note": "l’app des clients",
+        "stack": "Flutter"
+      }
+    ],
+    [
+      "api",
+      {
+        "note": "la base et l’auth",
+        "stack": "Supabase"
+      }
+    ],
+    [
+      "web",
+      {
+        "note": "l’espace coach",
+        "stack": "Next.js"
+      }
+    ]
+  ],
+  "proof": [
+    "flutter pub get · ok",
+    "flutter test · 3 tests passent",
+    "pnpm install · ok",
+    "next build · ok",
+    "supabase db reset · 1 migration"
+  ]
+}
