@@ -44,7 +44,7 @@ export function WorkflowsView({
   }
   return (
     <div className="flex min-h-0 flex-1">
-      <nav aria-label={t('settings.skills.steps')} className="w-60 shrink-0 overflow-y-auto border-r border-subtle py-2">
+      <nav aria-label={t('settings.skills.steps')} className="w-52 shrink-0 overflow-y-auto border-r border-subtle py-2">
         <TreeRow step={root} path={[root.id]} depth={0} picked={path} onPick={onPath} />
       </nav>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-base-low">
@@ -69,8 +69,8 @@ export function WorkflowsView({
           onEnter={(id) => enter([...level, id])}
         />
       </div>
-      <aside className="w-80 shrink-0 overflow-y-auto border-l border-subtle">
-        <StepDetail step={picked} agents={agents} onAgent={onAgent} onSkill={onSkill} onNext={(id) => onPath([...path.slice(0, -1), id])} onEnter={() => enter(path)} />
+      <aside className="w-72 shrink-0 overflow-y-auto border-l border-subtle">
+        <StepDetail step={picked} siblings={chain.at(-2)?.steps ?? []} agents={agents} onAgent={onAgent} onSkill={onSkill} onNext={(id) => onPath([...path.slice(0, -1), id])} onEnter={() => enter(path)} />
       </aside>
     </div>
   )
@@ -106,6 +106,7 @@ function TreeRow({ step, path, depth, picked, onPick }: { step: Step; path: Step
 
 function StepDetail({
   step,
+  siblings,
   agents,
   onAgent,
   onSkill,
@@ -113,6 +114,8 @@ function StepDetail({
   onEnter,
 }: {
   step: Step
+  /** The steps beside it, to name where it goes by their titles. */
+  siblings: Step[]
   agents: AgentFacts[]
   onAgent: (name: string) => void
   onSkill: (name: string) => void
@@ -194,7 +197,7 @@ function StepDetail({
                 <Pressable onClick={() => onNext(n.to)} className="flex items-center gap-2 rounded-xs py-0.5 text-sm text-default hover:text-accent-text">
                   {n.label && <span className="font-mono text-xs text-muted">{n.label}</span>}
                   <ChevronRight className="size-3.5 text-faint" aria-hidden />
-                  <span>{n.to}</span>
+                  <span>{siblings.find((x) => x.id === n.to)?.title ?? n.to}</span>
                 </Pressable>
               </li>
             ))}

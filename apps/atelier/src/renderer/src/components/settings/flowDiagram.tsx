@@ -6,15 +6,16 @@ import { Pressable } from '@/components/ui/pressable'
 import { t } from '../../../../shared/i18n'
 
 /**
- * One level of a workflow drawn as an organigram (docs/manifeste-des-workflows.md), read left to right:
- * each step in the column of its longest way from the start, a choice as a diamond, a repeated step
- * marked ×N, a composed one marked by its layers (double-click to go in). A way back runs under the drawing.
+ * One level of a workflow drawn as an organigram (docs/manifeste-des-workflows.md), read top to bottom as
+ * the settings' narrow room wants: each step on the row of its longest way from the start, a choice as a
+ * diamond, a repeated step marked ×N, a composed one marked by its layers (double-click to go in). A way
+ * back runs up the drawing's right side.
  */
 const W = 184
 const H = 68
-const GX = 72
-const GY = 28
-const BACK = 36
+const GX = 28
+const GY = 64
+const BACK = 28
 
 export type Laid = { step: Step; x: number; y: number }
 export type Edge = { from: Laid; to: Laid; label: string; back: boolean }
@@ -22,7 +23,7 @@ export type Edge = { from: Laid; to: Laid; label: string; back: boolean }
 /** A step that only decides: nothing done, no skill, ways out named. Drawn as a diamond. */
 export const isChoice = (s: Step): boolean => s.steps.length === 0 && s.uses.length === 0 && s.next.length > 1 && s.next.every((n) => n.label)
 
-/** Columns by the longest way from the first step (ways back aside), rows in the file's order. */
+/** Rows by the longest way from the first step (ways back aside), left to right in the file's order. */
 export function layoutLevel(steps: Step[]): { nodes: Laid[]; edges: Edge[]; width: number; height: number } {
   const ids = steps.map((s) => s.id)
   const by = new Map(steps.map((s) => [s.id, s]))
@@ -52,40 +53,43 @@ export function layoutLevel(steps: Step[]): { nodes: Laid[]; edges: Edge[]; widt
       if (!indeg.get(n.to)) queue.push(n.to)
     }
   }
-  const cols: string[][] = []
-  for (const id of ids) (cols[rank.get(id) ?? 0] ??= []).push(id)
-  const tallest = Math.max(1, ...cols.map((c) => c?.length ?? 0))
-  const colH = (n: number): number => n * H + (n - 1) * GY
+  const rows: string[][] = []
+  for (const id of ids) (rows[rank.get(id) ?? 0] ??= []).push(id)
+  const widest = Math.max(1, ...rows.map((r) => r?.length ?? 0))
+  const rowW = (n: number): number => n * W + (n - 1) * GX
   const nodes = new Map<string, Laid>()
-  cols.forEach((col, c) => {
-    const top = (colH(tallest) - colH(col.length)) / 2
-    col.forEach((id, r) => nodes.set(id, { step: by.get(id)!, x: c * (W + GX), y: top + r * (H + GY) }))
+  rows.forEach((row, r) => {
+    const left = (rowW(widest) - rowW(row.length)) / 2
+    row.forEach((id, c) => nodes.set(id, { step: by.get(id)!, x: left + c * (W + GX), y: r * (H + GY) }))
   })
   const edges: Edge[] = []
   for (const s of steps)
     for (const n of s.next) {
       const from = nodes.get(s.id)
       const to = nodes.get(n.to)
-      if (from && to) edges.push({ from, to, label: n.label, back: back.has(`${s.id}>${n.to}`) || to.x <= from.x })
+      if (from && to) edges.push({ from, to, label: n.label, back: back.has(`${s.id}>${n.to}`) || to.y <= from.y })
     }
   const backs = edges.filter((e) => e.back).length
-  return { nodes: [...nodes.values()], edges, width: cols.length * (W + GX) - GX, height: colH(tallest) + (backs ? BACK * (backs + 1) : 0) }
+  return { nodes: [...nodes.values()], edges, width: rowW(widest) + (backs ? BACK * (backs + 1) : 0), height: rows.length * (H + GY) - GY }
 }
 
-function path(e: Edge, i: number, bottom: number): { d: string; lx: number; ly: number } {
+function path(e: Edge, i: number, right: number): { d: string; lx: number; ly: number } {
   if (!e.back) {
-    const x1 = e.from.x + W
-    const y1 = e.from.y + H / 2
-    const x2 = e.to.x
-    const y2 = e.to.y + H / 2
-    const dx = (x2 - x1) / 2
-    return { d: `M${x1} ${y1} C${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2 - 6} ${y2}`, lx: (x1 + x2) / 2, ly: (y1 + y2) / 2 }
+    const x1 = e.from.x + W / 2
+    const y1 = e.from.y + H
+    const x2 = e.to.x + W / 2
+    const y2 = e.to.y
+    const dy = (y2 - y1) / 2
+    // The label sits on the curve, past its middle: ways out of one choice have parted, ways into one step not yet met.
+    const k = 0.62
+    const b = (p0: number, p1: number, p2: number, p3: number): number => (1 - k) ** 3 * p0 + 3 * (1 - k) ** 2 * k * p1 + 3 * (1 - k) * k ** 2 * p2 + k ** 3 * p3
+    return { d: `M${x1} ${y1} C${x1} ${y1 + dy}, ${x2} ${y2 - dy}, ${x2} ${y2 - 6}`, lx: b(x1, x1, x2, x2), ly: b(y1, y1 + dy, y2 - dy, y2) }
   }
-  // A way back: down from the step, along under the drawing, up into the step it returns to.
-  const x1 = e.from.x + W / 2 + 12
-  const x2 = e.to.x + W / 2 - 12
-  const y = bottom + BACK * (i + 1)
-  return { d: `M${x1} ${e.from.y + H} L${x1} ${y} L${x2} ${y} L${x2} ${e.to.y + H + 6}`, lx: (x1 + x2) / 2, ly: y }
+  // A way back: out of the step's right side, up the drawing's right edge, into the right side of the step it returns to.
+  const x = right + BACK * (i + 1)
+  const y1 = e.from.y + H / 2
+  const y2 = e.to.y + H / 2
+  return { d: `M${e.from.x + W} ${y1} L${x} ${y1} L${x} ${y2} L${e.to.x + W + 6} ${y2}`, lx: x, ly: (y1 + y2) / 2 }
 }
 
 /** Who does the step, in a word: the agent's name, Jarvis, or a human. */
@@ -107,11 +111,11 @@ export function FlowDiagram({
   onEnter: (id: string) => void
 }): React.JSX.Element {
   const { nodes, edges, width, height } = layoutLevel(steps)
-  const bottom = Math.max(...nodes.map((n) => n.y + H))
+  const right = Math.max(...nodes.map((n) => n.x + W))
   let backs = 0
-  const drawn = edges.map((e) => ({ e, ...path(e, e.back ? backs++ : 0, bottom) }))
+  const drawn = edges.map((e) => ({ e, ...path(e, e.back ? backs++ : 0, right) }))
   return (
-    <Canvas width={width} height={height} className="min-h-0 flex-1">
+    <Canvas width={width} height={height} tall className="min-h-0 flex-1">
       <div className="relative" style={{ width, height }}>
         <svg width={width} height={height} className="absolute inset-0 overflow-visible" aria-hidden>
           <defs>

@@ -368,7 +368,6 @@
       "densities": { "compact": "Compacte", "default": "Normale", "cozy": "Aérée" }
     },
     "skills": {
-      "mapTitle": "Les skills de Jarvis",
       "mapNone": "Le plugin de Jarvis est introuvable : ses skills ne sont pas lus.",
       "noFlow": "Le brain n'a pas encore de flow.yaml : rien à dessiner.",
       "views": "Vues",

@@ -8,7 +8,6 @@ import { Chip, Field, PathLink } from '@/components/settings/skillParts'
 import { WorkflowsView } from '@/components/settings/workflowsView'
 import { Prose } from '@/components/content/prose'
 import { EmptyState } from '@/components/ui/empty-state'
-import { Idea } from '@/components/ui/icons'
 import { Pill } from '@/components/ui/pill'
 import { Pressable } from '@/components/ui/pressable'
 import { Tabs } from '@/components/ui/tabs'
@@ -44,10 +43,6 @@ export function SkillsSection(): React.JSX.Element {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex h-11 shrink-0 items-center gap-4 border-b border-subtle px-5">
-        <h2 className="flex items-center gap-2.5 heading-md text-default">
-          <Idea className="size-5 text-muted" aria-hidden />
-          {t('settings.skills.mapTitle')}
-        </h2>
         <Tabs
           label={t('settings.skills.views')}
           value={view}
@@ -92,7 +87,7 @@ function ListPane({ items, picked, onPick, groups }: { items: { name: string; de
     </Pressable>
   )
   return (
-    <nav className="w-72 shrink-0 overflow-y-auto border-r border-subtle py-2">
+    <nav className="w-60 shrink-0 overflow-y-auto border-r border-subtle py-2">
       {groups
         ? groups.map((g) => (
             <div key={g.label} className="mb-3">
