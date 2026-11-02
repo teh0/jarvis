@@ -1,10 +1,9 @@
-import { useContext, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { MissionView, RunRow } from '../../../../shared/entities'
 import { t } from '../../../../shared/i18n'
 import { ticketsAsking } from '../../../../shared/asks'
 import { claimTickets } from './ticketClaims'
 import { useNow } from '../../lib/useNow'
-import { ShellPanel } from '@/components/shell/panelSlot'
 import { Dialog, DialogSheet } from '@/components/ui/dialog'
 import { BoardBody, CloseButton, MissionHead, PANE_ORDER, PaneTabs, type PaneView, type MissionChannelProps } from './parts'
 import { TicketList, ticketOrder } from './ticketList'
@@ -47,11 +46,11 @@ type Sheet = { id: string; tab: TicketTab | null; agent: RunRow | null }
 /**
  * A mission's channel: its 48 px head — its state, the views it opens at the right, the tickets' count on theirs —;
  * under it the conversation, and beside it the right panel when a view is open in it (tickets, journal, files,
- * releases, note; Theo, 2026-10-27: the tickets as one of those blocks, no board). One panel at a time, the shell's included (an agent's thread, a page): the
- * conversation stays where it is and only narrows. A ticket opens over it all, in a modal.
+ * releases, note; Theo, 2026-10-27: the tickets as one of those blocks, no board). The shell's panel (a page, the device,
+ * an agent's thread) comes beside it at the right: the conversation stays where it is and only narrows. A ticket opens
+ * over it all, in a modal.
  */
 export function MissionPage({ mission: m, projectName, asking, diff, ctx, events, onStopAll, conversation }: MissionChannelProps): React.JSX.Element {
-  const shell = useContext(ShellPanel)
   // The conversation as the team view (teamView.tsx), as this viewer last left it.
   const [teamView] = useTeamView()
   const [pane, setPane] = useState<Pane | null>(null)
@@ -64,17 +63,11 @@ export function MissionPage({ mission: m, projectName, asking, diff, ctx, events
     setHistory(NO_HISTORY)
   }, [m.id])
   const openTicket = (id: string, tab: TicketTab | null = null): void => setSheet({ id, tab, agent: null })
-  // The shell's panel opening (an agent's thread, a page) takes the place.
-  const wasOpen = useRef(shell.open)
-  useEffect(() => {
-    if (shell.open && !wasOpen.current) setPane(null)
-    wasOpen.current = shell.open
-  }, [shell.open])
+  // The shell's panel (a page, the device, an agent's thread) comes beside this one, at its right — neither closes the
+  // other (Theo, 2026-11-02: « j'aurais aimé qu'il s'ajoute à droite »).
   const open = (p: Pane | null): void => {
     setPane(p)
-    if (!p) return
-    setHistory((h) => visit(h, p.view))
-    shell.close()
+    if (p) setHistory((h) => visit(h, p.view))
   }
   /** One view back (`-1`) or forward (`1`) in the panel's history. */
   const go = (by: -1 | 1): void => {

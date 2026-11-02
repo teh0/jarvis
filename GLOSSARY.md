@@ -219,7 +219,9 @@ secrets, MCP. Ce n'est plus une suite de salons.
 **Barre de l'utilisateur** — en bas à gauche : toi, la jauge d'IA et la musique.
 
 **Panneau de droite** — le navigateur ou le simulateur s'ouvre à droite de la conversation, un à la
-fois. Le gestionnaire de tâches et la corbeille disparaissent.
+fois. Dans une mission, il s'ajoute à droite de la vue qu'elle a ouverte (tickets, journal…) au lieu
+de la remplacer (2026-11-02). On les rouvre du pied de la colonne des projets. Le gestionnaire de
+tâches et la corbeille disparaissent.
 
 **Personnage** — un agent a un visage : un personnage maison, un par rôle, inspiré de l'univers
 de J.A.R.V.I.S. sans reprendre de héros Marvel. Jarvis, le cerveau, garde son nom. L'identité

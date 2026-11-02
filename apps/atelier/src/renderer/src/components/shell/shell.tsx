@@ -19,7 +19,6 @@ import type { Mission } from '../../lib/missions'
 import { ProjectOverview } from '../project/overview'
 import Conversation from '../conversation/conversation'
 import { Me } from '@/components/conversation/members'
-import { ShellPanel } from '@/components/shell/panelSlot'
 import { MissionSampleChannel } from '@/components/mission/channel'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/ui/section-header'
@@ -307,13 +306,10 @@ export default function Shell({
               </>
             ) : place.kind === 'sample' ? (
               <div className="flex min-h-0 flex-1 flex-col">
-                <ShellPanel.Provider value={{ open: panel !== null, close: () => setPanel(null) }}>
-                  <MissionSampleChannel />
-                </ShellPanel.Provider>
+                <MissionSampleChannel />
               </div>
             ) : place.kind === 'channel' || place.kind === 'new' ? (
               <div className="flex min-h-0 flex-1 flex-col">
-                <ShellPanel.Provider value={{ open: panel !== null, close: () => setPanel(null) }}>
                 <Conversation
                   key={place.kind === 'channel' ? `${project.path}:${place.session}` : `${project.path}:new:${place.n}`}
                   projects={projects}
@@ -324,7 +320,6 @@ export default function Shell({
                     if (place.kind === 'new' && session) go({ kind: 'channel', project: project.path, session })
                   }}
                 />
-                </ShellPanel.Provider>
               </div>
             ) : null}
           </main>
