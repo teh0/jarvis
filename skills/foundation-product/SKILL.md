@@ -42,3 +42,4 @@ domain, each from the person, the repo or the studio's default said as such, not
 |---|---|
 | "I'll analyse the mockup screen by screen" | You read it for the product and its stakes. Details come with tickets. |
 | "The README says it, I'll copy it" | A README sells. The piece says what an agent must weigh. |
+| "They said « take the usual », I'll fill the domains without showing them" | Their yes on each is the point: every domain shown, pre-selected. |
