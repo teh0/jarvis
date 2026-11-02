@@ -1,6 +1,7 @@
 import { query, type Query, type SDKUserMessage, type Options } from '@anthropic-ai/claude-agent-sdk'
 import { accountEnv } from './claudeAccounts.js'
 import { markLost } from './claudeLogin.js'
+import { alertsAfterRefusal, alertsAtStart, refusedToken, serverOfTool, type McpAlert } from '../shared/mcpAlerts.js'
 import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
@@ -154,6 +155,18 @@ export function availableModels(): Promise<ModelChoice[]> {
   return modelsAsked
 }
 
+// ── A session's MCP servers in trouble (shared/mcpAlerts.ts) ─────────────
+const mcpAlerts = new Map<string, McpAlert[]>()
+let tellMcpAlerts: (key: string) => void = () => undefined
+/** Who hears a session's alerts change: the windows. */
+export const onMcpAlerts = (f: (key: string) => void): void => void (tellMcpAlerts = f)
+export const mcpAlertsOf = (key: string): McpAlert[] => mcpAlerts.get(key) ?? []
+function setMcpAlerts(key: string, next: McpAlert[]): void {
+  if (JSON.stringify(next) === JSON.stringify(mcpAlertsOf(key))) return
+  mcpAlerts.set(key, next)
+  tellMcpAlerts(key)
+}
+
 /** Register a chat. Nothing runs until its first message. */
 export function open(key: string, spec: ChatSpec, onRecord: (r: ChatRecord) => void, onExit: () => void): void {
   const was = live.get(key)
@@ -194,11 +207,22 @@ function start(key: string, c: Live): void {
   if (s.resuming) stopOrphanRuns(s.session, new Date().toISOString())
   // From now on the conversation is on disk: a restart of the process resumes it.
   s.resuming = true
+  // Its MCP tools called, by call: the server a refusal comes from (shared/mcpAlerts.ts).
+  const mcpCalls = new Map<string, string>()
   void (async () => {
     try {
       for await (const m of q) {
         // Claude refused the account: Jarvis is down until the person logs back in (main/claudeLogin.ts).
         if (m.type === 'assistant' && m.error === 'authentication_failed') markLost()
+        // Its MCP servers: those its start could not plug in, then any whose tool is refused for its token.
+        if (m.type === 'system' && m.subtype === 'init') setMcpAlerts(key, alertsAtStart(mcpAlertsOf(key), m.mcp_servers ?? []))
+        const said = m as { type: string; message?: { content?: unknown } }
+        if ((said.type === 'assistant' || said.type === 'user') && Array.isArray(said.message?.content))
+          for (const b of said.message.content as { type?: string; id?: string; name?: string; tool_use_id?: string; is_error?: boolean; content?: unknown }[]) {
+            if (b.type === 'tool_use' && b.id && serverOfTool(b.name ?? '')) mcpCalls.set(b.id, serverOfTool(b.name ?? ''))
+            const server = b.type === 'tool_result' && b.is_error && b.tool_use_id ? mcpCalls.get(b.tool_use_id) : undefined
+            if (server && refusedToken(typeof b.content === 'string' ? b.content : JSON.stringify(b.content ?? ''))) setMcpAlerts(key, alertsAfterRefusal(mcpAlertsOf(key), server))
+          }
         if (m.type === 'result') {
           c.busy = false
           // The turn ends: what it changed, by git's count.

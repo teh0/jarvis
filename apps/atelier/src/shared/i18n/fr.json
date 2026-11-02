@@ -199,6 +199,12 @@
       "encryption": "Le trousseau du Mac n’est pas disponible : le secret ne peut pas être rangé chiffré."
     }
   },
+  "mcpAlerts": {
+    "line": "{{server}} n'est pas branché dans cette session",
+    "cause": { "failed": "il n'a pas démarré", "needs_login": "connexion à faire", "refused": "son jeton est refusé" },
+    "ignore": "Ignorer",
+    "fix": "Réparer"
+  },
   "secretRequest": {
     "from": "Une session de {{project}} demande un secret",
     "paste": "Colle la valeur",

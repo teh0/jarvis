@@ -675,6 +675,9 @@ app.whenReady().then(() => {
   // the project's secrets; an answer kept 15 minutes (Paperclip's freshness), tried again at once when `force`d.
   const mcpTried = new Map<string, Promise<McpHealth>>()
   const mcpTriedAt = new Map<string, number>()
+  // A session's MCP servers in trouble, as Claude tells it (main/chat.ts): read by its conversation, told as they change.
+  chat.onMcpAlerts((key) => toAllWindows('mcp:alerts', key))
+  ipcMain.handle('mcp:alerts', (_e, key: string) => chat.mcpAlertsOf(key))
   ipcMain.handle('mcp:health', async (_e, repo: string, force = false): Promise<Record<string, McpHealth>> => {
     const env = { ...process.env, ...projectSecrets(repo) }
     const entries = Object.entries(mcp.read(repo).servers).map(([name, s]) => {

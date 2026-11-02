@@ -195,6 +195,13 @@ const atelier = {
   /** A project's secrets: names only on the screen; values go in, never come back. */
   /** Whether each MCP server of a repo really works for its sessions (shared/mcpHealth.ts); `force` tries them again now. */
   mcpHealth: (repo: string, force = false): Promise<Record<string, import('../shared/mcpHealth').McpHealth>> => ipcRenderer.invoke('mcp:health', repo, force),
+  /** A session's MCP servers in trouble, as Claude tells it (shared/mcpAlerts.ts), and when they change. */
+  mcpAlerts: (key: string): Promise<import('../shared/mcpAlerts').McpAlert[]> => ipcRenderer.invoke('mcp:alerts', key),
+  onMcpAlerts: (f: (key: string) => void): (() => void) => {
+    const h = (_e: unknown, key: string): void => f(key)
+    ipcRenderer.on('mcp:alerts', h)
+    return () => ipcRenderer.off('mcp:alerts', h)
+  },
   secrets: {
     list: (project: string): Promise<{ name: string; scope: 'project' | 'studio'; linked: boolean; updated_at: string; leaked_at: string | null }[]> =>
       ipcRenderer.invoke('secrets:list', project),
