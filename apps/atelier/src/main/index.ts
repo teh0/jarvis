@@ -46,7 +46,7 @@ import {
 import * as demos from './demo.js'
 import { proofOf } from '../shared/setupChapters.js'
 import { sketchOf } from '../shared/sketch.js'
-import { refsOf, skillMap } from '../shared/skillMap.js'
+import { parseFlow, type Workflows } from '../shared/flow.js'
 import { ensureRepo, localRepos, reposIn, type LocalRepo } from './localRepos.js'
 import {
   stepDurations,
@@ -554,19 +554,32 @@ app.whenReady().then(() => {
     const file = join(dir, 'skills', name, 'SKILL.md')
     return existsSync(file) ? readFileSync(file, 'utf8').replace(/^---[\s\S]*?---\s*/, '') : null
   })
-  /** Jarvis's own skills in layers, from brain (Réglages › Skills): read from the skills, never kept by hand. */
-  ipcMain.handle('settings:skillMap', () => {
+  /** Jarvis's workflows (Réglages › Skills): the tree of steps from brain's flow.yaml, its agents and its skills, read from their files. */
+  ipcMain.handle('settings:workflows', (): Workflows | null => {
     const dir = pluginDir()
     if (!dir) return null
     const root = join(dir, 'skills')
     const names = readdirSync(root).filter((n) => existsSync(join(root, n, 'SKILL.md')))
-    const facts = names.map((name) => {
-      const text = readFileSync(join(root, name, 'SKILL.md'), 'utf8')
-      const description = /^description:\s*(.+)$/m.exec(text)?.[1]?.trim() ?? ''
-      const body = text.replace(/^---[\s\S]*?---/, '')
-      return { name, description, refs: refsOf(body, names, name) }
+    const front = (text: string, key: string): string | undefined => new RegExp(`^${key}:\\s*(.+)$`, 'm').exec(text.match(/^---[\s\S]*?---/)?.[0] ?? '')?.[1]?.trim()
+    const skills = names.map((name) => ({ name, description: front(readFileSync(join(root, name, 'SKILL.md'), 'utf8'), 'description') ?? '' }))
+    const agentDir = join(dir, 'agents')
+    const agents = (existsSync(agentDir) ? readdirSync(agentDir).filter((f) => f.endsWith('.md')) : []).map((f) => {
+      const text = readFileSync(join(agentDir, f), 'utf8')
+      const list = front(text, 'skills')?.replace(/^\[|\]$/g, '')
+      return {
+        name: f.slice(0, -3),
+        description: front(text, 'description') ?? '',
+        model: front(text, 'model'),
+        skills: list ? list.split(',').map((x) => x.trim()).filter(Boolean) : [],
+        text: text.replace(/^---[\s\S]*?---\s*/, ''),
+      }
     })
-    return skillMap(facts)
+    const flow = (skill: string): string | null => {
+      const file = join(root, skill, 'flow.yaml')
+      return /^[a-z][a-z-]*$/.test(skill) && existsSync(file) ? readFileSync(file, 'utf8') : null
+    }
+    const brain = flow('brain')
+    return { root: brain ? parseFlow(brain, flow) : null, agents, skills }
   })
   // The language Jarvis speaks with the person (Réglages › Jarvis), French by default.
   ipcMain.handle('settings:language', () => setting('language', 'French'))

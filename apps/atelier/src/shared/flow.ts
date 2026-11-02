@@ -82,3 +82,34 @@ export function checkFlow(text: string, agents: string[], skills: string[], flow
   for (const [k, v] of entries) visit(k, (v ?? {}) as Record<string, unknown>, [k])
   return problems
 }
+
+/** An agent, as its file says: what Jarvis's skills page shows of who does a step. */
+export type AgentFacts = { name: string; description: string; model?: string; skills: string[]; text: string }
+/** Jarvis's workflows from `brain`, its agents and its skills: the skills page's whole map. */
+export type Workflows = { root: Step | null; agents: AgentFacts[]; skills: { name: string; description: string }[] }
+
+/** A step's place in the tree: its ids from the root, e.g. ['brain', 'mission', 'ticket', 'review']. */
+export type StepPath = string[]
+
+/** Every step of the tree with its path, depth first, in the files' order. */
+export function walkSteps(root: Step): { step: Step; path: StepPath }[] {
+  const out: { step: Step; path: StepPath }[] = []
+  const go = (s: Step, path: StepPath): void => {
+    out.push({ step: s, path })
+    for (const c of s.steps) go(c, [...path, c.id])
+  }
+  go(root, [root.id])
+  return out
+}
+
+/** Where each agent (`by`) and each skill (`uses`) serves: the steps that name it. Derived from the flows, never kept. */
+export function usages(root: Step): { agents: Map<string, StepPath[]>; skills: Map<string, StepPath[]> } {
+  const agents = new Map<string, StepPath[]>()
+  const skills = new Map<string, StepPath[]>()
+  const add = (m: Map<string, StepPath[]>, k: string, p: StepPath): void => void m.set(k, [...(m.get(k) ?? []), p])
+  for (const { step, path } of walkSteps(root)) {
+    if (step.by && !(ACTORS as readonly string[]).includes(step.by)) add(agents, step.by, path)
+    for (const s of step.uses) add(skills, s, path)
+  }
+  return { agents, skills }
+}

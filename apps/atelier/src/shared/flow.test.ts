@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkFlow, parseFlow } from './flow'
+import { checkFlow, parseFlow, usages } from './flow'
 
 const mission = `
 mission:
@@ -41,5 +41,14 @@ describe('a workflow as a tree of steps', () => {
       'a: next « z » is no step beside it',
     ])
     expect(checkFlow(mission, ['reviewer'], ['review'], [])).toEqual([])
+  })
+})
+
+describe('where agents and skills serve', () => {
+  it('lists the steps naming each, from the flows', () => {
+    const u = usages(parseFlow(mission))
+    expect(u.agents.get('reviewer')).toEqual([['mission', 'ticket', 'review']])
+    expect(u.skills.get('review')).toEqual([['mission', 'ticket', 'review']])
+    expect(u.agents.has('human')).toBe(false)
   })
 })
