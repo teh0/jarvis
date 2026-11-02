@@ -5,12 +5,13 @@ import { t } from '../../../../shared/i18n'
 import { PROJECT_TOOLS } from '@/lib/navigation'
 import { ProjectSquare } from '@/components/project/projectSquare'
 import { AppIcon } from '@/components/shell/appIcon'
-import { ChevronDown, FolderOpen, LayoutDashboard, Search, Trash2 } from '@/components/ui/icons'
+import { BellFill, CheckCircleFill, ChevronDown, CircleDashedFill, FolderOpen, LayoutDashboard, PauseFill, PlayCircleFill, Search, Trash2, type LucideIcon } from '@/components/ui/icons'
 import { Shortcut } from '@/components/ui/kbd'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Category, ChannelRow } from '@/components/shell/rows'
 import { homeGroups, type HomeChannel, type Talk } from '@/components/shell/lists'
-import { GROUPS, groupOf, type Mission } from '@/lib/missions'
+import { GROUPS, groupOf, type Group, type Mission } from '@/lib/missions'
+import { TONE_TEXT, type Tone } from '@/components/mission/parts'
 import { SHOW_SAMPLE } from '@/components/mission/channel'
 import { Pressable } from '@/components/ui/pressable'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -62,6 +63,19 @@ export function HomeColumn({ home, talks, place, onSearch, onOpen }: { home: Hom
       </div>
     </>
   )
+}
+
+/**
+ * A mission's state before its name (Theo, 2026-11-02): in the glyph and ink its tickets' groups use (mission/ticketList.tsx)
+ * — waiting on you the bell, at work the play, still talked the dashed circle, at rest the pause, done the check —, its
+ * word on hover.
+ */
+const MISSION_MARK: Record<Group, [LucideIcon, Tone]> = {
+  waiting: [BellFill, 'attention'],
+  working: [PlayCircleFill, 'active'],
+  discussion: [CircleDashedFill, 'neutral'],
+  paused: [PauseFill, 'neutral'],
+  done: [CheckCircleFill, 'success'],
 }
 
 /**
@@ -128,10 +142,13 @@ export function ProjectColumn({
         <Category id="project.missions" name={t('shell.group.missions')} onAdd={onStart} addLabel={t('shell.newMission')}>
           {sorted.map((m) => {
             const group = groupOf(m)
+            const [Icon, tone] = MISSION_MARK[group]
             return (
               <ChannelRow
                 key={m.id}
-                working={group === 'working'}
+                // Its state in the glyph before it, at work included: no second dot at its end.
+                mark={<Icon className={TONE_TEXT[tone]} aria-label={t(`missions.state.${group}`)} />}
+                title={`${t(`missions.state.${group}`)} · ${m.title || t('shell.untitled')}`}
                 name={m.title || t('shell.untitled')}
                 selected={isChannel(m.session)}
                 waiting={Math.max(waitingOn(m.session), group === 'waiting' ? 1 : 0)}

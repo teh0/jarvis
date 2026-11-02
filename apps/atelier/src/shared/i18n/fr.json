@@ -1665,6 +1665,7 @@
     }
   },
   "missions": {
+    "state": { "waiting": "T'attend", "working": "En cours", "discussion": "En discussion", "paused": "En pause", "done": "Terminée" },
     "card": "Mission {{n}}",
     "untitled": "Discussion sans titre",
     "now": {
