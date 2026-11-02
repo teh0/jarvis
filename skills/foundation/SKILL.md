@@ -23,7 +23,8 @@ has its own screen in Jarvis and call `setup_open`.
 - **Decided, not found out.** A piece holds what the person decided; what sessions learn by doing is
   the memory's (`jarvis:memory`). A decision found in the memory moves to its piece.
 - **In the repo only.** A fix the machine needs: say it, run it on a yes.
-- Shapes: each skill's template; `jarvis.yaml`, `templates/jarvis.yaml` here.
+- Shapes: each skill's template; `jarvis.yaml`, `templates/jarvis.yaml` here, committed on its own
+  (`docs(jarvis): jarvis.yaml`), never inside a piece's commit.
 
 ## 1. Read where the project stands
 
