@@ -1,0 +1,24 @@
+# Template: a workflow's flow.yaml (docs/manifeste-des-workflows.md). Part of `writing-skills`.
+# Seven keys and no more: title, steps, by, uses, next, each, when. Titles in the person's language (the
+# screen shows them), `when` in English (the AI judges it). A composed step of more than ~10 steps is a
+# sign to cut it. Never a variable, an expression, a state, a method or a project's name.
+
+# A BPMN-like process written in YAML (docs/manifeste-des-workflows.md).
+# step = task · steps = subprocess · next with choices = exclusive gateway
+# each = multi-instance · by = lane (human, jarvis, or an agent) · uses = the skills the task applies
+<folder name>:
+  title: <Title>
+  by: jarvis
+  steps:
+    <step>:
+      title: <Title>
+      by: <human | jarvis | an agent of agents/>
+      uses: [<skills of skills/>]
+      next: <the step after>
+    <choice>:
+      title: <A question ?>
+      by: human
+      next: { <answer>: <step>, <answer>: <step> }
+    <brick>:
+      title: <Title>
+      steps: <another workflow, plugged whole>
