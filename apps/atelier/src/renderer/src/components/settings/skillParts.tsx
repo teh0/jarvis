@@ -13,8 +13,10 @@ export function stepAt(root: Step, path: StepPath): Step[] {
   return chain
 }
 
-/** A path in words: the titles from the root, « Jarvis › Mission › Un ticket ». */
-export function PathLink({ root, path, onClick }: { root: Step; path: StepPath; onClick: () => void }): React.JSX.Element {
+/** A path in words: the titles from its workflow, « Mission › Un ticket › Relecture ». */
+export function PathLink({ flows, path, onClick }: { flows: Step[]; path: StepPath; onClick: () => void }): React.JSX.Element {
+  const root = flows.find((f) => f.id === path[0])
+  if (!root) return <></>
   return (
     <Pressable onClick={onClick} className="block truncate rounded-xs py-0.5 text-left text-sm text-muted hover:text-default">
       {stepAt(root, path).map((s) => s.title).join(' › ')}

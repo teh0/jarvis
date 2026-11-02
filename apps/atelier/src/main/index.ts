@@ -554,7 +554,7 @@ app.whenReady().then(() => {
     const file = join(dir, 'skills', name, 'SKILL.md')
     return existsSync(file) ? readFileSync(file, 'utf8').replace(/^---[\s\S]*?---\s*/, '') : null
   })
-  /** Jarvis's workflows (Réglages › Skills): the tree of steps from brain's flow.yaml, its agents and its skills, read from their files. */
+  /** Jarvis's workflows (Réglages › Skills): every skill's flow.yaml as a tree of steps, its agents and its skills, read from their files. */
   ipcMain.handle('settings:workflows', (): Workflows | null => {
     const dir = pluginDir()
     if (!dir) return null
@@ -578,8 +578,11 @@ app.whenReady().then(() => {
       const file = join(root, skill, 'flow.yaml')
       return /^[a-z][a-z-]*$/.test(skill) && existsSync(file) ? readFileSync(file, 'utf8') : null
     }
-    const brain = flow('brain')
-    return { root: brain ? parseFlow(brain, flow) : null, agents, skills }
+    const flows = names.flatMap((n) => {
+      const text = flow(n)
+      return text ? [parseFlow(text, flow)] : []
+    })
+    return { flows, agents, skills }
   })
   // The language Jarvis speaks with the person (Réglages › Jarvis), French by default.
   ipcMain.handle('settings:language', () => setting('language', 'French'))

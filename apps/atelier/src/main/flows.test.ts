@@ -14,8 +14,8 @@ describe("Jarvis's workflows", () => {
   const agents = readdirSync(join(ROOT, 'agents')).filter((f) => f.endsWith('.md')).map((f) => f.slice(0, -3))
   const flows = skills.filter((n) => existsSync(join(ROOT, 'skills', n, 'flow.yaml')))
 
-  it('brain and mission have theirs', () => {
-    expect(flows).toEqual(expect.arrayContaining(['brain', 'mission']))
+  it('mission has its own', () => {
+    expect(flows).toContain('mission')
   })
 
   it.each(flows)('%s names only steps, agents and skills that exist', (name) => {

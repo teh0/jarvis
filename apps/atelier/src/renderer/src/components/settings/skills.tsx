@@ -22,7 +22,7 @@ type View = 'workflows' | 'agents' | 'skills'
 export function SkillsSection(): React.JSX.Element {
   const [data, setData] = useState<Workflows | null | undefined>(undefined)
   const [view, setView] = useState<View>('workflows')
-  const [path, setPath] = useState<StepPath | null>(null)
+  const [path, setPath] = useState<StepPath>([])
   const [agent, setAgent] = useState<string | null>(null)
   const [skill, setSkill] = useState<string | null>(null)
   useEffect(() => {
@@ -59,11 +59,7 @@ export function SkillsSection(): React.JSX.Element {
       ) : data === null ? (
         <EmptyState inline>{t('settings.skills.mapNone')}</EmptyState>
       ) : view === 'workflows' ? (
-        data.root ? (
-          <WorkflowsView root={data.root} agents={data.agents} path={path ?? [data.root.id]} onPath={setPath} onAgent={goAgent} onSkill={goSkill} />
-        ) : (
-          <EmptyState inline>{t('settings.skills.noFlow')}</EmptyState>
-        )
+        <WorkflowsView flows={data.flows} agents={data.agents} path={path} onPath={setPath} onAgent={goAgent} onSkill={goSkill} />
       ) : view === 'agents' ? (
         <AgentsView data={data} picked={agent ?? data.agents[0]?.name ?? null} onPick={setAgent} onStep={goStep} onSkill={goSkill} />
       ) : (
@@ -100,11 +96,11 @@ function ListPane({ items, picked, onPick, groups }: { items: { name: string; de
   )
 }
 
-function Serves({ root, paths, onStep }: { root: Step | null; paths: StepPath[]; onStep: (p: StepPath) => void }): React.JSX.Element {
+function Serves({ flows, paths, onStep }: { flows: Step[]; paths: StepPath[]; onStep: (p: StepPath) => void }): React.JSX.Element {
   return (
     <Field label={t('settings.skills.serves')}>
-      {root && paths.length > 0 ? (
-        paths.map((p) => <PathLink key={p.join('/')} root={root} path={p} onClick={() => onStep(p)} />)
+      {paths.length > 0 ? (
+        paths.map((p) => <PathLink key={p.join('/')} flows={flows} path={p} onClick={() => onStep(p)} />)
       ) : (
         <p className="text-sm text-faint">{t('settings.skills.servesNone')}</p>
       )}
@@ -113,7 +109,7 @@ function Serves({ root, paths, onStep }: { root: Step | null; paths: StepPath[];
 }
 
 function AgentsView({ data, picked, onPick, onStep, onSkill }: { data: Workflows; picked: string | null; onPick: (n: string) => void; onStep: (p: StepPath) => void; onSkill: (n: string) => void }): React.JSX.Element {
-  const used = useMemo(() => (data.root ? usages(data.root) : null), [data.root])
+  const used = useMemo(() => usages(data.flows), [data.flows])
   const agent = data.agents.find((a) => a.name === picked)
   return (
     <div className="flex min-h-0 flex-1">
@@ -137,7 +133,7 @@ function AgentsView({ data, picked, onPick, onStep, onSkill }: { data: Workflows
                 </div>
               </Field>
             )}
-            <Serves root={data.root} paths={used?.agents.get(agent.name) ?? []} onStep={onStep} />
+            <Serves flows={data.flows} paths={used.agents.get(agent.name) ?? []} onStep={onStep} />
             <Prose text={agent.text} wrapped />
           </div>
         </div>
@@ -149,9 +145,9 @@ function AgentsView({ data, picked, onPick, onStep, onSkill }: { data: Workflows
 }
 
 function SkillsView({ data, picked, onPick, onStep, onAgent }: { data: Workflows; picked: string | null; onPick: (n: string) => void; onStep: (p: StepPath) => void; onAgent: (n: string) => void }): React.JSX.Element {
-  const used = useMemo(() => (data.root ? usages(data.root) : null), [data.root])
-  const inFlows = data.skills.filter((s) => used?.skills.has(s.name)).map((s) => s.name)
-  const outside = data.skills.filter((s) => !used?.skills.has(s.name)).map((s) => s.name)
+  const used = useMemo(() => usages(data.flows), [data.flows])
+  const inFlows = data.skills.filter((s) => used.skills.has(s.name)).map((s) => s.name)
+  const outside = data.skills.filter((s) => !used.skills.has(s.name)).map((s) => s.name)
   const skill = data.skills.find((s) => s.name === picked)
   const loadedBy = data.agents.filter((a) => skill && a.skills.includes(skill.name))
   const [text, setText] = useState<string | null>(null)
@@ -184,7 +180,7 @@ function SkillsView({ data, picked, onPick, onStep, onAgent }: { data: Workflows
           <div className="flex max-w-[70ch] flex-col gap-5">
             <h3 className="font-mono heading-md text-default">{skill.name}</h3>
             <p className="text-sm text-muted">{skill.description}</p>
-            <Serves root={data.root} paths={used?.skills.get(skill.name) ?? []} onStep={onStep} />
+            <Serves flows={data.flows} paths={used.skills.get(skill.name) ?? []} onStep={onStep} />
             {loadedBy.length > 0 && (
               <Field label={t('settings.skills.loadedBy')}>
                 <div className="flex flex-wrap gap-1.5">

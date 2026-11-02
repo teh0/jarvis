@@ -4,8 +4,9 @@ import { Pressable } from "@/components/ui/pressable"
 import { BellFill, CheckBold, CircleDashedFill, XCircleFill, type LucideIcon } from "@/components/ui/icons"
 import "./skin.css"
 
-/** Where a stage of a pipeline is: passed, at work, waiting on you, waiting on the outside, failed, to come. */
-export type PipelineState = "done" | "running" | "waiting" | "external" | "failed" | "todo"
+/** Where a stage of a pipeline is: passed, at work, waiting on you, waiting on the outside, failed, to come — or `step`, a stage
+ * described rather than run (a workflow's step on the skills page): its own glyph on a neutral disc. */
+export type PipelineState = "done" | "running" | "waiting" | "external" | "failed" | "todo" | "step"
 
 export type PipelineNode = {
   id: string
@@ -33,6 +34,7 @@ const DISC: Record<PipelineState, string> = {
   failed: "bg-danger/18 text-danger-text",
   // Not reached: the field's ground under a dashed rule.
   todo: "border border-dashed border-normal bg-input text-faint",
+  step: "bg-text-faint/18 text-muted",
 }
 const STATUS: Record<PipelineState, string> = {
   done: "text-success-text",
@@ -41,6 +43,7 @@ const STATUS: Record<PipelineState, string> = {
   external: "text-muted",
   failed: "text-danger-text",
   todo: "text-faint",
+  step: "text-muted",
 }
 const GLYPH: Partial<Record<PipelineState, LucideIcon>> = { done: CheckBold, waiting: BellFill, external: CircleDashedFill, failed: XCircleFill }
 

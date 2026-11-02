@@ -46,7 +46,7 @@ describe('a workflow as a tree of steps', () => {
 
 describe('where agents and skills serve', () => {
   it('lists the steps naming each, from the flows', () => {
-    const u = usages(parseFlow(mission))
+    const u = usages([parseFlow(mission)])
     expect(u.agents.get('reviewer')).toEqual([['mission', 'ticket', 'review']])
     expect(u.skills.get('review')).toEqual([['mission', 'ticket', 'review']])
     expect(u.agents.has('human')).toBe(false)
