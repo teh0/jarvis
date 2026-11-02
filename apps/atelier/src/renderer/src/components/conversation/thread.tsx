@@ -20,7 +20,7 @@ import { BackToPresent, Stream } from '@/components/conversation/stream'
 import { type Pasted, Composer, Wizz } from '@/components/conversation/composer'
 import { DropOverlay } from '@/components/ui/drop-overlay'
 import { TeamStream, useTeamJump } from './teamView'
-import { TeamNow } from './teamNow'
+import { TeamNow, TeamToggle } from './teamNow'
 
 /**
  * Jarvis in a chat (decision 024), with Discord's codes (GLOSSARY.md, 'Message', 2026-10-27): every message on the
@@ -346,7 +346,12 @@ export default function ChatThread({
             channel={title}
             quote={quote}
             onQuote={setQuote}
-            extra={<Wizz chatKey={chatKey} />}
+            extra={
+              <>
+                <TeamToggle />
+                <Wizz chatKey={chatKey} />
+              </>
+            }
             tools={<ComposerTools chatKey={chatKey} session={session} onExport={exportConversation} />}
             attach={attach}
           />

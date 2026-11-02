@@ -57,9 +57,10 @@ export function useTeamView(): [boolean, (on: boolean) => void] {
 /** The head's glyph — a discussion's, a mission's — that switches the conversation to the team view and back. */
 export function TeamToggle(): React.JSX.Element {
   const [on, setOn] = useTeamView()
+  // On the writing bar beside the Wizz (Theo, 2026-11-02: the head's tabs were already many): lit while the team speaks.
   return (
     <Tooltip label={t('conversation.team.toggle')}>
-      <Button variant="glyph" size="glyph" type="button" aria-pressed={on} aria-label={t('conversation.team.toggle')} onClick={() => setOn(!on)}>
+      <Button variant="quiet" size="icon-sm" type="button" aria-pressed={on} aria-label={t('conversation.team.toggle')} onClick={() => setOn(!on)} className={on ? 'bg-selected text-default' : undefined}>
         <UserMultiple />
       </Button>
     </Tooltip>

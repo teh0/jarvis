@@ -15,7 +15,7 @@ import { missionFeedMarks } from './markLine'
 import { MissionJournal } from './journal'
 import { MissionGallery, useGallery } from './gallery'
 import { GalleryContext } from '@/components/content/keep'
-import { TeamToggle, useTeamView } from '@/components/conversation/teamNow'
+import { useTeamView } from '@/components/conversation/teamNow'
 import { Button } from '@/components/ui/button'
 import { Tooltip } from '@/components/ui/tooltip'
 import { Shortcut } from '@/components/ui/kbd'
@@ -141,7 +141,6 @@ export function MissionPage({ mission: m, projectName, asking, diff, ctx, events
         onReleases={() => open({ kind: 'view', view: 'releases' })}
         right={
           <>
-            <TeamToggle />
             <PaneTabs
               current={view}
               onPick={(v) => open(view === v ? null : { kind: 'view', view: v })}
