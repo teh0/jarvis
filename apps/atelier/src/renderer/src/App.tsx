@@ -16,6 +16,7 @@ import { SetupStart } from '@/components/setup/start'
 import SecretRequests from './components/question/secretRequests'
 import ClaudeOffline from './components/shell/claudeOffline'
 import SettingsWindow, { openSettings } from './components/settings/window'
+import { LivePrototype } from './components/setup/live/livePrototype'
 import { useUpdateState } from '@/components/settings/jarvis'
 import { newer } from '../../shared/update'
 import CommandPalette from './components/shell/commandPalette'
@@ -316,6 +317,9 @@ export default function App(): React.JSX.Element {
         renderApp={(app, p, close) =>
           app === 'settings' ? (
             <SettingsWindow gh={gh} reloadGh={() => window.atelier.gh().then(setGh)} reloadProjects={reload} survey={survey} />
+          ) : app === 'setup' && !p && import.meta.env.DEV ? (
+            // feat/creation-vivante: the prototype of a project's creation, at its real place, in development only.
+            <LivePrototype />
           ) : app === 'setup' && !p ? (
             // The assistant's first page, the code; the project made, the same window goes on to its interview.
             <SetupStart
