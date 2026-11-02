@@ -1,4 +1,4 @@
-# L'architecture du studio
+# Clean Architecture légère
 
 Une clean architecture allégée, rangée par fonctionnalité, pour toute app cliente, tout front web
 et toute API du studio. Rien que de la pratique de code : la façon de l'écrire se lit dans la doc
@@ -7,7 +7,7 @@ du langage du moment ; chaque projet garde ses couches → dossiers dans `archit
 ## 1. Quand la choisir
 
 - Par défaut, pour tout produit qui a des règles métier, des données et plus d'un écran.
-- Pas pour un script, un prototype jeté, une vitrine sans données ; app native : « L'architecture native ».
+- Pas pour un script, un prototype jeté, une vitrine sans données ; app native : « MVVM modulaire ».
 - Client mince : un front dont toutes les règles vivent dans une API n'a pas de couche domaine ;
   il garde présentation + infra (le client de l'API), rien d'autre.
 

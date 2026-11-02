@@ -1,4 +1,4 @@
-# L'architecture native
+# MVVM modulaire
 
 Pour une app native, très liée au système de l'appareil. Deux étages : un module de domaine sans
 affichage, une app qui affiche et branche le système. Ce guide ne parle que de pratique de code :
@@ -9,7 +9,7 @@ garde la correspondance couches → dossiers dans son `architecture.yaml`.
 
 - Une app native (téléphone, tablette, montre, widgets), surtout hors ligne ou très liée au
   système (son, capteurs, santé, notifications riches, widgets).
-- Pas pour une app multiplateforme ou un front web : « L'architecture du studio ».
+- Pas pour une app multiplateforme ou un front web : « Clean Architecture légère ».
 - Une app qui vit d'un backend distant garde cette forme ; le client du backend est un service
   de l'app derrière une interface, comme tout fournisseur.
 
@@ -136,7 +136,7 @@ La frontière de module garde le sens domaine → app. Les imports permis du mod
 écrits dans `architecture.yaml` et vérifiés par un test d'architecture du module ; le format est
 vérifié par l'outil de format de la plateforme, choisi d'après sa doc du moment.
 
-## En quoi elle diffère de l'architecture du studio
+## En quoi elle diffère de la Clean Architecture légère
 
 - **Pas de cas d'usage en classe** : la règle est une méthode d'une valeur du domaine, le modèle
   d'écran orchestre. Le domaine en valeurs suffit hors ligne, sans transaction ni réseau.
