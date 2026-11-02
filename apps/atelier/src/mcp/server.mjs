@@ -1508,6 +1508,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         }
         await new Promise((res) => setTimeout(res, 1000))
       }
+      // Nobody answered in time: the request leaves the screen with the wait (its window, its block in the conversation).
+      db.prepare("update secret_request set answered_at = ?, answer = 'expired' where id = ? and answered_at is null").run(now(), id)
       return textResult(`No answer for ${name}: do without it, or ask again later.`, true)
     }
 

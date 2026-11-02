@@ -8,6 +8,7 @@ import { t } from '../../../../shared/i18n'
 import { clip } from '../../../../shared/format'
 import { Pressable } from '@/components/ui/pressable'
 import { chatText, exportName, saveText } from './chatExport'
+import { SecretBlocks } from '@/components/question/secretRequests'
 import QuestionCard from '../question/card'
 import { ComposerTools } from './composerTools'
 import { useRefs } from './refs'
@@ -311,6 +312,8 @@ export default function ChatThread({
                   <QuestionCard key={ask.qid} ask={ask} folderId={folder} from={[project.split('/').pop(), title && `#${title}`].filter(Boolean).join(' · ')} />
                 </div>
               )}
+              {/* A secret the session waits for, its window put aside for later: brought back from here. */}
+              <SecretBlocks folder={folder} className={INDENT} />
             </div>
           </div>
           {cite && (

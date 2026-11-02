@@ -1,10 +1,52 @@
-import { useEffect, useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
+import { cn } from 'cn'
 import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'
-import { AskWindow } from '@/components/question/window'
-import { Locked } from '@/components/ui/icons'
+import { AskTile, AskWindow } from '@/components/question/window'
+import { QuestionFrame } from '@/components/question/frame'
+import { KeyRound, Locked } from '@/components/ui/icons'
 
 type Request = Awaited<ReturnType<typeof window.atelier.secrets.requests>>[number]
+
+/**
+ * The requests waiting, read once for every screen that shows them (the window, the conversations' blocks), and those put
+ * aside for later — the window closed (Theo, 2026-11-02: « si je quitte cette fenêtre car je n'ai pas eu le temps de
+ * trouver le code »): the session still waits; its block in the conversation brings the window back.
+ */
+const waiting = {
+  list: [] as Request[],
+  aside: new Set<number>(),
+  hearers: new Set<() => void>(),
+  timer: undefined as ReturnType<typeof setInterval> | undefined,
+}
+const tell = (): void => waiting.hearers.forEach((f) => f())
+const read = (): void =>
+  void window.atelier.secrets.requests().then((list) => {
+    waiting.list = list
+    for (const id of waiting.aside) if (!list.some((r) => r.id === id)) waiting.aside.delete(id)
+    tell()
+  })
+function hear(f: () => void): () => void {
+  waiting.hearers.add(f)
+  if (!waiting.timer && typeof window.atelier.secrets?.requests === 'function') {
+    read()
+    waiting.timer = setInterval(read, 1500)
+  }
+  return () => {
+    waiting.hearers.delete(f)
+    if (waiting.hearers.size === 0) clearInterval(waiting.timer), (waiting.timer = undefined)
+  }
+}
+let seen = { list: waiting.list, aside: 0 }
+const snapshot = (): typeof seen => (seen.list === waiting.list && seen.aside === waiting.aside.size ? seen : (seen = { list: waiting.list, aside: waiting.aside.size }))
+/** The requests waiting, and whether each was put aside. */
+function useWaiting(): { list: Request[]; aside: (id: number) => boolean } {
+  const s = useSyncExternalStore(hear, snapshot)
+  return { list: s.list, aside: (id) => waiting.aside.has(id) }
+}
+const putAside = (id: number): void => (waiting.aside.add(id), tell())
+const bringBack = (id: number): void => (waiting.aside.delete(id), tell())
+const answered = (id: number): void => ((waiting.list = waiting.list.filter((x) => x.id !== id)), tell())
 
 /**
  * A session asked for a secret (`secret_request`): the window a question opens, over everything, wherever you are
@@ -13,25 +55,53 @@ type Request = Awaited<ReturnType<typeof window.atelier.secrets.requests>>[numbe
  * guessed when there are several): read by the main process, never shown.
  */
 export default function SecretRequests({ projectName }: { projectName: (path: string) => string }): React.JSX.Element | null {
-  const [list, setList] = useState<Request[]>([])
-  useEffect(() => {
-    if (typeof window.atelier.secrets?.requests !== 'function') return
-    const read = (): void => void window.atelier.secrets.requests().then(setList)
-    read()
-    const timer = setInterval(read, 1500)
-    return () => clearInterval(timer)
-  }, [])
-  const r = list[0]
+  const w = useWaiting()
+  const r = w.list.find((x) => !w.aside(x.id))
   if (!r) return null
-  const done = (): void => setList((l) => l.filter((x) => x.id !== r.id))
   return (
     <SecretWindow
       key={r.id}
       request={r}
       project={projectName(r.project)}
-      onAnswer={(v) => void window.atelier.secrets.answer(r.id, v).then(done)}
-      onFromEnv={(file) => void window.atelier.secrets.answerFromEnv(r.id, file).then((out) => out.ok && done())}
+      onAnswer={(v) => void window.atelier.secrets.answer(r.id, v).then(() => answered(r.id))}
+      onFromEnv={(file) => void window.atelier.secrets.answerFromEnv(r.id, file).then((out) => out.ok && answered(r.id))}
+      onClose={() => putAside(r.id)}
     />
+  )
+}
+
+/**
+ * The secrets a conversation's session waits for, as blocks at the end of its stream (thread.tsx), as a question's card:
+ * the key, the name, why; « Fournir » brings the window back, « Ne pas donner » refuses. `folder`: the session's own.
+ */
+export function SecretBlocks({ folder, className }: { folder: string; className?: string }): React.JSX.Element | null {
+  const w = useWaiting()
+  const mine = w.list.filter((r) => r.folder === folder)
+  if (mine.length === 0) return null
+  return (
+    <div className={cn('flex flex-col gap-3', className)}>
+      {mine.map((r) => (
+        <QuestionFrame key={r.id} waiting>
+          <div className="flex min-w-0 items-start gap-3">
+            <AskTile color="var(--warning)" icon={KeyRound} />
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <span className="heading-md text-default">{t('secretRequest.block')}</span>
+              <code className="w-fit max-w-full truncate rounded-xs bg-input px-1.5 py-0.5 font-mono text-xs text-default">{r.name}</code>
+              {r.why && <p className="text-sm text-subtle">{r.why}</p>}
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <Button variant="ghost" size="sm" className="text-subtle" onClick={() => void window.atelier.secrets.answer(r.id, null).then(() => answered(r.id))}>
+              {t('secretRequest.refuse')}
+            </Button>
+            <Button size="sm" onClick={() => bringBack(r.id)}>
+              <Locked />
+              {t('secretRequest.give')}
+            </Button>
+          </div>
+        </QuestionFrame>
+      ))}
+    </div>
   )
 }
 
@@ -48,20 +118,20 @@ export function SecretWindow({
   /** the value, or null: refused */
   onAnswer: (value: string | null) => void
   onFromEnv: (file: string) => void
-  /** closed without a word (the sample): else closing refuses */
-  onClose?: () => void
+  /** closed without a word: put aside for later (its block stays in the conversation), or nothing (the sample) */
+  onClose: () => void
 }): React.JSX.Element {
   const [value, setValue] = useState('')
   return (
-    // The question's window (askWindow.tsx): Escape, the × or the veil refuse, as 'Don't give'.
+    // The question's window (askWindow.tsx): Escape, the × or the veil put it aside for later; « Ne pas donner » refuses.
     <AskWindow
       open
-      onClose={onClose ?? (() => answer(null))}
+      onClose={onClose}
       // He keeps watch over it in person, dark glasses on (question/peek.tsx): no tile in its head.
       peek="secret"
       title={t('secretRequest.from', { project })}
       from={t('secretRequest.bar', { project })}
-      closeLabel={t('secretRequest.refuse')}
+      closeLabel={t('secretRequest.later')}
       className="w-[min(560px,calc(100%-2rem))]"
       footer={
         <>
