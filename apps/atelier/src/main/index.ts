@@ -169,6 +169,7 @@ import { setStudioGuardrails } from '../shared/demo.js'
 import { pluginDir, mcpServerPath, jarvisMap } from './plugin.js'
 import { adoptLoginPath } from './shellPath.js'
 import * as update from './update.js'
+import { probe, type McpHealth } from '../shared/mcpHealth.js'
 import * as accounts from './claudeAccounts.js'
 import { checkLogin, lostAccount, markFound, onLoginChange } from './claudeLogin.js'
 import { startDevice, stopDevices } from './devices.js'
@@ -670,6 +671,22 @@ app.whenReady().then(() => {
     }
   })
   ipcMain.handle('mcp:detect', (_e, repo: string, kind: 'supabase-ref') => mcp.detect(repo, kind))
+  // Whether each server really works for the project's sessions (shared/mcpHealth.ts): tried as a session would, with
+  // the project's secrets; an answer kept 15 minutes (Paperclip's freshness), tried again at once when `force`d.
+  const mcpTried = new Map<string, Promise<McpHealth>>()
+  const mcpTriedAt = new Map<string, number>()
+  ipcMain.handle('mcp:health', async (_e, repo: string, force = false): Promise<Record<string, McpHealth>> => {
+    const env = { ...process.env, ...projectSecrets(repo) }
+    const entries = Object.entries(mcp.read(repo).servers).map(([name, s]) => {
+      const key = `${repo}\u0000${name}\u0000${JSON.stringify(s)}`
+      if (force || !mcpTried.has(key) || Date.now() - (mcpTriedAt.get(key) ?? 0) > 15 * 60_000) {
+        mcpTried.set(key, probe(s, env))
+        mcpTriedAt.set(key, Date.now())
+      }
+      return mcpTried.get(key)!.then((h) => [name, h] as const)
+    })
+    return Object.fromEntries(await Promise.all(entries))
+  })
   // Whether a variable reaches the project's sessions — its secrets, or the machine's environment.
   // Never its value.
   ipcMain.handle('mcp:envHas', (_e, names: string[], project = '') => {

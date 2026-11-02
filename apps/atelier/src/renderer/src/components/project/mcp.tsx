@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { FileJson, KeyRound, Plus, SquareArrowOutUpRight, Trash2 } from '@/components/ui/icons'
+import ServerHealth, { useMcpHealth } from './serverHealth'
 import ServiceMark from './serviceMark'
 import McpProposals, { useEnvHas } from './mcpProposals'
 import {
@@ -88,6 +89,8 @@ export default function McpSection({
     if (loaded) void window.atelier.previewMcp(servers).then(setPreview)
   }, [servers, loaded])
 
+  const { health, recheck } = useMcpHealth(repo, onDisk, loaded, tick)
+
   const vars = useMemo(() => [...new Set(Object.values(servers).flatMap(varsOf))].sort(), [servers])
   const env = useEnvHas(vars, repo, tick)
   const risky = Object.entries(servers).filter(([, s]) => ['inline', 'argv'].includes(secretKind(s)))
@@ -150,6 +153,7 @@ export default function McpSection({
             />
           )}
         </span>
+        {Object.keys(onDisk).length > 0 && recheck}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button size="sm" disabled={addable.length === 0}>
@@ -200,8 +204,11 @@ export default function McpSection({
                 </span>
               }
             >
-              {/* Its tokens: ready, or one click to paste them. */}
-              {v.length > 0 &&
+              {/* Whether it works, and what to do when it doesn't; before its first try, its tokens' state. */}
+              {health?.[name] && name in onDisk ? (
+                <ServerHealth h={health[name]} onToken={(names) => setAsking(names.length ? names : v)} />
+              ) : (
+                v.length > 0 &&
                 (v.every((x) => env[x]) ? (
                   <StateLabel state="done" label={t('mcpSection.tokenReady')} muted />
                 ) : (
@@ -209,7 +216,8 @@ export default function McpSection({
                     <KeyRound />
                     {t('mcpSection.pasteToken')}
                   </Button>
-                ))}
+                ))
+              )}
               {['inline', 'argv'].includes(secretKind(s)) && (
                 <Button variant="secondary" size="sm" onClick={() => toVariable(name, s)}>
                   {t('mcpStep.toVariable')}

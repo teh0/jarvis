@@ -193,6 +193,8 @@ const atelier = {
     owners: (): Promise<string[]> => ipcRenderer.invoke('github:owners'),
   },
   /** A project's secrets: names only on the screen; values go in, never come back. */
+  /** Whether each MCP server of a repo really works for its sessions (shared/mcpHealth.ts); `force` tries them again now. */
+  mcpHealth: (repo: string, force = false): Promise<Record<string, import('../shared/mcpHealth').McpHealth>> => ipcRenderer.invoke('mcp:health', repo, force),
   secrets: {
     list: (project: string): Promise<{ name: string; scope: 'project' | 'studio'; linked: boolean; updated_at: string; leaked_at: string | null }[]> =>
       ipcRenderer.invoke('secrets:list', project),
