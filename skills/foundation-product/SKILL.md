@@ -13,9 +13,8 @@ this file. `foundation` holds the rules every piece follows (English, where secr
 
 Ask early for the mockup's link (Figma or other), with a field. If there is one, read it
 **lightly** with the Figma tools — the screens and the flows, not the details — to understand the
-product and the **stakes that will decide the technique**: how one signs in (Google, Apple,
-e-mail), payments or a subscription, working offline, notifications, roles, files and photos, an
-admin or back-office, languages. Put each stake in the sketch with what showed it; each becomes a
+product and the **stakes that will decide the technique** beyond the recurring domains below:
+working offline, roles, files and photos, an admin or back-office. Put each stake in the sketch with what showed it; each becomes a
 question, here or in the technique. The links go in `jarvis.yaml` under `figma`.
 
 ## Then the product
@@ -24,10 +23,20 @@ question, here or in the technique. The links go in `jarvis.yaml` under `figma`.
   it in one line, ask only what's missing — who uses it, what matters to them, what it isn't.
 - **An idea**: the chapter starts open — who it's for, and the moment they need it — then the mockup.
 
+## The recurring domains
+
+Every app settles the same domains, each with its file in [domains/](domains/): onboarding, payment,
+sign-in, analytics, attribution, notifications, languages, deep links, support, remote config, utility
+pages. Once the product is clear, put **every one** to the person, in `ask` rounds of three or four: none
+skipped, none decided for them — « take the usual » still shows each one, pre-selected, for their yes. For each, read its file first. Pre-select what the sources show and say
+where (« you said », « seen in the mockup »); else the studio's recommendation, said as such. Never a
+library or a tool here: the stack brick chooses them. Done when each domain has its line under
+« Domains » in `product.md`, its choice and where it came from, and its detail where its file says.
+
 ## Done when
 
-`product.md` holds what it is, who uses it, what matters to them and what it isn't, each from the
-person or the repo, nothing guessed; the stakes are in the sketch, decided or « À compléter ».
+`product.md` holds what it is, who uses it, what matters to them, what it isn't and every recurring
+domain, each from the person, the repo or the studio's default said as such, nothing guessed; the stakes are in the sketch, decided or « À compléter ».
 
 | The thought | The reality |
 |---|---|

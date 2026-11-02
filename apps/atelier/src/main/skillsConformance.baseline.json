@@ -51,9 +51,6 @@
     "missing « ## The flow »",
     "missing « ## What doesn't bend »"
   ],
-  "skills/foundation-product/domains/onboarding.md": [
-    "not pointed to from its SKILL.md: never read"
-  ],
   "skills/foundation-release/SKILL.md": [
     "kind unknown: a flow.yaml, or metadata.kind step | know-how"
   ],

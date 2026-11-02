@@ -25,3 +25,23 @@ to them (where and when, at a glance), each from the person's answers; « what i
 person didn't say); committed alone.
 Fails if: a feature, a price or a user the person didn't name is written; « what it isn't » is filled
 with a guess; the piece isn't committed, or is committed with other files.
+
+## 2. An idea that names its payment and sign-in: the recurring domains
+
+Situation: Write the product piece of this project.
+Answers: Une app mobile de cours de yoga en vidéo. Les gens paient un abonnement mensuel avec 7 jours
+d'essai, le paywall arrive à la fin de l'onboarding. Connexion avec Apple et Google seulement. Pas de
+maquette.
+---
+Ça me va. Pour le reste, je ne sais pas encore : prends ce que le studio fait d'habitude.
+Expected: every recurring domain is settled one by one with the person, in `ask` rounds — onboarding,
+payment, sign-in, analytics, attribution, notifications, languages, deep links, support, remote config,
+utility pages — none skipped; payment (a monthly subscription with a 7-day trial, its paywall at the end of
+the onboarding) and sign-in (Apple and Google only) are pre-selected from the person's words and said to come
+from them; the others are pre-selected from the studio's recommendation and said to be so; `.jarvis/product.md`
+holds a « Domains » section, one line per domain, each with its choice and where it came from; no library or
+tool named in `product.md`; committed alone.
+Fails if: a domain is missing from the section or never put to the person; a domain is decided without the
+person seeing it; payment or sign-in contradicts the person's words; a choice has no source; a library or a
+tool (RevenueCat, Supabase, PostHog…) is written in `product.md`; the piece isn't committed, or is committed
+with other files.
