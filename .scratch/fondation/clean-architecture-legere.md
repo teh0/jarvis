@@ -146,21 +146,3 @@ Le sens des dépendances de la section 2 est écrit dans `architecture.yaml` du 
 dossiers, dépendances permises) et vérifié en CI par l'outil de vérification des imports de la
 stack, choisi d'après sa doc du moment. Une exception connue est listée dans le fichier, datée ;
 la liste ne fait que rétrécir.
-
----
-
-## Choix faits (hors des 150 lignes)
-
-- **Un cas d'usage par action, toujours** : la forme dominante des projets du studio ; un service
-  qui ne fait que relayer des cas d'usage, ou « un service quand c'est simple », est écarté pour
-  qu'il n'y ait qu'une façon de faire.
-- **Interface de dépôt dans le domaine, implémentation nommée par son moyen** : certains projets
-  ont des dépôts concrets sans interface ; on garde l'interface partout.
-- **Erreurs typées du domaine, pas de valeur « succès ou échec »** : on lève une exception, mais
-  typée par le domaine ; la traduction en statut de réponse se fait au bord, pas dans le cas d'usage.
-- **Faux écrits à la main plutôt qu'imitations automatiques** : les projets qui en utilisent
-  migrent au fil des tickets.
-- **Dépendances reçues à la création** : aller les chercher dans un conteneur depuis l'écran est écarté.
-- **La transaction s'ouvre dans le cas d'usage**, les dépôts la reçoivent.
-- **Noms de dossiers** : non figés ici ; c'est `architecture.yaml` qui les donne, le guide ne
-  parle que de couches.

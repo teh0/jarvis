@@ -145,16 +145,3 @@ vérifié par l'outil de format de la plateforme, choisi d'après sa doc du mome
   elles, passent par un `XStore`.
 - **Frontière par module** plutôt que par dossiers : la compilation la tient seule.
 - **Le temps est une donnée** : horloge injectée, état dérivé d'instants, pour le fond et la relance.
-
----
-
-## Choix faits (hors des 150 lignes)
-
-- **Écriture par une interface `XStore`** : la forme déjà suivie pour l'historique ; un modèle
-  d'écran qui reçoit le stockage pour écrire est écarté.
-- **Lecture liée à la vue** : la forme de la plateforme, gardée.
-- **Imports du module de domaine** : la bibliothèque de base partout, la bibliothèque de stockage
-  seulement dans le sous-dossier de stockage ; c'est ce que vérifie déjà le test d'imports, qui fait foi.
-- **`XModel` plutôt que `XViewModel`** : le nommage déjà en place.
-- **L'exemple** (`SaveError`, `FreeLimits`) est inventé pour le guide : la partie abonnement
-  n'existe pas encore dans le projet de référence.
