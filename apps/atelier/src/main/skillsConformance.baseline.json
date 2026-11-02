@@ -1,0 +1,116 @@
+{
+  "agents/demo.md": [
+    "no model: it inherits the session’s"
+  ],
+  "agents/foundation-updater.md": [
+    "no model: it inherits the session’s"
+  ],
+  "agents/implementer.md": [
+    "no model: it inherits the session’s"
+  ],
+  "agents/planner.md": [
+    "no model: it inherits the session’s"
+  ],
+  "agents/release.md": [
+    "no model: it inherits the session’s"
+  ],
+  "agents/reviewer.md": [
+    "no model: it inherits the session’s"
+  ],
+  "skills/brain/SKILL.md": [
+    "description does not start with « Use when »",
+    "kind unknown: a flow.yaml, or metadata.kind step | know-how"
+  ],
+  "skills/codebase-design/DEEPENING.md": [
+    "points to « SKILL.md »: one level only"
+  ],
+  "skills/codebase-design/SKILL.md": [
+    "kind unknown: a flow.yaml, or metadata.kind step | know-how"
+  ],
+  "skills/debug/SKILL.md": [
+    "kind unknown: a flow.yaml, or metadata.kind step | know-how"
+  ],
+  "skills/demo/SKILL.md": [
+    "kind unknown: a flow.yaml, or metadata.kind step | know-how"
+  ],
+  "skills/domain-modeling/SKILL.md": [
+    "kind unknown: a flow.yaml, or metadata.kind step | know-how"
+  ],
+  "skills/foundation-architecture/SKILL.md": [
+    "775 words, over 500 for its kind",
+    "missing « ## The flow »",
+    "missing « ## What doesn't bend »",
+    "« ## 1. Read, then sort what you found » has no « Done when »",
+    "« ## 2. Where each rule lives » has no « Done when »",
+    "« ## 3. Ask what only the team knows » has no « Done when »"
+  ],
+  "skills/foundation-guardrails/SKILL.md": [
+    "kind unknown: a flow.yaml, or metadata.kind step | know-how"
+  ],
+  "skills/foundation-product/SKILL.md": [
+    "missing « ## The flow »",
+    "missing « ## What doesn't bend »"
+  ],
+  "skills/foundation-product/domains/onboarding.md": [
+    "not pointed to from its SKILL.md: never read"
+  ],
+  "skills/foundation-release/SKILL.md": [
+    "kind unknown: a flow.yaml, or metadata.kind step | know-how"
+  ],
+  "skills/foundation-sign-in/SKILL.md": [
+    "kind unknown: a flow.yaml, or metadata.kind step | know-how"
+  ],
+  "skills/foundation-tidy-up/SKILL.md": [
+    "kind unknown: a flow.yaml, or metadata.kind step | know-how"
+  ],
+  "skills/foundation-update/SKILL.md": [
+    "kind unknown: a flow.yaml, or metadata.kind step | know-how"
+  ],
+  "skills/foundation/SKILL.md": [
+    "934 words, over 800 for its kind",
+    "kind unknown: a flow.yaml, or metadata.kind step | know-how"
+  ],
+  "skills/grilling/SKILL.md": [
+    "kind unknown: a flow.yaml, or metadata.kind step | know-how"
+  ],
+  "skills/implement/SKILL.md": [
+    "kind unknown: a flow.yaml, or metadata.kind step | know-how"
+  ],
+  "skills/memory/SKILL.md": [
+    "description does not start with « Use when »",
+    "kind unknown: a flow.yaml, or metadata.kind step | know-how"
+  ],
+  "skills/mission/SKILL.md": [
+    "892 words, over 500 for its kind",
+    "missing « ## Done when »",
+    "missing « ## The flow »"
+  ],
+  "skills/plan/SKILL.md": [
+    "821 words, over 800 for its kind",
+    "kind unknown: a flow.yaml, or metadata.kind step | know-how"
+  ],
+  "skills/release/SKILL.md": [
+    "kind unknown: a flow.yaml, or metadata.kind step | know-how"
+  ],
+  "skills/research/SKILL.md": [
+    "kind unknown: a flow.yaml, or metadata.kind step | know-how"
+  ],
+  "skills/retro/SKILL.md": [
+    "kind unknown: a flow.yaml, or metadata.kind step | know-how"
+  ],
+  "skills/review/SKILL.md": [
+    "kind unknown: a flow.yaml, or metadata.kind step | know-how"
+  ],
+  "skills/scaffold/SKILL.md": [
+    "kind unknown: a flow.yaml, or metadata.kind step | know-how"
+  ],
+  "skills/simulator/SKILL.md": [
+    "kind unknown: a flow.yaml, or metadata.kind step | know-how"
+  ],
+  "skills/step/SKILL.md": [
+    "kind unknown: a flow.yaml, or metadata.kind step | know-how"
+  ],
+  "skills/tdd/SKILL.md": [
+    "kind unknown: a flow.yaml, or metadata.kind step | know-how"
+  ]
+}
