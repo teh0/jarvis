@@ -11,9 +11,9 @@ them). A bundle hides a choice: the person can't keep the app and change the dat
 covers several bricks (Supabase: the server and the data) settles them; the brick that follows is
 said, not asked.
 
-**Then each part's architecture, asked the same way.** Once its stack is chosen, one question per part:
-the studio's guide that fits it first (« The studio's architectures » in `SKILL.md`), with its why;
-another way only if this product calls for it, with its cost. It sets the part's model domain; it
+**Then each part's architecture, asked the same way.** Once its stack is chosen, one question per part
+on how its code is filed (by domain in layers, by type, flat…): two or three ways that suit its stack
+and this product, each with its why and its cost, yours first. It sets the part's model domain; it
 is the person's call, as the stack is, never decided for them.
 
 The tooling follows the stacks: parts all in JS/TS share a workspace (pnpm, Turborepo); mixed stacks

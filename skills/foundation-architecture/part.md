@@ -6,10 +6,6 @@ say which ones the rules are for. This comment is for the writer: don't copy it.
 
 <What this part is, in one sentence.>
 
-Architecture: <the studio guide it follows, e.g. « Clean Architecture légère »> — load
-`jarvis:foundation-architecture` and read `guides/<its file>` before writing code here.
-<!-- A part on a way of its own: say so, with its why, instead of a guide. -->
-
 ## How a domain is filed
 
 <!-- The model: this part's best-filed domain (an import), or the one the scaffold will create (a new
