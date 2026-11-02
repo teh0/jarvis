@@ -73,37 +73,40 @@ export function ProjectRail({
       {/* At the column's foot, apart from the projects and drawn as tools, not places (Theo, 2026-11-02: « on a
           l'impression que ce sont des projets »): small round icons, no plate, lit while their panel is open — the
           browser's globe lists the pages opened, the phone toggles the device. What plays comes under them. */}
-      <div className="mt-auto flex shrink-0 flex-col items-center gap-1 pt-2">
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <RailTool label={t('shell.browser')} on={browsing}>
-              <Globe className="size-5" />
-            </RailTool>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent side="right" align="end" sideOffset={10} className="w-menu">
-            {pages.length > 0 && <DropdownMenuLabel>{t('shell.recentPages')}</DropdownMenuLabel>}
-            {pages.map((p) => {
-              const n = pageName(p)
-              return (
-                <DropdownMenuItem key={p.url} onSelect={() => onPage(p)} title={p.url} className="h-auto py-1.5">
-                  <Globe />
-                  <span className="flex min-w-0 flex-col">
-                    <span className="truncate">{n.title}</span>
-                    <span className="truncate text-xs font-normal text-muted">{n.site}</span>
-                  </span>
-                </DropdownMenuItem>
-              )
-            })}
-            {pages.length > 0 && <DropdownMenuSeparator />}
-            <DropdownMenuItem onSelect={onNewPage}>
-              <Plus />
-              {t('shell.newPage')}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-        <RailTool label={t('shell.device')} on={device} onClick={onDevice}>
-          <Smartphone className="size-5" />
-        </RailTool>
+      <div className="mt-auto flex shrink-0 flex-col items-center pt-2">
+        {/* The tools as a pair, well clear of what plays: Jarvis the DJ sits on the cover and reaches over its rule. */}
+        <div className="flex flex-col items-center gap-1 pb-6">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <RailTool label={t('shell.browser')} on={browsing}>
+                <Globe className="size-5" />
+              </RailTool>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent side="right" align="end" sideOffset={10} className="w-menu">
+              {pages.length > 0 && <DropdownMenuLabel>{t('shell.recentPages')}</DropdownMenuLabel>}
+              {pages.map((p) => {
+                const n = pageName(p)
+                return (
+                  <DropdownMenuItem key={p.url} onSelect={() => onPage(p)} title={p.url} className="h-auto py-1.5">
+                    <Globe />
+                    <span className="flex min-w-0 flex-col">
+                      <span className="truncate">{n.title}</span>
+                      <span className="truncate text-xs font-normal text-muted">{n.site}</span>
+                    </span>
+                  </DropdownMenuItem>
+                )
+              })}
+              {pages.length > 0 && <DropdownMenuSeparator />}
+              <DropdownMenuItem onSelect={onNewPage}>
+                <Plus />
+                {t('shell.newPage')}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <RailTool label={t('shell.device')} on={device} onClick={onDevice}>
+            <Smartphone className="size-5" />
+          </RailTool>
+        </div>
         <RailPlayer rule={<RailRule />} />
       </div>
     </nav>
