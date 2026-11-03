@@ -1,5 +1,6 @@
 // A setup's column: its workflow's phases, lit from the step its session declared.
 import { useEffect, useState } from 'react'
+import { cn } from 'cn'
 import type { Step } from '../../../../shared/flow'
 import { stateAt, titlesUnder } from '../../../../shared/flowAt'
 import { t } from '../../../../shared/i18n'
@@ -22,10 +23,14 @@ export function useFlow(name: string): Step | null {
 
 /**
  * The phases of the workflow down the left (`create-project`, `import-project`), as the prototype settled them (Theo,
- * 2026-11-02): one line each, the one at work lit with the step inside it written under its name (« Brief · Les
- * domaines »), amber while a question waits on the person; done ones checked, the rest to come.
+ * 2026-11-02): one line each, the one at work lit, amber while a question waits on the person; done ones checked, the
+ * rest to come. Under the phase at work — or the one clicked — its steps as a small timeline (Theo, 2026-11-03: « un
+ * découpage plus granulaire… une avancée en timeline »), grouped under the block they belong to.
  */
 export function FlowColumn({ flow, at, waiting }: { flow: Step; at: string; waiting: boolean }): React.JSX.Element {
+  const current = flow.steps.find((s) => stateAt(flow, s.id, at) === 'current')?.id ?? null
+  const [picked, setPicked] = useState<string | null>(null)
+  const open = picked ?? current
   const node = (s: Step): PipelineNode => {
     const state = stateAt(flow, s.id, at)
     const under = state === 'current' ? titlesUnder(flow, at).join(' · ') : ''
@@ -34,13 +39,52 @@ export function FlowColumn({ flow, at, waiting }: { flow: Step; at: string; wait
       label: s.title,
       state: state === 'done' ? 'done' : state === 'current' ? (waiting ? 'waiting' : 'running') : 'todo',
       icon: s.steps.length > 0 ? PackageFill : s.by === 'jarvis' ? FlagFill : PlayCircleFill,
-      status: state === 'current' ? under || t(waiting ? 'assistant.flow.waiting' : 'assistant.flow.running') : undefined,
+      status: state === 'current' && open !== s.id ? under || t(waiting ? 'assistant.flow.waiting' : 'assistant.flow.running') : undefined,
+      detail: s.steps.length > 0 ? <StepTimeline flow={flow} phase={s} at={at} waiting={waiting} /> : undefined,
     }
   }
   return (
     <nav aria-label={t('assistant.steps')} className="flex w-64 shrink-0 flex-col overflow-y-auto border-r border-subtle bg-base-low px-2 py-3">
-      <Pipeline label={flow.title} nodes={flow.steps.map(node)} />
+      <Pipeline label={flow.title} nodes={flow.steps.map(node)} selected={open} onSelect={(id) => setPicked(id === open ? '' : id)} />
     </nav>
+  )
+}
+
+/** A phase's steps, the ones with no steps of their own, each under the block it belongs to (« Le brief »). */
+function leavesOf(s: Step, path: string, block: string): { path: string; title: string; block: string }[] {
+  if (s.steps.length === 0) return [{ path, title: s.title, block }]
+  return s.steps.flatMap((c) => leavesOf(c, `${path}/${c.id}`, path.includes('/') ? block || s.title : ''))
+}
+
+/**
+ * The timeline under a phase: a dot per step down a hairline — checked once done, lit at work (amber while it waits on
+ * the person), hollow to come —, a block's name over its steps.
+ */
+function StepTimeline({ flow, phase, at, waiting }: { flow: Step; phase: Step; at: string; waiting: boolean }): React.JSX.Element {
+  const leaves = leavesOf(phase, phase.id, '')
+  return (
+    <ol className="flex flex-col pb-1">
+      {leaves.map((l, k) => {
+        const state = stateAt(flow, l.path, at)
+        const head = l.block && l.block !== leaves[k - 1]?.block
+        return (
+          <li key={l.path} className="flex flex-col">
+            {head && <span className={cn('pt-1.5 pb-1 text-xs font-medium', k > 0 && 'pt-2.5', 'text-muted')}>{l.block}</span>}
+            <span className="relative flex min-h-6 items-center gap-2.5">
+              {k < leaves.length - 1 && <span aria-hidden className={cn('absolute top-4 -bottom-1 left-1.25 w-px', state === 'done' ? 'bg-success/50' : 'bg-text-strong/12')} />}
+              <span
+                aria-hidden
+                className={cn(
+                  'relative grid size-2.5 shrink-0 place-items-center rounded-full',
+                  state === 'done' ? 'bg-success/70' : state === 'current' ? (waiting ? 'bg-warning ring-3 ring-warning/25' : 'bg-accent ring-3 ring-accent/25') : 'border border-normal bg-base-low',
+                )}
+              />
+              <span className={cn('min-w-0 truncate text-xs', state === 'current' ? 'font-medium text-default' : state === 'done' ? 'text-subtle' : 'text-faint')}>{l.title}</span>
+            </span>
+          </li>
+        )
+      })}
+    </ol>
   )
 }
 
