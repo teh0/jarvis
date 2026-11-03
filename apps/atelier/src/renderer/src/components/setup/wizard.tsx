@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react'
 import type { Project } from '../../../../shared/types'
 import type { Ask } from '../../../../shared/entities'
 import type { ProjectSketch } from '../../../../shared/sketch'
@@ -17,7 +16,6 @@ import { SectionHeader } from '@/components/ui/section-header'
 import { READING, EVERY, NEW, journey, later } from '@/components/setup/steps'
 import { SetupFiles, Apply } from '@/components/setup/apply'
 import { BlankColumn, FlowColumn, useFlow } from '@/components/setup/flowColumn'
-import { LivePiece, useLatestPiece } from '@/components/setup/livePiece'
 import { stateAt, titlesUnder } from '../../../../shared/flowAt'
 
 /**
@@ -133,11 +131,6 @@ function Journey({
   // A setup that follows a workflow (create-project, import-project): its phases in the column, lit from the step the
   // session declared; a revision keeps its chapters.
   const flow = useFlow(sketch.flow)
-  // The piece the step at work writes, shown live beside the conversation; the person may go to the tree instead.
-  const latest = useLatestPiece(project.path)
-  const piece = flow ? latest : null
-  const [showFiles, setShowFiles] = useState(false)
-  useEffect(() => setShowFiles(false), [piece])
   const named = flow?.title ?? title
   const creating = flow ? sketch.step.startsWith('build') : active?.name === 'Créer'
 
@@ -239,17 +232,10 @@ function Journey({
       // no foot but 'Resume' when its session stopped (Theo, 2026-11-03). A revision keeps its hint and its 'Close'.
       hint={flow ? undefined : hint}
       onEscape={onClose}
-      // Nothing beside the conversation until the code changes; then the project's tree with what changed (Theo,
-      // 2026-10-26: nothing worth reading there until the code changes).
-      aside={
-        // While a piece is being written, the piece itself, live (Theo, 2026-11-03: « voir un brief s'écrire »);
-        // else, once code changes, the project's tree.
-        piece && !showFiles ? (
-          <LivePiece project={project.path} file={piece} onFiles={() => setShowFiles(true)} />
-        ) : changed > 0 || creating || showFiles ? (
-          <SetupFiles project={project} cwd={cwd} sketch={sketch} />
-        ) : undefined
-      }
+      // Beside the conversation, the project's tree with what changed — from the start of a workflow, a file opened
+      // by a click, never one put up large by the step at work (Theo, 2026-11-03: « affiche juste la structure du
+      // projet »); a revision, once the code changes.
+      aside={flow || changed > 0 || creating ? <SetupFiles project={project} cwd={cwd} sketch={sketch} /> : undefined}
       buttons={
         !alive || !flow ? (
           <>

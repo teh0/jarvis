@@ -102,8 +102,6 @@
     "ciRed": "Vérifs en échec"
   },
   "setupView": {
-    "allFiles": "Tous les fichiers",
-    "pieceEmpty": "Il s’écrit ici au fil de tes réponses.",
     "resume": "Reprendre",
     "files": "Fichiers",
     "filesCount_one": "{{count}} fichier",
