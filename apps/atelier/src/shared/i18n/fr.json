@@ -103,6 +103,7 @@
   },
   "setupView": {
     "finish": "Terminer la création",
+    "applyToFinish": "Il reste à appliquer les changements à ton dépôt",
     "finishWhy": "Jarvis est à la dernière étape et ne travaille plus : la création s’arrête là, tu l’appliques ensuite.",
     "resume": "Reprendre",
     "files": "Fichiers",

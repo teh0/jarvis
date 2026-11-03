@@ -149,6 +149,7 @@ function Journey({
   const atEnd = !!flow && !sketch.done && sketch.step === flowPaths(flow).at(-1) && !working && !ask
   const steps = journey(chapterSteps, created, finishing)
   const apply = useApply(project.path, onApplied)
+  const unapplied = changed > 0 && applied === null
 
   // ── The end: what is written, what remains, applying it, opening the project ──
   if (finishing)
@@ -157,28 +158,36 @@ function Journey({
         title={named}
         steps={steps}
         column={flow ? <FlowColumn flow={flow} at={sketch.step} each={sketch.each} waiting={false} over /> : revision ? undefined : <BlankColumn />}
-        hint={t('assistant.hint.end')}
+        // One way to finish (Theo, 2026-11-03: « il y a deux boutons pour finaliser ? »): while what the setup wrote is
+        // only on its branch, applying it — in the page —; once applied, opening the project.
+        hint={unapplied ? t('setupView.applyToFinish') : t('assistant.hint.end')}
         onEscape={onClose}
-        onEnter={() => {
-          navigation.current?.openProject(project.path)
-          onClose()
-        }}
+        onEnter={
+          unapplied
+            ? undefined
+            : () => {
+                navigation.current?.openProject(project.path)
+                onClose()
+              }
+        }
         buttons={
           <>
             <Button variant="quiet" size="sm" onClick={onClose}>
               {t('common.close')}
             </Button>
-            <Button
-              size="sm"
-              className="pr-2"
-              onClick={() => {
-                navigation.current?.openProject(project.path)
-                onClose()
-              }}
-            >
-              {t('setupView.toProject')}
-              <Kbd aria-hidden className="ml-1">↩</Kbd>
-            </Button>
+            {!unapplied && (
+              <Button
+                size="sm"
+                className="pr-2"
+                onClick={() => {
+                  navigation.current?.openProject(project.path)
+                  onClose()
+                }}
+              >
+                {t('setupView.toProject')}
+                <Kbd aria-hidden className="ml-1">↩</Kbd>
+              </Button>
+            )}
           </>
         }
       >
@@ -191,6 +200,8 @@ function Journey({
             <h2 className="heading-lg text-default">{t('assistant.end.title')}</h2>
             <p className="text-sm text-muted">{t('setupView.readyTitle', { name: project.name })}</p>
           </div>
+          {/* The one thing left to do, first: applying what is written (then « Ouvrir le projet » below). */}
+          {(changed > 0 || applied !== null) && <Apply apply={apply} changed={changed} applied={applied} />}
           {flow ? (
             <section className="flex flex-col">
               <SectionHeader className="flex h-7 items-center px-0">{t('assistant.end.written')}</SectionHeader>
@@ -215,7 +226,6 @@ function Journey({
               ))}
             </section>
           )}
-          {(changed > 0 || applied !== null) && <Apply apply={apply} changed={changed} applied={applied} />}
         </div>
       </InstallerFrame>
     )
