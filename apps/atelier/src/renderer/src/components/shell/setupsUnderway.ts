@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import type { Step } from '../../../../shared/flow'
 import { stateAt, titlesUnder } from '../../../../shared/flowAt'
 import type { Project } from '../../../../shared/types'
+import { SETUP_APPLIED } from '../setup/useSetup'
 
 /** A setup under way: the share of its workflow's phases behind it, the step it stands at in words, and whether it is
  *  over and only waits to be applied. */
@@ -23,7 +24,10 @@ export function useSetupsUnderway(projects: Project[]): Map<string, SetupUnderwa
     const read = async (): Promise<void> => {
       const next = new Map<string, SetupUnderway>()
       for (const path of paths.split('\n').filter(Boolean)) {
-        const [sketch, f] = await Promise.all([window.atelier.setupView.sketch(path), window.atelier.foundation(path)])
+        // One project that can't be read leaves the others' state right.
+        const got = await Promise.all([window.atelier.setupView.sketch(path), window.atelier.foundation(path)]).catch(() => null)
+        if (!got) continue
+        const [sketch, f] = got
         const flow = flows.find((x) => x.id === sketch.flow)
         if (!flow || !sketch.step || f.source === 'repo') continue
         if (sketch.done) {
@@ -38,9 +42,12 @@ export function useSetupsUnderway(projects: Project[]): Map<string, SetupUnderwa
     }
     void read()
     const timer = setInterval(() => void read(), 5000)
+    const now = (): void => void read()
+    window.addEventListener(SETUP_APPLIED, now)
     return () => {
       alive = false
       clearInterval(timer)
+      window.removeEventListener(SETUP_APPLIED, now)
     }
   }, [flows, paths])
   return underway

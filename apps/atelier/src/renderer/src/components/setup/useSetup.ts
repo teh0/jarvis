@@ -77,6 +77,9 @@ export function nowOf(items: ChatItem[], cwd: string): { said: string; doing: st
  * Applying the setup's changes, as both its screens offer it: a look at what goes, then the pull request — or, a
  * project with no remote, a new GitHub repository under an owner the person picks, or kept on the Mac.
  */
+/** Said on the window when a setup was applied. */
+export const SETUP_APPLIED = 'jarvis:setup-applied'
+
 export function useApply(project: string, onApplied: (url: string) => void) {
   const [step, setStep] = useState<'idle' | 'confirm' | 'applying'>('idle')
   const [preview, setPreview] = useState<{ commits: number; folders: string[]; dirty: boolean; base: string; remote: boolean } | null>(null)
@@ -98,11 +101,16 @@ export function useApply(project: string, onApplied: (url: string) => void) {
         })
     })
   }
+  // Applied: the project leaves the column's « en création » at once, not at its next reading.
+  const applied = (url: string): void => {
+    onApplied(url)
+    window.dispatchEvent(new Event(SETUP_APPLIED))
+  }
   const publish = (): void => {
     setStep('applying')
     void window.atelier.setupView.publish(project, owner, name, visibility).then((r) => {
       setStep('idle')
-      if (r.ok) onApplied(r.url)
+      if (r.ok) applied(r.url)
       else setFailure(r.reason)
     })
   }
@@ -110,7 +118,7 @@ export function useApply(project: string, onApplied: (url: string) => void) {
     setStep('applying')
     void window.atelier.setupView.apply(project).then((r) => {
       setStep('idle')
-      if (r.ok) onApplied(r.url)
+      if (r.ok) applied(r.url)
       else setFailure(r.reason)
     })
   }
