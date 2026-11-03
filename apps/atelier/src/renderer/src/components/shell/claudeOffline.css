@@ -14,7 +14,7 @@
   95% { transform: rotate(-7deg) translateY(2px); }
 }
 /* Its screen flickers with the jolt. */
-.claude-offline-body .agent-face-mark, .claude-offline-body .agent-face-halo { animation: claude-offline-flicker 5s steps(1) 1s infinite; }
+.claude-offline-body .agent-face-mark { animation: claude-offline-flicker 5s steps(1) 1s infinite; }
 @keyframes claude-offline-flicker {
   0%, 87%, 100% { opacity: 1; }
   88% { opacity: 0.2; }

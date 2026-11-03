@@ -114,42 +114,44 @@ describe('Count', () => {
 })
 
 describe('JarvisMark', () => {
-  it('draws a face on a shell cut in one part per member of the team, in roles only', () => {
+  it('draws two eyes on a flat off-white plate, in roles only', () => {
     const { container } = render(<JarvisMark size={40} />)
     const svg = container.querySelector('svg') as SVGElement
     expect(svg.getAttribute('width')).toBe('40')
-    expect(svg.querySelectorAll('.agent-face-slice')).toHaveLength(9)
-    expect(svg.querySelectorAll('.agent-face-eyes')).toHaveLength(2)
+    expect(svg.style.getPropertyValue('--face-tint')).toBe('var(--logo-cell)')
+    expect(svg.querySelectorAll('.agent-face-eyes')).toHaveLength(1)
+    expect(svg.querySelector('linearGradient, filter')).toBeNull()
     expect(svg.hasAttribute('data-working')).toBe(false)
     expect(nonRoles(container)).toEqual([])
   })
 
-  it('turns while working, and two marks never share their gradients', () => {
-    const { container } = render(<><JarvisMark size={20} working /><JarvisMark size={20} /></>)
+  it('looks round while working, and stays still when down', () => {
+    const { container } = render(<><JarvisMark size={20} working /><JarvisMark size={20} working down /></>)
     const [a, b] = container.querySelectorAll('svg')
     expect(a.hasAttribute('data-working')).toBe(true)
-    expect(a.querySelector('linearGradient')?.id).not.toBe(b.querySelector('linearGradient')?.id)
+    expect(b.hasAttribute('data-working')).toBe(false)
+    expect(b.querySelector('.agent-face-eyes')).toBeNull()
   })
 })
 
 describe('AgentFace', () => {
   const FACE = { eyes: 'M7 11a1 1 0 1 0 2 0a1 1 0 1 0 -2 0', lines: 'M10 15h4' }
-  it('draws its expression on the screen, haloed, its eyes apart to blink, in roles only', () => {
+  it('draws its expression on the screen, flat, its eyes apart to blink, in roles only', () => {
     const { container } = render(<AgentFace face={FACE} tint="var(--chart-5)" size={40} />)
     const svg = container.querySelector('svg') as SVGElement
     expect(svg.getAttribute('width')).toBe('40')
-    expect(svg.querySelectorAll('.agent-face-eyes')).toHaveLength(2)
-    expect(svg.querySelectorAll('.agent-face-lines')).toHaveLength(2)
+    expect(svg.querySelectorAll('.agent-face-eyes')).toHaveLength(1)
+    expect(svg.querySelectorAll('.agent-face-lines')).toHaveLength(1)
+    expect(svg.querySelector('linearGradient, filter')).toBeNull()
     expect(svg.style.getPropertyValue('--face-tint')).toBe('var(--chart-5)')
     expect(nonRoles(container)).toEqual([])
   })
 
-  it('draws the same at any size, and two faces never share their gradients', () => {
+  it('draws the same at any size, eyes only when it has some', () => {
     const { container } = render(<><AgentFace face={FACE} tint="var(--chart-5)" size={16} /><AgentFace face={{ lines: 'M10 15h4' }} tint="var(--chart-7)" size={16} /></>)
     const [a, b] = container.querySelectorAll('svg')
     expect(a.getAttribute('viewBox')).toBe('0 0 24 24')
     expect(b.querySelector('.agent-face-eyes')).toBeNull()
-    expect(a.querySelector('linearGradient')?.id).not.toBe(b.querySelector('linearGradient')?.id)
   })
 })
 

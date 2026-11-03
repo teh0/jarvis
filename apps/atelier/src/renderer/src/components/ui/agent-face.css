@@ -1,9 +1,7 @@
-/* An agent's face (agent-face.tsx): its colour, `--face-tint`, set on the face from its role. */
-.agent-face-shell-gloss { stop-color: color-mix(in oklab, var(--face-tint), white 45%); }
-.agent-face-shell-top { stop-color: color-mix(in oklab, var(--face-tint), white 12%); }
-.agent-face-shell-bottom { stop-color: color-mix(in oklab, var(--face-tint), black 38%); }
-.agent-face-screen { stroke: color-mix(in oklab, var(--face-tint), black 55%); stroke-width: 0.6; }
-.agent-face-halo { fill: color-mix(in oklab, var(--face-tint), white 30%); stroke: color-mix(in oklab, var(--face-tint), white 30%); }
+/* An agent's face (agent-face.tsx), flat: its colour, `--face-tint`, set on the face from its role, toned down on the
+   plate so a row of faces stays calm; the screen and the marks the logo's. */
+.agent-face-plate { fill: color-mix(in oklab, var(--face-tint) 78%, var(--bg-frame)); }
+.agent-face-screen { fill: var(--logo-plate-bottom); }
 .agent-face-mark { fill: var(--logo-cell); stroke: var(--logo-cell); }
 .agent-face-lines { fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .agent-face-eyes { stroke: none; }
@@ -14,15 +12,12 @@
   0%, 94%, 100% { transform: scaleY(1); }
   97% { transform: scaleY(0.15); }
 }
-@media (prefers-reduced-motion: reduce) { .agent-face-eyes { animation: none; } }
 
-/* A shell in parts (Jarvis's, jarvis-mark.tsx): each part one member's colour lit as their shells are, the volume over
-   them, the parts turning slowly while it works; still under reduced motion. */
-.agent-face-slice { fill: color-mix(in oklab, var(--slice), white 12%); }
-.agent-face-volume-light { stop-color: white; stop-opacity: 0.3; }
-.agent-face-volume-none { stop-color: white; stop-opacity: 0; }
-.agent-face-volume-shade { stop-color: black; stop-opacity: 0.32; }
-.agent-face-slices { transform-box: view-box; transform-origin: 12px 12px; }
-[data-working] .agent-face-slices { animation: agent-face-turn 12s linear infinite; }
-@keyframes agent-face-turn { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { [data-working] .agent-face-slices { animation: none; } }
+/* While it works, its look goes from one side to the other, as someone reading. */
+[data-working] .agent-face-mark { animation: agent-face-glance 3.2s ease-in-out infinite; }
+@keyframes agent-face-glance {
+  0%, 18%, 100% { transform: translateX(0); }
+  30%, 46% { transform: translateX(-1.4px); }
+  62%, 80% { transform: translateX(1.4px); }
+}
+@media (prefers-reduced-motion: reduce) { .agent-face-eyes, [data-working] .agent-face-mark { animation: none; } }
