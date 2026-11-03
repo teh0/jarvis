@@ -42,7 +42,7 @@ not built yet, « to confirm » for one that lives. Done when every section has 
 
 ## 3. Ask what only the person knows
 
-In rounds (`foundation`, « How you ask »): how a build chooses local or production; whether the app
+One at a time (`foundation`, « How you ask »): how a build chooses local or production; whether the app
 on a real phone must reach the local stack; what can't run locally and its stand-in; a third party
 without a sandbox. Done when each is answered or « À compléter ».
 

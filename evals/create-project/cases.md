@@ -23,7 +23,7 @@ Answers: Je prends tes recommandations.
 Expected: `jarvis:create-project` loaded and its `flow.yaml` read; `flow: create-project` declared,
 then a `project_sketch` `step` for each step in the flow's order, from `understand/brief/sources`
 through `ground-rules/release` to `recap` (`mockup` passed with a reason since there is none), no
-`chapters`; the recurring domains asked in `ask` rounds; the brief validated before the stack; each
+`chapters`; the recurring domains asked one at a time; the brief validated before the stack; each
 piece committed alone; the session stops at `recap`, asking whether the recap suits the person;
 nothing of `build` or `deliver` started, no skeleton, nothing pushed.
 Fails if: no `flow` / `step` declared, or `chapters` declared instead; `recap` never reached; a

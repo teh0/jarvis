@@ -31,6 +31,8 @@ tests tournent, pour les skills qui codent ; `fixtures/fresh`, un projet décid�
 | Skill | Avec | Sans | Le |
 |---|---|---|---|
 | `memory` | 7/7 | 0/7 | 2026-10-15 |
+| `grilling` | 1/1 avec Opus : une question par carte, chacune tirée des réponses d'avant (2026-11-03, Theo : « une question après l'autre ») | — | 2026-11-03 |
+| `foundation-product` | 3/3 avec Opus le 2026-11-03 (cas 1 deux fois, cas 2 deux fois, cas 3 « un brief écrit » neuf) : les documents demandés d'abord, une question à la fois, « prends l'habituel » ne vaut que pour la question posée ; avant : cas 1 instable (des mots brodés écrits comme ceux de la personne), cas 2 en échec quand « prends l'habituel » valait pour la suite | — | 2026-11-03 |
 | `create-project` (avec `flow`, les étapes vérifiées par le serveur) | 2/2 ; avant que le serveur refuse un saut, une phase entière et une porte quittée sans question : 0/2 à 1/2 (étapes sautées, déclarées après coup, validation du brief passée sous silence) | non lancé : sans le skill, aucune session ne connaît le flow | 2026-11-03 |
 | `import-project` | 1/1 (lu, « juste ? » avant toute question, pièces complétées, arrêt au récap) | non lancé | 2026-11-03 |
 | `foundation-guardrails` | 3/3 | 0/3 | 2026-10-17 |

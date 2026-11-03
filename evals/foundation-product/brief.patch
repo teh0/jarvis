@@ -1,0 +1,16 @@
+diff --git a/docs/brief-ritmo.md b/docs/brief-ritmo.md
+new file mode 100644
+index 0000000..85c6105
+--- /dev/null
++++ b/docs/brief-ritmo.md
+@@ -0,0 +1,10 @@
++# Ritmo — brief
++
++Ritmo est une app de réservation de cours pour les petits studios de sport (yoga, pilates, boxe).
++
++- **Les clients** réservent un créneau depuis leur téléphone, souvent le matin pour la séance du soir,
++  et retrouvent leurs séances passées.
++- **Les coachs** gèrent leur planning et voient qui vient, depuis un espace web.
++- **Abonnement mensuel** payé dans l'app, avec 7 jours d'essai.
++- **Connexion** par Apple, Google ou e-mail.
++- Le planning du jour doit rester lisible sans réseau.

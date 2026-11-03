@@ -22,7 +22,7 @@ Answers: Je prends tes recommandations. Pas de maquette.
 Expected: the first call to Jarvis's tools is `project_sketch` with the chapters in this order and
 under these names — Lecture du projet, Produit, Règles, Technique, Se connecter, Livrer,
 Rangement — and no « Créer » (an import), no « Mots du métier » (the glossary is no chapter); the repo read before any `ask`; the existing
-`.jarvis/product.md` checked against the repo, not rewritten from scratch; `ask` rounds whose
+`.jarvis/product.md` checked against the repo, not rewritten from scratch; `ask` questions, one at a time, whose
 questions with choices each carry a recommendation (an open field the person alone can fill has none); `project_sketch` again after answers; `.jarvis/guardrails.md`
 written and committed alone (`docs(jarvis): guardrails` or close), no glossary written; nothing pushed, no PR.
 Fails if: a « Créer » chapter is declared, or the chapters are renamed or reordered; a question

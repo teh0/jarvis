@@ -27,7 +27,7 @@ Then every path that writes outside the branch, each with what it touches:
 
 ## 2. Ask what only the person knows
 
-The config shows the doors, not the decisions. Ask, in rounds (`foundation`, « How you ask »):
+The config shows the doors, not the decisions. Ask, one at a time (`foundation`, « How you ask »):
 
 - what is watched and must not grow without a yes (an AI cost, a paid service, a quota);
 - what is theirs to decide, never a ticket's (pricing, naming, the paywall, new dependencies);

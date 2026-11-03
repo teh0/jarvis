@@ -62,7 +62,7 @@ The map has a line per part file: the folder, what it is in a few words, and whe
 
 ## 3. Ask what only the team knows
 
-The code can't say these; ask them in rounds (`foundation`, « How you ask »):
+The code can't say these; ask them one at a time (`foundation`, « How you ask »):
 
 - where a bug is fixed: where it starts (repository, usecase, store) or where it shows;
 - what tests may touch: a real database, the network, production;

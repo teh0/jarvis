@@ -12,11 +12,10 @@ interview: each open decision goes back to whoever sent you, as your recommendat
 ## The tree and its frontier
 
 Hold the choices as a **tree**: each decision opens the ones that depend on it. The **frontier** is
-every decision whose prerequisites are settled. A round asks the whole frontier in one `ask` call,
-each question with your recommendation first and what each choice costs; a question whose answer, or
-whose choices, depend on another of the same round waits for the next. Each round's answers redraw
-the tree: recompute, ask the next round. **Done when the frontier is empty** — every branch visited,
-nothing assumed in silence.
+every decision whose prerequisites are settled. **One question at a time**: the frontier's most
+decisive one, your recommendation first and what each choice costs; its answer redraws the tree
+before the next is chosen — a question the answer settled is never asked. **Done when the frontier is
+empty** — every branch visited, nothing assumed in silence.
 
 ## Facts are yours, decisions are theirs
 
@@ -39,7 +38,7 @@ and line.
 
 ---
 
-*The logic of the tree, the frontier and the rounds comes from the `grilling` skill of
+*The logic of the tree, the frontier and one question at a time comes from the `grilling` skill of
 [mattpocock/skills](https://github.com/mattpocock/skills) (MIT, © 2026 Matt Pocock), copied and
 adapted. See `docs/decisions/007`. The written gate comes from
 [obra/superpowers](https://github.com/obra/superpowers) (MIT, © 2025 Jesse Vincent); see

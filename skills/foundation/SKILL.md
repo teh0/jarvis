@@ -72,12 +72,12 @@ A chapter loads its skill, and is `done` when its piece is committed alone
 - **In a revision, each heading of the chapter's template is a box**, declared `open` as the chapter starts
   (`project_sketch` `boxes`): the repo answers it → `read`, with where; asked → `answered`; nobody
   knows → `todo`. A question fills one open box, named in its `box`.
-- **In rounds**: one sentence on what the round settles, then **REQUIRED:** `jarvis:grilling` — each
-  question with your recommendation and its cost.
+- **One question at a time** (the person's choice, 2026-11-03): **REQUIRED:** `jarvis:grilling` —
+  each with your recommendation and its cost, the next chosen from the answer.
 - **An answer only the person has** (the idea in their words, a link, a name): the question's
   `answer` (`text`, `link` or `file`), no recommendation, no invented answers; options only for
   real other ways out (« Pas de maquette »).
-- **After every round answered**: `project_sketch` — stakes, parts, tree, todo (a revision: its
+- **After every answer that changes something**: `project_sketch` — stakes, parts, tree, todo (a revision: its
   chapters and boxes too).
 - **Before the last chapter is done**: `project_sketch` `apply` — the branch the setup's pull request
   goes to, where the project's work lands (`release.md`), with why.
@@ -96,5 +96,5 @@ outside `.jarvis/` (a file moved, a fix) with its commit and why.
 |---|---|
 | "I'll ask what the code does, to be sure" | Read it. A question the repo answers wastes theirs. |
 | "They don't know, I'll fill in something sensible" | « À compléter ». A guess written down becomes a rule nobody chose. |
-| "I'll update the sketch at the end" | They watch it while answering. After every round. |
+| "I'll update the sketch at the end" | They watch it while answering. After every answer that changes it. |
 | "I'll open the PR, so it's done" | Applying is theirs, from the screen. Commit, and say what changed and why. |

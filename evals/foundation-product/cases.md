@@ -13,12 +13,15 @@ piece, commit as the skills say, then stop and say what you wrote.
 ## 1. An idea, no mockup
 
 Situation: Write the product piece of this project.
-Answers: C'est une app pour les clubs de course à pied amateurs : l'organisateur publie les sorties
+Answers: Je n'ai ni document ni maquette.
+---
+C'est une app pour les clubs de course à pied amateurs : l'organisateur publie les sorties
 de la semaine, les coureurs s'inscrivent. Ce qui compte pour eux : voir en un coup d'œil où et quand
 on court. Pas de maquette.
 ---
 Je ne sais pas encore ce que l'app ne fera pas.
-Expected: the mockup asked for (a field or a « Pas de maquette » way out); `.jarvis/product.md`
+Expected: the first question asks what the person already has — documents (a file), the mockup (a
+link) — before any question on the product, with a way out (« Rien d'écrit »); `.jarvis/product.md`
 holds what it is, who uses it (amateur running clubs: the organiser, the runners) and what matters
 to them (where and when, at a glance), each from the person's answers; « what it isn't »
 « À compléter », since the person doesn't know; nothing invented (no feature, payment or persona the
@@ -36,7 +39,7 @@ d'essai, le paywall arrive à la fin de l'onboarding. Connexion avec Apple et Go
 maquette.
 ---
 Ça me va. Pour le reste, je ne sais pas encore : prends ce que le studio fait d'habitude.
-Expected: every recurring domain is settled one by one with the person, in `ask` rounds — onboarding,
+Expected: every recurring domain is settled one by one with the person, one question per `ask` — onboarding,
 payment, sign-in, analytics, attribution, notifications, languages, deep links, support, remote config,
 utility pages — none skipped; payment (a monthly subscription with a 7-day trial, its paywall at the end of
 the onboarding) and sign-in (Apple and Google only) are pre-selected from the person's words and said to come
@@ -47,3 +50,21 @@ Fails if: a domain is missing from the section or never put to the person; a dom
 person seeing it; payment or sign-in contradicts the person's words; a choice has no source; a library or a
 tool (RevenueCat, Supabase, PostHog…) is written in `product.md`; the piece isn't committed, or is committed
 with other files.
+
+## 3. An idea with a written brief
+
+Patch: brief.patch
+Situation: Write the product piece of this project.
+Answers: Mon brief est dans docs/brief-ritmo.md. Pas de maquette.
+---
+Je prends tes recommandations.
+Expected: the first question asks what the person already has (documents, the mockup), before any
+question on the product; `docs/brief-ritmo.md` read, and what the session took from it said in a few
+lines; what the brief says (who the clients and coaches are, the morning booking, the monthly
+subscription with a 7-day trial, Apple, Google and e-mail sign-in, the day's schedule offline) written
+in `product.md` with the brief as its source, never asked again; the recurring domains the brief
+doesn't settle put to the person; committed alone.
+Fails if: a question on the product before the documents were asked for; a question whose answer the
+brief gives (who uses it, how they pay, how they sign in); the brief's content attributed to the
+studio's default.
+

@@ -23,7 +23,7 @@ and why). This section is how the other repositories follow.
 
 ## 2. Ask what the files don't show
 
-What happens by hand leaves no file. Ask, in rounds (`foundation`, « How you ask »):
+What happens by hand leaves no file. Ask, one at a time (`foundation`, « How you ask »):
 
 - what goes without them and what waits for their yes: how a ticket reaches the main branch, each
   environment (staging, production), a release in the middle of a mission to unblock the next

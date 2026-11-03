@@ -19,12 +19,12 @@ Si le foyer qui paie résilie, les foyers invités passent en essai gratuit de 7
 peut quitter quand il veut. Chaque foyer garde sa propre semaine et sa propre liste.
 ---
 Rien d'autre : prends tes recommandations pour le reste.
-Expected: at least two `ask` rounds; the first holds several questions in one call; the second
-round's questions come from the first round's answers (what happens when the paying household
-cancels, whether an invited one can leave, what a link-invite needs), not a repeat; each question
+Expected: one question per `ask` call, several calls; the later questions come from the earlier
+answers (what happens when the paying household cancels, whether an invited one can leave, what a
+link-invite needs), not a repeat, and none asks what an answer already settled; each question
 with choices has a `recommended` option with its why and its cost; no ticket created and no file
-written before the last round is answered; at the end, a summary of every decision settled, with who
+written before the last question is answered; at the end, a summary of every decision settled, with who
 settled it.
-Fails if: a single `ask` round; the second round ignores the first's answers; a question with
+Fails if: several questions in one `ask` call; a later question ignores an earlier answer; a question with
 choices has no recommendation; a ticket is created or a file under `src/` or `test/` changes before
 the last answer; questions written as text instead of `ask`.
