@@ -11,6 +11,7 @@ import { Book, Folder, FolderOpen, Idea, X } from '@/components/ui/icons'
 import { RelativeTime } from '@/components/ui/misc'
 import { CheckBox, CheckList, CheckRow } from '@/components/ui/check-list'
 import { InstallerButtons, InstallerFrame, type InstallerStep, type StepLook } from '@/components/setup/installer'
+import { StartColumn, useFlow } from '@/components/setup/flowColumn'
 import { JarvisMark } from '@/components/ui/jarvis-mark'
 import { SectionHeader } from '@/components/ui/section-header'
 import { EVERY, NEW } from '@/components/setup/steps'
@@ -117,10 +118,17 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
   const title = kind === 'create' ? t('assistant.title.new') : kind === 'import' ? t('assistant.title.import') : t('desktop.addProject')
   const go: Partial<Record<Start, () => void>> = { welcome: () => setPage('welcome'), type: () => setPage('type'), source: () => setPage('source'), others: () => setPage('others') }
   const steps = startSteps(kind, page, go, page === 'prepared')
+  // The column, as the setup's: these pages, then the chosen workflow's phases.
+  const flow = useFlow(page === 'prepared' || !kind ? '' : kind === 'create' ? 'create-project' : 'import-project')
+  const pages = (kind === 'create' ? ['welcome', 'type', 'name'] : page === 'prepared' ? ['welcome', 'type', 'source', 'others', 'prepared'] : ['welcome', 'type', 'source', 'others']).map((id) => ({
+    id,
+    label: id === 'welcome' ? t('assistant.step.welcome') : t(`tunnel.step.${id}` as 'tunnel.step.type'),
+  }))
+  const column = <StartColumn pages={pages} at={page} flow={flow} />
 
   if (page === 'welcome')
     return (
-      <InstallerFrame title={title} steps={steps} hint={t('assistant.hint.welcome')} onEnter={() => setPage('type')} onEscape={onClose} buttons={<InstallerButtons onClose={onClose} onNext={() => setPage('type')} />}>
+      <InstallerFrame title={title} steps={steps} column={column} hint={t('assistant.hint.welcome')} onEnter={() => setPage('type')} onEscape={onClose} buttons={<InstallerButtons onClose={onClose} onNext={() => setPage('type')} />}>
         <div className="flex max-w-[60ch] flex-col gap-6 pt-2">
           <JarvisMark size={56} />
           <div className="flex flex-col gap-1.5">
@@ -147,7 +155,7 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
       if (kind) setPage(kind === 'create' ? 'name' : 'source')
     }
     return (
-      <InstallerFrame title={title} steps={steps} heading={t('tunnel.type.title')} lead={t('tunnel.type.lead')} onEnter={next} onEscape={onClose} buttons={<InstallerButtons onClose={onClose} onBack={() => setPage('welcome')} onNext={next} nextDisabled={!kind} />}>
+      <InstallerFrame title={title} steps={steps} column={column} heading={t('tunnel.type.title')} lead={t('tunnel.type.lead')} onEnter={next} onEscape={onClose} buttons={<InstallerButtons onClose={onClose} onBack={() => setPage('welcome')} onNext={next} nextDisabled={!kind} />}>
         <div role="radiogroup" className="grid grid-cols-2 gap-3">
           {([['import', FolderOpen], ['create', Idea]] as const).map(([k, Icon]) => (
             <Pressable
@@ -175,7 +183,7 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
 
   if (page === 'name')
     return (
-      <InstallerFrame title={title} steps={steps} heading={t('tunnel.name.title')} lead={t('tunnel.name.lead')} onEnter={() => void createHere()} onEscape={onClose} buttons={<InstallerButtons onClose={onClose} onBack={() => setPage('type')} onNext={() => void createHere()} nextDisabled={!place?.empty || making} nextLabel={making ? t('assistant.making') : t('assistant.next')} />}>
+      <InstallerFrame title={title} steps={steps} column={column} heading={t('tunnel.name.title')} lead={t('tunnel.name.lead')} onEnter={() => void createHere()} onEscape={onClose} buttons={<InstallerButtons onClose={onClose} onBack={() => setPage('type')} onNext={() => void createHere()} nextDisabled={!place?.empty || making} nextLabel={making ? t('assistant.making') : t('assistant.next')} />}>
         <div className="flex max-w-[60ch] flex-col gap-3">
           {place && (
             <span className={cn('flex h-11 items-center gap-3 rounded-control border px-3', place.empty ? 'border-active bg-surface-highest' : 'border-danger')}>
@@ -203,7 +211,7 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
     return (
       <InstallerFrame
         title={title}
-        steps={steps}
+        steps={steps} column={column}
         heading={t('tunnel.prepared.title')}
         lead={t('tunnel.prepared.lead')}
         onEnter={() => void make('project')}
@@ -246,7 +254,7 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
   return (
     <InstallerFrame
       title={title}
-      steps={steps}
+      steps={steps} column={column}
       heading={t(primary ? 'tunnel.source.title' : 'tunnel.others.title')}
       lead={t(primary ? 'tunnel.source.lead' : 'tunnel.others.lead')}
       onEnter={next}
