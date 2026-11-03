@@ -554,6 +554,13 @@ app.whenReady().then(() => {
     const file = join(dir, 'skills', name, 'SKILL.md')
     return existsSync(file) ? readFileSync(file, 'utf8').replace(/^---[\s\S]*?---\s*/, '') : null
   })
+  /** A file beside a skill, by its path under skills/ (a guide a question offers to read): a Markdown file only. */
+  ipcMain.handle('settings:skillFile', (_e, path: string) => {
+    const dir = pluginDir()
+    if (!dir || !/^[a-z][a-z-]*\/(?:[a-z0-9-]+\/)*[a-z0-9.-]+\.md$/.test(path)) return null
+    const file = join(dir, 'skills', path)
+    return existsSync(file) ? readFileSync(file, 'utf8') : null
+  })
   /** Jarvis's workflows (Réglages › Skills): every skill's flow.yaml as a tree of steps, its agents and its skills, read from their files. */
   ipcMain.handle('settings:workflows', (): Workflows | null => {
     const dir = pluginDir()

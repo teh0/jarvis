@@ -1,11 +1,12 @@
 // An open question: its explanation, its options, its free answer and its send.
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { cn } from 'cn'
 import { t } from '../../../../shared/i18n'
 import { Inline, optionLabel, splitCost, type AskQuestion } from '@/components/question/ask'
 import { answerOf, lookOf, placeholderOf } from '../../../../shared/questionForms.mjs'
 import { ANSWER_FIELDS } from '@/components/question/fields'
 import { OPTION_LOOKS } from '@/components/question/looks'
+import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
 import { Kbd, Shortcut } from '@/components/ui/kbd'
 import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'
@@ -141,9 +142,8 @@ export function QuestionView({
     const why = o.why?.trim() || parsed.why
     const cost = o.cost?.trim() || parsed.cost
     const on = !said && (multi ? picked.includes(names[k]) : chosen === k)
-    return (
+    const pressable = (
       <Pressable
-        key={names[k]}
         role={multi ? 'checkbox' : 'radio'}
         aria-checked={on}
         onMouseEnter={() => setHi(k)}
@@ -176,12 +176,23 @@ export function QuestionView({
         {k < 9 && <Kbd className="mt-0.5 shrink-0">{k + 1}</Kbd>}
       </Pressable>
     )
+    // Its preview, when the look has one: floating beside the choice under the pointer, taking no room in the card.
+    const shown = look.hover?.(o)
+    if (!shown) return <Fragment key={names[k]}>{pressable}</Fragment>
+    return (
+      <HoverCard key={names[k]} openDelay={150} closeDelay={60}>
+        <HoverCardTrigger asChild>{pressable}</HoverCardTrigger>
+        <HoverCardContent side="right" align="start" sideOffset={12} className="w-auto p-3">
+          {shown}
+        </HoverCardContent>
+      </HoverCard>
+    )
   }
 
-  // The option lit, for a look that shows it beside the list: the one pointed at, else the one chosen.
+  // The option lit, for what a look shows under the list (its guide): the one pointed at, else the one chosen.
   const lit = q.options[hi < count ? hi : chosen] ?? q.options[Math.max(0, recommended)]
   const list = count > 0 && (
-    <div role={multi ? 'group' : 'radiogroup'} className={cn('flex min-w-0 flex-1 flex-col', inWindow ? 'gap-inline' : 'gap-0.5', !inWindow && !look.aside && '-mx-2.5')}>
+    <div role={multi ? 'group' : 'radiogroup'} className={cn('flex min-w-0 flex-1 flex-col', inWindow ? 'gap-inline' : 'gap-0.5', !inWindow && '-mx-2.5')}>
       {families.map((g) => (
         <div key={g} className="flex flex-col gap-1">
           {grouped && <span className="px-3 pt-2 text-xs font-medium tracking-wide text-muted uppercase">{g}</span>}
@@ -200,14 +211,8 @@ export function QuestionView({
     <div ref={box} tabIndex={-1} className="flex min-w-0 flex-col gap-4 outline-none">
       {/* The card's own head already says 'Jarvis asks you': the question comes straight under it. */}
       <Head q={q} size={inWindow ? 'window' : 'card'} />
-      {look.aside && list ? (
-        <div className="flex min-w-0 items-start gap-4">
-          {list}
-          {look.aside(lit)}
-        </div>
-      ) : (
-        list
-      )}
+      {list}
+      {look.below?.(lit)}
       {/* The field of its answer form, always: 'Something else…', a text, links, files. ↵ sends. */}
       <Field placeholder={placeholderOf(q) || t(placeholder)} alone={count === 0} onChange={setSaid} onSubmit={onAnswer} onFocus={() => setHi(count)} />
     </div>

@@ -29,6 +29,7 @@ const atelier = {
   /** Jarvis's workflows from brain, its agents and its skills (Réglages › Skills). */
   workflows: (): Promise<import('../shared/flow').Workflows | null> => ipcRenderer.invoke('settings:workflows'),
   skillText: (name: string): Promise<string | null> => ipcRenderer.invoke('settings:skillText', name),
+  skillFile: (path: string): Promise<string | null> => ipcRenderer.invoke('settings:skillFile', path),
   gh: (): Promise<GhState> => ipcRenderer.invoke('github:state'),
   ghScopes: (): Promise<{ name: string; reason: string; required: boolean }[]> =>
     ipcRenderer.invoke('github:scopes'),

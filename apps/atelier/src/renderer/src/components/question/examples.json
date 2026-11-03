@@ -56,5 +56,14 @@
       { "label": "Choisir son rôle", "why": "Deux sortes d'utilisateurs.", "preview": "onboarding/role" },
       { "label": "Aucun", "why": "Le premier écran est déjà l'app.", "preview": "onboarding/none" }
     ]
+  },
+  {
+    "header": "Architecture",
+    "question": "Comment ranger le code de l'app mobile ?",
+    "options": [
+      { "label": "Clean Architecture légère", "why": "Des règles métier : réservations, abonnements.", "recommended": true, "preview": "architecture/clean-light", "guide": "foundation-architecture/guides/clean-architecture-legere.md" },
+      { "label": "Par fonctionnalité, sans couches", "why": "Plus court à écrire.", "cost": "À revoir dès que les règles grossissent.", "preview": "architecture/feature-first", "guide": "foundation-architecture/guides/feature-first.md" },
+      { "label": "MVVM modulaire", "why": "Pour une app native très liée au téléphone.", "preview": "architecture/mvvm-modular", "guide": "foundation-architecture/guides/mvvm-modulaire.md" }
+    ]
   }
 ]

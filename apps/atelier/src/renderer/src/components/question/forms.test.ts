@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ANSWERS, LOOKS, PREVIEWS, answerOf, lookOf } from '../../../../shared/questionForms.mjs'
-import { PREVIEW_BLOCKS, QUESTION_PREVIEWS } from '../../../../shared/questionPreviews.mjs'
+import { PREVIEW_BLOCKS, QUESTION_PREVIEWS, diagramWords } from '../../../../shared/questionPreviews.mjs'
+import fr from '../../../../shared/i18n/fr.json'
 import { ANSWER_FIELDS } from './fields'
 import { OPTION_LOOKS } from './looks'
 import { QUESTION_EXAMPLES } from './kitQuestions'
@@ -17,8 +18,14 @@ describe('question forms', () => {
   })
   it('builds every preview from known blocks', () => {
     for (const name of PREVIEWS) {
-      expect(QUESTION_PREVIEWS[name].length, name).toBeGreaterThan(0)
-      for (const screen of QUESTION_PREVIEWS[name]) for (const b of screen) expect(PREVIEW_BLOCKS, `${name}: ${b}`).toContain(b.split(':')[0])
+      const entry = QUESTION_PREVIEWS[name]
+      if (!Array.isArray(entry)) {
+        // A diagram: every word it names has its label.
+        for (const w of diagramWords(entry)) expect(Object.keys(fr.questionCard.layer), `${name}: ${w}`).toContain(w)
+        continue
+      }
+      expect(entry.length, name).toBeGreaterThan(0)
+      for (const screen of entry) for (const b of screen) expect(PREVIEW_BLOCKS, `${name}: ${b}`).toContain(b.split(':')[0])
     }
   })
   it('reads the older fields as the forms they meant', () => {

@@ -12,7 +12,8 @@ const SCREEN_MS = 1600
  * sliding. A name not in the catalogue draws nothing.
  */
 export function PhonePreview({ name, className }: { name: string; className?: string }): React.JSX.Element | null {
-  const screens = QUESTION_PREVIEWS[name]
+  const entry = QUESTION_PREVIEWS[name]
+  const screens = Array.isArray(entry) ? entry : null
   const [at, setAt] = useState(0)
   useEffect(() => {
     setAt(0)

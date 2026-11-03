@@ -358,7 +358,12 @@ const TOOLS = [
                       type: 'string',
                       enum: PREVIEWS,
                       description:
-                        'when the choice is one of these usual ways of doing a part of an app: its name. The screen draws its screens going by beside the choices, so the person sees what they pick. One per option, every option of the question with one.',
+                        'when the choice is one of these usual ways of doing a part of an app, or of laying out its code: its name. The screen draws it beside the choices (screens going by, or the layers and how they depend), so the person sees what they pick. One per option, every option of the question with one.',
+                    },
+                    guide: {
+                      type: 'string',
+                      description:
+                        'a guide of Jarvis\'s skills behind this option, by its path under skills/ (`foundation-architecture/guides/clean-architecture-legere.md`): the person can unfold it in the card and read it whole.',
                     },
                     description: { type: 'string', description: 'legacy: why and cost in one text; prefer why and cost' },
                   },

@@ -222,7 +222,7 @@ export type Ask = {
     input?: { kind: 'link' | 'text'; placeholder?: string }
     /** `why`, `cost`, `recommended` from Jarvis's ask tool; Claude Code's own tool gives `description` only; `stacks`
      *  and `preview` make its look (`lookOf`) */
-    options: { label: string; description?: string; why?: string; cost?: string; recommended?: boolean; stacks?: string[]; preview?: string; group?: string }[]
+    options: { label: string; description?: string; why?: string; cost?: string; recommended?: boolean; stacks?: string[]; preview?: string; guide?: string; group?: string }[]
   }[]
 }
 

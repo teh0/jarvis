@@ -15,6 +15,12 @@ so each rule lives where it applies.
 
 `foundation` holds the rules every piece follows. For the words of structure, `jarvis:codebase-design`.
 
+- **The studio's guides**, agnostic of any stack: [repository.md](guides/repository.md) for how
+  every repository is laid out; for a part's code, [clean-architecture-legere.md](guides/clean-architecture-legere.md)
+  (its feature written out: `clean-architecture-legere.example.md`), [mvvm-modulaire.md](guides/mvvm-modulaire.md),
+  [feature-first.md](guides/feature-first.md). A part's `AGENTS.md` names its guide in one line and
+  keeps how it is written in this stack, read in the official docs of the day. An imported part is
+  measured against the guide that fits it: what matches is proven, a gap is asked.
 - **A new project** (no code): follow [new-project.md](new-project.md) instead of steps 1 to 3.
 - **Several parts built alike** (SDKs, apps of one stack): read [alike-parts.md](alike-parts.md).
 
