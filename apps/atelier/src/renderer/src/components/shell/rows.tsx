@@ -9,9 +9,9 @@ import { Pressable } from '@/components/ui/pressable'
 import { Row } from '@/components/ui/row'
 
 /**
- * The pieces of the shell's columns (GLOSSARY.md, 'The screen'), at Discord's proportions: a category — its emoji and
- * its word at 12 px, 500, grey, as typed, its '⌄' folding it, a '+' at its right, 20 px of air above it and 4 under —;
- * a channel's row — 32 px, 8 px corners, its name at 15, a soft ground under the pointer, a lifted one for the channel
+ * The pieces of the shell's columns (GLOSSARY.md, 'The screen'), at Discord's proportions in Linear's calm (2026-11-03):
+ * a category — its word, 500, grey, no emoji, its '⌄' folding it, a '+' at its right, 20 px of air above it and 4 under —;
+ * a channel's row — 32 px, 8 px corners, its name in the second ink, a soft ground under the pointer, a lifted one for the channel
  * on screen, its name white and bold while something in it waits on you —; the red count, the one red of the screen.
  */
 
@@ -60,9 +60,9 @@ export function Category({
           onClick={toggle}
           aria-expanded={!folded}
           title={t('shell.fold', { name })}
-          className="flex min-w-0 flex-1 items-center gap-1 text-sm font-semibold text-subtle transition-colors duration-120 hover:text-strong"
+          className="flex min-w-0 flex-1 items-center gap-1 text-sm font-medium text-muted transition-colors duration-120 hover:text-default"
         >
-          {/* A little room above and below its line: truncating clips at the line, and an emoji (🚀, 💬) is taller. */}
+          {/* A little room above and below its line: truncating clips at the line. */}
           <span className="truncate py-0.5">{name}</span>
           <ChevronDown className={cn('size-3.5 shrink-0 transition-transform duration-150', folded && '-rotate-90')} />
         </Pressable>
@@ -86,8 +86,7 @@ export function Category({
 }
 
 /**
- * A channel's row: its name — no mark on a discussion's or a mission's (Theo, 2026-10-28: the category's emoji says
- * which), an icon on a place (the overview), a project's square on Home —, then at the right the red count when
+ * A channel's row: its name — no mark on a discussion's or a mission's (Theo, 2026-10-28: the category says which), an icon on a place (the overview), a project's square on Home —, then at the right the red count when
  * something waits on you in it, else the blue dot while I work. With a second line (Home, as Discord's direct
  * messages) it grows to 44 px, the line small and muted under the name.
  */
@@ -124,7 +123,7 @@ export function ChannelRow({
       selected={selected}
       size={sub ? undefined : 'sm'}
       trailing={waiting > 0 ? <Count n={waiting} tone="alert" /> : working ? <StateDot state="active" size="md" /> : null}
-      className={cn('text-md', !sub && 'gap-2', selected && 'text-strong', waiting > 0 && !selected && 'font-semibold text-strong', muted && !selected && waiting === 0 && 'text-faint')}
+      className={cn('text-sm', !sub && 'gap-2', selected ? 'text-strong' : 'text-subtle', waiting > 0 && !selected && 'font-semibold text-strong', muted && !selected && waiting === 0 && 'text-faint')}
     >
       {name}
     </Row>

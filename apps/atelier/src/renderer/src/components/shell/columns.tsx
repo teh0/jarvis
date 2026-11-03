@@ -40,7 +40,7 @@ export function HomeColumn({ home, talks, place, onSearch, onOpen }: { home: Hom
   )
   return (
     <>
-      <header className="flex h-12 shrink-0 items-center border-b border-region px-2.5">
+      <header className="flex h-12 shrink-0 items-center px-2.5">
         <Pressable onClick={onSearch} className="flex h-8 w-full min-w-0 items-center gap-2 rounded-control bg-base-lowest px-2.5 text-left text-xs text-muted transition-colors duration-120 hover:text-default">
           <Search className="size-4 shrink-0" />
           <span className="min-w-0 flex-1 truncate">{t('shell.search')}</span>
@@ -81,8 +81,8 @@ const MISSION_MARK: Record<Group, [LucideIcon, Tone]> = {
 
 /**
  * A project's column: its name as the head, a click opens its menu — foundation, memory, Figma, secrets, MCP, then
- * the Finder and 'Remove from Jarvis' —; the 'overview' entry first and a rule, then its missions and its discussions
- * (Theo, 2026-10-28: missions above), each category with its '+', its emoji in its name and none on its rows: a row is
+ * the Finder and 'Remove from Jarvis' —; the 'overview' entry first, then its missions and its discussions (Theo,
+ * 2026-10-28: missions above), each category a grey word with its '+', no emoji (2026-11-03, Linear's calm): a row is
  * its name, the red count at its right when something waits on you, else the blue dot while I work. A mission's rows
  * go as the project window listed them: what waits on you first, the done ones last and fainter.
  */
@@ -113,9 +113,9 @@ export function ProjectColumn({
         <DropdownMenuTrigger asChild>
           <Pressable
             title={t('shell.projectMenu', { name: project.name })}
-            className="flex h-12 shrink-0 items-center gap-2 border-b border-region px-4 text-left transition-colors duration-120 outline-none hover:bg-hover data-[state=open]:bg-hover"
+            className="mx-2 mt-2 flex h-9 shrink-0 items-center gap-2 rounded-control px-2 text-left transition-colors duration-120 outline-none hover:bg-hover data-[state=open]:bg-hover"
           >
-            <span className="min-w-0 flex-1 truncate heading-md text-strong">{project.name}</span>
+            <span className="min-w-0 flex-1 truncate heading-sm text-strong">{project.name}</span>
             <ChevronDown className="size-4 shrink-0 text-muted" />
           </Pressable>
         </DropdownMenuTrigger>
@@ -139,7 +139,6 @@ export function ProjectColumn({
       </DropdownMenu>
       <div className="min-h-0 flex-1 overflow-y-auto px-2 pt-2 pb-user-bar-clear">
         <ChannelRow mark={<LayoutDashboard />} name={t('shell.overview')} selected={place.kind === 'overview'} onClick={() => go({ kind: 'overview', project: project.path })} />
-        <hr className="mx-2 mt-3 border-subtle" />
         <Category id="project.missions" name={t('shell.group.missions')} onAdd={onStart} addLabel={t('shell.newMission')}>
           {sorted.map((m) => {
             const group = groupOf(m)

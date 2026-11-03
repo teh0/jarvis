@@ -265,14 +265,16 @@ export default function Shell({
         {/* Adding a project, or its setup, as a page of its own (Theo, 2026-11-03: « hors de la popup, dans une page ») — it
             lasts tens of minutes; any other place left in the rail takes it away, the session going on. */}
         {setup ? (
-          <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-tl-control border-t border-l border-region bg-pane">
+          <div className="mr-2 mb-2 flex min-w-0 flex-1 flex-col overflow-hidden rounded-card border border-region bg-pane">
             <PageHeader size="shell" mark={<Plus />} title={setupProject ? `${t(`desktop.app.${setup.app}`)} - ${setupProject.name}` : t('desktop.app.setup')} />
             {/* The user bar floats over its bottom left: the column there keeps clear of it, as a project's column does. */}
             <div className="flex min-h-0 flex-1 flex-col">{renderApp(setup.app, setupProject, () => setSetup(null))}</div>
           </div>
         ) : (
-        <div className="flex min-w-0 flex-1 overflow-hidden rounded-tl-control border-t border-l border-region">
-          <aside className="flex w-column shrink-0 flex-col border-r border-region bg-column select-none">
+        // The column sits on the window's ground, dimmed; what is at work lies in one rounded panel beside it, the side
+        // panel within (Theo, 2026-11-03: « moderne, à la Linear » — .scratch/linear-veille/veille.md).
+        <div className="flex min-w-0 flex-1 overflow-hidden">
+          <aside className="flex w-column shrink-0 flex-col bg-column select-none">
             {project ? (
               <ProjectColumn
                 project={project}
@@ -292,7 +294,8 @@ export default function Shell({
             )}
           </aside>
 
-          <main className="flex min-w-0 flex-1 flex-col bg-pane">
+          <div className="mr-2 mb-2 flex min-w-0 flex-1 overflow-hidden rounded-card border border-region bg-pane">
+          <main className="flex min-w-0 flex-1 flex-col">
             {place.kind === 'home' || !project ? (
               place.kind === 'app' ? (
                 <AppScreen app={place.app} />
@@ -360,6 +363,7 @@ export default function Shell({
               onClose={() => setPanel(null)}
             />
           )}
+          </div>
         </div>
         )}
 

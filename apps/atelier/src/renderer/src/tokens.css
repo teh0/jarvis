@@ -128,6 +128,18 @@
   --palette-briar: oklch(0.4751 calc(0.0708 * var(--saturation-factor)) 58.61);
   --palette-candy-pink: oklch(0.7911 calc(0.0914 * var(--saturation-factor)) 349.17);
   --palette-lilac: oklch(0.7591 calc(0.1106 * var(--saturation-factor)) 306.81);
+
+  /* The night greys and their inks (Theo, 2026-11-03: « moderne, à la Linear »): read from linear.app's own app, not
+     remembered (.scratch/linear-veille/veille.md) — one near-black ground, panels a breath lighter, a hint of cool. */
+  --palette-night-0: oklch(0.135 calc(0.003 * var(--saturation-factor)) 255);
+  --palette-night-1: oklch(0.165 calc(0.003 * var(--saturation-factor)) 255);
+  --palette-night-2: oklch(0.195 calc(0.003 * var(--saturation-factor)) 255);
+  --palette-night-3: oklch(0.222 calc(0.004 * var(--saturation-factor)) 260);
+  --palette-night-4: oklch(0.25 calc(0.005 * var(--saturation-factor)) 265);
+  --palette-night-ink-1: oklch(0.98 calc(0.002 * var(--saturation-factor)) 255);
+  --palette-night-ink-2: oklch(0.88 calc(0.012 * var(--saturation-factor)) 255);
+  --palette-night-ink-3: oklch(0.67 calc(0.012 * var(--saturation-factor)) 255);
+  --palette-night-ink-4: oklch(0.54 calc(0.01 * var(--saturation-factor)) 255);
 }
 
 /* ── 2–3. The roles, in each theme ─────────────────────────────────────────
@@ -137,48 +149,48 @@
   color-scheme: dark;
 
   /* Grounds, from the window's frame to what floats highest. */
-  --bg-frame: color-mix(in oklab, var(--palette-neutral-78) 100%, var(--tint) var(--tint-amount));
-  --bg-base-lowest: color-mix(in oklab, var(--palette-neutral-73) 100%, var(--tint) var(--tint-amount));
-  --bg-base-lower: color-mix(in oklab, var(--palette-neutral-69) 100%, var(--tint) var(--tint-amount));
-  --bg-base-low: color-mix(in oklab, var(--palette-neutral-66) 100%, var(--tint) var(--tint-amount));
-  --bg-surface-high: color-mix(in oklab, var(--palette-neutral-64) 100%, var(--tint) var(--tint-amount));
-  --bg-surface-higher: color-mix(in oklab, var(--palette-neutral-62) 100%, var(--tint) var(--tint-amount));
-  --bg-surface-highest: color-mix(in oklab, var(--palette-neutral-60) 100%, var(--tint) var(--tint-amount));
+  --bg-frame: color-mix(in oklab, var(--palette-night-0) 100%, var(--tint) var(--tint-amount));
+  --bg-base-lowest: color-mix(in oklab, var(--palette-night-0) 100%, var(--tint) var(--tint-amount));
+  --bg-base-lower: color-mix(in oklab, var(--palette-night-0) 100%, var(--tint) var(--tint-amount));
+  --bg-base-low: color-mix(in oklab, var(--palette-night-1) 100%, var(--tint) var(--tint-amount));
+  --bg-surface-high: color-mix(in oklab, var(--palette-night-2) 100%, var(--tint) var(--tint-amount));
+  --bg-surface-higher: color-mix(in oklab, var(--palette-night-3) 100%, var(--tint) var(--tint-amount));
+  --bg-surface-highest: color-mix(in oklab, var(--palette-night-4) 100%, var(--tint) var(--tint-amount));
   /* The veil behind a popup. */
   --bg-scrim: color-mix(in oklab, var(--palette-black) 72%, transparent);
   /* The window's regions, as planes (Theo, 2026-10-28: « mettre plus en évidence les séparations »): a column — the
      project's or Home's at the left, the right-hand panel, a modal's nav or rail — one step under the pane it stands
      beside — the conversation, Home, an overview, a modal's body —, so each reads as its own plane even without a line. */
-  --bg-column: var(--bg-base-lower);
+  --bg-column: var(--bg-frame);
   --bg-pane: var(--bg-base-low);
 
   /* Hovered, pressed, selected: layers over any ground. */
-  --interactive-hover: color-mix(in oklab, var(--palette-layer) 12%, transparent);
-  --interactive-active: color-mix(in oklab, var(--palette-layer) 16%, transparent);
-  --interactive-selected: color-mix(in oklab, var(--palette-layer) 20%, transparent);
+  --interactive-hover: color-mix(in oklab, var(--palette-white) 4%, transparent);
+  --interactive-active: color-mix(in oklab, var(--palette-white) 7%, transparent);
+  --interactive-selected: color-mix(in oklab, var(--palette-white) 6%, transparent);
 
   /* Inks, from what matters to a placeholder; and the inks on a coloured fill. */
   --text-strong: var(--palette-white);
-  --text-default: var(--palette-neutral-4);
-  --text-subtle: var(--palette-neutral-16);
-  --text-muted: var(--palette-neutral-23);
-  --text-faint: var(--palette-neutral-28);
+  --text-default: var(--palette-night-ink-1);
+  --text-subtle: var(--palette-night-ink-2);
+  --text-muted: var(--palette-night-ink-3);
+  --text-faint: var(--palette-night-ink-4);
   --text-on-accent: var(--palette-cyan-ink);
   --text-on-warning: var(--palette-amber-ink);
 
   /* Rules, from the faintest hairline to the one that lights up under the pointer or the focus; the chosen tab's
      underline; the focus ring. */
-  --border-muted: color-mix(in oklab, var(--palette-layer) 4%, transparent);
-  --border-subtle: color-mix(in oklab, var(--palette-layer) 12%, transparent);
-  --border-normal: color-mix(in oklab, var(--palette-layer) 20%, transparent);
-  --border-strong: color-mix(in oklab, var(--palette-layer) 44%, transparent);
-  --border-active: color-mix(in oklab, var(--palette-layer) 44%, transparent);
+  --border-muted: color-mix(in oklab, var(--palette-white) 4%, transparent);
+  --border-subtle: color-mix(in oklab, var(--palette-white) 8%, transparent);
+  --border-normal: color-mix(in oklab, var(--palette-white) 12%, transparent);
+  --border-strong: color-mix(in oklab, var(--palette-white) 22%, transparent);
+  --border-active: color-mix(in oklab, var(--palette-white) 22%, transparent);
   --border-focus: var(--palette-blue);
   --border-selected: var(--palette-white);
   /* The line between two regions — column, pane, panel — and under their heads: a groove, darker than both grounds it
      parts, as the frame showing through a gap (Discord's base-lowest between its columns); clearer than a card's
      hairline, so the layout reads as regions, not one blur, and calmer than a light rule, which reads as a drawing. */
-  --border-region: color-mix(in oklab, var(--palette-black) 30%, transparent);
+  --border-region: color-mix(in oklab, var(--palette-white) 6%, transparent);
 
   /* The accent and the states: a fill, and an ink to write in it. */
   --accent: var(--palette-cyan);

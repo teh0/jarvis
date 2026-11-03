@@ -1803,11 +1803,11 @@
     "addProject": "Ajouter un projet",
     "search": "Rechercher ou lancer…",
     "group": {
-      "waiting": "t'attend",
-      "running": "en cours",
-      "recent": "récent",
-      "discussions": "💬 discussions",
-      "missions": "🚀 missions"
+      "waiting": "T'attend",
+      "running": "En cours",
+      "recent": "Récent",
+      "discussions": "Discussions",
+      "missions": "Missions"
     },
     "overview": "Aperçu",
     "browser": "Navigateur",
