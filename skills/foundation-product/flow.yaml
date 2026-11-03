@@ -2,39 +2,39 @@
 # step = task · steps = subprocess · next with choices = exclusive gateway
 # each = multi-instance · by = lane (human, jarvis, or an agent) · uses = the skills the task applies
 foundation-product:
-  title: Brief
+  title: Le brief
   by: jarvis
   steps:
     sources:
-      title: Ce que tu as sous la main
+      title: Tes documents
       when: the repo doesn't already say what the product is
       by: human
       next: mockup
     mockup:
-      title: Lire la maquette, en surface
+      title: La maquette
       when: there is a mockup
       by: jarvis
       next: draft
     draft:
-      title: Jarvis écrit le brouillon
+      title: Le brouillon
       by: jarvis
       uses: [foundation-product]
       next: domains
     domains:
-      title: Les domaines
+      title: Les incontournables
       each: domain
       by: jarvis
       uses: [foundation-product]
       next: gaps
     gaps:
-      title: Questions sur les trous
+      title: Les points ouverts
       by: jarvis
       uses: [grilling]
       next: validate
     validate:
-      title: Je valide le brief ?
+      title: Ta validation du brief
       by: human
       next: { oui: write, à revoir: draft }
     write:
-      title: Écrire product.md
+      title: L'écriture
       by: jarvis

@@ -6,61 +6,61 @@ create-project:
   by: jarvis
   steps:
     understand:
-      title: Comprendre le projet
+      title: Le projet
       by: jarvis
       steps:
         brief:
-          title: Brief
+          title: Le brief
           steps: foundation-product
           next: stack
         stack:
-          title: Stack et architecture
+          title: La technique
           steps: foundation-architecture
       next: ground-rules
     ground-rules:
-      title: Les règles du jeu
+      title: Les règles
       by: jarvis
       steps:
         rules:
-          title: Règles
+          title: Les garde-fous
           by: jarvis
           uses: [foundation-guardrails]
           next: sign-in
         sign-in:
-          title: Se connecter à l'app
+          title: La connexion
           by: jarvis
           uses: [foundation-sign-in]
           next: release
         release:
-          title: Livraison
+          title: La livraison
           by: jarvis
           uses: [foundation-release]
       next: recap
     recap:
-      title: Je valide le récap ?
+      title: Le récap
       by: human
       next: { oui: build, à revoir: understand }
     build:
-      title: Construire
+      title: La construction
       by: jarvis
       steps:
         scaffold:
-          title: Jarvis pose le squelette
+          title: Le squelette
           by: jarvis
           uses: [scaffold]
           next: prove
         prove:
-          title: Prouver que ça tourne
+          title: La preuve
           by: jarvis
       next: deliver
     deliver:
-      title: Livrer
+      title: La mise en route
       by: jarvis
       steps:
         apply:
-          title: J'applique la mise en place
+          title: Ton feu vert
           by: human
           next: ready
         ready:
-          title: Prêt pour un premier ticket
+          title: Prêt
           by: jarvis

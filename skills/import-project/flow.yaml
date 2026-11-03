@@ -6,70 +6,70 @@ import-project:
   by: jarvis
   steps:
     understand:
-      title: Comprendre le projet
+      title: Le projet
       by: jarvis
       steps:
         read:
-          title: Jarvis lit le dépôt
+          title: La lecture du dépôt
           by: jarvis
           uses: [foundation]
           next: understood
         understood:
-          title: Ce que j'ai compris, juste ?
+          title: Ce que j'ai compris
           by: human
           next: { oui: brief, à corriger: read }
         brief:
-          title: Brief
+          title: Le brief
           steps: foundation-product
           next: stack
         stack:
-          title: Stack et architecture
+          title: La technique
           steps: foundation-architecture
       next: ground-rules
     ground-rules:
-      title: Les règles du jeu
+      title: Les règles
       by: jarvis
       steps:
         rules:
-          title: Règles
+          title: Les garde-fous
           by: jarvis
           uses: [foundation-guardrails]
           next: sign-in
         sign-in:
-          title: Se connecter à l'app
+          title: La connexion
           by: jarvis
           uses: [foundation-sign-in]
           next: release
         release:
-          title: Livraison
+          title: La livraison
           by: jarvis
           uses: [foundation-release]
       next: recap
     recap:
-      title: Je valide le récap ?
+      title: Le récap
       by: human
       next: { oui: build, à revoir: understand }
     build:
-      title: Remettre en ordre
+      title: La remise en ordre
       by: jarvis
       steps:
         tidy:
-          title: Ranger le dépôt
+          title: Le rangement
           by: jarvis
           uses: [foundation-tidy-up]
           next: prove
         prove:
-          title: Prouver que ça tourne
+          title: La preuve
           by: jarvis
       next: deliver
     deliver:
-      title: Livrer
+      title: La mise en route
       by: jarvis
       steps:
         apply:
-          title: J'applique la mise en place
+          title: Ton feu vert
           by: human
           next: ready
         ready:
-          title: Prêt pour un premier ticket
+          title: Prêt
           by: jarvis

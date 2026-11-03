@@ -2,39 +2,39 @@
 # step = task · steps = subprocess · next with choices = exclusive gateway
 # each = multi-instance · by = lane (human, jarvis, or an agent) · uses = the skills the task applies
 foundation-architecture:
-  title: Stack et architecture
+  title: La technique
   by: jarvis
   steps:
     parts:
-      title: Les parties du projet
+      title: Les parties
       by: jarvis
       next: stack
     stack:
-      title: La stack, brique par brique
+      title: La stack
       each: part
       by: jarvis
       uses: [foundation-architecture, research]
       next: stack-ok
     stack-ok:
-      title: Je valide la stack ?
+      title: Ta validation de la stack
       by: human
       next: { oui: layers, à revoir: stack }
     layers:
-      title: L'architecture de chaque partie
+      title: L'architecture
       each: part
       by: jarvis
       uses: [foundation-architecture, codebase-design]
       next: layers-ok
     layers-ok:
-      title: Je valide l'architecture ?
+      title: Ta validation de l'architecture
       by: human
       next: { oui: domains, à revoir: layers }
     domains:
-      title: La mise en œuvre des domaines
+      title: Les incontournables, côté code
       each: domain
       by: jarvis
       uses: [foundation-architecture]
       next: write
     write:
-      title: Écrire architecture.md et les AGENTS.md
+      title: L'écriture
       by: jarvis
