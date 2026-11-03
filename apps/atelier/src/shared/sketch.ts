@@ -21,6 +21,10 @@ export type SketchPart = { name: string; role: string; stacks: string[]; decided
 export type SketchLine = { path: string; note: string; state: 'planned' | 'building' | 'done'; stack: string }
 
 export type ProjectSketch = {
+  /** the workflow the setup follows (`create-project`, `import-project`), and the path of the step it is at: the
+   *  screen draws the flow's phases from them; a revision declares chapters instead */
+  flow: string
+  step: string
   chapters: SketchChapter[]
   boxes: SketchBox[]
   product: { name: string; pitch: string; audience: string; source: string }
@@ -39,6 +43,8 @@ export type ProjectSketch = {
 }
 
 export const EMPTY_SKETCH: ProjectSketch = {
+  flow: '',
+  step: '',
   chapters: [],
   boxes: [],
   product: { name: '', pitch: '', audience: '', source: '' },
@@ -64,6 +70,8 @@ export function sketchOf(json: string | null | undefined): ProjectSketch {
   const product = (typeof raw.product === 'object' && raw.product !== null ? raw.product : {}) as Record<string, unknown>
   const states = ['pending', 'active', 'done', 'skipped']
   return {
+    flow: text(raw.flow),
+    step: text(raw.step),
     chapters: list(raw.chapters).map((c) => ({
       name: text(c.name),
       state: (states.includes(text(c.state)) ? c.state : 'pending') as SketchChapter['state'],

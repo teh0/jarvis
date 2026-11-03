@@ -15,6 +15,8 @@ import { useChat } from '../conversation/useChat'
 import { SectionHeader } from '@/components/ui/section-header'
 import { READING, EVERY, NEW, journey, later } from '@/components/setup/steps'
 import { SetupFiles, Apply } from '@/components/setup/apply'
+import { FlowColumn, useFlow } from '@/components/setup/flowColumn'
+import { stateAt } from '../../../../shared/flowAt'
 
 /**
  * Bringing a project into Jarvis (langage.md, 'Jarvis OS', slice 4 of the redesign): the structure of a setup
@@ -122,7 +124,11 @@ function Journey({
   const active = sketch.chapters.find((c) => c.state === 'active')
   const { helpers } = nowOf(s.items, cwd)
   const working = s.busy || helpers !== '' || s.items.some((x) => (x.kind === 'tools' && x.calls.some((c) => c.status === 'running')) || (x.kind === 'agent' && x.working === true))
-  const creating = active?.name === 'Créer'
+  // A setup that follows a workflow (create-project, import-project): its phases in the column, lit from the step the
+  // session declared; a revision keeps its chapters.
+  const flow = useFlow(sketch.flow)
+  const named = flow?.title ?? title
+  const creating = flow ? sketch.step.startsWith('build') : active?.name === 'Créer'
 
 
   // The column: the reading of the folder first for an import, then the chapters as the session declared them.
@@ -133,7 +139,7 @@ function Journey({
     look: c.state === 'done' ? 'done' : c.state === 'active' ? 'current' : 'later',
     waiting: c.state === 'active' && ask !== null,
   }))
-  const finishing = done && !ask
+  const finishing = (flow ? sketch.step.startsWith('deliver') : done) && !ask
   const steps = journey(chapterSteps, created, finishing)
   const apply = useApply(project.path, onApplied)
 
@@ -141,8 +147,9 @@ function Journey({
   if (finishing)
     return (
       <InstallerFrame
-        title={title}
+        title={named}
         steps={steps}
+        column={flow ? <FlowColumn flow={flow} at={sketch.step} waiting={false} /> : undefined}
         hint={t('assistant.hint.end')}
         onEscape={onClose}
         onEnter={() => {
@@ -177,11 +184,18 @@ function Journey({
             <h2 className="heading-lg text-default">{t('assistant.end.title')}</h2>
             <p className="text-sm text-muted">{t('setupView.readyTitle', { name: project.name })}</p>
           </div>
-          {chapters.some((c) => c.state === 'done') && (
+          {flow ? (
             <section className="flex flex-col">
               <SectionHeader className="flex h-7 items-center px-0">{t('assistant.end.written')}</SectionHeader>
-              <FactRows rows={chapters.filter((c) => c.state === 'done').map((c) => [c.name, c.note || t('assistant.done'), CheckFilled])} />
+              <FactRows rows={flow.steps.filter((p) => stateAt(flow, p.id, sketch.step) === 'done').map((p) => [p.title, t('assistant.done'), CheckFilled])} />
             </section>
+          ) : (
+            chapters.some((c) => c.state === 'done') && (
+              <section className="flex flex-col">
+                <SectionHeader className="flex h-7 items-center px-0">{t('assistant.end.written')}</SectionHeader>
+                <FactRows rows={chapters.filter((c) => c.state === 'done').map((c) => [c.name, c.note || t('assistant.done'), CheckFilled])} />
+              </section>
+            )
           )}
           {sketch.todo.length > 0 && (
             <section className="flex flex-col">
@@ -204,8 +218,9 @@ function Journey({
   const hint = !alive ? t('assistant.hint.stopped') : ask ? t('assistant.hint.question') : creating ? t('assistant.hint.create') : working ? t('assistant.hint.writing', { name: chapter || t('assistant.step.reading') }) : t('assistant.hint.yourTurn')
   return (
     <InstallerFrame
-      title={title}
+      title={named}
       steps={steps}
+      column={flow ? <FlowColumn flow={flow} at={sketch.step} waiting={ask !== null} /> : undefined}
       bare
       hint={hint}
       onEscape={onClose}

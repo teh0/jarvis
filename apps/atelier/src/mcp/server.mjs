@@ -24,6 +24,8 @@ import { join, dirname, resolve } from 'node:path'
 // The one rule for a shipment's links, shared with the screen (bundled with this file by build:mcp).
 import { checkShipmentLinks, shipmentLinksOf } from '../shared/shipmentLinks.mjs'
 import { ANSWERS, PREVIEWS } from '../shared/questionForms.mjs'
+import { checkStep } from '../shared/flowPaths.mjs'
+import { fileURLToPath } from 'node:url'
 import { baseBranchOf } from '../shared/foundationBase.mjs'
 import { linkEnvs } from '../shared/envLinks.mjs'
 import { committedAfterCode, tickBox } from '../shared/planBoxes.mjs'
@@ -49,6 +51,14 @@ if (!TICKET || !DB_PATH) {
 }
 
 const db = new DatabaseSync(DB_PATH)
+
+/** Jarvis's skills, where their flow.yaml are: the plugin beside the bundled server, else the repo around src/mcp. */
+const SKILLS = [join(dirname(fileURLToPath(import.meta.url)), '..', 'plugin', 'skills'), join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..', 'skills')].find((d) => existsSync(d)) ?? ''
+const flowText = (skill) => {
+  const file = join(SKILLS, skill, 'flow.yaml')
+  return SKILLS && /^[a-z][a-z-]*$/.test(skill) && existsSync(file) ? readFileSync(file, 'utf8') : null
+}
+
 
 const now = () => new Date().toISOString()
 
@@ -245,6 +255,8 @@ export function mergeSketch(stored, a) {
   if (a.tree) out.tree = a.tree
   if (a.todo) out.todo = a.todo
   if (a.apply) out.apply = { ...out.apply, ...a.apply }
+  if (typeof a.flow === 'string') out.flow = a.flow
+  if (typeof a.step === 'string') out.step = a.step
   return out
 }
 
@@ -683,9 +695,15 @@ const TOOLS = [
     inputSchema: {
       type: 'object',
       properties: {
+        flow: { type: 'string', description: 'the workflow this setup follows: create-project or import-project; declared once, at the first call' },
+        step: {
+          type: 'string',
+          description:
+            "where you are in it, as you enter a step: its path from the top of its flow.yaml, a plugged workflow's steps included (`understand/brief/domains`, `recap`). The screen lights it, and every step before it as done. Refused with the list when the flow has no such step.",
+        },
         chapters: {
           type: 'array',
-          description: "the interview's chapters, all of them, in order (replaced whole); yours to choose for this project",
+          description: "a revision's chapters, all of them, in order (replaced whole); a setup that follows a flow declares its step instead",
           items: {
             type: 'object',
             properties: {
@@ -1340,9 +1358,15 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       if (!PROJECT) return textResult('project_sketch draws a project being set up, and this session has no project.', true)
       const row = db.prepare('select sketch from project where path = ?').get(PROJECT)
       if (!row) return textResult("This project isn't in Jarvis.", true)
+      if (a.step !== undefined) {
+        const was = JSON.parse(row.sketch || '{}')
+        const flow = String(a.flow ?? was.flow ?? '')
+        const refused = checkStep(flow, String(a.step), flowText, flow === was.flow ? String(was.step ?? '') : '')
+        if (refused) return textResult(refused, true)
+      }
       const p = mergeSketch(row.sketch, a)
       db.prepare('update project set sketch = ? where path = ?').run(JSON.stringify(p), PROJECT)
-      return textResult(`On screen: ${p.chapters.length} chapter(s), ${p.stakes.length} stake(s), ${p.parts.length} part(s).`)
+      return textResult(p.step ? `On screen: ${p.flow}, at « ${p.step} ».` : `On screen: ${p.chapters.length} chapter(s), ${p.stakes.length} stake(s), ${p.parts.length} part(s).`)
     }
 
     case 'secret_set': {

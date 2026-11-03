@@ -53,6 +53,18 @@ describe('project_sketch, the map a setup draws', () => {
     expect(s.todo).toEqual(['Le prix'])
   })
 
+  it('takes the step a setup is at in its workflow, and refuses one the workflow lacks', async () => {
+    expect((await callTool('project_sketch', { flow: 'create-project', step: 'understand/brief/sources' })).isError).toBe(false)
+    expect((await callTool('project_sketch', { step: 'understand/brief/mockup' })).isError).toBe(false)
+    const skipped = await callTool('project_sketch', { step: 'understand/brief/domains' })
+    expect(skipped.isError).toBe(true)
+    expect(skipped.text).toContain('understand/brief/draft')
+    expect((await callTool('project_sketch', { step: 'understand/brief/draft' })).isError).toBe(false)
+    expect((await callTool('project_sketch', { step: 'understand/brief/domains' })).isError).toBe(false)
+    const s = JSON.parse((db.prepare("select sketch from project where path = '/p/basta'").get() as { sketch: string }).sketch)
+    expect([s.flow, s.step]).toEqual(['create-project', 'understand/brief/domains'])
+  })
+
   it("keeps a chapter's checklist, each box matched by its chapter and label", async () => {
     await callTool('project_sketch', { boxes: [{ chapter: 'Produit', label: "Qui l'utilise", state: 'open' }, { chapter: 'Règles', label: "Qui l'utilise", state: 'open' }] })
     await callTool('project_sketch', { boxes: [{ chapter: 'Produit', label: "Qui l'utilise", state: 'read', value: 'Les studios', from: 'README' }] })

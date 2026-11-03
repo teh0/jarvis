@@ -13,6 +13,8 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
 import { checkShipmentLinks } from '../apps/atelier/src/shared/shipmentLinks.mjs'
+import { ANSWERS, PREVIEWS } from '../apps/atelier/src/shared/questionForms.mjs'
+import { checkStep } from '../apps/atelier/src/shared/flowPaths.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const CWD = process.argv[2]
@@ -22,12 +24,12 @@ mkdirSync(at('.eval'), { recursive: true })
 // RELEASES.md is Jarvis's, never the project's: out of git, as the runner keeps TICKET.md and MISSION.md.
 if (existsSync(at('.git/info'))) appendFileSync(at('.git/info/exclude'), '\nRELEASES.md\n')
 
-/** The real tools, read from the atelier's server: a literal array, evaluated as is. */
+/** The real tools, read from the atelier's server: a literal array, evaluated as is, with the lists it names. */
 function realTools() {
   const src = readFileSync(join(ROOT, 'apps/atelier/src/mcp/server.mjs'), 'utf8')
   const start = src.indexOf('const TOOLS = [')
   const end = src.indexOf('\n]\n', start)
-  return new Function(`return ${src.slice(start + 'const TOOLS = '.length, end + 2)}`)()
+  return new Function('ANSWERS', 'PREVIEWS', `return ${src.slice(start + 'const TOOLS = '.length, end + 2)}`)(ANSWERS, PREVIEWS)
 }
 
 /** plan_section: a part replaced by its heading line, or added (a task after the last task). */
@@ -180,6 +182,13 @@ function recordShipment(a) {
 /** A plan's file: a mission's ticket's (« LAR-2 » → PLAN-2.md), else the ticket session's. */
 const planFile = (a) => (a.ticket ? `PLAN-${/(\d+)\s*$/.exec(String(a.ticket))?.[1]}.md` : 'PLAN.md')
 
+let sketchFlow = ''
+let sketchStep = ''
+const flowText = (skill) => {
+  const file = join(ROOT, 'skills', skill, 'flow.yaml')
+  return /^[a-z][a-z-]*$/.test(skill) && existsSync(file) ? readFileSync(file, 'utf8') : null
+}
+
 function call(name, a) {
   switch (name) {
     case 'ticket_read': {
@@ -301,6 +310,14 @@ function call(name, a) {
       return recordShipment(a)
     case 'figma_current':
       return 'No Figma screen is open.'
+    case 'project_sketch': {
+      // A setup's step, checked against Jarvis's flows as the real server does.
+      if (a.flow && a.flow !== sketchFlow) [sketchFlow, sketchStep] = [String(a.flow), '']
+      const refused = a.step !== undefined ? checkStep(sketchFlow, String(a.step), flowText, sketchStep) : ''
+      if (refused) return refused
+      if (a.step) sketchStep = String(a.step)
+      return a.step ? `On screen: ${sketchFlow}, at « ${a.step} ».` : 'Done.'
+    }
     default:
       return 'Done.'
   }

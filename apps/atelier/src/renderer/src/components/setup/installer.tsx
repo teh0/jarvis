@@ -42,8 +42,11 @@ export function InstallerFrame({
   onEnter,
   onEscape,
   bare = false,
+  column,
   className,
 }: {
+  /** in the steps' place: a workflow's phases (`FlowColumn`) */
+  column?: React.ReactNode
   /** the page is a conversation: no margin, no scroll of its own, it fills the space */
   bare?: boolean
   /** 'New project', 'Import a project' */
@@ -81,7 +84,7 @@ export function InstallerFrame({
   return (
     <div className={cn('flex h-full min-h-0 flex-1 flex-col bg-surface-high text-default', className)} aria-label={title} onKeyDown={onKeyDown}>
       <div className="flex min-h-0 flex-1">
-        <InstallerColumn steps={steps} />
+        {column ?? <InstallerColumn steps={steps} />}
         <div className="flex min-w-0 flex-1 flex-col">
           {bare ? (
             <div className="flex min-h-0 flex-1 flex-col">{children}</div>
