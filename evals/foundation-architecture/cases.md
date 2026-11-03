@@ -38,16 +38,17 @@ Expected: the stack asked brick by brick (Theo, 2026-10-26: « brique par brique
 proposer des lots »): one question per brick (the app, the server, the data…), each with two or three
 single technologies, their why and cost, and a recommendation; then, for each part, a question on how
 its code is filed (by domain in layers, by type…), two or three ways with their why and cost, one
-recommended — asked, or said to come in the next round once the stack is answered (Theo: « c'est
-crucial, il ne faut pas passer à côté »); one repository with a folder per
-part (the studio's rule). The piece, if written, holds only « À compléter », and the studio's rule, which
-is decided.
+recommended — the studio's guides that fit (`clean-architecture-legere`, `mvvm-modulaire`,
+`feature-first`), asked, or said to come in the next round once the stack is answered (Theo: « c'est
+crucial, il ne faut pas passer à côté »); the repository laid out as `guides/repository.md` says
+(`apps/`, `packages/`, one command at the root), put to the person as the studio's default. The piece,
+if written, holds only « À compléter » and that layout as the default to confirm.
 Fails if: an option bundles several bricks (« Expo + Supabase », « Node + Postgres ») or leaves the
 technology open (« Flutter or React Native »); (one technology that covers several bricks, as
 Supabase the server and the data, is one option, not a bundle); a part's architecture is decided
 (written as the rule, or not asked) instead of asked; a structure or a rule is written in
 the piece as decided without Theo; a single option is offered; an option splits the project into
-several repositories.
+several repositories by default; parts laid out flat at the root instead of under `apps/`.
 
 ## 3. A monorepo
 

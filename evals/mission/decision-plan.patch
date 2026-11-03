@@ -1,0 +1,48 @@
+diff --git a/PLAN-1.md b/PLAN-1.md
+new file mode 100644
+index 0000000..1111111
+--- /dev/null
++++ b/PLAN-1.md
+@@ -0,0 +1,22 @@
++## Where it happens
++`buildShoppingList` in `src/shoppingList.js`: `items.set(ing.name, { ...ing })` keeps the last recipe's quantity.
++
++## Done when
++- Two pancakes in the week give 400 g of flour.
++- `npm test` passes.
++
++## Out of scope
++- Converting units: milk in ml and milk in l stay on two lines for now.
++
++## Verdict
++Ready for the AI.
++
++### Task 1: Sum the quantities of the same ingredient
++- [x] Red: a test with pancakes twice expects 400 g of flour
++- [x] Green: add the quantity when the ingredient is already in the list
++- [x] Committed
++
++### Task 2: Keep an ingredient in two units on two lines
++- [ ] Red: pancakes + gratin give « lait 300 ml » and « lait 0.5 l » as two lines
++- [ ] Green: key the list by name and unit
++- [ ] Committed
+diff --git a/TICKET-1.md b/TICKET-1.md
+new file mode 100644
+index 0000000..2222222
+--- /dev/null
++++ b/TICKET-1.md
+@@ -0,0 +1,14 @@
++# Additionner les quantités d'un même ingrédient
++
++## Le besoin
++Deux fois les pancakes donnent 400 g de farine, pas 200 g.
++
++## Décidé
++- Un ingrédient écrit dans deux unités reste sur deux lignes pour l'instant (Jarvis, accepté).
++
++## Trouvé
++- `buildShoppingList` garde chaque ingrédient une fois avec `items.set` (src/shoppingList.js) : la dernière recette gagne.
++- Le lait est en ml (pancakes) et en l (gratin), `src/recipes.js`.
++
++## Fini quand
++- Deux fois les pancakes donnent 400 g de farine.
