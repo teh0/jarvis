@@ -95,7 +95,10 @@ import { awaitingShipments, releaseCells, type MissionReleases } from '../shared
 function figmaForSession(
   files: { name: string; link: string; account: number | null }[],
 ): { servers: Record<string, unknown>; env: Record<string, string>; note: string } {
-  const wanted = files.flatMap((f) => (f.account == null ? [] : [f.account]))
+  // The accounts of the project's designs; none yet (a project being set up, whose links come in the conversation):
+  // every account with a token, so a link given can be read (Theo, 2026-11-03: a setup asked for a token in secret).
+  const known = files.flatMap((f) => (f.account == null ? [] : [f.account]))
+  const wanted = known.length > 0 ? known : figmaAccounts().filter((a) => a.token && a.token.state !== 'redo').map((a) => a.id)
   if (wanted.length === 0 && files.length === 0) return { servers: {}, env: {}, note: '' }
   const s = sessionFigma(wanted, electronCipher)
   const note = figmaNote(files, s.slugs)
