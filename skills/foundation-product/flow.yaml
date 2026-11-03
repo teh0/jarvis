@@ -16,18 +16,18 @@ foundation-product:
       by: jarvis
       next: draft
     draft:
-      title: Le brouillon
+      title: Un premier brouillon
       by: jarvis
       uses: [foundation-product]
       next: domains
     domains:
-      title: Les incontournables
+      title: Les fonctions de base
       each: domain
       by: jarvis
       uses: [foundation-product]
       next: gaps
     gaps:
-      title: Les points ouverts
+      title: Les questions restantes
       by: jarvis
       uses: [grilling]
       next: validate
@@ -36,5 +36,5 @@ foundation-product:
       by: human
       next: { oui: write, à revoir: draft }
     write:
-      title: L'écriture
+      title: Le brief écrit
       by: jarvis

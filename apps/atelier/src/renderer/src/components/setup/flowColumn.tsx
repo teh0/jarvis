@@ -50,9 +50,12 @@ export function FlowColumn({ flow, at, waiting }: { flow: Step; at: string; wait
   )
 }
 
-/** A phase's steps, the ones with no steps of their own, each under the block it belongs to (« Le brief »). */
-function leavesOf(s: Step, path: string, block: string): { path: string; title: string; block: string }[] {
-  if (s.steps.length === 0) return [{ path, title: s.title, block }]
+/**
+ * A phase's steps, the ones with no steps of their own, each under the block it belongs to (« Le brief »). A gate —
+ * the person choosing the way on (`next` with choices: « does the brief suit you? ») — is flagged: it is no work.
+ */
+function leavesOf(s: Step, path: string, block: string): { path: string; title: string; block: string; gate: boolean }[] {
+  if (s.steps.length === 0) return [{ path, title: s.title, block, gate: s.next.length > 1 }]
   return s.steps.flatMap((c) => leavesOf(c, `${path}/${c.id}`, path.includes('/') ? block || s.title : ''))
 }
 
@@ -61,11 +64,16 @@ function leavesOf(s: Step, path: string, block: string): { path: string; title: 
  * the person), hollow to come —, a block's name over its steps.
  */
 function StepTimeline({ flow, phase, at, waiting }: { flow: Step; phase: Step; at: string; waiting: boolean }): React.JSX.Element {
-  const leaves = leavesOf(phase, phase.id, '')
+  // The gates aren't drawn (Theo, 2026-11-03: no « Ta validation du brief » in the timeline): at one, the step before it
+  // shows as the one waiting on the person — the question itself is in the conversation.
+  const all = leavesOf(phase, phase.id, '')
+  const atGate = all.find((l) => l.path === at)?.gate === true
+  const leaves = all.filter((l) => !l.gate)
+  const before = atGate ? [...all.slice(0, all.findIndex((l) => l.path === at))].reverse().find((l) => !l.gate)?.path : undefined
   return (
     <ol className="flex flex-col pb-1">
       {leaves.map((l, k) => {
-        const state = stateAt(flow, l.path, at)
+        const state = l.path === before ? 'current' : stateAt(flow, l.path, at)
         const head = l.block && l.block !== leaves[k - 1]?.block
         return (
           <li key={l.path} className="flex flex-col">

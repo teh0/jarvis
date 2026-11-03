@@ -18,7 +18,7 @@ create-project:
           steps: foundation-architecture
           next: local
         local:
-          title: Le local
+          title: Le dev en local
           when: the project has a server, a database, a hosted data service, or parts that talk over the network
           by: jarvis
           uses: [foundation-local]
@@ -33,12 +33,12 @@ create-project:
           uses: [foundation-guardrails]
           next: sign-in
         sign-in:
-          title: La connexion
+          title: Les comptes de test
           by: jarvis
           uses: [foundation-sign-in]
           next: release
         release:
-          title: La livraison
+          title: La mise en production
           by: jarvis
           uses: [foundation-release]
       next: recap
@@ -56,7 +56,7 @@ create-project:
           uses: [scaffold]
           next: prove
         prove:
-          title: La preuve
+          title: Le premier lancement
           by: jarvis
       next: deliver
     deliver:
@@ -64,9 +64,9 @@ create-project:
       by: jarvis
       steps:
         apply:
-          title: Ton feu vert
+          title: Appliquer sur ton dépôt
           by: human
           next: ready
         ready:
-          title: Prêt
+          title: Prêt pour un premier ticket
           by: jarvis

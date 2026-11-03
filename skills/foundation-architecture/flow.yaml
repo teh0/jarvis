@@ -6,11 +6,11 @@ foundation-architecture:
   by: jarvis
   steps:
     parts:
-      title: Les parties
+      title: Les parties de l'app
       by: jarvis
       next: stack
     stack:
-      title: La stack
+      title: Les technologies
       each: part
       by: jarvis
       uses: [foundation-architecture, research]
@@ -20,7 +20,7 @@ foundation-architecture:
       by: human
       next: { oui: layers, à revoir: stack }
     layers:
-      title: L'architecture
+      title: L'organisation du code
       each: part
       by: jarvis
       uses: [foundation-architecture, codebase-design]
@@ -30,11 +30,11 @@ foundation-architecture:
       by: human
       next: { oui: domains, à revoir: layers }
     domains:
-      title: Les incontournables, côté code
+      title: Les fonctions de base, en code
       each: domain
       by: jarvis
       uses: [foundation-architecture]
       next: write
     write:
-      title: L'écriture
+      title: L'architecture écrite
       by: jarvis
