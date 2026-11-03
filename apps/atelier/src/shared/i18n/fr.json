@@ -1748,7 +1748,7 @@
     "file": "Dépose un fichier ici, ou clique pour le choisir",
     "readGuide": "Lire le guide",
     "hideGuide": "Replier le guide",
-    "layer": { "composition": "Assemblage", "presentation": "Présentation", "domain": "Domaine", "infra": "Infrastructure", "app": "App", "features": "Fonctionnalités", "services": "Services", "domainModule": "Module de domaine", "storage": "Stockage", "feature": "Une fonctionnalité", "screens": "Écrans", "state": "État", "data": "Données", "shared": "Partagé", "apps": "apps/", "packages": "packages/", "mobile": "mobile", "web": "web", "api": "api", "models": "modèles", "designSystem": "design system" },
+    "tree": { "screens": "les écrans", "rules": "les règles métier", "data": "l'accès aux données", "wiring": "branche tout", "storage": "ce qui est stocké", "adapters": "système, fournisseurs", "shared": "le code partagé", "foundation": "la fondation" },
     "ofRound": "Question {{n}} sur {{count}}",
     "previous": "Précédente",
     "skip": "Passer",

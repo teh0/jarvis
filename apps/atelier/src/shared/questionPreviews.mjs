@@ -10,9 +10,9 @@
 export const PREVIEW_BLOCKS = ['progress', 'dots', 'search', 'hero', 'title', 'text', 'choices', 'chips', 'cards', 'grid', 'list', 'check', 'button', 'link', 'tabs', 'space']
 
 /**
- * A diagram instead of screens, for a choice of how code is laid out (`architecture/…`): boxes holding boxes, a word
- * each (`questionCard.layer.<word>`), `*` on the one everything depends on; between two boxes an arrow says which
- * depends on which. `col` stacks a box's own from top to bottom, else side by side.
+ * A folder tree instead of screens, for a choice of how code is laid out (`architecture/…`): one line a folder or a
+ * file, two spaces a level, `*` on the one that holds the business rules, `|<note>` for a few words beside it
+ * (`questionCard.tree.<note>`). Generic names: the guide's shape, a feature named `booking` for the example.
  */
 export const QUESTION_PREVIEWS = {
   'onboarding/questions': [
@@ -39,17 +39,19 @@ export const QUESTION_PREVIEWS = {
     ['search', 'grid', 'space', 'tabs'],
     ['title', 'list', 'space', 'tabs'],
   ],
-  'architecture/clean-light': { box: 'composition', in: ['presentation', '→', 'domain*', '←', 'infra'] },
-  'architecture/mvvm-modular': { col: true, in: [{ box: 'app', in: ['features', 'services', 'composition'] }, '↓', { box: 'domainModule', in: ['domain*', 'storage'] }] },
-  'architecture/feature-first': { box: 'app', in: [{ box: 'feature', in: ['screens', 'state', 'data'] }, { box: 'feature', in: ['screens', 'state', 'data'] }, 'shared'] },
-  'architecture/repository': { col: true, in: [{ box: 'apps', in: ['mobile', 'web', 'api'] }, '↓', { box: 'packages', in: ['models', 'designSystem'] }] },
+  'architecture/clean-light': {
+    tree: ['features/', '  booking/', '    presentation/|screens', '    domain/*|rules', '    infra/|data', '  payment/', 'shared/', 'composition/|wiring'],
+  },
+  'architecture/mvvm-modular': {
+    tree: ['DomainModule/', '  Booking/*|rules', '  Storage/|storage', 'App/', '  Features/', '    Booking/|screens', '  Services/|adapters', '  Composition/|wiring'],
+  },
+  'architecture/feature-first': {
+    tree: ['features/', '  booking/', '    booking.view|screens', '    booking.state', '    booking.api|data', '  payment/', 'shared/'],
+  },
+  'architecture/repository': {
+    tree: ['apps/', '  mobile/', '  web/', '  api/', 'packages/|shared', '  models/', '  design-system/', '.jarvis/|foundation', 'AGENTS.md'],
+  },
 }
 
-/** The arrows a diagram may hold between two boxes. */
-export const DIAGRAM_ARROWS = ['→', '←', '↓', '↑']
-
-/** Every word a diagram names, for its label (`questionCard.layer.<word>`). */
-export function diagramWords(d) {
-  if (typeof d === 'string') return DIAGRAM_ARROWS.includes(d) ? [] : [d.replace(/\*$/, '')]
-  return [...(d.box ? [d.box] : []), ...(d.in ?? []).flatMap(diagramWords)]
-}
+/** The words a tree writes beside its lines (`questionCard.tree.<note>`). */
+export const treeNotes = (lines) => lines.map((l) => l.split('|')[1]?.trim()).filter(Boolean)

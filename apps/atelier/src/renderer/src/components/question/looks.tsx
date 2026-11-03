@@ -8,7 +8,7 @@ import StackLogo, { hasLogo } from '@/components/project/stackLogo'
 import { Prose } from '@/components/content/prose'
 import { Button } from '@/components/ui/button'
 import { ChevronRight } from '@/components/ui/icons'
-import { DiagramPreview } from '@/components/question/diagram'
+import { TreePreview } from '@/components/question/tree'
 import { PhonePreview } from '@/components/question/phone'
 
 type Option = AskQuestion['options'][number]
@@ -26,7 +26,7 @@ export const OPTION_LOOKS: Record<Look, { art?: (o: Option) => React.ReactNode; 
     hover: (o) => {
       const entry = o.preview ? QUESTION_PREVIEWS[o.preview] : undefined
       if (!entry || !o.preview) return null
-      return Array.isArray(entry) ? <PhonePreview name={o.preview} className="w-40" /> : <DiagramPreview diagram={entry} className="w-80" />
+      return Array.isArray(entry) ? <PhonePreview name={o.preview} className="w-40" /> : <TreePreview lines={entry.tree} className="min-w-56" />
     },
     below: (o) => (o?.guide ? <GuideReader key={o.guide} path={o.guide} /> : null),
   },

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ANSWERS, LOOKS, PREVIEWS, answerOf, lookOf } from '../../../../shared/questionForms.mjs'
-import { PREVIEW_BLOCKS, QUESTION_PREVIEWS, diagramWords } from '../../../../shared/questionPreviews.mjs'
+import { PREVIEW_BLOCKS, QUESTION_PREVIEWS, treeNotes } from '../../../../shared/questionPreviews.mjs'
 import fr from '../../../../shared/i18n/fr.json'
 import { ANSWER_FIELDS } from './fields'
 import { OPTION_LOOKS } from './looks'
@@ -20,8 +20,8 @@ describe('question forms', () => {
     for (const name of PREVIEWS) {
       const entry = QUESTION_PREVIEWS[name]
       if (!Array.isArray(entry)) {
-        // A diagram: every word it names has its label.
-        for (const w of diagramWords(entry)) expect(Object.keys(fr.questionCard.layer), `${name}: ${w}`).toContain(w)
+        // A tree: every note beside a line has its words.
+        for (const n of treeNotes(entry.tree)) expect(Object.keys(fr.questionCard.tree), `${name}: ${n}`).toContain(n)
         continue
       }
       expect(entry.length, name).toBeGreaterThan(0)
