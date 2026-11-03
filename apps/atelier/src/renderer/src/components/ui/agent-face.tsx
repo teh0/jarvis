@@ -7,7 +7,7 @@ const BOX = 24
 export const PLATE_CORNER = 186 / 824
 
 /**
- * A face's expression, drawn on the screen of the mascot's helmet (`build/logo.png`, its `>_`) in the box of 24, the
+ * A face's expression, drawn on its screen in the box of 24, the
  * screen spanning 3.5 → 20.5 across and 5 → 19 down: `eyes`, filled shapes that blink; `lines`, the strokes of the
  * rest (a mouth, a brow, glasses, eyes that do not blink). Path data, one string each. A new face is one more of these.
  */
