@@ -7,8 +7,8 @@ import { Button } from '@/components/ui/button'
 import { StateDot } from '@/components/ui/state-dot'
 
 /**
- * The user bar (GLOSSARY.md, 'The screen'), as Discord's panel: 56 px floating over the bottom of both left columns, a
- * step lighter than them, 8 px corners and 8 px inside. You at its left — your GitHub face at 32 with its green dot,
+ * The user bar (GLOSSARY.md, 'The screen'), as Discord's panel in Linear's calm (2026-11-03): one 48 px line over the
+ * bottom of both left columns, on their ground, no card. You at its left — your GitHub face at 24 with its green dot,
  * your name at 14/500 over one quiet line at 12, the Claude plan (« Claude Max »), else « En ligne » —;
  * at its right, apart, the AI gauge and the gear of the settings (Theo, 2026-10-28: the music crammed in made it
  * « trop compact » — it went to the foot of the project column).
@@ -18,10 +18,10 @@ export function UserBar({ account, onSettings }: { account: string | null; onSet
   const name = account ?? t('shell.you')
   const plan = planName(reading?.plan ?? '')
   return (
-    <div className="absolute bottom-2 left-2 z-20 flex h-14 w-user-bar items-center gap-3 rounded-control border border-muted bg-base-low px-2 select-none">
+    <div className="absolute bottom-2 left-2 z-20 flex h-12 w-user-bar items-center gap-2.5 rounded-control bg-column px-2 select-none">
       <span className="relative shrink-0">
-        <Avatar name={name} src={githubPicture(account)} size={32} />
-        <StateDot state="success" size="md" className="absolute -right-0.5 -bottom-0.5 ring-2 ring-bg-base-low" />
+        <Avatar name={name} src={githubPicture(account)} size={24} />
+        <StateDot state="success" size="md" className="absolute -right-0.5 -bottom-0.5 ring-2 ring-bg-column" />
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="truncate text-sm leading-tight font-medium text-default">{name}</span>

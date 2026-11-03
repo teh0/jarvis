@@ -15,11 +15,11 @@ import { RailPlayer } from './player'
 import type { SetupUnderway } from './setupsUnderway'
 
 /**
- * The column of projects (GLOSSARY.md, 'The screen'), as Discord's servers: 72 px, Jarvis's face at the top for
- * Home (the mascot's face, `JarvisMark`), a short rule, a 48 px square per project with 16 px corners, filled, no rule, and the '+' that adds one at the end of the
- * list. At a square's left, Discord's pill says where you are — a dot when something waits on you in it, 20 px under
- * the pointer, 40 px for the one on screen —; what waits is counted in red on its bottom right corner. At its foot, above
- * the user bar, under a rule as the top one, what plays (player.tsx).
+ * The column of projects (GLOSSARY.md, 'The screen'), as Discord's servers in Linear's calm (2026-11-03): 56 px, Jarvis's
+ * face at the top for Home (`JarvisMark`), a short rule, a flat 32 px square per project with 8 px corners and the '+'
+ * that adds one at the end of the list. The place you are sits on a soft plate with a hairline, another lights under the
+ * pointer; what waits is counted in red on its bottom right corner. At its foot, above the user bar, under a rule as the
+ * top one, what plays (player.tsx).
  */
 export function ProjectRail({
   projects,
@@ -71,7 +71,7 @@ export function ProjectRail({
     <nav aria-label={t('shell.projects')} className="flex w-rail shrink-0 flex-col items-center gap-2 overflow-y-auto pt-1 pb-user-bar-clear [scrollbar-width:none] select-none">
       <RailItem label={t('shell.home')} selected={selected === ''} onClick={onHome}>
         <span className={cn('flex transition-[filter] duration-150', selected === '' ? 'brightness-125' : 'group-hover/rail:brightness-125')}>
-          <JarvisMark size={48} />
+          <JarvisMark size={32} />
         </span>
       </RailItem>
       <RailRule />
@@ -87,10 +87,9 @@ export function ProjectRail({
                 <RailItem
                   label={setup ? (setup.ready ? t('shell.toApply', { name: p.name }) : t('shell.underway', { name: p.name, step: setup.step })) : p.name}
                   selected={selected === p.path}
-                  dot={n > 0}
                   onClick={() => (setup ? onSetUp(p.path) : onProject(p.path))}
                 >
-                  <ProjectSquare project={p.path} name={p.name} size={48} radius="var(--radius-2xl)" plain raised selected={selected === p.path} className={cn('transition-[filter] duration-150', setup && 'opacity-70', selected === p.path ? 'brightness-125' : 'group-hover/rail:brightness-125')} />
+                  <ProjectSquare project={p.path} name={p.name} size={32} radius="var(--radius-control)" plain selected={selected === p.path} className={cn('transition-[filter] duration-150', setup && 'opacity-70')} />
                   {setup && <SetupRing share={setup.share} />}
                   {n > 0 ? (
                     <Count n={n} tone="alert" className="absolute -right-1 -bottom-1 h-4.5 min-w-4.5 ring-3 ring-bg-base-lowest" />
@@ -127,8 +126,8 @@ export function ProjectRail({
       {/* The '+' the place you are while a project is being added; once it exists, it takes the '+''s place — born there —
           and the '+' slides down under it (Theo, 2026-11-03). */}
       <RailItem key={`add-${projects.length}`} label={t('shell.addProject')} selected={adding} onClick={onAdd} className={born.size > 0 ? 'anim-rail-slide' : undefined}>
-        <Plate className={cn('size-12 rounded-2xl transition-colors duration-150', adding ? 'bg-selected text-default' : 'bg-surface-higher text-muted group-hover/rail:bg-selected group-hover/rail:text-default')}>
-          <Plus className="size-5" />
+        <Plate className={cn('size-8 rounded-control transition-colors duration-150', adding ? 'text-default' : 'text-muted group-hover/rail:text-default')}>
+          <Plus className="size-4" />
         </Plate>
       </RailItem>
       {/* At the column's foot, apart from the projects and drawn as tools, not places (Theo, 2026-11-02: « on a
@@ -180,25 +179,29 @@ export function ProjectRail({
  */
 function SetupRing({ share }: { share: number }): React.JSX.Element {
   return (
-    <svg aria-hidden viewBox="0 0 56 56" className="pointer-events-none absolute -inset-1 size-14">
-      <rect x="2" y="2" width="52" height="52" rx="18" fill="none" strokeWidth="2" className="stroke-text-faint/30" />
-      <rect x="2" y="2" width="52" height="52" rx="18" fill="none" strokeWidth="2" strokeLinecap="round" pathLength={100} strokeDasharray={`${Math.round(share * 100)} 100`} className="stroke-accent transition-[stroke-dasharray] duration-300" />
+    <svg aria-hidden viewBox="0 0 40 40" className="pointer-events-none absolute inset-0 size-10">
+      <rect x="1" y="1" width="38" height="38" rx="9" fill="none" strokeWidth="2" className="stroke-text-faint/30" />
+      <rect x="1" y="1" width="38" height="38" rx="9" fill="none" strokeWidth="2" strokeLinecap="round" pathLength={100} strokeDasharray={`${Math.round(share * 100)} 100`} className="stroke-accent transition-[stroke-dasharray] duration-300" />
     </svg>
   )
 }
 
-/** One place of the column: its pill at the left edge, its square, its name as the tooltip. */
-function RailItem({ label, selected = false, dot = false, onClick, className, children }: { label: string; selected?: boolean; dot?: boolean; onClick: () => void; className?: string; children: React.ReactNode }): React.JSX.Element {
+/** One place of the column: its square on its plate, its name as the tooltip. */
+function RailItem({ label, selected = false, onClick, className, children }: { label: string; selected?: boolean; onClick: () => void; className?: string; children: React.ReactNode }): React.JSX.Element {
+  // Linear's calm (2026-11-03): no Discord pill at the edge — the place you are sits on a soft plate, another lights
+  // under the pointer; something waiting is the count on its corner.
   return (
     <div className={cn('group/rail relative flex w-full shrink-0 justify-center', className)}>
-      <span
-        aria-hidden
+      <Pressable
+        onClick={onClick}
+        title={label}
+        aria-label={label}
+        aria-current={selected ? 'page' : undefined}
         className={cn(
-          'absolute top-1/2 left-0 w-1 -translate-y-1/2 rounded-r-full bg-text-default transition-[height,opacity] duration-150',
-          selected ? 'h-10' : dot ? 'h-2 group-hover/rail:h-5' : 'h-0 opacity-0 group-hover/rail:h-5 group-hover/rail:opacity-100',
+          'relative grid size-10 place-items-center rounded-control outline-none transition-colors duration-120 focus-visible:ring-2 focus-visible:ring-focus/50',
+          selected ? 'bg-selected ring-1 ring-border-normal' : 'hover:bg-hover',
         )}
-      />
-      <Pressable onClick={onClick} title={label} aria-label={label} aria-current={selected ? 'page' : undefined} className="relative rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-focus/50">
+      >
         {children}
       </Pressable>
     </div>

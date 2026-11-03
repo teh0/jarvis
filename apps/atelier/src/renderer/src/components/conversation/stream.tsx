@@ -189,9 +189,9 @@ function BlockLine({
     >
       {head !== null ? (
         <>
-          <AuthorAvatar author={author} working={working} className="absolute top-1 left-4" />
+          <AuthorAvatar author={author} working={working} size={28} className="absolute top-1 left-4" />
           <div className="flex min-w-0 items-baseline gap-2">
-            <span className="truncate text-md font-medium" style={{ color: authorColor(author) }}>
+            <span className="truncate text-sm font-medium" style={{ color: authorColor(author) }}>
               {name}
             </span>
             {head && (
@@ -203,7 +203,7 @@ function BlockLine({
         </>
       ) : (
         at && (
-          <time dateTime={at} title={FULL.format(new Date(at))} className="absolute top-1 left-0 w-16 text-right text-xs leading-5 text-muted opacity-0 group-hover/line:opacity-100">
+          <time dateTime={at} title={FULL.format(new Date(at))} className="absolute top-1 left-0 w-12 text-right text-xs leading-5 text-muted opacity-0 group-hover/line:opacity-100">
             {HOUR.format(new Date(at))}
           </time>
         )

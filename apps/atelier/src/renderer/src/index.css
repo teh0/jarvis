@@ -31,8 +31,8 @@
    * and the guard counts any other (`typeOutsideScale`). Which one where:
    *
    *   text-xs  12/16  secondary: a time, an id, a label over a value, a count, a hint
-   *   text-sm  14/18  the interface: rows, buttons, menus, fields, a card's content (the default)
-   *   text-md  15/22  what one reads at length: a conversation's messages, an author's name, a channel's name
+   *   text-sm  13/18  the interface: rows, buttons, menus, fields, a card's content (the default) — Linear's 13 (2026-11-03)
+   *   text-md  14/21  what one reads at length: a conversation's messages
    *   text-lg  18/24  a big figure in words
    *   font-normal 400 · font-medium 500 (a card's title, a choice, a name) · font-semibold 600 (an unread name, a badge)
    *   heading-sm 14/18 · heading-md 16/20 · heading-lg 18/24 (a dialog's, a question's title) · heading-xl 22/28 (a page's)
@@ -42,10 +42,10 @@
   --text-*: initial;
   --text-xs: 12px;
   --text-xs--line-height: 16px;
-  --text-sm: 14px;
+  --text-sm: 13px;
   --text-sm--line-height: 18px;
-  --text-md: 15px;
-  --text-md--line-height: 22px;
+  --text-md: 14px;
+  --text-md--line-height: 21px;
   --text-lg: 18px;
   --text-lg--line-height: 24px;
   --font-weight-*: initial;
@@ -70,9 +70,9 @@
    *   size-4.5 18 (a bar's button) · size-5 20 (a mark).
    *   The density's spacings and row heights (density.css: `p-space-*`, `h-row-*`), wherever the density must act.
    *   The widths a layout is cut into, named here once by what they hold (`w-column`, `max-w-reading`…): */
-  --container-rail: 72px;          /* the projects' rail */
+  --container-rail: 56px;          /* the projects' rail: 32 px squares, Linear's calm (2026-11-03) */
   --container-column: 248px;       /* a column: the channels, the settings' sections */
-  --container-user-bar: 304px;     /* spans the rail and the column, 8 px in from each side */
+  --container-user-bar: 288px;     /* spans the rail and the column, 8 px in from each side */
   --container-menu: 240px;         /* a menu that lists places */
   --container-sheet: 360px;        /* a toast, a side tracker */
   --container-members: 272px;      /* a channel's members, beside its thread */
