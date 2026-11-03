@@ -206,9 +206,10 @@
   --warning: var(--palette-amber);
   --warning-text: var(--palette-amber-light);
 
-  /* Controls: the main button is the accent, the others a grey layer; a field's ground, a veil that works on any ground. */
-  --control-primary-bg: var(--palette-cyan);
-  --control-primary-text: var(--palette-cyan-ink);
+  /* Controls: the main button in the strong ink, dark words on it, as Linear's and Vercel's (Theo, 2026-11-03: the colour
+     is kept for the states); the others a grey layer; a field's ground, a veil that works on any ground. */
+  --control-primary-bg: var(--text-strong);
+  --control-primary-text: var(--bg-frame);
   --control-secondary-bg: color-mix(in oklab, var(--palette-white) 5%, transparent);
   --input-bg: color-mix(in oklab, var(--palette-white) 3%, transparent);
 
@@ -329,8 +330,8 @@
   --success-text: var(--palette-green-light);
   --warning: var(--palette-amber);
   --warning-text: var(--palette-amber-light);
-  --control-primary-bg: var(--palette-cyan);
-  --control-primary-text: var(--palette-cyan-ink);
+  --control-primary-bg: var(--text-strong);
+  --control-primary-text: var(--bg-frame);
   --control-secondary-bg: color-mix(in oklab, var(--palette-layer) 12%, transparent);
   --input-bg: color-mix(in oklab, var(--palette-black) 8%, transparent);
   --chart-1: var(--palette-viz-1);
@@ -442,8 +443,8 @@
   --success-text: var(--palette-green-light);
   --warning: var(--palette-amber);
   --warning-text: var(--palette-amber-light);
-  --control-primary-bg: var(--palette-cyan);
-  --control-primary-text: var(--palette-cyan-ink);
+  --control-primary-bg: var(--text-strong);
+  --control-primary-text: var(--bg-frame);
   --control-secondary-bg: color-mix(in oklab, var(--palette-layer) 12%, transparent);
   --input-bg: color-mix(in oklab, var(--palette-white) 4%, transparent);
   --chart-1: var(--palette-viz-1);

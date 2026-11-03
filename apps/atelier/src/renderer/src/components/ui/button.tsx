@@ -4,7 +4,7 @@ import { cn } from "cn"
 import { Slot } from "radix-ui"
 
 /**
- * The kit's button (Discord's codes): one filled `primary` per area, `secondary` on a rule, `danger` only for what
+ * The kit's button (Discord's codes): one filled `primary` per area — white on the dark themes, no colour (Theo, 2026-11-03) —, `secondary` on a rule, `danger` only for what
  * destroys, `ghost` for a toolbar's word in the default ink, `quiet` for a toolbar's icon or word in the muted ink that
  * lights up under the pointer, `glyph` for a channel head's icon as Discord's (24 px, muted grey, the default ink under the
  * pointer, the strong one when its view is open — `aria-selected`, `aria-pressed` or an open popover —, no fill), `link` for a word inside a line. Radius 8, fixed heights, the focus ring of
@@ -17,7 +17,7 @@ const buttonVariants = cva(
     variants: {
       variant: {
         primary:
-          "border border-control-primary bg-control-primary font-medium text-control-primary hover:border-accent-hover hover:bg-accent-hover active:border-accent-pressed active:bg-accent-pressed [&_kbd]:border-transparent [&_kbd]:bg-current/12 [&_kbd]:text-current",
+          "border border-control-primary bg-control-primary font-medium text-control-primary hover:brightness-90 active:brightness-80 [&_kbd]:border-transparent [&_kbd]:bg-current/12 [&_kbd]:text-current",
         secondary:
           "border border-subtle bg-control-secondary font-medium text-strong hover:border-normal hover:bg-hover active:bg-active",
         danger:
