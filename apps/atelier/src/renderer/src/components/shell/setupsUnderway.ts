@@ -1,0 +1,42 @@
+// The projects being set up, and how far: read from what each setup declared, for the column of projects.
+import { useEffect, useState } from 'react'
+import type { Step } from '../../../../shared/flow'
+import { stateAt, titlesUnder } from '../../../../shared/flowAt'
+import type { Project } from '../../../../shared/types'
+
+/** A setup under way: the share of its workflow's phases behind it, and the step it stands at, in words. */
+export type SetupUnderway = { share: number; step: string }
+
+/**
+ * Each project whose setup follows a workflow and whose foundation isn't in its repository yet (not applied): how far
+ * it is, the phases done over all of them, half of the one at work counted. Read again every few seconds.
+ */
+export function useSetupsUnderway(projects: Project[]): Map<string, SetupUnderway> {
+  const [flows, setFlows] = useState<Step[]>([])
+  const [underway, setUnderway] = useState(new Map<string, SetupUnderway>())
+  useEffect(() => void window.atelier.workflows().then((w) => setFlows(w?.flows ?? [])), [])
+  const paths = projects.map((p) => p.path).join('\n')
+  useEffect(() => {
+    if (flows.length === 0) return
+    let alive = true
+    const read = async (): Promise<void> => {
+      const next = new Map<string, SetupUnderway>()
+      for (const path of paths.split('\n').filter(Boolean)) {
+        const [sketch, f] = await Promise.all([window.atelier.setupView.sketch(path), window.atelier.foundation(path)])
+        const flow = flows.find((x) => x.id === sketch.flow)
+        if (!flow || !sketch.step || f.source === 'repo') continue
+        const done = flow.steps.filter((s) => stateAt(flow, s.id, sketch.step) === 'done').length
+        const phase = flow.steps.find((s) => stateAt(flow, s.id, sketch.step) === 'current')
+        next.set(path, { share: (done + 0.5) / flow.steps.length, step: [phase?.title ?? '', ...titlesUnder(flow, sketch.step)].filter(Boolean).join(' · ') })
+      }
+      if (alive) setUnderway(next)
+    }
+    void read()
+    const timer = setInterval(() => void read(), 5000)
+    return () => {
+      alive = false
+      clearInterval(timer)
+    }
+  }, [flows, paths])
+  return underway
+}

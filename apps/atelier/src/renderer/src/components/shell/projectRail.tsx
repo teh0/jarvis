@@ -2,7 +2,7 @@ import { cn } from 'cn'
 import { Plate } from '@/components/ui/plate'
 import type { Project } from '../../../../shared/types'
 import { t } from '../../../../shared/i18n'
-import { Globe, Plus, Smartphone } from '@/components/ui/icons'
+import { Globe, PackageFill, Plus, Smartphone } from '@/components/ui/icons'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { pageName, type RecentPage } from '@/lib/recentPages'
 import { JarvisMark } from '@/components/ui/jarvis-mark'
@@ -10,6 +10,7 @@ import { ProjectSquare } from '@/components/project/projectSquare'
 import { Count } from '@/components/ui/pill'
 import { Pressable } from '@/components/ui/pressable'
 import { RailPlayer } from './player'
+import type { SetupUnderway } from './setupsUnderway'
 
 /**
  * The column of projects (GLOSSARY.md, 'The screen'), as Discord's servers: 72 px, Jarvis's face at the top for
@@ -22,8 +23,10 @@ export function ProjectRail({
   projects,
   selected,
   waitingIn,
+  underway,
   onHome,
   onProject,
+  onSetUp,
   onAdd,
   pages,
   browsing,
@@ -36,8 +39,12 @@ export function ProjectRail({
   /** the project on screen; '' for Home, null for neither */
   selected: string | null
   waitingIn: (project: string) => number
+  /** the projects being set up, and how far */
+  underway: Map<string, SetupUnderway>
   onHome: () => void
   onProject: (project: string) => void
+  /** a project being set up: its setup, where it stands */
+  onSetUp: (project: string) => void
   onAdd: () => void
   /** the web pages shown in the panel, the latest first (lib/recentPages.ts), and whether one is open */
   pages: RecentPage[]
@@ -58,10 +65,26 @@ export function ProjectRail({
       <RailRule />
       {projects.map((p) => {
         const n = waitingIn(p.path)
+        const setup = underway.get(p.path)
         return (
-          <RailItem key={p.path} label={p.name} selected={selected === p.path} dot={n > 0} onClick={() => onProject(p.path)}>
-            <ProjectSquare project={p.path} name={p.name} size={48} radius="var(--radius-2xl)" plain raised selected={selected === p.path} className={cn('transition-[filter] duration-150', selected === p.path ? 'brightness-125' : 'group-hover/rail:brightness-125')} />
-            <Count n={n} tone="alert" className="absolute -right-1 -bottom-1 h-4.5 min-w-4.5 ring-3 ring-bg-base-lowest" />
+          <RailItem
+            key={p.path}
+            label={setup ? t('shell.underway', { name: p.name, step: setup.step }) : p.name}
+            selected={selected === p.path}
+            dot={n > 0}
+            onClick={() => (setup ? onSetUp(p.path) : onProject(p.path))}
+          >
+            <ProjectSquare project={p.path} name={p.name} size={48} radius="var(--radius-2xl)" plain raised selected={selected === p.path} className={cn('transition-[filter] duration-150', setup && 'opacity-70', selected === p.path ? 'brightness-125' : 'group-hover/rail:brightness-125')} />
+            {setup && <SetupRing share={setup.share} />}
+            {n > 0 ? (
+              <Count n={n} tone="alert" className="absolute -right-1 -bottom-1 h-4.5 min-w-4.5 ring-3 ring-bg-base-lowest" />
+            ) : (
+              setup && (
+                <span className="absolute -right-1 -bottom-1 grid size-5 place-items-center rounded-full bg-accent text-bg-frame ring-3 ring-bg-base-lowest">
+                  <PackageFill className="size-3" />
+                </span>
+              )
+            )}
           </RailItem>
         )
       })}
@@ -110,6 +133,19 @@ export function ProjectRail({
         <RailPlayer rule={<RailRule />} />
       </div>
     </nav>
+  )
+}
+
+/**
+ * A project being set up (Theo, 2026-11-03: « afficher l'icône du projet comme en cours de création »): a line around
+ * its square that fills as its workflow's phases are done, in the accent, over a faint track.
+ */
+function SetupRing({ share }: { share: number }): React.JSX.Element {
+  return (
+    <svg aria-hidden viewBox="0 0 56 56" className="pointer-events-none absolute -inset-1 size-14">
+      <rect x="2" y="2" width="52" height="52" rx="18" fill="none" strokeWidth="2" className="stroke-text-faint/30" />
+      <rect x="2" y="2" width="52" height="52" rx="18" fill="none" strokeWidth="2" strokeLinecap="round" pathLength={100} strokeDasharray={`${Math.round(share * 100)} 100`} className="stroke-accent transition-[stroke-dasharray] duration-300" />
+    </svg>
   )
 }
 

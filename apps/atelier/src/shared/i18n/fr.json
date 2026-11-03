@@ -1795,6 +1795,7 @@
   "shell": {
     "home": "Accueil",
     "projects": "Projets",
+    "underway": "{{name}} · en création : {{step}}",
     "addProject": "Ajouter un projet",
     "search": "Rechercher ou lancer…",
     "group": {

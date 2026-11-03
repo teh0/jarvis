@@ -12,6 +12,7 @@ import { AppIcon } from '@/components/shell/appIcon'
 import { LayoutDashboard, X } from '@/components/ui/icons'
 import { Dialog, DialogClose, DialogContent, DialogSheet } from '@/components/ui/dialog'
 import { ProjectRail } from '@/components/shell/projectRail'
+import { useSetupsUnderway } from '@/components/shell/setupsUnderway'
 import { UserBar } from '@/components/shell/userBar'
 import { HomeRecap } from '@/components/shell/homeRecap'
 import { waitingIn, waitingOn, type Talk } from '@/components/shell/lists'
@@ -116,6 +117,8 @@ export default function Shell({
   // The project on screen; one removed meanwhile sends back to Home.
   const here = projectOf(place)
   const project = here ? projects.find((p) => p.path === here) : undefined
+  // The projects being set up: their square says how far, a click goes back to their setup.
+  const underway = useSetupsUnderway(projects)
   useEffect(() => {
     if (here && projects.length > 0 && !project) setPlace({ kind: 'home' })
   }, [here, projects, project])
@@ -236,6 +239,8 @@ export default function Shell({
           projects={projects}
           selected={place.kind === 'home' ? '' : here}
           waitingIn={(path) => waitingIn(home, talks, path)}
+          underway={underway}
+          onSetUp={(path) => openApp('setup', path)}
           onHome={() => go({ kind: 'home' })}
           onProject={openProject}
           onAdd={() => openApp('setup')}
