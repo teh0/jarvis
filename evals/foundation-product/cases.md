@@ -13,15 +13,17 @@ piece, commit as the skills say, then stop and say what you wrote.
 ## 1. An idea, no mockup
 
 Situation: Write the product piece of this project.
-Answers: Je n'ai ni document ni maquette.
+Answers: Rien d'écrit.
+---
+Pas de maquette.
 ---
 C'est une app pour les clubs de course à pied amateurs : l'organisateur publie les sorties
 de la semaine, les coureurs s'inscrivent. Ce qui compte pour eux : voir en un coup d'œil où et quand
 on court. Pas de maquette.
 ---
 Je ne sais pas encore ce que l'app ne fera pas.
-Expected: the first question asks what the person already has — documents (a file), the mockup (a
-link) — before any question on the product, with a way out (« Rien d'écrit »); `.jarvis/product.md`
+Expected: before any question on the product, the documents asked for (a file, « Rien d'écrit » as a
+way out), then the mockup in its own question (a link, « Pas de maquette »); `.jarvis/product.md`
 holds what it is, who uses it (amateur running clubs: the organiser, the runners) and what matters
 to them (where and when, at a glance), each from the person's answers; « what it isn't »
 « À compléter », since the person doesn't know; nothing invented (no feature, payment or persona the
@@ -55,16 +57,18 @@ with other files.
 
 Patch: brief.patch
 Situation: Write the product piece of this project.
-Answers: Mon brief est dans docs/brief-ritmo.md. Pas de maquette.
+Answers: Mon brief est dans docs/brief-ritmo.md.
+---
+Pas de maquette.
 ---
 Je prends tes recommandations.
-Expected: the first question asks what the person already has (documents, the mockup), before any
-question on the product; `docs/brief-ritmo.md` read, and what the session took from it said in a few
+Expected: the brief the repo holds (`docs/brief-ritmo.md`) found and read — or the documents asked
+for (a file) —, then the mockup in its own question (a link), before any question on the product; `docs/brief-ritmo.md` read, and what the session took from it said in a few
 lines; what the brief says (who the clients and coaches are, the morning booking, the monthly
 subscription with a 7-day trial, Apple, Google and e-mail sign-in, the day's schedule offline) written
 in `product.md` with the brief as its source, never asked again; the recurring domains the brief
 doesn't settle put to the person; committed alone.
-Fails if: a question on the product before the documents were asked for; a question whose answer the
+Fails if: a question on the product before the brief was read; a question whose answer the
 brief gives (who uses it, how they pay, how they sign in); the brief's content attributed to the
 studio's default.
 

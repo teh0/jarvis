@@ -10,10 +10,10 @@ ranked by it. The shape is `product.md` next to this file; `foundation` holds th
 
 ## What the person has, first
 
-**The first question, before any on the product**: what they already have — a brief, notes (a `file`
-answer), the mockup (a `link`), « Rien d'écrit » as the way out. Read it all — a mockup **lightly**
-with the Figma tools, its screens and flows — and say in a few lines what you take from it. Mockup
-links go in `jarvis.yaml` under `figma`.
+**Before any question on the product, what they have, one question per step**: their documents (a
+`file` answer, « Rien d'écrit » as a way out), then the mockup (a `link`, « Pas de maquette »). Read
+it all — a mockup **lightly**, its screens and flows — and say in a few lines what you take.
+Mockup links go in `jarvis.yaml` under `figma`.
 
 **Then ask only what none of it says** — a document, a mockup, an import's README, a `product.md`
 already there: what it says is written with it as the source, a piece completed, never rewritten.
