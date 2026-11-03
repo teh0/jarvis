@@ -8,6 +8,8 @@ import { keptCardOf } from '../../../../shared/keptAsk'
 import { t } from '../../../../shared/i18n'
 import { Inline, optionLabel, splitCost, splitQuestion, withOptions, type AskQuestion } from '@/components/question/ask'
 import { Pressable } from '@/components/ui/pressable'
+import { attachedFiles } from '@/components/conversation/attachments'
+import { FileCard } from '@/components/conversation/rows'
 import { Check, ChevronRight, Minus } from '@/components/ui/icons'
 import { QuestionFrame, Head, Mark } from '@/components/question/frame'
 
@@ -55,9 +57,19 @@ export function AnsweredQuestion({ item }: { item: Extract<ChatItem, { kind: 'qu
             qs.map((q, i) => (
               <li key={i} className="flex min-w-0 flex-col gap-0.5">
                 <span className="truncate text-xs text-subtle">{q.header?.trim() || splitQuestion(q).question}</span>
-                <span className={cn('text-sm', givenOf(i) ? 'text-default' : 'text-muted')}>
-                  <Inline text={givenOf(i) ? replyInOneLine(givenOf(i)) : t('questionCard.none')} />
-                </span>
+                {/* Files given as the answer: their cards, as in a message, never the paths the AI read. */}
+                {attachedFiles(givenOf(i)).files.length > 0 ? (
+                  <span className="flex min-w-0 flex-col gap-1.5 pt-1">
+                    {attachedFiles(givenOf(i)).text && <span className="text-sm text-default"><Inline text={attachedFiles(givenOf(i)).text} /></span>}
+                    {attachedFiles(givenOf(i)).files.map((f) => (
+                      <FileCard key={f} path={f} />
+                    ))}
+                  </span>
+                ) : (
+                  <span className={cn('text-sm', givenOf(i) ? 'text-default' : 'text-muted')}>
+                    <Inline text={givenOf(i) ? replyInOneLine(givenOf(i)) : t('questionCard.none')} />
+                  </span>
+                )}
               </li>
             ))
           )}

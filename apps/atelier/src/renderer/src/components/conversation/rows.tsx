@@ -83,7 +83,7 @@ export function YourWords({ item, ctx, jarvis = false }: { item: Extract<ChatIte
  * A file joined to your message, as an attachment on Discord: its kind on a tile, its name, its kind and folder in grey;
  * a click opens it with the Mac's own app for it (Preview for a PDF). The path, which the AI reads, on hover.
  */
-function FileCard({ path }: { path: string }): React.JSX.Element {
+export function FileCard({ path }: { path: string }): React.JSX.Element {
   const { name, kind, folder } = fileParts(path)
   return (
     <Pressable
