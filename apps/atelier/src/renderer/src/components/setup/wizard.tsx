@@ -229,24 +229,28 @@ function Journey({
       steps={steps}
       column={flow ? <FlowColumn flow={flow} at={sketch.step} each={sketch.each} waiting={ask !== null} /> : revision ? undefined : <BlankColumn />}
       bare
-      hint={hint}
+      // A setup that follows its workflow, now a page: its column says where it stands, it is left by going elsewhere —
+      // no foot but 'Resume' when its session stopped (Theo, 2026-11-03). A revision keeps its hint and its 'Close'.
+      hint={flow ? undefined : hint}
       onEscape={onClose}
       // Nothing beside the conversation until the code changes; then the project's tree with what changed (Theo,
       // 2026-10-26: nothing worth reading there until the code changes).
       aside={changed > 0 || creating ? <SetupFiles project={project} cwd={cwd} sketch={sketch} /> : undefined}
-      // No page to turn in a conversation: 'Close' (the setup goes on where it was when the window comes back), and
-      // 'Resume' when the session stopped.
       buttons={
-        <>
-          {!alive && (
-            <Button variant="secondary" size="sm" onClick={onResume}>
-              {t('setupView.resume')}
-            </Button>
-          )}
-          <Button variant="quiet" size="sm" onClick={onClose} title={t('assistant.closeWhy')}>
-            {t('common.close')}
-          </Button>
-        </>
+        !alive || !flow ? (
+          <>
+            {!alive && (
+              <Button variant="secondary" size="sm" onClick={onResume}>
+                {t('setupView.resume')}
+              </Button>
+            )}
+            {!flow && (
+              <Button variant="quiet" size="sm" onClick={onClose} title={t('assistant.closeWhy')}>
+                {t('common.close')}
+              </Button>
+            )}
+          </>
+        ) : undefined
       }
     >
       {/* The setup stays in the conversation (Theo, 2026-11-03): its questions are cards in the stream, no window. */}

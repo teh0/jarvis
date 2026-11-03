@@ -102,12 +102,15 @@ export function InstallerFrame({
         </div>
         {aside}
       </div>
-      <footer className="flex h-14 shrink-0 items-center gap-3 border-t border-subtle px-5">
-        {hint && <span className="min-w-0 truncate text-sm text-muted">{hint}</span>}
-        {left}
-        <span className="flex-1" />
-        <span className="flex shrink-0 items-center gap-2">{buttons}</span>
-      </footer>
+      {/* No foot when there is nothing to say nor press (a setup's conversation, its column saying where it stands). */}
+      {(hint || left || buttons) && (
+        <footer className="flex h-14 shrink-0 items-center gap-3 border-t border-subtle px-5">
+          {hint && <span className="min-w-0 truncate text-sm text-muted">{hint}</span>}
+          {left}
+          <span className="flex-1" />
+          <span className="flex shrink-0 items-center gap-2">{buttons}</span>
+        </footer>
+      )}
     </div>
   )
 }
