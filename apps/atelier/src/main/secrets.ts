@@ -75,6 +75,20 @@ export function secretsOf(project: string): SecretInfo[] {
   return rows.map((r) => ({ ...r, linked: r.scope === 'project' || links.has(r.name) }))
 }
 
+/** One secret's clear value, for the clipboard on a click (never the screen); null when missing or unreadable here. */
+export function secretValue(cipher: Cipher, scope: SecretScope, project: string, name: string): string | null {
+  if (!cipher.available()) return null
+  const r = db()
+    .prepare('select value from secret where scope = ? and name = ? and (? = \'studio\' or project = ?)')
+    .get(scope, name, scope, project) as { value: Uint8Array } | undefined
+  if (!r) return null
+  try {
+    return cipher.decrypt(Buffer.from(r.value))
+  } catch {
+    return null
+  }
+}
+
 /** The environment a project's sessions and commands receive: the linked studio secrets, then the project's (which win). */
 export function envFor(cipher: Cipher, project: string): Record<string, string> {
   if (!project || !cipher.available()) return {}

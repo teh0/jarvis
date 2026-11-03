@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { CopySecret } from '@/components/ui/copy-secret'
 import { KeyRound, Plus, Trash2 } from '@/components/ui/icons'
 import { Row } from '@/components/ui/row'
 import { cn } from 'cn'
@@ -56,7 +57,7 @@ export default function ProjectSecrets({ project }: { project: Project }): React
         <div className="flex flex-col">
           {own.length === 0 && <EmptyState inline>{t('projectSecrets.none')}</EmptyState>}
           {own.map((s) => (
-            <SecretRow key={s.name} s={s} onRemove={() => void window.atelier.secrets.remove('project', project.path, s.name).then(read)} />
+            <SecretRow key={s.name} s={s} onCopy={() => window.atelier.secrets.copy('project', project.path, s.name)} onRemove={() => void window.atelier.secrets.remove('project', project.path, s.name).then(read)} />
           ))}
         </div>
       </section>
@@ -78,6 +79,7 @@ export default function ProjectSecrets({ project }: { project: Project }): React
               s={s}
               linkable
               onLink={(on) => void window.atelier.secrets.link(project.path, s.name, on).then(read)}
+              onCopy={() => window.atelier.secrets.copy('studio', '', s.name)}
               onRemove={() => void window.atelier.secrets.remove('studio', '', s.name).then(read)}
             />
           ))}
@@ -132,11 +134,14 @@ function SecretRow({
   s,
   linkable,
   onLink,
+  onCopy,
   onRemove,
 }: {
   s: Secret
   linkable?: boolean
   onLink?: (on: boolean) => void
+  /** its value onto the clipboard, by the main process */
+  onCopy: () => Promise<boolean>
   onRemove: () => void
 }): React.JSX.Element {
   return (
@@ -156,6 +161,9 @@ function SecretRow({
           {t('projectSecrets.linked')}
         </label>
       )}
+      <span className="invisible group-hover:visible">
+        <CopySecret copy={onCopy} />
+      </span>
       <Button variant="quiet" size="icon-md" onClick={onRemove} className="invisible group-hover:visible" aria-label={t('projectSecrets.remove')}>
         <Trash2 />
       </Button>

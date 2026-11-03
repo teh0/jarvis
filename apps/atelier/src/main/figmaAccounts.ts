@@ -90,8 +90,8 @@ export function removeToken(id: number): void {
   setFigmaToken(id, { cipher: '', handle: '', addedAt: '', expiresAt: '' })
 }
 
-/** The clear token of an account, for a session's environment only; null without one. */
-function decrypted(id: number, cipher: Cipher): string | null {
+/** The clear token of an account, for a session's environment, or the clipboard on a click (never the screen); null without one. */
+export function decrypted(id: number, cipher: Cipher): string | null {
   const stored = figmaTokenCipher(id)
   if (!stored || !cipher.available()) return null
   try {

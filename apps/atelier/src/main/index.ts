@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import { spotifyCommand, spotifyOpen, spotifyState } from './spotify.js'
-import { app, shell, BrowserWindow, dialog, ipcMain, protocol, Notification, net } from 'electron'
+import { app, shell, BrowserWindow, clipboard, dialog, ipcMain, protocol, Notification, net } from 'electron'
 import { join, extname, basename, dirname } from 'node:path'
 import { readFileSync, writeFileSync, existsSync, readdirSync, rmSync, statSync, appendFileSync } from 'node:fs'
 import { trustFolder } from './trust.js'
@@ -79,7 +79,7 @@ import {
   clearTelegramTopics,
   shipmentsWaitingPerson,
 } from './db.js'
-import { addToken, checkToken, removeToken, sessionFigma, figmaNote } from './figmaAccounts.js'
+import { addToken, checkToken, decrypted as decryptedFigmaToken, removeToken, sessionFigma, figmaNote } from './figmaAccounts.js'
 import * as telegram from './telegram.js'
 import { wroteInstead } from '../shared/reply.js'
 import { electronCipher, nodeFetch, figmaPopups, displayState, signIn, signOut } from './figmaDisplay.js'
@@ -1602,6 +1602,18 @@ app.whenReady().then(() => {
       })
     }
   }, 30_000)
+  /**
+   * A secret copied on a click (Theo, 2026-11-03: copy a token from one Jarvis to another): decrypted here, put on the
+   * clipboard, never sent to the screen; the clipboard is emptied after a minute if it still holds it.
+   */
+  const copySecret = (value: string | null): boolean => {
+    if (!value) return false
+    clipboard.writeText(value)
+    setTimeout(() => clipboard.readText() === value && clipboard.clear(), 60_000)
+    return true
+  }
+  ipcMain.handle('secrets:copy', (_e, scope: secrets.SecretScope, project: string, name: string) => copySecret(secrets.secretValue(electronCipher, scope, project, name)))
+  ipcMain.handle('figma:copyToken', (_e, id: number) => copySecret(decryptedFigmaToken(Number(id), electronCipher)))
   ipcMain.handle('secrets:list', (_e, project: string) => secrets.secretsOf(project))
   ipcMain.handle('secrets:set', (_e, scope: secrets.SecretScope, project: string, name: string, value: string) =>
     secrets.setSecret(electronCipher, scope, project, String(name ?? '').trim(), String(value ?? '')),

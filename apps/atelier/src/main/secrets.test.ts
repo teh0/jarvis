@@ -98,3 +98,13 @@ describe('the secret store', () => {
     expect(s.envFor(cipher, '/p/basta').STRIPE_TEST_KEY).toBe('sk_test_1')
   })
 })
+
+describe('a secret copied', () => {
+  it("gives the clear value of the project's or the studio's, and nothing for one that doesn't exist", () => {
+    s.setSecret(cipher, 'project', '/p/copy', 'API_KEY', 'proj-value')
+    s.setSecret(cipher, 'studio', '', 'SHARED_KEY', 'studio-value')
+    expect(s.secretValue(cipher, 'project', '/p/copy', 'API_KEY')).toBe('proj-value')
+    expect(s.secretValue(cipher, 'studio', '', 'SHARED_KEY')).toBe('studio-value')
+    expect(s.secretValue(cipher, 'project', '/p/other', 'API_KEY')).toBeNull()
+  })
+})

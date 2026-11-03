@@ -209,6 +209,8 @@ const atelier = {
     set: (scope: 'project' | 'studio', project: string, name: string, value: string): Promise<{ ok: boolean; reason: string }> =>
       ipcRenderer.invoke('secrets:set', scope, project, name, value),
     remove: (scope: 'project' | 'studio', project: string, name: string): Promise<void> => ipcRenderer.invoke('secrets:remove', scope, project, name),
+    /** onto the clipboard, decrypted in the main process: the value never reaches the screen */
+    copy: (scope: 'project' | 'studio', project: string, name: string): Promise<boolean> => ipcRenderer.invoke('secrets:copy', scope, project, name),
     link: (project: string, name: string, on: boolean): Promise<void> => ipcRenderer.invoke('secrets:link', project, name, on),
     requests: (): Promise<{ id: number; project: string; folder: string; session: string; name: string; why: string; created_at: string; inEnv: string[] }[]> =>
       ipcRenderer.invoke('secrets:requests'),
@@ -262,6 +264,8 @@ const atelier = {
     ipcRenderer.invoke('figma:fileAccount', id, account),
   /** The Figma accounts: names, and who their token belongs to — never the token. */
   figmaAccounts: (): Promise<FigmaAccount[]> => ipcRenderer.invoke('figma:accounts'),
+  /** an account's token onto the clipboard, decrypted in the main process */
+  copyFigmaToken: (id: number): Promise<boolean> => ipcRenderer.invoke('figma:copyToken', id),
   addFigmaAccount: (name: string): Promise<FigmaAccount[]> => ipcRenderer.invoke('figma:accountAdd', name),
   removeFigmaAccount: (id: number): Promise<FigmaAccount[]> => ipcRenderer.invoke('figma:accountRemove', id),
   /** Hand a token over once: tested by /v1/me, encrypted in the main process, never sent back. */

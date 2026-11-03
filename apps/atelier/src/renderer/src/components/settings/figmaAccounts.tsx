@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Login, Logout, Plus, SquareArrowOutUpRight } from '@/components/ui/icons'
 import { Button } from '@/components/ui/button'
+import { CopySecret } from '@/components/ui/copy-secret'
 import { Input } from '@/components/ui/input'
 import { StateLabel } from '@/components/ui/state'
 import { AccountSquare, RowGroup, SettingsRow } from '@/components/settings/section'
@@ -197,6 +198,7 @@ function Account({
         <Button variant="secondary" size="sm" onClick={() => setTokenForm((v) => !v)}>
           {a.token ? t('figmaAccounts.changeToken') : t('figmaAccounts.addToken')}
         </Button>
+        {a.token && <CopySecret copy={() => window.atelier.copyFigmaToken(a.id)} label={t('copySecret.copyToken')} />}
         {a.token && (
           <Button
             variant="ghost"

@@ -154,6 +154,7 @@
       "release": "Comment le projet part en prod : la livraison le suit."
     }
   },
+  "copySecret": { "copy": "Copier", "copyToken": "Copier le jeton", "done": "Copié", "failed": "Illisible ici", "hint": "Dans le presse-papiers, jamais affiché ; effacé au bout d’une minute" },
   "projectBanner": {
     "none": "Pas encore de fondation",
     "noneDetail": "Jarvis ne connaît encore ni le produit, ni ses règles, ni comment il se livre.",
