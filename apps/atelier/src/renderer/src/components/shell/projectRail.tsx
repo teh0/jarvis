@@ -2,7 +2,8 @@ import { cn } from 'cn'
 import { Plate } from '@/components/ui/plate'
 import type { Project } from '../../../../shared/types'
 import { t } from '../../../../shared/i18n'
-import { Globe, PackageFill, Plus, Smartphone } from '@/components/ui/icons'
+import { FolderOpen, Globe, PackageFill, Plus, Smartphone, Trash2 } from '@/components/ui/icons'
+import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { pageName, type RecentPage } from '@/lib/recentPages'
 import { JarvisMark } from '@/components/ui/jarvis-mark'
@@ -27,6 +28,7 @@ export function ProjectRail({
   onHome,
   onProject,
   onSetUp,
+  onRemove,
   onAdd,
   pages,
   browsing,
@@ -45,6 +47,8 @@ export function ProjectRail({
   onProject: (project: string) => void
   /** a project being set up: its setup, where it stands */
   onSetUp: (project: string) => void
+  /** out of Jarvis (its folder stays on the Mac) */
+  onRemove: (project: string) => void
   onAdd: () => void
   /** the web pages shown in the panel, the latest first (lib/recentPages.ts), and whether one is open */
   pages: RecentPage[]
@@ -66,26 +70,50 @@ export function ProjectRail({
       {projects.map((p) => {
         const n = waitingIn(p.path)
         const setup = underway.get(p.path)
+        // A right click, as Discord's servers: back to the setup, the project itself, or out of Jarvis — the way out of a
+        // project being set up, whose click goes to its setup (Theo, 2026-11-03).
         return (
-          <RailItem
-            key={p.path}
-            label={setup ? t('shell.underway', { name: p.name, step: setup.step }) : p.name}
-            selected={selected === p.path}
-            dot={n > 0}
-            onClick={() => (setup ? onSetUp(p.path) : onProject(p.path))}
-          >
-            <ProjectSquare project={p.path} name={p.name} size={48} radius="var(--radius-2xl)" plain raised selected={selected === p.path} className={cn('transition-[filter] duration-150', setup && 'opacity-70', selected === p.path ? 'brightness-125' : 'group-hover/rail:brightness-125')} />
-            {setup && <SetupRing share={setup.share} />}
-            {n > 0 ? (
-              <Count n={n} tone="alert" className="absolute -right-1 -bottom-1 h-4.5 min-w-4.5 ring-3 ring-bg-base-lowest" />
-            ) : (
-              setup && (
-                <span className="absolute -right-1 -bottom-1 grid size-5 place-items-center rounded-full bg-accent text-bg-frame ring-3 ring-bg-base-lowest">
-                  <PackageFill className="size-3" />
-                </span>
-              )
-            )}
-          </RailItem>
+          <ContextMenu key={p.path}>
+            <ContextMenuTrigger asChild>
+              <div className="w-full">
+                <RailItem
+                  label={setup ? t('shell.underway', { name: p.name, step: setup.step }) : p.name}
+                  selected={selected === p.path}
+                  dot={n > 0}
+                  onClick={() => (setup ? onSetUp(p.path) : onProject(p.path))}
+                >
+                  <ProjectSquare project={p.path} name={p.name} size={48} radius="var(--radius-2xl)" plain raised selected={selected === p.path} className={cn('transition-[filter] duration-150', setup && 'opacity-70', selected === p.path ? 'brightness-125' : 'group-hover/rail:brightness-125')} />
+                  {setup && <SetupRing share={setup.share} />}
+                  {n > 0 ? (
+                    <Count n={n} tone="alert" className="absolute -right-1 -bottom-1 h-4.5 min-w-4.5 ring-3 ring-bg-base-lowest" />
+                  ) : (
+                    setup && (
+                      <span className="absolute -right-1 -bottom-1 grid size-5 place-items-center rounded-full bg-accent text-bg-frame ring-3 ring-bg-base-lowest">
+                        <PackageFill className="size-3" />
+                      </span>
+                    )
+                  )}
+                </RailItem>
+              </div>
+            </ContextMenuTrigger>
+            <ContextMenuContent>
+              {setup && (
+                <ContextMenuItem onSelect={() => onSetUp(p.path)}>
+                  <PackageFill />
+                  {t('shell.resumeSetup')}
+                </ContextMenuItem>
+              )}
+              <ContextMenuItem onSelect={() => onProject(p.path)}>
+                <FolderOpen />
+                {t('shell.openProject')}
+              </ContextMenuItem>
+              <ContextMenuSeparator />
+              <ContextMenuItem variant="destructive" onSelect={() => onRemove(p.path)}>
+                <Trash2 />
+                {t('shell.remove')}
+              </ContextMenuItem>
+            </ContextMenuContent>
+          </ContextMenu>
         )
       })}
       <RailItem label={t('shell.addProject')} onClick={onAdd}>

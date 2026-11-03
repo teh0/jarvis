@@ -1796,6 +1796,8 @@
     "home": "Accueil",
     "projects": "Projets",
     "underway": "{{name}} · en création : {{step}}",
+    "resumeSetup": "Reprendre la mise en place",
+    "openProject": "Ouvrir le projet",
     "addProject": "Ajouter un projet",
     "search": "Rechercher ou lancer…",
     "group": {

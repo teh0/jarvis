@@ -241,6 +241,14 @@ export default function Shell({
           waitingIn={(path) => waitingIn(home, talks, path)}
           underway={underway}
           onSetUp={(path) => openApp('setup', path)}
+          onRemove={(path) => {
+            const p = projects.find((x) => x.path === path)
+            if (!p) return
+            // A setup under way stops with it: no session left working on a project Jarvis forgot.
+            if (underway.has(path)) void window.atelier.stopProjectSession(path, 'setup')
+            if (here === path) go({ kind: 'home' })
+            removeProject(p)
+          }}
           onHome={() => go({ kind: 'home' })}
           onProject={openProject}
           onAdd={() => openApp('setup')}
