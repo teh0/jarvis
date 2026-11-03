@@ -90,19 +90,20 @@ export function DiffView({
   const dir = path.split('/').slice(0, -1).join('/')
   return (
     <div data-slot="diff-view" className={cn('flex min-h-0 flex-1 flex-col', className)}>
-      <div className={cn('flex h-10 shrink-0 items-center gap-3 border-b border-subtle text-sm', onBack ? 'pr-4 pl-2' : 'px-4')}>
+      <div className={cn('@container flex h-10 shrink-0 items-center gap-3 border-b border-subtle text-sm', onBack ? 'pr-4 pl-2' : 'px-4')}>
         {onBack && (
           <Button variant="quiet" size="icon-xs" type="button" onClick={onBack} className="-mr-1" title={t('files.back')} aria-label={t('files.back')}>
             <ArrowLeft className="size-3.5" />
           </Button>
         )}
         {/* The folder gives way, never the file's name. */}
-        <span className="flex min-w-0 flex-1 font-mono" title={path}>
+        <span className="flex min-w-0 flex-1 overflow-hidden font-mono" title={path}>
           {dir && <span className="min-w-0 truncate text-muted">{dir}/</span>}
           <span className="shrink-0 text-default">{path.split('/').pop()}</span>
         </span>
         {fresh && mark !== undefined && mark !== 'U' ? null : fresh ? (
-          <span className="text-success-text">{t('fileReader.new')}</span>
+          // Narrow, the name keeps the room: « new » gives way first.
+          <span className="hidden shrink-0 whitespace-nowrap text-success-text @sm:inline">{t('fileReader.new')}</span>
         ) : (
           <span className="shrink-0 font-mono tabular-nums">
             <span className="text-success-text">+{added}</span> <span className="text-danger-text">−{removed}</span>
