@@ -10,9 +10,10 @@ export type FlowState = 'done' | 'current' | 'todo'
 /** Every step's path, depth first, a composed step before its own: the flow's order. */
 export const flowPaths = (s: Step, prefix = ''): string[] => s.steps.flatMap((c) => [`${prefix}${c.id}`, ...flowPaths(c, `${prefix}${c.id}/`)])
 
-/** A step's state, given the path declared ('' before any: all to come). */
-export function stateAt(flow: Step, path: string, at: string): FlowState {
+/** A step's state, given the path declared ('' before any: all to come) and whether the flow was declared over. */
+export function stateAt(flow: Step, path: string, at: string, over = false): FlowState {
   if (!at) return 'todo'
+  if (over) return 'done'
   if (at === path || at.startsWith(`${path}/`)) return 'current'
   const order = flowPaths(flow)
   return order.indexOf(path) >= 0 && order.indexOf(path) < order.indexOf(at) ? 'done' : 'todo'

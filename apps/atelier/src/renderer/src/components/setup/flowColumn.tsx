@@ -35,7 +35,7 @@ export function useFlow(name: string): Step | null {
  * small dots on the same line, their names aligned with the phases'; the gates where the person picks the way on
  * aren't drawn — at one, the step before it waits —; a step done per item lists its items under it.
  */
-export function FlowColumn({ flow, at, each, waiting }: { flow: Step; at: string; each?: { step: string; items: string[]; at: string }; waiting: boolean }): React.JSX.Element {
+export function FlowColumn({ flow, at, each, waiting, over = false }: { flow: Step; at: string; each?: { step: string; items: string[]; at: string }; waiting: boolean; over?: boolean }): React.JSX.Element {
   // Every phase open with its steps (Theo, 2026-11-03: « afficher par défaut les étapes et les sous-étapes »); a click folds one.
   const [folded, setFolded] = useState<Set<string>>(new Set())
   const toggle = (id: string): void => setFolded((f) => (f.has(id) ? new Set([...f].filter((x) => x !== id)) : new Set([...f, id])))
@@ -45,7 +45,7 @@ export function FlowColumn({ flow, at, each, waiting }: { flow: Step; at: string
         {/* The one line, through every disc and dot. */}
         <span aria-hidden className="absolute top-5 bottom-5 left-7 w-0.5 -translate-x-1/2 rounded-full bg-text-strong/12" />
         {flow.steps.map((phase) => {
-          const state = stateAt(flow, phase.id, at)
+          const state = stateAt(flow, phase.id, at, over)
           const look: PipelineState = state === 'done' ? 'done' : state === 'current' ? (waiting ? 'waiting' : 'running') : 'todo'
           const shown = !folded.has(phase.id) && phase.steps.length > 0
           return (
@@ -65,7 +65,7 @@ export function FlowColumn({ flow, at, each, waiting }: { flow: Step; at: string
                   )}
                 </span>
               </Pressable>
-              {shown && <StepTimeline flow={flow} phase={phase} at={at} each={each} waiting={waiting} />}
+              {shown && <StepTimeline flow={flow} phase={phase} at={at} each={each} waiting={waiting} over={over} />}
             </li>
           )
         })}
@@ -114,7 +114,7 @@ function StepRow({ state, waiting, title }: { state: string; waiting: boolean; t
 }
 
 /** The steps under a phase, on the phases' own line. */
-function StepTimeline({ flow, phase, at, each, waiting }: { flow: Step; phase: Step; at: string; each?: { step: string; items: string[]; at: string }; waiting: boolean }): React.JSX.Element {
+function StepTimeline({ flow, phase, at, each, waiting, over }: { flow: Step; phase: Step; at: string; each?: { step: string; items: string[]; at: string }; waiting: boolean; over: boolean }): React.JSX.Element {
   const all = leavesOf(phase, phase.id, '')
   const atGate = all.find((l) => l.path === at)?.gate === true
   const leaves = all.filter((l) => !l.gate)
@@ -122,7 +122,7 @@ function StepTimeline({ flow, phase, at, each, waiting }: { flow: Step; phase: S
   return (
     <ol className="flex flex-col py-1">
       {leaves.map((l, k) => {
-        const state = l.path === before ? 'current' : stateAt(flow, l.path, at)
+        const state = over ? 'done' : l.path === before ? 'current' : stateAt(flow, l.path, at)
         const head = l.block && l.block !== leaves[k - 1]?.block
         return (
           <li key={l.path} className="flex flex-col">

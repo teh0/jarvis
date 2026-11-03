@@ -38,7 +38,8 @@ No `next`: the step below. After the last step of a step holding steps: that ste
    Done when its skill says so, or the person answered.
 4. **A step that doesn't apply** is entered all the same, then passed in one line saying why.
 5. **Go where `next` leads.** A way back (« à revoir ») is entering that step again, the
-   correction in hand. Done when the top step's last step is done.
+   correction in hand. Done when the top step's last step is done and declared so (`done`): until
+   then, the person's screen shows you at work.
 
 ## Red flags
 

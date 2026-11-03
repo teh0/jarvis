@@ -24,7 +24,7 @@ import { join, dirname, resolve } from 'node:path'
 // The one rule for a shipment's links, shared with the screen (bundled with this file by build:mcp).
 import { checkShipmentLinks, shipmentLinksOf } from '../shared/shipmentLinks.mjs'
 import { ANSWERS, PREVIEWS } from '../shared/questionForms.mjs'
-import { checkStep } from '../shared/flowPaths.mjs'
+import { checkDone, checkStep } from '../shared/flowPaths.mjs'
 import { fileURLToPath } from 'node:url'
 import { baseBranchOf } from '../shared/foundationBase.mjs'
 import { linkEnvs } from '../shared/envLinks.mjs'
@@ -263,6 +263,8 @@ export function mergeSketch(stored, a) {
   // A step done per item keeps its list — the step it belongs to, its items, the one at work —, kept once the step is
   // over so the screen still shows them done; the next step listed replaces it.
   if (typeof a.step === 'string') out.step = a.step
+  // The flow over, as the session declared it; a step entered after reopens it.
+  out.done = a.done === true || (out.done === true && typeof a.step !== 'string')
   if (Array.isArray(a.items)) out.each = { step: out.step, items: a.items.map(String), at: '' }
   if (typeof a.item === 'string' && out.each) out.each = { ...out.each, at: a.item }
   return out
@@ -721,6 +723,7 @@ const TOOLS = [
             "entering a step done once per item (`each` in the flow): all its items, in order, a few words each in the person's language (« Onboarding », « Paiement »…). The screen lists them under the step.",
         },
         item: { type: 'string', description: 'in a step done per item: the one you are on now, as written in `items`; the ones before it show as done' },
+        done: { type: 'boolean', description: "true once the flow's last step is done: the screen shows the end. Refused before that step." },
         chapters: {
           type: 'array',
           description: "a revision's chapters, all of them, in order (replaced whole); a setup that follows a flow declares its step instead",
@@ -1385,10 +1388,15 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const refused = checkStep(flow, String(a.step), flowText, flow === was.flow ? String(was.step ?? '') : '', askedSinceStep)
         if (refused) return textResult(refused, true)
       }
+      if (a.done === true) {
+        const was = JSON.parse(row.sketch || '{}')
+        const refused = checkDone(String(a.flow ?? was.flow ?? ''), String(a.step ?? was.step ?? ''), flowText)
+        if (refused) return textResult(refused, true)
+      }
       const p = mergeSketch(row.sketch, a)
       if (a.step !== undefined) askedSinceStep = false
       db.prepare('update project set sketch = ? where path = ?').run(JSON.stringify(p), PROJECT)
-      return textResult(p.step ? `On screen: ${p.flow}, at « ${p.step} ».` : `On screen: ${p.chapters.length} chapter(s), ${p.stakes.length} stake(s), ${p.parts.length} part(s).`)
+      return textResult(p.done ? `On screen: ${p.flow}, done.` : p.step ? `On screen: ${p.flow}, at « ${p.step} ».` : `On screen: ${p.chapters.length} chapter(s), ${p.stakes.length} stake(s), ${p.parts.length} part(s).`)
     }
 
     case 'secret_set': {

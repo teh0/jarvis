@@ -18,7 +18,7 @@ import { READING, EVERY, NEW, journey, later } from '@/components/setup/steps'
 import { SetupFiles, Apply } from '@/components/setup/apply'
 import { BlankColumn, FlowColumn, useFlow } from '@/components/setup/flowColumn'
 import { LivePiece, useLatestPiece } from '@/components/setup/livePiece'
-import { flowPaths, stateAt, titlesUnder } from '../../../../shared/flowAt'
+import { stateAt, titlesUnder } from '../../../../shared/flowAt'
 
 /**
  * Bringing a project into Jarvis (langage.md, 'Jarvis OS', slice 4 of the redesign): the structure of a setup
@@ -150,9 +150,8 @@ function Journey({
     look: c.state === 'done' ? 'done' : c.state === 'active' ? 'current' : 'later',
     waiting: c.state === 'active' && ask !== null,
   }))
-  // The end: the workflow's last step declared and its work over (nothing running, nothing asked).
-  const last = flow ? flowPaths(flow).at(-1) : undefined
-  const finishing = (flow ? !!last && sketch.step === last && !working : done) && !ask
+  // The end: the session declared its workflow done — never guessed from a pause between two commands — and nothing asked.
+  const finishing = (flow ? sketch.done : done) && !ask
   const steps = journey(chapterSteps, created, finishing)
   const apply = useApply(project.path, onApplied)
 
@@ -162,7 +161,7 @@ function Journey({
       <InstallerFrame
         title={named}
         steps={steps}
-        column={flow ? <FlowColumn flow={flow} at={sketch.step} each={sketch.each} waiting={false} /> : revision ? undefined : <BlankColumn />}
+        column={flow ? <FlowColumn flow={flow} at={sketch.step} each={sketch.each} waiting={false} over /> : revision ? undefined : <BlankColumn />}
         hint={t('assistant.hint.end')}
         onEscape={onClose}
         onEnter={() => {
@@ -200,7 +199,7 @@ function Journey({
           {flow ? (
             <section className="flex flex-col">
               <SectionHeader className="flex h-7 items-center px-0">{t('assistant.end.written')}</SectionHeader>
-              <FactRows rows={flow.steps.filter((p) => stateAt(flow, p.id, sketch.step) === 'done').map((p) => [p.title, t('assistant.done'), CheckFilled])} />
+              <FactRows rows={flow.steps.filter((p) => stateAt(flow, p.id, sketch.step, sketch.done) === 'done').map((p) => [p.title, t('assistant.done'), CheckFilled])} />
             </section>
           ) : (
             chapters.some((c) => c.state === 'done') && (

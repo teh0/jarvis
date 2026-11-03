@@ -82,3 +82,14 @@ export function checkStep(flow, step, load, from = '', asked = true) {
   if (leaves[was].next.some((p) => firstOf(p) === step)) return ''
   return `Refused: after « ${from} » comes « ${leaves[was + 1].path} ». Declare it — and if it doesn't apply, pass it in one line saying why.`
 }
+
+/**
+ * A setup declaring its flow over (`project_sketch` with `done`), standing at `at`: '' when that is the flow's last
+ * step, else the refusal saying what remains.
+ */
+export function checkDone(flow, at, load) {
+  const text = flow ? load(flow) : null
+  if (!text) return `Refused: « ${flow} » is no workflow.`
+  const last = leafSteps(text, load).at(-1)?.path
+  return at === last ? '' : `Refused: the flow ends at « ${last} », and you are at « ${at || 'no step yet'} ». Walk it there, then declare it done.`
+}

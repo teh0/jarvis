@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { parseFlow, type Step } from './flow'
-import { checkStep, stepPaths } from './flowPaths.mjs'
+import { checkDone, checkStep, stepPaths } from './flowPaths.mjs'
 
 const root = join(__dirname, '..', '..', '..', '..', 'skills')
 const load = (skill: string): string | null => (existsSync(join(root, skill, 'flow.yaml')) ? readFileSync(join(root, skill, 'flow.yaml'), 'utf8') : null)
@@ -41,5 +41,13 @@ describe('checkStep', () => {
     expect(check('product/sources', 'rules/release')).toBe('')
     expect(check('build', 'rules/release')).toBe('')
     expect(checkStep('import-project', 'product/sources', load, 'repo/understood')).toBe('')
+  })
+})
+
+describe('checkDone', () => {
+  it('ends a flow at its last step only', () => {
+    expect(checkDone('create-project', 'build', load)).toBe('')
+    expect(checkDone('create-project', 'rules/release', load)).toContain('build')
+    expect(checkDone('import-project', 'tidy', load)).toBe('')
   })
 })

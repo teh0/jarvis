@@ -25,6 +25,8 @@ export type ProjectSketch = {
    *  screen draws the flow's phases from them; a revision declares chapters instead */
   flow: string
   step: string
+  /** the flow over, as the session declared it at its last step: the screen shows the end */
+  done: boolean
   /** the last step done once per item (`each`): which, its items as the session listed them, the one at work */
   each: { step: string; items: string[]; at: string }
   chapters: SketchChapter[]
@@ -47,6 +49,7 @@ export type ProjectSketch = {
 export const EMPTY_SKETCH: ProjectSketch = {
   flow: '',
   step: '',
+  done: false,
   each: { step: '', items: [], at: '' },
   chapters: [],
   boxes: [],
@@ -75,6 +78,7 @@ export function sketchOf(json: string | null | undefined): ProjectSketch {
   return {
     flow: text(raw.flow),
     step: text(raw.step),
+    done: raw.done === true,
     each: (() => {
       const e = (typeof raw.each === 'object' && raw.each !== null ? raw.each : {}) as Record<string, unknown>
       return { step: text(e.step), items: Array.isArray(e.items) ? e.items.filter((x): x is string => typeof x === 'string') : [], at: text(e.at) }
