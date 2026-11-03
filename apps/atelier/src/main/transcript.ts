@@ -133,6 +133,27 @@ function findTranscript(session: string): string | null {
 }
 
 /**
+ * Was a conversation cut in the middle of its work (Jarvis quit under it)? Its last turn didn't end: a tool call left
+ * without its result (a question waiting, a command running), or a message not answered yet. A turn that ended —
+ * the AI's last word said — is a conversation at rest.
+ */
+export function cutMidTurn(session: string): boolean {
+  const p = transcriptPath(session) ?? findTranscript(session)
+  if (!p) return false
+  try {
+    const lines = readFileSync(p, 'utf8').trimEnd().split('\n').reverse()
+    for (const l of lines) {
+      const r = JSON.parse(l) as { type?: string; isSidechain?: boolean; message?: { stop_reason?: string | null } }
+      if (r.isSidechain || (r.type !== 'assistant' && r.type !== 'user')) continue
+      return !(r.type === 'assistant' && r.message?.stop_reason === 'end_turn')
+    }
+  } catch {
+    /* unreadable: at rest */
+  }
+  return false
+}
+
+/**
  * Does a session's transcript exist on disk? It is the only way to know
  * whether `--resume` has something to resume: an id minted but never used —
  * a session killed before its first turn — would make the resume fail.

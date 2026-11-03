@@ -24,7 +24,7 @@ import {
 } from './db.js'
 import type { Ask, RunRow, TicketRow } from '../shared/entities.js'
 import { termTicket, TICKET } from '../shared/entities.js'
-import { jarvisRole, jarvisKickoff, revisionKickoff, setupResumeKickoff, setupRestartKickoff, reposRole, JARVIS_TOOLS, type JarvisJob } from './jarvis.js'
+import { jarvisRole, jarvisKickoff, revisionKickoff, setupResumeKickoff, restartKickoff, reposRole, JARVIS_TOOLS, type JarvisJob } from './jarvis.js'
 import { FOUNDATION_VERSION } from '../shared/foundationVersion.js'
 import * as chat from './chat.js'
 import { planReading, planUsage, refreshPlan } from './planUsage.js'
@@ -825,8 +825,6 @@ app.whenReady().then(() => {
   const revisions = new Set<string>()
   /** A setup whose session stopped mid-way: the step it had declared, where the next one takes over. */
   const resumeAt = new Map<string, { flow: string; step: string }>()
-  /** A setup whose own conversation resumes after a restart: the step it stood at, to tell it to go on. */
-  const restarted = new Map<string, string>()
 
   const startProjectSession = async (
     project: string,
@@ -891,8 +889,7 @@ app.whenReady().then(() => {
         // the session may still declare the other.
         const was = sketchOf(projectSketch(project))
         if (revisions.has(project)) clearProjectSketch(project)
-        else if (resuming) restarted.set(project, was.step)
-        else if (was.flow && was.step) resumeAt.set(project, was)
+        else if (was.flow && was.step && !resuming) resumeAt.set(project, was)
         else setProjectSketch(project, JSON.stringify({ flow: repoIsEmpty(project) ? 'create-project' : 'import-project' }))
         // Its conversation kept, to be resumed after a restart.
         writeFileSync(conversationFile(setupFolder), session)
@@ -912,13 +909,14 @@ app.whenReady().then(() => {
     }
     const resumed = kind === 'setup' ? resumeAt.get(project) : undefined
     resumeAt.delete(project)
-    const back = kind === 'setup' ? restarted.get(project) : undefined
-    restarted.delete(project)
+    // Any conversation Jarvis quit under in the middle of its work — a discussion, a mission's brain, a setup — hears it
+    // when it resumes, and goes on: its question asked again, its cut command checked.
+    const cut = resuming && !message.trim() && transcript.cutMidTurn(session)
     const kickoff =
       kind === 'setup' && revisions.delete(project)
         ? revisionKickoff(foundationOf(project).foundation?.version ?? 1, FOUNDATION_VERSION)
-        : back !== undefined
-          ? setupRestartKickoff(back)
+        : cut
+          ? restartKickoff(kind === 'setup' ? sketchOf(projectSketch(project)).step : '')
           : resumed
             ? setupResumeKickoff(resumed.flow, resumed.step)
           : message.trim() || jarvisKickoff({ kind })

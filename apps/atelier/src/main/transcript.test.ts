@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
-import { claudeProjectDir, lastActivity, sumUsage, windowSizeOf } from './transcript.js'
+import { claudeProjectDir, cutMidTurn, lastActivity, sumUsage, windowSizeOf } from './transcript.js'
 
 const line = (id: string, u: Record<string, number>): string =>
   JSON.stringify({ type: 'assistant', message: { id, usage: u } })
@@ -48,6 +48,23 @@ describe('lastActivity', () => {
     utimesSync(join(dir, 's1', 'subagents', 'a.jsonl'), 2000, 2000)
     expect(lastActivity('s1')).toBe(2_000_000)
     expect(lastActivity('none')).toBe(0)
+    vi.unstubAllEnvs()
+  })
+})
+
+describe('cutMidTurn', () => {
+  it('says a conversation was cut when its last turn has no end: a tool call left without its result, a message unanswered', () => {
+    const home = mkdtempSync(join(tmpdir(), 'atelier-cut-'))
+    vi.stubEnv('HOME', home)
+    const dir = join(home, '.claude', 'projects', '-cut')
+    mkdirSync(dir, { recursive: true })
+    const rec = (type: string, stop?: string): string => JSON.stringify({ type, message: { stop_reason: stop ?? null } })
+    writeFileSync(join(dir, 'rest.jsonl'), [rec('user'), rec('assistant', 'end_turn'), JSON.stringify({ type: 'system' })].join('\n'))
+    writeFileSync(join(dir, 'tool.jsonl'), [rec('user'), rec('assistant', 'tool_use')].join('\n'))
+    writeFileSync(join(dir, 'asked.jsonl'), [rec('assistant', 'end_turn'), rec('user')].join('\n'))
+    expect(cutMidTurn('rest')).toBe(false)
+    expect(cutMidTurn('tool')).toBe(true)
+    expect(cutMidTurn('asked')).toBe(true)
     vi.unstubAllEnvs()
   })
 })
