@@ -9,8 +9,8 @@ import { ProjectSquare } from '@/components/project/projectSquare'
 import { JarvisMark } from '@/components/ui/jarvis-mark'
 import { play } from '@/components/shell/sounds'
 import { AppIcon } from '@/components/shell/appIcon'
-import { LayoutDashboard, X } from '@/components/ui/icons'
-import { Dialog, DialogClose, DialogContent, DialogSheet } from '@/components/ui/dialog'
+import { LayoutDashboard, Plus, X } from '@/components/ui/icons'
+import { Dialog, DialogClose, DialogSheet } from '@/components/ui/dialog'
 import { ProjectRail } from '@/components/shell/projectRail'
 import { useSetupsUnderway } from '@/components/shell/setupsUnderway'
 import { UserBar } from '@/components/shell/userBar'
@@ -81,6 +81,7 @@ export default function Shell({
   // Where each project was left: coming back to it goes there, as Discord does with a server's channel.
   const last = useRef<Record<string, Place>>(readLast())
   const go = (p: Place): void => {
+    setSetup(null)
     setPlace(p)
     const project = projectOf(p)
     if (project) {
@@ -237,7 +238,8 @@ export default function Shell({
       <div className="relative flex min-h-0 flex-1 bg-base-lowest">
         <ProjectRail
           projects={projects}
-          selected={place.kind === 'home' ? '' : here}
+          selected={setup ? setup.project || null : place.kind === 'home' ? '' : here}
+          adding={setup !== null && !setup.project}
           waitingIn={(path) => waitingIn(home, talks, path)}
           underway={underway}
           onSetUp={(path) => openApp('setup', path)}
@@ -260,6 +262,15 @@ export default function Shell({
           onDevice={() => setPanel(panel?.kind === 'device' ? null : { kind: 'device', url: lastDevice.current })}
         />
 
+        {/* Adding a project, or its setup, as a page of its own (Theo, 2026-11-03: « hors de la popup, dans une page ») — it
+            lasts tens of minutes; any other place left in the rail takes it away, the session going on. */}
+        {setup ? (
+          <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-tl-control border-t border-l border-region bg-pane">
+            <PageHeader size="shell" mark={<Plus />} title={setupProject ? `${t(`desktop.app.${setup.app}`)} - ${setupProject.name}` : t('desktop.app.setup')} />
+            {/* Clear of the user bar, which floats over the bottom left as it does over a project's column. */}
+            <div className="flex min-h-0 flex-1 flex-col pb-user-bar-clear">{renderApp(setup.app, setupProject, () => setSetup(null))}</div>
+          </div>
+        ) : (
         <div className="flex min-w-0 flex-1 overflow-hidden rounded-tl-control border-t border-l border-region">
           <aside className="flex w-column shrink-0 flex-col border-r border-region bg-column select-none">
             {project ? (
@@ -350,6 +361,7 @@ export default function Shell({
             />
           )}
         </div>
+        )}
 
         <UserBar account={account} onSettings={() => setSettings(true)} />
       </div>
@@ -374,19 +386,6 @@ export default function Shell({
         </DialogSheet>
       </Dialog>
 
-      {/* Adding a project, or its setup: large — a setup lasts tens of minutes (Theo, 2026-11-02) — but never under the Mac's window buttons. */}
-      <Dialog open={setup !== null} onOpenChange={(o) => !o && setSetup(null)}>
-        {setup && (
-          <DialogContent
-            heading={setupProject ? `${t(`desktop.app.${setup.app}`)} - ${setupProject.name}` : t('desktop.app.setup')}
-            className="h-[calc(100%-4rem)] w-[min(1440px,calc(100%-6rem))] max-w-none overflow-hidden rounded-control sm:max-w-none"
-            bodyClassName="flex min-h-0 flex-1 flex-col gap-0 overflow-y-auto p-0"
-            onInteractOutside={(e) => e.preventDefault()}
-          >
-            {renderApp(setup.app, setupProject, () => setSetup(null))}
-          </DialogContent>
-        )}
-      </Dialog>
     </div>
     </Me.Provider>
   )

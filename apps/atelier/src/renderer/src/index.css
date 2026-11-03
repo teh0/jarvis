@@ -264,6 +264,12 @@
 
 /* What arrives settles softly: a suggestion above the input. */
 .anim-appear { animation: appear 0.25s ease-out both; }
+/* A project just added to the column of projects: it grows from where the '+' stood, and the '+' slides down under it. */
+@keyframes rail-born { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
+@keyframes rail-slide { from { transform: translateY(-56px); } to { transform: none; } }
+.anim-rail-born { animation: rail-born 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.anim-rail-slide { animation: rail-slide 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@media (prefers-reduced-motion: reduce) { .anim-rail-born, .anim-rail-slide { animation: none; } }
 @media (prefers-reduced-motion: reduce) { .anim-appear { animation: none; } }
 
 /* What arrives in the chat fades in, sliding a few pixels (after Factory). */

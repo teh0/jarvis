@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { cn } from 'cn'
 import { Plate } from '@/components/ui/plate'
 import type { Project } from '../../../../shared/types'
@@ -30,6 +31,7 @@ export function ProjectRail({
   onSetUp,
   onRemove,
   onAdd,
+  adding = false,
   pages,
   browsing,
   onPage,
@@ -50,6 +52,8 @@ export function ProjectRail({
   /** out of Jarvis (its folder stays on the Mac) */
   onRemove: (project: string) => void
   onAdd: () => void
+  /** the setup's first pages on screen, before the project exists: the '+' is the place you are */
+  adding?: boolean
   /** the web pages shown in the panel, the latest first (lib/recentPages.ts), and whether one is open */
   pages: RecentPage[]
   browsing: boolean
@@ -59,6 +63,10 @@ export function ProjectRail({
   device: boolean
   onDevice: () => void
 }): React.JSX.Element {
+  // The projects that came while the rail was on screen: each is born where the '+' stood.
+  const seen = useRef<Set<string> | null>(null)
+  if (seen.current === null && projects.length > 0) seen.current = new Set(projects.map((p) => p.path))
+  const born = new Set(projects.filter((p) => seen.current && !seen.current.has(p.path)).map((p) => p.path))
   return (
     <nav aria-label={t('shell.projects')} className="flex w-rail shrink-0 flex-col items-center gap-2 overflow-y-auto pt-1 pb-user-bar-clear [scrollbar-width:none] select-none">
       <RailItem label={t('shell.home')} selected={selected === ''} onClick={onHome}>
@@ -75,7 +83,7 @@ export function ProjectRail({
         return (
           <ContextMenu key={p.path}>
             <ContextMenuTrigger asChild>
-              <div className="w-full">
+              <div className={cn('w-full', born.has(p.path) && 'anim-rail-born')}>
                 <RailItem
                   label={setup ? t('shell.underway', { name: p.name, step: setup.step }) : p.name}
                   selected={selected === p.path}
@@ -116,8 +124,10 @@ export function ProjectRail({
           </ContextMenu>
         )
       })}
-      <RailItem label={t('shell.addProject')} onClick={onAdd}>
-        <Plate className="size-12 rounded-2xl bg-surface-higher text-muted transition-colors duration-150 group-hover/rail:bg-selected group-hover/rail:text-default">
+      {/* The '+' the place you are while a project is being added; once it exists, it takes the '+''s place — born there —
+          and the '+' slides down under it (Theo, 2026-11-03). */}
+      <RailItem key={`add-${projects.length}`} label={t('shell.addProject')} selected={adding} onClick={onAdd} className={born.size > 0 ? 'anim-rail-slide' : undefined}>
+        <Plate className={cn('size-12 rounded-2xl transition-colors duration-150', adding ? 'bg-selected text-default' : 'bg-surface-higher text-muted group-hover/rail:bg-selected group-hover/rail:text-default')}>
           <Plus className="size-5" />
         </Plate>
       </RailItem>
@@ -178,9 +188,9 @@ function SetupRing({ share }: { share: number }): React.JSX.Element {
 }
 
 /** One place of the column: its pill at the left edge, its square, its name as the tooltip. */
-function RailItem({ label, selected = false, dot = false, onClick, children }: { label: string; selected?: boolean; dot?: boolean; onClick: () => void; children: React.ReactNode }): React.JSX.Element {
+function RailItem({ label, selected = false, dot = false, onClick, className, children }: { label: string; selected?: boolean; dot?: boolean; onClick: () => void; className?: string; children: React.ReactNode }): React.JSX.Element {
   return (
-    <div className="group/rail relative flex w-full shrink-0 justify-center">
+    <div className={cn('group/rail relative flex w-full shrink-0 justify-center', className)}>
       <span
         aria-hidden
         className={cn(
