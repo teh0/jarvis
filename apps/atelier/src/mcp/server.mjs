@@ -262,9 +262,10 @@ export function mergeSketch(stored, a) {
   if (typeof a.flow === 'string') out.flow = a.flow
   // A step done per item keeps its list — the step it belongs to, its items, the one at work —, kept once the step is
   // over so the screen still shows them done; the next step listed replaces it.
+  // The flow over, as the session declared it; another step entered after reopens it — the same one, said again
+  // (a resumed session saying where it stands), doesn't.
+  out.done = a.done === true || (out.done === true && (typeof a.step !== 'string' || a.step === out.step))
   if (typeof a.step === 'string') out.step = a.step
-  // The flow over, as the session declared it; a step entered after reopens it.
-  out.done = a.done === true || (out.done === true && typeof a.step !== 'string')
   if (Array.isArray(a.items)) out.each = { step: out.step, items: a.items.map(String), at: '' }
   if (typeof a.item === 'string' && out.each) out.each = { ...out.each, at: a.item }
   return out

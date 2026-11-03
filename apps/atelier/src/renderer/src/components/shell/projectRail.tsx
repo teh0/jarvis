@@ -85,7 +85,7 @@ export function ProjectRail({
             <ContextMenuTrigger asChild>
               <div className={cn('w-full', born.has(p.path) && 'anim-rail-born')}>
                 <RailItem
-                  label={setup ? t('shell.underway', { name: p.name, step: setup.step }) : p.name}
+                  label={setup ? (setup.ready ? t('shell.toApply', { name: p.name }) : t('shell.underway', { name: p.name, step: setup.step })) : p.name}
                   selected={selected === p.path}
                   dot={n > 0}
                   onClick={() => (setup ? onSetUp(p.path) : onProject(p.path))}

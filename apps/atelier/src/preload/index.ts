@@ -182,6 +182,8 @@ const atelier = {
   setupView: {
     sketch: (project: string): Promise<import('../shared/sketch').ProjectSketch> => ipcRenderer.invoke('setupView:sketch', project),
     say: (project: string, text: string): Promise<void> => ipcRenderer.invoke('setupView:say', project, text),
+    /** the person ends a setup stopped at its flow's last step; false before it */
+    finish: (project: string): Promise<boolean> => ipcRenderer.invoke('setupView:finish', project),
     /** the setup's folder as an IDE shows it */
     files: (project: string): Promise<{ path: string; mark: 'U' | 'M' | ''; changedAt: number }[]> => ipcRenderer.invoke('setupView:files', project),
     /** what applying the setup's changes would send to main */

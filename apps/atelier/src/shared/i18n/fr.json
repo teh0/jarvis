@@ -102,6 +102,8 @@
     "ciRed": "Vérifs en échec"
   },
   "setupView": {
+    "finish": "Terminer la création",
+    "finishWhy": "Jarvis est à la dernière étape et ne travaille plus : la création s’arrête là, tu l’appliques ensuite.",
     "resume": "Reprendre",
     "files": "Fichiers",
     "filesCount_one": "{{count}} fichier",
@@ -177,7 +179,8 @@
     "startAndroid": "Android"
   },
   "files": {
-    "back": "Revenir aux fichiers"
+    "back": "Revenir aux fichiers",
+    "emptyFolder": "vide"
   },
   "projectSecrets": {
     "tab": "Secrets",
@@ -1795,6 +1798,7 @@
     "home": "Accueil",
     "projects": "Projets",
     "underway": "{{name}} · en création : {{step}}",
+    "toApply": "{{name}} · prêt, à appliquer au dépôt",
     "resumeSetup": "Reprendre la mise en place",
     "openProject": "Ouvrir le projet",
     "addProject": "Ajouter un projet",

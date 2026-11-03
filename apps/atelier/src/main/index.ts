@@ -47,6 +47,7 @@ import * as demos from './demo.js'
 import { proofOf } from '../shared/setupChapters.js'
 import { sketchOf } from '../shared/sketch.js'
 import { parseFlow, type Workflows } from '../shared/flow.js'
+import { checkDone } from '../shared/flowPaths.mjs'
 import { ensureRepo, localRepos, repoIsEmpty, reposIn, type LocalRepo } from './localRepos.js'
 import {
   stepDurations,
@@ -1175,6 +1176,22 @@ app.whenReady().then(() => {
     if (!m) return null
     const slug = declaredProjects().find((p) => p.path === m.project)?.slug ?? ''
     return { ...m, tickets: withFreshPrs(ticketsOfMission(m.id)), runs: withSilence(m.session, runsOfMission(m.id)), gates: gatesOfMission(m.id), working: !!slug && discussionState(slug, m.session) === 'working' }
+  })
+  /**
+   * The person ends a setup that reached its flow's last step and stopped there without saying it was over (a session
+   * that forgot, or older than the rule): the same end as the session's own `done`, refused before that step.
+   */
+  ipcMain.handle('setupView:finish', (_e, project: string) => {
+    const was = sketchOf(projectSketch(project))
+    const dir = pluginDir()
+    const load = (skill: string): string | null => {
+      const f = dir && /^[a-z][a-z-]*$/.test(skill) ? join(dir, 'skills', skill, 'flow.yaml') : ''
+      return f && existsSync(f) ? readFileSync(f, 'utf8') : null
+    }
+    if (checkDone(was.flow, was.step, load)) return false
+    const raw = JSON.parse(projectSketch(project) || '{}') as Record<string, unknown>
+    setProjectSketch(project, JSON.stringify({ ...raw, done: true }))
+    return true
   })
   ipcMain.handle('setupView:sketch', async (_e, project: string) => {
     const s = sketchOf(projectSketch(project))

@@ -4,8 +4,9 @@ import type { Step } from '../../../../shared/flow'
 import { stateAt, titlesUnder } from '../../../../shared/flowAt'
 import type { Project } from '../../../../shared/types'
 
-/** A setup under way: the share of its workflow's phases behind it, and the step it stands at, in words. */
-export type SetupUnderway = { share: number; step: string }
+/** A setup under way: the share of its workflow's phases behind it, the step it stands at in words, and whether it is
+ *  over and only waits to be applied. */
+export type SetupUnderway = { share: number; step: string; ready: boolean }
 
 /**
  * Each project whose setup follows a workflow and whose foundation isn't in its repository yet (not applied): how far
@@ -25,9 +26,13 @@ export function useSetupsUnderway(projects: Project[]): Map<string, SetupUnderwa
         const [sketch, f] = await Promise.all([window.atelier.setupView.sketch(path), window.atelier.foundation(path)])
         const flow = flows.find((x) => x.id === sketch.flow)
         if (!flow || !sketch.step || f.source === 'repo') continue
+        if (sketch.done) {
+          next.set(path, { share: 1, step: '', ready: true })
+          continue
+        }
         const done = flow.steps.filter((s) => stateAt(flow, s.id, sketch.step) === 'done').length
         const phase = flow.steps.find((s) => stateAt(flow, s.id, sketch.step) === 'current')
-        next.set(path, { share: (done + 0.5) / flow.steps.length, step: [phase?.title ?? '', ...titlesUnder(flow, sketch.step)].filter(Boolean).join(' · ') })
+        next.set(path, { share: (done + 0.5) / flow.steps.length, step: [phase?.title ?? '', ...titlesUnder(flow, sketch.step)].filter(Boolean).join(' · '), ready: false })
       }
       if (alive) setUnderway(next)
     }

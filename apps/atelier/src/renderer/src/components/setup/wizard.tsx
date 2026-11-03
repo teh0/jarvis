@@ -16,7 +16,7 @@ import { SectionHeader } from '@/components/ui/section-header'
 import { READING, EVERY, NEW, journey, later } from '@/components/setup/steps'
 import { SetupFiles, Apply } from '@/components/setup/apply'
 import { BlankColumn, FlowColumn, useFlow } from '@/components/setup/flowColumn'
-import { stateAt, titlesUnder } from '../../../../shared/flowAt'
+import { flowPaths, stateAt, titlesUnder } from '../../../../shared/flowAt'
 
 /**
  * Bringing a project into Jarvis (langage.md, 'Jarvis OS', slice 4 of the redesign): the structure of a setup
@@ -145,6 +145,8 @@ function Journey({
   }))
   // The end: the session declared its workflow done — never guessed from a pause between two commands — and nothing asked.
   const finishing = (flow ? sketch.done : done) && !ask
+  // Stopped at the last step without the session saying it was over: the person ends it.
+  const atEnd = !!flow && !sketch.done && sketch.step === flowPaths(flow).at(-1) && !working && !ask
   const steps = journey(chapterSteps, created, finishing)
   const apply = useApply(project.path, onApplied)
 
@@ -237,8 +239,13 @@ function Journey({
       // projet »); a revision, once the code changes.
       aside={flow || changed > 0 || creating ? <SetupFiles project={project} cwd={cwd} sketch={sketch} /> : undefined}
       buttons={
-        !alive || !flow ? (
+        !alive || !flow || atEnd ? (
           <>
+            {atEnd && (
+              <Button size="sm" onClick={() => void window.atelier.setupView.finish(project.path)} title={t('setupView.finishWhy')}>
+                {t('setupView.finish')}
+              </Button>
+            )}
             {!alive && (
               <Button variant="secondary" size="sm" onClick={onResume}>
                 {t('setupView.resume')}
