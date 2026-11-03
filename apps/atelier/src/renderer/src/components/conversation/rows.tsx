@@ -5,13 +5,13 @@ import { codeComponents } from '@/components/content/code'
 import { richComponents, richRehype, richRemark } from '@/components/content/rich'
 import remarkGfm from 'remark-gfm'
 import { cn } from 'cn'
-import { ChevronRight, FileText, Quotes } from '@/components/ui/icons'
+import { ChevronRight, Quotes } from '@/components/ui/icons'
 import type { ChatItem } from '../../../../shared/chat'
 import { formatDuration } from '../../../../shared/format'
 import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'
-import { Pressable } from '@/components/ui/pressable'
-import { attachedFiles, fileParts } from './attachments'
+import { attachedFiles } from './attachments'
+import { FileCard } from './attachmentCards'
 import { MediaViewer } from '@/components/ui/media-viewer'
 import { ThreadImage } from '@/components/content/keep'
 import { AnsweredQuestion } from '@/components/question/answered'
@@ -76,29 +76,6 @@ export function YourWords({ item, ctx, jarvis = false }: { item: Extract<ChatIte
         </span>
       )}
     </div>
-  )
-}
-
-/**
- * A file joined to your message, as an attachment on Discord: its kind on a tile, its name, its kind and folder in grey;
- * a click opens it with the Mac's own app for it (Preview for a PDF). The path, which the AI reads, on hover.
- */
-export function FileCard({ path }: { path: string }): React.JSX.Element {
-  const { name, kind, folder } = fileParts(path)
-  return (
-    <Pressable
-      onClick={() => window.atelier.revealInFinder(path)}
-      title={path}
-      className="flex w-fit max-w-thread min-w-0 items-center gap-3 rounded-card border border-subtle bg-input py-2 pr-4 pl-2 text-left transition-colors duration-120 hover:border-strong"
-    >
-      <span className="grid size-10 shrink-0 place-items-center rounded-control bg-hover text-muted">
-        <FileText className="size-5" aria-hidden />
-      </span>
-      <span className="flex min-w-0 flex-col">
-        <span className="truncate text-sm font-medium text-default">{name}</span>
-        <span className="truncate text-xs text-muted">{[kind, folder].filter(Boolean).join(' · ')}</span>
-      </span>
-    </Pressable>
   )
 }
 

@@ -1292,6 +1292,7 @@
     "msnWizz": "Wizz",
     "msnWizzTitle": "Secouer Jarvis : il fait le point tout de suite",
     "msnWizzMessage": "Wizz ! Fais le point en deux lignes : ce que tu fais en ce moment, et ce que tu attends.",
+    "figmaNode": "Figma · nœud {{node}}",
     "msnIntro": "Dis à Jarvis ce que tu veux faire sur ce projet. Une fois que vous l'avez décidé ensemble, la discussion devient une mission.",
     "msnAnswered": "Tu as répondu : {{reply}}",
     "msnUnanswered": "Restée sans réponse : la conversation s'est coupée avant.",

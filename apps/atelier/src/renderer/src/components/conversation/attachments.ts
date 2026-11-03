@@ -32,3 +32,22 @@ export function fileParts(path: string): { name: string; kind: string; folder: s
   const dot = name.lastIndexOf('.')
   return { name, kind: dot > 0 ? name.slice(dot + 1).toUpperCase() : '', folder: parts.pop() ?? '' }
 }
+
+/** A reply made of links only (a `link` answer): each link, else none. */
+export const linksOf = (reply: string): string[] => {
+  const words = reply.trim().split(/\s+/).filter(Boolean)
+  return words.length > 0 && words.every((w) => /^https?:\/\/\S+$/.test(w)) ? words : []
+}
+
+/** A link as its card names it: a Figma file by its name and the node it points at, else the site and its path. */
+export function linkParts(url: string): { figma: boolean; name: string; detail: string } {
+  try {
+    const u = new URL(url)
+    const figma = /(^|\.)figma\.com$/.test(u.hostname)
+    const parts = u.pathname.split('/').filter(Boolean)
+    if (figma && parts.length >= 3) return { figma, name: decodeURIComponent(parts[2]).replace(/-/g, ' '), detail: (u.searchParams.get('node-id') ?? '').replace('-', ':') }
+    return { figma, name: u.hostname.replace(/^www\./, ''), detail: decodeURIComponent(u.pathname.replace(/\/$/, '')) }
+  } catch {
+    return { figma: false, name: url, detail: '' }
+  }
+}
