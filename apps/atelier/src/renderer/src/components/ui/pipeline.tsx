@@ -99,4 +99,14 @@ function Pipeline({ nodes, selected = null, onSelect, label, className }: { node
   )
 }
 
-export { Pipeline }
+/** A stage's disc alone, as the pipeline draws it: for a line of its own (a setup's column, its steps under it). */
+function PipelineDisc({ state, icon }: { state: PipelineState; icon: LucideIcon }): React.JSX.Element {
+  const Glyph = GLYPH[state] ?? icon
+  return (
+    <span data-skin={state === "running" ? "release" : undefined} className={cn("relative grid size-10 shrink-0 place-items-center rounded-full transition-colors duration-120", DISC[state])}>
+      <Glyph className="size-5" aria-hidden />
+    </span>
+  )
+}
+
+export { Pipeline, PipelineDisc }
