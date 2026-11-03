@@ -1991,26 +1991,6 @@
     "replay": "Rejouer",
     "files": "Le projet",
     "noFiles": "Rien encore : les fichiers apparaissent ici dès que Jarvis les écrit.",
-    "readyTitle": "Prêt pour un premier ticket",
-    "writing": "J'écris {{path}}",
-    "drop": "Dépose ici tes notes, un document du client, ou colle un lien Figma",
-    "dropHint": "Ou rien : on part d'une conversation. Clique pour déposer les exemples.",
-    "reco": "réco",
-    "recapLead": "Tout ce qui est décidé est sur la gauche ; ce qui reste « À compléter » sera demandé par le ticket qui en a besoin.",
-    "yes": "Valider",
-    "asks": "T'attend",
-    "domainCount": "{{n}} sur {{total}}",
-    "previous": "Précédent",
-    "keepNext": "Garder et continuer",
-    "keepLast": "Garder et terminer",
-    "source": { "mockup": "vu dans la maquette", "docs": "lu dans tes documents", "studio": "défaut du studio" },
-    "asksLead": "Réponds quand tu veux : je continue en attendant.",
-    "human": {
-      "brief_validate": "Le brief te va ?",
-      "stack_stack-ok": "Cette stack te va ?",
-      "stack_layers-ok": "L'architecture de chaque partie te va ?",
-      "recap": "Tout est décidé : je crée le projet ?",
-      "apply": "Le projet tourne : j'applique la mise en place ?"
-    }
+    "source": { "mockup": "vu dans la maquette", "docs": "lu dans tes documents", "studio": "défaut du studio" }
   }
 }

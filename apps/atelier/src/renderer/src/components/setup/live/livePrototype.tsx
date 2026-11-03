@@ -1,125 +1,199 @@
-// A prototype of a project's creation, alive (2026-11-02): one direction, judged on the screen before anything is wired.
+// A prototype of a project's creation as a conversation (2026-11-03): one direction, judged on the screen before anything is wired.
 import { useEffect, useRef, useState } from 'react'
+import { chatOf, type ChatRecord } from '../../../../../shared/chat'
+import type { Ask as AskCard } from '../../../../../shared/entities'
 import type { Step } from '../../../../../shared/flow'
 import { t } from '../../../../../shared/i18n'
+import { ConversationPreview } from '@/components/conversation/preview'
 import type { FolderFile } from '@/components/project/files'
 import { Explorer } from '@/components/project/files'
 import { Button } from '@/components/ui/button'
 import { FlagFill, PackageFill, PlayCircleFill, RotateCw } from '@/components/ui/icons'
 import { Pipeline, type PipelineNode, type PipelineState } from '@/components/ui/pipeline'
-import { ASKS, DRAFT, PROOF, SKELETON, WORDS, touched, type Ask } from './script'
-import { Work, type Live } from './work'
+import { DOMAINS, DRAFT, GAPS, PARTS, PROOF, SKELETON, TALK, WORDS, touched } from './script'
 
 /**
- * Creating a project as it happens, on the sample of `script.ts`: on the left the workflow itself, read from
- * `create-project/flow.yaml`, each step in its state and the brick at work opened; in the middle the step's work
- * (what you drop, the draft writing itself, the stack in cards) and what waits on you, never blocking; on the
- * right the project's files appearing as they are written. Throwaway: a script plays what a session will do.
+ * Creating a project as a conversation with Jarvis (Theo, 2026-11-03: « une conversation classique avec Jarvis »),
+ * on the sample of `script.ts`: in the middle the very conversation of a discussion — Jarvis says what he reads and
+ * why he proposes what he proposes, works in tool calls, asks in question cards, rounds of a few at a time; on the
+ * left the workflow's phases from `create-project/flow.yaml`, the step at work under its phase; on the right the files
+ * appearing as they are written. The records go through the chat's own reducer, as a real session's would.
  */
-const SEEN: Live = { states: {}, domains: {}, dropped: false, findings: 0, draft: 0, asks: [], answered: {}, stack: {}, files: [], proof: 0, writing: '' }
+type Question = AskCard['questions'][number]
+
+const ROUNDS = [
+  ['round1', ['onboarding', 'payment', 'sign-in']],
+  ['round2', ['analytics', 'attribution', 'notifications', 'languages']],
+  ['round3', ['deep-links', 'support', 'remote-config', 'utility-pages']],
+] as const
+
+/** A domain as a question card: the option seen or the studio's default first, recommended, with where it came from. */
+function domainQuestion(id: string): Question {
+  const d = DOMAINS.find((x) => x.id === id)!
+  const source = t(`proto.source.${d.source}`)
+  return {
+    header: d.name,
+    question: d.question,
+    lead: [source, d.where, d.note].filter(Boolean).join(' · '),
+    options: d.options.map((o, k) => ({ label: o, recommended: k === 0, why: k === 0 ? source : undefined })),
+  }
+}
 
 export function LivePrototype(): React.JSX.Element {
   const [flow, setFlow] = useState<Step | null>(null)
-  const [live, setLive] = useState<Live>(SEEN)
+  const [records, setRecords] = useState<ChatRecord[]>([])
+  const [ask, setAsk] = useState<AskCard | null>(null)
+  const [states, setStates] = useState<Record<string, string>>({})
+  const [files, setFiles] = useState<FolderFile[]>([])
+  const [writing, setWriting] = useState('')
   const [run, setRun] = useState(0)
-  const ref = useRef(live)
-  ref.current = live
+  const answer = useRef<((text: string) => void) | null>(null)
   useEffect(() => {
     void window.atelier.workflows().then((w) => setFlow(w?.flows.find((f) => f.id === 'create-project') ?? null))
   }, [])
 
   useEffect(() => {
     let alive = true
-    const set = (f: (l: Live) => Live): void => alive ? setLive(f) : undefined
+    let n = 0
+    const id = (): string => `p${run}-${++n}`
     const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
-    const until = async (ok: (l: Live) => boolean): Promise<void> => {
-      while (alive && !ok(ref.current)) await wait(200)
+    const push = (r: ChatRecord): void => void (alive && setRecords((l) => [...l, r]))
+    const state = (k: string, s: PipelineState): void => void (alive && setStates((x) => ({ ...x, [k]: s })))
+    const say = async (text: string, ms = 900): Promise<void> => {
+      await wait(ms)
+      push({ type: 'assistant', uuid: id(), timestamp: new Date().toISOString(), message: { role: 'assistant', content: [{ type: 'text', text }] } })
     }
-    const state = (path: string, s: PipelineState): void => set((l) => ({ ...l, states: { ...l.states, [path]: s } }))
-    const write = (path: string): void => set((l) => ({ ...l, files: touched(l.files, path), writing: path }))
-    const human = async (path: string): Promise<void> => {
-      state(path, 'waiting')
-      await until((l) => l.states[path] === 'done')
+    const tool = async (name: string, input: Record<string, unknown>, result: string, ms = 500): Promise<void> => {
+      const call = id()
+      push({ type: 'assistant', uuid: id(), message: { role: 'assistant', content: [{ type: 'tool_use', id: call, name, input }] } })
+      await wait(ms)
+      push({ type: 'user', uuid: id(), message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: call, content: result }] } })
     }
-    const work = async (path: string, ms: number, also?: () => Promise<void> | void): Promise<void> => {
-      state(path, 'running')
-      await Promise.all([wait(ms), also?.()])
-      state(path, 'done')
+    const write = async (path: string, ms = 260): Promise<void> => {
+      if (!alive) return
+      setFiles((f) => touched(f, path))
+      setWriting(path)
+      await tool('Write', { file_path: path, content: '' }, `Wrote ${path}`, ms)
     }
+    // A round of questions: its call in the stream, its card under it; the answer lands as the call's result.
+    const asked = async (questions: Question[]): Promise<string> => {
+      const call = id()
+      push({ type: 'assistant', uuid: id(), message: { role: 'assistant', content: [{ type: 'tool_use', id: call, name: 'mcp__atelier__ask', input: { questions } }] } })
+      const text = await new Promise<string>((r) => {
+        answer.current = r
+        setAsk({ qid: call, session: '', questions })
+      })
+      setAsk(null)
+      push({ type: 'user', uuid: id(), message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: call, content: text }] } })
+      return text
+    }
+    const human = async (k: string, questions: Question[]): Promise<string> => {
+      state(k, 'waiting')
+      const text = await asked(questions)
+      state(k, 'done')
+      return text
+    }
+    const yesNo = (question: string, yes: string, no?: string): Question[] => [
+      { header: question, question, options: [{ label: yes, recommended: true }, ...(no ? [{ label: no }] : [])] },
+    ]
+
     void (async () => {
-      setLive(SEEN)
+      setRecords([])
+      setStates({})
+      setFiles([])
+      setWriting('')
       state('understand', 'running')
       state('brief', 'running')
-      await human('brief/sources')
-      await work('brief/mockup', 3000, async () => {
-        for (let i = 1; i <= 5 && alive; i++) await wait(550).then(() => set((l) => ({ ...l, findings: i })))
-      })
-      await work('brief/draft', 600, async () => {
-        for (let i = 0; i <= DRAFT.length && alive; i += 9) {
-          set((l) => ({ ...l, draft: i }))
-          if (i % 90 === 0) write('.jarvis/product.md')
-          await wait(40)
-        }
-      })
-      // Every recurring domain shown, pre-selected from the sources or the studio's default, for the person's yes.
-      await human('brief/domains')
-      // The questions go on the list and Jarvis goes on: nothing waits for them but the brief's own yes.
-      set((l) => ({ ...l, asks: ASKS }))
+      await say(TALK.hello, 300)
+      await human('brief/sources', yesNo(TALK.sourcesQ, TALK.sourcesDrop, TALK.sourcesTalk))
+      state('brief/mockup', 'running')
+      await say(TALK.reading)
+      for (const f of ['cahier-des-charges-ritmo.pdf', 'notes-appel-client.md']) await tool('Read', { file_path: f }, 'read', 700)
+      await tool('mcp__framelink__get_figma_data', { fileKey: 'ritmo' }, '14 frames', 1200)
+      state('brief/mockup', 'done')
+      state('brief/draft', 'running')
+      await say(TALK.findings, 1200)
+      for (let i = 0; i < 4; i++) await write('.jarvis/product.md', 700)
+      state('brief/draft', 'done')
+      state('brief/domains', 'running')
+      await say(TALK.domainsIntro)
+      for (const [intro, ids] of ROUNDS) {
+        await say(TALK[intro])
+        state('brief/domains', 'waiting')
+        await asked(ids.map(domainQuestion))
+        state('brief/domains', 'running')
+      }
+      state('brief/domains', 'done')
+      state('brief/gaps', 'running')
+      await say(TALK.gaps)
+      state('brief/gaps', 'waiting')
+      await asked(GAPS.map((g) => ({ header: g.question, question: g.question, options: g.options.map(([label, why, recommended]) => ({ label, why, recommended })) })))
       state('brief/gaps', 'done')
-      await human('brief/validate')
-      await work('brief/write', 700, () => write('.jarvis/product.md'))
+      await write('.jarvis/product.md')
+      await say(`${TALK.brief}\n\n${DRAFT}`)
+      await human('brief/validate', yesNo(TALK.briefQ, TALK.yes, TALK.review))
       state('brief', 'done')
 
       state('stack', 'running')
-      await work('stack/parts', 1500)
-      await work('stack/stack', 1800)
-      await human('stack/stack-ok')
-      await work('stack/layers', 1800)
-      await human('stack/layers-ok')
-      await work('stack/write', 1500, async () => {
-        for (const p of ['.jarvis/architecture.md', '.jarvis/jarvis.yaml']) await wait(500).then(() => write(p))
-      })
+      await say(TALK.stackIntro)
+      state('stack/stack', 'waiting')
+      await asked(
+        PARTS.map((p) => ({
+          header: p.name,
+          question: TALK.stackQ.replace('{part}', p.name.toLowerCase()),
+          options: p.choices.map((c) => ({ label: c.stack, why: c.why, recommended: c.reco, stacks: [c.stack] })),
+        })),
+      )
+      state('stack/stack', 'done')
+      await say(TALK.layers)
+      await human('stack/layers-ok', yesNo(TALK.layersQ, TALK.yes, TALK.review))
+      for (const p of ['.jarvis/architecture.md', '.jarvis/jarvis.yaml']) await write(p, 500)
       state('stack', 'done')
       state('understand', 'done')
 
       state('ground-rules', 'running')
-
-      await work('rules', 1400, () => wait(700).then(() => write('.jarvis/guardrails.md')))
-      await work('sign-in', 1100, () => wait(500).then(() => write('.jarvis/sign-in.md')))
-      await work('release', 1100, () => wait(500).then(() => write('.jarvis/release.md')))
+      await say(TALK.rules)
+      for (const [k, p] of [['rules', '.jarvis/guardrails.md'], ['sign-in', '.jarvis/sign-in.md'], ['release', '.jarvis/release.md']]) {
+        state(k, 'running')
+        await write(p, 900)
+        state(k, 'done')
+      }
       state('ground-rules', 'done')
-      await human('recap')
+      await human('recap', yesNo(TALK.recapQ, TALK.create, TALK.review))
+
       state('build', 'running')
-      await work('scaffold', 400, async () => {
-        for (const p of SKELETON) await wait(230).then(() => write(p))
-      })
-      await work('prove', 400, async () => {
-        for (let i = 1; i <= PROOF.length && alive; i++) await wait(650).then(() => set((l) => ({ ...l, proof: i })))
-      })
+      state('scaffold', 'running')
+      await say(TALK.scaffold)
+      for (const p of SKELETON) await write(p, 200)
+      state('scaffold', 'done')
+      state('prove', 'running')
+      await say(TALK.prove)
+      for (const c of PROOF) await tool('Bash', { command: c.split(' · ')[0] }, c.split(' · ')[1] ?? 'ok', 900)
+      await say(TALK.proveDone)
+      state('prove', 'done')
       state('build', 'done')
+
       state('deliver', 'running')
-      await human('apply')
+      await human('apply', yesNo(TALK.applyQ, TALK.apply))
       state('ready', 'done')
       state('deliver', 'done')
-      set((l) => ({ ...l, writing: '' }))
+      setWriting('')
+      await say(TALK.done)
     })()
     return () => {
       alive = false
+      answer.current = null
     }
   }, [run])
 
-  const done = (path: string): void => setLive((l) => ({ ...l, states: { ...l.states, [path]: 'done' } }))
-  const answer = (a: Ask, label: string): void => setLive((l) => ({ ...l, asks: l.asks.filter((x) => x.id !== a.id), answered: { ...l.answered, [a.id]: label } }))
-  const choose = (domain: string, option: string): void => setLive((l) => ({ ...l, domains: { ...l.domains, [domain]: option } }))
-  const pick = (part: string, stack: string): void => setLive((l) => ({ ...l, stack: { ...l.stack, [part]: stack } }))
-  const waiting = Object.values(live.states).includes('waiting') || live.asks.length > 0
   // Where it stands: the phase (or the gate between two), the step at work in it, and that step's own sub-step.
-  const busy = (k: string): boolean => live.states[k] === 'running' || live.states[k] === 'waiting'
+  const busy = (k: string): boolean => states[k] === 'running' || states[k] === 'waiting'
   const at = flow?.steps.find((s) => busy(s.id))
   const step = at?.steps.find((c) => busy(c.id))
   const sub = step?.steps.find((s) => busy(`${step.id}/${s.id}`))
+  const waiting = Object.values(states).includes('waiting')
   const node = (s: Step): PipelineNode => {
-    const state = (live.states[s.id] as PipelineState | undefined) ?? 'todo'
+    const state = (states[s.id] as PipelineState | undefined) ?? 'todo'
     const here = s === at && step ? [step.title, sub?.title].filter(Boolean).join(' · ') : undefined
     return {
       id: s.id,
@@ -141,14 +215,14 @@ export function LivePrototype(): React.JSX.Element {
         </Button>
       </div>
       <div className="flex min-h-0 flex-1">
-        <nav className="w-72 shrink-0 overflow-y-auto border-r border-subtle px-2 py-3">
+        <nav className="w-64 shrink-0 overflow-y-auto border-r border-subtle px-2 py-3">
           {flow && <Pipeline label={flow.title} nodes={flow.steps.map(node)} />}
         </nav>
-        <main className="min-w-0 flex-1 overflow-y-auto">
-          <Work live={live} step={step ? `${step.id}${sub ? `/${sub.id}` : ''}` : (at?.id ?? 'ready')} title={sub?.title ?? step?.title ?? at?.title ?? ''} onDone={done} onAnswer={answer} onPick={pick} onChoose={choose} />
+        <main className="min-w-0 flex-1">
+          <ConversationPreview key={run} s={chatOf(records)} ask={ask} onReply={(text) => answer.current?.(text)} />
         </main>
         <aside className="w-72 shrink-0 overflow-y-auto border-l border-subtle">
-          <Explorer files={live.files as FolderFile[]} title={t('proto.files')} empty={t('proto.noFiles')} words={WORDS} open={live.writing || null} />
+          <Explorer files={files} title={t('proto.files')} empty={t('proto.noFiles')} words={WORDS} open={writing || null} />
         </aside>
       </div>
     </div>

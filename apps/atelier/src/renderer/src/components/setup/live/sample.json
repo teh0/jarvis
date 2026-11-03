@@ -1,49 +1,5 @@
 {
-  "dropped": [
-    "cahier-des-charges-ritmo.pdf",
-    "Figma · Ritmo — maquettes v2",
-    "notes-appel-client.md"
-  ],
-  "findings": [
-    "14 écrans, trois parcours : réserver un créneau, payer, retrouver ses séances",
-    "Connexion par Google et par e-mail",
-    "Un abonnement mensuel, payé dans l’app",
-    "Le planning doit marcher hors ligne",
-    "Deux rôles : le client et le coach"
-  ],
   "draft": "# Ritmo\n\nUne app pour réserver ses séances de sport avec son coach, et les payer sans y penser.\n\n## Qui l'utilise\n- **Le client** réserve un créneau, paie son abonnement, retrouve ses séances.\n- **Le coach** ouvre ses créneaux et voit qui vient.\n\n## Ce qui compte pour eux\n- Réserver en moins de trois gestes, même sans réseau.\n- Ne jamais être débité deux fois.\n\n## Pas ce produit\n- Pas de messagerie entre client et coach.",
-  "asks": [
-    {
-      "id": "pay",
-      "question": "Qui paie l’abonnement : le client directement, ou le coach qui refacture ?",
-      "options": [
-        {
-          "label": "Le client, dans l’app",
-          "reco": true,
-          "cost": "Stripe + RevenueCat, une semaine"
-        },
-        {
-          "label": "Le coach refacture",
-          "cost": "pas de paiement dans l’app"
-        }
-      ]
-    },
-    {
-      "id": "offline",
-      "question": "Hors ligne : seulement consulter le planning, ou aussi réserver ?",
-      "options": [
-        {
-          "label": "Consulter seulement",
-          "reco": true,
-          "cost": "un cache, simple"
-        },
-        {
-          "label": "Réserver aussi",
-          "cost": "synchronisation et conflits, deux semaines"
-        }
-      ]
-    }
-  ],
   "parts": [
     {
       "id": "app",
@@ -131,7 +87,8 @@
         "Questions, récap, puis inscription",
         "Présentation en quelques écrans",
         "Essai direct sans compte"
-      ]
+      ],
+      "question": "Quel onboarding pour Ritmo ?"
     },
     {
       "id": "payment",
@@ -142,7 +99,8 @@
         "Abonnement mensuel, 7 jours d'essai, paywall en fin d'onboarding",
         "Achat unique",
         "Freemium"
-      ]
+      ],
+      "question": "Comment Ritmo gagne-t-il de l'argent ?"
     },
     {
       "id": "sign-in",
@@ -154,7 +112,8 @@
         "Google et e-mail",
         "E-mail seul"
       ],
-      "note": "Avec Google, Apple impose aussi « Se connecter avec Apple » : ajouté."
+      "note": "Avec Google, Apple impose aussi « Se connecter avec Apple » : ajouté.",
+      "question": "Comment se connecte-t-on ?"
     },
     {
       "id": "analytics",
@@ -163,7 +122,8 @@
       "options": [
         "Entonnoir d'onboarding, conversion au paywall, retour des utilisateurs",
         "Le strict minimum"
-      ]
+      ],
+      "question": "Que veut-on mesurer dès le lancement ?"
     },
     {
       "id": "attribution",
@@ -172,7 +132,8 @@
       "options": [
         "Un partenaire de mesure, fenêtre de suivi expliquée dans l'onboarding",
         "Aucune pour l'instant"
-      ]
+      ],
+      "question": "Fait-on de la pub, et faut-il savoir d'où vient chaque installation ?"
     },
     {
       "id": "notifications",
@@ -182,7 +143,8 @@
       "options": [
         "Rappels de séance et confirmations, permission au premier rappel",
         "Aucune"
-      ]
+      ],
+      "question": "Quelles notifications ?"
     },
     {
       "id": "languages",
@@ -191,7 +153,8 @@
       "options": [
         "Français, textes extraits dès le départ",
         "Français et anglais"
-      ]
+      ],
+      "question": "En quelles langues ?"
     },
     {
       "id": "deep-links",
@@ -200,7 +163,8 @@
       "options": [
         "Notifications et e-mails ouvrent leur écran, une séance se partage",
         "Aucun"
-      ]
+      ],
+      "question": "Quels écrans un lien doit-il ouvrir ?"
     },
     {
       "id": "support",
@@ -209,7 +173,8 @@
       "options": [
         "Chat dans l'app",
         "E-mail pré-rempli"
-      ]
+      ],
+      "question": "Comment un client nous joint-il ?"
     },
     {
       "id": "remote-config",
@@ -218,7 +183,8 @@
       "options": [
         "Version minimale et maintenance, plus les textes du client",
         "Aucune"
-      ]
+      ],
+      "question": "Que veut-on changer sans republier l'app ?"
     },
     {
       "id": "utility-pages",
@@ -227,6 +193,69 @@
       "options": [
         "Les cinq : mise à jour forcée et conseillée, maintenance, hors connexion, erreur",
         "Mise à jour forcée seulement"
+      ],
+      "question": "Quelles pages utilitaires ?"
+    }
+  ],
+  "talk": {
+    "hello": "Bonjour ! On crée **Ritmo** ensemble.\n\nPour commencer, donne-moi ce que tu as sous la main : des notes, un cahier des charges, un lien Figma. Ou décris-moi l'idée en quelques mots, ça suffit aussi.",
+    "sourcesQ": "Qu'as-tu sous la main ?",
+    "sourcesDrop": "Je dépose mes documents",
+    "sourcesTalk": "Je décris l'idée",
+    "reading": "Je lis tout ça : le cahier des charges, tes notes d'appel, puis la maquette en surface.",
+    "findings": "Voilà ce que j'en retiens :\n\n- **14 écrans**, trois parcours : réserver un créneau, payer, retrouver ses séances.\n- Une connexion par Google et par e-mail.\n- Un abonnement mensuel, payé dans l'app.\n- Le planning doit marcher hors ligne.\n- Deux rôles : le client et le coach.\n\nJ'écris un premier brouillon du brief, tu le vois apparaître à droite.",
+    "domainsIntro": "Le brouillon est prêt. Avant de te le montrer, passons les **onze sujets que toute app doit trancher**. À chaque fois, je te propose ce que j'ai vu dans tes documents, ou à défaut ce que fait d'habitude le studio. Tu valides ou tu changes.",
+    "round1": "On commence par l'entrée dans l'app et l'argent.",
+    "round2": "Maintenant : ce qu'on mesure, et comment on garde le lien avec les clients.",
+    "round3": "Pour finir, la vie de l'app une fois en ligne.",
+    "gaps": "Les onze sujets sont posés. Il me reste deux questions dont tes documents ne donnent pas la réponse.",
+    "brief": "Voici le brief complet, avec tout ce qu'on vient de décider. Il est aussi dans `.jarvis/product.md`.",
+    "briefQ": "Le brief te va ?",
+    "yes": "Oui, on continue",
+    "review": "À revoir",
+    "stackIntro": "Passons à la technique. Ritmo a **trois parties** : l'app mobile des clients, le back-end, et l'espace coach sur le web. Pour chacune, je te propose ce que le studio maîtrise le mieux.",
+    "stackQ": "Pour {part} ?",
+    "layers": "Pour chaque partie, je pars sur l'architecture du studio : domaine, application, infrastructure, présentation. Le code de chaque fonctionnalité se range toujours au même endroit.",
+    "layersQ": "Cette architecture te va ?",
+    "rules": "J'écris maintenant les règles du jeu : ce qu'aucun agent ne doit jamais faire, comment entrer dans l'app pour les démos, et comment elle part en production.",
+    "recapQ": "Tout est décidé. Je crée le projet ?",
+    "create": "Oui, crée-le",
+    "scaffold": "Je pose le squelette de Ritmo : les trois parties, leurs couches, un premier test dans chacune.",
+    "prove": "Je vérifie que tout se lance pour de vrai.",
+    "proveDone": "Tout tourne : les tests passent, l'espace coach se construit, la base est prête.",
+    "applyQ": "J'applique la mise en place sur le projet ?",
+    "apply": "Oui, applique",
+    "done": "C'est fait. **Ritmo est prêt pour un premier ticket.** Quand tu veux, on lance une mission pour la première fonctionnalité."
+  },
+  "gapQs": [
+    {
+      "question": "Qui paie l'abonnement : le client directement, ou le coach qui refacture ?",
+      "options": [
+        [
+          "Le client, dans l'app",
+          "Le plus simple, rien à refacturer",
+          true
+        ],
+        [
+          "Le coach refacture",
+          "Pas de paiement dans l'app",
+          false
+        ]
+      ]
+    },
+    {
+      "question": "Hors ligne : seulement consulter le planning, ou aussi réserver ?",
+      "options": [
+        [
+          "Consulter seulement",
+          "Un cache, simple",
+          true
+        ],
+        [
+          "Réserver aussi",
+          "Synchronisation et conflits, deux semaines de plus",
+          false
+        ]
       ]
     }
   ]
