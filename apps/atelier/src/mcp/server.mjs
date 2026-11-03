@@ -260,11 +260,11 @@ export function mergeSketch(stored, a) {
   if (a.todo) out.todo = a.todo
   if (a.apply) out.apply = { ...out.apply, ...a.apply }
   if (typeof a.flow === 'string') out.flow = a.flow
-  // A new step forgets the last one's items; a step done per item keeps its list and the one at work.
-  if (typeof a.step === 'string' && a.step !== out.step) out.each = { items: [], at: '' }
+  // A step done per item keeps its list — the step it belongs to, its items, the one at work —, kept once the step is
+  // over so the screen still shows them done; the next step listed replaces it.
   if (typeof a.step === 'string') out.step = a.step
-  if (Array.isArray(a.items)) out.each = { items: a.items.map(String), at: '' }
-  if (typeof a.item === 'string') out.each = { items: out.each?.items ?? [], at: a.item }
+  if (Array.isArray(a.items)) out.each = { step: out.step, items: a.items.map(String), at: '' }
+  if (typeof a.item === 'string' && out.each) out.each = { ...out.each, at: a.item }
   return out
 }
 

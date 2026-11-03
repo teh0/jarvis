@@ -35,7 +35,7 @@ export function useFlow(name: string): Step | null {
  * small dots on the same line, their names aligned with the phases'; the gates where the person picks the way on
  * aren't drawn — at one, the step before it waits —; a step done per item lists its items under it.
  */
-export function FlowColumn({ flow, at, each, waiting }: { flow: Step; at: string; each?: { items: string[]; at: string }; waiting: boolean }): React.JSX.Element {
+export function FlowColumn({ flow, at, each, waiting }: { flow: Step; at: string; each?: { step: string; items: string[]; at: string }; waiting: boolean }): React.JSX.Element {
   // Every phase open with its steps (Theo, 2026-11-03: « afficher par défaut les étapes et les sous-étapes »); a click folds one.
   const [folded, setFolded] = useState<Set<string>>(new Set())
   const toggle = (id: string): void => setFolded((f) => (f.has(id) ? new Set([...f].filter((x) => x !== id)) : new Set([...f, id])))
@@ -84,22 +84,32 @@ function leavesOf(s: Step, path: string, block: string): { path: string; title: 
 }
 
 /** A small dot on the line, centred under the phases' discs: done, at work (amber while it waits), or to come. */
-function Dot({ state, waiting, small = false }: { state: string; waiting: boolean; small?: boolean }): React.JSX.Element {
+function Dot({ state, waiting }: { state: string; waiting: boolean }): React.JSX.Element {
   return (
     <span className="grid w-10 shrink-0 place-items-center" aria-hidden>
       <span
         className={cn(
           'rounded-full ring-4 ring-bg-base-low',
-          small ? 'size-1.5' : 'size-2.5',
-          state === 'done' ? 'bg-success' : state === 'current' ? (waiting ? 'bg-warning' : 'bg-accent') : small ? 'bg-text-faint/60' : 'border border-normal bg-base-low',
+          'size-2.5',
+          state === 'done' ? 'bg-success' : state === 'current' ? (waiting ? 'bg-warning' : 'bg-accent') : 'border border-normal bg-base-low',
         )}
       />
     </span>
   )
 }
 
+/** A step on the line: its dot, its name. */
+function StepRow({ state, waiting, title }: { state: string; waiting: boolean; title: string }): React.JSX.Element {
+  return (
+    <span className="flex min-h-7 items-center gap-3 px-2">
+      <Dot state={state} waiting={waiting} />
+      <span className={cn('min-w-0 truncate text-xs', state === 'current' ? 'font-medium text-default' : state === 'done' ? 'text-subtle' : 'text-faint')}>{title}</span>
+    </span>
+  )
+}
+
 /** The steps under a phase, on the phases' own line. */
-function StepTimeline({ flow, phase, at, each, waiting }: { flow: Step; phase: Step; at: string; each?: { items: string[]; at: string }; waiting: boolean }): React.JSX.Element {
+function StepTimeline({ flow, phase, at, each, waiting }: { flow: Step; phase: Step; at: string; each?: { step: string; items: string[]; at: string }; waiting: boolean }): React.JSX.Element {
   const all = leavesOf(phase, phase.id, '')
   const atGate = all.find((l) => l.path === at)?.gate === true
   const leaves = all.filter((l) => !l.gate)
@@ -112,23 +122,15 @@ function StepTimeline({ flow, phase, at, each, waiting }: { flow: Step; phase: S
         return (
           <li key={l.path} className="flex flex-col">
             {head && <span className="pt-1.5 pb-0.5 pl-15 text-xs font-medium text-muted">{l.block}</span>}
-            <span className="flex min-h-7 items-center gap-3 px-2">
-              <Dot state={state} waiting={waiting} />
-              <span className={cn('min-w-0 truncate text-xs', state === 'current' ? 'font-medium text-default' : state === 'done' ? 'text-subtle' : 'text-faint')}>{l.title}</span>
-            </span>
-            {state === 'current' && l.path === at && each && each.items.length > 0 && (
-              <ol className="flex flex-col">
-                {each.items.map((item, i) => {
-                  const k2 = each.items.indexOf(each.at)
-                  const s2 = item === each.at ? 'current' : k2 >= 0 && i < k2 ? 'done' : 'todo'
-                  return (
-                    <li key={item} className="flex min-h-5 items-center gap-3 px-2">
-                      <Dot state={s2} waiting={waiting} small />
-                      <span className={cn('min-w-0 truncate pl-2 text-xs', s2 === 'current' ? 'text-default' : s2 === 'done' ? 'text-subtle' : 'text-faint')}>{item}</span>
-                    </li>
-                  )
-                })}
-              </ol>
+            {/* A step done per item, its items listed: they take its place, steps among the others (Theo, 2026-11-03). */}
+            {each && each.step === l.path && each.items.length > 0 ? (
+              each.items.map((item, i) => {
+                const k2 = each.items.indexOf(each.at)
+                const s2 = state === 'done' ? 'done' : state !== 'current' ? 'todo' : item === each.at ? 'current' : k2 >= 0 && i < k2 ? 'done' : 'todo'
+                return <StepRow key={item} state={s2} waiting={waiting} title={item} />
+              })
+            ) : (
+              <StepRow state={state} waiting={waiting} title={l.title} />
             )}
           </li>
         )

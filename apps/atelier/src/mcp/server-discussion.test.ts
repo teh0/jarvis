@@ -65,16 +65,16 @@ describe('project_sketch, the map a setup draws', () => {
     expect([s.flow, s.step]).toEqual(['create-project', 'product/domains'])
   })
 
-  it('keeps the items of a step done once per item, and the one at work; a new step forgets them', async () => {
+  it('keeps the items of a step done once per item, the one at work, and keeps them once the step is over', async () => {
     await callTool('project_sketch', { flow: 'create-project', step: 'product/sources' })
     await callTool('project_sketch', { step: 'product/mockup' })
     await callTool('project_sketch', { step: 'product/draft' })
     await callTool('project_sketch', { step: 'product/domains', items: ['Onboarding', 'Paiement'] })
     await callTool('project_sketch', { item: 'Paiement' })
     const read = () => JSON.parse((db.prepare("select sketch from project where path = '/p/basta'").get() as { sketch: string }).sketch)
-    expect(read().each).toEqual({ items: ['Onboarding', 'Paiement'], at: 'Paiement' })
+    expect(read().each).toEqual({ step: 'product/domains', items: ['Onboarding', 'Paiement'], at: 'Paiement' })
     await callTool('project_sketch', { step: 'product/gaps' })
-    expect(read().each).toEqual({ items: [], at: '' })
+    expect(read().each).toEqual({ step: 'product/domains', items: ['Onboarding', 'Paiement'], at: 'Paiement' })
   })
 
   it("keeps a chapter's checklist, each box matched by its chapter and label", async () => {
