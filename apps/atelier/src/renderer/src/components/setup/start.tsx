@@ -11,7 +11,6 @@ import { Book, Folder, FolderOpen, Idea, X } from '@/components/ui/icons'
 import { RelativeTime } from '@/components/ui/misc'
 import { CheckBox, CheckList, CheckRow } from '@/components/ui/check-list'
 import { InstallerButtons, InstallerFrame, type InstallerStep, type StepLook } from '@/components/setup/installer'
-import { StartColumn, useFlow } from '@/components/setup/flowColumn'
 import { JarvisMark } from '@/components/ui/jarvis-mark'
 import { SectionHeader } from '@/components/ui/section-header'
 import { EVERY, NEW } from '@/components/setup/steps'
@@ -118,13 +117,9 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
   const title = kind === 'create' ? t('assistant.title.new') : kind === 'import' ? t('assistant.title.import') : t('desktop.addProject')
   const go: Partial<Record<Start, () => void>> = { welcome: () => setPage('welcome'), type: () => setPage('type'), source: () => setPage('source'), others: () => setPage('others') }
   const steps = startSteps(kind, page, go, page === 'prepared')
-  // The column, as the setup's: these pages, then the chosen workflow's phases.
-  const flow = useFlow(page === 'prepared' || !kind ? '' : kind === 'create' ? 'create-project' : 'import-project')
-  const pages = (kind === 'create' ? ['welcome', 'type', 'name'] : page === 'prepared' ? ['welcome', 'type', 'source', 'others', 'prepared'] : ['welcome', 'type', 'source', 'others']).map((id) => ({
-    id,
-    label: id === 'welcome' ? t('assistant.step.welcome') : t(`tunnel.step.${id}` as 'tunnel.step.type'),
-  }))
-  const column = <StartColumn pages={pages} at={page} flow={flow} />
+  // No column before the project exists (Theo, 2026-11-03: steps shown before the folder is even chosen felt odd):
+  // these pages take the whole width; the workflow's column comes with the conversation.
+  const column = false
 
   if (page === 'welcome')
     return (

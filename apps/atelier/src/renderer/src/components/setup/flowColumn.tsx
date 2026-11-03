@@ -5,7 +5,7 @@ import type { Step } from '../../../../shared/flow'
 import { stateAt, titlesUnder } from '../../../../shared/flowAt'
 import { t } from '../../../../shared/i18n'
 import { FlagFill, PackageFill, PlayCircleFill } from '@/components/ui/icons'
-import { Pipeline, PipelineDisc, type PipelineNode, type PipelineState } from '@/components/ui/pipeline'
+import { PipelineDisc, type PipelineState } from '@/components/ui/pipeline'
 import { Pressable } from '@/components/ui/pressable'
 
 /** A workflow by its name, read from Jarvis's skills (null until read, or when there is none). */
@@ -128,23 +128,5 @@ function StepTimeline({ flow, phase, at, each, waiting }: { flow: Step; phase: S
         )
       })}
     </ol>
-  )
-}
-
-/**
- * The column before the project exists (Theo, 2026-11-03: two columns of different shapes): the same line of phases as
- * the setup's, the installer's own pages first — welcome, kind, then the place or the source — and, once the kind is
- * chosen, the phases of its workflow to come. One shape from the first page to the last.
- */
-export function StartColumn({ pages, at, flow }: { pages: { id: string; label: string }[]; at: string; flow: Step | null }): React.JSX.Element {
-  const k = pages.findIndex((p) => p.id === at)
-  const nodes: PipelineNode[] = [
-    ...pages.map((p, i) => ({ id: p.id, label: p.label, state: (i < k ? 'done' : i === k ? 'running' : 'todo') as PipelineNode['state'], icon: PlayCircleFill })),
-    ...(flow?.steps ?? []).map((s) => ({ id: s.id, label: s.title, state: 'todo' as const, icon: s.steps.length > 0 ? PackageFill : PlayCircleFill })),
-  ]
-  return (
-    <nav aria-label={t('assistant.steps')} className="flex w-64 shrink-0 flex-col overflow-y-auto border-r border-subtle bg-base-low px-2 py-3">
-      <Pipeline label={flow?.title ?? t('desktop.addProject')} nodes={nodes} />
-    </nav>
   )
 }

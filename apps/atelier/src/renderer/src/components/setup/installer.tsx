@@ -45,7 +45,7 @@ export function InstallerFrame({
   column,
   className,
 }: {
-  /** in the steps' place: a workflow's phases (`FlowColumn`) */
+  /** in the steps' place: a workflow's phases (`FlowColumn`); false, no column at all */
   column?: React.ReactNode
   /** the page is a conversation: no margin, no scroll of its own, it fills the space */
   bare?: boolean
