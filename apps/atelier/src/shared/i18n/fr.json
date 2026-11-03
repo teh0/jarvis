@@ -63,8 +63,7 @@
       "writing": "J’écris le chapitre {{name}}",
       "step": "En cours : {{name}}",
       "create": "Je pose le squelette du projet",
-      "yourTurn": "À toi : dis-moi la suite dans la conversation",
-      "end": "Tout est écrit sur la branche de la mise en place"
+      "yourTurn": "À toi : dis-moi la suite dans la conversation"
     },
     "chosen": "Le code choisi",
     "onThisMac": "Les dépôts de ton Mac",
@@ -103,7 +102,6 @@
   },
   "setupView": {
     "finish": "Terminer la création",
-    "applyToFinish": "Il reste à appliquer les changements à ton dépôt",
     "finishWhy": "Jarvis est à la dernière étape et ne travaille plus : la création s’arrête là, tu l’appliques ensuite.",
     "resume": "Reprendre",
     "files": "Fichiers",

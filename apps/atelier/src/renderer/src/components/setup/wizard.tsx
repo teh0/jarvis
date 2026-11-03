@@ -150,6 +150,10 @@ function Journey({
   const steps = journey(chapterSteps, created, finishing)
   const apply = useApply(project.path, onApplied)
   const unapplied = changed > 0 && applied === null
+  const toProject = (): void => {
+    navigation.current?.openProject(project.path)
+    onClose()
+  }
 
   // ── The end: what is written, what remains, applying it, opening the project ──
   if (finishing)
@@ -158,38 +162,11 @@ function Journey({
         title={named}
         steps={steps}
         column={flow ? <FlowColumn flow={flow} at={sketch.step} each={sketch.each} waiting={false} over /> : revision ? undefined : <BlankColumn />}
-        // One way to finish (Theo, 2026-11-03: « il y a deux boutons pour finaliser ? »): while what the setup wrote is
-        // only on its branch, applying it — in the page —; once applied, opening the project.
-        hint={unapplied ? t('setupView.applyToFinish') : t('assistant.hint.end')}
+        // No footer (Theo, 2026-11-03: « je ne t'avais pas demandé de virer ce bloc ? »): the page holds its one way to
+        // finish — applying what the setup wrote, then opening the project —; one leaves by going elsewhere.
         onEscape={onClose}
-        onEnter={
-          unapplied
-            ? undefined
-            : () => {
-                navigation.current?.openProject(project.path)
-                onClose()
-              }
-        }
-        buttons={
-          <>
-            <Button variant="quiet" size="sm" onClick={onClose}>
-              {t('common.close')}
-            </Button>
-            {!unapplied && (
-              <Button
-                size="sm"
-                className="pr-2"
-                onClick={() => {
-                  navigation.current?.openProject(project.path)
-                  onClose()
-                }}
-              >
-                {t('setupView.toProject')}
-                <Kbd aria-hidden className="ml-1">↩</Kbd>
-              </Button>
-            )}
-          </>
-        }
+        onEnter={unapplied ? undefined : toProject}
+        buttons={undefined}
       >
         <div className="flex max-w-[64ch] flex-col gap-6 pt-2">
           {/* The 48 px check on the success ground: the one piece of colour on the page. */}
@@ -202,6 +179,12 @@ function Journey({
           </div>
           {/* The one thing left to do, first: applying what is written (then « Ouvrir le projet » below). */}
           {(changed > 0 || applied !== null) && <Apply apply={apply} changed={changed} applied={applied} />}
+          {!unapplied && (
+            <Button className="self-start pr-2" onClick={toProject}>
+              {t('setupView.toProject')}
+              <Kbd aria-hidden className="ml-1">↩</Kbd>
+            </Button>
+          )}
           {flow ? (
             <section className="flex flex-col">
               <SectionHeader className="flex h-7 items-center px-0">{t('assistant.end.written')}</SectionHeader>
