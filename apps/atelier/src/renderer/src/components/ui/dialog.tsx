@@ -83,7 +83,7 @@ function DialogContent({
         <DialogOverlay />
         <DialogPrimitive.Content data-slot="dialog-content" className={cn(FRAME, "flex flex-col", className)} {...props}>
           {/* The × kept clear of the rounded corner: its hover ground never cut by the frame. */}
-          <div className="flex shrink-0 items-center gap-3 pt-4 pr-4 pl-5">
+          <div className="flex shrink-0 items-center gap-3 pt-4 pr-4 pb-2 pl-5">
             <span className="min-w-0 flex-1 truncate heading-md text-default">{heading}</span>
             {showCloseButton && <DialogCloseButton />}
           </div>
