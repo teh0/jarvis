@@ -889,7 +889,7 @@ app.whenReady().then(() => {
         // the session may still declare the other.
         const was = sketchOf(projectSketch(project))
         if (revisions.has(project)) clearProjectSketch(project)
-        else if (was.flow && was.step && !resuming) resumeAt.set(project, was)
+        else if (was.flow && was.step) { if (!resuming) resumeAt.set(project, was) }
         else setProjectSketch(project, JSON.stringify({ flow: repoIsEmpty(project) ? 'create-project' : 'import-project' }))
         // Its conversation kept, to be resumed after a restart.
         writeFileSync(conversationFile(setupFolder), session)
