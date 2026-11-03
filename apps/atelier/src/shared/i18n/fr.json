@@ -1984,12 +1984,5 @@
       "go": "Feu vert : je lance la mission",
       "done": "J'ai terminé la mission"
     }
-  },
-  "proto": {
-    "running": "en cours",
-    "waiting": "t'attend",
-    "replay": "Rejouer",
-    "files": "Le projet",
-    "source": { "mockup": "vu dans la maquette", "docs": "lu dans tes documents", "studio": "défaut du studio" }
   }
 }
