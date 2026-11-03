@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { ChevronRight, FileText, Folder } from '@/components/ui/icons'
+import { ChevronRight, Folder } from '@/components/ui/icons'
+import { fileKind, isBundle, isPlaceholder, KIND_ICON, KIND_TEXT } from './fileKind'
 import { cn } from 'cn'
 import { t } from '../../../../shared/i18n'
 import StackLogo, { hasLogo } from './stackLogo'
@@ -18,7 +19,10 @@ type Dir = { name: string; path: string; dirs: Map<string, Dir>; files: FolderFi
 
 const MARK_TEXT = { U: 'text-success-text/70', M: 'text-accent-text/70', D: 'text-danger-text/70', '': '' } as const
 /** A changed file's name in its git colour, as an IDE shows it (Theo, 2026-10-19): new green, modified blue, deleted struck through. */
-const NAME_TEXT = { U: 'text-success-text', M: 'text-accent-text', D: 'text-muted line-through', '': 'text-default/90' } as const
+const NAME_TEXT = { U: 'text-success-text', M: 'text-accent-text', D: 'text-muted line-through', '': 'text-default/75' } as const
+/** One level of the tree, and where its guide line runs (under the chevron of the folder above). */
+const STEP = 14
+const INSET = 10
 
 /**
  * A project's files as an IDE shows them (Theo, 2026-10-16), in the setup as in a ticket: folders that
@@ -60,6 +64,8 @@ export function Explorer({
     return () => clearInterval(timer)
   }, [])
 
+  // The placeholders that keep an empty folder in git are nobody's reading: the folder says « vide » instead.
+  const shown = files.filter((f) => !isPlaceholder(f.path))
   const root: Dir = { name: '', path: '', dirs: new Map(), files: [] }
   for (const f of files) {
     const parts = f.path.split('/')
@@ -69,9 +75,28 @@ export function Explorer({
       if (!d.dirs.has(name)) d.dirs.set(name, { name, path, dirs: new Map(), files: [] })
       d = d.dirs.get(name)!
     }
-    d.files.push(f)
+    if (!isPlaceholder(f.path)) d.files.push(f)
   }
   const now = Date.now()
+  // The file just written: its folders open by themselves, and it comes into view.
+  const latest = shown.reduce<FolderFile | null>((a, f) => (f.changedAt > (a?.changedAt ?? 0) ? f : a), null)
+  const fresh = latest && now - latest.changedAt < 6000 ? latest.path : ''
+  const freshRow = useRef<HTMLButtonElement | null>(null)
+  useEffect(() => {
+    if (fresh) freshRow.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }, [fresh])
+
+  // A folder's own state: open down to the second level, a bundle (`Ritmo.xcodeproj`) folded, a whole project
+  // folded; `folded` holds the folders turned from it, and the way to the file just written stays open.
+  const openByDefault = (d: Dir, depth: number): boolean => !closed && depth < 2 && !isBundle(d.name)
+  const isOpen = (d: Dir, depth: number): boolean =>
+    (fresh !== '' && fresh.startsWith(`${d.path}/`)) || (folded.has(d.path) ? !openByDefault(d, depth) : openByDefault(d, depth))
+
+  /** The guide lines of the levels above a row: one thin line per level, as an editor draws them. */
+  const guides = (depth: number): React.ReactNode =>
+    Array.from({ length: depth }, (_, i) => (
+      <span key={i} aria-hidden className="absolute inset-y-0 w-px bg-text-strong/8" style={{ left: INSET + 5 + i * STEP }} />
+    ))
 
   const rows = (d: Dir, depth: number): React.ReactNode[] => [
     ...[...d.dirs.values()]
@@ -84,20 +109,22 @@ export function Explorer({
           sub = [...sub.dirs.values()][0]
           label = `${label}/${sub.name}`
         }
-        // `folded` holds the folders turned from their default: open, or folded for a whole project.
-        const open = closed ? folded.has(sub.path) : !folded.has(sub.path)
+        const open = isOpen(sub, depth)
         const w = words?.get(sub.path)
+        const empty = sub.files.length === 0 && sub.dirs.size === 0
         return [
           <Pressable
             key={`d:${sub.path}`}
             onClick={() => setFolded((x) => (x.has(sub.path) ? new Set([...x].filter((p) => p !== sub.path)) : new Set([...x, sub.path])))}
-            className="anim-arrive flex h-7 w-full items-center gap-1.5 pr-3 text-left text-sm hover:bg-hover/50"
-            style={{ paddingLeft: 8 + depth * 14 }}
+            className="anim-arrive relative flex h-8 w-full items-center gap-2 pr-3 text-left text-sm hover:bg-hover/50"
+            style={{ paddingLeft: INSET + depth * STEP }}
           >
-            <ChevronRight className={cn('size-3 shrink-0 text-muted transition-transform', open && 'rotate-90')} />
-            {w?.stack && hasLogo(w.stack) ? <StackLogo stack={w.stack} size={14} /> : <Folder className="size-3.5 shrink-0 text-faint" />}
-            <span className="min-w-0 shrink truncate text-default/80">{label}</span>
-            {w?.note && <span className="min-w-0 flex-1 truncate text-xs text-muted">{w.note}</span>}
+            {guides(depth)}
+            <ChevronRight className={cn('size-3 shrink-0 text-muted transition-transform', open && 'rotate-90', empty && 'invisible')} />
+            {w?.stack && hasLogo(w.stack) ? <StackLogo stack={w.stack} size={14} /> : <Folder className="size-3.5 shrink-0 text-muted" />}
+            <span className="min-w-0 shrink truncate font-medium text-default">{label}</span>
+            {empty && <span className="shrink-0 text-xs text-faint">{t('files.emptyFolder')}</span>}
+            {w?.note && <span className="ml-auto min-w-0 truncate pl-2 text-right text-xs text-muted">{w.note}</span>}
           </Pressable>,
           ...(open ? rows(sub, depth + 1) : []),
         ]
@@ -107,20 +134,24 @@ export function Explorer({
       .sort((a, b) => a.path.localeCompare(b.path))
       .map((f) => {
         const name = f.path.split('/').pop() ?? f.path
-        const fresh = now - f.changedAt < 6000
+        const kind = fileKind(name)
+        const Icon = KIND_ICON[kind]
+        const lit = f.path === fresh
         return (
           <Pressable
             key={`f:${f.path}`}
+            ref={lit ? freshRow : undefined}
             onClick={() => onOpen?.(f.path)}
             className={cn(
-              'anim-arrive flex h-7 w-full items-center gap-1.5 pr-3 text-left text-sm transition-colors duration-1000 hover:bg-hover/50',
-              fresh && 'bg-accent/15',
+              'anim-arrive relative flex h-8 w-full items-center gap-2 pr-3 text-left text-sm transition-colors duration-1000 hover:bg-hover/50',
+              lit && 'bg-accent/15',
               opened === f.path && 'bg-hover',
             )}
-            style={{ paddingLeft: 8 + depth * 14 + 15 }}
+            style={{ paddingLeft: INSET + depth * STEP + 20 }}
             title={f.path}
           >
-            <FileText className="size-3.5 shrink-0 text-faint" />
+            {guides(depth)}
+            <Icon className={cn('size-3.5 shrink-0', KIND_TEXT[kind])} />
             <span className={cn('min-w-0 flex-1 truncate', NAME_TEXT[f.mark])}>{name}</span>
             {f.stat && (
               <span className="shrink-0 font-mono text-xs tabular-nums">
