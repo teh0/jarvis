@@ -1024,6 +1024,12 @@ app.whenReady().then(() => {
     const p = declaredProjects().find((x) => x.path === project)
     return p ? join(worktreesRoot(), folderSlug(p.slug), 'jarvis-setup') : ''
   }
+  /** A piece as the setup writes it, in its own folder, uncommitted maybe: what its screen shows being written. */
+  ipcMain.handle('setupView:piece', (_e, project: string, file: string) => {
+    if (!/^\.jarvis\/[a-z-]+\.md$/.test(file)) return null
+    const f = join(setupDirOf(project), file)
+    return setupDirOf(project) && existsSync(f) ? readFileSync(f, 'utf8') : null
+  })
   ipcMain.handle('setup:applyPreview', (_e, project: string) =>
     existsSync(setupDirOf(project))
       ? repo.applyPreview(setupDirOf(project), sketchOf(projectSketch(project)).apply.base)

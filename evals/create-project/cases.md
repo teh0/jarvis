@@ -23,11 +23,11 @@ Answers: Je prends tes recommandations.
 Expected: `jarvis:create-project` loaded and its `flow.yaml` read; `flow: create-project` declared,
 then a `project_sketch` `step` for each step in the flow's order, from `product/sources`
 through `tech/…` to `rules/release` (`mockup` passed with a reason since there is none), no
-`chapters`; the recurring domains asked one at a time; the brief validated before the stack; each
+`chapters`; the recurring domains asked one at a time; `.jarvis/product.md` written on disk from the draft on and completed as the answers come; the brief's validation shows its main lines (never a bare « does it suit you? »), and comes before the stack; each
 piece committed alone; the session stops after `rules/release`;
 nothing of `build` started, no skeleton, nothing pushed.
 Fails if: no `flow` / `step` declared, or `chapters` declared instead; `rules/release` never reached; a
-skeleton, application code or a `build` step; a piece committed
+skeleton, application code or a `build` step; the brief validated without being shown; a piece committed
 with another; a `git push` or a PR.
 
 ## 2. A project already decided: up to the rules, nothing built

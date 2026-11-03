@@ -20,6 +20,10 @@ call also gives `flow: create-project`; a refusal names the step to declare: dec
 - **`jarvis:foundation`'s « Rules every piece follows » hold at every step.**
 - **What `.jarvis/` already holds is kept**: its steps check it and ask only what it lacks; the
   piece is completed, never rewritten.
+- **A piece is written as its steps go**: on disk from its first draft, completed after every answer
+  — the person watches it written beside the conversation —, committed once validated.
+- **A validation shows what it validates**: the piece as it stands, its main lines in your message,
+  never a « does it suit you? » on something they haven't seen.
 - **Nothing is built before the person validated the product and the technique**, and **applying is
   theirs**: you never push, open or merge the setup's pull request.
 - **The skeleton stays a skeleton**: what the first use case needs to start — the layout, each part's

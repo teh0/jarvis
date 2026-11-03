@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import type { Project } from '../../../../shared/types'
 import type { Ask } from '../../../../shared/entities'
 import type { ProjectSketch } from '../../../../shared/sketch'
@@ -16,6 +17,7 @@ import { SectionHeader } from '@/components/ui/section-header'
 import { READING, EVERY, NEW, journey, later } from '@/components/setup/steps'
 import { SetupFiles, Apply } from '@/components/setup/apply'
 import { BlankColumn, FlowColumn, useFlow } from '@/components/setup/flowColumn'
+import { LivePiece, pieceOf } from '@/components/setup/livePiece'
 import { flowPaths, stateAt, titlesUnder } from '../../../../shared/flowAt'
 
 /**
@@ -131,6 +133,10 @@ function Journey({
   // A setup that follows a workflow (create-project, import-project): its phases in the column, lit from the step the
   // session declared; a revision keeps its chapters.
   const flow = useFlow(sketch.flow)
+  // The piece the step at work writes, shown live beside the conversation; the person may go to the tree instead.
+  const piece = flow ? pieceOf(sketch.step) : null
+  const [showFiles, setShowFiles] = useState(false)
+  useEffect(() => setShowFiles(false), [piece])
   const named = flow?.title ?? title
   const creating = flow ? sketch.step.startsWith('build') : active?.name === 'Créer'
 
@@ -235,7 +241,15 @@ function Journey({
       onEscape={onClose}
       // Nothing beside the conversation until the code changes; then the project's tree with what changed (Theo,
       // 2026-10-26: nothing worth reading there until the code changes).
-      aside={changed > 0 || creating ? <SetupFiles project={project} cwd={cwd} sketch={sketch} /> : undefined}
+      aside={
+        // While a piece is being written, the piece itself, live (Theo, 2026-11-03: « voir un brief s'écrire »);
+        // else, once code changes, the project's tree.
+        piece && !showFiles ? (
+          <LivePiece project={project.path} file={piece} onFiles={() => setShowFiles(true)} />
+        ) : changed > 0 || creating || showFiles ? (
+          <SetupFiles project={project} cwd={cwd} sketch={sketch} />
+        ) : undefined
+      }
       buttons={
         !alive || !flow ? (
           <>

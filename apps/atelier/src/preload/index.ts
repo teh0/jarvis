@@ -184,6 +184,8 @@ const atelier = {
     say: (project: string, text: string): Promise<void> => ipcRenderer.invoke('setupView:say', project, text),
     /** the setup's folder as an IDE shows it */
     files: (project: string): Promise<{ path: string; mark: 'U' | 'M' | ''; changedAt: number }[]> => ipcRenderer.invoke('setupView:files', project),
+    /** a piece as the setup writes it (`.jarvis/product.md`), its text or null */
+    piece: (project: string, file: string): Promise<string | null> => ipcRenderer.invoke('setupView:piece', project, file),
     /** what applying the setup's changes would send to main */
     applyPreview: (project: string): Promise<{ commits: number; folders: string[]; dirty: boolean; base: string; remote: boolean }> => ipcRenderer.invoke('setup:applyPreview', project),
     /** the person's click: the setup's branch pushed, its PR merged */
