@@ -38,3 +38,9 @@ foundation-architecture:
     write:
       title: L'architecture écrite
       by: jarvis
+      next: local
+    local:
+      title: Le dev en local
+      when: the project has a server, a database, a hosted data service, or parts that talk over the network
+      by: jarvis
+      uses: [foundation-local]

@@ -16,7 +16,7 @@ import { SectionHeader } from '@/components/ui/section-header'
 import { READING, EVERY, NEW, journey, later } from '@/components/setup/steps'
 import { SetupFiles, Apply } from '@/components/setup/apply'
 import { FlowColumn, useFlow } from '@/components/setup/flowColumn'
-import { stateAt, titlesUnder } from '../../../../shared/flowAt'
+import { flowPaths, stateAt, titlesUnder } from '../../../../shared/flowAt'
 
 /**
  * Bringing a project into Jarvis (langage.md, 'Jarvis OS', slice 4 of the redesign): the structure of a setup
@@ -139,7 +139,9 @@ function Journey({
     look: c.state === 'done' ? 'done' : c.state === 'active' ? 'current' : 'later',
     waiting: c.state === 'active' && ask !== null,
   }))
-  const finishing = (flow ? sketch.step.startsWith('deliver') : done) && !ask
+  // The end: the workflow's last step declared and its work over (nothing running, nothing asked).
+  const last = flow ? flowPaths(flow).at(-1) : undefined
+  const finishing = (flow ? !!last && sketch.step === last && !working : done) && !ask
   const steps = journey(chapterSteps, created, finishing)
   const apply = useApply(project.path, onApplied)
 

@@ -13,33 +13,33 @@ describe('stepPaths', () => {
     for (const flow of ['create-project', 'import-project']) expect(stepPaths(load(flow)!, load)).toEqual(paths(parseFlow(load(flow)!, load)))
   })
   it('goes into a plugged workflow', () => {
-    expect(stepPaths(load('create-project')!, load)).toContain('understand/brief/domains')
+    expect(stepPaths(load('create-project')!, load)).toContain('product/domains')
   })
 })
 
 describe('checkStep', () => {
   const check = (step: string, from = '') => checkStep('create-project', step, load, from)
   it('starts at the first step, and goes on one step at a time', () => {
-    expect(check('understand/brief/sources')).toBe('')
-    expect(check('understand/brief/draft')).toContain('starts at')
-    expect(check('understand/brief/mockup', 'understand/brief/sources')).toBe('')
-    expect(check('understand/brief/domains', 'understand/brief/sources')).toContain('understand/brief/mockup')
+    expect(check('product/sources')).toBe('')
+    expect(check('product/draft')).toContain('starts at')
+    expect(check('product/mockup', 'product/sources')).toBe('')
+    expect(check('product/domains', 'product/sources')).toContain('product/mockup')
   })
   it('refuses a step that holds steps, naming its first', () => {
-    expect(check('understand/brief', 'understand/brief/sources')).toContain('understand/brief/sources')
+    expect(check('product', 'product/sources')).toContain('product/sources')
   })
   it("leaves a composed step only from its last step", () => {
-    expect(check('understand/stack/parts', 'understand/brief/domains')).toContain('understand/brief/gaps')
-    expect(check('understand/stack/parts', 'understand/brief/write')).toBe('')
+    expect(check('tech/parts', 'product/domains')).toContain('product/gaps')
+    expect(check('tech/parts', 'product/write')).toBe('')
   })
   it("leaves a gate forward only once the person was asked, and back at any time", () => {
-    expect(checkStep('create-project', 'build/scaffold', load, 'recap', false)).toContain('ask')
-    expect(checkStep('create-project', 'build/scaffold', load, 'recap', true)).toBe('')
-    expect(checkStep('create-project', 'understand/brief/sources', load, 'recap', false)).toBe('')
+    expect(checkStep('create-project', 'product/write', load, 'product/validate', false)).toContain('ask')
+    expect(checkStep('create-project', 'product/write', load, 'product/validate', true)).toBe('')
+    expect(checkStep('create-project', 'product/draft', load, 'product/validate', false)).toBe('')
   })
-  it('goes back anywhere, and forward where a choice leads', () => {
-    expect(check('understand/brief/sources', 'recap')).toBe('')
-    expect(check('build/scaffold', 'recap')).toBe('')
-    expect(checkStep('import-project', 'understand/brief/sources', load, 'understand/understood')).toBe('')
+  it('goes back anywhere, and on from an import\'s first phase to its product', () => {
+    expect(check('product/sources', 'rules/release')).toBe('')
+    expect(check('build', 'rules/release')).toBe('')
+    expect(checkStep('import-project', 'product/sources', load, 'repo/understood')).toBe('')
   })
 })

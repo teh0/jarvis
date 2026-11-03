@@ -5,30 +5,20 @@ create-project:
   title: Créer un projet
   by: jarvis
   steps:
-    understand:
-      title: Le projet
+    product:
+      title: Le brief
+      steps: foundation-product
+      next: tech
+    tech:
+      title: La technique
+      steps: foundation-architecture
+      next: rules
+    rules:
+      title: Tester et livrer
       by: jarvis
       steps:
-        brief:
-          title: Le brief
-          steps: foundation-product
-          next: stack
-        stack:
-          title: La technique
-          steps: foundation-architecture
-          next: local
-        local:
-          title: Le dev en local
-          when: the project has a server, a database, a hosted data service, or parts that talk over the network
-          by: jarvis
-          uses: [foundation-local]
-      next: ground-rules
-    ground-rules:
-      title: Les règles
-      by: jarvis
-      steps:
-        rules:
-          title: Les garde-fous
+        guardrails:
+          title: Ce qui demande ton accord
           by: jarvis
           uses: [foundation-guardrails]
           next: sign-in
@@ -41,32 +31,8 @@ create-project:
           title: La mise en production
           by: jarvis
           uses: [foundation-release]
-      next: recap
-    recap:
-      title: Le récap
-      by: human
-      next: { oui: build, à revoir: understand }
+      next: build
     build:
       title: La construction
       by: jarvis
-      steps:
-        scaffold:
-          title: Le squelette
-          by: jarvis
-          uses: [scaffold]
-          next: prove
-        prove:
-          title: Le premier lancement
-          by: jarvis
-      next: deliver
-    deliver:
-      title: La mise en route
-      by: jarvis
-      steps:
-        apply:
-          title: Appliquer sur ton dépôt
-          by: human
-          next: ready
-        ready:
-          title: Prêt pour un premier ticket
-          by: jarvis
+      uses: [scaffold]

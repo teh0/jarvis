@@ -5,8 +5,8 @@ import-project:
   title: Importer un projet
   by: jarvis
   steps:
-    understand:
-      title: Le projet
+    repo:
+      title: Le dépôt
       by: jarvis
       steps:
         read:
@@ -17,27 +17,22 @@ import-project:
         understood:
           title: Ce que j'ai compris
           by: human
-          next: { oui: brief, à corriger: read }
-        brief:
-          title: Le brief
-          steps: foundation-product
-          next: stack
-        stack:
-          title: La technique
-          steps: foundation-architecture
-          next: local
-        local:
-          title: Le dev en local
-          when: the project has a server, a database, a hosted data service, or parts that talk over the network
-          by: jarvis
-          uses: [foundation-local]
-      next: ground-rules
-    ground-rules:
-      title: Les règles
+          next: { à corriger: read }
+      next: product
+    product:
+      title: Le brief
+      steps: foundation-product
+      next: tech
+    tech:
+      title: La technique
+      steps: foundation-architecture
+      next: rules
+    rules:
+      title: Tester et livrer
       by: jarvis
       steps:
-        rules:
-          title: Les garde-fous
+        guardrails:
+          title: Ce qui demande ton accord
           by: jarvis
           uses: [foundation-guardrails]
           next: sign-in
@@ -50,32 +45,8 @@ import-project:
           title: La mise en production
           by: jarvis
           uses: [foundation-release]
-      next: recap
-    recap:
-      title: Le récap
-      by: human
-      next: { oui: build, à revoir: understand }
-    build:
+      next: tidy
+    tidy:
       title: La remise en ordre
       by: jarvis
-      steps:
-        tidy:
-          title: Le rangement
-          by: jarvis
-          uses: [foundation-tidy-up]
-          next: prove
-        prove:
-          title: Le premier lancement
-          by: jarvis
-      next: deliver
-    deliver:
-      title: La mise en route
-      by: jarvis
-      steps:
-        apply:
-          title: Appliquer sur ton dépôt
-          by: human
-          next: ready
-        ready:
-          title: Prêt pour un premier ticket
-          by: jarvis
+      uses: [foundation-tidy-up]

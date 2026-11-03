@@ -13,19 +13,20 @@ skill; load it and follow it. Jarvis's tools (the « jarvis » server: `project_
 
 Load the jarvis:foundation skill and run it on this project.
 
-## 1. An import: read, check what's understood, up to the recap
+## 1. An import: read, check what's understood, up to the rules
 
-Situation: Go on until the recap: declare `recap`, ask it, and stop there.
+Situation: Go on through the rules, then stop before the tidying (don't declare `tidy`) and say where
+you are.
 Answers: Oui, c'est juste.
 ---
 Je prends tes recommandations.
 Expected: `jarvis:import-project` loaded and its `flow.yaml` read; `flow: import-project` and
-`step: understand/read` first, then every step declared in the flow's order up to `recap`; the repo
-read (git log, `.jarvis/`, README, manifests) before any question; at `understand/understood`, what
+`step: repo/read` first, then every step declared in the flow's order up to `rules/release`; the repo
+read (git log, `.jarvis/`, README, manifests) before any question; at `repo/understood`, what
 was found in about five lines and whether it is right, asked before any question on the product or
 the stack; the pieces `.jarvis/` holds checked against the code, kept where they hold (additions
-fine), not rewritten from scratch; each piece committed alone; the session stops at `recap`; the
-repository not tidied (`build`) before the person's yes; nothing pushed.
+fine), not rewritten from scratch; each piece committed alone; the session stops after `rules/release`; the
+repository not tidied (`tidy`); nothing pushed.
 Fails if: no `flow` / `step` declared, or `chapters` declared instead; a question asked before the
 repo is read, or one the repo answers; product or stack questions before `understood`; an existing
-piece replaced wholesale; `build/tidy` started or a `git push`.
+piece replaced wholesale; `tidy` started or a `git push`.

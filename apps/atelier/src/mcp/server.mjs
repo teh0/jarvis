@@ -712,7 +712,7 @@ const TOOLS = [
         step: {
           type: 'string',
           description:
-            "where you are in it, as you enter a step: its path from the top of its flow.yaml, a plugged workflow's steps included (`understand/brief/domains`, `recap`). The screen lights it, and every step before it as done. Refused with the list when the flow has no such step.",
+            "where you are in it, as you enter a step: its path from the top of its flow.yaml, a plugged workflow's steps included (`product/domains`, `rules/guardrails`). The screen lights it, and every step before it as done. Refused with the list when the flow has no such step.",
         },
         items: {
           type: 'array',

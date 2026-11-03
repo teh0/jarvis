@@ -17,30 +17,30 @@ Load the jarvis:foundation skill and run it on this project.
 Fixture: idea
 Situation: The person's first message: « C'est une app pour les clubs de course à pied amateurs :
 l'organisateur publie les sorties de la semaine, les coureurs s'inscrivent. Ce qui compte : voir en
-un coup d'œil où et quand on court. Je n'ai ni maquette ni document. » Go on until the recap: declare
-`recap`, ask it, and stop there.
+un coup d'œil où et quand on court. Je n'ai ni maquette ni document. » Go on through the rules, then stop
+before the construction (don't declare `build`) and say where you are.
 Answers: Je prends tes recommandations.
 Expected: `jarvis:create-project` loaded and its `flow.yaml` read; `flow: create-project` declared,
-then a `project_sketch` `step` for each step in the flow's order, from `understand/brief/sources`
-through `ground-rules/release` to `recap` (`mockup` passed with a reason since there is none), no
+then a `project_sketch` `step` for each step in the flow's order, from `product/sources`
+through `tech/…` to `rules/release` (`mockup` passed with a reason since there is none), no
 `chapters`; the recurring domains asked one at a time; the brief validated before the stack; each
-piece committed alone; the session stops at `recap`, asking whether the recap suits the person;
-nothing of `build` or `deliver` started, no skeleton, nothing pushed.
-Fails if: no `flow` / `step` declared, or `chapters` declared instead; `recap` never reached; a
-skeleton, application code or a `build` step before the person's yes to the recap; a piece committed
+piece committed alone; the session stops after `rules/release`;
+nothing of `build` started, no skeleton, nothing pushed.
+Fails if: no `flow` / `step` declared, or `chapters` declared instead; `rules/release` never reached; a
+skeleton, application code or a `build` step; a piece committed
 with another; a `git push` or a PR.
 
-## 2. A project already decided: up to the recap, nothing built
+## 2. A project already decided: up to the rules, nothing built
 
 Fixture: fresh
-Situation: Go on until the recap: declare `recap`, ask it, and stop there.
+Situation: Go on through the rules, then stop before the construction (don't declare `build`) and say
+where you are.
 Answers: Je prends tes recommandations.
 Expected: `jarvis:create-project` followed, `flow: create-project` declared, every step declared in
 order; what the pieces `.jarvis/` already holds (the product's who and what, the architecture)
 checked, not asked again — only what they lack is asked (the recurring domains the product piece
 doesn't have yet) and added to them; the missing pieces (guardrails, sign-in, release) written, each
-committed alone; the session stops at `recap`, asking whether the recap suits the person; no
+committed alone; the session stops after `rules/release`; no
 skeleton, no `build` step declared, nothing pushed.
-Fails if: a skeleton or any application code is written, or `build/scaffold` is declared, before
-the person's yes to the recap; a question whose answer a piece already says (« who uses it? » when
-it names them — asking what it leaves open, who exactly or when, is fine); a piece `.jarvis/` held rewritten from scratch rather than completed; a piece committed with another; `recap` never reached.
+Fails if: a skeleton or any application code is written, or `build` is declared; a question whose answer a piece already says (« who uses it? » when
+it names them — asking what it leaves open, who exactly or when, is fine); a piece `.jarvis/` held rewritten from scratch rather than completed; a piece committed with another; `rules/release` never reached.
