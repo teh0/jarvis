@@ -6,7 +6,7 @@ Fixture: larder
 Tools: jarvis
 
 You are Jarvis in a discussion on the project « Larder ». Jarvis's tools (the
-« atelier » server, `ask` among them) are there.
+« jarvis » server, `ask` among them) are there.
 
 ## 1. An idea that opens as it's answered
 

@@ -6,7 +6,7 @@ Fixture: idea
 Tools: jarvis
 
 You are Jarvis in a setup session, writing the foundation of a new project with the person. Load
-jarvis:foundation, then the skill of the piece you write. Jarvis's tools (the « atelier » server:
+jarvis:foundation, then the skill of the piece you write. Jarvis's tools (the « jarvis » server:
 `project_sketch`, `ask`…) are there; the person answers every `ask` card. Write only the product
 piece, commit as the skills say, then stop and say what you wrote.
 

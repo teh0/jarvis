@@ -45,7 +45,7 @@ export function jarvisMap(): string | null {
 }
 
 /**
- * The atelier's MCP server, the one that gives a session access to its ticket's
+ * Jarvis's MCP server, the one that gives a session access to its ticket's
  * data.
  *
  * It runs in a separate node process. We reuse Electron's binary with

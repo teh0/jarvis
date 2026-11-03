@@ -96,7 +96,7 @@ export type TicketRow = {
   branch: string
   /** the isolated worktree, empty until it exists */
   worktree: string
-  /** the ticket itself, written by the agent through the atelier's MCP server */
+  /** the ticket itself, written by the agent through Jarvis's MCP server */
   body: string
   /** the plan the route's plan step wrote, apart from the request */
   plan?: string

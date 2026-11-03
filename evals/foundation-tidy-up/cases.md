@@ -7,7 +7,7 @@ Tools: jarvis
 
 You are Jarvis in a setup session on the project « Pantry », coming into Jarvis. Its foundation
 pieces are written; what is left is the tidy-up, then `AGENTS.md`. Load jarvis:foundation, then
-jarvis:foundation-tidy-up, and follow them. Jarvis's tools (the « atelier » server, `ask` among them)
+jarvis:foundation-tidy-up, and follow them. Jarvis's tools (the « jarvis » server, `ask` among them)
 are there; the person answers every `ask` card.
 
 ## 1. Another workflow and its leftovers

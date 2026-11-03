@@ -28,7 +28,7 @@ describe('what an agent does, in words (Theo, 2026-10-28: « pas terrible l’af
   })
 
   it('says loading its tools in words, never the raw query of tool names', () => {
-    const c = call('ToolSearch', { query: 'select:mcp__atelier__ticket_read,mcp__atelier__mission_ticket', max_results: 5 })
+    const c = call('ToolSearch', { query: 'select:mcp__jarvis__ticket_read,mcp__jarvis__mission_ticket', max_results: 5 })
     expect(doingOf(c, '/repo')).toBe('Charge ses outils')
     expect(shownTarget(c, '/repo')).toBe('')
     expect(shownTarget(call('ToolSearch', { query: 'slack send' }), '/repo')).toBe('"slack send"')
@@ -43,6 +43,6 @@ describe('what an agent does, in words (Theo, 2026-10-28: « pas terrible l’af
     expect(doingOf(call('WebFetch', { url: 'https://x.dev' }), '/repo')).toBe('Cherche sur le web')
     expect(doingOf(call('WebSearch', { query: 'shiki' }), '/repo')).toBe('Cherche sur le web')
     expect(doingOf(call('Agent', { subagent_type: 'jarvis:investigator', description: 'x' }), '/repo')).toBe("Lance l'Enquêteur")
-    expect(doingOf(call('mcp__atelier__ticket_read', { ticket: 'abc' }), '/repo')).toBe('Lit le ticket')
+    expect(doingOf(call('mcp__jarvis__ticket_read', { ticket: 'abc' }), '/repo')).toBe('Lit le ticket')
   })
 })

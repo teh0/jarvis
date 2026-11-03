@@ -1,6 +1,6 @@
 import { cn } from 'cn'
 import { t } from '../../../../shared/i18n'
-import type { ToolCall } from '../../../../shared/chat'
+import { isJarvis, type ToolCall } from '../../../../shared/chat'
 import { Commit, Globe, GitPullRequest, Ticket } from '@/components/ui/icons'
 import { Card } from '@/components/ui/card'
 
@@ -44,7 +44,7 @@ export function resultsOf(calls: ToolCall[], seen: Set<number>): Result[] {
       }
       continue
     }
-    if (!c.name.startsWith('mcp__atelier__')) continue
+    if (!isJarvis(c.name)) continue
     if (name === 'ticket_pr') {
       const m = PR.exec(s(c.input.url))
       if (m) out.push({ kind: 'pr', id: c.id, url: m[0], repo: m[1], number: m[2], title: s(c.input.ticket) })

@@ -2054,7 +2054,7 @@ export function setPrState(url: string, state: string, ci: string, checks: PrChe
 // ── A ticket's content ──────────────────────────────────────────────────────
 //
 // The ticket lives in the database, not in a file. The agent reaches it through
-// the atelier's MCP server, which makes its shape ENFORCEABLE. The `amendment`
+// Jarvis's MCP server, which makes its shape ENFORCEABLE. The `amendment`
 // table, where the old phases added to the ticket, is no longer read.
 
 // ── Jarvis on the phone (main/telegram.ts) ──────────────────────────────────

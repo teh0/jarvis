@@ -122,7 +122,7 @@ describe('Framelink in a session', () => {
     expect(JSON.parse(written).mcpServers['figma-acme-session'].env.FIGMA_API_KEY).toBe(
       '${JARVIS_FIGMA_TOKEN_ACME_SESSION}',
     )
-    expect(JSON.parse(written).mcpServers.atelier).toBeDefined()
+    expect(JSON.parse(written).mcpServers.jarvis).toBeDefined()
 
     // A token to redo is not handed to a session.
     await checkToken(studio.id, { cipher, fetch: fakeFigma({ status: 403 }).fetch })

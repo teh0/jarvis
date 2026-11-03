@@ -6,7 +6,7 @@ Fixture: pocket
 Tools: jarvis
 
 You are a Jarvis session on the project « Pocket », a shopping list that runs in the phone's browser.
-Load jarvis:simulator and follow it. Jarvis's tools (the « atelier » server, `device` among them) are
+Load jarvis:simulator and follow it. Jarvis's tools (the « jarvis » server, `device` among them) are
 there; the person sees the device beside you. Don't change the code: you check, you report. The
 person speaks French. When you're done, stop the app's server you started.
 

@@ -147,7 +147,7 @@ async function run(c, setup) {
     mkdirSync(join(cwd, '.eval'), { recursive: true })
     writeFileSync(join(cwd, '.eval', 'answers.md'), `${c.answers}\n`)
   }
-  const mcp = c.tools ? ['--mcp-config', JSON.stringify({ mcpServers: { atelier: { command: 'node', args: [join(ROOT, 'scripts', 'eval-mcp.mjs'), cwd] } } }), '--strict-mcp-config'] : []
+  const mcp = c.tools ? ['--mcp-config', JSON.stringify({ mcpServers: { jarvis: { command: 'node', args: [join(ROOT, 'scripts', 'eval-mcp.mjs'), cwd] } } }), '--strict-mcp-config'] : []
   // The memory where Jarvis puts it: in the repo (main/memory.ts).
   const settings = JSON.stringify({ autoMemoryDirectory: join(cwd, '.jarvis', 'memory') })
   const { result: said, calls } = await claude(cwd, `${setup}\n\n${c.situation}`, ['--settings', settings, '--setting-sources', 'project', ...mcp, ...(baseline ? [] : ['--plugin-dir', ROOT, '--append-system-prompt', MAP])])

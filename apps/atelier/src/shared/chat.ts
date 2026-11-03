@@ -552,7 +552,9 @@ function agentBack(s: ChatState, callId: string, failed: boolean, report: string
 export type Category = 'read' | 'edit' | 'bash' | 'search' | 'web' | 'jarvis' | 'other'
 
 /** One of Jarvis's own tools (its MCP server). */
-export const isJarvis = (name: string): boolean => name.startsWith('mcp__atelier__')
+/** Jarvis's own tools, as Claude names them: `mcp__jarvis__…`, and `mcp__atelier__…` in the transcripts written before
+ *  the server took Jarvis's name (2026-11-03). */
+export const isJarvis = (name: string): boolean => /^mcp__(jarvis|atelier)__/.test(name)
 
 export function categoryOf(name: string): Category {
   if (name === 'Read') return 'read'

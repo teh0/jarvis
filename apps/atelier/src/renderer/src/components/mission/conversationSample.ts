@@ -103,7 +103,7 @@ export function sampleConversation(mission: MissionView): { s: ChatState; ask: A
     ...sent('r12'),
     ...sent('r13'),
     ...sent('r2'),
-    call('q1', 'mcp__atelier__ask', { questions: [question] }, at(13, 21, 30)),
+    call('q1', 'mcp__jarvis__ask', { questions: [question] }, at(13, 21, 30)),
     said('system.missionSample.talk.parallel', at(13, 22)),
     ...launched('r7'),
     ...launched('r14'),

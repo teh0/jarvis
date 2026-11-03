@@ -60,7 +60,7 @@ export function doingOf(c: ToolCall, cwd: string): string {
     case 'Agent':
     case 'Task':
       return t('chatView.doing.agent', { role: roleThe(roleOf(i.subagent_type)) })
-    // Its query is tool names (« select:mcp__atelier__… »): nothing a person reads.
+    // Its query is tool names (« select:mcp__jarvis__… »): nothing a person reads.
     case 'ToolSearch':
       return t('chatView.doing.tools')
   }

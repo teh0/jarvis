@@ -19,7 +19,7 @@ import { splitLiveAsks } from '../shared/questions.js'
 /**
  * A ticket's draft is a FILE, not a database row or a piece of UI state. That
  * is what lets the agent write it with `Write` and `Edit` — its native tools —
- * while the atelier watches it change. No protocol, no MCP server, a single
+ * while Jarvis watches it change. No protocol, no MCP server, a single
  * source of truth.
  */
 let root = ''
@@ -72,7 +72,7 @@ export function watch(id: string, notify: (text: string) => void): FSWatcher | n
 /**
  * A QUESTION WAITS FOR ITS ANSWER, AND THE SESSION WITH IT.
  *
- * `ask` (the atelier's MCP server) waits for the human's answer for up to
+ * `ask` (Jarvis's MCP server) waits for the human's answer for up to
  * an hour. Since v2.1.212, Claude Code moves any MCP call lasting more than two
  * minutes to the background: the model gets a task number and CARRIES ON
  * WITHOUT THE ANSWER. Seen on 2026-10-10 during a demo ("is still running after
@@ -236,7 +236,7 @@ export function mcpConfig(
     mcpServers: {
       ...servers,
       ...extra,
-      atelier: {
+      jarvis: {
         command: process.execPath,
         args: [
           d.server,

@@ -6,7 +6,7 @@ Fixture: larder-mission
 Tools: jarvis
 
 You are a step agent of a mission on the project « Larder », sent by its brain. Load jarvis:step and
-the method skill the situation names, and follow them. Jarvis's tools (the « atelier » server) are
+the method skill the situation names, and follow them. Jarvis's tools (the « jarvis » server) are
 there. The person never reads you: your final message is your hand-back to the brain. The mission's
 tickets are known to Jarvis by their id (« LAR-1 »).
 

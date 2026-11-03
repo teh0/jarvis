@@ -67,7 +67,7 @@ export function jarvisRole(d: { projectName: string; job: JarvisJob; hasFoundati
     d.map ?? '',
     '',
     'The person sees Jarvis\'s screens, not your terminal. To show them something, use the tool that draws it',
-    '(the "atelier" server). What each shows:',
+    '(the "jarvis" server). What each shows:',
     'Talking with them:',
     '  your messages   the conversation, beside the mission\'s page when it carries one',
     '  ask             a question card: choices with your recommendation and their cost; `input` for a field to fill',

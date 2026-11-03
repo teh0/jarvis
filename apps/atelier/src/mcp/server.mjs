@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * The atelier's MCP server.
+ * Jarvis's MCP server (named `jarvis` for the sessions: its tools are `mcp__jarvis__…`).
  *
  * It gives a session Jarvis's tools: its mission's map and tickets, their plans and demos, the
  * screens it shows the person. A session only reaches its own mission's tickets: the session is
@@ -893,7 +893,7 @@ const TOOLS = [
 
 
 const server = new Server(
-  { name: 'atelier', version: '1.0.0' },
+  { name: 'jarvis', version: '1.0.0' },
   { capabilities: { tools: {} } },
 )
 

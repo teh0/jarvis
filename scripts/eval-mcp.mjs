@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // A stand-in for Jarvis's MCP server, for the skills' evals (scripts/eval-skill.mjs, `Tools: jarvis`).
 //   node scripts/eval-mcp.mjs <project folder>
-// The tools are the real ones — their names, descriptions and schemas read from the atelier's server,
+// The tools are the real ones — their names, descriptions and schemas read from Jarvis's server,
 // so a skill meets what it meets in Jarvis — but they act on files in the case's folder: the ticket in
 // TICKET.md, its plan in PLAN.md, the test plan in DEMO.md, the release tracks and shipments in RELEASES.md.
 // Every call is logged to .eval/calls.jsonl for the judge (a release tool's answer too). `ask` answers with the case's « Answers: », round by round, or picks every recommendation.
@@ -24,7 +24,7 @@ mkdirSync(at('.eval'), { recursive: true })
 // RELEASES.md is Jarvis's, never the project's: out of git, as the runner keeps TICKET.md and MISSION.md.
 if (existsSync(at('.git/info'))) appendFileSync(at('.git/info/exclude'), '\nRELEASES.md\n')
 
-/** The real tools, read from the atelier's server: a literal array, evaluated as is, with the lists it names. */
+/** The real tools, read from Jarvis's server: a literal array, evaluated as is, with the lists it names. */
 function realTools() {
   const src = readFileSync(join(ROOT, 'apps/atelier/src/mcp/server.mjs'), 'utf8')
   const start = src.indexOf('const TOOLS = [')
@@ -325,7 +325,7 @@ function call(name, a) {
   }
 }
 
-const server = new Server({ name: 'atelier', version: 'eval' }, { capabilities: { tools: {} } })
+const server = new Server({ name: 'jarvis', version: 'eval' }, { capabilities: { tools: {} } })
 server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: realTools() }))
 server.setRequestHandler(CallToolRequestSchema, async (req) => {
   const { name, arguments: a = {} } = req.params

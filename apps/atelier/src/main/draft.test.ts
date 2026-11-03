@@ -90,7 +90,7 @@ describe('a question blocks the session until its answer', () => {
       const config = JSON.parse(
         readFileSync(mcpConfig('t3', repo, { phase, server: 's.mjs', dbPath: '', session: 's' }), 'utf8'),
       )
-      expect(config.mcpServers.atelier.timeout).toBe(ATELIER_SERVER_TIMEOUT_MS)
+      expect(config.mcpServers.jarvis.timeout).toBe(ATELIER_SERVER_TIMEOUT_MS)
     }
     expect(ATELIER_SERVER_TIMEOUT_MS).toBeGreaterThan(60 * 60 * 1000)
   })

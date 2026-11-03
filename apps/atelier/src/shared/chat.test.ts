@@ -90,7 +90,7 @@ describe('the chat, from transcript or live records', () => {
 
   it('shows questions, and the task list', () => {
     const s = chatOf([
-      ai([{ type: 'tool_use', id: 'q', name: 'mcp__atelier__ask', input: { questions: [{ header: 'Choix', question: 'On y va ?' }] } }]),
+      ai([{ type: 'tool_use', id: 'q', name: 'mcp__jarvis__ask', input: { questions: [{ header: 'Choix', question: 'On y va ?' }] } }]),
       result('q', 'Oui'),
       ai([{ type: 'tool_use', id: 't', name: 'TodoWrite', input: { todos: [{ content: 'Lire', status: 'completed' }] } }]),
     ])
@@ -98,7 +98,7 @@ describe('the chat, from transcript or live records', () => {
   })
 
   it("shows a kept question's answer on its card when it comes back, never the tool's words (Theo, 2026-10-24: his answer seemed ignored)", () => {
-    const asked = (id: string, question: string) => ai([{ type: 'tool_use', id, name: 'mcp__atelier__ask', input: { wait: false, questions: [{ header: 'Q', question }] } }])
+    const asked = (id: string, question: string) => ai([{ type: 'tool_use', id, name: 'mcp__jarvis__ask', input: { wait: false, questions: [{ header: 'Q', question }] } }])
     const s = chatOf([
       asked('q1', 'Do we ship?'),
       result('q1', 'Asked (card k1): the card waits for the person; their answer will wake you.'),
