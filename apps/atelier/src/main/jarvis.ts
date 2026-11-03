@@ -108,6 +108,13 @@ export function revisionKickoff(from: number, to: number): string {
     : 'Load the jarvis:foundation skill, as a revision: reread each piece against today\'s code. One that holds: say so in one line. One that changed: ask me, then rewrite it.')
 }
 
+/** What a setup's own conversation hears when Jarvis restarted under it: go on where it was. */
+export function setupRestartKickoff(step: string): string {
+  return fromJarvis(
+    `Jarvis restarted while this setup was under way; your conversation is the same. Go on from « ${step} »: a question you were asking was lost — ask it again; a tool call cut in the middle — check what it left, then go on.`,
+  )
+}
+
 /** How a setup starts again after its session stopped: at the step it had declared, what its branch holds kept. */
 export function setupResumeKickoff(flow: string, step: string): string {
   return fromJarvis(

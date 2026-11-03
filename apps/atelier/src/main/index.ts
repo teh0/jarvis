@@ -24,7 +24,7 @@ import {
 } from './db.js'
 import type { Ask, RunRow, TicketRow } from '../shared/entities.js'
 import { termTicket, TICKET } from '../shared/entities.js'
-import { jarvisRole, jarvisKickoff, revisionKickoff, setupResumeKickoff, reposRole, JARVIS_TOOLS, type JarvisJob } from './jarvis.js'
+import { jarvisRole, jarvisKickoff, revisionKickoff, setupResumeKickoff, setupRestartKickoff, reposRole, JARVIS_TOOLS, type JarvisJob } from './jarvis.js'
 import { FOUNDATION_VERSION } from '../shared/foundationVersion.js'
 import * as chat from './chat.js'
 import { planReading, planUsage, refreshPlan } from './planUsage.js'
@@ -825,6 +825,8 @@ app.whenReady().then(() => {
   const revisions = new Set<string>()
   /** A setup whose session stopped mid-way: the step it had declared, where the next one takes over. */
   const resumeAt = new Map<string, { flow: string; step: string }>()
+  /** A setup whose own conversation resumes after a restart: the step it stood at, to tell it to go on. */
+  const restarted = new Map<string, string>()
 
   const startProjectSession = async (
     project: string,
@@ -865,8 +867,11 @@ app.whenReady().then(() => {
     own = '',
   ): Promise<{ ok: boolean; reason: string; key: string }> => {
     // A discussion is a conversation that outlives Jarvis: the one on screen resumes where it was until
-    // "New discussion" — or the one named (`own`). The setup starts fresh each time.
-    const saved = kind === 'discussion' ? own || onScreenDiscussion(p.slug) : ''
+    // "New discussion" — or the one named (`own`). A setup under way too, as a mission does (Theo, 2026-11-03: « si je
+    // redémarre Jarvis, c'est censé faire un resume ») — a revision starts fresh.
+    const setupFolder = PROJECT_SESSION_FOLDER_ID('setup', p.slug)
+    const underway = kind === 'setup' && !revisions.has(project) && !!sketchOf(projectSketch(project)).step
+    const saved = kind === 'discussion' ? own || onScreenDiscussion(p.slug) : underway ? savedConversation(setupFolder) : ''
     const resuming = saved !== '' && transcript.transcriptExists(saved)
     const session = own || (resuming ? saved : randomUUID())
     // Each discussion its own folder and key, so the others go on; the setup, the project's.
@@ -886,8 +891,11 @@ app.whenReady().then(() => {
         // the session may still declare the other.
         const was = sketchOf(projectSketch(project))
         if (revisions.has(project)) clearProjectSketch(project)
+        else if (resuming) restarted.set(project, was.step)
         else if (was.flow && was.step) resumeAt.set(project, was)
         else setProjectSketch(project, JSON.stringify({ flow: repoIsEmpty(project) ? 'create-project' : 'import-project' }))
+        // Its conversation kept, to be resumed after a restart.
+        writeFileSync(conversationFile(setupFolder), session)
       }
       // A project just added was never opened in Claude Code: without this it
       // would stop on "do you trust this folder?", out of sight of the chat.
@@ -904,11 +912,15 @@ app.whenReady().then(() => {
     }
     const resumed = kind === 'setup' ? resumeAt.get(project) : undefined
     resumeAt.delete(project)
+    const back = kind === 'setup' ? restarted.get(project) : undefined
+    restarted.delete(project)
     const kickoff =
       kind === 'setup' && revisions.delete(project)
         ? revisionKickoff(foundationOf(project).foundation?.version ?? 1, FOUNDATION_VERSION)
-        : resumed
-          ? setupResumeKickoff(resumed.flow, resumed.step)
+        : back !== undefined
+          ? setupRestartKickoff(back)
+          : resumed
+            ? setupResumeKickoff(resumed.flow, resumed.step)
           : message.trim() || jarvisKickoff({ kind })
     const ended = (): void => {
       // A session ends after a short while: by then another one may hold the key.
