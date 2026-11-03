@@ -25,6 +25,8 @@ export type ProjectSketch = {
    *  screen draws the flow's phases from them; a revision declares chapters instead */
   flow: string
   step: string
+  /** in a step done once per item (`each`): its items as the session listed them, and the one at work */
+  each: { items: string[]; at: string }
   chapters: SketchChapter[]
   boxes: SketchBox[]
   product: { name: string; pitch: string; audience: string; source: string }
@@ -45,6 +47,7 @@ export type ProjectSketch = {
 export const EMPTY_SKETCH: ProjectSketch = {
   flow: '',
   step: '',
+  each: { items: [], at: '' },
   chapters: [],
   boxes: [],
   product: { name: '', pitch: '', audience: '', source: '' },
@@ -72,6 +75,10 @@ export function sketchOf(json: string | null | undefined): ProjectSketch {
   return {
     flow: text(raw.flow),
     step: text(raw.step),
+    each: (() => {
+      const e = (typeof raw.each === 'object' && raw.each !== null ? raw.each : {}) as Record<string, unknown>
+      return { items: Array.isArray(e.items) ? e.items.filter((x): x is string => typeof x === 'string') : [], at: text(e.at) }
+    })(),
     chapters: list(raw.chapters).map((c) => ({
       name: text(c.name),
       state: (states.includes(text(c.state)) ? c.state : 'pending') as SketchChapter['state'],

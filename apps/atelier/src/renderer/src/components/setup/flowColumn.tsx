@@ -27,7 +27,7 @@ export function useFlow(name: string): Step | null {
  * rest to come. Under the phase at work — or the one clicked — its steps as a small timeline (Theo, 2026-11-03: « un
  * découpage plus granulaire… une avancée en timeline »), grouped under the block they belong to.
  */
-export function FlowColumn({ flow, at, waiting }: { flow: Step; at: string; waiting: boolean }): React.JSX.Element {
+export function FlowColumn({ flow, at, each, waiting }: { flow: Step; at: string; each?: { items: string[]; at: string }; waiting: boolean }): React.JSX.Element {
   const current = flow.steps.find((s) => stateAt(flow, s.id, at) === 'current')?.id ?? null
   const [picked, setPicked] = useState<string | null>(null)
   const open = picked ?? current
@@ -40,7 +40,7 @@ export function FlowColumn({ flow, at, waiting }: { flow: Step; at: string; wait
       state: state === 'done' ? 'done' : state === 'current' ? (waiting ? 'waiting' : 'running') : 'todo',
       icon: s.steps.length > 0 ? PackageFill : s.by === 'jarvis' ? FlagFill : PlayCircleFill,
       status: state === 'current' && open !== s.id ? under || t(waiting ? 'assistant.flow.waiting' : 'assistant.flow.running') : undefined,
-      detail: s.steps.length > 0 ? <StepTimeline flow={flow} phase={s} at={at} waiting={waiting} /> : undefined,
+      detail: s.steps.length > 0 ? <StepTimeline flow={flow} phase={s} at={at} each={each} waiting={waiting} /> : undefined,
     }
   }
   return (
@@ -63,7 +63,7 @@ function leavesOf(s: Step, path: string, block: string): { path: string; title: 
  * The timeline under a phase: a dot per step down a hairline — checked once done, lit at work (amber while it waits on
  * the person), hollow to come —, a block's name over its steps.
  */
-function StepTimeline({ flow, phase, at, waiting }: { flow: Step; phase: Step; at: string; waiting: boolean }): React.JSX.Element {
+function StepTimeline({ flow, phase, at, each, waiting }: { flow: Step; phase: Step; at: string; each?: { items: string[]; at: string }; waiting: boolean }): React.JSX.Element {
   // The gates aren't drawn (Theo, 2026-11-03: no « Ta validation du brief » in the timeline): at one, the step before it
   // shows as the one waiting on the person — the question itself is in the conversation.
   const all = leavesOf(phase, phase.id, '')
@@ -89,6 +89,22 @@ function StepTimeline({ flow, phase, at, waiting }: { flow: Step; phase: Step; a
               />
               <span className={cn('min-w-0 truncate text-xs', state === 'current' ? 'font-medium text-default' : state === 'done' ? 'text-subtle' : 'text-faint')}>{l.title}</span>
             </span>
+            {/* A step done per item (the subjects every app settles, the parts…): its items as the session listed them,
+                the one at work lit, the ones before done. */}
+            {state === 'current' && l.path === at && each && each.items.length > 0 && (
+              <ol className="flex flex-col pb-1 pl-5">
+                {each.items.map((item, i) => {
+                  const k = each.items.indexOf(each.at)
+                  const s2 = item === each.at ? 'current' : k >= 0 && i < k ? 'done' : 'todo'
+                  return (
+                    <li key={item} className="flex min-h-5 items-center gap-2">
+                      <span aria-hidden className={cn('size-1.5 shrink-0 rounded-full', s2 === 'done' ? 'bg-success/70' : s2 === 'current' ? (waiting ? 'bg-warning' : 'bg-accent') : 'bg-text-faint/45')} />
+                      <span className={cn('min-w-0 truncate text-xs', s2 === 'current' ? 'text-default' : s2 === 'done' ? 'text-subtle' : 'text-faint')}>{item}</span>
+                    </li>
+                  )
+                })}
+              </ol>
+            )}
           </li>
         )
       })}

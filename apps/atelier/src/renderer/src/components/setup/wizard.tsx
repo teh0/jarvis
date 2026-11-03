@@ -149,7 +149,7 @@ function Journey({
       <InstallerFrame
         title={named}
         steps={steps}
-        column={flow ? <FlowColumn flow={flow} at={sketch.step} waiting={false} /> : undefined}
+        column={flow ? <FlowColumn flow={flow} at={sketch.step} each={sketch.each} waiting={false} /> : undefined}
         hint={t('assistant.hint.end')}
         onEscape={onClose}
         onEnter={() => {
@@ -221,7 +221,7 @@ function Journey({
     <InstallerFrame
       title={named}
       steps={steps}
-      column={flow ? <FlowColumn flow={flow} at={sketch.step} waiting={ask !== null} /> : undefined}
+      column={flow ? <FlowColumn flow={flow} at={sketch.step} each={sketch.each} waiting={ask !== null} /> : undefined}
       bare
       hint={hint}
       onEscape={onClose}

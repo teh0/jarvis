@@ -65,6 +65,18 @@ describe('project_sketch, the map a setup draws', () => {
     expect([s.flow, s.step]).toEqual(['create-project', 'understand/brief/domains'])
   })
 
+  it('keeps the items of a step done once per item, and the one at work; a new step forgets them', async () => {
+    await callTool('project_sketch', { flow: 'create-project', step: 'understand/brief/sources' })
+    await callTool('project_sketch', { step: 'understand/brief/mockup' })
+    await callTool('project_sketch', { step: 'understand/brief/draft' })
+    await callTool('project_sketch', { step: 'understand/brief/domains', items: ['Onboarding', 'Paiement'] })
+    await callTool('project_sketch', { item: 'Paiement' })
+    const read = () => JSON.parse((db.prepare("select sketch from project where path = '/p/basta'").get() as { sketch: string }).sketch)
+    expect(read().each).toEqual({ items: ['Onboarding', 'Paiement'], at: 'Paiement' })
+    await callTool('project_sketch', { step: 'understand/brief/gaps' })
+    expect(read().each).toEqual({ items: [], at: '' })
+  })
+
   it("keeps a chapter's checklist, each box matched by its chapter and label", async () => {
     await callTool('project_sketch', { boxes: [{ chapter: 'Produit', label: "Qui l'utilise", state: 'open' }, { chapter: 'Règles', label: "Qui l'utilise", state: 'open' }] })
     await callTool('project_sketch', { boxes: [{ chapter: 'Produit', label: "Qui l'utilise", state: 'read', value: 'Les studios', from: 'README' }] })

@@ -21,7 +21,7 @@ foundation-product:
       uses: [foundation-product]
       next: domains
     domains:
-      title: Les fonctions de base
+      title: Les sujets de toute app
       each: domain
       by: jarvis
       uses: [foundation-product]

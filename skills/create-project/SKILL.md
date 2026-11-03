@@ -12,8 +12,8 @@ brain: you walk the flow, each step's skill does the step's work.
 ## The flow
 
 The steps are in `flow.yaml` beside this file: walk it with `jarvis:flow`. You say where you are with
-`project_sketch` `step` — the first call also gives `flow: create-project`; a refusal names the step
-to declare: declare it.
+`project_sketch` `step` (an `each` step's list as `items`, the one you're on as `item`) — the first
+call also gives `flow: create-project`; a refusal names the step to declare: declare it.
 
 ## What doesn't bend
 

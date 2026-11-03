@@ -7,8 +7,8 @@ metadata:
 
 # Walking a flow
 
-A `flow.yaml` is a workflow's steps, the one source you walk and Jarvis's screen draws. Walked as
-below, the person always sees where you are, and no step is decided in silence.
+A `flow.yaml` is a workflow's steps, the one source you walk and Jarvis's screen draws: the person
+always sees where you are, and no step is decided in silence.
 
 ## The keys
 
@@ -22,7 +22,7 @@ A flow is one top step whose `steps` hold the others, in the file's order.
 | `uses` | the skills that say how: load each (`jarvis:<name>`) before its work |
 | `next` | where it goes after; with choices (`{ oui: build, à revoir: understand }`), the answer picks |
 | `when` | the condition it applies under; false, the step is passed |
-| `each` | done once per item it names |
+| `each` | done once per item it names: list them all as you enter it, then say which one you're on |
 
 No `next`: the step below. After the last step of a step holding steps: that step's `next`.
 

@@ -260,7 +260,11 @@ export function mergeSketch(stored, a) {
   if (a.todo) out.todo = a.todo
   if (a.apply) out.apply = { ...out.apply, ...a.apply }
   if (typeof a.flow === 'string') out.flow = a.flow
+  // A new step forgets the last one's items; a step done per item keeps its list and the one at work.
+  if (typeof a.step === 'string' && a.step !== out.step) out.each = { items: [], at: '' }
   if (typeof a.step === 'string') out.step = a.step
+  if (Array.isArray(a.items)) out.each = { items: a.items.map(String), at: '' }
+  if (typeof a.item === 'string') out.each = { items: out.each?.items ?? [], at: a.item }
   return out
 }
 
@@ -710,6 +714,13 @@ const TOOLS = [
           description:
             "where you are in it, as you enter a step: its path from the top of its flow.yaml, a plugged workflow's steps included (`understand/brief/domains`, `recap`). The screen lights it, and every step before it as done. Refused with the list when the flow has no such step.",
         },
+        items: {
+          type: 'array',
+          items: { type: 'string' },
+          description:
+            "entering a step done once per item (`each` in the flow): all its items, in order, a few words each in the person's language (« Onboarding », « Paiement »…). The screen lists them under the step.",
+        },
+        item: { type: 'string', description: 'in a step done per item: the one you are on now, as written in `items`; the ones before it show as done' },
         chapters: {
           type: 'array',
           description: "a revision's chapters, all of them, in order (replaced whole); a setup that follows a flow declares its step instead",
