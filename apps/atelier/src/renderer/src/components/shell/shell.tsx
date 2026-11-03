@@ -361,12 +361,12 @@ export default function Shell({
         </DialogSheet>
       </Dialog>
 
-      {/* Adding a project, or its setup: the whole window bar a margin — a setup lasts tens of minutes (Theo, 2026-11-02). */}
+      {/* Adding a project, or its setup: large — a setup lasts tens of minutes (Theo, 2026-11-02) — but never under the Mac's window buttons. */}
       <Dialog open={setup !== null} onOpenChange={(o) => !o && setSetup(null)}>
         {setup && (
           <DialogContent
             heading={setupProject ? `${t(`desktop.app.${setup.app}`)} - ${setupProject.name}` : t('desktop.app.setup')}
-            className="h-[calc(100%-2rem)] w-[calc(100%-2rem)] max-w-none overflow-hidden rounded-control sm:max-w-none"
+            className="h-[calc(100%-4rem)] w-[min(1440px,calc(100%-6rem))] max-w-none overflow-hidden rounded-control sm:max-w-none"
             bodyClassName="flex min-h-0 flex-1 flex-col gap-0 overflow-y-auto p-0"
             onInteractOutside={(e) => e.preventDefault()}
           >

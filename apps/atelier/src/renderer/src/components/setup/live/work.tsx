@@ -53,7 +53,7 @@ export function Work({
     <div className="mx-auto flex max-w-[78ch] flex-col gap-6 px-6 py-6">
       <header className="flex flex-col gap-1">
         <h2 className="heading-lg text-default">{title || t('proto.readyTitle')}</h2>
-        {live.writing && <span className="truncate font-mono text-xs text-muted">{t('proto.writing', { path: live.writing })}</span>}
+        {live.writing && step !== 'brief/domains' && <span className="truncate font-mono text-xs text-muted">{t('proto.writing', { path: live.writing })}</span>}
       </header>
 
       {step === 'brief/sources' && (
@@ -66,7 +66,7 @@ export function Work({
           <span className="text-xs text-muted">{t('proto.dropHint')}</span>
         </Pressable>
       )}
-      {top === 'brief' && step !== 'brief/sources' && (
+      {top === 'brief' && step !== 'brief/sources' && step !== 'brief/domains' && (
         <div className="flex flex-wrap gap-1.5">
           {DROPPED.map((d) => (
             <Pill key={d} tone="plain" size="sm">
@@ -86,7 +86,7 @@ export function Work({
           ))}
         </ul>
       )}
-      {step === 'brief/domains' && <DomainsStep chosen={live.domains} onChoose={onChoose} />}
+      {step === 'brief/domains' && <DomainsStep chosen={live.domains} onChoose={onChoose} onDone={() => onDone(step)} />}
       {top === 'brief' && live.draft > 0 && step !== 'brief/domains' && (
         <div className="rounded-card border border-subtle bg-surface-high px-5 py-4">
           <Prose text={DRAFT.slice(0, live.draft)} />
@@ -149,7 +149,7 @@ export function Work({
         </ul>
       )}
 
-      {human && step !== 'brief/sources' && (
+      {human && step !== 'brief/sources' && step !== 'brief/domains' && (
         <div className="flex items-center gap-3 rounded-card border border-warning/40 bg-warning/10 px-4 py-3">
           <span className="flex-1 text-sm text-default">{t(`proto.human.${step.replace('/', '_')}` as Parameters<typeof t>[0])}</span>
           <Button variant="primary" size="sm" onClick={() => onDone(step)}>
