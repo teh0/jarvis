@@ -72,6 +72,7 @@
    *   The widths a layout is cut into, named here once by what they hold (`w-column`, `max-w-reading`…): */
   --container-rail: 56px;          /* the projects' rail: 32 px squares, Linear's calm (2026-11-03) */
   --container-column: 248px;       /* a column: the channels, the settings' sections */
+  --container-sidebar: 304px;      /* the one sidebar, Linear's (the proposal): the rail and the column's width together */
   --container-user-bar: 288px;     /* spans the rail and the column, 8 px in from each side */
   --container-menu: 240px;         /* a menu that lists places */
   --container-sheet: 360px;        /* a toast, a side tracker */

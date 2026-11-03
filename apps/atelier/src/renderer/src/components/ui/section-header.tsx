@@ -1,6 +1,6 @@
 import * as React from "react"
 import { cn } from "cn"
-import type { LucideIcon } from "@/components/ui/icons"
+import { ChevronRight, type LucideIcon } from "@/components/ui/icons"
 
 /**
  * The kit's title over a group (a recap's section, a pane's breakdown, a page of the installer): its words at 15 px
@@ -32,8 +32,8 @@ function SectionHeader({
  * stands at its right ('Review the foundation'). The lead, when given, is the bar's tooltip: the page says what it
  * holds by what it shows.
  *
- * `size="shell"`: the main area's head, 48 px, aligned with the side column's — its `mark` at 20 px (any node: the
- * Jarvis mark, an app's icon), its name, then a hairline and its `sub` in grey (the project, a greeting).
+ * `size="shell"`: the main area's head, 44 px, a breadcrumb as Linear's — its `sub` in grey (the project), a chevron,
+ * its `mark` at 16 px (any node: the Jarvis mark, an app's icon), its name.
  */
 function PageHeader({
   size = "pane",
@@ -60,15 +60,16 @@ function PageHeader({
 }): React.JSX.Element {
   if (size === "shell")
     return (
-      <header data-slot="page-header" className={cn("flex h-12 shrink-0 items-center gap-2.5 border-b border-region px-4 select-none", className)} title={typeof lead === "string" ? lead : undefined}>
-        {mark && <span className="grid size-5 shrink-0 place-items-center text-muted [&_svg]:size-5">{mark}</span>}
-        <h1 className="truncate heading-sm text-default">{title}</h1>
+      <header data-slot="page-header" className={cn("flex h-11 shrink-0 items-center gap-2 border-b border-region px-4 select-none", className)} title={typeof lead === "string" ? lead : undefined}>
+        {/* A breadcrumb, as Linear's: where it is (the project) in grey, a chevron, then the page. */}
         {sub && (
           <>
-            <i aria-hidden className="h-5 w-px shrink-0 bg-border-muted" />
             <span className="truncate text-sm text-muted">{sub}</span>
+            <ChevronRight aria-hidden className="size-3.5 shrink-0 text-faint" />
           </>
         )}
+        {mark && <span className="grid size-4 shrink-0 place-items-center text-muted [&_svg]:size-4">{mark}</span>}
+        <h1 className="truncate text-sm font-medium text-strong">{title}</h1>
         {right && <span className="ml-auto flex shrink-0 items-center gap-2">{right}</span>}
       </header>
     )

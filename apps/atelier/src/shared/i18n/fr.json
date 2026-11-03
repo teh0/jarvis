@@ -1449,8 +1449,7 @@
     "less": "Réduire"
   },
   "home": {
-    "releaseWaits": "{{stage}} de {{part}} attend ton oui",
-    "waiting": "À toi"
+    "releaseWaits": "{{stage}} de {{part}} attend ton oui"
   },
   "footer": {
     "session": "Session",
@@ -1798,14 +1797,14 @@
     "projects": "Projets",
     "underway": "{{name}} · en création : {{step}}",
     "toApply": "{{name}} · prêt, à appliquer au dépôt",
-    "resumeSetup": "Reprendre la mise en place",
-    "openProject": "Ouvrir le projet",
+    "tools": "Outils",
+    "workspace": "Jarvis",
+    "setupReady": "à appliquer",
+    "setupUnderway": "en création",
     "addProject": "Ajouter un projet",
     "search": "Rechercher ou lancer…",
     "group": {
       "waiting": "T'attend",
-      "running": "En cours",
-      "recent": "Récent",
       "discussions": "Discussions",
       "missions": "Missions"
     },

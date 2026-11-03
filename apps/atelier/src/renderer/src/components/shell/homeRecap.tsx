@@ -105,7 +105,7 @@ export function HomeRecap({
           <section className="flex flex-col gap-space-sm">
             <SectionHeader count={waiting.length > 1 ? waiting.length : undefined}>{t('shell.recap.waiting')}</SectionHeader>
             {waiting.map((w) => (
-              <Card key={w.key} className="flex items-center gap-space-md border-warning/45 p-space-md">
+              <Card key={w.key} className="flex items-center gap-space-md p-space-md">
                 <ProjectSquare project={w.project} name={w.projectName} size={40} />
                 <span className="flex min-w-0 flex-1 flex-col gap-1">
                   <span className="flex items-center gap-2 text-xs font-medium text-warning-text">
@@ -269,7 +269,7 @@ function Projects({ home, waiting, projects, since, onProject }: { home: HomeDat
 /** A figure on its card: its word in the text face, the figure in Martian Mono, a grey line under it (a project's overview). */
 export function Tile({ label, value, foot, tone, live = false, children }: { label: string; value: string; foot: string; tone?: 'attention'; live?: boolean; children?: React.ReactNode }): React.JSX.Element {
   return (
-    <Card tone="raised" className={cn('flex min-w-0 flex-col gap-1 px-4 py-3.5', tone === 'attention' && 'border-warning/45')}>
+    <Card tone="raised" className={cn('flex min-w-0 flex-col gap-1 px-4 py-3.5')}>
       <span className="flex items-center gap-2 truncate text-sm text-muted">
         {label}
         {live && <StateDot state="active" size="md" pulse />}

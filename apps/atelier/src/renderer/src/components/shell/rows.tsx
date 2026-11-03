@@ -43,6 +43,7 @@ export function Category({
   name,
   onAdd,
   addLabel,
+  compact = false,
   children,
 }: {
   /** what its folding is remembered under */
@@ -50,17 +51,19 @@ export function Category({
   name: string
   onAdd?: () => void
   addLabel?: string
+  /** inside a project of the sidebar: closer to what is above it, its word smaller */
+  compact?: boolean
   children: React.ReactNode
 }): React.JSX.Element {
   const [folded, toggle] = useFolded(id)
   return (
-    <section className="flex flex-col pt-5">
+    <section className={cn('flex flex-col', compact ? 'pt-2' : 'pt-5')}>
       <div className="group/category flex h-6 items-center pr-1 pl-2">
         <Pressable
           onClick={toggle}
           aria-expanded={!folded}
           title={t('shell.fold', { name })}
-          className="flex min-w-0 flex-1 items-center gap-1 text-sm font-medium text-muted transition-colors duration-120 hover:text-default"
+          className={cn('flex min-w-0 flex-1 items-center gap-1 font-medium text-muted transition-colors duration-120 hover:text-default', compact ? 'text-xs' : 'text-sm')}
         >
           {/* A little room above and below its line: truncating clips at the line. */}
           <span className="truncate py-0.5">{name}</span>

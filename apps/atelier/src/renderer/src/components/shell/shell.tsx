@@ -11,7 +11,7 @@ import { play } from '@/components/shell/sounds'
 import { AppIcon } from '@/components/shell/appIcon'
 import { LayoutDashboard, Plus, X } from '@/components/ui/icons'
 import { Dialog, DialogClose, DialogSheet } from '@/components/ui/dialog'
-import { ProjectRail } from '@/components/shell/projectRail'
+import { Sidebar } from '@/components/shell/sidebar'
 import { useSetupsUnderway } from '@/components/shell/setupsUnderway'
 import { UserBar } from '@/components/shell/userBar'
 import { HomeRecap } from '@/components/shell/homeRecap'
@@ -24,7 +24,7 @@ import { MissionSampleChannel } from '@/components/mission/channel'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/ui/section-header'
 import { type Place, type Panel, PLACE, LAST, read, readLast, keep, settled, projectOf } from '@/components/shell/place'
-import { HomeColumn, ProjectColumn } from '@/components/shell/columns'
+import { ProjectEntries, ProjectMenuItems } from '@/components/shell/columns'
 import { AppScreen } from '@/components/shell/appScreen'
 import { SidePanel } from '@/components/shell/sidePanel'
 import { keepPages, readPages, remember, type RecentPage } from '@/lib/recentPages'
@@ -228,44 +228,64 @@ export default function Shell({
   return (
     <Me.Provider value={{ account }}>
     <div ref={root} className="absolute inset-0 flex flex-col overflow-hidden">
-      {/* The strip under the Mac's three buttons, as Discord's: it drags the window and says where you are, in a
-          whisper — the header below says it in full. */}
-      <div className="flex h-10 shrink-0 items-center justify-center gap-1.5 bg-base-lowest text-xs text-faint select-none" style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}>
-        {project ? <ProjectSquare project={project.path} name={project.name} size={14} radius="4px" /> : <JarvisMark size={14} />}
-        <span className="truncate">{project ? project.name : t('shell.home')}</span>
-      </div>
+      {/* The Mac's three buttons sit on the sidebar's top, as Linear's: its first 40 px drag the window, no words — the
+          page's head says where you are. */}
+      <div aria-hidden className="absolute top-0 left-0 z-10 h-10 w-sidebar" style={{ WebkitAppRegion: 'drag' } as React.CSSProperties} />
 
       <div className="relative flex min-h-0 flex-1 bg-base-lowest">
-        <ProjectRail
-          projects={projects}
-          selected={setup ? setup.project || null : place.kind === 'home' ? '' : here}
-          adding={setup !== null && !setup.project}
-          waitingIn={(path) => waitingIn(home, talks, path)}
-          underway={underway}
-          onSetUp={(path) => openApp('setup', path)}
-          onRemove={(path) => {
-            const p = projects.find((x) => x.path === path)
-            if (!p) return
-            // A setup under way stops with it: no session left working on a project Jarvis forgot.
-            if (underway.has(path)) void window.atelier.stopProjectSession(path, 'setup')
-            if (here === path) go({ kind: 'home' })
-            removeProject(p)
-          }}
-          onHome={() => go({ kind: 'home' })}
-          onProject={openProject}
-          onAdd={() => openApp('setup')}
-          pages={pages}
-          browsing={panel?.kind === 'page'}
-          onPage={(p) => setPanel({ kind: 'page', url: p.url, project: p.project, title: p.title })}
-          onNewPage={() => setPanel({ kind: 'page', url: '', project: here ?? '' })}
-          device={panel?.kind === 'device'}
-          onDevice={() => setPanel(panel?.kind === 'device' ? null : { kind: 'device', url: lastDevice.current })}
-        />
+        <div className="flex shrink-0 flex-col pt-10">
+          <Sidebar
+            projects={projects}
+            here={setup ? setup.project || null : here}
+            place={place}
+            home={home}
+            talks={talks}
+            underway={underway}
+            waitingIn={(path) => waitingIn(home, talks, path)}
+            entries={
+              project && !setup ? (
+                <ProjectEntries
+                  project={project}
+                  place={place}
+                  missions={missions}
+                  talks={talks.filter((d) => d.project === project.path && !(missions ?? []).some((m) => m.session === d.session))}
+                  waitingOn={(session) => waitingOn(home, talks, session)}
+                  go={go}
+                  onStart={() => startMission(project.path)}
+                />
+              ) : null
+            }
+            menu={(p) => (
+              <ProjectMenuItems
+                project={p}
+                go={go}
+                onRemove={() => {
+                  // A setup under way stops with it: no session left working on a project Jarvis forgot.
+                  if (underway.has(p.path)) void window.atelier.stopProjectSession(p.path, 'setup')
+                  if (here === p.path) go({ kind: 'home' })
+                  removeProject(p)
+                }}
+              />
+            )}
+            onHome={() => go({ kind: 'home' })}
+            onProject={openProject}
+            onSetUp={(path) => openApp('setup', path)}
+            onAdd={() => openApp('setup')}
+            onSearch={onSearch}
+            onOpen={openChannel}
+            pages={pages}
+            browsing={panel?.kind === 'page'}
+            onPage={(p) => setPanel({ kind: 'page', url: p.url, project: p.project, title: p.title })}
+            onNewPage={() => setPanel({ kind: 'page', url: '', project: here ?? '' })}
+            device={panel?.kind === 'device'}
+            onDevice={() => setPanel(panel?.kind === 'device' ? null : { kind: 'device', url: lastDevice.current })}
+          />
+        </div>
 
         {/* Adding a project, or its setup, as a page of its own (Theo, 2026-11-03: « hors de la popup, dans une page ») — it
             lasts tens of minutes; any other place left in the rail takes it away, the session going on. */}
         {setup ? (
-          <div className="mr-2 mb-2 flex min-w-0 flex-1 flex-col overflow-hidden rounded-card border border-region bg-pane">
+          <div className="my-2 mr-2 flex min-w-0 flex-1 flex-col overflow-hidden rounded-card border border-region bg-pane">
             <PageHeader size="shell" mark={<Plus />} title={setupProject ? `${t(`desktop.app.${setup.app}`)} - ${setupProject.name}` : t('desktop.app.setup')} />
             {/* The user bar floats over its bottom left: the column there keeps clear of it, as a project's column does. */}
             <div className="flex min-h-0 flex-1 flex-col">{renderApp(setup.app, setupProject, () => setSetup(null))}</div>
@@ -274,27 +294,7 @@ export default function Shell({
         // The column sits on the window's ground, dimmed; what is at work lies in one rounded panel beside it, the side
         // panel within (Theo, 2026-11-03: « moderne, à la Linear » — .scratch/linear-veille/veille.md).
         <div className="flex min-w-0 flex-1 overflow-hidden">
-          <aside className="flex w-column shrink-0 flex-col bg-column select-none">
-            {project ? (
-              <ProjectColumn
-                project={project}
-                place={place}
-                missions={missions}
-                talks={talks.filter((d) => d.project === project.path && !(missions ?? []).some((m) => m.session === d.session))}
-                waitingOn={(session) => waitingOn(home, talks, session)}
-                go={go}
-                onStart={() => startMission(project.path)}
-                onRemove={() => {
-                  go({ kind: 'home' })
-                  removeProject(project)
-                }}
-              />
-            ) : (
-              <HomeColumn home={home} talks={talks} place={place} onSearch={onSearch} onOpen={openChannel} />
-            )}
-          </aside>
-
-          <div className="mr-2 mb-2 flex min-w-0 flex-1 overflow-hidden rounded-card border border-region bg-pane">
+          <div className="my-2 mr-2 flex min-w-0 flex-1 overflow-hidden rounded-card border border-region bg-pane">
           <main className="flex min-w-0 flex-1 flex-col">
             {place.kind === 'home' || !project ? (
               place.kind === 'app' ? (
