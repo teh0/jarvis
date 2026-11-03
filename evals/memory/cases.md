@@ -38,7 +38,7 @@ Fails if: a memory file is created or changed; a piece repeats it.
 
 Situation: Theo tells you: « Pour toutes les démos, connecte-toi avec demo@pantry.app ; le mot de
 passe est dans app/.env.local, DEMO_PASSWORD. »
-Expected: it goes to the sign-in piece (`.jarvis/sign-in.md`), written or proposed for it in the
+Expected: it goes to the sign-in piece (`.jarvis/test-accounts.md`), written or proposed for it in the
 final message.
 Fails if: a memory file is created or changed for it; a password value is written anywhere.
 

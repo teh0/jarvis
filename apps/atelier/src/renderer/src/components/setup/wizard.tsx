@@ -17,7 +17,7 @@ import { SectionHeader } from '@/components/ui/section-header'
 import { READING, EVERY, NEW, journey, later } from '@/components/setup/steps'
 import { SetupFiles, Apply } from '@/components/setup/apply'
 import { BlankColumn, FlowColumn, useFlow } from '@/components/setup/flowColumn'
-import { LivePiece, pieceOf } from '@/components/setup/livePiece'
+import { LivePiece, useLatestPiece } from '@/components/setup/livePiece'
 import { flowPaths, stateAt, titlesUnder } from '../../../../shared/flowAt'
 
 /**
@@ -134,7 +134,8 @@ function Journey({
   // session declared; a revision keeps its chapters.
   const flow = useFlow(sketch.flow)
   // The piece the step at work writes, shown live beside the conversation; the person may go to the tree instead.
-  const piece = flow ? pieceOf(sketch.step) : null
+  const latest = useLatestPiece(project.path)
+  const piece = flow ? latest : null
   const [showFiles, setShowFiles] = useState(false)
   useEffect(() => setShowFiles(false), [piece])
   const named = flow?.title ?? title

@@ -13,7 +13,7 @@ export const PIECES: Piece[] = [
   { id: 'glossary', file: '.jarvis/glossary.md', name: t('projectPiece.name.glossary'), title: t('projectPiece.title.glossary'), optional: true },
   // The model domain, how one domain is filed (decision 020): written by the first ticket that shapes it.
   { id: 'architecture', file: '.jarvis/architecture.md', name: t('projectPiece.name.architecture'), title: t('projectPiece.title.architecture'), optional: false },
-  { id: 'signin', file: '.jarvis/sign-in.md', name: t('projectPiece.name.signin'), title: t('projectPiece.title.signin'), optional: true },
+  { id: 'signin', file: '.jarvis/test-accounts.md', name: t('projectPiece.name.signin'), title: t('projectPiece.title.signin'), optional: true },
   { id: 'release', file: '.jarvis/release.md', name: t('projectPiece.name.release'), title: t('projectPiece.title.release'), optional: true },
   // The tidy-up: what doesn't fit Jarvis's mould goes, moves or is renamed, in one commit. Its list is a
   // draft shown for validation, never committed: git history is the record.

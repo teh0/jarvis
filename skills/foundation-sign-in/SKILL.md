@@ -1,12 +1,12 @@
 ---
 name: foundation-sign-in
-description: Use when a project's sign-in piece (`.jarvis/sign-in.md`, how an agent gets into each part with a test account) is missing, silent on a part, or wrong — a project coming into Jarvis, or a demo that couldn't get in.
+description: Use when a project's sign-in piece (`.jarvis/test-accounts.md`, how an agent gets into each part with a test account) is missing, silent on a part, or wrong — a project coming into Jarvis, or a demo that couldn't get in.
 ---
 
 # The sign-in piece
 
 How an agent gets into each part to see a result: which account, where its secret lives, the steps.
-The shape is `sign-in.md` next to this file; `foundation` holds the rules every piece follows.
+The shape is `test-accounts.md` next to this file; `foundation` holds the rules every piece follows.
 Signing in at every demo is `demo`'s job; this skill writes the way in, once, proven.
 
 ## 1. Read how each part lets people in

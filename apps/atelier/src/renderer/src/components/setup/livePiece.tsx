@@ -6,19 +6,36 @@ import { Prose } from '@/components/content/prose'
 import { Button } from '@/components/ui/button'
 import { FileText } from '@/components/ui/icons'
 
-/** The piece a setup's step writes, by the step's path: the brief, the architecture, a rule's piece. */
-export function pieceOf(step: string): string | null {
-  const [phase, leaf] = step.split('/')
-  if (phase === 'product') return '.jarvis/product.md'
-  if (phase === 'tech') return leaf === 'local' ? '.jarvis/local.md' : '.jarvis/architecture.md'
-  if (phase === 'rules') return { guardrails: '.jarvis/guardrails.md', 'sign-in': '.jarvis/sign-in.md', release: '.jarvis/release.md' }[leaf] ?? null
-  return null
+/** The foundation's file the setup wrote last (`.jarvis/…`, by its change), or null before any. */
+export function useLatestPiece(project: string): string | null {
+  const [latest, setLatest] = useState<string | null>(null)
+  useEffect(() => {
+    let alive = true
+    const read = (): void =>
+      void window.atelier.setupView.files(project).then((files) => {
+        const own = files.filter((f) => /^\.jarvis\/(?:[a-z0-9-]+\/)?[a-z0-9-]+\.(md|yaml)$/.test(f.path))
+        const last = own.sort((a, b) => b.changedAt - a.changedAt)[0]?.path ?? null
+        if (alive) setLatest(last)
+      })
+    read()
+    const timer = setInterval(read, 1500)
+    return () => {
+      alive = false
+      clearInterval(timer)
+    }
+  }, [project])
+  return latest
 }
 
+/** A file's text as the blocks drawn: Markdown by paragraph, YAML whole as code. */
+const asBlocks = (text: string, file: string): string[] =>
+  file.endsWith('.yaml') ? (text.trim() ? ['```yaml\n' + text.trim() + '\n```'] : []) : text.split(/\n{2,}/).map((b) => b.trim()).filter(Boolean)
+
 /**
- * The piece read live as the setup writes it (Theo, 2026-11-03: « voir un brief s'écrire au fur et à mesure des
- * questions »): its Markdown drawn, read again every second; a paragraph that just came lights up a moment. Empty
- * until the first words are on disk. `onFiles` leaves it for the project's tree.
+ * The foundation's file the setup is writing, read live (Theo, 2026-11-03: « voir un brief s'écrire au fur et à mesure
+ * des questions »): the last one it wrote, whichever it is — the brief, a domain's detail, `jarvis.yaml` with the mockups —,
+ * its Markdown drawn (YAML as code), read again every second; a paragraph that just came lights up a moment.
+ * `onFiles` leaves it for the project's tree.
  */
 export function LivePiece({ project, file, onFiles }: { project: string; file: string; onFiles: () => void }): React.JSX.Element {
   const [text, setText] = useState<string | null>(null)
@@ -30,7 +47,7 @@ export function LivePiece({ project, file, onFiles }: { project: string; file: s
     const read = (): void =>
       void window.atelier.setupView.piece(project, file).then((x) => {
         if (!alive) return
-        const blocks = (x ?? '').split(/\n{2,}/).map((b) => b.trim()).filter(Boolean)
+        const blocks = asBlocks(x ?? '', file)
         // Light what wasn't there before — never on the first read, which shows the piece as it already is.
         if (seen.current) setFresh(new Set(blocks.filter((b) => !seen.current!.has(b))))
         seen.current = new Set(blocks)
@@ -43,7 +60,7 @@ export function LivePiece({ project, file, onFiles }: { project: string; file: s
       clearInterval(timer)
     }
   }, [project, file])
-  const blocks = (text ?? '').split(/\n{2,}/).map((b) => b.trim()).filter(Boolean)
+  const blocks = asBlocks(text ?? '', file)
   return (
     <aside className="stream-in flex w-sheet shrink-0 flex-col border-l border-subtle bg-base-low" aria-label={file}>
       <div className="flex h-10 shrink-0 items-center gap-2 border-b border-subtle px-3">

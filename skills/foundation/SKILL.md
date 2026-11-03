@@ -52,11 +52,16 @@ A setup's steps come from its workflow; a revision declares these chapters.
 | Produit | every project | `.jarvis/product.md` | `jarvis:foundation-product` |
 | Règles | every project | `.jarvis/guardrails.md` | `jarvis:foundation-guardrails` |
 | Technique | every project | `.jarvis/architecture.md` | `jarvis:foundation-architecture` |
-| Se connecter | every project | `.jarvis/sign-in.md` | `jarvis:foundation-sign-in` |
+| Se connecter | every project | `.jarvis/test-accounts.md` | `jarvis:foundation-sign-in` |
 | Livrer | every project | `.jarvis/release.md` | `jarvis:foundation-release` |
 | En local | a project with a backend | `.jarvis/local.md` | `jarvis:foundation-local` |
 | Créer | a new project | the skeleton, committed | `jarvis:scaffold` |
 | Rangement | every project | `AGENTS.md` | `jarvis:foundation-tidy-up`, last |
+
+Beside them in `.jarvis/`: `product/` — a recurring domain's detail, where its file in
+`foundation-product/domains/` says; `jarvis.yaml` — the version, the mockups, the other repositories
+(`templates/jarvis.yaml` here); `glossary.md` (`jarvis:domain-modeling`) and `memory/`
+(`jarvis:memory`), which grow with the work.
 
 A revision declares them all at its first `project_sketch`, **under these names, in this order** — but never
 « Créer » for an import, nor « Lecture du projet » for a new project. One that turns out not to

@@ -15,7 +15,7 @@ Start what a part needs before it (the API before the app that calls it). A part
 answers is already running: use it, don't start a second one. A ticket touching an app and its
 back-office shows both, in the order of the path.
 
-**Signing in**: follow `.jarvis/sign-in.md` for that part. Missing or silent on that part: write it
+**Signing in**: follow `.jarvis/test-accounts.md` for that part (`sign-in.md` in a foundation older than v4). Missing or silent on that part: write it
 with **REQUIRED:** `jarvis:foundation-sign-in`, and name it in your hand-back: the person accepts or
 rewrites it. If you can't get in, the steps behind the login are `blocked`.
 
@@ -59,7 +59,7 @@ carries what they need and nothing else.
   Functions". Never invent an environment the project doesn't have.
 
 The mission's brain reads your steps and your todo, and decides what comes next. Leave the app
-and the device as they are: the person may want to touch them. If you wrote `.jarvis/sign-in.md`, your last line says so.
+and the device as they are: the person may want to touch them. If you wrote `.jarvis/test-accounts.md`, your last line says so.
 
 With no `demo_plan` or `demo_step` (a plain terminal), your final message is the report, in the
 ticket's language:
@@ -69,5 +69,5 @@ ticket's language:
 Plan: <n> steps, from the ticket
 1. <action> → <expected> — ok | failed | blocked: <what you saw> (<screenshot path>)
 …
-Sign-in: <unchanged, or ".jarvis/sign-in.md written, to accept">
+Sign-in: <unchanged, or ".jarvis/test-accounts.md written, to accept">
 ```

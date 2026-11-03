@@ -16,6 +16,11 @@ only that:
 - **v3** — Jarvis learns (decision 026): no parts nor commands in `jarvis.yaml`, which keeps only
   `jarvis`, `repos` and `figma`; a secondary repository's rules live in the primary's foundation;
   `release.md` says how each secondary ships.
+- **v4** — the setup follows its workflow (`create-project`, `import-project`): `sign-in.md` becomes
+  `test-accounts.md` (renamed, its content kept); a project with a backend gets `local.md`
+  (`jarvis:foundation-local`); the recurring domains have their line in `product.md` and, for some,
+  a detail file in `.jarvis/product/`; the repository laid out as `foundation-architecture`'s
+  `guides/repository.md` says.
 
 Changing what a foundation must hold means a new line here, the number in `templates/jarvis.yaml`
 and Jarvis's `FOUNDATION_VERSION`, together.

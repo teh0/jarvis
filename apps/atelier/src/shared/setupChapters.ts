@@ -18,7 +18,7 @@ export const SETUP_CHAPTERS: SetupChapter[] = [
   { name: 'Produit', for: 'every', proof: '.jarvis/product.md' },
   { name: 'Règles', for: 'every', proof: '.jarvis/guardrails.md' },
   { name: 'Technique', for: 'every', proof: '.jarvis/architecture.md' },
-  { name: 'Se connecter', for: 'every', proof: '.jarvis/sign-in.md' },
+  { name: 'Se connecter', for: 'every', proof: '.jarvis/test-accounts.md' },
   { name: 'Livrer', for: 'every', proof: '.jarvis/release.md' },
   { name: 'En local', for: 'every', proof: '.jarvis/local.md' },
   // Last before the tidy-up: the skeleton waits for every answer (Theo, 2026-10-26: create only once

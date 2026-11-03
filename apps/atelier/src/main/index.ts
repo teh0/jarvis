@@ -1026,7 +1026,7 @@ app.whenReady().then(() => {
   }
   /** A piece as the setup writes it, in its own folder, uncommitted maybe: what its screen shows being written. */
   ipcMain.handle('setupView:piece', (_e, project: string, file: string) => {
-    if (!/^\.jarvis\/[a-z-]+\.md$/.test(file)) return null
+    if (!/^\.jarvis\/(?:[a-z0-9-]+\/)?[a-z0-9-]+\.(md|yaml)$/.test(file)) return null
     const f = join(setupDirOf(project), file)
     return setupDirOf(project) && existsSync(f) ? readFileSync(f, 'utf8') : null
   })
@@ -1302,7 +1302,7 @@ app.whenReady().then(() => {
     for (const [source, dir] of [['repo', project], ['setup', setupDir]] as const) {
       if (!dir || !existsSync(join(dir, '.jarvis'))) continue
       const { foundation, error } = foundationOf(dir)
-      const texts = ['guardrails.md', 'product.md', 'glossary.md', 'architecture.md', 'sign-in.md', 'release.md'].filter((f) =>
+      const texts = ['guardrails.md', 'product.md', 'glossary.md', 'architecture.md', 'test-accounts.md', 'sign-in.md', 'release.md'].filter((f) =>
         existsSync(join(dir, '.jarvis', f)),
       )
       return { source, foundation, error, texts, agents: existsSync(join(dir, 'AGENTS.md')) }

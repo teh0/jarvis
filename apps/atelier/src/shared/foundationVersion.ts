@@ -5,7 +5,7 @@
  * through what changed since. Bump this AND add its line to skills/foundation (its "Versions" section)
  * whenever what a foundation must hold changes: a test keeps the two in step.
  */
-export const FOUNDATION_VERSION = 3
+export const FOUNDATION_VERSION = 4
 
 /** A foundation's version, as `jarvis:` gives it; nothing usable reads as 1, the first. */
 export const foundationVersionOf = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v >= 1 ? Math.floor(v) : 1)

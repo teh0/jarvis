@@ -112,6 +112,14 @@ export function conformance(root: string): Record<string, string[]> {
   const plugged = new Set(
     workflows.flatMap((n) => [...readFileSync(join(skillsDir, n, 'flow.yaml'), 'utf8').matchAll(/^\s*steps:\s*([a-z][a-z-]*)\s*$/gm)].map((m) => m[1])),
   )
+  // The foundation's map names every file of `.jarvis/` a skill writes or reads: one place gives the whole view.
+  const foundationMap = existsSync(join(skillsDir, 'foundation', 'SKILL.md')) ? readFileSync(join(skillsDir, 'foundation', 'SKILL.md'), 'utf8') : ''
+  for (const name of skills) {
+    const text = readFileSync(join(skillsDir, name, 'SKILL.md'), 'utf8')
+    for (const m of new Set([...text.matchAll(/\.jarvis\/([a-z0-9-]+(?:\.[a-z]+|\/))/g)].map((x) => x[1])))
+      if (!foundationMap.includes(m)) add(`skills/${name}/SKILL.md`, `« .jarvis/${m} » not on the foundation's map`)
+  }
+
   for (const name of workflows) {
     const file = `skills/${name}/SKILL.md`
     if (!readFileSync(join(skillsDir, name, 'SKILL.md'), 'utf8').includes('jarvis:flow')) add(file, 'does not walk its flow with « jarvis:flow »')

@@ -1,7 +1,7 @@
 # What the repo can't say. Commands, stacks and folders are read in the repo, and what an agent
 # learns about them goes in the project's memory: nothing here would follow the repo when it moves.
 
-jarvis: 3                        # the version of Jarvis's expectations this foundation was written for
+jarvis: 4                        # the version of Jarvis's expectations this foundation was written for
 
 base: dev                        # only when tickets start from, and their PRs target, another branch than GitHub's default
 
