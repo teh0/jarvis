@@ -19,8 +19,9 @@ question, here or in the technique. The links go in `jarvis.yaml` under `figma`.
 
 ## Then the product
 
-- **An import**: start from what the repo says (README, the store listing, the old `CLAUDE.md`), say
-  it in one line, ask only what's missing — who uses it, what matters to them, what it isn't.
+- **Something already written** (an import's README, store listing or old `CLAUDE.md`; a
+  `product.md` already there): start from it, say it in one line, and ask only what none of it
+  says. The piece is completed, never rewritten.
 - **An idea**: the chapter starts open — who it's for, and the moment they need it — then the mockup.
 
 ## The recurring domains

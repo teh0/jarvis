@@ -42,14 +42,16 @@
     "missing « ## What doesn't bend »",
     "« ## 1. Read, then sort what you found » has no « Done when »",
     "« ## 2. Where each rule lives » has no « Done when »",
-    "« ## 3. Ask what only the team knows » has no « Done when »"
+    "« ## 3. Ask what only the team knows » has no « Done when »",
+    "does not walk its flow with « jarvis:flow »"
   ],
   "skills/foundation-guardrails/SKILL.md": [
     "kind unknown: a flow.yaml, or metadata.kind step | know-how"
   ],
   "skills/foundation-product/SKILL.md": [
     "missing « ## The flow »",
-    "missing « ## What doesn't bend »"
+    "missing « ## What doesn't bend »",
+    "does not walk its flow with « jarvis:flow »"
   ],
   "skills/foundation-release/SKILL.md": [
     "kind unknown: a flow.yaml, or metadata.kind step | know-how"
@@ -80,7 +82,8 @@
   "skills/mission/SKILL.md": [
     "over 500 words for its kind",
     "missing « ## Done when »",
-    "missing « ## The flow »"
+    "missing « ## The flow »",
+    "does not walk its flow with « jarvis:flow »"
   ],
   "skills/plan/SKILL.md": [
     "over 800 words for its kind",

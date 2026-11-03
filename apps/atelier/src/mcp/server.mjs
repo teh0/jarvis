@@ -52,6 +52,10 @@ if (!TICKET || !DB_PATH) {
 
 const db = new DatabaseSync(DB_PATH)
 
+/** Whether an `ask` was answered since the setup's last step was declared: a gate is left only once the person chose. A
+ *  session that restarts starts asked, so it's never stuck. */
+let askedSinceStep = true
+
 /** Jarvis's skills, where their flow.yaml are: the plugin beside the bundled server, else the repo around src/mcp. */
 const SKILLS = [join(dirname(fileURLToPath(import.meta.url)), '..', 'plugin', 'skills'), join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..', 'skills')].find((d) => existsSync(d)) ?? ''
 const flowText = (skill) => {
@@ -987,6 +991,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       // Its card's id in the words: the answer comes back under it, and the chat shows it on this card (shared/keptAsk.ts).
       if (later) return textResult(`Asked (card ${qid}): the card waits for the person; their answer will wake you.`)
       const answer = await waitForAnswer(qid)
+      if (answer) askedSinceStep = true
       return textResult(
         answer ??
           // Never decided for them (2026-10-26: a setup took its stack for lack of an answer within the hour).
@@ -1361,10 +1366,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       if (a.step !== undefined) {
         const was = JSON.parse(row.sketch || '{}')
         const flow = String(a.flow ?? was.flow ?? '')
-        const refused = checkStep(flow, String(a.step), flowText, flow === was.flow ? String(was.step ?? '') : '')
+        const refused = checkStep(flow, String(a.step), flowText, flow === was.flow ? String(was.step ?? '') : '', askedSinceStep)
         if (refused) return textResult(refused, true)
       }
       const p = mergeSketch(row.sketch, a)
+      if (a.step !== undefined) askedSinceStep = false
       db.prepare('update project set sketch = ? where path = ?').run(JSON.stringify(p), PROJECT)
       return textResult(p.step ? `On screen: ${p.flow}, at « ${p.step} ».` : `On screen: ${p.chapters.length} chapter(s), ${p.stakes.length} stake(s), ${p.parts.length} part(s).`)
     }

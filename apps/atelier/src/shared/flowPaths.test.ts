@@ -28,6 +28,15 @@ describe('checkStep', () => {
   it('refuses a step that holds steps, naming its first', () => {
     expect(check('understand/brief', 'understand/brief/sources')).toContain('understand/brief/sources')
   })
+  it("leaves a composed step only from its last step", () => {
+    expect(check('understand/stack/parts', 'understand/brief/domains')).toContain('understand/brief/gaps')
+    expect(check('understand/stack/parts', 'understand/brief/write')).toBe('')
+  })
+  it("leaves a gate forward only once the person was asked, and back at any time", () => {
+    expect(checkStep('create-project', 'build/scaffold', load, 'recap', false)).toContain('ask')
+    expect(checkStep('create-project', 'build/scaffold', load, 'recap', true)).toBe('')
+    expect(checkStep('create-project', 'understand/brief/sources', load, 'recap', false)).toBe('')
+  })
   it('goes back anywhere, and forward where a choice leads', () => {
     expect(check('understand/brief/sources', 'recap')).toBe('')
     expect(check('build/scaffold', 'recap')).toBe('')

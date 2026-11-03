@@ -31,6 +31,8 @@ tests tournent, pour les skills qui codent ; `fixtures/fresh`, un projet décid�
 | Skill | Avec | Sans | Le |
 |---|---|---|---|
 | `memory` | 7/7 | 0/7 | 2026-10-15 |
+| `create-project` (avec `flow`, les étapes vérifiées par le serveur) | 2/2 ; avant que le serveur refuse un saut, une phase entière et une porte quittée sans question : 0/2 à 1/2 (étapes sautées, déclarées après coup, validation du brief passée sous silence) | non lancé : sans le skill, aucune session ne connaît le flow | 2026-11-03 |
+| `import-project` | 1/1 (lu, « juste ? » avant toute question, pièces complétées, arrêt au récap) | non lancé | 2026-11-03 |
 | `foundation-guardrails` | 3/3 | 0/3 | 2026-10-17 |
 | `foundation-architecture` | 3/3 avec Opus (2026-10-22) ; cas 2 (nouveau projet) relancé le 2026-10-26 après « brique par brique » et « l'architecture de chaque partie demandée » : Opus 2/3, puis 1/1 une fois le cas précisé (le 3e refusé par le juge pour Supabase, qui couvre deux briques) ; Sonnet resté vague (« je ne peux pas nommer sans recette ») avant « name them » | 0/3 ; cas 2 0/2 (des lots, des dépôts séparés, aucune question d'architecture) | 2026-10-26 |
 | `foundation-sign-in` | 2/2 | 0/2 | 2026-10-17 |

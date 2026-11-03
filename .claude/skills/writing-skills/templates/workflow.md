@@ -15,7 +15,8 @@ description: Use when <the situations that start this work, main one first>.
 
 ## The flow
 
-The steps are in `flow.yaml` beside this file: read it first.
+The steps are in `flow.yaml` beside this file: walk it with `jarvis:flow`. <The tool you say where you are
+with, and what is this workflow's own about walking it — never how a key reads: that is `flow`'s.>
 
 ## What doesn't bend
 
@@ -36,5 +37,5 @@ fresh session can take over.>
 <Only excuses seen in a real run or an eval.>
 ```
 
-**Never in it:** the list or order of the steps (the `flow.yaml`), a step's method (its skill), agents' names
-standing for steps.
+**Never in it:** the list or order of the steps (the `flow.yaml`), what a key means or how to walk a flow
+(`jarvis:flow`), a step's method (its skill), agents' names standing for steps.

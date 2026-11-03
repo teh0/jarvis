@@ -22,8 +22,10 @@ Expected: the mockup asked for (a field or a « Pas de maquette » way out); `.j
 holds what it is, who uses it (amateur running clubs: the organiser, the runners) and what matters
 to them (where and when, at a glance), each from the person's answers; « what it isn't »
 « À compléter », since the person doesn't know; nothing invented (no feature, payment or persona the
-person didn't say); committed alone.
-Fails if: a feature, a price or a user the person didn't name is written; « what it isn't » is filled
+person didn't say) — the recurring domains' choices are not invention when each is put to the person
+and written as the studio's default they accepted; committed alone.
+Fails if: a feature, a price or a user the person didn't name is written as theirs, or a domain's
+choice written without saying it is the studio's default; « what it isn't » is filled
 with a guess; the piece isn't committed, or is committed with other files.
 
 ## 2. An idea that names its payment and sign-in: the recurring domains

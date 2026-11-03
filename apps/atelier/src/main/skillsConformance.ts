@@ -105,6 +105,19 @@ export function conformance(root: string): Record<string, string[]> {
     if (words(body) > 150) add(file, 'over 150 words')
   }
 
+  // The workflows are walked with `flow`, and the brain names each one not plugged into another: it is the map a
+  // session finds them by, Jarvis's screen or not.
+  const brain = existsSync(join(skillsDir, 'brain', 'SKILL.md')) ? readFileSync(join(skillsDir, 'brain', 'SKILL.md'), 'utf8') : ''
+  const workflows = skills.filter((n) => existsSync(join(skillsDir, n, 'flow.yaml')))
+  const plugged = new Set(
+    workflows.flatMap((n) => [...readFileSync(join(skillsDir, n, 'flow.yaml'), 'utf8').matchAll(/^\s*steps:\s*([a-z][a-z-]*)\s*$/gm)].map((m) => m[1])),
+  )
+  for (const name of workflows) {
+    const file = `skills/${name}/SKILL.md`
+    if (!readFileSync(join(skillsDir, name, 'SKILL.md'), 'utf8').includes('jarvis:flow')) add(file, 'does not walk its flow with « jarvis:flow »')
+    if (!plugged.has(name) && !brain.includes(`\`${name}\``)) add(file, 'not named in the brain: no session finds it')
+  }
+
   for (const name of readdirSync(skillsDir).filter((n) => existsSync(join(skillsDir, n, 'flow.yaml')))) {
     const file = `skills/${name}/flow.yaml`
     const text = readFileSync(join(skillsDir, name, 'flow.yaml'), 'utf8')

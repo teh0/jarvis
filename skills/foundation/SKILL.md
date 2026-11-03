@@ -6,8 +6,8 @@ description: Use when a project comes into Jarvis or its foundation (`.jarvis/`,
 # The foundation
 
 What the code can't tell agents: who the product is for, what must hold, the words of the trade, how
-it runs and ships. This skill is its **map**: which chapter comes when, which skill writes its piece.
-Each piece's method lives in its skill, only there.
+it runs and ships. This skill is its **map**: which workflow a setup follows, which skill writes each
+piece. Each piece's method lives in its skill, only there.
 
 **Write here only.** A session that can't write in this folder (a free discussion): say the setup
 has its own screen in Jarvis and call `setup_open`.
@@ -28,8 +28,8 @@ has its own screen in Jarvis and call `setup_open`.
 
 ## 1. Read where the project stands
 
-**First call: `project_sketch` with the chapters** (§2), the first active: the person watches while
-you read. Then read, never asking what the repo answers: `git log`, remotes, `.jarvis/`,
+**First call: `project_sketch`** — a setup that follows a workflow, its `flow` and first `step`; a
+revision, its chapters (§2), the first active: the person watches while you read. Then read, never asking what the repo answers: `git log`, remotes, `.jarvis/`,
 `AGENTS.md` and `CLAUDE.md` (root and sub-folders), README, `docs/adr/`, manifests, CI, `.mcp.json`,
 `.env.example` — a subagent for a large repo. Say what you found in five lines, before any question.
 What the team already wrote for an AI goes into its piece, rechecked, its source named.
@@ -37,12 +37,14 @@ What the team already wrote for an AI goes into its piece, rechecked, its source
 - **Several repositories** (the session names them): read [repositories.md](repositories.md) first.
 - **`.jarvis/` exists**: write only the pieces it lacks. A revision (the session says so): read
   [revision.md](revision.md) first.
-- **No foundation**: where the project stands sets what the chapters insist on — **nothing yet**
-  (an idea: every chapter asked, then « Créer »), **a start** (code, nothing live),
-  **live** (real users, a production: the rules and the shipping). The facts decide; ask only when
-  they can't.
+- **Which workflow**: **nothing yet** (an empty repository, an idea) → `jarvis:create-project`;
+  **code** → `jarvis:import-project`, whether it is a start or live (real users, a production: the
+  rules and the shipping insist). Their `flow.yaml` sets the steps and their order. The facts decide;
+  ask only when they can't.
 
-## 2. The chapters, and who writes each
+## 2. The pieces, and who writes each
+
+A setup's steps come from its workflow; a revision declares these chapters.
 
 | Chapter | For | Its proof | Skill |
 |---|---|---|---|
@@ -55,7 +57,7 @@ What the team already wrote for an AI goes into its piece, rechecked, its source
 | Créer | a new project | the skeleton, committed | `jarvis:scaffold` |
 | Rangement | every project | `AGENTS.md` | `jarvis:foundation-tidy-up`, last |
 
-All declared at your first `project_sketch`, **under these names, in this order** — but never
+A revision declares them all at its first `project_sketch`, **under these names, in this order** — but never
 « Créer » for an import, nor « Lecture du projet » for a new project. One that turns out not to
 apply (no part with a sign-in) is `skipped`, its reason in `note`; none invented, none reordered.
 **« Créer » starts once every chapter before it is done**: the skeleton is built on the person's answers,
@@ -66,7 +68,7 @@ A chapter loads its skill, and is `done` when its piece is committed alone
 
 ## 3. How you ask
 
-- **Each heading of the chapter's template is a box**, declared `open` as the chapter starts
+- **In a revision, each heading of the chapter's template is a box**, declared `open` as the chapter starts
   (`project_sketch` `boxes`): the repo answers it → `read`, with where; asked → `answered`; nobody
   knows → `todo`. A question fills one open box, named in its `box`.
 - **In rounds**: one sentence on what the round settles, then **REQUIRED:** `jarvis:grilling` — each
@@ -74,7 +76,8 @@ A chapter loads its skill, and is `done` when its piece is committed alone
 - **An answer only the person has** (the idea in their words, a link, a name): the question's
   `answer` (`text`, `link` or `file`), no recommendation, no invented answers; options only for
   real other ways out (« Pas de maquette »).
-- **After every round answered**: `project_sketch` — chapters, boxes, stakes, parts, tree, todo.
+- **After every round answered**: `project_sketch` — stakes, parts, tree, todo (a revision: its
+  chapters and boxes too).
 - **Before the last chapter is done**: `project_sketch` `apply` — the branch the setup's pull request
   goes to, where the project's work lands (`release.md`), with why.
 

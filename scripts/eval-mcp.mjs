@@ -184,6 +184,7 @@ const planFile = (a) => (a.ticket ? `PLAN-${/(\d+)\s*$/.exec(String(a.ticket))?.
 
 let sketchFlow = ''
 let sketchStep = ''
+let askedSinceStep = true
 const flowText = (skill) => {
   const file = join(ROOT, 'skills', skill, 'flow.yaml')
   return /^[a-z][a-z-]*$/.test(skill) && existsSync(file) ? readFileSync(file, 'utf8') : null
@@ -216,6 +217,7 @@ function call(name, a) {
     }
     case 'ask':
       if (a.wait === false) return 'Asked: the card waits for the person; their answer will wake you.'
+      askedSinceStep = true
       return answers()
     case 'demo_plan':
       // As the real tool: an empty scenario is refused, never written over the last one.
@@ -313,9 +315,9 @@ function call(name, a) {
     case 'project_sketch': {
       // A setup's step, checked against Jarvis's flows as the real server does.
       if (a.flow && a.flow !== sketchFlow) [sketchFlow, sketchStep] = [String(a.flow), '']
-      const refused = a.step !== undefined ? checkStep(sketchFlow, String(a.step), flowText, sketchStep) : ''
+      const refused = a.step !== undefined ? checkStep(sketchFlow, String(a.step), flowText, sketchStep, askedSinceStep) : ''
       if (refused) return refused
-      if (a.step) sketchStep = String(a.step)
+      if (a.step) [sketchStep, askedSinceStep] = [String(a.step), false]
       return a.step ? `On screen: ${sketchFlow}, at « ${a.step} ».` : 'Done.'
     }
     default:
@@ -330,7 +332,7 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
   appendFileSync(at('.eval/calls.jsonl'), `${JSON.stringify({ tool: name, input: a })}\n`)
   const text = call(name, a)
   // A release tool's answer is what the judge needs (an id, a refusal): logged on the line after.
-  if (name.startsWith('release_')) appendFileSync(at('.eval/calls.jsonl'), `${JSON.stringify({ tool: '  ↳ answered', input: text })}\n`)
+  if (name.startsWith('release_') || (name === 'project_sketch' && text.startsWith('Refused'))) appendFileSync(at('.eval/calls.jsonl'), `${JSON.stringify({ tool: '  ↳ answered', input: text })}\n`)
   return { content: [{ type: 'text', text }] }
 })
 await server.connect(new StdioServerTransport())
