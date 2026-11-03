@@ -209,8 +209,8 @@
   /* Controls: the main button is the accent, the others a grey layer; a field's ground, a veil that works on any ground. */
   --control-primary-bg: var(--palette-cyan);
   --control-primary-text: var(--palette-cyan-ink);
-  --control-secondary-bg: color-mix(in oklab, var(--palette-layer) 12%, transparent);
-  --input-bg: color-mix(in oklab, var(--palette-black) 8%, transparent);
+  --control-secondary-bg: color-mix(in oklab, var(--palette-white) 5%, transparent);
+  --input-bg: color-mix(in oklab, var(--palette-white) 3%, transparent);
 
   /* A chart's series; a ticket's phases. */
   --chart-1: var(--palette-viz-1);
@@ -635,12 +635,11 @@
   /* Chosen (the project on screen in the rail): lifted a little higher. */
   &[data-selected]::after { box-shadow: var(--relief-raised), 0 3px 8px var(--relief-shadow); }
 }
-/* What is chosen in a list or a row of tabs (Intercom's selection): a ground a step lighter than its own, a pixel of
-   light along its top and a faint shadow, in the strong ink; the others stay flat. No veil: it stays discreet. */
+/* What is chosen in a list or a row of tabs (Linear's selection, 2026-11-03): a ground a step lighter than its own,
+   the strong ink, flat — no rim, no shadow. */
 @utility relief-selected {
   background-color: var(--interactive-selected);
   color: var(--text-strong);
-  @apply shadow-relief-selected;
 }
 /* A milestone's tile (ui/timeline.tsx): around the key, a soft halo of its own ink (`currentColor`, the tone its glyph
    is written in), as the logo's squares glow. */

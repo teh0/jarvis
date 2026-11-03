@@ -21,17 +21,17 @@ const SKIN: Record<RowSkin, { row: string; sub: string }> = {
 
 /**
  * A row's states, said once: lit under the pointer (`bg-hover`); the chosen, the open or the current one on the
- * selection plate (`relief-selected`), flat again while pressed. Row draws with it; a list whose rows hold what Row
+ * selection plate (`relief-selected`), flat. Row draws with it; a list whose rows hold what Row
  * can't (a grid of columns, a checkbox, a disclosure of its own) puts it on them, its layout, height and corners its own.
  */
 function rowStates(selected = false): string {
-  return cn("transition-colors duration-120", selected ? "relief-selected active:shadow-none" : "hover:bg-hover")
+  return cn("transition-colors duration-120", selected ? "relief-selected" : "hover:bg-hover")
 }
 
 /**
  * The kit's one row of a list, as Discord's channels: radius 8, its states as layers over any ground — hovered,
  * pressed (`bg-hover`, `bg-active`) —, the muted ink turned default under the pointer; the chosen one a plate in the
- * logo's relief (`relief-selected`: a step lighter, its rim, a soft shadow, the strong ink), flat again while pressed. An optional mark before it (an icon, a disc), its name on one line, or a second small grey line
+ * flat plate (`relief-selected`: a step lighter, the strong ink). An optional mark before it (an icon, a disc), its name on one line, or a second small grey line
  * (`sub`, 44 px then), what stands at its right (`trailing`: a count, a dot). Heights: `sm` 32, `md` 34, `lg` 36,
  * `xl` 40 at the normal density — the density classes move them (density.css); its text size and side padding follow
  * the list (`className`). `skin`: what waits on you lights it amber, still — its title white and bold, its second

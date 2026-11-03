@@ -5,20 +5,23 @@ import type { Phase } from './row'
 export type PillTone = 'neutral' | 'active' | 'attention' | 'success' | 'danger' | 'plain' | Phase
 
 const TONE: Record<PillTone, string> = {
-  neutral: 'bg-text-faint/18 text-subtle',
-  active: 'bg-accent/18 text-accent-text',
-  attention: 'bg-warning/18 text-warning-text',
-  success: 'bg-success/18 text-success-text',
-  danger: 'bg-danger/18 text-danger-text',
+  neutral: 'border border-subtle text-subtle',
+  active: 'border border-subtle text-default',
+  attention: 'border border-subtle text-default',
+  success: 'border border-subtle text-default',
+  danger: 'border border-subtle text-default',
   // Not a state: a tag on the lifted ground (the quote waiting in the composer, a path).
   plain: 'bg-surface-higher text-default',
-  // A ticket's phase at work, in the phase's colour (as its row's and its card's skin).
-  plan: 'bg-phase-plan/18 text-phase-plan',
-  implement: 'bg-phase-implement/18 text-phase-implement',
-  review: 'bg-phase-review/18 text-phase-review',
-  demo: 'bg-phase-demo/18 text-phase-demo',
-  release: 'bg-phase-release/18 text-phase-release',
+  // A ticket's phase at work, its word in the phase's colour (as its row's and its card's skin).
+  plan: 'border border-subtle text-phase-plan',
+  implement: 'border border-subtle text-phase-implement',
+  review: 'border border-subtle text-phase-review',
+  demo: 'border border-subtle text-phase-demo',
+  release: 'border border-subtle text-phase-release',
 }
+
+/** Without its dot, a state's pill says its state in its ink. */
+const INK: Partial<Record<PillTone, string>> = { active: 'text-accent-text', attention: 'text-warning-text', success: 'text-success-text', danger: 'text-danger-text' }
 
 const DOT: Partial<Record<PillTone, DotState>> = { neutral: 'neutral', active: 'active', attention: 'attention', success: 'success', danger: 'danger' }
 
@@ -28,12 +31,13 @@ const SIZE = {
 } as const
 
 /**
- * The kit's pill: a word on a faint ground of its tone, round, the state's dot before it when `dot` ('Waiting on you',
- * 'In progress', a lane's name), flat. 24 px; 20 px `sm` beside a title.
+ * The kit's pill, as Linear's: a word in a hairline, round, the colour carried by the state's dot before it when `dot`
+ * ('Waiting on you', 'In progress', a lane's name) — a state's pill without its dot keeps its tone's ink. 24 px; 20 px
+ * `sm` beside a title.
  */
 export function Pill({ tone = 'neutral', dot = false, size = 'md', className, children, ...props }: React.ComponentProps<'span'> & { tone?: PillTone; dot?: boolean; size?: keyof typeof SIZE }): React.JSX.Element {
   return (
-    <span data-slot="pill" className={cn('inline-flex w-fit shrink-0 items-center rounded-full font-medium whitespace-nowrap [&>svg]:size-3.5 [&>svg]:shrink-0', SIZE[size], TONE[tone], className)} {...props}>
+    <span data-slot="pill" className={cn('inline-flex w-fit shrink-0 items-center rounded-full font-medium whitespace-nowrap [&>svg]:size-3.5 [&>svg]:shrink-0', SIZE[size], TONE[tone], !dot && INK[tone], className)} {...props}>
       {dot && DOT[tone] && <StateDot state={DOT[tone]} />}
       {children}
     </span>

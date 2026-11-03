@@ -74,11 +74,14 @@ describe('StateDot', () => {
 })
 
 describe('Pill', () => {
-  it('says its word on the ground of its tone, with the tone\'s dot when asked', () => {
-    const { container, getByText } = render(<Pill tone="attention" dot>T'attend</Pill>)
-    expect(getByText("T'attend").className).toContain('bg-warning/18')
+  it('says its word in a hairline, the tone carried by its dot when asked, by its ink otherwise', () => {
+    const { container, getByText, rerender } = render(<Pill tone="attention" dot>T'attend</Pill>)
+    expect(getByText("T'attend").className).toContain('border-subtle')
+    expect(getByText("T'attend").className).not.toContain('text-warning-text')
     expect(container.querySelector('[data-state="attention"]')).not.toBeNull()
     expect(nonRoles(container)).toEqual([])
+    rerender(<Pill tone="attention">T'attend</Pill>)
+    expect(getByText("T'attend").className).toContain('text-warning-text')
   })
 
   it('has no dot unless asked, nor on a plain tag', () => {
@@ -89,7 +92,7 @@ describe('Pill', () => {
 
   it('says a phase at work in the phase\'s colour, without a dot', () => {
     const { container, getByText } = render(<Pill tone="review" dot>Relecture</Pill>)
-    expect(getByText('Relecture').className).toContain('bg-phase-review/18')
+    expect(getByText('Relecture').className).toContain('border-subtle')
     expect(getByText('Relecture').className).toContain('text-phase-review')
     expect(container.querySelector('[data-state]')).toBeNull()
     expect(nonRoles(container)).toEqual([])
@@ -506,9 +509,9 @@ describe('Button', () => {
   it('has fixed heights, and does nothing disabled', () => {
     const onClick = vi.fn()
     const { getByRole } = render(<><Button size="xs">Petit</Button><Button size="sm" disabled onClick={onClick}>Moyen</Button></>)
-    expect(getByRole('button', { name: 'Petit' }).className).toContain('h-7')
+    expect(getByRole('button', { name: 'Petit' }).className).toContain('h-6')
     const off = getByRole('button', { name: 'Moyen' })
-    expect(off.className).toContain('h-8')
+    expect(off.className).toContain('h-7')
     fireEvent.click(off)
     expect(onClick).not.toHaveBeenCalled()
   })
@@ -961,11 +964,9 @@ describe('AreaChart', () => {
 })
 
 describe('the relief (the logo\'s material, tokens.css)', () => {
-  it('makes keys of the filled buttons, sunk while held, and leaves the others flat', () => {
+  it('leaves every button flat, as Linear\'s (2026-11-03): no key, no rim, no shadow', () => {
     const { getByRole, rerender } = render(<Button>Valider</Button>)
-    expect(getByRole('button').className).toMatch(/(?:^| )relief(?: |$)/)
-    expect(getByRole('button').className).toContain('active:relief-sunken')
-    for (const variant of ['ghost', 'quiet', 'link', 'glyph'] as const) {
+    for (const variant of ['primary', 'secondary', 'danger', 'ghost', 'quiet', 'link', 'glyph'] as const) {
       rerender(<Button variant={variant}>Valider</Button>)
       expect(getByRole('button').className).not.toContain('relief')
     }
