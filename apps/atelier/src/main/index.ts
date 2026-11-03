@@ -916,7 +916,7 @@ app.whenReady().then(() => {
       kind === 'setup' && revisions.delete(project)
         ? revisionKickoff(foundationOf(project).foundation?.version ?? 1, FOUNDATION_VERSION)
         : cut
-          ? restartKickoff(kind === 'setup' ? sketchOf(projectSketch(project)).step : '')
+          ? restartKickoff()
           : resumed
             ? setupResumeKickoff(resumed.flow, resumed.step)
           : message.trim() || jarvisKickoff({ kind })

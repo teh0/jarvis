@@ -108,10 +108,11 @@ export function revisionKickoff(from: number, to: number): string {
     : 'Load the jarvis:foundation skill, as a revision: reread each piece against today\'s code. One that holds: say so in one line. One that changed: ask me, then rewrite it.')
 }
 
-/** What any conversation hears when Jarvis restarted in the middle of its work: go on where it was (a setup, its step). */
-export function restartKickoff(step = ''): string {
+/** What any conversation hears when Jarvis restarted in the middle of its work: the same words for all — its own
+ *  transcript says where it was. */
+export function restartKickoff(): string {
   return fromJarvis(
-    `Jarvis restarted while you were working; your conversation is the same.${step ? ` You stood at « ${step} ».` : ''} Go on where you were: a question you were asking was lost — ask it again; a tool call cut in the middle — check what it left, then go on.`,
+    'Jarvis restarted while you were working; your conversation is the same. Go on where you were: a question you were asking was lost — ask it again; a tool call cut in the middle — check what it left, then go on.',
   )
 }
 
