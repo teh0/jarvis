@@ -1,6 +1,7 @@
 // A prototype of a project's creation as a conversation (2026-11-03): one direction, judged on the screen before anything is wired.
 import { useEffect, useRef, useState } from 'react'
 import { chatOf, type ChatRecord } from '../../../../../shared/chat'
+import { attachedFiles } from '@/components/conversation/attachments'
 import type { Ask as AskCard } from '../../../../../shared/entities'
 import type { Step } from '../../../../../shared/flow'
 import { t } from '../../../../../shared/i18n'
@@ -15,7 +16,8 @@ import { DOMAINS, DRAFT, GAPS, PARTS, PROOF, SKELETON, TALK, WORDS, touched } fr
 /**
  * Creating a project as a conversation with Jarvis (Theo, 2026-11-03: « une conversation classique avec Jarvis »),
  * on the sample of `script.ts`: in the middle the very conversation of a discussion — Jarvis says what he reads and
- * why he proposes what he proposes, works in tool calls, asks in question cards, rounds of a few at a time; on the
+ * why he proposes what he proposes, works in tool calls; what is told or joined goes through the composer (its « + »,
+ * a drop), and only a choice among options is a question card, rounds of a few at a time; on the
  * left the workflow's phases from `create-project/flow.yaml`, the step at work under its phase; on the right the files
  * appearing as they are written. The records go through the chat's own reducer, as a real session's would.
  */
@@ -48,6 +50,9 @@ export function LivePrototype(): React.JSX.Element {
   const [writing, setWriting] = useState('')
   const [run, setRun] = useState(0)
   const answer = useRef<((text: string) => void) | null>(null)
+  // What is written in the composer, when no card waits: the line the script listens to, if it listens.
+  const heard = useRef<((text: string) => void) | null>(null)
+  const sent = useRef<(text: string) => void>(() => undefined)
   useEffect(() => {
     void window.atelier.workflows().then((w) => setFlow(w?.flows.find((f) => f.id === 'create-project') ?? null))
   }, [])
@@ -87,15 +92,18 @@ export function LivePrototype(): React.JSX.Element {
       push({ type: 'user', uuid: id(), message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: call, content: text }] } })
       return text
     }
-    const human = async (k: string, questions: Question[]): Promise<string> => {
+    // Every message written lands in the conversation; the script waits on one only where the flow waits on the human.
+    sent.current = (text) => {
+      push({ type: 'user', uuid: id(), timestamp: new Date().toISOString(), message: { role: 'user', content: text } })
+      heard.current?.(text)
+      heard.current = null
+    }
+    const human = async (k: string): Promise<string> => {
       state(k, 'waiting')
-      const text = await asked(questions)
+      const text = await new Promise<string>((r) => (heard.current = r))
       state(k, 'done')
       return text
     }
-    const yesNo = (question: string, yes: string, no?: string): Question[] => [
-      { header: question, question, options: [{ label: yes, recommended: true }, ...(no ? [{ label: no }] : [])] },
-    ]
 
     void (async () => {
       setRecords([])
@@ -105,11 +113,12 @@ export function LivePrototype(): React.JSX.Element {
       state('understand', 'running')
       state('brief', 'running')
       await say(TALK.hello, 300)
-      await human('brief/sources', yesNo(TALK.sourcesQ, TALK.sourcesDrop, TALK.sourcesTalk))
+      const given = attachedFiles(await human('brief/sources'))
       state('brief/mockup', 'running')
-      await say(TALK.reading)
-      for (const f of ['cahier-des-charges-ritmo.pdf', 'notes-appel-client.md']) await tool('Read', { file_path: f }, 'read', 700)
-      await tool('mcp__framelink__get_figma_data', { fileKey: 'ritmo' }, '14 frames', 1200)
+      const figma = /figma\.com\/(?:design|file)\/([\w-]+)/.exec(given.text)
+      await say(given.files.length > 0 || figma ? TALK.reading : TALK.listening)
+      for (const f of given.files) await tool('Read', { file_path: f }, 'read', 700)
+      if (figma) await tool('mcp__framelink__get_figma_data', { fileKey: figma[1] }, '14 frames', 1200)
       state('brief/mockup', 'done')
       state('brief/draft', 'running')
       await say(TALK.findings, 1200)
@@ -130,8 +139,8 @@ export function LivePrototype(): React.JSX.Element {
       await asked(GAPS.map((g) => ({ header: g.question, question: g.question, options: g.options.map(([label, why, recommended]) => ({ label, why, recommended })) })))
       state('brief/gaps', 'done')
       await write('.jarvis/product.md')
-      await say(`${TALK.brief}\n\n${DRAFT}`)
-      await human('brief/validate', yesNo(TALK.briefQ, TALK.yes, TALK.review))
+      await say(`${TALK.brief}\n\n${DRAFT}\n\n${TALK.briefQ}`)
+      await human('brief/validate')
       state('brief', 'done')
 
       state('stack', 'running')
@@ -145,8 +154,8 @@ export function LivePrototype(): React.JSX.Element {
         })),
       )
       state('stack/stack', 'done')
-      await say(TALK.layers)
-      await human('stack/layers-ok', yesNo(TALK.layersQ, TALK.yes, TALK.review))
+      await say(`${TALK.layers}\n\n${TALK.layersQ}`)
+      await human('stack/layers-ok')
       for (const p of ['.jarvis/architecture.md', '.jarvis/jarvis.yaml']) await write(p, 500)
       state('stack', 'done')
       state('understand', 'done')
@@ -159,7 +168,8 @@ export function LivePrototype(): React.JSX.Element {
         state(k, 'done')
       }
       state('ground-rules', 'done')
-      await human('recap', yesNo(TALK.recapQ, TALK.create, TALK.review))
+      await say(TALK.recapQ)
+      await human('recap')
 
       state('build', 'running')
       state('scaffold', 'running')
@@ -174,7 +184,8 @@ export function LivePrototype(): React.JSX.Element {
       state('build', 'done')
 
       state('deliver', 'running')
-      await human('apply', yesNo(TALK.applyQ, TALK.apply))
+      await say(TALK.applyQ)
+      await human('apply')
       state('ready', 'done')
       state('deliver', 'done')
       setWriting('')
@@ -183,6 +194,7 @@ export function LivePrototype(): React.JSX.Element {
     return () => {
       alive = false
       answer.current = null
+      heard.current = null
     }
   }, [run])
 
@@ -214,7 +226,7 @@ export function LivePrototype(): React.JSX.Element {
         </div>
       </nav>
       <main className="min-w-0 flex-1">
-        <ConversationPreview key={run} s={chatOf(records)} ask={ask} onReply={(text) => answer.current?.(text)} />
+        <ConversationPreview key={run} s={chatOf(records)} ask={ask} onReply={(text) => answer.current?.(text)} onSend={(text) => sent.current(text)} />
       </main>
       {/* The project's files, once there is one: until then the conversation has the room. */}
       {files.length > 0 && (

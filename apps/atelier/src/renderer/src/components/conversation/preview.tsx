@@ -1,5 +1,7 @@
 // A conversation drawn from sample items, for the sample mission channel.
 import { useLayoutEffect, useRef } from 'react'
+import { t } from '../../../../shared/i18n'
+import { DropOverlay } from '@/components/ui/drop-overlay'
 import type { Ask } from '../../../../shared/entities'
 import type { ChatState } from '../../../../shared/chat'
 import QuestionCard from '@/components/question/card'
@@ -10,7 +12,8 @@ import { Composer, Wizz } from '@/components/conversation/composer'
 
 /**
  * The conversation on a state given to it, nothing live behind: a sample mission shows it. Its
- * composer sends nowhere, its question answers through `onReply`.
+ * question answers through `onReply`; its composer sends nowhere, unless `onSend` takes what is written and the
+ * files joined (by its « + » or dropped on the pane), or answers the question waiting.
  */
 export function ConversationPreview({
   s,
@@ -20,6 +23,7 @@ export function ConversationPreview({
   header,
   footer,
   onReply,
+  onSend,
   hover = false,
   unseen = false,
   atTop = false,
@@ -36,6 +40,8 @@ export function ConversationPreview({
   header?: React.ReactNode
   footer?: React.ReactNode
   onReply?: (text: string) => void
+  /** what is written, files joined (`withFiles`): the composer and a drop on the pane send it here */
+  onSend?: (text: string) => void
   /** as under the pointer: the action row of each message shown */
   hover?: boolean
   /** the 'new messages' pill shown */
@@ -50,10 +56,11 @@ export function ConversationPreview({
   const links = useLinks(() => undefined)
   const ctx: Ctx = { cwd, links, chatKey: '', project: '' }
   const scroller = useRef<HTMLDivElement>(null)
+  const attach = useRef<((files: File[]) => void) | null>(null)
   useLayoutEffect(() => {
     if (scroller.current && !atTop) scroller.current.scrollTop = scroller.current.scrollHeight
   }, [atTop])
-  return (
+  const pane = (
     <div data-thread className="relative flex h-full min-h-0 flex-col">
       {header}
       <div ref={scroller} className="relative min-h-0 flex-1 overflow-y-auto">
@@ -68,7 +75,22 @@ export function ConversationPreview({
       </div>
       {unseen && <BackToPresent fresh onClick={() => scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: 'smooth' })} />}
       <TypingLine s={s} hidden={!!ask} />
-      <Composer draftKey="preview:" busy={s.busy} onSend={() => undefined} onStop={() => undefined} asking={ask !== null} extra={<Wizz chatKey="" />} tools={footer} />
+      <Composer
+        draftKey="preview:"
+        busy={s.busy}
+        onSend={(text) => (ask ? onReply : onSend)?.(text)}
+        onStop={() => undefined}
+        asking={ask !== null}
+        extra={<Wizz chatKey="" />}
+        tools={footer}
+        attach={onSend ? attach : undefined}
+      />
     </div>
+  )
+  if (!onSend) return pane
+  return (
+    <DropOverlay onFiles={(files) => attach.current?.(files)} title={t('conversation.drop.title')} hint={t('conversation.drop.toAny')} note={t('conversation.drop.types')} className="h-full min-h-0">
+      {pane}
+    </DropOverlay>
   )
 }
