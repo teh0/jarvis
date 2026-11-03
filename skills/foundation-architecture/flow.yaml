@@ -30,7 +30,7 @@ foundation-architecture:
       by: human
       next: { oui: domains, à revoir: layers }
     domains:
-      title: Les sujets de toute app, en code
+      title: Les sujets, en code
       each: domain
       by: jarvis
       uses: [foundation-architecture]

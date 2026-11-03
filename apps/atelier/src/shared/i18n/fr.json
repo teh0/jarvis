@@ -29,7 +29,7 @@
     "confirmYes": "Supprimer"
   },
   "assistant": {
-    "flow": { "running": "en cours", "waiting": "t'attend" },
+    "flow": { "waiting": "t'attend" },
     "steps": "Les étapes",
     "back": "Précédent",
     "next": "Suivant",
