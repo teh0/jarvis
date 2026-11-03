@@ -43,7 +43,10 @@ export default function ChatThread({
   marks = [],
   team = false,
   mission = null,
+  askWindow = true,
 }: {
+  /** a question opens its window over the shell (a mission, many things at once); off, it stays a card in the stream */
+  askWindow?: boolean
   chatKey: string
   project: string
   /** its working folder: paths are shown relative to it */
@@ -310,7 +313,7 @@ export default function ChatThread({
               )}
               {ask && (
                 <div className={INDENT}>
-                  <QuestionCard key={ask.qid} ask={ask} folderId={folder} from={[project.split('/').pop(), title && `#${title}`].filter(Boolean).join(' · ')} />
+                  <QuestionCard key={ask.qid} ask={ask} folderId={folder} window={askWindow} from={[project.split('/').pop(), title && `#${title}`].filter(Boolean).join(' · ')} />
                 </div>
               )}
               {/* A secret the session waits for, its window put aside for later: brought back from here. */}

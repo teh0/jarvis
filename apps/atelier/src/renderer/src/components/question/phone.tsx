@@ -23,15 +23,18 @@ export function PhonePreview({ name, className }: { name: string; className?: st
   if (!screens) return null
   return (
     <div className={cn('flex flex-col items-center gap-2', className)} aria-hidden>
-      <div className="relative aspect-[9/19] w-full overflow-hidden rounded-card border border-strong bg-base-lower p-1.5">
-        <div className="flex h-full motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-out" style={{ transform: `translateX(-${at * 100}%)` }}>
-          {screens.map((blocks, k) => (
-            <div key={k} className="flex h-full w-full shrink-0 flex-col gap-1.5 rounded-control bg-input px-2 pt-3 pb-2">
-              {blocks.map((b, i) => (
-                <Block key={i} block={b} />
-              ))}
-            </div>
-          ))}
+      <div className="relative aspect-[9/19] w-full rounded-card border border-strong bg-base-lower p-1.5">
+        {/* The screens slide inside the phone's glass, never over its frame. */}
+        <div className="h-full overflow-hidden rounded-control">
+          <div className="flex h-full motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-out" style={{ transform: `translateX(-${at * 100}%)` }}>
+            {screens.map((blocks, k) => (
+              <div key={k} className="flex h-full w-full shrink-0 flex-col gap-1.5 rounded-control bg-input px-2 pt-3 pb-2">
+                {blocks.map((b, i) => (
+                  <Block key={i} block={b} />
+                ))}
+              </div>
+            ))}
+          </div>
         </div>
       </div>
       <div className="flex gap-1">

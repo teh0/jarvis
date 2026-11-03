@@ -108,6 +108,13 @@ export function revisionKickoff(from: number, to: number): string {
     : 'Load the jarvis:foundation skill, as a revision: reread each piece against today\'s code. One that holds: say so in one line. One that changed: ask me, then rewrite it.')
 }
 
+/** How a setup starts again after its session stopped: at the step it had declared, what its branch holds kept. */
+export function setupResumeKickoff(flow: string, step: string): string {
+  return fromJarvis(
+    `Load the jarvis:foundation skill and resume this project's setup: it follows ${flow} and stood at « ${step} ». What is committed on this branch is done; read it, then go on from that step, declaring it again first.`,
+  )
+}
+
 /** How a session of this job starts when Jarvis opens it fresh, with nothing from the person. */
 export function jarvisKickoff(job: JarvisJob): string {
   return fromJarvis(kickoffOf(job))

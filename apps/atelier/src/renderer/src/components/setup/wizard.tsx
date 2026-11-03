@@ -16,7 +16,7 @@ import { SectionHeader } from '@/components/ui/section-header'
 import { READING, EVERY, NEW, journey, later } from '@/components/setup/steps'
 import { SetupFiles, Apply } from '@/components/setup/apply'
 import { FlowColumn, useFlow } from '@/components/setup/flowColumn'
-import { stateAt } from '../../../../shared/flowAt'
+import { stateAt, titlesUnder } from '../../../../shared/flowAt'
 
 /**
  * Bringing a project into Jarvis (langage.md, 'Jarvis OS', slice 4 of the redesign): the structure of a setup
@@ -214,8 +214,9 @@ function Journey({
     )
 
   // ── The inquiry: the conversation, what it has established beside it ──
-  const chapter = active && active.name !== READING ? active.name : ''
-  const hint = !alive ? t('assistant.hint.stopped') : ask ? t('assistant.hint.question') : creating ? t('assistant.hint.create') : working ? t('assistant.hint.writing', { name: chapter || t('assistant.step.reading') }) : t('assistant.hint.yourTurn')
+  // At work: the step the session declared, else the chapter of a revision.
+  const chapter = flow ? (titlesUnder(flow, sketch.step).at(-1) ?? '') : active && active.name !== READING ? active.name : ''
+  const hint = !alive ? t('assistant.hint.stopped') : ask ? t('assistant.hint.question') : creating ? t('assistant.hint.create') : working ? (flow ? t('assistant.hint.step', { name: chapter || flow.title }) : t('assistant.hint.writing', { name: chapter || t('assistant.step.reading') })) : t('assistant.hint.yourTurn')
   return (
     <InstallerFrame
       title={named}
@@ -242,7 +243,8 @@ function Journey({
         </>
       }
     >
-      <ChatThread chatKey={chatKey} project={project.path} cwd={cwd} folder={folder} ask={ask} onOpenInside={(u) => navigation.current?.openUrl(u, project.path)} />
+      {/* The setup stays in the conversation (Theo, 2026-11-03): its questions are cards in the stream, no window. */}
+      <ChatThread chatKey={chatKey} project={project.path} cwd={cwd} folder={folder} ask={ask} askWindow={false} onOpenInside={(u) => navigation.current?.openUrl(u, project.path)} />
     </InstallerFrame>
   )
 }

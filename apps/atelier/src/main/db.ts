@@ -1755,6 +1755,11 @@ export function projectSketch(path: string): string {
   return r?.sketch ?? ''
 }
 
+/** A setup's map set whole: the workflow it follows, read from the repo before its session declares anything. */
+export function setProjectSketch(path: string, json: string): void {
+  open(dbPath()).prepare('update project set sketch = ? where path = ?').run(json, path)
+}
+
 /** A fresh setup starts from a blank map: the last one's may no longer hold. */
 export function clearProjectSketch(path: string): void {
   open(dbPath()).prepare("update project set sketch = '' where path = ?").run(path)

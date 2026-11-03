@@ -61,6 +61,7 @@
       "reading": "Je lis le dossier",
       "question": "Réponds dans la carte pour continuer",
       "writing": "J’écris le chapitre {{name}}",
+      "step": "En cours : {{name}}",
       "create": "Je pose le squelette du projet",
       "yourTurn": "À toi : dis-moi la suite dans la conversation",
       "end": "Tout est écrit sur la branche de la mise en place"

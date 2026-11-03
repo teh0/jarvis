@@ -14,7 +14,7 @@ import { shortId } from '../shared/format.js'
 import { missionTicketTag } from '../shared/missionNumber.js'
 import { asksOf, asksUser } from '../shared/asks.js'
 import {
-  record, declaredProjects, projectSketch, clearProjectSketch, projectRepos, setProjectRepos, declareProject, forgetProject, setting, setSetting, openRunOfTicketMission,
+  record, declaredProjects, projectSketch, clearProjectSketch, setProjectSketch, projectRepos, setProjectRepos, declareProject, forgetProject, setting, setSetting, openRunOfTicketMission,
   localTickets,
   localTicket,
   figmaFiles, addFigmaFile, removeFigmaFile, setPrState,
@@ -24,7 +24,7 @@ import {
 } from './db.js'
 import type { Ask, RunRow, TicketRow } from '../shared/entities.js'
 import { termTicket, TICKET } from '../shared/entities.js'
-import { jarvisRole, jarvisKickoff, revisionKickoff, reposRole, JARVIS_TOOLS, type JarvisJob } from './jarvis.js'
+import { jarvisRole, jarvisKickoff, revisionKickoff, setupResumeKickoff, reposRole, JARVIS_TOOLS, type JarvisJob } from './jarvis.js'
 import { FOUNDATION_VERSION } from '../shared/foundationVersion.js'
 import * as chat from './chat.js'
 import { planReading, planUsage, refreshPlan } from './planUsage.js'
@@ -47,7 +47,7 @@ import * as demos from './demo.js'
 import { proofOf } from '../shared/setupChapters.js'
 import { sketchOf } from '../shared/sketch.js'
 import { parseFlow, type Workflows } from '../shared/flow.js'
-import { ensureRepo, localRepos, reposIn, type LocalRepo } from './localRepos.js'
+import { ensureRepo, localRepos, repoIsEmpty, reposIn, type LocalRepo } from './localRepos.js'
 import {
   stepDurations,
 } from '../shared/demo.js'
@@ -811,6 +811,8 @@ app.whenReady().then(() => {
    */
   /** A setup asked as a revision: the foundation exists, the AI rereads each piece against today's code. */
   const revisions = new Set<string>()
+  /** A setup whose session stopped mid-way: the step it had declared, where the next one takes over. */
+  const resumeAt = new Map<string, { flow: string; step: string }>()
 
   const startProjectSession = async (
     project: string,
@@ -864,7 +866,14 @@ app.whenReady().then(() => {
       if (kind === 'setup') {
         cwd = join(worktreesRoot(), folderSlug(p.slug), 'jarvis-setup')
         await repo.setupWorktree(project, cwd, SETUP_BRANCH)
-        clearProjectSketch(project)
+        // Where the setup stands. A revision starts blank. A setup that was under way resumes at the step it had
+        // declared (its pieces are committed on its branch). Else the workflow is read from the facts — an empty
+        // repository is created, one with code imported —, so the screen draws its phases from the first instant;
+        // the session may still declare the other.
+        const was = sketchOf(projectSketch(project))
+        if (revisions.has(project)) clearProjectSketch(project)
+        else if (was.flow && was.step) resumeAt.set(project, was)
+        else setProjectSketch(project, JSON.stringify({ flow: repoIsEmpty(project) ? 'create-project' : 'import-project' }))
       }
       // A project just added was never opened in Claude Code: without this it
       // would stop on "do you trust this folder?", out of sight of the chat.
@@ -879,10 +888,14 @@ app.whenReady().then(() => {
       // A resumed one may predate the history: recorded too (once).
       recordDiscussion(session, project)
     }
+    const resumed = kind === 'setup' ? resumeAt.get(project) : undefined
+    resumeAt.delete(project)
     const kickoff =
       kind === 'setup' && revisions.delete(project)
         ? revisionKickoff(foundationOf(project).foundation?.version ?? 1, FOUNDATION_VERSION)
-        : message.trim() || jarvisKickoff({ kind })
+        : resumed
+          ? setupResumeKickoff(resumed.flow, resumed.step)
+          : message.trim() || jarvisKickoff({ kind })
     const ended = (): void => {
       // A session ends after a short while: by then another one may hold the key.
       if (projectSessions.get(key) === session) projectSessions.delete(key)
