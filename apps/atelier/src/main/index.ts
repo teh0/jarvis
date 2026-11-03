@@ -455,6 +455,8 @@ app.whenReady().then(() => {
   // dead: their hooks were child processes of sessions that are gone. Keeping
   // them showed questions nobody was listening to.
   draft.sweepAsks()
+  // The same for the secrets asked: the sessions that waited for them are gone.
+  secrets.dropOrphanRequests()
 
   // The survey is read on demand: the truth is on disk, the database only
   // keeps its history.
@@ -871,6 +873,8 @@ app.whenReady().then(() => {
     const folderId = kind === 'discussion' ? DISCUSSION_FOLDER_ID(p.slug, session) : PROJECT_SESSION_FOLDER_ID(kind, p.slug)
     const key = kind === 'discussion' ? DISCUSSION_KEY(p.slug, session) : PROJECT_SESSION_KEY(kind, p.slug)
     draft.create(folderId)
+    // A request an earlier session of this folder left open can't be received any more.
+    secrets.dropOrphanRequests(folderId, session)
     let cwd = project
     try {
       if (kind === 'setup') {

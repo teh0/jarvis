@@ -108,3 +108,19 @@ describe('a secret copied', () => {
     expect(s.secretValue(cipher, 'project', '/p/other', 'API_KEY')).toBeNull()
   })
 })
+
+describe('a secret request left by a session that is gone', () => {
+  const ask = (folder: string, session: string): void =>
+    void db.open(db.dbPath()).prepare("insert into secret_request (project, folder, session, name, why, created_at) values ('/p/x', ?, ?, 'TOKEN', 'why', '')").run(folder, session)
+  it("is closed when a new session starts in its folder, the new one's kept", () => {
+    ask('setup-x', 'old')
+    ask('setup-x', 'new')
+    ask('other', 'old')
+    s.dropOrphanRequests('setup-x', 'new')
+    expect(s.pendingRequests().map((r) => `${r.folder}:${r.session}`)).toEqual(['setup-x:new', 'other:old'])
+  })
+  it('is closed, every one, at the start', () => {
+    s.dropOrphanRequests()
+    expect(s.pendingRequests()).toEqual([])
+  })
+})

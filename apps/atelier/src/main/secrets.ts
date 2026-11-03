@@ -138,6 +138,17 @@ export function pendingRequests(): SecretRequest[] {
   return db().prepare('select id, project, folder, session, name, why, created_at from secret_request where answered_at is null order by id').all() as SecretRequest[]
 }
 
+/**
+ * Close the requests nobody can receive any more (Theo, 2026-11-03: a dead session's request stayed on screen): every
+ * one at Jarvis's start — no session outlives it, the tool call that waited is gone —, or, as a session starts in a
+ * folder, those its earlier sessions left there.
+ */
+export function dropOrphanRequests(folder?: string, keep?: string): void {
+  const now = new Date().toISOString()
+  if (folder === undefined) db().prepare("update secret_request set answered_at = ?, answer = 'gone' where answered_at is null").run(now)
+  else db().prepare("update secret_request set answered_at = ?, answer = 'gone' where answered_at is null and folder = ? and session != ?").run(now, folder, keep ?? '')
+}
+
 /** Answer a request: the value stored (never returned to the session), or refused. */
 export function answerRequest(cipher: Cipher, id: number, value: string | null): { ok: boolean; reason: string } {
   const r = db().prepare('select project, name from secret_request where id = ? and answered_at is null').get(id) as { project: string; name: string } | undefined
