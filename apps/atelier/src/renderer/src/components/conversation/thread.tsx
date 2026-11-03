@@ -44,7 +44,10 @@ export default function ChatThread({
   team = false,
   mission = null,
   askWindow = true,
+  intro = t('chatView.msnIntro'),
 }: {
+  /** what an empty conversation says before the first word ('' says nothing) */
+  intro?: string
   /** a question opens its window over the shell (a mission, many things at once); off, it stays a card in the stream */
   askWindow?: boolean
   chatKey: string
@@ -305,7 +308,7 @@ export default function ChatThread({
             )}
             <div className={COLUMN}>
               {/* A conversation not yet begun: one grey line, before anyone spoke. */}
-              {s.items.length === 0 && !s.streaming && !ask && <p className="px-4 text-sm text-muted">{t('chatView.msnIntro')}</p>}
+              {s.items.length === 0 && !s.streaming && !ask && intro && <p className="px-4 text-sm text-muted">{intro}</p>}
               {team ? (
                 <TeamStream s={s} mission={mission} ctx={ctx} jump={jump} />
               ) : (
