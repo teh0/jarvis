@@ -267,8 +267,8 @@ export default function Shell({
         {setup ? (
           <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-tl-control border-t border-l border-region bg-pane">
             <PageHeader size="shell" mark={<Plus />} title={setupProject ? `${t(`desktop.app.${setup.app}`)} - ${setupProject.name}` : t('desktop.app.setup')} />
-            {/* Clear of the user bar, which floats over the bottom left as it does over a project's column. */}
-            <div className="flex min-h-0 flex-1 flex-col pb-user-bar-clear">{renderApp(setup.app, setupProject, () => setSetup(null))}</div>
+            {/* The user bar floats over its bottom left: the column there keeps clear of it, as a project's column does. */}
+            <div className="flex min-h-0 flex-1 flex-col">{renderApp(setup.app, setupProject, () => setSetup(null))}</div>
           </div>
         ) : (
         <div className="flex min-w-0 flex-1 overflow-hidden rounded-tl-control border-t border-l border-region">
