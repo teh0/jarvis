@@ -86,8 +86,11 @@
       "options": [
         "Questions, récap, puis inscription",
         "Présentation en quelques écrans",
-        "Essai direct sans compte"
+        "Essai direct sans compte",
+        "Choisir son rôle : client ou coach",
+        "Aucun, l'accueil est déjà l'app"
       ],
+      "previews": ["onboarding/questions", "onboarding/slides", "onboarding/try-first", "onboarding/role", "onboarding/none"],
       "question": "Quel onboarding pour Ritmo ?"
     },
     {

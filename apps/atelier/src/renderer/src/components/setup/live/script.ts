@@ -6,7 +6,7 @@ import type { FolderFile } from '@/components/project/files'
 
 import sample from './sample.json'
 
-export type Domain = { id: string; name: string; question: string; source: 'mockup' | 'docs' | 'studio'; where?: string; options: string[]; note?: string }
+export type Domain = { id: string; name: string; question: string; source: 'mockup' | 'docs' | 'studio'; where?: string; options: string[]; previews?: string[]; note?: string }
 export type Part = { id: string; name: string; choices: { stack: string; reco?: boolean; why: string }[] }
 
 // The words of the sample live in sample.json: screen text is never written in the code.

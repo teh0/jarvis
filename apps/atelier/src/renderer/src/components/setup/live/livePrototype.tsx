@@ -37,7 +37,7 @@ function domainQuestion(id: string): Question {
     header: d.name,
     question: d.question,
     lead: [source, d.where, d.note].filter(Boolean).join(' · '),
-    options: d.options.map((o, k) => ({ label: o, recommended: k === 0, why: k === 0 ? source : undefined })),
+    options: d.options.map((o, k) => ({ label: o, recommended: k === 0, why: k === 0 ? source : undefined, preview: d.previews?.[k] })),
   }
 }
 
