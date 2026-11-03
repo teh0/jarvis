@@ -191,7 +191,6 @@ export function LivePrototype(): React.JSX.Element {
   const at = flow?.steps.find((s) => busy(s.id))
   const step = at?.steps.find((c) => busy(c.id))
   const sub = step?.steps.find((s) => busy(`${step.id}/${s.id}`))
-  const waiting = Object.values(states).includes('waiting')
   const node = (s: Step): PipelineNode => {
     const state = (states[s.id] as PipelineState | undefined) ?? 'todo'
     const here = s === at && step ? [step.title, sub?.title].filter(Boolean).join(' · ') : undefined
@@ -204,27 +203,25 @@ export function LivePrototype(): React.JSX.Element {
     }
   }
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <div className="flex h-10 shrink-0 items-center gap-3 border-b border-subtle px-4">
-        <span className="text-sm font-semibold text-default">{t('proto.title')}</span>
-        <span className={waiting ? 'font-mono text-xs text-warning-text' : 'font-mono text-xs text-muted'}>{waiting ? t('proto.waitsOnYou') : t('proto.atWork')}</span>
-        <span className="flex-1" />
-        <Button variant="quiet" size="sm" onClick={() => setRun((n) => n + 1)}>
-          <RotateCw />
-          {t('proto.replay')}
-        </Button>
-      </div>
-      <div className="flex min-h-0 flex-1">
-        <nav className="w-64 shrink-0 overflow-y-auto border-r border-subtle px-2 py-3">
-          {flow && <Pipeline label={flow.title} nodes={flow.steps.map(node)} />}
-        </nav>
-        <main className="min-w-0 flex-1">
-          <ConversationPreview key={run} s={chatOf(records)} ask={ask} onReply={(text) => answer.current?.(text)} />
-        </main>
-        <aside className="w-72 shrink-0 overflow-y-auto border-l border-subtle">
-          <Explorer files={files} title={t('proto.files')} empty={t('proto.noFiles')} words={WORDS} open={writing || null} />
+    <div className="flex h-full min-h-0">
+      <nav className="flex w-64 shrink-0 flex-col border-r border-subtle">
+        <div className="min-h-0 flex-1 overflow-y-auto px-2 py-3">{flow && <Pipeline label={flow.title} nodes={flow.steps.map(node)} />}</div>
+        <div className="border-t border-subtle p-2">
+          <Button variant="quiet" size="sm" onClick={() => setRun((n) => n + 1)}>
+            <RotateCw />
+            {t('proto.replay')}
+          </Button>
+        </div>
+      </nav>
+      <main className="min-w-0 flex-1">
+        <ConversationPreview key={run} s={chatOf(records)} ask={ask} onReply={(text) => answer.current?.(text)} />
+      </main>
+      {/* The project's files, once there is one: until then the conversation has the room. */}
+      {files.length > 0 && (
+        <aside className="anim-appear w-72 shrink-0 overflow-y-auto border-l border-subtle">
+          <Explorer files={files} title={t('proto.files')} empty="" words={WORDS} open={writing || null} />
         </aside>
-      </div>
+      )}
     </div>
   )
 }

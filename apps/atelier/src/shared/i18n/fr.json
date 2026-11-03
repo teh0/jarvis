@@ -1983,14 +1983,10 @@
     }
   },
   "proto": {
-    "title": "Créer « Ritmo »",
     "running": "en cours",
     "waiting": "t'attend",
-    "waitsOnYou": "t'attend",
-    "atWork": "au travail",
     "replay": "Rejouer",
     "files": "Le projet",
-    "noFiles": "Rien encore : les fichiers apparaissent ici dès que Jarvis les écrit.",
     "source": { "mockup": "vu dans la maquette", "docs": "lu dans tes documents", "studio": "défaut du studio" }
   }
 }
