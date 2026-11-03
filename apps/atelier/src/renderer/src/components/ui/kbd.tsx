@@ -1,14 +1,14 @@
 import { cn } from 'cn'
 
 /**
- * The kit's key cap: 20 px, mono, on the low ground with a faint rule. Inside the filled button its ground is a lighter
+ * The kit's key cap: 20 px, mono, a small flat square a step lighter, no rule (Linear's). Inside the filled button its ground is a lighter
  * well of the button's ink (button.tsx).
  */
 export function Kbd({ className, ...props }: React.ComponentProps<'kbd'>): React.JSX.Element {
   return (
     <kbd
       data-slot="kbd"
-      className={cn('inline-flex h-5 min-w-5 items-center justify-center rounded-control border border-subtle bg-input px-1.5 font-mono text-xs leading-none whitespace-nowrap text-muted tabular-nums', className)}
+      className={cn('inline-flex h-5 min-w-5 items-center justify-center rounded-xs bg-active px-1 font-mono text-xs leading-none whitespace-nowrap text-muted tabular-nums', className)}
       {...props}
     />
   )

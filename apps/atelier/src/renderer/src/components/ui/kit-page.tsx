@@ -36,10 +36,10 @@ const DOTS: DotState[] = ['neutral', 'todo', 'active', 'attention', 'success', '
 /** The type scale (index.css), each class with its size and where it goes (`kit.type.*`). */
 const TYPE = [
   ['text-xs', '12/16', 'xs'],
-  ['text-sm', '14/18', 'sm'],
-  ['text-sm font-medium', '14/18 · 500', 'smMedium'],
-  ['text-md', '15/22', 'md'],
-  ['text-md font-medium', '15/22 · 500', 'mdMedium'],
+  ['text-sm', '13/18', 'sm'],
+  ['text-sm font-medium', '13/18 · 500', 'smMedium'],
+  ['text-md', '14/21', 'md'],
+  ['text-md font-medium', '14/21 · 500', 'mdMedium'],
   ['text-lg', '18/24', 'lg'],
   ['heading-sm', '14/18 · 600', 'headingSm'],
   ['heading-md', '16/20 · 600', 'headingMd'],

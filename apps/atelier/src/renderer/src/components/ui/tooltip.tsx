@@ -2,9 +2,8 @@ import * as React from "react"
 import { Tooltip as TooltipPrimitive } from "radix-ui"
 
 /**
- * The kit's tooltip, as Discord's on its channel head ('Notification settings' under the bell): a small bubble on the
- * lifted surface, under what it names by default, centred, a little arrow pointing at it; its words at 500 in the
- * strong ink, 8 × 12 px of air, radius 8, the menus' shadow. It comes after 300 ms, at once — no fade —, and goes
+ * The kit's tooltip, as Linear's: a small bubble on the lifted surface with its hairline, under what it names by
+ * default, centred, no arrow; its words at 12 in the plain ink, 4 × 8 px of air, radius 8, the menus' shadow. It comes after 300 ms, at once — no fade —, and goes
  * as the pointer leaves or a click lands. In place of a native `title`; the button keeps its own `aria-label`.
  */
 function Tooltip({
@@ -28,11 +27,10 @@ function Tooltip({
             align="center"
             sideOffset={8}
             collisionPadding={8}
-            className="z-50 rounded-control bg-surface-higher px-3 py-2 text-sm font-medium whitespace-nowrap text-strong shadow-menu select-none"
+            className="z-50 rounded-control border border-subtle bg-surface-higher px-2 py-1 text-xs whitespace-nowrap text-default shadow-menu select-none"
           >
             {label}
-            <TooltipPrimitive.Arrow width={12} height={6} className="fill-bg-surface-higher" />
-          </TooltipPrimitive.Content>
+                      </TooltipPrimitive.Content>
         </TooltipPrimitive.Portal>
       </TooltipPrimitive.Root>
     </TooltipPrimitive.Provider>

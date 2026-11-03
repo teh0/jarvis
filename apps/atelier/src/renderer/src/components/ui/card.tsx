@@ -8,16 +8,16 @@ import "./skin.css"
  * The kit's card, as Discord's: flat, its height said by its lightness alone — no rim, no shadow (Theo, 2026-10-28:
  * the relief everywhere drowned what matters). Three grounds: `sunken`, a step under the page with a soft rule (a thing
  * to do from here); `raised`, the page's lifted surface with a hairline (a document, a panel's frame); `top`, the
- * brightest surface without a rule (an embed in the conversation). A clickable card lifts one step under the pointer.
+ * brightest surface with the faintest rule (an embed in the conversation) — every card has its hairline, as Linear's. A clickable card lifts one step under the pointer.
  */
 const TONE = {
   sunken: "border border-muted bg-input",
   raised: "border border-subtle bg-surface-high text-default",
-  top: "bg-surface-highest",
+  top: "border border-muted bg-surface-highest",
 } as const
 const LIFT = {
   sunken: "hover:bg-surface-higher",
-  raised: "hover:bg-surface-higher",
+  raised: "hover:border-normal hover:bg-surface-higher",
   top: "hover:bg-[color-mix(in_oklab,var(--bg-surface-highest),var(--text-strong)_4%)]",
 } as const
 

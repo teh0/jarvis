@@ -776,7 +776,7 @@ describe('Row', () => {
     expect(nonRoles(chosen)).toEqual([])
   })
 
-  it('names an icon button in a bubble under it, on the lifted surface, with its arrow', async () => {
+  it('names an icon button in a small bubble under it, on the lifted surface with its hairline, no arrow (Linear\'s)', async () => {
     const { getByRole, findAllByText } = render(<Tooltip label="Tickets · 5"><Button variant="glyph" size="glyph" aria-label="Tickets · 5"><svg /></Button></Tooltip>)
     const button = getByRole('button', { name: 'Tickets · 5' })
     expect(button.getAttribute('title')).toBeNull()
@@ -784,8 +784,8 @@ describe('Row', () => {
     const bubble = (await findAllByText('Tickets · 5')).map((el) => el.closest('[data-slot="tooltip"]')).find(Boolean) as HTMLElement
     expect(bubble.dataset.side).toBe('bottom')
     expect(bubble.className).toContain('bg-surface-higher')
-    expect(bubble.className).toContain('text-strong')
-    expect(bubble.querySelector('svg')).not.toBeNull()
+    expect(bubble.className).toContain('border-subtle')
+    expect(bubble.querySelector('svg')).toBeNull()
     expect(nonRoles(bubble)).toEqual([])
   })
 
