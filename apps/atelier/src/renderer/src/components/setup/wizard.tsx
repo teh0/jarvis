@@ -15,7 +15,7 @@ import { useChat } from '../conversation/useChat'
 import { SectionHeader } from '@/components/ui/section-header'
 import { READING, EVERY, NEW, journey, later } from '@/components/setup/steps'
 import { SetupFiles, Apply } from '@/components/setup/apply'
-import { FlowColumn, useFlow } from '@/components/setup/flowColumn'
+import { BlankColumn, FlowColumn, useFlow } from '@/components/setup/flowColumn'
 import { flowPaths, stateAt, titlesUnder } from '../../../../shared/flowAt'
 
 /**
@@ -41,6 +41,7 @@ export function SetupAssistant({ project, revision = false, onClose }: { project
     return (
       <Journey
         project={project}
+        revision={revision}
         title={title}
         created={created}
         chatKey={session.key}
@@ -61,6 +62,7 @@ export function SetupAssistant({ project, revision = false, onClose }: { project
     <InstallerFrame
       title={title}
       steps={journey([{ name: t('assistant.step.reading'), look: 'current' }, ...later(created ? NEW : EVERY)], created)}
+      column={revision ? undefined : <BlankColumn />}
       heading={t('assistant.step.reading')}
       lead={t('assistant.reading.sub', { name: project.name })}
       hint={t('assistant.hint.reading')}
@@ -88,6 +90,7 @@ export function SetupAssistant({ project, revision = false, onClose }: { project
  */
 function Journey({
   project,
+  revision,
   title,
   created,
   chatKey,
@@ -104,6 +107,7 @@ function Journey({
   onClose,
 }: {
   project: Project
+  revision: boolean
   title: string
   created: boolean
   chatKey: string
@@ -151,7 +155,7 @@ function Journey({
       <InstallerFrame
         title={named}
         steps={steps}
-        column={flow ? <FlowColumn flow={flow} at={sketch.step} each={sketch.each} waiting={false} /> : undefined}
+        column={flow ? <FlowColumn flow={flow} at={sketch.step} each={sketch.each} waiting={false} /> : revision ? undefined : <BlankColumn />}
         hint={t('assistant.hint.end')}
         onEscape={onClose}
         onEnter={() => {
@@ -223,7 +227,7 @@ function Journey({
     <InstallerFrame
       title={named}
       steps={steps}
-      column={flow ? <FlowColumn flow={flow} at={sketch.step} each={sketch.each} waiting={ask !== null} /> : undefined}
+      column={flow ? <FlowColumn flow={flow} at={sketch.step} each={sketch.each} waiting={ask !== null} /> : revision ? undefined : <BlankColumn />}
       bare
       hint={hint}
       onEscape={onClose}

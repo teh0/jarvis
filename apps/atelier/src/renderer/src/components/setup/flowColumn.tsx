@@ -8,13 +8,19 @@ import { FlagFill, PackageFill, PlayCircleFill } from '@/components/ui/icons'
 import { PipelineDisc, type PipelineState } from '@/components/ui/pipeline'
 import { Pressable } from '@/components/ui/pressable'
 
+/** The workflows read once, kept while Jarvis runs: a column drawn again shows its flow at once. */
+let known: Step[] | null = null
+
 /** A workflow by its name, read from Jarvis's skills (null until read, or when there is none). */
 export function useFlow(name: string): Step | null {
-  const [flow, setFlow] = useState<Step | null>(null)
+  const [flow, setFlow] = useState<Step | null>(() => known?.find((f) => f.id === name) ?? null)
   useEffect(() => {
     if (!name) return setFlow(null)
     let alive = true
-    void window.atelier.workflows().then((w) => alive && setFlow(w?.flows.find((f) => f.id === name) ?? null))
+    void window.atelier.workflows().then((w) => {
+      known = w?.flows ?? known
+      if (alive) setFlow(w?.flows.find((f) => f.id === name) ?? null)
+    })
     return () => {
       alive = false
     }
@@ -25,14 +31,14 @@ export function useFlow(name: string): Step | null {
 /**
  * The phases of the workflow down the left, as one timeline (Theo, 2026-11-03: « une seule ligne continue, un rond plus
  * gros pour la partie principale »): one line from top to bottom, each phase on it as the pipeline's large disc — lit at
- * work, amber while a question waits, checked once done —, and under the phase at work (or the one clicked) its steps
- * as small dots on the same line, their names aligned with the phases'; the gates where the person picks the way on
+ * work, amber while a question waits, checked once done —, and under every phase (one clicked folds) its steps as
+ * small dots on the same line, their names aligned with the phases'; the gates where the person picks the way on
  * aren't drawn — at one, the step before it waits —; a step done per item lists its items under it.
  */
 export function FlowColumn({ flow, at, each, waiting }: { flow: Step; at: string; each?: { items: string[]; at: string }; waiting: boolean }): React.JSX.Element {
-  const current = flow.steps.find((s) => stateAt(flow, s.id, at) === 'current')?.id ?? null
-  const [picked, setPicked] = useState<string | null>(null)
-  const open = picked ?? current
+  // Every phase open with its steps (Theo, 2026-11-03: « afficher par défaut les étapes et les sous-étapes »); a click folds one.
+  const [folded, setFolded] = useState<Set<string>>(new Set())
+  const toggle = (id: string): void => setFolded((f) => (f.has(id) ? new Set([...f].filter((x) => x !== id)) : new Set([...f, id])))
   return (
     <nav aria-label={t('assistant.steps')} className="flex w-64 shrink-0 flex-col overflow-y-auto border-r border-subtle bg-base-low px-2 py-3">
       <ol aria-label={flow.title} className="relative flex flex-col">
@@ -41,11 +47,11 @@ export function FlowColumn({ flow, at, each, waiting }: { flow: Step; at: string
         {flow.steps.map((phase) => {
           const state = stateAt(flow, phase.id, at)
           const look: PipelineState = state === 'done' ? 'done' : state === 'current' ? (waiting ? 'waiting' : 'running') : 'todo'
-          const shown = open === phase.id && phase.steps.length > 0
+          const shown = !folded.has(phase.id) && phase.steps.length > 0
           return (
             <li key={phase.id} className="relative flex flex-col">
               <Pressable
-                onClick={() => setPicked(open === phase.id ? '' : phase.id)}
+                onClick={() => toggle(phase.id)}
                 aria-expanded={phase.steps.length > 0 ? shown : undefined}
                 className="flex min-w-0 items-center gap-3 rounded-card px-2 py-1.5 text-left transition-colors duration-120 hover:bg-hover"
               >
@@ -129,4 +135,9 @@ function StepTimeline({ flow, phase, at, each, waiting }: { flow: Step; phase: S
       })}
     </ol>
   )
+}
+
+/** The column's place while its workflow isn't known yet: empty, never the chapters of before. */
+export function BlankColumn(): React.JSX.Element {
+  return <nav aria-hidden className="w-64 shrink-0 border-r border-subtle bg-base-low" />
 }
