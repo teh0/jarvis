@@ -85,15 +85,20 @@ function leavesOf(s: Step, path: string, block: string): { path: string; title: 
 
 /** A small dot on the line, centred under the phases' discs: done, at work (amber while it waits), or to come. */
 function Dot({ state, waiting }: { state: string; waiting: boolean }): React.JSX.Element {
+  const at = state === 'current'
   return (
     <span className="grid w-10 shrink-0 place-items-center" aria-hidden>
-      <span
-        className={cn(
-          'rounded-full ring-4 ring-bg-base-low',
-          'size-2.5',
-          state === 'done' ? 'bg-success' : state === 'current' ? (waiting ? 'bg-warning' : 'bg-accent') : 'border border-normal bg-base-low',
-        )}
-      />
+      <span className="relative grid place-items-center">
+        {/* The step at work sends a ripple out, as a signal (Theo, 2026-11-03: « animer une étape en cours »); still under
+            reduced motion. */}
+        {at && <span className={cn('absolute size-2.5 rounded-full opacity-60 motion-safe:animate-ping', waiting ? 'bg-warning' : 'bg-accent')} />}
+        <span
+          className={cn(
+            'relative size-2.5 rounded-full ring-4 ring-bg-base-low',
+            state === 'done' ? 'bg-success' : at ? (waiting ? 'bg-warning' : 'bg-accent') : 'border border-normal bg-base-low',
+          )}
+        />
+      </span>
     </span>
   )
 }
