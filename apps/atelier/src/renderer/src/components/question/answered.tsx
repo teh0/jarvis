@@ -11,7 +11,7 @@ import { Pressable } from '@/components/ui/pressable'
 import { attachedFiles, linksOf } from '@/components/conversation/attachments'
 import { FileCard, LinkCard } from '@/components/conversation/attachmentCards'
 import { Check, ChevronRight, Minus } from '@/components/ui/icons'
-import { QuestionFrame, Head, Mark } from '@/components/question/frame'
+import { Head, Mark } from '@/components/question/frame'
 
 /**
  * A question asked earlier and what became of it (Theo, 2026-10-26: too neutral, it felt odd): a head that says
@@ -34,60 +34,56 @@ export function AnsweredQuestion({ item }: { item: Extract<ChatItem, { kind: 'qu
       ? t('questionCard.answeredMany', { count: qs.length })
       : t('questionCard.answered')
   return (
-    <QuestionFrame waiting={false}>
-      <Pressable onClick={() => setOpen((o) => !o)} className="group/asked -mx-2 -my-1 flex min-w-0 items-center gap-2.5 rounded-control px-2 py-1 text-left transition-colors duration-120 hover:bg-hover">
-        <span className={cn('grid size-5 shrink-0 place-items-center rounded-full', reply ? 'bg-success/18 text-success-text' : 'bg-hover text-muted')}>
-          {reply ? <Check className="size-3.5" /> : <Minus className="size-3.5" />}
+    // A light trace once answered (Theo, 2026-11-03): no card — a line per question, its subject in grey and your answer,
+    // the check before it; a click unfolds the questions whole.
+    <section data-question className="flex w-full max-w-thread min-w-0 flex-col gap-1.5">
+      <Pressable onClick={() => setOpen((o) => !o)} className="group/asked -mx-2 flex min-w-0 items-start gap-2.5 rounded-control px-2 py-1.5 text-left transition-colors duration-120 hover:bg-hover">
+        <span className={cn('mt-0.5 grid size-4.5 shrink-0 place-items-center rounded-full', reply ? 'bg-success/18 text-success-text' : 'bg-hover text-muted')}>
+          {reply ? <Check className="size-3" /> : <Minus className="size-3" />}
         </span>
-        <span className={cn('min-w-0 flex-1 truncate text-sm font-medium', reply ? 'text-default' : 'font-normal text-subtle')}>{title}</span>
-        <span className="flex shrink-0 items-center gap-1 text-xs text-muted transition-colors duration-120 group-hover/asked:text-subtle">
-          {t(open ? 'questionCard.less' : 'questionCard.detail')}
-          <ChevronRight className={cn('size-3 transition-transform duration-120', open && 'rotate-90')} />
-        </span>
-      </Pressable>
-      {/* At a glance: each question's short name, your answer under it. */}
-      {!open && reply && (
-        <ul className="flex min-w-0 flex-col gap-3">
-          {wrote ? (
-            <li className="flex min-w-0 flex-col gap-0.5">
-              <span className="text-xs text-subtle">{t('questionCard.wrote')}</span>
+        <span className="flex min-w-0 flex-1 flex-col gap-1">
+          {!reply && <span className="text-sm text-subtle">{title}</span>}
+          {reply &&
+            (wrote ? (
               <span className="text-sm text-default">« {reply} »</span>
-            </li>
-          ) : (
-            qs.map((q, i) => (
-              <li key={i} className="flex min-w-0 flex-col gap-0.5">
-                <span className="truncate text-xs text-subtle">{q.header?.trim() || splitQuestion(q).question}</span>
-                {/* Files or links given as the answer: their cards, as in a message, never the paths or addresses the AI read. */}
-                {attachedFiles(givenOf(i)).files.length > 0 ? (
-                  <span className="flex min-w-0 flex-col gap-1.5 pt-1">
-                    {attachedFiles(givenOf(i)).text && <span className="text-sm text-default"><Inline text={attachedFiles(givenOf(i)).text} /></span>}
-                    {attachedFiles(givenOf(i)).files.map((f) => (
+            ) : (
+              qs.map((q, i) => {
+                const given = givenOf(i)
+                const files = attachedFiles(given)
+                const links = linksOf(given)
+                return (
+                  <span key={i} className="flex min-w-0 flex-col gap-1.5">
+                    <span className="flex min-w-0 items-baseline gap-2">
+                      <span className="shrink-0 text-xs text-muted">{q.header?.trim() || splitQuestion(q).question}</span>
+                      {files.files.length === 0 && links.length === 0 && (
+                        <span className={cn('min-w-0 truncate text-sm', given ? 'text-default' : 'text-muted')}>
+                          <Inline text={given ? replyInOneLine(given) : t('questionCard.none')} />
+                        </span>
+                      )}
+                      {files.files.length > 0 && files.text && <span className="min-w-0 truncate text-sm text-default"><Inline text={files.text} /></span>}
+                    </span>
+                    {/* Files or links given as the answer: their cards, never the paths or addresses the AI read. */}
+                    {files.files.map((f) => (
                       <FileCard key={f} path={f} />
                     ))}
-                  </span>
-                ) : linksOf(givenOf(i)).length > 0 ? (
-                  <span className="flex min-w-0 flex-col gap-1.5 pt-1">
-                    {linksOf(givenOf(i)).map((u) => (
+                    {links.map((u) => (
                       <LinkCard key={u} url={u} />
                     ))}
                   </span>
-                ) : (
-                  <span className={cn('text-sm', givenOf(i) ? 'text-default' : 'text-muted')}>
-                    <Inline text={givenOf(i) ? replyInOneLine(givenOf(i)) : t('questionCard.none')} />
-                  </span>
-                )}
-              </li>
-            ))
-          )}
-        </ul>
-      )}
-      {open &&
-        qs.map((q, i) => {
+                )
+              })
+            ))}
+        </span>
+        <ChevronRight className={cn('mt-1 size-3.5 shrink-0 text-faint opacity-0 transition duration-120 group-hover/asked:opacity-100', open && 'rotate-90 opacity-100')} />
+      </Pressable>
+      {open && (
+        <div className="flex min-w-0 flex-col gap-3 rounded-control bg-input/60 px-3 py-3">
+        {qs.map((q, i) => {
           const given = wrote ? '' : givenOf(i)
           const names = q.options.map((o) => optionLabel(o.label))
           const picks = given.split(' · ')
           return (
-            <div key={i} className="flex min-w-0 flex-col gap-2 border-t border-normal pt-3">
+            <div key={i} className={cn('flex min-w-0 flex-col gap-2', i > 0 && 'border-t border-normal pt-3')}>
               <Head q={q} size="answered" muted />
               {q.options.length > 0 && (
                 <div className="-mx-2 flex flex-col">
@@ -117,6 +113,8 @@ export function AnsweredQuestion({ item }: { item: Extract<ChatItem, { kind: 'qu
             </div>
           )
         })}
-    </QuestionFrame>
+        </div>
+      )}
+    </section>
   )
 }

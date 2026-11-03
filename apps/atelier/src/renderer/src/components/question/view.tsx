@@ -226,12 +226,9 @@ export function QuestionView({
         </Quiet>
       )}
       <Quiet onClick={onDecide}>{t('creation.question.decide')}</Quiet>
+      <Quiet onClick={onSkip}>{t('questionCard.skip')}</Quiet>
       <span className="flex-1" />
       {inWindow && count > 0 && <span className="hidden text-xs text-muted md:inline">{t('questionCard.keys', { count: Math.min(9, count) })}</span>}
-      <Button variant="ghost" size={inWindow ? 'sm' : 'xs'} className="text-subtle" onClick={onSkip}>
-        {t('questionCard.skip')}
-        {!inWindow && <Shortcut keys="Esc" />}
-      </Button>
       <Button size={inWindow ? 'sm' : 'xs'} disabled={!answer && !(count > 0 && !multi && hi < count)} onClick={() => (answer ? send() : onAnswer(names[hi]))}>
         {t('questionCard.send')}
         <Shortcut keys="↵" />
@@ -240,9 +237,9 @@ export function QuestionView({
   )
   if (layout) return <>{layout(body, footer)}</>
   return (
-    <div className="flex min-w-0 flex-col gap-3">
+    <div className="flex min-w-0 flex-col gap-4">
       {body}
-      <div className="flex flex-wrap items-center gap-2">{footer}</div>
+      <div className="flex flex-wrap items-center gap-1">{footer}</div>
     </div>
   )
 }

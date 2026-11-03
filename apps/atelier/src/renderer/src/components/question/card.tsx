@@ -4,9 +4,9 @@ import type { Ask } from '../../../../shared/entities'
 import { formatReply } from '../../../../shared/reply'
 import { t } from '../../../../shared/i18n'
 import { skippedAnswer, withOptions, type AskQuestion } from './ask'
-import { AskTile, AskWindow, RoundSteps } from '@/components/question/window'
+import { AskWindow, RoundSteps } from '@/components/question/window'
 import { Button } from '@/components/ui/button'
-import { Help, Maximize2 } from '@/components/ui/icons'
+import { Maximize2 } from '@/components/ui/icons'
 import { QuestionFrame } from '@/components/question/frame'
 import { QuestionView } from '@/components/question/view'
 import { Stage, SLIDE_MS, type Way } from '@/components/question/stage'
@@ -109,18 +109,16 @@ export default function QuestionCard({
   return (
     <>
       <QuestionFrame waiting>
-        <span className="flex min-w-0 items-center gap-3">
-          <AskTile color="var(--warning)" icon={Help} />
-          <span className="flex min-w-0 flex-1 flex-col">
-            <span className="truncate text-sm font-medium text-default">{t('questionCard.asks')}</span>
-            <span className="truncate text-xs text-subtle">
-              {round ? t('questionCard.ofRound', { n: open + 1, count: qs.length }) : q.header?.trim() || t('questionCard.eyebrow')}
-            </span>
+        {/* A light head: the subject in small capitals, the round's dots, the window behind an icon — the question itself
+            leads the card (Theo, 2026-11-03: rework the look of the question blocks). */}
+        <span className="-mb-2 flex min-w-0 items-center gap-2">
+          <span className="min-w-0 flex-1 truncate text-xs font-medium tracking-wide text-warning-text uppercase">
+            {q.header?.trim() || t('questionCard.eyebrow')}
+            {round && <span className="pl-2 font-normal text-muted normal-case">{t('questionCard.ofRound', { n: open + 1, count: qs.length })}</span>}
           </span>
           {round && <RoundSteps at={open} count={qs.length} done={(k) => !!answers[k]} bare />}
-          <Button variant="ghost" size="xs" className="text-subtle" onClick={() => setWindowed(true)}>
+          <Button variant="quiet" size="icon-xs" className="text-subtle" onClick={() => setWindowed(true)} title={t('questionCard.open')} aria-label={t('questionCard.open')}>
             <Maximize2 />
-            {t('questionCard.open')}
           </Button>
         </span>
         <Stage way={way} current={slot(open, 'card')} leaving={leaving === null ? null : slot(leaving, 'card')} />
