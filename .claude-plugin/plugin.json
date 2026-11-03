@@ -30,6 +30,7 @@
     "./skills/foundation-guardrails",
     "./skills/foundation-sign-in",
     "./skills/foundation-release",
+    "./skills/foundation-local",
     "./skills/foundation-tidy-up",
     "./skills/scaffold",
     "./skills/grilling",

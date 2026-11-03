@@ -54,6 +54,7 @@ A setup's steps come from its workflow; a revision declares these chapters.
 | Technique | every project | `.jarvis/architecture.md` | `jarvis:foundation-architecture` |
 | Se connecter | every project | `.jarvis/sign-in.md` | `jarvis:foundation-sign-in` |
 | Livrer | every project | `.jarvis/release.md` | `jarvis:foundation-release` |
+| En local | a project with a backend | `.jarvis/local.md` | `jarvis:foundation-local` |
 | Créer | a new project | the skeleton, committed | `jarvis:scaffold` |
 | Rangement | every project | `AGENTS.md` | `jarvis:foundation-tidy-up`, last |
 

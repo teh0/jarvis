@@ -53,12 +53,12 @@ practice only, it names no language, framework or vendor. Each part's own archit
 - A part is named by what it is for the product (`mobile`, `web`, `api`, `admin`), never by its
   technology: the stack can change, the name stays.
 - A package is named by what it holds (`contracts`, `design-system`, `config`), short, lowercase.
-- Root commands carry the same four names in every project: `install`, `dev`, `test`, `build`.
+- Root commands carry the same names in every project: `install`, `dev`, `test`, `reset`, `build`.
 
 ## Tests and the one command
 
 - **One command at the root for each job**, whatever the mix of stacks: install, run everything
-  locally, test everything, build. The workspace tool runs it in every part that has it.
+  locally, test everything, reset the local data, build. The workspace tool runs it in every part that has it.
 - A part in another stack is wrapped by a script in that part that the root command calls; the
   root never asks to go into a folder first.
 - Each part's tests run alone from the part, and all together from the root; CI runs the root ones.

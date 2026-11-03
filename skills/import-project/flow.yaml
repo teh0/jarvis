@@ -25,6 +25,12 @@ import-project:
         stack:
           title: La technique
           steps: foundation-architecture
+          next: local
+        local:
+          title: Le local
+          when: the project has a server, a database, a hosted data service, or parts that talk over the network
+          by: jarvis
+          uses: [foundation-local]
       next: ground-rules
     ground-rules:
       title: Les règles
