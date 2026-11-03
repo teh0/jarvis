@@ -1,20 +1,9 @@
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
+import type { Ask } from '../../../../shared/entities'
 import { t } from '../../../../shared/i18n'
 
-export type AskQuestion = {
-  question: string
-  /** why it's asked, in one sentence (Jarvis's ask tool) */
-  lead?: string
-  context?: string
-  /** an emoji the AI may still send for the subject (the cells it was drawn in are gone): not shown */
-  figure?: string
-  header: string
-  multiSelect?: boolean
-  /** a field for the answer, when it is a piece of information (a link) */
-  input?: { kind: 'link' | 'text'; placeholder?: string }
-  options: { label: string; description?: string; why?: string; cost?: string; recommended?: boolean; stacks?: string[]; group?: string }[]
-}
+export type AskQuestion = Ask['questions'][number]
 
 /** The agent sticks "(recommandé)" in the label; the card says it its own way. */
 export const optionLabel = (s: string): string => s.replace(/\s*\((recommand[ée]|recommended)\)\s*$/i, '')

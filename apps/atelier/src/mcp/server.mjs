@@ -23,6 +23,7 @@ import { writeFileSync, readFileSync, existsSync, rmSync, mkdirSync, readdirSync
 import { join, dirname, resolve } from 'node:path'
 // The one rule for a shipment's links, shared with the screen (bundled with this file by build:mcp).
 import { checkShipmentLinks, shipmentLinksOf } from '../shared/shipmentLinks.mjs'
+import { ANSWERS, PREVIEWS } from '../shared/questionForms.mjs'
 import { baseBranchOf } from '../shared/foundationBase.mjs'
 import { linkEnvs } from '../shared/envLinks.mjs'
 import { committedAfterCode, tickBox } from '../shared/planBoxes.mjs'
@@ -313,22 +314,13 @@ const TOOLS = [
                 description:
                   "During a setup: the box of the chapter's checklist this question fills, its label as declared in project_sketch. The screen ticks it as soon as the person answers.",
               },
-              multiSelect: {
-                type: 'boolean',
+              answer: {
+                type: 'string',
+                enum: ANSWERS,
                 description:
-                  'true when the options do not exclude each other (what the product deliberately does not do, the platforms to target): the person ticks several; mark `recommended` on each you advise. Otherwise one answer.',
+                  "What the person gives back. `one` (the default with options): one choice. `many`: the options don't exclude each other (the platforms, the languages, what the product deliberately doesn't do) — mark `recommended` on each you advise. `text`: something only the person has (the idea in their words, who it's for, a name). `link`: a link (the mockup); it may come back as several lines « name : link », keep each with its name. `file`: a document (a spec, notes); its path comes back, read it. For `text`, `link` and `file`, options only from what you know: proposals drawn from what the person already said or the repo, or real other ways out (« No mockup », in their language); never answers made up from nothing. Never for a secret: secret_request. A question with nothing to choose and nothing to fill is not a card: ask it in your message.",
               },
-              input: {
-                type: 'object',
-                description:
-                  'when the answer is something only the person has rather than a choice — the idea in their words, who it is for, the Figma link, a name: the screen shows a field for it; a `link` may come back as several lines « name : link » (the dashboard mockup, the app mockup), keep each with its name. Options then only from what you know: proposals drawn from what the person already answered or the repo, which they can pick or correct, or real other ways out ("No mockup", in their language); never answers made up from nothing. Never for a secret: secret_request.',
-                properties: {
-                  kind: { type: 'string', enum: ['link', 'text'] },
-                  placeholder: { type: 'string', description: 'what goes in, in a few words, in the person\'s language — e.g. "Paste the mockup link"' },
-                },
-                required: ['kind'],
-                additionalProperties: false,
-              },
+              placeholder: { type: 'string', description: "for text, link, file: what goes in, in a few words, in the person's language — e.g. « Paste the mockup link »" },
               options: {
                 type: 'array',
                 description:
@@ -339,12 +331,18 @@ const TOOLS = [
                     label: { type: 'string', description: 'the choice, in a few words' },
                     why: { type: 'string', description: 'one sentence: why take it — what it changes for the product or the person, not for the code' },
                     cost: { type: 'string', description: 'one sentence: what it costs if followed, in the same words' },
-                    recommended: { type: 'boolean', description: 'true on your recommendation: one choice, or each you advise when multiSelect' },
+                    recommended: { type: 'boolean', description: 'true on your recommendation: one choice, or each you advise when `many`' },
                     group: { type: 'string', description: 'in a catalogue: its family, in the person\'s language ("Mobile", "Backend", "Paiement")' },
                     stacks: {
                       type: 'array',
                       items: { type: 'string' },
                       description: 'when the choice is a technology: its stacks by their brand name ("Flutter", "Supabase", "Vercel", "Svelte" for SvelteKit); the screen finds their logos among 3,000 brands and lays the choices out as cards',
+                    },
+                    preview: {
+                      type: 'string',
+                      enum: PREVIEWS,
+                      description:
+                        'when the choice is one of these usual ways of doing a part of an app: its name. The screen draws its screens going by beside the choices, so the person sees what they pick. One per option, every option of the question with one.',
                     },
                     description: { type: 'string', description: 'legacy: why and cost in one text; prefer why and cost' },
                   },

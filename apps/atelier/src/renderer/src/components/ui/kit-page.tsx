@@ -27,6 +27,7 @@ import { ReplyLine } from '@/components/ui/reply-line'
 import { AgentFigure, FIGURE_STATES } from '@/components/ui/agent-figure'
 import { AuthorAvatar, ROLES as MEMBERS, roleName } from '@/components/conversation/members'
 import { MODEL_TIERS, modelLabel } from '../../../../shared/models'
+import { KitQuestions } from '@/components/question/kitQuestions'
 
 const THEMES = ['ash', 'dark', 'onyx'] as const
 const BUTTONS = ['primary', 'secondary', 'danger', 'ghost', 'quiet', 'link'] as const
@@ -69,10 +70,14 @@ const SHADOWS: Record<string, string> = {
  */
 export function KitPage(): React.JSX.Element {
   return (
-    <div className="grid min-w-0 grid-cols-3 gap-4 p-4">
-      {THEMES.map((theme) => (
-        <Column key={theme} theme={theme} />
-      ))}
+    <div className="flex min-w-0 flex-col gap-4 p-4">
+      <div className="grid min-w-0 grid-cols-3 gap-4">
+        {THEMES.map((theme) => (
+          <Column key={theme} theme={theme} />
+        ))}
+      </div>
+      <SectionHeader>{t('kit.questions')}</SectionHeader>
+      <KitQuestions />
     </div>
   )
 }

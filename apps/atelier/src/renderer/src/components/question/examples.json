@@ -1,0 +1,60 @@
+[
+  {
+    "header": "Paiement",
+    "question": "Comment l'app gagne-t-elle de l'argent ?",
+    "lead": "Un choix : la recommandation est cochée d'avance.",
+    "options": [
+      { "label": "Abonnement mensuel", "why": "Ce que tes documents décrivent.", "recommended": true },
+      { "label": "Achat unique", "why": "Plus simple, mais rien après la vente.", "cost": "Pas de revenu récurrent." },
+      { "label": "Gratuit", "why": "Pour se faire connaître d'abord." }
+    ]
+  },
+  {
+    "header": "Langues",
+    "question": "Dans quelles langues sort l'app ?",
+    "answer": "many",
+    "options": [
+      { "label": "Français", "recommended": true },
+      { "label": "Anglais", "recommended": true },
+      { "label": "Espagnol" }
+    ]
+  },
+  {
+    "header": "L'idée",
+    "question": "Raconte-moi l'app en quelques phrases ?",
+    "answer": "text",
+    "placeholder": "Pour qui, quoi, pourquoi",
+    "options": []
+  },
+  {
+    "header": "Maquette",
+    "question": "As-tu une maquette Figma ?",
+    "answer": "link",
+    "options": [{ "label": "Pas de maquette" }]
+  },
+  {
+    "header": "Documents",
+    "question": "As-tu un cahier des charges ou des notes ?",
+    "answer": "file",
+    "options": [{ "label": "Rien d'écrit" }]
+  },
+  {
+    "header": "App mobile",
+    "question": "Avec quoi construire l'app mobile ?",
+    "options": [
+      { "label": "Flutter", "why": "Ce que le studio maîtrise le mieux.", "recommended": true, "stacks": ["Flutter"] },
+      { "label": "React Native", "why": "Si l'équipe vient du web.", "stacks": ["React"] }
+    ]
+  },
+  {
+    "header": "Onboarding",
+    "question": "Comment accueillir quelqu'un qui ouvre l'app ?",
+    "options": [
+      { "label": "Questions puis récap", "why": "Le programme dépend de la personne.", "recommended": true, "preview": "onboarding/questions" },
+      { "label": "Slides de présentation", "why": "Une idée neuve à expliquer.", "preview": "onboarding/slides" },
+      { "label": "Essayer d'abord", "why": "La valeur se voit tout de suite.", "preview": "onboarding/try-first" },
+      { "label": "Choisir son rôle", "why": "Deux sortes d'utilisateurs.", "preview": "onboarding/role" },
+      { "label": "Aucun", "why": "Le premier écran est déjà l'app.", "preview": "onboarding/none" }
+    ]
+  }
+]

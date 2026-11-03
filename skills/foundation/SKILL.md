@@ -72,7 +72,7 @@ A chapter loads its skill, and is `done` when its piece is committed alone
 - **In rounds**: one sentence on what the round settles, then **REQUIRED:** `jarvis:grilling` — each
   question with your recommendation and its cost.
 - **An answer only the person has** (the idea in their words, a link, a name): the question's
-  `input` (`{"kind": "text"}` or `"link"`), no recommendation, no invented answers; options only for
+  `answer` (`text`, `link` or `file`), no recommendation, no invented answers; options only for
   real other ways out (« Pas de maquette »).
 - **After every round answered**: `project_sketch` — chapters, boxes, stakes, parts, tree, todo.
 - **Before the last chapter is done**: `project_sketch` `apply` — the branch the setup's pull request

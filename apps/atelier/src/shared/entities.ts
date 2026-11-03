@@ -8,6 +8,7 @@ import type { TicketPr } from './pr'
  * column made TypeScript say nothing, and it broke at runtime.
  */
 import type { TicketType } from './templates.js'
+import type { AnswerForm } from './questionForms.mjs'
 
 /** Where a mission is: talked through, carried after the person's go, or done. "Waits on you" is derived, never stored. */
 /** paused: the person asked the brain to stop; nothing is sent until they say go again */
@@ -212,11 +213,16 @@ export type Ask = {
     /** an emoji the AI chose for the subject: its silhouette, in living cells, behind the question */
     figure?: string
     header: string
+    /** what the person gives back (`questionForms.mjs`, read with `answerOf`) */
+    answer?: AnswerForm
+    /** what goes in the field, in a few words */
+    placeholder?: string
+    /** older forms of `answer`, still read: Claude Code's own tool sends `multiSelect` */
     multiSelect?: boolean
-    /** a field for the answer, when it is a piece of information (a link) */
     input?: { kind: 'link' | 'text'; placeholder?: string }
-    /** `why`, `cost`, `recommended` from Jarvis's ask tool; Claude Code's own tool gives `description` only */
-    options: { label: string; description?: string; why?: string; cost?: string; recommended?: boolean; stacks?: string[]; group?: string }[]
+    /** `why`, `cost`, `recommended` from Jarvis's ask tool; Claude Code's own tool gives `description` only; `stacks`
+     *  and `preview` make its look (`lookOf`) */
+    options: { label: string; description?: string; why?: string; cost?: string; recommended?: boolean; stacks?: string[]; preview?: string; group?: string }[]
   }[]
 }
 

@@ -948,6 +948,7 @@
   "kit": {
     "theme": { "title": "Thème", "ash": "Cendre", "dark": "Sombre", "onyx": "Onyx" },
     "pieces": "Pièces du kit",
+    "questions": "Les questions : chaque forme de réponse, chaque allure",
     "relief": "Le relief",
     "roles": "Rôles",
     "faces": "Visages et cadres",
@@ -1742,6 +1743,7 @@
     "eyebrow": "Question",
     "link": "Colle le lien",
     "addLink": "Ajouter un lien",
+    "file": "Dépose un fichier ici, ou clique pour le choisir",
     "ofRound": "Question {{n}} sur {{count}}",
     "previous": "Précédente",
     "skip": "Passer",

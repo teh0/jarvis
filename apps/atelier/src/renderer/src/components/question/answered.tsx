@@ -1,5 +1,6 @@
 // A question once answered, folded to what was chosen.
 import { useState } from 'react'
+import { answerOf as formOf } from '../../../../shared/questionForms.mjs'
 import { cn } from 'cn'
 import type { ChatItem } from '../../../../shared/chat'
 import { answerOf, readReply, replyInOneLine } from '../../../../shared/reply'
@@ -77,7 +78,7 @@ export function AnsweredQuestion({ item }: { item: Extract<ChatItem, { kind: 'qu
                     const why = o.why?.trim() || splitCost(o.description ?? '').why
                     return (
                       <span key={names[k]} className="flex min-w-0 items-start gap-2.5 px-2 py-1.5">
-                        <Mark multi={q.multiSelect === true} on={on} />
+                        <Mark multi={formOf(q) === 'many'} on={on} />
                         <span className={cn('min-w-0 flex-1 text-sm', on ? 'text-default' : 'text-subtle')}>
                           <Inline text={names[k]} />
                           {why && (

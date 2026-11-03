@@ -3,11 +3,13 @@ import { useEffect, useRef, useState } from 'react'
 import { cn } from 'cn'
 import { t } from '../../../../shared/i18n'
 import { Inline, optionLabel, splitCost, type AskQuestion } from '@/components/question/ask'
-import StackLogo, { hasLogo } from '@/components/project/stackLogo'
+import { answerOf, lookOf, placeholderOf } from '../../../../shared/questionForms.mjs'
+import { ANSWER_FIELDS } from '@/components/question/fields'
+import { OPTION_LOOKS } from '@/components/question/looks'
 import { Kbd, Shortcut } from '@/components/ui/kbd'
 import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'
-import { ArrowLeft, ChevronRight, Plus } from '@/components/ui/icons'
+import { ArrowLeft, ChevronRight } from '@/components/ui/icons'
 import { Pill } from '@/components/ui/pill'
 import { Head, Mark } from '@/components/question/frame'
 
@@ -19,8 +21,8 @@ const CARD_ROWS = 5
 
 /**
  * One question open, in the window or in the card: its head, its choices stacked as rows (each its name, then its
- * reason under it, the recommended one marked; logos for technologies; a family's heading when the agent grouped them),
- * a field for your own words always at the bottom, 'Skip' and 'Answer' at the foot. 1–9 pick, ↑↓ move, ↵
+ * reason under it, the recommended one marked; a family's heading when the agent grouped them), drawn in the question's
+ * look (`OPTION_LOOKS`: logos, a preview beside them), the field of its answer form always at the bottom (`ANSWER_FIELDS`), 'Skip' and 'Answer' at the foot. 1–9 pick, ↑↓ move, ↵
  * answers — the window's keys while it is open, else the card's (Esc passes there; in the window Esc closes it).
  */
 export function QuestionView({
@@ -49,7 +51,10 @@ export function QuestionView({
   layout?: (body: React.ReactNode, footer: React.ReactNode) => React.ReactNode
 }): React.JSX.Element {
   const inWindow = frame === 'window'
-  const multi = q.multiSelect === true
+  const form = answerOf(q)
+  const look = OPTION_LOOKS[lookOf(q)]
+  const { Field, placeholder } = ANSWER_FIELDS[form]
+  const multi = form === 'many'
   const names = q.options.map((o) => optionLabel(o.label))
   const recommended = q.options.findIndex((o) => o.recommended === true)
   const count = q.options.length
@@ -60,11 +65,8 @@ export function QuestionView({
   const [chosen, setChosen] = useState(recommended)
   const toggle = (name: string): void => setPicked((l) => (l.includes(name) ? l.filter((x) => x !== name) : [...l, name]))
   const box = useRef<HTMLDivElement>(null)
-  const linkField = q.input?.kind === 'link'
-  const [links, setLinks] = useState<string[]>([''])
-  const [own, setOwn] = useState('')
-  const said = linkField ? links.map((l) => l.trim()).filter(Boolean).join('\n') : own.trim()
-  // Your own words go before a pick: typing in the field is answering with them.
+  // What the field holds: your own words, links, files — they go before a pick: filling the field is answering with it.
+  const [said, setSaid] = useState('')
   const choice = multi ? picked.join(' · ') : chosen >= 0 ? names[chosen] : ''
   const answer = said || choice
   const send = (): void => {
@@ -139,7 +141,6 @@ export function QuestionView({
     const why = o.why?.trim() || parsed.why
     const cost = o.cost?.trim() || parsed.cost
     const on = !said && (multi ? picked.includes(names[k]) : chosen === k)
-    const stacks = (o.stacks ?? []).filter(hasLogo)
     return (
       <Pressable
         key={names[k]}
@@ -155,15 +156,7 @@ export function QuestionView({
         )}
       >
         <Mark multi={multi} on={on} />
-        {stacks.length > 0 && (
-          <span className="flex shrink-0 items-center -space-x-1">
-            {stacks.slice(0, 3).map((st) => (
-              <span key={st} className="grid size-7 place-items-center rounded-control border border-muted bg-input">
-                <StackLogo stack={st} size={16} />
-              </span>
-            ))}
-          </span>
-        )}
+        {look.art?.(o)}
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium text-default">
             <Inline text={names[k]} />
@@ -185,74 +178,38 @@ export function QuestionView({
     )
   }
 
-  const fieldClass =
-    'w-full rounded-control border border-muted bg-input px-3 py-2.5 text-sm text-default outline-none transition-colors duration-120 placeholder:text-muted focus:border-active'
-  const placeholder = q.input?.placeholder?.trim() || (q.input?.kind === 'link' ? t('questionCard.link') : t('questionCard.otherThing'))
+  // The option lit, for a look that shows it beside the list: the one pointed at, else the one chosen.
+  const lit = q.options[hi < count ? hi : chosen] ?? q.options[Math.max(0, recommended)]
+  const list = count > 0 && (
+    <div role={multi ? 'group' : 'radiogroup'} className={cn('flex min-w-0 flex-1 flex-col', inWindow ? 'gap-inline' : 'gap-0.5', !inWindow && !look.aside && '-mx-2.5')}>
+      {families.map((g) => (
+        <div key={g} className="flex flex-col gap-1">
+          {grouped && <span className="px-3 pt-2 text-xs font-medium tracking-wide text-muted uppercase">{g}</span>}
+          {shown.filter(({ o }) => !grouped || (o.group || t('questionDialog.otherGroup')) === g).map(row)}
+        </div>
+      ))}
+      {cut && onMore && (
+        <Button variant="quiet" size="sm" type="button" onClick={onMore} className="w-fit px-2.5 text-xs text-subtle has-[>svg]:px-2.5">
+          {t('questionDialog.catalogue', { count: count - CARD_ROWS })}
+          <ChevronRight className="size-3.5" />
+        </Button>
+      )}
+    </div>
+  )
   const body = (
     <div ref={box} tabIndex={-1} className="flex min-w-0 flex-col gap-4 outline-none">
       {/* The card's own head already says 'Jarvis asks you': the question comes straight under it. */}
       <Head q={q} size={inWindow ? 'window' : 'card'} />
-      {count > 0 && (
-        <div role={multi ? 'group' : 'radiogroup'} className={cn('flex flex-col', inWindow ? 'gap-inline' : 'gap-0.5', !inWindow && '-mx-2.5')}>
-          {families.map((g) => (
-            <div key={g} className="flex flex-col gap-1">
-              {grouped && <span className="px-3 pt-2 text-xs font-medium tracking-wide text-muted uppercase">{g}</span>}
-              {shown.filter(({ o }) => !grouped || (o.group || t('questionDialog.otherGroup')) === g).map(row)}
-            </div>
-          ))}
-          {cut && onMore && (
-            <Button variant="quiet" size="sm" type="button" onClick={onMore} className="w-fit px-2.5 text-xs text-subtle has-[>svg]:px-2.5">
-              {t('questionDialog.catalogue', { count: count - CARD_ROWS })}
-              <ChevronRight className="size-3.5" />
-            </Button>
-          )}
-        </div>
-      )}
-      {/* Your own words, always: 'Something else…', or the field the question asks for (a link, a piece of text). ↵ sends. */}
-      {linkField ? (
-        <div className="flex flex-col gap-2">
-          {links.map((l, k) => (
-            <input
-              key={k}
-              data-own={k === 0 ? '' : undefined}
-              autoFocus={k === links.length - 1 && k > 0}
-              value={l}
-              onChange={(e) => setLinks((all) => all.map((x, i) => (i === k ? e.target.value : x)))}
-              onFocus={() => setHi(count)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.nativeEvent.isComposing && said) {
-                  e.preventDefault()
-                  onAnswer(said)
-                }
-              }}
-              placeholder={placeholder}
-              className={cn(fieldClass, 'h-10 py-0 font-mono text-sm placeholder:font-sans')}
-            />
-          ))}
-          {links[links.length - 1].trim() && (
-            <Button variant="link" size="inline" type="button" onClick={() => setLinks((all) => [...all, ''])} className="flex h-7 w-fit items-center gap-1.5 text-xs text-subtle">
-              <Plus className="size-3.5" />
-              {t('questionCard.addLink')}
-            </Button>
-          )}
+      {look.aside && list ? (
+        <div className="flex min-w-0 items-start gap-4">
+          {list}
+          {look.aside(lit)}
         </div>
       ) : (
-        <textarea
-          data-own=""
-          value={own}
-          onChange={(e) => setOwn(e.target.value)}
-          onFocus={() => setHi(count)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && own.trim()) {
-              e.preventDefault()
-              onAnswer(own.trim())
-            }
-          }}
-          rows={1}
-          placeholder={placeholder}
-          className={cn(fieldClass, 'max-h-40 resize-none [field-sizing:content]', q.input?.kind === 'text' && count === 0 ? 'min-h-24' : 'min-h-10')}
-        />
+        list
       )}
+      {/* The field of its answer form, always: 'Something else…', a text, links, files. ↵ sends. */}
+      <Field placeholder={placeholderOf(q) || t(placeholder)} alone={count === 0} onChange={setSaid} onSubmit={onAnswer} onFocus={() => setHi(count)} />
     </div>
   )
   const footer = (
