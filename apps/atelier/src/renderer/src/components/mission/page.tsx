@@ -160,7 +160,7 @@ export function MissionPage({ mission: m, projectName, asking, diff, ctx, events
             </header>
             <div className="min-h-0 flex-1 overflow-hidden">
               {pane.view === 'tickets' ?
-                <TicketList mission={m} ctx={ctx} onOpen={(id, tab) => openTicket(id, tab)} />
+                <TicketList mission={m} onOpen={(id, tab) => openTicket(id, tab)} />
               : pane.view === 'feed' ?
                 <MissionJournal mission={m} ctx={ctx} now={now} onTicket={(id) => openTicket(id)} />
               : pane.view === 'gallery' ?

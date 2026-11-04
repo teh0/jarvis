@@ -4,7 +4,6 @@ import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/h
 import { StateLabel, prStateOf } from '@/components/ui/state'
 import { Ident } from '@/components/ui/misc'
 import type { MissionView, TicketRow } from '../../../../shared/entities'
-import type { Ctx } from '@/components/mission/types'
 import { TicketCard } from '@/components/mission/ticketList'
 import { shortId } from '../../../../shared/format'
 import { t } from '../../../../shared/i18n'
@@ -84,12 +83,11 @@ const LONE = { tickets: [], runs: [] } as unknown as MissionView
 export function TicketHover({ id, children }: { id: string; children: React.ReactNode }): React.JSX.Element {
   const [on, setOn] = useState(false)
   const found = useTicketPeek(id, on)
-  const ctx: Ctx = { chatKey: '', project: found?.mission.project ?? '', projectName: '', cwd: found?.mission.folder ?? '', openInside: () => undefined }
   return (
     <HoverCard openDelay={250} closeDelay={100} onOpenChange={setOn}>
       <HoverCardTrigger asChild>{children}</HoverCardTrigger>
       <HoverCardContent side="top" align="start" className={found ? 'w-80 p-1.5' : CARD}>
-        {found ? <TicketCard ticket={found.ticket} mission={found.mission} ctx={ctx} onOpen={() => openNamedTicket(id)} /> : <span className="text-xs text-muted">{t('peek.reading')}</span>}
+        {found ? <TicketCard ticket={found.ticket} mission={found.mission} onOpen={() => openNamedTicket(id)} /> : <span className="text-xs text-muted">{t('peek.reading')}</span>}
       </HoverCardContent>
     </HoverCard>
   )
