@@ -6,7 +6,7 @@ import { PLATE_CORNER } from '@/components/ui/agent-face'
 import { JarvisMark } from '@/components/ui/jarvis-mark'
 import { ModelFrame } from '@/components/ui/model-frame'
 import { Book, Bot, Box, ClipboardCheck, Code, Layers, ListChecked, Play, Rocket, Search, type LucideIcon } from '@/components/ui/icons'
-import { roleColor, type Role } from './roles'
+import type { Role } from './roles'
 
 /**
  * Who speaks in a conversation (GLOSSARY.md, 'Message'): you, Jarvis, and each subagent as a member of the team —
@@ -32,12 +32,12 @@ export function useAuthorName(a: Author): string {
   return a.kind === 'you' ? (me.account ?? t('shell.you')) : a.kind === 'jarvis' ? t('conversation.jarvis') : roleName(a.role)
 }
 
-/** An author's name colour: yours in the strong ink as Discord's default, Jarvis's in its accent, an agent's in its role's. */
-export function authorColor(a: Author): string {
-  if (a.kind === 'you') return 'var(--text-default)'
-  if (a.kind === 'jarvis') return 'var(--accent)'
-  // Lifted a step towards white: a dark chart colour stays readable as text.
-  return `color-mix(in oklab, ${roleColor(a.role)}, white 22%)`
+/**
+ * An author's name colour: the strong ink for everyone, as Linear's (Theo, 2026-11-04: « beaucoup de couleurs », a
+ * Discord leftover) — who speaks is said by the name and the tile, never by a colour of its own.
+ */
+export function authorColor(_a: Author): string {
+  return 'var(--text-strong)'
 }
 
 /**
@@ -82,18 +82,17 @@ const TRADE: Record<Role, LucideIcon> = {
 }
 
 /**
- * A member of the team as Linear draws an agent: a rounded square tinted with its colour, the icon of its trade in that
- * colour on it. `working`: the icon breathes (still under reduced motion).
+ * A member of the team as Linear draws an agent: a neutral rounded square, the icon of its trade on it in the muted ink
+ * — no colour of its own (Theo, 2026-11-04). `working`: the icon breathes (still under reduced motion).
  */
 export function RoleTile({ role, size = 40, working = false }: { role: Role; size?: number; working?: boolean }): React.JSX.Element {
   const Icon = TRADE[role]
-  const color = roleColor(role)
   return (
     <span
       aria-hidden
       data-slot="role-tile"
-      className="grid shrink-0 place-items-center"
-      style={{ width: size, height: size, borderRadius: size * PLATE_CORNER, background: `color-mix(in oklab, ${color} 18%, transparent)`, color }}
+      className="grid shrink-0 place-items-center border border-subtle bg-surface-higher text-muted"
+      style={{ width: size, height: size, borderRadius: size * PLATE_CORNER }}
     >
       <Icon className={cn(working && 'motion-safe:animate-pulse')} style={{ width: Math.round(size * 0.55), height: Math.round(size * 0.55) }} />
     </span>

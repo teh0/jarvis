@@ -6,11 +6,9 @@ import { missionTicketNumber, missionTicketTag } from '../../../../shared/missio
 import { t } from '../../../../shared/i18n'
 import type { Ctx } from '@/components/mission/types'
 import { TypingDots, useAgentNow } from '@/components/conversation/agents'
-import { AuthorAvatar, authorColor, roleName, roleOf } from '@/components/conversation/members'
+import { AuthorAvatar, roleName, roleOf } from '@/components/conversation/members'
 import '@/components/ui/shimmer.css'
 import { RelativeTime } from '@/components/ui/misc'
-import { Pill, type PillTone } from '@/components/ui/pill'
-import type { Phase } from '@/components/ui/row'
 import { Pressable } from '@/components/ui/pressable'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -45,9 +43,6 @@ const inGroup = (m: MissionView, g: Group): TicketRow[] => {
   const n = missionTicketNumber(m)
   return m.tickets.filter((x) => groupOf(x, m.gates) === g).sort((a, b) => Number(asksUser(b, m.gates)) - Number(asksUser(a, m.gates)) || (n.get(a.id) ?? 0) - (n.get(b.id) ?? 0))
 }
-
-/** A ticket's step as the phase its card is lit with while it is at work; none for your test, nor before a step. */
-const PHASE: Partial<Record<string, Phase>> = { plan: 'plan', code: 'implement', review: 'review', demo: 'demo', release: 'release' }
 
 /** The tickets in the list's order: by group, what waits on you first, then by number — the order the modal's previous and next follow. */
 export const ticketOrder = (m: MissionView): TicketRow[] => GROUPS.flatMap((g) => inGroup(m, g))
@@ -84,36 +79,42 @@ export function TicketList({ mission: m, ctx, onOpen }: { mission: MissionView; 
 }
 
 /**
- * A ticket as a row of Linear's issue list (Theo, 2026-11-04: the side tabs, as Linear): its id in grey mono, its title,
- * its state in a pill — what waits on you in amber, a phase at work in its colour, shipped green —, 'Test' when it waits
- * on your test, the face of the agent at work, its age; under it, on one grey line, what it waits for or what its agent
- * does now. Flat, lit under the pointer; the whole row opens it on the tab its state calls for, 'Test' on the demo. A
- * dropped one is struck.
+ * A ticket as a row of Linear's issue list (Theo, 2026-11-04: « trop de couleurs », « la notion de ticket est moins
+ * claire »): its state as one small icon in its colour — the only colour of the row, amber when it waits on you —, its
+ * id in grey mono, its title; 'Test' when it waits on your test, the tile of the agent at work, its age. Under it, one
+ * grey line: the step at work or what it waits for, then what is said of it. Flat, lit under the pointer; the whole
+ * row opens it on the tab its state calls for, 'Test' on the demo. A dropped one is struck.
  */
 export function TicketCard({ ticket: x, mission: m, ctx, onOpen }: { ticket: TicketRow; mission: MissionView; ctx: Ctx; onOpen: (tab?: TicketTab) => void }): React.JSX.Element {
   const runs = m.runs.filter((r) => r.ticket === x.id && !r.ended_at && !r.parent)
   const run = runs[runs.length - 1]
   // Amber only when it really asks you something (shared/asks.ts): a release held for later asks nothing.
   const waiting = asksUser(x, m.gates)
-  const ready = groupOf(x, m.gates) === 'ready'
+  const group = groupOf(x, m.gates)
   const dropped = x.status === 'dropped'
-  const phase = x.status === 'running' ? PHASE[x.step ?? ''] : undefined
-  const word = phase && x.step ? stepWord(x.step) : groupOf(x, m.gates) === 'upcoming' ? t('mission.home.group.upcoming') : ticketWord(x, m.gates)
-  const tone: PillTone = waiting ? 'attention' : phase ? phase : x.status === 'shipped' || ready ? 'success' : x.status === 'running' ? 'active' : 'neutral'
-  const line =
-    waiting ? (x.wait_text ? plainText(x.wait_text) : null)
-    : ready ? (x.wait_text ? plainText(x.wait_text) : t('missionChannel.ticket.readyLine'))
+  // The step at work, or the word of what waits on you: the group's head says the rest (ready, shipped).
+  const word = x.status === 'running' && x.step ? stepWord(x.step) : waiting ? ticketWord(x, m.gates) : ''
+  const [Icon, tone] = GROUP_ICON[group]
+  const said =
+    waiting || group === 'ready' ? (x.wait_text ? plainText(x.wait_text) : group === 'ready' ? t('missionChannel.ticket.readyLine') : null)
     : run ? <AgentDoing run={run} ctx={ctx} />
     : dropped && x.drop_reason ? plainText(x.drop_reason)
     : null
+  const sub = (word || said) && (
+    <>
+      {word && <span className={cn(waiting && 'text-warning-text')}>{capitalize(word)}</span>}
+      {word && said && <span aria-hidden> · </span>}
+      {said}
+    </>
+  )
   return (
-    <div className="group relative flex min-w-0 flex-col gap-0.5 rounded-control px-2 py-2 transition-colors duration-120 hover:bg-hover">
+    <div className="group relative flex min-w-0 flex-col gap-0.5 rounded-control px-2 py-1.5 transition-colors duration-120 hover:bg-hover">
       {/* The whole row opens it; its own button stands above this cover (no button inside a button). */}
       <Pressable aria-label={x.title} onClick={() => onOpen()} className="absolute inset-0 rounded-control outline-none focus-visible:ring-2 focus-visible:ring-focus" />
-      <div className="pointer-events-none relative flex min-w-0 items-center gap-2.5 [&_button]:pointer-events-auto">
-        <span className="w-8 shrink-0 font-mono text-xs text-faint">{missionTicketTag(m, x.id)}</span>
+      <div className="pointer-events-none relative flex h-6 min-w-0 items-center gap-2 [&_button]:pointer-events-auto">
+        <Icon aria-hidden className={cn('size-3.5 shrink-0', waiting ? 'text-warning-text' : TONE_TEXT[tone])} />
+        <span className="w-6 shrink-0 font-mono text-xs text-faint">{missionTicketTag(m, x.id)}</span>
         <span className={cn('min-w-0 flex-1 truncate text-sm text-strong', dropped && 'text-faint line-through')} title={x.title}>{x.title}</span>
-        <Pill tone={tone} size="sm">{capitalize(word)}</Pill>
         {waiting && x.wait_kind === 'test' && (
           <Button size="xs" onClick={() => onOpen('demo')}>
             {t('missionChannel.ticket.test')}
@@ -122,7 +123,7 @@ export function TicketCard({ ticket: x, mission: m, ctx, onOpen }: { ticket: Tic
         {run && <AuthorAvatar author={{ kind: 'agent', role: roleOf(run.agent) }} size={20} working />}
         <RelativeTime date={x.updated_at} className="shrink-0 text-xs whitespace-nowrap text-faint" />
       </div>
-      {line && <div className="pointer-events-none relative min-w-0 truncate pl-10.5 text-xs text-muted">{line}</div>}
+      {sub && <div className="pointer-events-none relative min-w-0 truncate pl-13.5 text-xs text-muted">{sub}</div>}
     </div>
   )
 }
@@ -136,12 +137,9 @@ function AgentDoing({ run, ctx }: { run: MissionView['runs'][number]; ctx: Ctx }
   const doing = useAgentNow(ctx.chatKey, ctx.project, ctx.cwd, run.id, true)
   const author = { kind: 'agent', role: roleOf(run.agent) } as const
   return (
-    <span className="flex min-w-0 items-center gap-2">
-      <span className="shrink-0 font-medium" style={{ color: authorColor(author) }}>
-        {roleName(author.role)}
-      </span>
-      <TypingDots />
-      <span key={doing.id} className="anim-appear min-w-0 truncate shimmer-text">
+    <span>
+      <span className="font-medium text-default">{roleName(author.role)}</span> <TypingDots className="inline-flex align-middle" />{' '}
+      <span key={doing.id} className="anim-appear shimmer-text">
         {doing.text || t('conversation.agent.starting')}
       </span>
     </span>

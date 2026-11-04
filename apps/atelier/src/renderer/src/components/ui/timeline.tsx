@@ -63,7 +63,8 @@ export function withDays<T>(moments: readonly T[], dayOf: (x: T) => string, rend
 
 /**
  * One moment, on one line as Linear's activity: its tile (`icon` in `tone`, or `node` — an agent's face — on the same
- * tile), `kind` in its tone, the sentence, then `trailing` (how long, how it ended) and `time` in grey at the right. `milestone`: the
+ * tile), `kind` in the strong ink and the sentence as one paragraph of two lines at most, then `trailing` (how long,
+ * how it ended) and `time` in grey at the right; the tone colours the tile alone. `milestone`: the
  * larger tile with its halo, the sentence in medium. `live`: the tile breathes (work is under way; still without motion).
  * `fresh`: it has just arrived, and slides in. `onClick`: the moment opens something (an agent's thread).
  */
@@ -100,11 +101,14 @@ export function TimelineItem({
   title?: string
   children: React.ReactNode
 }): React.JSX.Element {
-  // On one line as Linear's activity: who or what in its tone, the sentence, then the fact and the hour in grey.
+  // As Linear's activity: who or what in the strong ink and the sentence as one paragraph — two lines at most, the
+  // second running back under the first word, never a column of its own —, then the fact and the hour in grey. The
+  // colour stays in the tile (Theo, 2026-11-04: « beaucoup trop de couleurs »).
   const body = (
     <span className="flex min-w-0 items-baseline gap-2 text-sm">
-      <span className={cn('shrink-0 font-medium', INK[tone])}>{kind}</span>
-      <span className={cn('min-w-0 flex-1 text-default', milestone && 'font-medium')}>{children}</span>
+      <span className={cn('line-clamp-2 min-w-0 flex-1 text-default', milestone && 'font-medium')}>
+        <span className="font-medium text-strong">{kind}</span> {children}
+      </span>
       {trailing && <span className="shrink-0 text-xs tabular-nums">{trailing}</span>}
       {time && (
         <time className="shrink-0 text-xs text-faint tabular-nums" title={timeTitle}>

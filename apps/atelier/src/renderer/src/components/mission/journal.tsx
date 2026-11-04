@@ -6,7 +6,7 @@ import { missionTicketTag } from '../../../../shared/missionNumber'
 import { t, type MessageKey } from '../../../../shared/i18n'
 import type { Ctx } from '@/components/mission/types'
 import { navigation } from '@/lib/navigation'
-import { AuthorAvatar, authorColor, roleName, roleOf } from '@/components/conversation/members'
+import { AuthorAvatar, roleName, roleOf } from '@/components/conversation/members'
 import { useAgentModel, useAgentNow } from '@/components/conversation/agents'
 import { HOUR } from '@/components/conversation/blocks'
 import { Timeline, TimelineItem, withDays } from '@/components/ui/timeline'
@@ -83,7 +83,7 @@ function RunMoment({ run: r, ctx, now, ticketId, fresh }: { run: RunRow; ctx: Ct
   return (
     <TimelineItem
       node={<AuthorAvatar author={author} size={20} />}
-      kind={<span style={{ color: authorColor(author) }}>{roleName(author.role)}</span>}
+      kind={roleName(author.role)}
       time={HOUR.format(new Date(r.started_at))}
       timeTitle={new Date(r.started_at).toLocaleString('fr-FR')}
       trailing={
@@ -96,11 +96,8 @@ function RunMoment({ run: r, ctx, now, ticketId, fresh }: { run: RunRow; ctx: Ct
       onClick={open}
       title={t('missionChannel.members.open')}
     >
-      <span className="line-clamp-2">
-        {ticketId && <span className="font-mono text-xs text-subtle">{ticketId} · </span>}
-        {r.description}
-      </span>
-      {running && doing.text && <span className="block truncate text-xs text-muted">{doing.text}</span>}
+      {ticketId && <span className="font-mono text-xs text-faint">{ticketId} </span>}
+      {running && doing.text ? <span className="text-muted">{doing.text}</span> : r.description}
     </TimelineItem>
   )
 }

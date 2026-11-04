@@ -103,22 +103,22 @@ export function NoteTimeline({ mission: m }: { mission: MissionView }): React.JS
 function NoteSentence({ entry, typed }: { entry: NoteEntry; typed: boolean }): React.JSX.Element {
   const [said, who] = splitWho(entry.text)
   return (
-    <p className="leading-6">
+    <span>
       {typed ? <Typed text={said} /> : <Inline text={said} />}
       {who && <span className="font-normal text-subtle"> — {who}</span>}
-    </p>
+    </span>
   )
 }
 
 /** One of the mission's moments in words: its ticket's id in mono and its title, or the mission's own sentence. */
 export function MarkSentence({ mark, mission }: { mark: MissionMark; mission: Pick<MissionView, 'tickets'> }): React.JSX.Element {
-  if (!('ticket' in mark)) return <p className="leading-6">{t(mark.kind === 'done' ? 'mission.moment.doneText' : 'mission.moment.goText')}</p>
+  if (!('ticket' in mark)) return <span>{t(mark.kind === 'done' ? 'mission.moment.doneText' : 'mission.moment.goText')}</span>
   const id = missionTicketTag(mission, mark.ticket.id)
   return (
-    <p className="leading-6">
+    <span>
       {id && <span className="mr-inline font-mono text-xs text-subtle">{id}</span>}
       {mark.ticket.title}
-    </p>
+    </span>
   )
 }
 

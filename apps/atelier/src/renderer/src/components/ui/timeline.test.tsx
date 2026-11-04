@@ -20,15 +20,15 @@ describe('Timeline', () => {
     )
     expect([...container.querySelectorAll('li')].map((li) => `${li.getAttribute('data-slot')}:${li.textContent}`)).toEqual([
       'timeline-day:today',
-      'timeline-item:aa',
-      'timeline-item:bb',
+      'timeline-item:a a',
+      'timeline-item:b b',
       'timeline-day:yesterday',
-      'timeline-item:cc',
-      'timeline-item:dd',
+      'timeline-item:c c',
+      'timeline-item:d d',
     ])
   })
 
-  it('draws a day and its moments down one spine, each tile in its tone', () => {
+  it('draws a day and its moments down one spine, each tile in its tone, the words neutral', () => {
     const { container, getByText, getByRole } = render(
       <Timeline label="history">
         <TimelineDay>today</TimelineDay>
@@ -44,7 +44,9 @@ describe('Timeline', () => {
     expect(getByText('today').className).toContain('heading-sm')
     const items = container.querySelectorAll('[data-slot=timeline-item]')
     expect(items).toHaveLength(2)
-    expect(getByText('decision').className).toContain('text-accent-text')
+    // The tone colours the tile alone; who or what reads in the strong ink.
+    expect(getByText('decision').className).toContain('text-strong')
+    expect(items[0].querySelector('[data-slot=timeline-tile]')?.className).toContain('text-accent-text')
     expect(items[0].querySelector('[data-slot=timeline-tile]')?.className).toContain('size-5')
     // A milestone: the larger tile with its halo, its sentence a step heavier.
     expect(items[1].getAttribute('data-milestone')).toBe('true')
