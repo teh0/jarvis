@@ -22,7 +22,7 @@ import { SHOW_SAMPLE } from '@/components/mission/channel'
  * A mission's state (Theo, 2026-11-02): in the glyph and ink its tickets' groups use (mission/ticketList.tsx) — waiting
  * on you the bell, at work the play, still talked the dashed circle, at rest the pause, done the check.
  */
-const MISSION_MARK: Record<Group, [LucideIcon, Tone]> = {
+export const MISSION_MARK: Record<Group, [LucideIcon, Tone]> = {
   waiting: [BellFill, 'attention'],
   working: [PlayCircleFill, 'active'],
   discussion: [CircleDashedFill, 'neutral'],
@@ -83,7 +83,7 @@ export function ConversationList({
                 </h3>
                 {list.map((m) => (
                   <ChannelMenu key={m.id} project={project} session={m.session} kind="mission" name={m.title || t('shell.untitled')} onDeleted={() => undefined}>
-                    <ConversationLine name={m.title || t('shell.untitled')} date={m.updated_at} waiting={Math.max(waitingOn(m.session), g === 'waiting' ? 1 : 0)} muted={g === 'done'} onClick={() => onOpen(m.session)} />
+                    <ConversationLine mark={<Icon className={cn('size-4', TONE_TEXT[tone])} aria-label={t(`missions.state.${g}`)} />} name={m.title || t('shell.untitled')} date={m.updated_at} waiting={Math.max(waitingOn(m.session), g === 'waiting' ? 1 : 0)} muted={g === 'done'} onClick={() => onOpen(m.session)} />
                   </ChannelMenu>
                 ))}
               </section>
@@ -101,10 +101,11 @@ export function ConversationList({
   )
 }
 
-/** One conversation: one line of 40 px on a hairline, its name, at its right what waits on you or the dot while I work, its age. */
-function ConversationLine({ name, date, waiting, working = false, muted = false, onClick }: { name: string; date: string; waiting: number; working?: boolean; muted?: boolean; onClick: () => void }): React.JSX.Element {
+/** One conversation: one line of 40 px on a hairline, a mission's state glyph, its name, at its right what waits on you or the dot while I work, its age. */
+function ConversationLine({ mark, name, date, waiting, working = false, muted = false, onClick }: { mark?: React.ReactNode; name: string; date: string; waiting: number; working?: boolean; muted?: boolean; onClick: () => void }): React.JSX.Element {
   return (
     <Pressable onClick={onClick} title={name} className="flex h-10 w-full min-w-0 items-center gap-3 border-b border-subtle px-4 text-left transition-colors duration-120 hover:bg-hover">
+      {mark}
       <span className={cn('min-w-0 flex-1 truncate text-sm', muted ? 'text-muted' : 'text-strong')}>{name}</span>
       {waiting > 0 ? <Count n={waiting} tone="alert" /> : working && <StateDot state="active" size="md" />}
       {date && <RelativeTime date={date} className="w-16 shrink-0 text-right text-xs whitespace-nowrap text-faint" />}

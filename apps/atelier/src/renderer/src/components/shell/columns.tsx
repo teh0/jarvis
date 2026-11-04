@@ -10,15 +10,18 @@ import { Button } from '@/components/ui/button'
 import { Count } from '@/components/ui/pill'
 import { Pressable } from '@/components/ui/pressable'
 import type { Talk } from '@/components/shell/lists'
-import { groupOf, type Mission } from '@/lib/missions'
+import { GROUPS, groupOf, type Mission } from '@/lib/missions'
+import { ChannelMenu } from '@/components/shell/channelMenu'
+import { MISSION_MARK } from '@/components/shell/conversationList'
+import { TONE_TEXT } from '@/components/mission/parts'
 import type { Place } from '@/components/shell/place'
 
 /**
  * A project's places, unfolded under its name in the sidebar, as Linear's team entries (Theo, 2026-11-04, « Linear
  * strict », after « pas très clair le niveau de hiérarchie » then « très cafouilli »): three only — its overview, its
- * missions, its discussions —, each its icon, its word, how many at its right (red when something in it waits on you),
- * its '+' under the pointer. The conversations themselves are listed on their page (conversationList.tsx), never here;
- * the place lit is the one the screen is in, a conversation's lighting its list.
+ * missions, its discussions —, each its icon, its word, how many discussions at its right (red when one waits on you) — a mission's own under it —,
+ * its '+' under the pointer; under Missions, the missions under way with their state's glyph. The rest — done missions,
+ * discussions — is listed on its page (conversationList.tsx); a discussion open lights Discussions.
  */
 export function ProjectEntries({
   project,
@@ -39,21 +42,45 @@ export function ProjectEntries({
 }): React.JSX.Element {
   const here = 'project' in place && place.project === project.path
   const inMissions = (missions ?? []).some((m) => place.kind === 'channel' && m.session === place.session)
-  const live = (missions ?? []).filter((m) => m.status !== 'done')
-  const missionsWaiting = (missions ?? []).reduce((n, m) => n + Math.max(waitingOn(m.session), groupOf(m) === 'waiting' ? 1 : 0), 0)
+  const live = [...(missions ?? [])].filter((m) => m.status !== 'done').sort((a, b) => GROUPS.indexOf(groupOf(a)) - GROUPS.indexOf(groupOf(b)) || b.updated_at.localeCompare(a.updated_at))
+  const isOpen = (session: string): boolean => place.kind === 'channel' && place.session === session
+  // A done mission open on screen shows under its place all the same, so the bar says where you are.
+  const openDone = (missions ?? []).find((m) => m.status === 'done' && isOpen(m.session))
   return (
     <>
       <PlaceEntry icon={LayoutDashboard} name={t('shell.overview')} selected={here && place.kind === 'overview'} onClick={() => go({ kind: 'overview', project: project.path })} />
       <PlaceEntry
         icon={Rocket}
         name={t('shell.group.missions')}
-        count={live.length}
-        waiting={missionsWaiting}
-        selected={here && ((place.kind === 'list' && place.of === 'missions') || inMissions || place.kind === 'sample')}
+        selected={here && ((place.kind === 'list' && place.of === 'missions') || place.kind === 'sample')}
         onClick={() => go({ kind: 'list', project: project.path, of: 'missions' })}
         onAdd={onStart}
         addLabel={t('shell.newMission')}
       />
+      {/* Its missions under way, one step in, each its state's glyph (Theo, 2026-11-04: « j'aimais bien les indications
+          visuelles pour savoir où ça en est »); the done ones on the list's page, with the discussions. */}
+      {live.length + (openDone ? 1 : 0) > 0 && (
+        <div className="flex flex-col gap-px pl-4">
+          {[...live, ...(openDone ? [openDone] : [])].map((m) => {
+            const group = groupOf(m)
+            const [Icon, tone] = MISSION_MARK[group]
+            const name = m.title || t('shell.untitled')
+            return (
+              <ChannelMenu key={m.id} project={project.path} session={m.session} kind="mission" name={name} onDeleted={() => go({ kind: 'list', project: project.path, of: 'missions' })}>
+                <Pressable
+                  onClick={() => go({ kind: 'channel', project: project.path, session: m.session })}
+                  title={`${t(`missions.state.${group}`)} · ${name}`}
+                  className={cn('flex h-7 w-full min-w-0 items-center gap-2 rounded-control px-2 text-left text-sm transition-colors duration-120', isOpen(m.session) ? 'bg-selected text-strong' : 'text-subtle hover:bg-hover hover:text-default')}
+                >
+                  <Icon className={cn('size-3.5 shrink-0', TONE_TEXT[tone])} aria-label={t(`missions.state.${group}`)} />
+                  <span className="min-w-0 flex-1 truncate">{name}</span>
+                  <Count n={Math.max(waitingOn(m.session), group === 'waiting' ? 1 : 0)} tone="alert" />
+                </Pressable>
+              </ChannelMenu>
+            )
+          })}
+        </div>
+      )}
       <PlaceEntry
         icon={Chat}
         name={t('shell.group.discussions')}
