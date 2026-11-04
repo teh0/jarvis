@@ -1,5 +1,6 @@
 import { TICKET_STEPS, type TicketRow } from '../../../../shared/entities'
 import type { StepState } from '@/components/ui/progress'
+import type { Phase } from '@/components/ui/row'
 
 /** What a ticket's modal shows under its tabs: the ticket, its plan, its demo, its release. */
 export type TicketTab = 'ticket' | 'plan' | 'demo' | 'release'
@@ -45,3 +46,6 @@ export function ticketSteps(x: Pick<TicketRow, 'status' | 'step'>, asks: boolean
   const now: StepState = status === 'waiting' ? (asks ? 'attention' : 'held') : status === 'running' ? 'active' : 'todo'
   return TICKET_STEPS.map((_, k) => (k < at ? 'done' : k === at ? now : 'todo'))
 }
+
+/** A ticket's step as the phase that colours it (its skin, its segment at work); your test reads as the demo's. */
+export const STEP_PHASE: Partial<Record<string, Phase>> = { plan: 'plan', code: 'implement', review: 'review', demo: 'demo', test: 'demo', release: 'release' }

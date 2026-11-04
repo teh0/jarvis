@@ -260,6 +260,10 @@
 }
 .anim-check { animation: check-pop 0.32s ease-out; }
 .anim-task-done { animation: task-done 0.9s ease-out; }
+/* A ticket's row where it lands when it changes group: lit once, then back to its ground. */
+@keyframes ticket-moved { from { background-color: color-mix(in oklab, var(--accent) 22%, transparent); } to { background-color: transparent; } }
+.anim-ticket-moved { animation: ticket-moved 1.6s ease-out; }
+@media (prefers-reduced-motion: reduce) { .anim-ticket-moved { animation: none; } }
 
 /* Code blocks (components/content/code.tsx): our frame, Shiki's colours, light or dark with the theme. */
 .code-block { margin: 8px 0; max-width: 100%; overflow: hidden; border: 1px solid var(--border-subtle); border-radius: 8px; background: var(--input-bg); }

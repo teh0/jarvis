@@ -7,7 +7,7 @@ import { TicketDemo, TicketDetail, TicketRelease } from '@/components/mission/ti
 import type { Ctx } from '@/components/mission/types'
 import { AgentThread } from '@/components/conversation/agentThread'
 import { useAgentModel, useAgentNow } from '@/components/conversation/agents'
-import { ticketSteps, type TicketTab } from './ticketTab'
+import { STEP_PHASE, ticketSteps, type TicketTab } from './ticketTab'
 import { asksUser } from '../../../../shared/asks'
 import PlanView from './plan'
 import { Check, ChevronDown, ChevronUpIcon, ListChecked, Play } from '@/components/ui/icons'
@@ -144,8 +144,6 @@ export function TicketPanel({
   )
 }
 
-/** A ticket's step as the phase that colours it (its skin, its segment at work); your test reads as the demo's. */
-const STEP_PHASE: Partial<Record<string, Phase>> = { plan: 'plan', code: 'implement', review: 'review', demo: 'demo', test: 'demo', release: 'release' }
 const PHASE_TEXT: Record<Phase, string> = { plan: 'text-phase-plan', implement: 'text-phase-implement', review: 'text-phase-review', demo: 'text-phase-demo', release: 'text-phase-release' }
 /** The tab each step opens: planned, coded and reviewed along the plan; played and tested in the demo; then shipped. */
 const STEP_TAB: Record<TicketStep, TicketTab> = { plan: 'plan', code: 'plan', review: 'plan', demo: 'demo', test: 'demo', release: 'release' }
