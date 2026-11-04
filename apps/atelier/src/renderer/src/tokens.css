@@ -106,11 +106,6 @@
   --palette-frame-cyan: oklch(0.82 calc(0.13 * var(--saturation-factor)) 215);
   --palette-frame-violet: oklch(0.66 calc(0.2 * var(--saturation-factor)) 292);
   --palette-frame-pink: oklch(0.74 calc(0.18 * var(--saturation-factor)) 345);
-  /* What Jarvis peeking over a question is made of (question/peek.css): his steel limbs, the graphite and paper of
-     his secret agent's glasses. */
-  --palette-steel: oklch(0.641 calc(0.0121 * var(--saturation-factor)) 274.8);
-  --palette-graphite: oklch(0.3579 calc(0.0121 * var(--saturation-factor)) 279.3);
-  --palette-paper: oklch(0.9349 calc(0.004 * var(--saturation-factor)) 286.32);
 
   /* The night greys and their inks (Theo, 2026-11-03: « moderne, à la Linear »): read from linear.app's own app, not
      remembered (.scratch/linear-veille/veille.md) — one near-black ground, panels a breath lighter, a hint of cool. */
@@ -215,13 +210,6 @@
   --logo-plate-bottom: var(--palette-mark-bottom);
   --logo-cell: var(--palette-mark-cell);
   --logo-shadow: color-mix(in oklab, var(--palette-black) 45%, transparent);
-  /* Jarvis peeking over a question (question/peek.css), the same in every theme as the mark: his limbs, their shade,
-     his glasses and their glint. */
-  --peek-limb: var(--palette-neutral-16);
-  --peek-steel: var(--palette-steel);
-  --peek-shadow: var(--palette-black);
-  --peek-graphite: var(--palette-graphite);
-  --peek-paper: var(--palette-paper);
   /* The model borders, the same in every theme as the mark. */
   --frame-haiku: var(--palette-frame-grey);
   --frame-sonnet: var(--palette-frame-silver);
@@ -316,13 +304,6 @@
   --logo-plate-bottom: var(--palette-mark-bottom);
   --logo-cell: var(--palette-mark-cell);
   --logo-shadow: color-mix(in oklab, var(--palette-black) 45%, transparent);
-  /* Jarvis peeking over a question (question/peek.css), the same in every theme as the mark: his limbs, their shade,
-     his glasses and their glint. */
-  --peek-limb: var(--palette-neutral-16);
-  --peek-steel: var(--palette-steel);
-  --peek-shadow: var(--palette-black);
-  --peek-graphite: var(--palette-graphite);
-  --peek-paper: var(--palette-paper);
   /* The model borders, the same in every theme as the mark. */
   --frame-haiku: var(--palette-frame-grey);
   --frame-sonnet: var(--palette-frame-silver);
@@ -411,13 +392,6 @@
   --logo-plate-bottom: var(--palette-mark-bottom);
   --logo-cell: var(--palette-mark-cell);
   --logo-shadow: color-mix(in oklab, var(--palette-black) 45%, transparent);
-  /* Jarvis peeking over a question (question/peek.css), the same in every theme as the mark: his limbs, their shade,
-     his glasses and their glint. */
-  --peek-limb: var(--palette-neutral-16);
-  --peek-steel: var(--palette-steel);
-  --peek-shadow: var(--palette-black);
-  --peek-graphite: var(--palette-graphite);
-  --peek-paper: var(--palette-paper);
   /* The model borders, the same in every theme as the mark. */
   --frame-haiku: var(--palette-frame-grey);
   --frame-sonnet: var(--palette-frame-silver);

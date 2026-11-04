@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { AskTile, AskWindow } from '@/components/question/window'
 import { QuestionFrame } from '@/components/question/frame'
 import { KeyRound, Locked } from '@/components/ui/icons'
+import { JarvisMark } from '@/components/ui/jarvis-mark'
 
 type Request = Awaited<ReturnType<typeof window.atelier.secrets.requests>>[number]
 
@@ -127,8 +128,7 @@ export function SecretWindow({
     <AskWindow
       open
       onClose={onClose}
-      // He keeps watch over it in person, dark glasses on (question/peek.tsx): no tile in its head.
-      peek="secret"
+      face={<JarvisMark size={28} />}
       title={t('secretRequest.from', { project })}
       from={t('secretRequest.bar', { project })}
       closeLabel={t('secretRequest.later')}

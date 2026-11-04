@@ -169,7 +169,7 @@ export function QuestionView({
           )}
           {cost && (
             <span className="text-xs text-subtle">
-              <span className="font-medium text-warning-text">{t('questionDialog.cost')}</span> <Inline text={cost} />
+              <span className="font-medium text-default">{t('questionDialog.cost')}</span> <Inline text={cost} />
             </span>
           )}
         </span>

@@ -7,6 +7,8 @@ import { skippedAnswer, withOptions, type AskQuestion } from './ask'
 import { AskWindow, RoundSteps } from '@/components/question/window'
 import { Button } from '@/components/ui/button'
 import { Maximize2 } from '@/components/ui/icons'
+import { JarvisMark } from '@/components/ui/jarvis-mark'
+import { StateDot } from '@/components/ui/state-dot'
 import { QuestionFrame } from '@/components/question/frame'
 import { QuestionView } from '@/components/question/view'
 import { Stage, SLIDE_MS, type Way } from '@/components/question/stage'
@@ -18,7 +20,7 @@ const later = new Set<string>()
 /**
  * A question I ask you (GLOSSARY.md; 'Jarvis's powers'): a real window opens over the shell, and the message where I
  * ask carries the same question as a card in the stream — answered from either, the same way (`answer`). The window: me
- * peeking over it, 'Jarvis asks you', where it comes from, a round's steps, the × that leaves it for later (the question stays,
+ * my face, 'Jarvis asks you', where it comes from, a round's steps, the × that leaves it for later (the question stays,
  * its card in the stream). The card: a tinted tile, the same rows, compact, 'Open' to bring the window back. A round
  * folds each answered question and goes out whole once every question has its answer.
  */
@@ -109,10 +111,11 @@ export default function QuestionCard({
   return (
     <>
       <QuestionFrame waiting>
-        {/* A light head: the subject in small capitals, the round's dots, the window behind an icon — the question itself
-            leads the card (Theo, 2026-11-03: rework the look of the question blocks). */}
+        {/* A light head: an amber dot for what waits on you, the subject in the muted ink, the round's dots, the window
+            behind an icon — the question itself leads the card (Theo, 2026-11-04: as Linear, colour only in the dot). */}
         <span className="-mb-2 flex min-w-0 items-center gap-2">
-          <span className="min-w-0 flex-1 truncate text-xs font-medium tracking-wide text-warning-text uppercase">
+          <StateDot state="attention" size="md" />
+          <span className="min-w-0 flex-1 truncate text-xs font-medium text-muted">
             {q.header?.trim() || t('questionCard.eyebrow')}
             {round && <span className="pl-2 font-normal text-muted normal-case">{t('questionCard.ofRound', { n: open + 1, count: qs.length })}</span>}
           </span>
@@ -127,8 +130,7 @@ export default function QuestionCard({
         <AskWindow
           open
           onClose={close}
-          // He is there in person, peeking over the window: no small face of his in its head any more.
-          peek="read"
+          face={<JarvisMark size={28} />}
           title={t('questionCard.asks')}
           from={from || undefined}
           aside={round ? <RoundSteps at={open} count={qs.length} done={(k) => !!answers[k]} /> : undefined}

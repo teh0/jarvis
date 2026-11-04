@@ -43,9 +43,9 @@ describe('SecretWindow', () => {
     expect(onAnswer).not.toHaveBeenCalled()
   })
 
-  it('opens with Jarvis keeping watch over it, dark glasses on', () => {
+  it('opens with my face in its head', () => {
     render(<SecretWindow request={request} project="appwin-v2" onAnswer={vi.fn()} onFromEnv={vi.fn()} onClose={vi.fn()} />)
-    expect(document.querySelector('[data-peek="secret"] .peek-shades')).not.toBeNull()
+    expect(document.querySelector('[role="dialog"] svg.agent-face')).not.toBeNull()
     expect(document.body.textContent).toContain('STRIPE_SECRET_KEY')
   })
 })

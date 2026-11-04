@@ -4,15 +4,13 @@ import { X } from '@/components/ui/icons'
 import { StateDot } from '@/components/ui/state-dot'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogClose, DialogSheet, DialogTitle } from '@/components/ui/dialog'
-import { JarvisPeek, type PeekMood } from '@/components/question/peek'
 
 /**
  * The window I open when I need you (a question, a secret): a medium modal centred over the shell, the veil dimming it,
  * of the settings' family — the shell's main surface, its hairline, 12 px corners, its shadow. Its head says who asks and
- * from where (a tinted tile, or nothing when I peek over it myself; a title, a muted line), with what belongs beside it (a round's steps) and the ×;
- * the body scrolls inside the window; the foot holds the buttons. Esc, the × or the veil close it: `onClose` says what
- * that means (answer later, refuse). `peek`: Jarvis there in person, peeking over the window (JarvisPeek) — the frame
- * then leaves him room above it and lends its surface to the card inside it, so he can stand between the two.
+ * from where (a face — mine, or a tinted tile —, a title, a muted line), with what belongs beside it (a round's steps)
+ * and the ×; the body scrolls inside the window; the foot holds the buttons. Esc, the × or the veil close it: `onClose`
+ * says what that means (answer later, refuse).
  */
 export function AskWindow({
   open,
@@ -24,12 +22,11 @@ export function AskWindow({
   closeLabel,
   footer,
   children,
-  peek,
   className,
 }: {
   open: boolean
   onClose: () => void
-  /** at the head's start: a tile tinted with what is asked; none when I peek over the window myself */
+  /** at the head's start: my face, or a tile tinted with what is asked */
   face?: React.ReactNode
   title: React.ReactNode
   /** where it comes from, muted under the title */
@@ -40,8 +37,6 @@ export function AskWindow({
   closeLabel: string
   footer?: React.ReactNode
   children: React.ReactNode
-  /** Jarvis peeking over the window, in person: reading the question with you, or keeping watch over a secret */
-  peek?: PeekMood
   className?: string
 }): React.JSX.Element {
   return (
@@ -50,15 +45,13 @@ export function AskWindow({
         above
         // What is asked takes the focus itself (a question, its field): never the × first.
         onOpenAutoFocus={(e) => e.preventDefault()}
-        className={cn('w-[min(680px,calc(100%-2rem))] flex-col font-sans text-default', peek ? 'ask-peek' : 'max-h-[min(760px,calc(100%-4rem))]', className)}
+        className={cn('max-h-[min(760px,calc(100%-4rem))] w-[min(680px,calc(100%-2rem))] flex-col font-sans text-default', className)}
       >
-        {peek && <JarvisPeek mood={peek} />}
-        {/* With him, the card is this inner surface (the frame's, drawn again), over his body and arms and under his hands. */}
-        <div className={cn('flex min-h-0 w-full flex-1 flex-col', peek && 'relative z-1 overflow-hidden rounded-card border border-muted bg-base-low')}>
+        <div className="flex min-h-0 w-full flex-1 flex-col">
           <div className="flex shrink-0 items-center gap-3 px-6 pt-5 pb-4">
             {face}
             <div className="flex min-w-0 flex-1 flex-col">
-              <DialogTitle className="truncate heading-md text-default">{title}</DialogTitle>
+              <DialogTitle className="truncate text-sm font-medium text-strong">{title}</DialogTitle>
               {from && <span className="truncate text-xs text-muted">{from}</span>}
             </div>
             {aside}
