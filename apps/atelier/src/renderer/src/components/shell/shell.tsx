@@ -147,7 +147,7 @@ export default function Shell({
     if (app === 'setup' || app === 'revise') return setSetup({ app, project: path })
     if (path && isProjectTool(app)) return go({ kind: 'tool', project: path, tool: app })
     if (app === 'device') return setPanel({ kind: 'device', url: '' })
-    if (app === 'trash' || app === 'consumption' || app === 'kit') return go({ kind: 'app', app })
+    if (app === 'consumption' || app === 'kit') return go({ kind: 'app', app })
     // The task manager is gone with the desktop (GLOSSARY.md): Home says what runs.
     go({ kind: 'home' })
   }

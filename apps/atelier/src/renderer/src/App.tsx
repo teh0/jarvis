@@ -212,7 +212,7 @@ export default function App(): React.JSX.Element {
       }),
     [],
   )
-  // Ticket folders that could go: a toast over the bar; a click opens the trash, where what goes is seen before it goes.
+  // Folders that could go: a toast over the bar; a click opens the worktrees' list (Réglages › Dossiers), where what goes is seen before it goes.
   useEffect(
     () =>
       window.atelier.onPurgeOffer?.((o) =>
@@ -223,7 +223,8 @@ export default function App(): React.JSX.Element {
               line={t('desktop.trashBalloonLine', { count: o.count, size: gigabytes(o.bytes) })}
               onOpen={() => {
                 toast.dismiss(id)
-                navigation.current?.openApp('trash')
+                openSettings('folders')
+                navigation.current?.openApp('settings')
               }}
               onClose={() => toast.dismiss(id)}
             />

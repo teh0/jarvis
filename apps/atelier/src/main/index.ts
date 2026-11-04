@@ -10,11 +10,10 @@ import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { survey, trackedByGit } from './inventory.js'
 import type { McpContext } from '../shared/mcp.js'
 import { t as tr } from '../shared/i18n/index.js'
-import { shortId } from '../shared/format.js'
 import { missionTicketTag } from '../shared/missionNumber.js'
 import { asksOf, asksUser } from '../shared/asks.js'
 import {
-  record, declaredProjects, projectSketch, clearProjectSketch, setProjectSketch, projectRepos, setProjectRepos, declareProject, forgetProject, setting, setSetting, openRunOfTicketMission,
+  record, declaredProjects, missionWorktrees, projectSketch, clearProjectSketch, setProjectSketch, projectRepos, setProjectRepos, declareProject, forgetProject, setting, setSetting, openRunOfTicketMission,
   localTickets,
   localTicket,
   figmaFiles, addFigmaFile, removeFigmaFile, setPrState,
@@ -155,6 +154,8 @@ import * as projectIcons from './projectIcon.js'
 import { editors, reveal, openWith, openAtLine, copy } from './opener.js'
 import { ghState, repoLinks, loginWithToken, SCOPES } from './github.js'
 import * as draft from './draft.js'
+import { listWorktrees, removeWorktree } from './worktrees.js'
+import { deletable, type WorktreeUse } from '../shared/worktrees.js'
 import { startKeptDelivery } from './keptAnswers.js'
 import * as mcp from './mcp.js'
 import * as repo from './repo.js'
@@ -164,7 +165,7 @@ import { agentLastSeen } from './handBack.js'
 import { fromJarvis } from '../shared/chat.js'
 import * as memory from './memory.js'
 import { watchScreenshots } from './screenshots.js'
-import { purgeableMissions, purgeableTickets, sizeOf, type Purgeable, type PurgeItem, type PurgeProgress, type PurgeResult } from './purge.js'
+import { purgeableMissions, purgeableTickets, sizeOf, type Purgeable } from './purge.js'
 import { activityOfFiles, tokensOfFiles } from './home.js'
 import type { BoardState, HomeData, HomeMission, HomeTicket } from '../shared/home.js'
 import { watchClipboardImages } from './clipboardImages.js'
@@ -601,6 +602,24 @@ app.whenReady().then(() => {
   // The language Jarvis speaks with the person (Réglages › Jarvis), French by default.
   ipcMain.handle('settings:language', () => setting('language', 'French'))
   ipcMain.handle('settings:setLanguage', (_e, v: string) => setSetting('language', v === 'English' ? 'English' : 'French'))
+  // Jarvis's worktrees, each with what holds it (Réglages › Dossiers): a mission by its folder, a setup under way by its
+  // project's `jarvis-setup`, else nothing — a leftover.
+  const worktreeUse = (): ((path: string, project: string, folder: string) => WorktreeUse) => {
+    const missions = missionWorktrees()
+    const setups = declaredProjects().filter((d) => !!sketchOf(projectSketch(d.path)).step).map((d) => folderSlug(d.slug))
+    return (path, project, folder) => {
+      const m = missions.find((x) => x.folder === path)
+      if (m) return { kind: 'mission', number: m.number, title: m.title, status: m.status, project: m.project }
+      if (folder === 'jarvis-setup' && setups.includes(project)) return { kind: 'setup', project }
+      return { kind: 'none' }
+    }
+  }
+  ipcMain.handle('worktrees:list', () => listWorktrees(worktreesRoot(), worktreeUse()))
+  // Only what the list lets one delete: a live mission's goes with its mission, a setup's with its setup.
+  ipcMain.handle('worktrees:remove', async (_e, path: string) => {
+    const facts = (await listWorktrees(worktreesRoot(), worktreeUse())).find((w) => w.path === path)
+    return facts && deletable(facts) ? removeWorktree(worktreesRoot(), path) : false
+  })
   ipcMain.handle('settings:worktrees', () => ({
     value: setting('worktrees', ''),
     effective: worktreesRoot(),
@@ -1703,66 +1722,17 @@ app.whenReady().then(() => {
     ]
   }
 
-  /**
-   * Each folder that can go, told before anything is removed (2026-10-23: see what a removal
-   * holds, review the worktrees to remove): what it belongs to, its room, and what it holds that
-   * exists nowhere else.
-   */
   // A folder's size, measured once: `du` walks every file of it, node_modules included — not again at each look.
   const sizes = new Map<string, number>()
   const measured = async (path: string): Promise<number> => sizes.get(path) ?? sizes.set(path, await sizeOf(path)).get(path) ?? 0
-  // Where freed folders wait for their files to be deleted, behind (repo.freeWorktree); what a quit left goes at start.
+  // Where deleted folders wait for their files to be erased, behind (main/worktrees.ts); what a quit left goes at start.
   const bin = (): string => join(worktreesRoot(), '.removing')
   repo.emptyBin(bin())
-  const purgeDetail = async (): Promise<PurgeItem[]> => {
-    const projects = declaredProjects()
-    const tickets = localTickets()
-    const out: PurgeItem[] = []
-    for (const x of purgeableNow()) {
-      const projectName = projects.find((p) => p.path === x.project)?.name ?? x.project.split('/').pop() ?? ''
-      const ticket = x.reason === 'missionDone' ? undefined : tickets.find((y) => y.id === x.id)
-      const mission = x.reason === 'missionDone' ? missionsOf(x.project).find((m) => m.id === x.id) : undefined
-      const [bytes, risk] = await Promise.all([measured(x.path), repo.folderRisk(x.path)])
-      out.push({
-        ...x,
-        label: mission ? tr('main.purge.mission', { number: mission.number }) : shortId(projectName, ticket?.number) || x.id,
-        title: mission?.title ?? ticket?.title ?? '',
-        projectName,
-        bytes,
-        ...risk,
-      })
-    }
-    return out.sort((a, b) => b.bytes - a.bytes)
-  }
-
-  /**
-   * Remove folders, and say what was freed. Git refuses a folder holding uncommitted work: it stays,
-   * counted as not freed — a folder too many beats lost work.
-   */
-  const purgeFolders = async (list: Purgeable[], told?: (p: PurgeProgress) => void): Promise<{ count: number; bytes: number; kept: number; results: PurgeResult[] }> => {
-    let count = 0
-    let bytes = 0
-    const results: PurgeResult[] = []
-    for (const [k, x] of list.entries()) {
-      told?.({ path: x.path, freed: results.filter((y) => y.ok).map((y) => y.path), done: k, total: list.length, bytes })
-      const size = await measured(x.path)
-      const r = await repo.freeWorktree(x.project, x.path, bin())
-      const ok = r.ok && !existsSync(x.path)
-      if (ok) {
-        count++
-        bytes += size
-        sizes.delete(x.path)
-      }
-      results.push({ path: x.path, ok, bytes: ok ? size : 0, reason: ok ? '' : r.reason.split('\n').find((l) => l.trim())?.replace(/^fatal:\s*/, '') ?? '' })
-    }
-    told?.({ path: '', freed: results.filter((y) => y.ok).map((y) => y.path), done: list.length, total: list.length, bytes })
-    return { count, bytes, kept: list.length - count, results }
-  }
 
   /**
    * Folders that could go, told as a warning (Theo, 2026-10-14): a minute after starting, then every
    * six hours, if there are any — those of tickets merged by hand, or shipped before folders went
-   * by themselves. The person frees them with one click.
+   * by themselves. A click opens the worktrees' list (Réglages › Dossiers), where they go.
    */
   const offerPurge = async (): Promise<void> => {
     const list = purgeableNow()
@@ -1774,12 +1744,7 @@ app.whenReady().then(() => {
   }
   setTimeout(() => void offerPurge(), 60_000)
   setInterval(() => void offerPurge(), 6 * 3600_000)
-  ipcMain.handle('purge:list', () => purgeDetail())
-  // How many folders can go, without measuring them: the desktop's trash, full or empty.
-  ipcMain.handle('purge:count', () => purgeableNow().length)
   // Only what can still go: a path the screen sends that no longer qualifies (its mission reopened) is left alone.
-  // Each folder told as it goes: the trash shows the one being freed and how far it is.
-  ipcMain.handle('purge:run', (e, paths?: string[]) => purgeFolders(purgeableNow().filter((x) => !paths || paths.includes(x.path)), (p) => !e.sender.isDestroyed() && e.sender.send('purge:progress', p)))
   // The Simulateur button: Jarvis starts the device itself, and stops it when it quits.
   ipcMain.handle('device:start', (_e, platform: 'ios' | 'android') => startDevice(platform === 'android' ? 'android' : 'ios'))
 

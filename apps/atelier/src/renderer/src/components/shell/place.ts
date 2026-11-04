@@ -12,7 +12,7 @@ export type Place =
   | { kind: 'new'; project: string; n: number }
   /** in development only: a sample mission in the channel, with its five tickets */
   | { kind: 'sample'; project: string }
-  | { kind: 'app'; app: 'trash' | 'consumption' | 'kit' }
+  | { kind: 'app'; app: 'consumption' | 'kit' }
 
 /** What the right-hand panel holds, one at a time: a web page, the device, a mission's ticket, a subagent's thread. */
 export type Panel =

@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { RowGroup, SettingsRow, SettingsSection } from '@/components/settings/section'
 import { EmptyState } from '@/components/ui/empty-state'
+import { WorktreeList } from '@/components/settings/worktreeList'
 
 export function FoldersSection({ reloadProjects }: { reloadProjects: () => void }): React.JSX.Element {
   const [roots, setRoots] = useState<string[] | null>(null)
@@ -118,6 +119,7 @@ export function WorktreesSection(): React.JSX.Element {
           </Button>
         </form>
       </RowGroup>
+      <WorktreeList />
     </SettingsSection>
   )
 }

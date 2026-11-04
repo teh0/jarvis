@@ -1617,6 +1617,11 @@ export function missionsOf(project: string): MissionRow[] {
   return open(dbPath()).prepare('select * from mission where project = ? and deleted_at is null order by number desc').all(project) as MissionRow[]
 }
 
+/** Every mission's worktree, whatever the project: what holds each folder in Réglages › Dossiers (main/worktrees.ts). */
+export function missionWorktrees(): { folder: string; number: number | null; title: string; status: string; project: string }[] {
+  return open(dbPath()).prepare("select folder, number, title, status, project from mission where deleted_at is null and coalesce(folder, '') != ''").all() as { folder: string; number: number | null; title: string; status: string; project: string }[]
+}
+
 /** The missions at work, whatever the project: what the sentinel watches (main/sentinel.ts). */
 export function runningMissions(): { id: string; session: string }[] {
   return open(dbPath()).prepare("select id, session from mission where status = 'running' and deleted_at is null").all() as { id: string; session: string }[]

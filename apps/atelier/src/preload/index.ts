@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { UpdateState } from '../shared/update.js'
-import type { Survey, Project, Editor, GhState, RepoLink, BranchDiff, DiffRange, Memory, Usage, ScreenRequest, PurgeItem, PurgeProgress, PurgeResult, ProjectOverviewData } from '../shared/types.js'
+import type { Survey, Project, Editor, GhState, RepoLink, BranchDiff, DiffRange, Memory, Usage, ScreenRequest, ProjectOverviewData } from '../shared/types.js'
 import type { TicketRow } from '../shared/entities.js'
 import type { McpContext, McpServer } from '../shared/mcp.js'
 import type { Ask } from '../shared/entities.js'
@@ -293,18 +293,6 @@ const atelier = {
     ipcRenderer.on('purge:offer', h)
     return () => ipcRenderer.off('purge:offer', h)
   },
-  /** Free working folders: those listed, or every one that can go. */
-  purge: (paths?: string[]): Promise<{ count: number; bytes: number; kept: number; results: PurgeResult[] }> => ipcRenderer.invoke('purge:run', paths),
-  /** A freeing as it goes: the folder being freed, how far it is. */
-  onPurgeProgress: (f: (p: PurgeProgress) => void): (() => void) => {
-    const h = (_e: unknown, p: PurgeProgress): void => f(p)
-    ipcRenderer.on('purge:progress', h)
-    return () => ipcRenderer.off('purge:progress', h)
-  },
-  /** Each folder that can go, with its room and what it holds that exists nowhere else. */
-  purgeList: (): Promise<PurgeItem[]> => ipcRenderer.invoke('purge:list'),
-  /** how many folders can go, unmeasured: the trash full or empty */
-  purgeCount: (): Promise<number> => ipcRenderer.invoke('purge:count'),
   /** The task manager: each open conversation's memory, tokens and agents, and what Jarvis holds besides. */
   tasks: (): Promise<{
     sessions: {
@@ -439,6 +427,10 @@ const atelier = {
 
   editors: (): Promise<Editor[]> => ipcRenderer.invoke('open:editors'),
   revealInFinder: (path: string): void => ipcRenderer.send('open:revealInFinder', path),
+  /** Jarvis's worktrees, each with what holds it, its size and what deleting it would lose (Réglages › Dossiers). */
+  worktrees: (): Promise<import('../shared/worktrees').WorktreeFacts[]> => ipcRenderer.invoke('worktrees:list'),
+  /** Delete one worktree the list lets one delete; its branch and commits stay in the repository. */
+  removeWorktree: (path: string): Promise<boolean> => ipcRenderer.invoke('worktrees:remove', path),
   openWithEditor: (path: string, app: string): void => ipcRenderer.send('open:with', path, app),
   /** Open a file at a line; without a command-line binary, just the file. */
   openAtLine: (file: string, line: number, app: string): void =>
