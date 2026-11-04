@@ -131,11 +131,9 @@ export function Sidebar({
                       here === p.path && !items ? 'bg-selected text-strong' : 'text-default hover:bg-hover hover:text-strong',
                     )}
                   >
-                    <ProjectSquare project={p.path} name={p.name} size={18} radius="5px" plain className={cn(setup && 'opacity-60')} />
-                    <span className="min-w-0 truncate font-medium">{p.name}</span>
-                    {/* Its '⌄' after its name, as Linear's teams: the squares stand in one column, the places under them one step in. */}
                     <ChevronRight className={cn('size-3 shrink-0 text-faint transition-transform duration-150', open && 'rotate-90')} />
-                    <span className="flex-1" />
+                    <ProjectSquare project={p.path} name={p.name} size={18} radius="5px" plain className={cn(setup && 'opacity-60')} />
+                    <span className="min-w-0 flex-1 truncate font-medium">{p.name}</span>
                     {setup ? <span className="shrink-0 text-xs text-faint">{setup.ready ? t('shell.setupReady') : t('shell.setupUnderway')}</span> : !open && <Count n={n} tone="alert" />}
                   </Pressable>
                   <DropdownMenu>

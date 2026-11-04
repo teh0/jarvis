@@ -3,10 +3,12 @@ import type { ProjectTool } from '@/lib/navigation'
 import { SHOW_SAMPLE } from '@/components/mission/channel'
 import type { ChangedLines } from '@/components/conversation/blocks'
 
-/** Where the main area is: Home, a project's overview or one of its tools, a channel, a fresh discussion, a screen of Jarvis. */
+/** Where the main area is: Home, a project's overview, its missions' or discussions' list, one of its tools, a channel, a fresh discussion, a screen of Jarvis. */
 export type Place =
   | { kind: 'home' }
   | { kind: 'overview'; project: string }
+  /** a project's missions or discussions, as a list (conversationList.tsx) */
+  | { kind: 'list'; project: string; of: 'missions' | 'discussions' }
   | { kind: 'tool'; project: string; tool: ProjectTool }
   | { kind: 'channel'; project: string; session: string }
   | { kind: 'new'; project: string; n: number }

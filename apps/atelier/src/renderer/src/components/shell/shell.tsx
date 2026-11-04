@@ -25,6 +25,7 @@ import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/ui/section-header'
 import { type Place, type Panel, PLACE, LAST, read, readLast, keep, settled, projectOf } from '@/components/shell/place'
 import { ProjectEntries, ProjectMenuItems } from '@/components/shell/columns'
+import { ConversationList } from '@/components/shell/conversationList'
 import { AppScreen } from '@/components/shell/appScreen'
 import { SidePanel } from '@/components/shell/sidePanel'
 import { keepPages, readPages, remember, type RecentPage } from '@/lib/recentPages'
@@ -127,6 +128,7 @@ export default function Shell({
   // The projects unfolded in the sidebar, and the missions of each, the one on screen's among them.
   const { isOpen, fold, unfold, missionsOf } = useUnfolded(here)
   const missions = missionsOf(here)
+  const talksOf = (path: string): Talk[] => talks.filter((d) => d.project === path && !(missionsOf(path) ?? []).some((m) => m.session === d.session))
 
   const openProject = (path: string): void => go(last.current[path] && projects.some((p) => p.path === path) ? last.current[path] : { kind: 'overview', project: path })
   const openChannel = (path: string, session: string): void => go({ kind: 'channel', project: path, session })
@@ -238,7 +240,7 @@ export default function Shell({
                   project={p}
                   place={place}
                   missions={missionsOf(p.path)}
-                  talks={talks.filter((d) => d.project === p.path && !(missionsOf(p.path) ?? []).some((m) => m.session === d.session))}
+                  talks={talksOf(p.path)}
                   waitingOn={(session) => waitingOn(home, talks, session)}
                   go={go}
                   onStart={() => startMission(p.path)}
@@ -311,16 +313,13 @@ export default function Shell({
                       onOpen={(session) => openChannel(project.path, session)}
                       onStart={() => startMission(project.path)}
                       onDevice={() => setPanel({ kind: 'device', url: '' })}
-                      onEntry={(entry) => {
-                        // The lists are the side column's now: the most recent of them opens.
-                        const first = entry === 'missions' ? (missions ?? []).find((m) => m.status !== 'done')?.session : talks.find((d) => d.project === project.path)?.session
-                        if (first) openChannel(project.path, first)
-                        else startMission(project.path)
-                      }}
+                      onEntry={(entry) => go({ kind: 'list', project: project.path, of: entry })}
                     />
                   </div>
                 </div>
               </>
+            ) : place.kind === 'list' ? (
+              <ConversationList of={place.of} project={project} missions={missions} talks={talksOf(project.path)} waitingOn={(session) => waitingOn(home, talks, session)} go={go} />
             ) : place.kind === 'tool' ? (
               <>
                 <PageHeader size="shell" mark={<AppIcon app={place.tool} />} title={t(`desktop.app.${place.tool}`)} sub={project.name} />
