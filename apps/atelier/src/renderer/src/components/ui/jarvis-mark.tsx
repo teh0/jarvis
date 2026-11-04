@@ -1,4 +1,4 @@
-import { AgentFace, PLATE_CORNER, type FaceDrawing } from '@/components/ui/agent-face'
+import { AgentFace, type FaceDrawing } from '@/components/ui/agent-face'
 
 /** An upright eye centred on (x, y), a short bar with round ends, as path data. */
 const bar = (x: number, y: number): string => `M${x - 1.1} ${y - 0.9}a1.1 1.1 0 0 1 2.2 0v1.8a1.1 1.1 0 0 1 -2.2 0z`
@@ -18,7 +18,3 @@ export function JarvisMark({ size = 40, working = false, down = false, className
   return <AgentFace face={down ? DOWN : FACE} tint="var(--logo-cell)" size={size} working={working && !down} className={className} />
 }
 
-/** Jarvis as a logo, without its face, drawn inside another drawing: the back of the Implementer's laptop. */
-export function JarvisTile({ x, y, size }: { x: number; y: number; size: number }): React.JSX.Element {
-  return <rect x={x} y={y} width={size} height={size} rx={size * PLATE_CORNER} fill="var(--logo-cell)" />
-}

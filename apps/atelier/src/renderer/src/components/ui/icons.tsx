@@ -117,7 +117,6 @@ import { TrophyIcon as PTrophy } from '@phosphor-icons/react/dist/csr/Trophy'
 import { GitCommitIcon as PGitCommit } from '@phosphor-icons/react/dist/csr/GitCommit'
 import { CheckIcon as PCheck } from '@phosphor-icons/react/dist/csr/Check'
 import { FilePlusIcon as PFilePlus } from '@phosphor-icons/react/dist/csr/FilePlus'
-import { SkipBackIcon as PSkipBack } from '@phosphor-icons/react/dist/csr/SkipBack'
 import { SkipForwardIcon as PSkipForward } from '@phosphor-icons/react/dist/csr/SkipForward'
 import { PlayIcon as PPlay } from '@phosphor-icons/react/dist/csr/Play'
 import { PauseIcon as PPause } from '@phosphor-icons/react/dist/csr/Pause'
@@ -265,7 +264,6 @@ const filled = (P: PhosphorIcon, weight: 'fill' | 'bold' = 'fill'): LucideIcon =
 export const TicketFill = filled(PTicket)
 export const FilePlusFill = filled(PFilePlus)
 // The rail's mini player (2026-10-28): its keys and the note of a track without a cover.
-export const SkipBackFill = filled(PSkipBack)
 export const SkipForwardFill = filled(PSkipForward)
 export const PlayFill = filled(PPlay)
 export const PauseFill = filled(PPause)

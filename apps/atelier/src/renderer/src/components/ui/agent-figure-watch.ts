@@ -1,10 +1,10 @@
-// The agents' figures (agent-figure.tsx) move only when someone can see them.
+// Jarvis's moving drawings (question/peek.tsx) move only when someone can see them.
 
 let watcher: IntersectionObserver | null = null
 
 /**
  * Watch a figure: off screen it is paused (`data-paused`), and every figure while the window is hidden
- * (`data-figures-hidden` on the document; agent-figure.css pauses them) — one observer and one listener for all of
+ * (`data-figures-hidden` on the document; peek.css pauses them) — one observer and one listener for all of
  * them, made with the first. Returns what stops watching it.
  */
 export function watchFigure(el: Element): () => void {

@@ -24,7 +24,6 @@ import { Grid } from '@/components/ui/icons'
 import { Mention } from '@/components/ui/mention'
 import { AttachmentCard } from '@/components/ui/attachment'
 import { ReplyLine } from '@/components/ui/reply-line'
-import { AgentFigure, FIGURE_STATES } from '@/components/ui/agent-figure'
 import { AuthorAvatar, ROLES as MEMBERS, roleName } from '@/components/conversation/members'
 import { MODEL_TIERS, modelLabel } from '../../../../shared/models'
 import { KitQuestions } from '@/components/question/kitQuestions'
@@ -214,21 +213,17 @@ function Column({ theme }: { theme: (typeof THEMES)[number] }): React.JSX.Elemen
       </div>
 
       <div className="flex min-w-0 flex-col gap-3">
-        <SectionHeader count={MEMBERS.length}>{t('kit.figures')}</SectionHeader>
-        {/* Each role in its four states, a row each: wider than the column, the rows scroll in place as the faces'. */}
-        <div className="-mx-1 grid min-w-0 auto-rows-auto grid-cols-[auto_repeat(4,auto)] items-end gap-x-4 gap-y-3 overflow-x-auto px-1 pt-4 pb-1">
+        <SectionHeader count={MEMBERS.length + 1}>{t('kit.states')}</SectionHeader>
+        {/* Each member at rest and at work, as the thread shows them: its look goes side to side while it works. */}
+        <div className="grid grid-cols-[auto_auto_auto] items-center justify-start gap-x-6 gap-y-2">
           <span />
-          {FIGURE_STATES.map((state) => (
-            <span key={state} className="text-xs font-medium text-muted">
-              {t(`kit.figureState.${state}`)}
-            </span>
-          ))}
-          {MEMBERS.map((role) => (
-            <Fragment key={role}>
-              <span className="self-center whitespace-nowrap text-xs text-muted">{roleName(role)}</span>
-              {FIGURE_STATES.map((state) => (
-                <AgentFigure key={state} role={role} state={state} />
-              ))}
+          <span className="text-xs font-medium text-muted">{t('kit.state.idle')}</span>
+          <span className="text-xs font-medium text-muted">{t('kit.state.work')}</span>
+          {[{ kind: 'jarvis' } as const, ...MEMBERS.map((role) => ({ kind: 'agent', role }) as const)].map((author) => (
+            <Fragment key={author.kind === 'agent' ? author.role : author.kind}>
+              <span className="text-xs whitespace-nowrap text-muted">{author.kind === 'agent' ? roleName(author.role) : t('shell.workspace')}</span>
+              <AuthorAvatar author={author} size={32} />
+              <AuthorAvatar author={author} size={32} working />
             </Fragment>
           ))}
         </div>

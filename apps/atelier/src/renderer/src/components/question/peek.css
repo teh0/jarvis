@@ -69,10 +69,10 @@
 /* The secret agent (peek.tsx `secret`): his glasses over his face, in its own box; his head turns to look left, then
    right, then back, and the lenses glance the same way — a glint crosses them once the coast is clear. */
 .peek-shades { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.peek-lens { fill: var(--figure-shadow); stroke: var(--figure-graphite); stroke-width: 0.25; }
-.peek-shades-brow { fill: none; stroke: var(--figure-shadow); stroke-width: 0.8; stroke-linecap: round; }
-.peek-shades-arm { fill: none; stroke: var(--figure-shadow); stroke-width: 0.6; stroke-linecap: round; }
-.peek-glint { fill: none; stroke: var(--figure-paper); stroke-width: 0.9; stroke-linecap: round; opacity: 0; }
+.peek-lens { fill: var(--peek-shadow); stroke: var(--peek-graphite); stroke-width: 0.25; }
+.peek-shades-brow { fill: none; stroke: var(--peek-shadow); stroke-width: 0.8; stroke-linecap: round; }
+.peek-shades-arm { fill: none; stroke: var(--peek-shadow); stroke-width: 0.6; stroke-linecap: round; }
+.peek-glint { fill: none; stroke: var(--peek-paper); stroke-width: 0.9; stroke-linecap: round; opacity: 0; }
 [data-peek="secret"] .peek-body { animation: peek-rise 2.3s cubic-bezier(0.3, 0.9, 0.4, 1) both, peek-watch 7s ease-in-out 2.5s infinite; }
 [data-peek="secret"] .peek-glance { animation: peek-glance 7s ease-in-out 2.5s infinite; }
 [data-peek="secret"] .peek-glint { animation: peek-glint 7s ease-in-out 2.5s infinite; }
@@ -103,14 +103,14 @@
 .peek-arm.peek-r, .peek-hold.peek-r { right: -56px; }
 .peek-hand { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 
-.peek-limb { fill: none; stroke: var(--figure-limb); stroke-width: 11; stroke-linecap: round; stroke-dasharray: 190; stroke-dashoffset: 0; }
-.peek-limb-shade { stroke: var(--figure-steel); opacity: 0.6; }
+.peek-limb { fill: none; stroke: var(--peek-limb); stroke-width: 11; stroke-linecap: round; stroke-dasharray: 190; stroke-dashoffset: 0; }
+.peek-limb-shade { stroke: var(--peek-steel); opacity: 0.6; }
 .peek-l .peek-limb { animation: peek-reach 0.55s cubic-bezier(0.4, 0, 0.2, 1) 0.05s both; }
 .peek-r .peek-limb { animation: peek-reach 0.55s cubic-bezier(0.4, 0, 0.2, 1) 0.3s both; }
 @keyframes peek-reach { from { stroke-dashoffset: 190; } }
 
-.peek-palm { fill: color-mix(in oklab, var(--figure-limb), var(--figure-paper) 40%); stroke: var(--figure-steel); stroke-width: 1.5; }
-.peek-finger { fill: none; stroke: var(--figure-steel); stroke-width: 1.4; stroke-linecap: round; }
+.peek-palm { fill: color-mix(in oklab, var(--peek-limb), var(--peek-paper) 40%); stroke: var(--peek-steel); stroke-width: 1.5; }
+.peek-finger { fill: none; stroke: var(--peek-steel); stroke-width: 1.4; stroke-linecap: round; }
 
 /* The hand closes on the card's edge with a little bounce, the left first, the right just after; turning round its
    palm (the right one mirrored, so its turn too). */
