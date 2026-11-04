@@ -679,14 +679,9 @@
     "noAbout": "Pas encore de phrase pour le dire : la première ligne du README la donnera.",
     "action": {
       "discussion": "Nouvelle discussion",
-      "discussionSub": "Une idée, une question",
-      "mission": "Nouvelle mission",
-      "missionSub": "Du besoin au livré",
-      "repo": "Ouvrir le dépôt",
       "finder": "Dans le Finder",
       "prod": "Voir la prod",
-      "device": "Lancer le simulateur",
-      "deviceSub": "iOS ou Android"
+      "device": "Lancer le simulateur"
     },
     "repo": {
       "title": "Le dépôt",

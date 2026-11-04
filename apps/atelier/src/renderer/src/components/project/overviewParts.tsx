@@ -1,4 +1,4 @@
-// The project overview's parts: its banner, its action cards, a running mission's row, its recent events.
+// The project overview's parts: its head, a running mission's row, its recent events.
 import { cn } from 'cn'
 import type { Project } from '../../../../shared/types'
 import { plainText } from '../../../../shared/format'
@@ -7,88 +7,62 @@ import { groupOf, nowOf, type Group, type Mission } from '@/lib/missions'
 import { RelativeTime } from '@/components/ui/misc'
 import { ProgressStrip } from '@/components/mission/header'
 import { ProjectSquare } from '@/components/project/projectSquare'
-import { useProjectIcon } from '@/components/project/projectIcon'
 import { navigation } from '@/lib/navigation'
 import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'
-import { Card } from '@/components/ui/card'
-import { ChartBar, Chat, GitBranch, Globe, LogoGithub, Rocket, type LucideIcon } from '@/components/ui/icons'
+import { ChartBar, Chat, FolderOpen, GitBranch, Globe, LogoGithub, Rocket } from '@/components/ui/icons'
 import StackLogo from '@/components/project/stackLogo'
 import { StateDot, type DotState } from '@/components/ui/state-dot'
 import { SectionHeader } from '@/components/ui/section-header'
 
-/** A hue of the project's own, from its path: the ground of its banner when it has no picture. */
-const hueOf = (key: string): number => [...key].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7)
-
 /**
- * Who the project is, as a Discord server's head: a soft ground — its picture blurred to colours, else gradients of a
- * hue of its own —, its square over the ground's edge, its name, its README's sentence, its stacks, its links.
+ * Who the project is, as a Linear project's head (Theo, 2026-11-04: the banner and the action cards, not Linear's): its
+ * square at 40, its name, its README's sentence; under them its links and stacks as small quiet chips; at its right what
+ * one does from here — a new discussion, the device for a phone's stack.
  */
-export function OverviewBanner({ project, about, stacks, links }: { project: Project; about: string; stacks: string[]; links: { kind: string; label: string; url: string }[] }): React.JSX.Element {
-  const icon = useProjectIcon(project.path)
-  const h = hueOf(project.path)
+export function OverviewHeader({ project, about, stacks, links, actions }: { project: Project; about: string; stacks: string[]; links: { kind: string; label: string; url: string }[]; actions: React.ReactNode }): React.JSX.Element {
   return (
-    <section className="overflow-hidden rounded-card border border-muted bg-input">
-      <div
-        aria-hidden
-        className="project-banner relative h-34 overflow-hidden"
-        style={{ '--hue': h, '--hue-2': (h + 60) % 360 } as React.CSSProperties}
-      >
-        {icon && <img src={icon.url} alt="" draggable={false} className="absolute inset-0 size-full scale-[1.8] object-cover opacity-80 blur-3xl saturate-150" />}
-        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-bg-scrim/40" />
+    <header className="flex flex-col gap-4">
+      <div className="flex items-start gap-4">
+        <ProjectSquare project={project.path} name={project.name} size={40} radius="10px" />
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <h1 className="heading-lg text-strong">{project.name}</h1>
+          <p className="line-clamp-2 max-w-[72ch] text-sm text-muted">{about ? plainText(about) : t('overview.noAbout')}</p>
+        </div>
+        <div className="flex shrink-0 items-center gap-2">{actions}</div>
       </div>
-      <div className="flex flex-col gap-3 px-6 pb-6">
-        <div className="-mt-11 flex items-end gap-4">
-          <span className="flex rounded-2xl bg-input p-1.5">
-            <ProjectSquare project={project.path} name={project.name} size={84} radius="16px" />
-          </span>
-          <span className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2 pb-1">
-            {links.map((l) => (
-              <LinkPill key={l.url} icon={l.kind === 'monitor' ? ChartBar : Globe} label={l.label} onClick={() => navigation.current?.openUrl(l.url, project.path)} />
-            ))}
-            {project.slug && <LinkPill icon={LogoGithub} label={project.slug} mono onClick={() => window.open(`https://github.com/${project.slug}`)} />}
-          </span>
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <h1 className="heading-xl text-default">{project.name}</h1>
-          <p className="line-clamp-2 max-w-[72ch] text-md text-muted">{about ? plainText(about) : t('overview.noAbout')}</p>
-        </div>
-        {stacks.length > 0 && (
-          <span className="flex flex-wrap items-center gap-2 pt-1">
-            {stacks.map((s) => (
-              <span key={s} className="flex h-7 items-center gap-1.5 rounded-full bg-surface-higher pr-3 pl-2 text-sm text-default">
-                <StackLogo stack={s} size={14} />
-                {s}
-              </span>
-            ))}
-          </span>
+      <div className="flex flex-wrap items-center gap-1.5">
+        {project.slug ? (
+          <Property icon={<LogoGithub className="size-3.5" />} label={project.slug} mono onClick={() => window.open(`https://github.com/${project.slug}`)} />
+        ) : (
+          <Property icon={<FolderOpen className="size-3.5" />} label={t('overview.action.finder')} onClick={() => window.atelier.revealInFinder(project.path)} />
         )}
+        {links.map((l) => (
+          <Property key={l.url} icon={l.kind === 'monitor' ? <ChartBar className="size-3.5" /> : <Globe className="size-3.5" />} label={l.label} onClick={() => navigation.current?.openUrl(l.url, project.path)} />
+        ))}
+        {stacks.map((s) => (
+          <Property key={s} icon={<StackLogo stack={s} size={14} />} label={s} />
+        ))}
       </div>
-    </section>
+    </header>
   )
 }
 
-function LinkPill({ icon: Icon, label, mono = false, onClick }: { icon: LucideIcon; label: string; mono?: boolean; onClick: () => void }): React.JSX.Element {
-  return (
-    <Pressable onClick={onClick} className={cn('flex h-8 max-w-60 items-center gap-1.5 rounded-full bg-surface-higher px-3 text-default transition-colors duration-120 hover:bg-selected hover:text-default', mono ? 'font-mono text-xs' : 'text-sm')}>
-      <Icon className="size-3.5 shrink-0" />
+/** A property of the project in its head: its icon, its word, a hairline round it; a link when it leads somewhere. */
+function Property({ icon, label, mono = false, onClick }: { icon: React.ReactNode; label: string; mono?: boolean; onClick?: () => void }): React.JSX.Element {
+  const cls = cn('flex h-7 max-w-64 items-center gap-1.5 rounded-control border border-subtle px-2 text-default', mono ? 'font-mono text-xs' : 'text-xs')
+  const inside = (
+    <>
+      <span className="flex shrink-0 text-muted">{icon}</span>
       <span className="truncate">{label}</span>
-    </Pressable>
+    </>
   )
-}
-
-/** One thing to do from here: its icon on a round ground, its word, a grey line of what or where. */
-export function Action({ icon: Icon, label, sub, mono = false, onClick }: { icon: LucideIcon; label: string; sub: string; mono?: boolean; onClick: () => void }): React.JSX.Element {
-  return (
-    <Card tone="sunken" onClick={onClick} className="group flex min-w-0 items-center gap-3 px-3.5 py-3">
-      <span className="grid size-10 shrink-0 place-items-center rounded-full bg-surface-higher text-default transition-colors duration-120 group-hover:bg-selected group-hover:text-default">
-        <Icon className="size-4.5" />
-      </span>
-      <span className="flex min-w-0 flex-col">
-        <span className="truncate text-sm font-medium text-default">{label}</span>
-        <span className={cn('truncate text-muted', mono ? 'font-mono text-xs' : 'text-xs')}>{sub}</span>
-      </span>
-    </Card>
+  return onClick ? (
+    <Pressable onClick={onClick} className={cn(cls, 'transition-colors duration-120 hover:border-normal hover:bg-hover')}>
+      {inside}
+    </Pressable>
+  ) : (
+    <span className={cls}>{inside}</span>
   )
 }
 

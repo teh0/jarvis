@@ -551,15 +551,6 @@
   box-shadow: 0 0 0 3px color-mix(in oklab, currentColor 14%, transparent), 0 0 14px color-mix(in oklab, currentColor 30%, transparent);
 }
 
-/* A project's banner (project/overview.tsx), drawn from the hue of its path (`--hue`, and `--hue-2` 60° on): two glows
-   over a slanted ground, the same in every theme. */
-.project-banner {
-  background:
-    radial-gradient(60% 120% at 12% 0%, oklch(0.5 calc(0.12 * var(--saturation-factor)) var(--hue) / 0.9), transparent 70%),
-    radial-gradient(50% 110% at 88% 100%, oklch(0.42 calc(0.1 * var(--saturation-factor)) var(--hue-2) / 0.8), transparent 70%),
-    linear-gradient(120deg, oklch(0.3 calc(0.06 * var(--saturation-factor)) var(--hue)), oklch(0.24 calc(0.04 * var(--saturation-factor)) var(--hue-2)));
-}
-
 /* The typography plugin's colours (`prose`, the Markdown of a question or a panel), made for a light page: each its
    role, so it reads in every theme. */
 .prose {

@@ -8,9 +8,9 @@ import { navigation } from '@/lib/navigation'
 import { Panel } from '@/components/shell/homeRecap'
 import { Button } from '@/components/ui/button'
 import { Row } from '@/components/ui/row'
-import { ArrowRight, Chat, FolderOpen, Globe, LogoGithub, Rocket, Smartphone } from '@/components/ui/icons'
+import { ArrowRight, Chat, Globe, Rocket, Smartphone } from '@/components/ui/icons'
 import { StateDot } from '@/components/ui/state-dot'
-import { OverviewBanner, Action, OverviewMissionRow, Recent } from '@/components/project/overviewParts'
+import { OverviewHeader, OverviewMissionRow, Recent } from '@/components/project/overviewParts'
 import { RepoHealth, Fortnight } from '@/components/project/overviewStats'
 
 /** The stacks that run on a phone: the overview offers the simulator for them. */
@@ -18,9 +18,8 @@ const MOBILE = ['Expo', 'React Native', 'Flutter', 'iOS', 'Android']
 
 /**
  * A project at a glance, its 'overview' channel (GLOSSARY.md, 'The screen'; Theo, 2026-10-27: the page was empty and
- * poorly built): who it is in a banner as a Discord server's — a soft ground drawn from its picture or its
- * name, its square over it, its name, its README's sentence, its stacks, its links —; what one does from here in a
- * row of action cards; what waits on you; what runs beside the state of its repo — branch, last commit, branches,
+ * poorly built; 2026-11-04, as Linear's): who it is in a quiet head — its square, its name, its README's sentence, its
+ * links and stacks as chips, what one does from here as buttons —; what waits on you; what runs beside the state of its repo — branch, last commit, branches,
  * pull requests, last delivery and what is on its way —; its fortnight in four figures against the one before; what
  * happened lately. All read — in git, in Jarvis, in what its release agent declared —, never typed in. A near-empty
  * project still shows each block, with what it lacks said in words.
@@ -77,23 +76,35 @@ export function ProjectOverview({
   const mobile = stacks.some((s) => MOBILE.includes(s))
 
   return (
-    <div className="@container flex flex-col gap-8 px-8 pt-6 pb-24">
-      <OverviewBanner project={project} about={overview?.about ?? ''} stacks={stacks} links={links} />
+    <div className="@container mx-auto flex w-full max-w-5xl flex-col gap-8 px-8 pt-8 pb-24">
+      <OverviewHeader
+        project={project}
+        about={overview?.about ?? ''}
+        stacks={stacks}
+        links={links}
+        actions={
+          <>
+            {prod && (
+              <Button variant="secondary" onClick={() => navigation.current?.openUrl(prod.url, project.path)}>
+                <Globe />
+                {t('overview.action.prod')}
+              </Button>
+            )}
+            {mobile && (
+              <Button variant="secondary" onClick={onDevice}>
+                <Smartphone />
+                {t('overview.action.device')}
+              </Button>
+            )}
+            <Button variant="primary" onClick={onStart}>
+              <Chat />
+              {t('overview.action.discussion')}
+            </Button>
+          </>
+        }
+      />
 
-      {/* What one does from here: the actions that can work for this project, no others. */}
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-3">
-        <Action icon={Chat} label={t('overview.action.discussion')} sub={t('overview.action.discussionSub')} onClick={onStart} />
-        <Action icon={Rocket} label={t('overview.action.mission')} sub={t('overview.action.missionSub')} onClick={onStart} />
-        {project.slug ? (
-          <Action icon={LogoGithub} label={t('overview.action.repo')} sub={project.slug} mono onClick={() => window.open(`https://github.com/${project.slug}`)} />
-        ) : (
-          <Action icon={FolderOpen} label={t('overview.action.repo')} sub={t('overview.action.finder')} onClick={() => window.atelier.revealInFinder(project.path)} />
-        )}
-        {prod && <Action icon={Globe} label={t('overview.action.prod')} sub={prod.label} onClick={() => navigation.current?.openUrl(prod.url, project.path)} />}
-        {mobile && <Action icon={Smartphone} label={t('overview.action.device')} sub={t('overview.action.deviceSub')} onClick={onDevice} />}
-      </div>
-
-      {/* What waits on you, said in words, with the verb that leads to it in amber. */}
+      {/* What waits on you, said in words, its amber dot, the verb that leads to it. */}
       {waiting.length > 0 && (
         <Panel title={t('overview.waiting')} count={waiting.length}>
           {waiting.map((w, k) => (
@@ -104,7 +115,7 @@ export function ProjectOverview({
               mark={<StateDot state="attention" size="lg" className="mx-1.5" />}
               detail={w.detail && plainText(w.detail)}
               trailing={
-                <span className="flex h-8 shrink-0 items-center gap-1.5 rounded-control border border-warning/45 px-3 text-sm font-medium text-warning-text transition-colors duration-120 group-hover:border-warning">
+                <span className="flex h-7 shrink-0 items-center gap-1.5 rounded-control px-2.5 text-sm text-subtle transition-colors duration-120 group-hover:text-strong">
                   {t(`overview.go.${w.kind}`)}
                   <ArrowRight className="size-3.5" />
                 </span>
