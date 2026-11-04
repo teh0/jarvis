@@ -12,7 +12,6 @@ import { StateDot } from '@/components/ui/state-dot'
 import { ProgressRing } from '@/components/ui/progress'
 import { Row, type Phase } from '@/components/ui/row'
 import { Card } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
 import { JarvisMark } from '@/components/ui/jarvis-mark'
 import { SectionHeader } from '@/components/ui/section-header'
 import { greetingWord, homeSentence } from './homeSay'
@@ -94,33 +93,37 @@ export function HomeRecap({
     <div className="@container min-h-0 flex-1 overflow-y-auto">
       <div className="mx-auto flex w-full max-w-4xl flex-col gap-space-xxl px-space-xxl pt-space-xxl pb-space-xxl">
         <header className="flex items-center gap-space-lg">
-          <JarvisMark size={64} working={working > 0} />
-          <span className="flex min-w-0 flex-col gap-space-xs">
-            <h2 className="heading-xl text-strong">{you ? t('shell.recap.hello', { greet, name: you }) : greet}</h2>
-            {sentence && <p className="text-md text-muted">{sentence}</p>}
+          <JarvisMark size={40} working={working > 0} />
+          <span className="flex min-w-0 flex-col gap-0.5">
+            <h2 className="heading-lg text-strong">{you ? t('shell.recap.hello', { greet, name: you }) : greet}</h2>
+            {sentence && <p className="text-sm text-muted">{sentence}</p>}
           </span>
         </header>
 
         {waiting.length > 0 && (
           <section className="flex flex-col gap-space-sm">
             <SectionHeader count={waiting.length > 1 ? waiting.length : undefined}>{t('shell.recap.waiting')}</SectionHeader>
-            {waiting.map((w) => (
-              <Card key={w.key} className="flex items-center gap-space-md p-space-md">
-                <ProjectSquare project={w.project} name={w.projectName} size={40} />
-                <span className="flex min-w-0 flex-1 flex-col gap-1">
-                  <span className="flex items-center gap-2 text-xs font-medium text-warning-text">
-                    <StateDot state="attention" size="md" />
-                    {w.projectName}
-                  </span>
-                  <span className="truncate heading-md text-strong">{w.title}</span>
-                  {w.detail && <span className="line-clamp-2 text-sm text-muted">{plainText(w.detail)}</span>}
-                </span>
-                <Button size="lg" onClick={() => onOpen(w.project, w.session)}>
-                  {w.verb}
-                  <ArrowRight />
-                </Button>
-              </Card>
-            ))}
+            {/* One list as Linear's inbox: the project's square, what waits, the verb that leads to it — the colour in the dot. */}
+            <Card tone="sunken" className="flex flex-col gap-0.5 p-1.5">
+              {waiting.map((w) => (
+                <Row
+                  key={w.key}
+                  variant="rich"
+                  onClick={() => onOpen(w.project, w.session)}
+                  mark={<ProjectSquare project={w.project} name={w.projectName} size={24} radius="6px" />}
+                  detail={[w.projectName, w.detail && plainText(w.detail)].filter(Boolean).join(' · ')}
+                  trailing={
+                    <span className="flex h-7 shrink-0 items-center gap-2 rounded-control px-2.5 text-sm text-subtle transition-colors duration-120 group-hover:text-strong">
+                      <StateDot state="attention" size="md" />
+                      {w.verb}
+                      <ArrowRight className="size-3.5" />
+                    </span>
+                  }
+                >
+                  {w.title}
+                </Row>
+              ))}
+            </Card>
           </section>
         )}
 
@@ -168,7 +171,7 @@ function MissionRow({ mission: m, state, onClick }: { mission: HomeMission; stat
   return (
     <Row
       onClick={onClick}
-      skin={state === 'waiting' ? 'attention' : phase}
+      skin={phase}
       className="px-2.5 text-md"
       mark={<ProgressRing value={m.shipped} total={m.total} tone={state === 'waiting' ? 'attention' : state === 'working' ? 'active' : 'default'} label={t('shell.recap.mission.progress', { shipped: m.shipped, total: m.total })} />}
       sub={sub}
