@@ -2,16 +2,17 @@ import { createContext, useContext } from 'react'
 import { cn } from 'cn'
 import { t, type MessageKey } from '../../../../shared/i18n'
 import { Avatar, githubPicture } from '@/components/ui/avatar'
-import { AgentFace } from '@/components/ui/agent-face'
+import { PLATE_CORNER } from '@/components/ui/agent-face'
 import { JarvisMark } from '@/components/ui/jarvis-mark'
 import { ModelFrame } from '@/components/ui/model-frame'
-import { FACES } from './faces'
+import { Book, Bot, Box, ClipboardCheck, Code, Layers, ListChecked, Play, Rocket, Search, type LucideIcon } from '@/components/ui/icons'
 import { roleColor, type Role } from './roles'
 
 /**
  * Who speaks in a conversation (GLOSSARY.md, 'Message'): you, Jarvis, and each subagent as a member of the team —
- * its role in French, read from its agent type (agents/*.md), a colour of its own (roles.ts), a little character's
- * face (`FACES`; its colour and initial for an unknown agent), framed by its model's rank. Every face a rounded square, never a disc (Theo, 2026-10-28).
+ * its role in French, read from its agent type (agents/*.md), a colour of its own (roles.ts), the icon of its trade on
+ * a tile of that colour (`RoleTile`; Theo, 2026-11-04: no more little heads, as Linear's agents), framed by its
+ * model's rank. Every face a rounded square, never a disc (Theo, 2026-10-28).
  */
 
 /** `model`: the one Jarvis or the agent answers with (`claude-opus-5-5`), when known: the frame round its face. */
@@ -59,10 +60,42 @@ export function AuthorAvatar({ author, size = 40, working = false, className }: 
         <JarvisMark size={size} working={working} />
       </ModelFrame>
     )
-  const face = FACES[author.role]
   return (
     <ModelFrame model={author.model} size={size} className={className}>
-      {face ? <AgentFace face={face} tint={roleColor(author.role)} size={size} /> : <Avatar name={roleName(author.role)} color={roleColor(author.role)} size={size} />}
+      <RoleTile role={author.role} size={size} working={working} />
     </ModelFrame>
+  )
+}
+
+/** Each role's trade, as an icon: what it does, never a face. */
+const TRADE: Record<Role, LucideIcon> = {
+  researcher: Book,
+  planner: ListChecked,
+  builder: Box,
+  implementer: Code,
+  reviewer: ClipboardCheck,
+  investigator: Search,
+  demo: Play,
+  'foundation-updater': Layers,
+  release: Rocket,
+  agent: Bot,
+}
+
+/**
+ * A member of the team as Linear draws an agent: a rounded square tinted with its colour, the icon of its trade in that
+ * colour on it. `working`: the icon breathes (still under reduced motion).
+ */
+export function RoleTile({ role, size = 40, working = false }: { role: Role; size?: number; working?: boolean }): React.JSX.Element {
+  const Icon = TRADE[role]
+  const color = roleColor(role)
+  return (
+    <span
+      aria-hidden
+      data-slot="role-tile"
+      className="grid shrink-0 place-items-center"
+      style={{ width: size, height: size, borderRadius: size * PLATE_CORNER, background: `color-mix(in oklab, ${color} 18%, transparent)`, color }}
+    >
+      <Icon className={cn(working && 'motion-safe:animate-pulse')} style={{ width: Math.round(size * 0.55), height: Math.round(size * 0.55) }} />
+    </span>
   )
 }
