@@ -16,7 +16,7 @@ import { useSetupsUnderway } from '@/components/shell/setupsUnderway'
 import { UserBar } from '@/components/shell/userBar'
 import { HomeRecap } from '@/components/shell/homeRecap'
 import { waitingIn, waitingOn, type Talk } from '@/components/shell/lists'
-import type { Mission } from '../../lib/missions'
+import { useUnfolded } from '@/components/shell/unfolded'
 import { ProjectOverview } from '../project/overview'
 import Conversation from '../conversation/conversation'
 import { Me } from '@/components/conversation/members'
@@ -124,20 +124,9 @@ export default function Shell({
     if (here && projects.length > 0 && !project) setPlace({ kind: 'home' })
   }, [here, projects, project])
 
-  // Its missions, read every two seconds while it is on screen.
-  const [missions, setMissions] = useState<Mission[] | null>(null)
-  useEffect(() => {
-    setMissions(null)
-    if (!here) return
-    let alive = true
-    const tick = (): void => void window.atelier.mission.list(here).then((l) => alive && setMissions(l)).catch(() => undefined)
-    tick()
-    const timer = setInterval(tick, 2000)
-    return () => {
-      alive = false
-      clearInterval(timer)
-    }
-  }, [here])
+  // The projects unfolded in the sidebar, and the missions of each, the one on screen's among them.
+  const { isOpen, fold, unfold, missionsOf } = useUnfolded(here)
+  const missions = missionsOf(here)
 
   const openProject = (path: string): void => go(last.current[path] && projects.some((p) => p.path === path) ? last.current[path] : { kind: 'overview', project: path })
   const openChannel = (path: string, session: string): void => go({ kind: 'channel', project: path, session })
@@ -242,18 +231,19 @@ export default function Shell({
             talks={talks}
             underway={underway}
             waitingIn={(path) => waitingIn(home, talks, path)}
-            entries={
-              project && !setup ? (
+            isOpen={isOpen}
+            entries={(p) =>
+              setup?.project === p.path ? null : (
                 <ProjectEntries
-                  project={project}
+                  project={p}
                   place={place}
-                  missions={missions}
-                  talks={talks.filter((d) => d.project === project.path && !(missions ?? []).some((m) => m.session === d.session))}
+                  missions={missionsOf(p.path)}
+                  talks={talks.filter((d) => d.project === p.path && !(missionsOf(p.path) ?? []).some((m) => m.session === d.session))}
                   waitingOn={(session) => waitingOn(home, talks, session)}
                   go={go}
-                  onStart={() => startMission(project.path)}
+                  onStart={() => startMission(p.path)}
                 />
-              ) : null
+              )
             }
             menu={(p) => (
               <ProjectMenuItems
@@ -268,7 +258,12 @@ export default function Shell({
               />
             )}
             onHome={() => go({ kind: 'home' })}
-            onProject={openProject}
+            onProject={(path) => {
+              // A click on the project on screen folds it or unfolds it again; on another, opens it, the others staying unfolded.
+              if (path === here && isOpen(path)) return fold(path)
+              unfold(path)
+              openProject(path)
+            }}
             onSetUp={(path) => openApp('setup', path)}
             onAdd={() => openApp('setup')}
             onSearch={onSearch}

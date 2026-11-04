@@ -50,7 +50,7 @@ export function ProjectEntries({
   const isChannel = (session: string): boolean => place.kind === 'channel' && place.session === session
   return (
     <>
-      <ChannelRow mark={<LayoutDashboard />} name={t('shell.overview')} selected={place.kind === 'overview'} onClick={() => go({ kind: 'overview', project: project.path })} />
+      <ChannelRow mark={<LayoutDashboard />} name={t('shell.overview')} selected={place.kind === 'overview' && place.project === project.path} onClick={() => go({ kind: 'overview', project: project.path })} />
       <Category compact id="project.missions" name={t('shell.group.missions')} onAdd={onStart} addLabel={t('shell.newMission')}>
         {sorted.map((m) => {
           const group = groupOf(m)
@@ -72,10 +72,10 @@ export function ProjectEntries({
         })}
         {missions && missions.length === 0 && <EmptyState inline className="px-2">{t('shell.empty')}</EmptyState>}
         {/* A mission's channel on a mission of five tickets, one in each state: in development only. */}
-        {SHOW_SAMPLE && <ChannelRow name={t('missionChannel.sampleRow')} selected={place.kind === 'sample'} muted onClick={() => go({ kind: 'sample', project: project.path })} />}
+        {SHOW_SAMPLE && <ChannelRow name={t('missionChannel.sampleRow')} selected={place.kind === 'sample' && place.project === project.path} muted onClick={() => go({ kind: 'sample', project: project.path })} />}
       </Category>
       <Category compact id="project.discussions" name={t('shell.group.discussions')} onAdd={onStart} addLabel={t('shell.newDiscussion')}>
-        {place.kind === 'new' && <ChannelRow name={t('shell.starting')} selected onClick={() => undefined} />}
+        {place.kind === 'new' && place.project === project.path && <ChannelRow name={t('shell.starting')} selected onClick={() => undefined} />}
         {talks.map((d) => (
           <ChannelMenu key={d.session} project={project.path} session={d.session} kind="discussion" name={d.title || t('shell.untitled')} onDeleted={() => isChannel(d.session) && go({ kind: 'overview', project: project.path })}>
             <ChannelRow name={d.title || t('shell.untitled')} working={d.state === 'working'} selected={isChannel(d.session)} waiting={waitingOn(d.session)} onClick={() => go({ kind: 'channel', project: project.path, session: d.session })} />

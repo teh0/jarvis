@@ -20,8 +20,8 @@ import { SidebarPlayer } from './player'
 /**
  * The sidebar, as Linear's (proposal, 2026-11-03: « une refonte plus en lien avec Linear ») — one column in place of
  * Discord's two: Jarvis at its head with the search and the '+', then Home and what waits on you, then the projects,
- * each a row with its small square; the one on screen unfolds under its name into its overview, missions and
- * discussions. The browser and the device close it, as tools, and what plays sits at its foot. The conversation itself stays Discord's.
+ * each a row with its small square; each unfolds under its name into its overview, missions and discussions, several
+ * at once, the one on screen always. The browser and the device close it, as tools, and what plays sits at its foot. The conversation itself stays Discord's.
  */
 export function Sidebar({
   projects,
@@ -31,6 +31,7 @@ export function Sidebar({
   talks,
   underway,
   waitingIn,
+  isOpen,
   entries,
   menu,
   onHome,
@@ -47,15 +48,17 @@ export function Sidebar({
   onDevice,
 }: {
   projects: Project[]
-  /** the project unfolded: the one on screen, or being set up */
+  /** the project on screen, or being set up */
   here: string | null
   place: Place
   home: HomeData | null
   talks: Talk[]
   underway: Map<string, SetupUnderway>
   waitingIn: (project: string) => number
-  /** the unfolded project's places (columns.tsx, ProjectEntries) */
-  entries: React.ReactNode
+  /** whether a project is unfolded: several can be, the one on screen always is (unfolded.ts) */
+  isOpen: (project: string) => boolean
+  /** an unfolded project's places (columns.tsx, ProjectEntries) */
+  entries: (p: Project) => React.ReactNode
   /** a project's menu items (columns.tsx, ProjectMenuItems) */
   menu: (p: Project) => React.ReactNode
   onHome: () => void
@@ -112,7 +115,8 @@ export function Sidebar({
         )}
         <Category id="sidebar.projects" name={t('shell.projects')} onAdd={onAdd} addLabel={t('shell.addProject')}>
           {projects.map((p) => {
-            const open = here === p.path
+            const open = isOpen(p.path)
+            const items = open ? entries(p) : null
             const setup = underway.get(p.path)
             const n = waitingIn(p.path)
             return (
@@ -124,8 +128,8 @@ export function Sidebar({
                     aria-expanded={open}
                     className={cn(
                       'flex h-8 w-full min-w-0 items-center gap-2 rounded-control pr-8 pl-2 text-left text-sm transition-colors duration-120',
-                      open && !entries ? 'bg-selected text-strong' : 'text-subtle hover:bg-hover hover:text-default',
-                      open && 'text-strong',
+                      here === p.path && !items ? 'bg-selected text-strong' : 'text-subtle hover:bg-hover hover:text-default',
+                      here === p.path && 'text-strong',
                     )}
                   >
                     <ChevronRight className={cn('size-3 shrink-0 text-faint transition-transform duration-150', open && 'rotate-90')} />
@@ -144,7 +148,7 @@ export function Sidebar({
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </div>
-                {open && entries && <div className="ml-4 flex flex-col gap-0.5 pt-0.5 pb-2 pl-2">{entries}</div>}
+                {items && <div className="ml-4 flex flex-col gap-0.5 pt-0.5 pb-2 pl-2">{items}</div>}
               </div>
             )
           })}
