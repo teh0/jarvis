@@ -89,14 +89,17 @@ export function InstallerFrame({
           {bare ? (
             <div className="flex min-h-0 flex-1 flex-col">{children}</div>
           ) : (
-          <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-7 py-6">
-            {(heading || lead) && (
-              <div className="flex flex-col gap-1.5">
-                {heading && <h2 className="heading-lg text-default">{heading}</h2>}
-                {lead && <p className="max-w-[64ch] text-sm text-muted">{lead}</p>}
-              </div>
-            )}
-            {children}
+          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-7 py-10">
+            {/* One narrow column in the middle, as Linear's onboarding: never a page stuck to its left. */}
+            <div className="mx-auto flex w-full max-w-2xl flex-col gap-5">
+              {(heading || lead) && (
+                <div className="flex flex-col gap-1.5">
+                  {heading && <h2 className="heading-lg text-strong">{heading}</h2>}
+                  {lead && <p className="max-w-[64ch] text-sm text-muted">{lead}</p>}
+                </div>
+              )}
+              {children}
+            </div>
           </div>
           )}
         </div>
