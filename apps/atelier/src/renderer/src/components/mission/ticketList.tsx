@@ -125,13 +125,14 @@ export function TicketCard({ ticket: x, mission: m, moved = false, onOpen }: { t
       <span className={cn('pointer-events-none relative min-w-0 flex-1 truncate text-sm text-strong', dropped && 'text-faint line-through')}>{x.title}</span>
       {/* Its step, or what it waits on you for — but never beside « Tester », which says it already. */}
       {word && !(waiting && x.wait_kind === 'test') && <span className={cn('pointer-events-none relative shrink-0 text-xs', waiting ? 'text-warning-text' : 'shimmer-text')}>{capitalize(word)}</span>}
-      {/* At work or waiting on you: its six steps in small, the one at work in its phase's colour, breathing (Theo, 2026-11-04: « on ne voit rien qui montre que ça travaille »). */}
-      {group === 'running' && <Steps steps={ticketSteps(x, waiting)} phases={TICKET_STEPS.map((s) => STEP_PHASE[s])} className="pointer-events-none relative w-20 shrink-0 [&_i[data-state=active]]:animate-pulse" />}
+      {/* « Tester » where the step's word stands, before the steps: their column stays the same from row to row. */}
       {waiting && x.wait_kind === 'test' && (
         <Button size="xs" className="relative" onClick={() => onOpen('demo')}>
           {t('missionChannel.ticket.test')}
         </Button>
       )}
+      {/* At work or waiting on you: its six steps in small, the one at work in its phase's colour, breathing (Theo, 2026-11-04: « on ne voit rien qui montre que ça travaille »). */}
+      {group === 'running' && <Steps steps={ticketSteps(x, waiting)} phases={TICKET_STEPS.map((s) => STEP_PHASE[s])} className="pointer-events-none relative w-20 shrink-0 [&_i[data-state=active]]:animate-pulse" />}
       <RelativeTime date={x.updated_at} className="pointer-events-none relative w-14 shrink-0 text-right text-xs whitespace-nowrap text-faint" />
     </div>
   )
