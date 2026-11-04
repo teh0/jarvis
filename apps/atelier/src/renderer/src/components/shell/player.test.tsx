@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
 import type { SpotifyState } from '../../../../shared/types'
-import { RailPlayer } from './player'
+import { SidebarPlayer } from './player'
 
 const song = (more: Partial<NonNullable<SpotifyState>> = {}): SpotifyState => ({ track: 'Mirya', artist: 'Lóni Alma', artwork: '', playing: true, position: 30, duration: 120, ...more }) as SpotifyState
 
@@ -17,59 +17,52 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-describe('RailPlayer', () => {
+describe('SidebarPlayer', () => {
   it('draws nothing while Spotify plays nothing', async () => {
     withSpotify([null])
-    const { container } = render(<RailPlayer rule={<i />} />)
+    const { container } = render(<SidebarPlayer />)
     await act(async () => undefined)
     expect(container.innerHTML).toBe('')
   })
 
-  it('draws the tile with its bars moving while the track plays, still on pause', async () => {
+  it('names the track and its artist, its bars moving while it plays, still on pause', async () => {
     withSpotify([song()])
-    const { container, getByRole } = render(<RailPlayer rule={<i />} />)
+    const { container, getByText } = render(<SidebarPlayer />)
     await act(async () => undefined)
-    expect(getByRole('button', { name: 'Mirya — Lóni Alma' })).toBeTruthy()
+    expect(getByText('Mirya')).toBeTruthy()
+    expect(getByText('Lóni Alma')).toBeTruthy()
     expect(container.querySelector('.player-eq')?.hasAttribute('data-playing')).toBe(true)
     cleanup()
     withSpotify([song({ playing: false })])
-    const paused = render(<RailPlayer rule={<i />} />)
+    const paused = render(<SidebarPlayer />)
     await act(async () => undefined)
     expect(paused.container.querySelector('.player-eq')?.hasAttribute('data-playing')).toBe(false)
   })
 
-  it('opens the mini player focused on play or pause, its line moving each second and following each reading', async () => {
+  it('moves its line each second and follows each reading', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: false })
     withSpotify([song({ position: 30 }), song({ position: 35 })])
-    const { getByRole } = render(<RailPlayer rule={<i />} />)
+    const { container } = render(<SidebarPlayer />)
     await act(async () => undefined)
-    fireEvent.click(getByRole('button', { name: 'Mirya — Lóni Alma' }))
-    await act(async () => undefined)
-    const pause = getByRole('button', { name: 'Pause' })
-    expect(document.activeElement).toBe(pause)
-    expect(document.body.textContent).toContain('0:30')
+    const width = (): string => (container.querySelector('[aria-hidden] > span') as HTMLElement).style.width
+    expect(width()).toBe('25%')
     // Five seconds on, the next reading says 0:35: the line shows it, not the old reading plus the time gone by.
     await act(async () => void vi.advanceTimersByTime(5000))
-    expect(document.body.textContent).toContain('0:35')
-    expect(document.body.textContent).not.toMatch(/0:(3[6-9]|4\d)/)
+    expect(parseFloat(width())).toBeCloseTo((35 / 120) * 100)
   })
 
-  it('shows play or pause at once on a click, before Spotify answers, and Jarvis with it', async () => {
+  it('shows play or pause at once on a click, before Spotify answers', async () => {
     withSpotify([song({ playing: true })])
     let answer: (x: SpotifyState) => void = () => undefined
     const spotify = (window as unknown as { atelier: { spotify: { command: ReturnType<typeof vi.fn> } } }).atelier.spotify
     spotify.command.mockImplementation(() => new Promise<SpotifyState>((done) => (answer = done)))
-    const { getByRole, container } = render(<RailPlayer rule={<i />} />)
-    await act(async () => undefined)
-    fireEvent.click(getByRole('button', { name: 'Mirya — Lóni Alma' }))
+    const { getByRole } = render(<SidebarPlayer />)
     await act(async () => undefined)
     fireEvent.click(getByRole('button', { name: 'Pause' }))
-    // Spotify hasn't answered yet: the button and the DJ have already changed.
+    // Spotify hasn't answered yet: the button has already changed.
     expect(getByRole('button', { name: 'Lecture' })).toBeTruthy()
-    expect(container.querySelector('.player-dj')?.hasAttribute('data-playing')).toBe(false)
     // Spotify still says « playing » just after the pause: the pause asked for holds.
     await act(async () => answer(song({ playing: true })))
     expect(getByRole('button', { name: 'Lecture' })).toBeTruthy()
-    expect(container.querySelector('.player-dj')?.hasAttribute('data-playing')).toBe(false)
   })
 })

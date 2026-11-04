@@ -15,13 +15,13 @@ import { homeGroups, type Talk } from '@/components/shell/lists'
 import { pageName, type RecentPage } from '@/lib/recentPages'
 import type { Place } from '@/components/shell/place'
 import type { SetupUnderway } from './setupsUnderway'
-import { RailPlayer } from './player'
+import { SidebarPlayer } from './player'
 
 /**
  * The sidebar, as Linear's (proposal, 2026-11-03: « une refonte plus en lien avec Linear ») — one column in place of
  * Discord's two: Jarvis at its head with the search and the '+', then Home and what waits on you, then the projects,
  * each a row with its small square; the one on screen unfolds under its name into its overview, missions and
- * discussions. The browser and the device close it, as tools. The conversation itself stays Discord's.
+ * discussions. The browser and the device close it, as tools, and what plays sits at its foot. The conversation itself stays Discord's.
  */
 export function Sidebar({
   projects,
@@ -74,7 +74,7 @@ export function Sidebar({
   const waiting = homeGroups(home, talks).waiting
   const isHome = place.kind === 'home'
   return (
-    <aside aria-label={t('shell.projects')} className="flex w-sidebar shrink-0 flex-col select-none">
+    <aside aria-label={t('shell.projects')} className="flex min-h-0 w-sidebar flex-1 flex-col select-none">
       <header className="flex h-11 shrink-0 items-center gap-1 px-2">
         <Pressable onClick={onHome} className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-control px-2 text-left transition-colors duration-120 hover:bg-hover">
           <JarvisMark size={20} />
@@ -91,7 +91,7 @@ export function Sidebar({
           <Shortcut keys="⌘K" />
         </Pressable>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-user-bar-clear [scrollbar-width:none]">
+      <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-2 [scrollbar-width:none]">
         <div className="flex flex-col gap-0.5 pt-1">
           <ChannelRow mark={<JarvisMark size={16} />} name={t('shell.home')} selected={isHome} onClick={onHome} />
         </div>
@@ -180,10 +180,10 @@ export function Sidebar({
           </DropdownMenu>
           <ChannelRow mark={<Smartphone />} name={t('shell.device')} selected={device} onClick={onDevice} />
         </Category>
-        {/* What plays, at the foot, Jarvis the DJ on its cover (player.tsx). */}
-        <div className="flex justify-center pt-6">
-          <RailPlayer rule={null} />
-        </div>
+      </div>
+      {/* What plays, at the foot, over the user bar (player.tsx). */}
+      <div className="shrink-0 px-2 pb-user-bar-clear">
+        <SidebarPlayer />
       </div>
     </aside>
   )

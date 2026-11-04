@@ -957,12 +957,10 @@
     "relief": "Le relief",
     "roles": "Rôles",
     "faces": "Visages et cadres",
-    "figures": "Les agents en mouvement",
-    "figureState": {
+    "states": "Au repos, au travail",
+    "state": {
       "idle": "Au repos",
-      "work": "Au travail",
-      "done": "Fini",
-      "fail": "Échec"
+      "work": "Au travail"
     },
     "noModel": "aucun",
     "type": {
@@ -1836,7 +1834,6 @@
       "open": "Ouvrir dans Spotify",
       "play": "Lecture",
       "pause": "Pause",
-      "previous": "Précédent",
       "next": "Suivant"
     },
     "recap": {
