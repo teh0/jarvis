@@ -45,7 +45,7 @@ describe('Timeline', () => {
     const items = container.querySelectorAll('[data-slot=timeline-item]')
     expect(items).toHaveLength(2)
     expect(getByText('decision').className).toContain('text-accent-text')
-    expect(items[0].querySelector('[data-slot=timeline-tile]')?.className).toContain('size-6')
+    expect(items[0].querySelector('[data-slot=timeline-tile]')?.className).toContain('size-5')
     // A milestone: the larger tile with its halo, its sentence a step heavier.
     expect(items[1].getAttribute('data-milestone')).toBe('true')
     expect(items[1].querySelector('[data-slot=timeline-tile]')?.className).toContain('ring-current/40')

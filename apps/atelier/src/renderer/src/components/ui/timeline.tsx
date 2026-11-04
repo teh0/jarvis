@@ -21,7 +21,7 @@ const INK: Record<TimelineTone, string> = {
 
 /** The spine from under a tile to the next one: a breath on both sides; under the last, a short fade into nothing. */
 const SPINE = cn(
-  'pointer-events-none absolute -bottom-2 left-4 w-0.5 -translate-x-1/2 rounded-full bg-border-subtle',
+  'pointer-events-none absolute -bottom-2 left-4 w-px -translate-x-1/2 rounded-full bg-border-subtle',
   'group-last/moment:bottom-auto group-last/moment:h-12 group-last/moment:bg-transparent group-last/moment:bg-linear-to-b group-last/moment:from-border-subtle group-last/moment:to-transparent',
 )
 
@@ -62,8 +62,8 @@ export function withDays<T>(moments: readonly T[], dayOf: (x: T) => string, rend
 }
 
 /**
- * One moment: its tile (`icon` in `tone`, or `node` — an agent's face — on the same tile), `kind` in its tone and
- * `time` in grey on one line, the sentence under them, `trailing` at the right (how long, how it ended). `milestone`: the
+ * One moment, on one line as Linear's activity: its tile (`icon` in `tone`, or `node` — an agent's face — on the same
+ * tile), `kind` in its tone, the sentence, then `trailing` (how long, how it ended) and `time` in grey at the right. `milestone`: the
  * larger tile with its halo, the sentence in medium. `live`: the tile breathes (work is under way; still without motion).
  * `fresh`: it has just arrived, and slides in. `onClick`: the moment opens something (an agent's thread).
  */
@@ -100,27 +100,26 @@ export function TimelineItem({
   title?: string
   children: React.ReactNode
 }): React.JSX.Element {
+  // On one line as Linear's activity: who or what in its tone, the sentence, then the fact and the hour in grey.
   const body = (
-    <>
-      <span className="flex items-baseline gap-inline text-xs">
-        <span className={cn('font-medium', INK[tone])}>{kind}</span>
-        {time && (
-          <time className="text-subtle tabular-nums" title={timeTitle}>
-            {time}
-          </time>
-        )}
-        {trailing && <span className="ml-auto shrink-0 pl-inline tabular-nums">{trailing}</span>}
-      </span>
-      <div className={cn('text-sm text-default', milestone && 'font-medium')}>{children}</div>
-    </>
+    <span className="flex min-w-0 items-baseline gap-2 text-sm">
+      <span className={cn('shrink-0 font-medium', INK[tone])}>{kind}</span>
+      <span className={cn('min-w-0 flex-1 text-default', milestone && 'font-medium')}>{children}</span>
+      {trailing && <span className="shrink-0 text-xs tabular-nums">{trailing}</span>}
+      {time && (
+        <time className="shrink-0 text-xs text-faint tabular-nums" title={timeTitle}>
+          {time}
+        </time>
+      )}
+    </span>
   )
-  const box = cn('-mx-inline flex min-w-0 flex-1 flex-col gap-0.5 rounded-control px-inline pb-1.5 text-left transition-colors duration-120 hover:bg-hover', milestone ? 'pt-1.5' : 'pt-0.5')
+  const box = cn('-mx-inline flex min-w-0 flex-1 flex-col rounded-control px-inline py-1 text-left transition-colors duration-120 hover:bg-hover', milestone && 'pt-1.5')
   return (
     <li data-slot="timeline-item" data-milestone={milestone || undefined} className={cn('group/moment relative flex items-start gap-row', fresh && 'anim-arrive')}>
       <span className="flex w-8 shrink-0 justify-center">
-        <span data-slot="timeline-tile" className={cn('relative grid shrink-0 place-items-center', node ? 'rounded-[23%]' : 'rounded-full bg-surface-highest', INK[tone], milestone ? 'ring-1 ring-current/40 size-8' : 'size-6')}>
+        <span data-slot="timeline-tile" className={cn('relative grid shrink-0 place-items-center', node ? 'rounded-[23%]' : 'rounded-full bg-surface-highest', INK[tone], milestone ? 'ring-1 ring-current/40 size-8' : 'mt-0.5 size-5')}>
           {live && <span aria-hidden className="absolute -inset-0.5 rounded-[inherit] bg-current/25 motion-safe:animate-pulse" />}
-          {node ?? (Icon && <Icon className={milestone ? 'size-4' : 'size-3.5'} aria-hidden />)}
+          {node ?? (Icon && <Icon className={milestone ? 'size-4' : 'size-3'} aria-hidden />)}
         </span>
       </span>
       {onClick ? (
@@ -130,7 +129,7 @@ export function TimelineItem({
       ) : (
         <div className={box}>{body}</div>
       )}
-      <span aria-hidden className={cn(SPINE, milestone ? 'top-9' : 'top-7')} />
+      <span aria-hidden className={cn(SPINE, milestone ? 'top-9' : 'top-6.5')} />
     </li>
   )
 }

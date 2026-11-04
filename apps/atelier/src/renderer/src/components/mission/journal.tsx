@@ -82,7 +82,7 @@ function RunMoment({ run: r, ctx, now, ticketId, fresh }: { run: RunRow; ctx: Ct
   const open = (): void => void navigation.current?.openAgent?.({ chatKey: ctx.chatKey, project: ctx.project, cwd: ctx.cwd, callId: r.id, type: r.agent, task: r.description, at: r.started_at })
   return (
     <TimelineItem
-      node={<AuthorAvatar author={author} size={24} />}
+      node={<AuthorAvatar author={author} size={20} />}
       kind={<span style={{ color: authorColor(author) }}>{roleName(author.role)}</span>}
       time={HOUR.format(new Date(r.started_at))}
       timeTitle={new Date(r.started_at).toLocaleString('fr-FR')}

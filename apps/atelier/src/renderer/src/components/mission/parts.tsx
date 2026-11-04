@@ -95,8 +95,8 @@ function MissionDetails({ mission: m, projectName, diff, onReleases }: { mission
     <Popover>
       <Tooltip label={t('missionChannel.details.button')}>
         <PopoverTrigger asChild>
-          <Button variant="glyph" size="glyph" type="button" aria-label={t('missionChannel.details.button')}>
-            <InfoFill />
+          <Button variant="quiet" size="icon-md" type="button" className="text-muted" aria-label={t('missionChannel.details.button')}>
+            <InfoFill className="size-4" />
           </Button>
         </PopoverTrigger>
       </Tooltip>
@@ -158,7 +158,7 @@ export const PANE_ORDER: PaneView[] = PANE_VIEWS.map(([id]) => id)
  */
 export function PaneTabs({ current, onPick, tickets, waiting }: { current: PaneView | null; onPick: (v: PaneView) => void; tickets: number; waiting: number }): React.JSX.Element {
   return (
-    <div role="tablist" aria-label={t('missionChannel.views')} className="flex shrink-0 items-center gap-4">
+    <div role="tablist" aria-label={t('missionChannel.views')} className="flex shrink-0 items-center gap-0.5">
       {PANE_VIEWS.map(([id, Icon], k) => {
         const name = id === 'tickets' && tickets > 0 ? t('missionChannel.tabs.ticketsCount', { n: tickets }) : t(`missionChannel.tabs.${id}`)
         return (
@@ -171,8 +171,9 @@ export function PaneTabs({ current, onPick, tickets, waiting }: { current: PaneV
               </span>
             }
           >
-            <Button variant="glyph" size="glyph" type="button" role="tab" aria-selected={current === id} aria-label={name} onClick={() => onPick(id)} className="relative">
-              <Icon />
+            {/* As Linear's view switch: quiet keys, the open one on the selection plate. */}
+            <Button variant="quiet" size="icon-md" type="button" role="tab" aria-selected={current === id} aria-label={name} onClick={() => onPick(id)} className={cn('relative', current === id ? 'bg-selected text-strong' : 'text-muted')}>
+              <Icon className="size-4" />
               {id === 'tickets' && <Count n={waiting} tone="alert" className="absolute -right-1.5 -bottom-1 ring-2 ring-bg-pane" />}
             </Button>
           </Tooltip>
