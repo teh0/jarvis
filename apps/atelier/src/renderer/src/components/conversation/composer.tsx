@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { cn } from 'cn'
 import { withFiles } from './attachments'
 import { quoteParts } from './quote'
-import { ArrowUp, FileText, Notification, Plus, Quotes, Stop, X } from '@/components/ui/icons'
+import { ArrowUp, Notification, Plus, Quotes, Stop, X } from '@/components/ui/icons'
 import { t } from '../../../../shared/i18n'
 import { clip } from '../../../../shared/format'
 import { Button } from '@/components/ui/button'
@@ -13,6 +13,8 @@ import { Textarea } from '@/components/ui/textarea'
 import { InputFrame } from '@/components/ui/input'
 import { Pill } from '@/components/ui/pill'
 import { CommandMenu, commandsFor, useFlowCommands } from './commandMenu'
+import { imageTag, withoutImage } from '../../../../shared/inlineImages'
+import { Attached } from './composerAttachments'
 
 // ── The message box ────────────────────────────────────────────────────────
 
@@ -117,6 +119,27 @@ export function Composer({
   }, [text, images, files, draftKey])
   const picker = useRef<HTMLInputElement>(null)
   const box = useRef<HTMLTextAreaElement>(null)
+  // An image joined goes where the caret is, as its tag (`[Image 2]`, shared/inlineImages.ts; Theo, 2026-11-04), and is
+  // sent right there. Counted here, not in the state's updater, which may run twice.
+  const count = useRef(images.length)
+  useEffect(() => {
+    count.current = images.length
+  }, [images])
+  const placeImage = (img: Pasted): void => {
+    count.current += 1
+    const tag = imageTag(count.current)
+    const at = box.current?.selectionStart ?? null
+    setText((t0) => {
+      const pos = at === null ? t0.length : Math.min(at, t0.length)
+      const before = t0.slice(0, pos)
+      return `${before}${before && !/\s$/.test(before) ? ' ' : ''}${tag} ${t0.slice(pos).replace(/^ /, '')}`
+    })
+    setImages((x) => [...x, img])
+  }
+  const dropImage = (k: number): void => {
+    setImages((x) => x.filter((_, n) => n !== k))
+    setText((t0) => withoutImage(t0, k + 1))
+  }
   useEffect(() => box.current?.focus(), [])
   // The box grows with what you write, up to a third of the screen — measured again when its width changes: measured
   // while its panel was still opening, narrow, it kept a wrapped placeholder's height (Theo, 2026-10-22: the chat box
@@ -160,7 +183,7 @@ export function Composer({
     setEnlarged({ items: urls.map((src, k) => ({ kind: 'image', src, alt: t('chatView.imageN', { n: k + 1 }) })), index })
   const takeOffer = (): void => {
     if (!offer) return
-    setImages((x) => [...x, offer])
+    placeImage(offer)
     setOffer(null)
     box.current?.focus()
   }
@@ -201,7 +224,7 @@ export function Composer({
       const reader = new FileReader()
       reader.onload = () => {
         const url = String(reader.result)
-        setImages((x) => [...x, { mediaType: f.type, data: url.split(',')[1] ?? '', url }])
+        placeImage({ mediaType: f.type, data: url.split(',')[1] ?? '', url })
       }
       reader.readAsDataURL(f)
     }
@@ -215,29 +238,9 @@ export function Composer({
     }
   })
 
-  // What's joined, on one row above the words: the files as labels, the images as thumbnails.
+  // What's joined, on one row above the words: the files as labels, the images as thumbnails (composerAttachments.tsx).
   const attached = (images.length > 0 || files.length > 0) && (
-    <div className="flex flex-wrap items-center gap-2 px-3 pt-2.5">
-      {files.map((f) => (
-        <span key={f.path} title={f.path} className="flex h-6 max-w-65 items-center gap-1.5 rounded-md border border-strong pr-0.5 pl-2 font-mono text-xs text-default">
-          <FileText className="size-3 shrink-0 text-faint" />
-          <span className="truncate">{f.name}</span>
-          <Button variant="ghost" size="icon-xs" type="button" title={t('chatView.removeFile')} onClick={() => setFiles((x) => x.filter((y) => y.path !== f.path))} className="size-5 text-faint">
-            <X className="size-3" />
-          </Button>
-        </span>
-      ))}
-      {images.map((img, k) => (
-        <div key={k} className="relative">
-          <Pressable onClick={() => large(images.map((x) => x.url), k)} title={t('chatView.enlarge')} className="cursor-zoom-in">
-            <img src={img.url} alt="" className="size-14 rounded-md border border-strong object-cover" />
-          </Pressable>
-          <Button variant="secondary" size="icon-xs" type="button" title={t('chatView.removeImage')} onClick={() => setImages((x) => x.filter((_, n) => n !== k))} className="absolute -top-1.5 -right-1.5 size-4 bg-surface-high text-faint">
-            <X className="size-2.5" />
-          </Button>
-        </div>
-      ))}
-    </div>
+    <Attached files={files} images={images} onRemoveFile={(path) => setFiles((x) => x.filter((y) => y.path !== path))} onRemoveImage={dropImage} onEnlarge={(k) => large(images.map((x) => x.url), k)} />
   )
   return (
     <div className="flex shrink-0 flex-col gap-1 px-4 pb-4">

@@ -343,7 +343,11 @@ export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
           if (agent && !/^Async agent launched/i.test(call.result)) landUsage(agent, textOf(b.content), ts)
         }
       // The line Claude Code adds to name the image it kept (`[Image: source: …]`) is the thumbnail's, not words.
-      const said = (Array.isArray(content) ? (content as Json[]).filter((b) => b.type === 'text').map((b) => String(b.text ?? '')).join('\n') : textOf(content))
+      // Words cut by images placed in them (shared/inlineImages.ts: each image right after its `[Image N]`) join again
+      // as they were written; other text blocks, a line apart.
+      const said = (Array.isArray(content)
+        ? (content as Json[]).reduce((acc: { text: string; cut: boolean }, b) => (b.type === 'image' ? { ...acc, cut: true } : b.type === 'text' ? { text: acc.text ? `${acc.text}${acc.cut ? '' : '\n'}${String(b.text ?? '')}` : String(b.text ?? ''), cut: false } : acc), { text: '', cut: false }).text
+        : textOf(content))
         .replace(/^\[Image(: source: [^\n]*| #\d+)\]\s*$/gm, '')
         .trim()
       const images = Array.isArray(content)

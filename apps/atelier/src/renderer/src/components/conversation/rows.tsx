@@ -1,5 +1,6 @@
 // A message's simple lines: your words, my words, a thought, an event, a question asked, a todo list.
 import { memo, useContext, useState } from 'react'
+import { placed } from '../../../../shared/inlineImages'
 import Markdown, { defaultUrlTransform, type Components } from 'react-markdown'
 import { codeComponents } from '@/components/content/code'
 import { richComponents, richRehype, richRemark } from '@/components/content/rich'
@@ -58,8 +59,7 @@ export function YourWords({ item, ctx, jarvis = false }: { item: Extract<ChatIte
           <span className="min-w-0">{quoted}</span>
         </blockquote>
       )}
-      {item.images.length > 0 && <Thumbnails images={item.images} />}
-      {rest && <p className="text-md whitespace-pre-wrap text-default">{rest}</p>}
+      {(rest || item.images.length > 0) && <WordsAndImages text={rest} images={item.images} />}
       {files.length > 0 && (
         <div className="flex flex-col gap-1.5 pt-0.5">
           {files.map((f) => (
@@ -202,16 +202,26 @@ export function Todos({ item }: { item: Extract<ChatItem, { kind: 'todos' }> }):
   )
 }
 
-/** What you sent, as you saw it (Theo, 2026-10-19: the image sent must show): its thumbnails, each opened in large. */
-function Thumbnails({ images }: { images: string[] }): React.JSX.Element | null {
+/**
+ * What you sent, as you saw it (Theo, 2026-10-19: the image sent must show): your words, each image placed in them by
+ * its tag (`[Image 1]`, shared/inlineImages.ts; Theo, 2026-11-04: « voici un screen qui le montre ») shown there, in
+ * its place; the images no tag placed above the words, as thumbnails. Each opened in large.
+ */
+function WordsAndImages({ text, images }: { text: string; images: string[] }): React.JSX.Element {
   const [shown, setShown] = useState<number | null>(null)
-  if (images.length === 0) return null
+  const { parts, rest } = placed(text, images.length)
+  const image = (k: number, className: string): React.JSX.Element => (
+    <ThreadImage key={`i${k}`} src={images[k]} alt={t('chatView.imageN', { n: k + 1 })} title={t('gallery.kind.image')} onOpen={() => setShown(k)} className={className} />
+  )
   return (
-    <div className="flex flex-wrap gap-1.5">
-      {images.map((src, k) => (
-        <ThreadImage key={k} src={src} alt={t('chatView.imageN', { n: k + 1 })} title={t('gallery.kind.image')} onOpen={() => setShown(k)} className="max-h-40 max-w-60 rounded-md border border-strong object-contain" />
-      ))}
+    <>
+      {rest.length > 0 && <div className="flex flex-wrap gap-1.5">{rest.map((k) => image(k, 'max-h-40 max-w-60 rounded-md border border-strong object-contain'))}</div>}
+      {parts.length > 0 && (
+        <div className="text-md whitespace-pre-wrap text-default">
+          {parts.map((p, k) => ('image' in p ? <span key={k} className="my-1.5 block">{image(p.image, 'max-h-72 max-w-full rounded-md border border-strong object-contain')}</span> : <span key={k}>{p.text}</span>))}
+        </div>
+      )}
       <MediaViewer items={images.map((src, k) => ({ kind: 'image', src, alt: t('chatView.imageN', { n: k + 1 }) }))} index={shown} onIndex={setShown} />
-    </div>
+    </>
   )
 }

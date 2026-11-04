@@ -42,6 +42,12 @@ describe('the chat, from transcript or live records', () => {
     expect(s.items).toEqual([expect.objectContaining({ kind: 'you', text: 'look', images: ['data:image/png;base64,AAAA'] })])
   })
 
+  it('reads back the words cut by images placed in them as one text, each tag where it was written', () => {
+    const img = (data: string) => ({ type: 'image', source: { type: 'base64', media_type: 'image/png', data } })
+    const r = { type: 'user', uuid: 'inline', message: { role: 'user', content: [{ type: 'text', text: 'A, voici : [Image 1]' }, img('AAAA'), { type: 'text', text: '\nB, voilà : [Image 2]' }, img('BBBB')] } }
+    expect(chatOf([r]).items).toEqual([expect.objectContaining({ kind: 'you', text: 'A, voici : [Image 1]\nB, voilà : [Image 2]', images: ['data:image/png;base64,AAAA', 'data:image/png;base64,BBBB'] })])
+  })
+
   it('gives the same ids when the same transcript is read again: a re-read thread keeps its rows (Theo, 2026-10-19: it blinked)', () => {
     const records = [you('go', 'a'), { type: 'assistant', uuid: 'b', message: { role: 'assistant', content: [{ type: 'text', text: 'ok' }] } }]
     expect(chatOf(records).items.map((i) => i.id)).toEqual(chatOf(records).items.map((i) => i.id))

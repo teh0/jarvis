@@ -1,4 +1,5 @@
 import { query, type Query, type SDKUserMessage, type Options } from '@anthropic-ai/claude-agent-sdk'
+import { interleave } from '../shared/inlineImages.js'
 import { accountEnv } from './claudeAccounts.js'
 import { markLost } from './claudeLogin.js'
 import { alertsAfterRefusal, alertsAtStart, refusedToken, serverOfTool, type McpAlert } from '../shared/mcpAlerts.js'
@@ -319,10 +320,10 @@ export function send(key: string, text: string, images: { mediaType: string; dat
   const c = live.get(key)
   if (!c) return false
   if (!c.q) start(key, c)
-  const content = [
-    ...images.map((i) => ({ type: 'image' as const, source: { type: 'base64' as const, media_type: i.mediaType as 'image/png', data: i.data } })),
-    ...(text.trim() ? [{ type: 'text' as const, text }] : []),
-  ]
+  // Each image right after its tag in the words (`[Image 1]`, shared/inlineImages.ts), the untagged ones at the end:
+  // the AI reads the screen where the person points to it.
+  const image = (i: { mediaType: string; data: string }) => ({ type: 'image' as const, source: { type: 'base64' as const, media_type: i.mediaType as 'image/png', data: i.data } })
+  const content = interleave(text, images.length).map((p) => ('image' in p ? image(images[p.image]) : { type: 'text' as const, text: p.text }))
   // Sent while it works: queued by the session, read later — the screen says it waits.
   const queued = c.busy
   const uuid = randomUUID()
