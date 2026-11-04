@@ -147,9 +147,9 @@ mission:
       by: jarvis
       next: go
     go:
-      title: Je donne mon go ?
+      title: Go de l'humain ?
       by: human
-      next: { go: ticket, change: cut }
+      next: { go: ticket, à revoir: cut }
     ticket:
       title: Un ticket
       each: ticket
@@ -158,8 +158,8 @@ mission:
         plan:
           by: planner
           uses: [plan]
-          next: build
-        build:
+          next: code
+        code:
           by: implementer
           uses: [implement]
           steps:
@@ -171,11 +171,16 @@ mission:
         review:
           by: reviewer
           uses: [review]
-          next: { ok: demo, ko: build }
+          next: { ok: demo, à corriger: code }
         demo:
           by: demo
           uses: [demo, simulator]
-          next: { ok: release, ko: build }
+          next: { ok: test, à corriger: code }
+        test:
+          title: Ton test
+          when: the project's .jarvis/release.md asks for the person's test
+          by: human
+          next: { c'est bon: release, à corriger: code }
         release:
           by: release
           uses: [release]
@@ -194,17 +199,21 @@ mission:
 ```
 mission  (jarvis)
 ├── Découper en tickets      jarvis
-├── Je donne mon go ?        humain
+├── Go de l'humain ?         humain
 ├── Un ticket  ×N            jarvis
 │   ├── plan                 planner             · plan
-│   ├── build                implementer         · implement
+│   ├── code                 implementer         · implement
 │   │   └── tâche  ×N        builder             · tdd
 │   ├── review               reviewer            · review
 │   ├── demo                 demo                · demo, simulator
+│   ├── test  (si demandé)   humain
 │   ├── release              release             · release
 │   └── learn  (si appris)   foundation-updater  · foundation-update
 └── Revoir les tickets       jarvis  ↺
 ```
+
+Les noms des étapes d'un ticket sont ceux de la carte (`mission_ticket`, la page mission) : un test
+gardien (`apps/atelier/src/main/flows.test.ts`) casse s'ils divergent.
 
 Ce qui reste en prose dans `mission`, parce que c'est du comportement et pas de la forme : le
 cerveau ne code jamais, trois échecs sur une même étape arrêtent le ticket, « on arrête là » met la
@@ -212,8 +221,9 @@ mission en pause, toute question à l'humain passe par le cerveau.
 
 ## Ce qui reste ouvert
 
-- **Les étapes qui viennent du projet.** La livraison suit le `release.md` de chaque projet (le test
-  de l'humain, le merge, la prod) : pour l'instant une seule case, son détail vient du projet.
+- **Les étapes qui viennent du projet** (tranché le 2026-11-04, sans clé de plus) : le test de
+  l'humain est une étape `test` avec un `when` (« si le `release.md` du projet le demande ») ; le
+  merge et la prod restent l'étape `release`, dont le skill lit le `release.md`.
 - **Les renforts.** Le cerveau appelle `investigator` ou `researcher` à tout moment, hors de toute
   étape : en prose pour l'instant, pas de clé.
 - **Le skill `step`**, le mode d'emploi commun des agents de mission (comment rendre compte) : il

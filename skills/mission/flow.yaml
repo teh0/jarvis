@@ -22,9 +22,9 @@ mission:
           title: Plan
           by: planner
           uses: [plan]
-          next: build
-        build:
-          title: Construire
+          next: code
+        code:
+          title: Code
           by: implementer
           uses: [implement]
           steps:
@@ -38,12 +38,17 @@ mission:
           title: Relecture
           by: reviewer
           uses: [review]
-          next: { ok: demo, à corriger: build }
+          next: { ok: demo, à corriger: code }
         demo:
           title: Démo
           by: demo
           uses: [demo, simulator]
-          next: { ok: release, à corriger: build }
+          next: { ok: test, à corriger: code }
+        test:
+          title: Ton test
+          when: the project's .jarvis/release.md asks for the person's test
+          by: human
+          next: { c'est bon: release, à corriger: code }
         release:
           title: Livraison
           by: release
