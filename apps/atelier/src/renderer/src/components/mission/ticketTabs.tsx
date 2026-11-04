@@ -19,7 +19,7 @@ import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'
 import { Steps } from '@/components/ui/progress'
 import { EmptyState } from '@/components/ui/empty-state'
-import { PlayCircleFill, TicketFill } from '@/components/ui/icons'
+import { CircleDashedFill, PlayCircleFill, TicketFill } from '@/components/ui/icons'
 import { focusMissionComposer } from '@/components/mission/dashboard'
 import type { Ctx } from '@/components/mission/types'
 
@@ -121,15 +121,28 @@ export function TicketDetail({ ticket: x }: { ticket: TicketRow }): React.JSX.El
   // A page to read (Theo, 2026-10-26: there was far too much information): its text — the need, 'Done when' as
   // boxes, what stays open, the technical part folded —, else the request it came from, else one grey line. Its
   // steps are the journal's, never repeated here.
-  if (!x.body?.trim() && !x.request?.trim()) return <EmptyState icon={TicketFill}>{t('mission.peek.noBody')}</EmptyState>
+  // A rough ticket says so, at its head (Theo, 2026-11-04: « un peu léger la teneur du ticket »): it is written in full
+  // just before it starts, with what the tickets before it taught.
+  const rough = x.detail === 'rough' && x.status !== 'shipped' && x.status !== 'dropped'
+  if (!x.body?.trim() && !x.request?.trim() && !rough) return <EmptyState icon={TicketFill}>{t('mission.peek.noBody')}</EmptyState>
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex min-h-0 max-w-[78ch] flex-1 flex-col gap-5 overflow-y-auto px-6 py-5">
-        {x.body?.trim() ? <TicketBody body={x.body} done={x.status === 'shipped'} /> : <Prose text={x.request} />}
+      {/* One narrow column in the middle, a page to read, as Linear's issue and Notion's page. */}
+      <div className="mx-auto flex min-h-0 w-full max-w-[72ch] flex-1 flex-col gap-6 overflow-y-auto px-6 pt-6 pb-10">
+        {rough && (
+          <p className="flex items-start gap-2.5 rounded-control border border-subtle px-3.5 py-2.5 text-sm text-muted">
+            <CircleDashedFill className="mt-0.5 size-4 shrink-0 text-faint" aria-hidden />
+            {t('mission.body.rough')}
+          </p>
+        )}
+        {x.body?.trim() ? <TicketBody body={x.body} done={x.status === 'shipped'} /> : x.request?.trim() ? <Prose text={x.request} className={PAGE_TEXT} /> : null}
       </div>
     </div>
   )
 }
+
+/** A page's reading text (index.css `.doc-page`, as the kit's prose takes it): 14 px, room between the lines and the items. */
+const PAGE_TEXT = 'text-md leading-7 prose-p:my-3 prose-ul:my-3 prose-li:my-1.5'
 
 /** A ticket's sections, by their heading: whether they open by themselves, and whether their lines are boxes to tick. */
 const SECTIONS: { match: RegExp; open: boolean; checks?: boolean }[] = [
@@ -155,14 +168,14 @@ function TicketBody({ body, done }: { body: string; done: boolean }): React.JSX.
     const md = nl < 0 ? '' : p.slice(nl + 1).trim()
     return { title, md, kind: SECTIONS.find((k) => k.match.test(title)) }
   })
-  if (sections.length === 0) return <Prose text={body} />
+  if (sections.length === 0) return <Prose text={body} className={PAGE_TEXT} />
   const shown = sections.filter((x) => x.kind?.open ?? true)
   const folded = sections.filter((x) => !(x.kind?.open ?? true))
   const section = (x: (typeof sections)[number]): React.JSX.Element => {
     const items = x.kind?.checks ? x.md.split('\n').filter((l) => /^\s*[-*+]\s+/.test(l)).map((l) => l.replace(/^\s*[-*+]\s+(\[[ xX]\]\s*)?/, '')) : []
     return (
-      <section key={x.title} className="flex flex-col gap-inline">
-        <h2 className="flex items-baseline gap-2 heading-sm text-default">
+      <section key={x.title} className="flex flex-col gap-3">
+        <h2 className="flex items-baseline gap-2 border-b border-subtle pb-2 heading-lg text-strong">
           {x.title}
           {items.length > 0 && <span className="text-xs font-normal text-subtle tabular-nums">{done ? items.length : 0}/{items.length}</span>}
         </h2>
@@ -175,17 +188,17 @@ function TicketBody({ body, done }: { body: string; done: boolean }): React.JSX.
             ))}
           </CheckList>
         ) : (
-          <Prose text={x.md} />
+          <Prose text={x.md} className={PAGE_TEXT} />
         )}
       </section>
     )
   }
   return (
-    <div className="flex flex-col gap-5">
-      {intro && <Prose text={intro} />}
+    <div className="flex flex-col gap-10">
+      {intro && <Prose text={intro} className={PAGE_TEXT} />}
       {shown.map(section)}
       {folded.length > 0 && (
-        <div className="flex flex-col gap-5">
+        <div className="flex flex-col gap-10">
           <Button variant="link" size="inline" type="button" onClick={() => setMore((m) => !m)} className="self-start text-xs hover:text-strong">
             {more ? t('mission.body.less') : t('mission.body.more', { parts: folded.map((x) => x.title).join(', ') })}
           </Button>

@@ -7,7 +7,6 @@ import type { MissionView, TicketRow } from '../../../../shared/entities'
 import { asksUser } from '../../../../shared/asks'
 import { plainText, shortId } from '../../../../shared/format'
 import { t } from '../../../../shared/i18n'
-import { Prose } from '@/components/content/prose'
 import PlanView from '@/components/mission/plan'
 import { StateDot } from '@/components/ui/state-dot'
 import { Button } from '@/components/ui/button'
@@ -198,7 +197,7 @@ export function TicketSheet({
         {tab === 'ticket' && <TicketDetail key={x.id} ticket={x} />}
         {tab === 'plan' &&
           (x.plan?.trim() ? (
-            <PlanView text={x.plan} document={<div className="px-6 py-5"><Prose text={x.plan} /></div>} />
+            <PlanView text={x.plan} />
           ) : (
             <EmptyState inline className="px-4">{t('mission.peek.noPlan')}</EmptyState>
           ))}

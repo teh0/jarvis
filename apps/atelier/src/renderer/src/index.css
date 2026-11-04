@@ -209,6 +209,14 @@
   .doc ul[data-type="taskList"] li { display: flex; align-items: flex-start; gap: 8px; }
   .doc ul[data-type="taskList"] li > label { margin-top: 3px; }
   .doc ul[data-type="taskList"] li > div > p { margin: 0; }
+  /* A page to read, not a message (Theo, 2026-11-04: « une présentation des parties plus franche et plus grosse », after
+     Linear's issue and Notion's page): a 14 px body with room between its lines, each section opened by an 18 px
+     heading in the strong ink over a hairline, with air before it — the parts found at a glance while scrolling. */
+  .doc-page { font-size: var(--text-md); line-height: 1.75; }
+  .doc-page h1, .doc-page h2 { font-size: var(--heading-lg); line-height: 26px; margin: 40px 0 14px; padding-bottom: 8px; border-bottom: 1px solid var(--border-subtle); color: var(--text-strong); }
+  .doc-page h3 { font-size: var(--heading-md); line-height: 22px; margin: 26px 0 8px; color: var(--text-strong); }
+  .doc-page p { margin: 12px 0; }
+  .doc-page li { margin: 6px 0; }
 }
 
 /* A quote in Markdown read through `Prose` (a question, a panel) reads as in the conversation: a quiet surface, no

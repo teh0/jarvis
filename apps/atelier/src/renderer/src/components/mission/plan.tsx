@@ -3,7 +3,6 @@ import Markdown from 'react-markdown'
 import { codeComponents } from '@/components/content/code'
 import remarkGfm from 'remark-gfm'
 import { cn } from 'cn'
-import { Tabs } from '@/components/ui/tabs'
 import { ChevronRight, GitCommitFill } from '@/components/ui/icons'
 import { StateDot } from '@/components/ui/state-dot'
 import { CheckBox } from '@/components/ui/check-list'
@@ -11,7 +10,6 @@ import { Pill } from '@/components/ui/pill'
 import { Pressable } from '@/components/ui/pressable'
 import { Milestones } from '@/components/ui/progress'
 import { Timeline, TimelineStep, TreeBranch, TreeLeaf, type TimelineStepState } from '@/components/ui/timeline'
-import { MessageProse } from '@/components/conversation/rows'
 import { firstSentence, isCommitStep, parsePlan, stepLead, type PlanStep, type PlanTask, type PlanTaskState } from '../../../../shared/planTasks'
 import { t } from '../../../../shared/i18n'
 import { capitalize } from '../../../../shared/format'
@@ -19,6 +17,9 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 
 /** A task to show when the plan opens (a click on its landing, on a ticket's page): scrolled to, opened, lit once. */
 export const PlanFocus = createContext<{ n: number; at: number } | null>(null)
+
+/** The plan's words without their « # Plan » title: the tab already says it. */
+const untitled = (md: string): string => md.replace(/^\s*#\s+Plan\s*\n/i, '').trim()
 
 /** Markdown at the document's typography (`.doc`). */
 function Md({ text, className }: { text: string; className?: string }): React.JSX.Element {
@@ -30,26 +31,23 @@ function Md({ text, className }: { text: string; className?: string }): React.JS
 }
 
 /**
- * The Plan tab (Theo, 2026-10-28: 'it should be a beautiful page, and it is indigestible'): where it stands on top — the
- * task at work out of all, a progress line with a dot per task —, then the tasks on the kit's timeline, numbered; only
- * the one at work open, its steps in a few words each, their detail folded. 'Text' shows the plan as written, in a
- * message's prose. A plan without tasks (a verdict, missing information) stays a document.
+ * The Plan tab (Theo, 2026-10-28: « une belle page », then 2026-11-04: « la partie texte au centre et la
+ * représentation en checklist à côté »): what the plan says as a page to read in the middle (index.css `.doc-page`),
+ * and beside it, at its right, the tasks as a checklist — where it stands on top, a dot per task, the tasks on the
+ * kit's timeline, numbered, only the one at work open. Narrow, the checklist comes first, the page under it. A plan
+ * without tasks yet (still being written, a verdict, missing information) is the page alone.
  */
 export default function PlanView({
   text,
-  document,
   writing = false,
 }: {
   text: string
-  document: React.ReactNode
   /** the plan's subagent is writing it: the plan grows on screen, part by part */
   writing?: boolean
 }): React.JSX.Element {
   const plan = parsePlan(text)
   const focus = useContext(PlanFocus)
-  const [mode, setMode] = useState<'tasks' | 'text'>('tasks')
   const [open, setOpen] = useState<Record<number, boolean>>({})
-  const [briefOpen, setBriefOpen] = useState(false)
   // The tasks that just finished: they glow once.
   const before = useRef<Record<number, PlanTaskState>>({})
   const [justDone, setJustDone] = useState<Set<number>>(new Set())
@@ -62,12 +60,10 @@ export default function PlanView({
     const timer = setTimeout(() => setJustDone(new Set()), 1000)
     return () => clearTimeout(timer)
   }, [text])
-  // The task asked for: the list, opened on it, scrolled to it, lit a moment — each time it's asked (`at`), the same
-  // task again included.
+  // The task asked for: opened, scrolled to, lit a moment — each time it's asked (`at`), the same task again included.
   const [lit, setLit] = useState<number | null>(null)
   useEffect(() => {
     if (!focus) return
-    setMode('tasks')
     setOpen((o) => ({ ...o, [focus.n]: true }))
     setLit(focus.n)
     const scroll = setTimeout(() => window.document.getElementById(`plan-task-${focus.n}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 250)
@@ -79,40 +75,25 @@ export default function PlanView({
   }, [focus?.at])
   if (plan.tasks.length === 0)
     return (
-      <>
-        {document}
+      <div className="mx-auto w-full max-w-[72ch] px-6 pt-6 pb-10">
+        <Md text={untitled(text)} className="doc-page" />
         {writing && <PlanWriting />}
-      </>
+      </div>
     )
 
   const current = plan.tasks.findIndex((x) => x.state !== 'done')
   const all = plan.tasks.length
+  const page = untitled([plan.brief, plan.after].filter(Boolean).join('\n\n'))
 
   return (
-    <div className="flex flex-col py-1">
-      <div className="flex shrink-0 flex-col gap-inline px-4 pt-1 pb-row">
-        <div className="flex h-8 items-center gap-row">
-          <h3 className="min-w-0 flex-1 truncate heading-sm text-default">
+    <div className="@container">
+      <div className="grid grid-cols-1 gap-8 px-4 pt-4 pb-10 @3xl:grid-cols-[minmax(0,1fr)_minmax(0,300px)]">
+        <aside aria-label={t('planView.tasks')} className="flex min-w-0 flex-col gap-2 self-start @3xl:sticky @3xl:top-0 @3xl:order-2 @3xl:border-l @3xl:border-subtle @3xl:pl-6">
+          <h3 className="flex h-8 items-center heading-sm text-strong">
             {current < 0 ? t('planView.allDone', { count: all }) : t('planView.at', { n: current + 1, total: all })}
           </h3>
-          <Tabs
-            label={t('planView.view')}
-            value={mode}
-            onChange={setMode}
-            tabs={[
-              { id: 'tasks', name: t('planView.tasks') },
-              { id: 'text', name: t('planView.asText') },
-            ]}
-          />
-        </div>
-        {mode === 'tasks' && <Milestones steps={plan.tasks.map((x, i) => (x.state === 'done' ? 'done' : i === current ? 'active' : 'todo'))} labels={plan.tasks.map((x) => x.title)} />}
-      </div>
-
-      {mode === 'text' ? (
-        <MessageProse text={text} links={{}} className="max-w-[70ch] px-4 py-2" />
-      ) : (
-        <>
-          <Timeline label={t('planView.tasks')} className="px-3 pt-1">
+          <Milestones steps={plan.tasks.map((x, i) => (x.state === 'done' ? 'done' : i === current ? 'active' : 'todo'))} labels={plan.tasks.map((x) => x.title)} />
+          <Timeline label={t('planView.tasks')} className="-ml-1 pt-2">
             {plan.tasks.map((x, i) => {
               const isOpen = open[x.n] ?? i === current
               return (
@@ -129,21 +110,13 @@ export default function PlanView({
             })}
           </Timeline>
           {writing && <PlanWriting />}
-
-          {plan.brief && (
-            <Collapsible open={briefOpen} onOpenChange={setBriefOpen} className="flex flex-col px-4 pt-row">
-              <CollapsibleTrigger className="flex h-7 items-center gap-1.5 self-start text-xs font-medium text-subtle transition-colors duration-120 hover:text-default">
-                <ChevronRight className={cn('size-3.5 transition-transform duration-120', briefOpen && 'rotate-90')} aria-hidden />
-                {t('planView.brief')}
-              </CollapsibleTrigger>
-              <CollapsibleContent>
-                <Md text={plan.brief} className="max-w-[70ch] pb-3" />
-              </CollapsibleContent>
-            </Collapsible>
-          )}
-          {plan.after && <Md text={plan.after} className="max-w-[70ch] px-4 pb-4" />}
-        </>
-      )}
+        </aside>
+        {page && (
+          <article className="mx-auto w-full max-w-[72ch] min-w-0 px-2 @3xl:order-1">
+            <Md text={page} className="doc-page" />
+          </article>
+        )}
+      </div>
     </div>
   )
 }
