@@ -103,6 +103,7 @@ export function ChannelRow({
   muted = false,
   title,
   onClick,
+  className,
 }: {
   mark?: React.ReactNode
   name: string
@@ -116,6 +117,8 @@ export function ChannelRow({
   muted?: boolean
   title?: string
   onClick: () => void
+  /** its height, under a project's branch (columns.tsx) */
+  className?: string
 }): React.JSX.Element {
   return (
     <Row
@@ -126,7 +129,7 @@ export function ChannelRow({
       selected={selected}
       size={sub ? undefined : 'sm'}
       trailing={waiting > 0 ? <Count n={waiting} tone="alert" /> : working ? <StateDot state="active" size="md" /> : null}
-      className={cn('text-sm', !sub && 'gap-2', selected ? 'text-strong' : 'text-subtle', waiting > 0 && !selected && 'font-semibold text-strong', muted && !selected && waiting === 0 && 'text-faint')}
+      className={cn('text-sm', !sub && 'gap-2', selected ? 'text-strong' : 'text-subtle', waiting > 0 && !selected && 'font-semibold text-strong', muted && !selected && waiting === 0 && 'text-faint', className)}
     >
       {name}
     </Row>

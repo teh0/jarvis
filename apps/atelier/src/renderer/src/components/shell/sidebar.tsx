@@ -128,14 +128,15 @@ export function Sidebar({
                     aria-expanded={open}
                     className={cn(
                       'flex h-8 w-full min-w-0 items-center gap-2 rounded-control pr-8 pl-2 text-left text-sm transition-colors duration-120',
-                      here === p.path && !items ? 'bg-selected text-strong' : 'text-subtle hover:bg-hover hover:text-default',
-                      here === p.path && 'text-strong',
+                      here === p.path && !items ? 'bg-selected text-strong' : 'text-default hover:bg-hover hover:text-strong',
                     )}
                   >
-                    <ChevronRight className={cn('size-3 shrink-0 text-faint transition-transform duration-150', open && 'rotate-90')} />
                     <ProjectSquare project={p.path} name={p.name} size={18} radius="5px" plain className={cn(setup && 'opacity-60')} />
-                    <span className="min-w-0 flex-1 truncate font-medium">{p.name}</span>
-                    {setup ? <span className="shrink-0 text-xs text-faint">{setup.ready ? t('shell.setupReady') : t('shell.setupUnderway')}</span> : <Count n={n} tone="alert" />}
+                    <span className="min-w-0 truncate font-medium">{p.name}</span>
+                    {/* Its '⌄' after its name, as Linear's teams: the squares stand in one column, the places under them one step in. */}
+                    <ChevronRight className={cn('size-3 shrink-0 text-faint transition-transform duration-150', open && 'rotate-90')} />
+                    <span className="flex-1" />
+                    {setup ? <span className="shrink-0 text-xs text-faint">{setup.ready ? t('shell.setupReady') : t('shell.setupUnderway')}</span> : !open && <Count n={n} tone="alert" />}
                   </Pressable>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
@@ -148,7 +149,7 @@ export function Sidebar({
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </div>
-                {items && <div className="ml-4 flex flex-col gap-0.5 pt-0.5 pb-2 pl-2">{items}</div>}
+                {items && <div className="flex flex-col gap-px pt-px pb-2 pl-5">{items}</div>}
               </div>
             )
           })}
