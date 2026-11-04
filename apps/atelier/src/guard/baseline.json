@@ -10,9 +10,8 @@
     }
   },
   "arbitraryColorValues": {
-    "total": 8,
+    "total": 7,
     "files": {
-      "apps/atelier/src/renderer/src/components/conversation/agents.tsx": 1,
       "apps/atelier/src/renderer/src/components/conversation/stream.tsx": 1,
       "apps/atelier/src/renderer/src/components/conversation/thread.tsx": 1,
       "apps/atelier/src/renderer/src/components/mission/ticketPanel.tsx": 2,

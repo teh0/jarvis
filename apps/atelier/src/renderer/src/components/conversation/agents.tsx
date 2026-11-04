@@ -9,7 +9,6 @@ import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'
 import { navigation } from '@/lib/navigation'
-import { StateDot } from '@/components/ui/state-dot'
 import { AuthorAvatar, authorColor, roleName, roleOf, roleThe, type Author } from '@/components/conversation/members'
 import { verbOf, doingOf } from '@/components/conversation/tools'
 import type { Ctx } from '@/components/conversation/blocks'
@@ -95,11 +94,11 @@ export function TypingDots({ className }: { className?: string }): React.JSX.Ele
 }
 
 /**
- * A subagent in the conversation (GLOSSARY.md, 'Agent in the thread'): one live line under the message of mine that
- * sent it, as a thread's start on Discord — its face, its role in its colour, its task in words, for how long; while
- * it works the dots and what it does right now, once back what it says to you (`personLine`, as in the team view: never
- * its report's English, read in full in its thread), a red mark when it failed;
- * 'n actions · Open thread ›' opens its thread in the right panel.
+ * A subagent in the conversation (GLOSSARY.md, 'Agent in the thread'): one live line of activity under the message of
+ * mine that sent it, as Linear's — its tile, its role, its task in words; while it works the dots and what it does right
+ * now, once back what it says to you (`personLine`, as in the team view: never its report's English, read in full in its
+ * thread), in grey, a red word when it failed; for how long at the right, its actions on hover. A click opens its thread
+ * in the right panel.
  */
 export function AgentLine({ item, ctx }: { item: Extract<ChatItem, { kind: 'agent' }>; ctx: Ctx }): React.JSX.Element {
   const c = item.call
@@ -114,36 +113,37 @@ export function AgentLine({ item, ctx }: { item: Extract<ChatItem, { kind: 'agen
   const doing = useAgentDoing(ctx, item, running)
   const said = running ? doing : personLine(item, null, { taskShown: true })
   return (
-    <div className="my-1 flex w-full max-w-thread min-w-0 items-stretch">
+    <div className="flex w-full max-w-thread min-w-0 items-center">
+      {/* One line of activity, as Linear's (Theo, 2026-11-04: « énormément de blocs qui s'enchaînent »): no card —
+          its tile, who, its task, then what it does or says in grey; how long and the way to its thread at the right. */}
       <Pressable
         onClick={() => openAgentThread(ctx, item)}
-        className="group/agent @container flex min-w-0 flex-1 flex-col gap-1 rounded-card bg-surface-highest px-3 py-2.5 text-left transition-colors duration-120 hover:bg-[color-mix(in_oklab,var(--bg-surface-highest),var(--text-strong)_4%)]"
+        title={t('conversation.openThread')}
+        className="group/agent -mx-2 flex h-8 min-w-0 flex-1 items-center gap-2 rounded-control px-2 text-left text-sm transition-colors duration-120 hover:bg-hover"
       >
-        <span className="flex min-w-0 items-center gap-2">
-          <AuthorAvatar author={author} size={24} />
-          <span className="shrink-0 text-sm font-medium" style={{ color: authorColor(author) }}>
-            {roleName(role)}
-          </span>
-          <span className="min-w-0 truncate text-sm text-default">{s(c.input.description)}</span>
-          <span className="flex-1" />
-          {elapsed >= 1000 && <span className="shrink-0 font-mono text-xs text-subtle tabular-nums">{formatDuration(elapsed)}</span>}
+        <AuthorAvatar author={author} size={18} working={running} />
+        <span className="shrink-0 font-medium" style={{ color: authorColor(author) }}>
+          {roleName(role)}
         </span>
-        <span className="flex min-w-0 items-center gap-2 pl-8 text-sm">
-          {running ? <TypingDots className="text-default" /> : failed && <StateDot state="danger" />}
-          <span className={cn('min-w-0 flex-1 truncate', running ? 'text-default' : 'text-subtle')}>
-            {failed && <span className="text-danger-text">{t('conversation.agent.failed')}{said && ' · '}</span>}
-            {!failed && asks && <span className="text-default">{t('conversation.agent.asks')}{said && ' · '}</span>}
-            {said}
+        <span className="min-w-0 shrink truncate text-default">{s(c.input.description)}</span>
+        {(said || failed || asks) && (
+          <span className="flex min-w-0 flex-1 items-center gap-1.5 text-muted">
+            <span aria-hidden className="shrink-0 text-faint">·</span>
+            {running && <TypingDots />}
+            <span data-slot="agent-said" className="min-w-0 truncate">
+              {failed && <span className="text-danger-text">{t('conversation.agent.failed')}{said && ' · '}</span>}
+              {!failed && asks && <span className="text-default">{t('conversation.agent.asks')}{said && ' · '}</span>}
+              {said}
+            </span>
           </span>
-          <span className="flex shrink-0 items-center gap-1 text-xs text-subtle transition-colors duration-120 group-hover/agent:text-default">
-            {actions > 0 && <span className="font-mono tabular-nums @max-sm:hidden">{t('conversation.agent.actions', { count: actions })} ·</span>}
-            {t('conversation.openThread')}
-            <ChevronRight className="size-3.5" />
-          </span>
-        </span>
+        )}
+        <span className="flex-1" />
+        {actions > 0 && <span className="shrink-0 text-xs text-faint tabular-nums opacity-0 transition-opacity duration-120 group-hover/agent:opacity-100">{t('conversation.agent.actions', { count: actions })}</span>}
+        {elapsed >= 1000 && <span className="shrink-0 text-xs text-faint tabular-nums">{formatDuration(elapsed)}</span>}
+        <ChevronRight aria-hidden className="size-3.5 shrink-0 text-faint transition-colors duration-120 group-hover/agent:text-default" />
       </Pressable>
       {running && item.taskId && (
-        <Button variant="quiet" size="inline" type="button" onClick={() => void window.atelier.chat.stopTask(ctx.chatKey, item.taskId ?? '')} className="ml-1 self-center rounded-control px-2 py-1 text-xs font-normal">
+        <Button variant="quiet" size="inline" type="button" onClick={() => void window.atelier.chat.stopTask(ctx.chatKey, item.taskId ?? '')} className="ml-1 rounded-control px-2 py-1 text-xs font-normal">
           {t('conversation.agent.stop')}
         </Button>
       )}

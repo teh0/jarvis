@@ -20,10 +20,10 @@ const agent = (type: string, description: string, result: string): Extract<ChatI
   progress: null,
 })
 const ctx: Ctx = { cwd: '/tmp/p', links: {}, chatKey: '', project: 'p' }
-/** The words under its name once back: its line's second row, without its count and its link. */
+/** The words beside its task once back, without its count and its link. */
 const saidBy = (item: Extract<ChatItem, { kind: 'agent' }>): string => {
   const { container } = render(<AgentLine item={item} ctx={ctx} />)
-  return container.querySelector('.pl-8 .flex-1')?.textContent ?? ''
+  return container.querySelector('[data-slot=agent-said]')?.textContent ?? ''
 }
 
 describe("a subagent's line once back, in the conversation", () => {
