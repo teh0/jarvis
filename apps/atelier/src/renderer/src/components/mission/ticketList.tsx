@@ -11,7 +11,7 @@ import '@/components/ui/shimmer.css'
 import { RelativeTime } from '@/components/ui/misc'
 import { Pill, type PillTone } from '@/components/ui/pill'
 import type { Phase } from '@/components/ui/row'
-import { Card } from '@/components/ui/card'
+import { Pressable } from '@/components/ui/pressable'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { CheckCircleFill, CircleDashedFill, PackageFill, PlayCircleFill, XCircleFill, type LucideIcon } from '@/components/ui/icons'
@@ -54,7 +54,7 @@ export const ticketOrder = (m: MissionView): TicketRow[] => GROUPS.flatMap((g) =
 
 /**
  * The groups, each a category as the side column's — its state's glyph, its word grey as typed, how many beside it —,
- * over its cards, stacked.
+ * over its rows, as Linear's issue list.
  */
 export function TicketList({ mission: m, ctx, onOpen }: { mission: MissionView; ctx: Ctx; onOpen: (id: string, tab?: TicketTab) => void }): React.JSX.Element {
   if (m.tickets.length === 0) return <EmptyState>{t('mission.noTickets')}</EmptyState>
@@ -71,7 +71,7 @@ export function TicketList({ mission: m, ctx, onOpen }: { mission: MissionView; 
               {t(`mission.home.group.${g}`)}
               <span className="tabular-nums">{list.length}</span>
             </h3>
-            <div className="mt-space-xs flex flex-col gap-space-xs">
+            <div className="mt-1 flex flex-col">
               {list.map((x) => (
                 <TicketCard key={x.id} ticket={x} mission={m} ctx={ctx} onOpen={(tab) => onOpen(x.id, tab)} />
               ))}
@@ -84,12 +84,11 @@ export function TicketList({ mission: m, ctx, onOpen }: { mission: MissionView; 
 }
 
 /**
- * A ticket's card, raised (Theo: 'the block of a task doesn't look like much'): its title first, strong, on two lines
- * at most; under it what it waits for or what its agent does now, grey, two lines at most; at its foot its id and its
- * age, and at its right its state in a pill — what waits on you in amber, a phase at work in its colour, shipped green —
- * with 'Test' when it waits on your test. Its state changes its skin (the kit Card's `skin`): waiting on you, a faint
- * still amber; at work, a faint wash of its phase and a band of light crossing it. The whole card opens it on the tab
- * its state calls for, 'Test' on the demo. A dropped one sinks, its title struck.
+ * A ticket as a row of Linear's issue list (Theo, 2026-11-04: the side tabs, as Linear): its id in grey mono, its title,
+ * its state in a pill — what waits on you in amber, a phase at work in its colour, shipped green —, 'Test' when it waits
+ * on your test, the face of the agent at work, its age; under it, on one grey line, what it waits for or what its agent
+ * does now. Flat, lit under the pointer; the whole row opens it on the tab its state calls for, 'Test' on the demo. A
+ * dropped one is struck.
  */
 export function TicketCard({ ticket: x, mission: m, ctx, onOpen }: { ticket: TicketRow; mission: MissionView; ctx: Ctx; onOpen: (tab?: TicketTab) => void }): React.JSX.Element {
   const runs = m.runs.filter((r) => r.ticket === x.id && !r.ended_at && !r.parent)
@@ -108,51 +107,41 @@ export function TicketCard({ ticket: x, mission: m, ctx, onOpen }: { ticket: Tic
     : dropped && x.drop_reason ? plainText(x.drop_reason)
     : null
   return (
-    <Card tone={dropped ? 'sunken' : 'raised'} skin={waiting ? 'attention' : phase} onClick={() => onOpen()} label={x.title} className="p-space-md">
-      <div className="flex flex-col gap-1.5">
-        <div className="flex items-start gap-2">
-          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-            <h4 className={cn('line-clamp-2 text-md font-medium text-strong', dropped && 'font-normal text-faint line-through')}>{x.title}</h4>
-            {line && <div className="line-clamp-2 text-sm text-subtle">{line}</div>}
-          </div>
-          {run && <AuthorAvatar author={{ kind: 'agent', role: roleOf(run.agent) }} size={28} working className="mt-0.5" />}
-        </div>
-        <div className="mt-1 flex min-h-7 items-center gap-2 text-xs text-faint">
-          <span className="font-mono">{missionTicketTag(m, x.id)}</span>
-          <span aria-hidden>·</span>
-          <RelativeTime date={x.updated_at} />
-          <span className="ml-auto flex items-center gap-2">
-            <Pill tone={tone} size="sm">{capitalize(word)}</Pill>
-            {waiting && x.wait_kind === 'test' && (
-              <Button size="xs" onClick={(e) => (e.stopPropagation(), onOpen('demo'))}>
-                {t('missionChannel.ticket.test')}
-              </Button>
-            )}
-          </span>
-        </div>
+    <div className="group relative flex min-w-0 flex-col gap-0.5 rounded-control px-2 py-2 transition-colors duration-120 hover:bg-hover">
+      {/* The whole row opens it; its own button stands above this cover (no button inside a button). */}
+      <Pressable aria-label={x.title} onClick={() => onOpen()} className="absolute inset-0 rounded-control outline-none focus-visible:ring-2 focus-visible:ring-focus" />
+      <div className="pointer-events-none relative flex min-w-0 items-center gap-2.5 [&_button]:pointer-events-auto">
+        <span className="w-8 shrink-0 font-mono text-xs text-faint">{missionTicketTag(m, x.id)}</span>
+        <span className={cn('min-w-0 flex-1 truncate text-sm text-strong', dropped && 'text-faint line-through')} title={x.title}>{x.title}</span>
+        <Pill tone={tone} size="sm">{capitalize(word)}</Pill>
+        {waiting && x.wait_kind === 'test' && (
+          <Button size="xs" onClick={() => onOpen('demo')}>
+            {t('missionChannel.ticket.test')}
+          </Button>
+        )}
+        {run && <AuthorAvatar author={{ kind: 'agent', role: roleOf(run.agent) }} size={20} working />}
+        <RelativeTime date={x.updated_at} className="shrink-0 text-xs whitespace-nowrap text-faint" />
       </div>
-    </Card>
+      {line && <div className="pointer-events-none relative min-w-0 truncate pl-10.5 text-xs text-muted">{line}</div>}
+    </div>
   )
 }
 
 /**
- * Who is at work on a ticket and what it does now, live (Theo, 2026-10-29: the raw task in English « pas très belle »,
- * « se faire plaisir au niveau des anims »): its name in its colour and the dots of someone typing — its picture is its
- * face at the card's right, its look going side to side, alone (Theo: the face here as well was « too much »); under them what it does in words, a
- * light crossing it, each new action fading in. Never its raw task: 'starting' until its first call is read.
+ * Who is at work on a ticket and what it does now, live, on one line (Theo, 2026-10-29: the raw task in English « pas
+ * très belle »): its name in its colour, the dots of someone typing, then what it does in words, a light crossing it,
+ * each new action fading in — its face stands at the row's right. Never its raw task: 'starting' until its first call is read.
  */
 function AgentDoing({ run, ctx }: { run: MissionView['runs'][number]; ctx: Ctx }): React.JSX.Element {
   const doing = useAgentNow(ctx.chatKey, ctx.project, ctx.cwd, run.id, true)
   const author = { kind: 'agent', role: roleOf(run.agent) } as const
   return (
-    <span className="flex min-w-0 flex-col gap-1">
-      <span className="flex min-w-0 items-center gap-2 text-xs">
-        <span className="truncate font-medium" style={{ color: authorColor(author) }}>
-          {roleName(author.role)}
-        </span>
-        <TypingDots />
+    <span className="flex min-w-0 items-center gap-2">
+      <span className="shrink-0 font-medium" style={{ color: authorColor(author) }}>
+        {roleName(author.role)}
       </span>
-      <span key={doing.id} className="anim-appear line-clamp-2 shimmer-text">
+      <TypingDots />
+      <span key={doing.id} className="anim-appear min-w-0 truncate shimmer-text">
         {doing.text || t('conversation.agent.starting')}
       </span>
     </span>
