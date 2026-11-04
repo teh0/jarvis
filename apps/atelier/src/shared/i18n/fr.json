@@ -1162,6 +1162,7 @@
     }
   },
   "conversation": {
+    "commands": { "title": "Lancer un workflow" },
     "jarvis": "Jarvis",
     "placeholder": "Envoyer un message dans #{{channel}}",
     "drop": {

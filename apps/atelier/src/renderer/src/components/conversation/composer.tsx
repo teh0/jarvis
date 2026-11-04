@@ -12,6 +12,7 @@ import { MediaViewer, type Media } from '@/components/ui/media-viewer'
 import { Textarea } from '@/components/ui/textarea'
 import { InputFrame } from '@/components/ui/input'
 import { Pill } from '@/components/ui/pill'
+import { CommandMenu, commandsFor, useFlowCommands } from './commandMenu'
 
 // ── The message box ────────────────────────────────────────────────────────
 
@@ -164,6 +165,18 @@ export function Composer({
     box.current?.focus()
   }
 
+  // A workflow's command, offered while the message starts with `@` (commandMenu.tsx); Escape puts the offer away.
+  const commands = useFlowCommands()
+  const offered = commandsFor(text, commands)
+  const [lit, setLit] = useState(0)
+  const [hush, setHush] = useState('')
+  const menu = offered.length > 0 && hush !== text
+  useEffect(() => setLit(0), [text])
+  const pickCommand = (name: string): void => {
+    setText(`@${name} `)
+    box.current?.focus()
+  }
+
   const ready = text.trim() !== '' || images.length > 0 || files.length > 0
   // A quote chosen: the box takes the focus, to write what goes with it.
   useEffect(() => {
@@ -246,7 +259,8 @@ export function Composer({
           </Button>
         </div>
       )}
-      <div className="flex min-w-0 flex-col">
+      <div className="relative flex min-w-0 flex-col">
+        {menu && <CommandMenu commands={offered} lit={lit} onLight={setLit} onPick={(c) => pickCommand(c.name)} />}
         {/* The quote waiting, joined to the top of the bar as Discord's 'Replying to …'. */}
         {quote && (
           <div className="flex min-w-0 items-start gap-2.5 rounded-t-control bg-input py-2 pr-2 pl-2.5">
@@ -301,6 +315,21 @@ export function Composer({
                 }
               }}
               onKeyDown={(e) => {
+                if (menu && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+                  e.preventDefault()
+                  setLit((k) => (k + (e.key === 'ArrowDown' ? 1 : offered.length - 1)) % offered.length)
+                  return
+                }
+                if (menu && (e.key === 'Enter' || e.key === 'Tab') && !e.nativeEvent.isComposing) {
+                  e.preventDefault()
+                  pickCommand(offered[Math.min(lit, offered.length - 1)].name)
+                  return
+                }
+                if (menu && e.key === 'Escape') {
+                  e.preventDefault()
+                  setHush(text)
+                  return
+                }
                 if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
                   e.preventDefault()
                   go()

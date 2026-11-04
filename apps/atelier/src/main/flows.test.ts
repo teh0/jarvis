@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { checkFlow, parseFlow } from '../shared/flow'
+import { checkFlow, commandOf, flowCommands, parseFlow } from '../shared/flow'
 import { TICKET_STEPS } from '../shared/entities'
 
 /**
@@ -32,5 +32,24 @@ describe("Jarvis's workflows", () => {
 
   it.each(flows)('%s names only steps, agents and skills that exist', (name) => {
     expect(checkFlow(readFileSync(join(ROOT, 'skills', name, 'flow.yaml'), 'utf8'), agents, skills, flows)).toEqual([])
+  })
+
+  // The workflows the person launches by a command, read from the files: a top workflow written as a skill.
+  it('offers a command for each top workflow written as a skill, none for one plugged into another', () => {
+    const load = (n: string): string | null => (existsSync(join(ROOT, 'skills', n, 'flow.yaml')) ? readFileSync(join(ROOT, 'skills', n, 'flow.yaml'), 'utf8') : null)
+    const names = flowCommands({ flows: flows.map((n) => parseFlow(load(n) as string, load)), agents: [], skills: skills.map((name) => ({ name, description: '' })) }).map((c) => c.name)
+    expect(names).toContain('mission')
+    expect(names).not.toContain('create-project')
+    expect(names).not.toContain('foundation-product')
+  })
+})
+
+describe('a command in the chat', () => {
+  it("is the message's first word, a known workflow, with what follows", () => {
+    expect(commandOf('@mission découpe la jauge', ['mission'])).toEqual({ name: 'mission', rest: 'découpe la jauge' })
+    expect(commandOf('  @mission  ', ['mission'])).toEqual({ name: 'mission', rest: '' })
+    expect(commandOf('lance @mission', ['mission'])).toBeNull()
+    expect(commandOf('@missions', ['mission'])).toBeNull()
+    expect(commandOf('@retro', ['mission'])).toBeNull()
   })
 })

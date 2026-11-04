@@ -130,3 +130,26 @@ export function bricks(flows: Step[]): Map<string, string[]> {
   for (const f of flows) visit(f.id, f)
   return new Map([...plugs].filter(([, by]) => by.length > 1))
 }
+
+/** A workflow the person launches from the chat, by its command (`@mission`): its name, its title, when it's for. */
+export type FlowCommand = { name: string; title: string; description: string }
+
+/**
+ * The workflows one launches by a command (Theo, 2026-11-04: brain suggests them, the person types them): every
+ * workflow at the top — written as a skill, plugged into no other —, read from the files, never a list kept by hand.
+ */
+export function flowCommands(w: Workflows): FlowCommand[] {
+  const plugged = new Set(w.flows.flatMap((f) => walkSteps(f).map(({ step }) => step.flow).filter((x): x is string => !!x)))
+  return w.flows
+    .filter((f) => !plugged.has(f.id))
+    .flatMap((f) => {
+      const skill = w.skills.find((s) => s.name === f.id)
+      return skill ? [{ name: f.id, title: f.title, description: skill.description }] : []
+    })
+}
+
+/** The command a message starts with (`@mission` and what follows), if it names one of `names`; else null. */
+export function commandOf(text: string, names: readonly string[]): { name: string; rest: string } | null {
+  const m = /^@([a-z][a-z-]*)(?:\s+([\s\S]*))?$/.exec(text.trim())
+  return m && names.includes(m[1]) ? { name: m[1], rest: (m[2] ?? '').trim() } : null
+}
