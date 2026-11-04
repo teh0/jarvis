@@ -40,7 +40,7 @@ export function NoteBrief({ mission: m }: { mission: MissionView }): React.JSX.E
   const done = m.status === 'done'
   return (
     <Card className="overflow-hidden">
-      <div className="flex min-h-10 items-center gap-inline border-b border-accent/20 bg-accent/15 px-4 py-inline">
+      <div className="flex min-h-10 items-center gap-inline border-b border-subtle px-4 py-inline">
         <JarvisMark size={20} working={m.runs.some((r) => !r.ended_at)} />
         <span className="flex-1 text-xs font-medium text-muted">{t('mission.noteBrief')}</span>
         {m.tickets.length > 0 ? <ProgressStrip tickets={m.tickets} gates={m.gates} /> : <span className="text-xs text-subtle">{missionState(m, false).word}</span>}
