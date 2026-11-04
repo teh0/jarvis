@@ -6,10 +6,9 @@ import { t } from '../../../../shared/i18n'
 import { navigation, isProjectTool, type AppId } from '@/lib/navigation'
 import { DesktopToast } from '@/components/ui/toast'
 import { ProjectSquare } from '@/components/project/projectSquare'
-import { JarvisMark } from '@/components/ui/jarvis-mark'
 import { play } from '@/components/shell/sounds'
 import { AppIcon } from '@/components/shell/appIcon'
-import { LayoutDashboard, Plus, X } from '@/components/ui/icons'
+import { Home, LayoutDashboard, Plus, X } from '@/components/ui/icons'
 import { Dialog, DialogClose, DialogSheet } from '@/components/ui/dialog'
 import { Sidebar } from '@/components/shell/sidebar'
 import { useSetupsUnderway } from '@/components/shell/setupsUnderway'
@@ -298,7 +297,7 @@ export default function Shell({
                 <AppScreen app={place.app} />
               ) : (
                 <>
-                  <PageHeader size="shell" mark={<JarvisMark size={20} />} title={t('shell.home')} />
+                  <PageHeader size="shell" mark={<Home />} title={t('shell.home')} />
                   <HomeRecap home={home} talks={talks} projects={projects} you={you} onOpen={openChannel} onProject={openProject} />
                 </>
               )
