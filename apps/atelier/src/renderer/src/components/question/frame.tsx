@@ -15,7 +15,7 @@ export function QuestionFrame({ waiting, children }: { waiting: boolean; childre
       data-question
       className={cn(
         cardClass('top'),
-        'flex w-full max-w-thread min-w-0 flex-col gap-4 overflow-hidden border border-subtle p-4',
+        'mt-3 flex w-full max-w-thread min-w-0 flex-col gap-4 overflow-hidden border border-subtle p-4',
         waiting && 'border-normal',
       )}
     >
