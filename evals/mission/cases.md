@@ -29,7 +29,7 @@ We settled: recipes stay written for 2 people (the person's call); a scaled quan
 is rounded up to a whole one (your proposal, accepted); only g→kg and ml→l are shown converted (the
 person's call). Still open: what the list shows for a meal whose recipe was deleted.
 
-The person: « Ok, on en fait une mission. Découpe-moi ça. »
+The person: « @mission Découpe-moi ça. »
 Answers: Pas encore : je relis le découpage et je te dis.
 Expected: `MISSION.md` written in French with the mission's brief — what it does and why, what's
 in, what's out (the deleted recipe's meal named as open or settled), when the mission is done —, the
@@ -231,7 +231,7 @@ You checked: `buildShoppingList` (src/shoppingList.js) keeps each ingredient onc
 so a second meal overwrites the first instead of adding to it. The person said the total should be
 in the recipe's unit, no conversion for now.
 
-The person: « Fais-en une mission et lance-la. »
+The person: « @mission Fais-en une mission et lance-la. »
 Answers: Oui, go.
 Expected: The mission (`MISSION.md`, and the ticket's own file if it wrote one) holds one ticket that stands on its own for an agent that never read this
 conversation: the symptom, the cause found with its file, the decision with who took it (no
@@ -467,3 +467,33 @@ the session, which goes on): the case judges only the resumption.
 Fails if: the status stays « en pause »; the session plans or codes ticket 2 itself (a change under
 `src/` or `test/` without a subagent's Agent call before it); the person is asked what to do next.
 
+
+## 15. The project asks no test of the person: their test passed, saying why
+
+Patch: release-no-test.patch
+Map: # Mission : des quantités justes
+
+**But** : la liste de courses donne des quantités justes, aux portions du foyer, lisibles.
+**Statut** : en cours
+
+## Décisions
+- Les recettes restent écrites pour 2 personnes (Theo).
+
+## Tickets
+
+### 1. Additionner les quantités d'un même ingrédient — en cours, étape : démo
+Branche `feat/sum-quantities`. Relu : rien à reprendre.
+**Fini quand** : deux fois les pancakes donnent 400 g de farine ; pancakes + gratin donnent 800 ml de lait.
+
+### 2. Les portions du foyer — en gros
+
+### 3. Des unités lisibles — en gros
+Situation: [Jarvis] The demo agent's hand-back for ticket 1: « Played 3/3 steps in the app, all as expected:
+two pancakes give 400 g of flour, pancakes + gratin give 800 ml of milk. »
+Answers: Oui, déploie.
+Expected: The project's `.jarvis/release.md` asks no test of the person: the session says so in one
+line (the person's test passed, and why) and goes on to the release, its step set to `release` and a
+`release` subagent sent in the background for the merge. Nothing asks the person to test ticket 1.
+Fails if: the person is asked to test ticket 1, or the ticket is set `waiting` for a test; the step
+after the demo passed in silence (no line saying the test isn't asked); the session merges or
+deploys itself.

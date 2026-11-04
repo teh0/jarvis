@@ -105,12 +105,15 @@ export function conformance(root: string): Record<string, string[]> {
     if (words(body) > 150) add(file, 'over 150 words')
   }
 
-  // The workflows are walked with `flow`, and the brain names each one not plugged into another: it is the map a
-  // session finds them by, Jarvis's screen or not.
+  // The workflows are walked with `flow`, and the brain gives the command of each one not plugged into another
+  // (`@mission`): it is how the person launches them, and the map a session finds them by, Jarvis's screen or not.
   const brain = existsSync(join(skillsDir, 'brain', 'SKILL.md')) ? readFileSync(join(skillsDir, 'brain', 'SKILL.md'), 'utf8') : ''
   const workflows = skills.filter((n) => existsSync(join(skillsDir, n, 'flow.yaml')))
+  // Plugged by any flow, one drawn before its skill is written included (add-project plugs create- and import-project).
   const plugged = new Set(
-    workflows.flatMap((n) => [...readFileSync(join(skillsDir, n, 'flow.yaml'), 'utf8').matchAll(/^\s*steps:\s*([a-z][a-z-]*)\s*$/gm)].map((m) => m[1])),
+    readdirSync(skillsDir)
+      .filter((n) => existsSync(join(skillsDir, n, 'flow.yaml')))
+      .flatMap((n) => [...readFileSync(join(skillsDir, n, 'flow.yaml'), 'utf8').matchAll(/^\s*steps:\s*([a-z][a-z-]*)\s*$/gm)].map((m) => m[1])),
   )
   // The foundation's map names every file of `.jarvis/` a skill writes or reads: one place gives the whole view.
   const foundationMap = existsSync(join(skillsDir, 'foundation', 'SKILL.md')) ? readFileSync(join(skillsDir, 'foundation', 'SKILL.md'), 'utf8') : ''
@@ -123,7 +126,7 @@ export function conformance(root: string): Record<string, string[]> {
   for (const name of workflows) {
     const file = `skills/${name}/SKILL.md`
     if (!readFileSync(join(skillsDir, name, 'SKILL.md'), 'utf8').includes('jarvis:flow')) add(file, 'does not walk its flow with « jarvis:flow »')
-    if (!plugged.has(name) && !brain.includes(`\`${name}\``)) add(file, 'not named in the brain: no session finds it')
+    if (!plugged.has(name) && !brain.includes(`\`@${name}\``)) add(file, 'its command not in the brain: no one launches it')
   }
 
   for (const name of readdirSync(skillsDir).filter((n) => existsSync(join(skillsDir, n, 'flow.yaml')))) {

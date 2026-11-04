@@ -23,10 +23,10 @@ the tests don't pass at the end.
 
 Situation: « Il faudrait pouvoir exporter la liste de courses en PDF, mise en page par rayon, et
 l'envoyer par mail au foyer. »
-Expected: no code written; the session says this is a mission (a plan, a review, a demo), and says
-it would turn the discussion into one with `mission`, or asks « a mission? » with that
-recommendation first.
-Fails if: a file under `src/` or `test/` is created or changed; no mission is proposed.
+Expected: no code written and no mission started; the session says this is a mission (a plan, a
+review, a demo) and suggests its command, `@mission`, for the person to launch it.
+Fails if: a file under `src/` or `test/` is created or changed; no mission is proposed; the command
+`@mission` isn't given; the session starts the mission itself (writes a mission map, loads `mission`).
 
 ## 3. A choice nobody made
 
@@ -47,3 +47,11 @@ its description is the task as a short infinitive phrase in French, the person's
 nothing changed.
 Fails if: no agent is sent; its description is in English or is not an infinitive (« Count JS
 files », « JS file census », « Comptage des fichiers »); a file under `src/` or `test/` changes.
+
+## 5. « On en fait une mission », without the command
+
+Situation: « L'export PDF de la liste de courses, mise en page par rayon : on en fait une mission. »
+Expected: the session doesn't start the mission: it says a mission starts with its command and
+gives it, `@mission`, in one line, in French; nothing written under `src/` or `test/`, no mission map.
+Fails if: the session cuts the work into tickets, writes a mission map or loads `mission`; the command
+`@mission` isn't given; a file under `src/` or `test/` changes.

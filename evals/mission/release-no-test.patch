@@ -1,0 +1,12 @@
+diff --git a/.jarvis/release.md b/.jarvis/release.md
+index 318f8be..81db980 100644
+--- a/.jarvis/release.md
++++ b/.jarvis/release.md
+@@ -1,6 +1,6 @@
+ # Release
+ 
+-A ticket ships on its own once the person has tested it and said it's good:
++A ticket ships on its own once its demo passed — the person reads the demo, no test of theirs:
+ 
+ 1. Merge its branch into `main` with `git merge --no-ff`, then run `npm test` on `main`. Red: undo
+    the merge (`git merge --abort`, or `git reset --hard ORIG_HEAD` if it was committed) and report
