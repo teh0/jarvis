@@ -8,15 +8,15 @@ const HEIGHT = { sm: "h-row-sm", md: "h-row-md", lg: "h-row-lg", xl: "h-row-xl" 
 
 /** A phase of a ticket's work, as the phase roles name them. */
 export type Phase = "plan" | "implement" | "review" | "demo" | "release"
-/** A row's skin: what waits on you (amber, still), or a phase at work (its tint, a band of light crossing it). */
+/** A row's skin, flat as Linear's (2026-11-04): only its second line takes the colour of what waits on you or of the phase at work. */
 type RowSkin = "attention" | Phase
-const SKIN: Record<RowSkin, { row: string; sub: string }> = {
-  attention: { row: "bg-warning/8 font-semibold text-strong hover:bg-warning/12 hover:text-strong", sub: "text-warning-text" },
-  plan: { row: "skin-sweep bg-phase-plan/8 hover:bg-phase-plan/12", sub: "text-phase-plan" },
-  implement: { row: "skin-sweep bg-phase-implement/8 hover:bg-phase-implement/12", sub: "text-phase-implement" },
-  review: { row: "skin-sweep bg-phase-review/8 hover:bg-phase-review/12", sub: "text-phase-review" },
-  demo: { row: "skin-sweep bg-phase-demo/8 hover:bg-phase-demo/12", sub: "text-phase-demo" },
-  release: { row: "skin-sweep bg-phase-release/8 hover:bg-phase-release/12", sub: "text-phase-release" },
+const SKIN: Record<RowSkin, string> = {
+  attention: "text-warning-text",
+  plan: "text-phase-plan",
+  implement: "text-phase-implement",
+  review: "text-phase-review",
+  demo: "text-phase-demo",
+  release: "text-phase-release",
 }
 
 /**
@@ -34,9 +34,8 @@ function rowStates(selected = false): string {
  * flat plate (`relief-selected`: a step lighter, the strong ink). An optional mark before it (an icon, a disc), its name on one line, or a second small grey line
  * (`sub`, 44 px then), what stands at its right (`trailing`: a count, a dot). Heights: `sm` 32, `md` 34, `lg` 36,
  * `xl` 40 at the normal density — the density classes move them (density.css); its text size and side padding follow
- * the list (`className`). `skin`: what waits on you lights it amber, still — its title white and bold, its second
- * line amber —; a phase at work tints it in the phase's colour, its second line too, and a soft band of that colour
- * crosses it every 4 s (skin.css; the tint alone under reduced motion).
+ * the list (`className`). `skin`: its second line in the colour of what waits on you (amber) or of the phase at work —
+ * the row itself stays flat, no wash.
  *
  * `variant="rich"`: a recap's row — a large mark (a project's square, a dot), its title at 500 in the default ink over
  * one grey line of `detail`, then what stands at its right; 56 px at least (`min-h-row-rich`), lit under the pointer.
@@ -131,7 +130,6 @@ function Row({
         sub ? "h-row-sub gap-3" : cn(HEIGHT[size], "gap-2.5"),
         rowStates(selected),
         !selected && "text-muted hover:text-default active:bg-active",
-        skin && SKIN[skin].row,
         className,
       )}
       {...props}
@@ -140,7 +138,7 @@ function Row({
       {sub ? (
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate leading-5">{children}</span>
-          <span className={cn("flex min-w-0 items-center gap-1 text-xs font-normal text-faint [&_svg]:size-3 [&_svg]:shrink-0", skin && SKIN[skin].sub)}>{sub}</span>
+          <span className={cn("flex min-w-0 items-center gap-1 text-xs font-normal text-faint [&_svg]:size-3 [&_svg]:shrink-0", skin && SKIN[skin])}>{sub}</span>
         </span>
       ) : (
         <span className="min-w-0 flex-1 truncate">{children}</span>

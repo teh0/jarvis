@@ -79,7 +79,7 @@ export function TicketPanel({
   const phase = x.status === 'running' ? STEP_PHASE[x.step || live?.step || ''] : undefined
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <header data-skin={phase} className={cn('flex shrink-0 items-start gap-3 border-b border-region pt-5 pr-3 pb-4 pl-8', phase && 'skin-tint')}>
+      <header data-skin={phase} className="flex shrink-0 items-start gap-3 border-b border-region pt-5 pr-3 pb-4 pl-8">
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
           <div className="flex min-w-0 items-center gap-2.5">
             <h2 className="min-w-0 truncate heading-lg text-default" title={x.title}>{x.title}</h2>

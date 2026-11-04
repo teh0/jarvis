@@ -7,7 +7,7 @@ import { MissionDashboard } from './dashboard'
 import type { Ctx } from '@/components/mission/types'
 import { missionId, missionState, StopAll } from '@/components/mission/header'
 import type { FeedMark } from '@/components/conversation/blocks'
-import { Copy, FolderFill, FolderOpen, GitBranch, ImagesFill, InfoFill, NotebookFill, PulseFill, Rocket, RocketLaunchFill, TicketFill, X, type LucideIcon } from '@/components/ui/icons'
+import { ChevronRight, Copy, FolderFill, FolderOpen, GitBranch, ImagesFill, InfoFill, NotebookFill, PulseFill, Rocket, RocketLaunchFill, TicketFill, X, type LucideIcon } from '@/components/ui/icons'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Count, Pill } from '@/components/ui/pill'
 import { Button } from '@/components/ui/button'
@@ -66,12 +66,15 @@ export function MissionHead({
   const tone: Tone = state.attention ? 'attention' : running ? 'active' : m.status === 'done' ? 'success' : 'neutral'
   const title = m.title || t('mission.untitled')
   return (
-    <header className="@container flex h-12 shrink-0 items-center gap-3 border-b border-region pr-2 pl-4 select-none">
-      <Rocket className="size-5 shrink-0 text-muted" />
-      <h1 className="min-w-0 shrink truncate heading-sm text-default" title={title}>
+    <header className="@container flex h-11 shrink-0 items-center gap-2 border-b border-region pr-2 pl-4 select-none">
+      {/* A breadcrumb, as every page's head (ui/section-header.tsx): the project in grey, a chevron, the mission. */}
+      <span className="shrink-0 truncate text-sm text-muted">{projectName}</span>
+      <ChevronRight aria-hidden className="size-3.5 shrink-0 text-faint" />
+      <Rocket className="size-4 shrink-0 text-muted" />
+      <h1 className="min-w-0 shrink truncate text-sm font-medium text-strong" title={title}>
         {title}
       </h1>
-      <Pill tone={tone} dot>{state.word}</Pill>
+      <Pill tone={tone} size="sm" dot>{state.word}</Pill>
       <span className="min-w-0 flex-1" />
       {right}
       {/* Only when something really runs — its brain at work, or an agent —: a ticket left « in progress » by a session that

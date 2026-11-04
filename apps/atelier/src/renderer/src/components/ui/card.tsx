@@ -30,7 +30,7 @@ const LIFT_COVER = {
 } as const
 
 type Tone = keyof typeof TONE
-/** A card's skin, as the row's: what waits on you (a faint amber wash, still), or a phase at work (a faint wash of its colour, and its band of light crossing it, skin.css). */
+/** A card's state, as the row's: what waits on you, or a phase at work — kept on `data-skin` for what it holds, the card itself flat (2026-11-04, as Linear). */
 type CardSkin = "attention" | Phase
 
 /** A card's classes, for an element that must stay its own (an article, a link). */
@@ -39,7 +39,7 @@ function cardClass(tone: Tone = "raised", interactive = false): string {
 }
 
 /**
- * `skin` washes the card in its state's colour (skin.css). `label` with `onClick` makes the whole card pressable while
+ * `skin` names the card's state (`data-skin`); it draws no wash. `label` with `onClick` makes the whole card pressable while
  * it holds buttons of its own: a cover button named `label` spread under its content (no button inside a button), the
  * content letting the pointer through to it but for its own buttons and links, which stand above it.
  */
@@ -61,28 +61,27 @@ function Card({
   className?: string
   children: React.ReactNode
 }): React.JSX.Element {
-  const skinned = skin && cn("skin-tint", skin !== "attention" && "skin-sweep")
   if (href)
     return (
-      <a data-slot="card" data-skin={skin} href={href} className={cn(cardClass(tone, true), skinned, "no-underline", className)}>
+      <a data-slot="card" data-skin={skin} href={href} className={cn(cardClass(tone, true), "no-underline", className)}>
         {children}
       </a>
     )
   if (onClick && label)
     return (
-      <div data-slot="card" data-skin={skin} className={cn(cardClass(tone), "relative transition-colors duration-120", LIFT_COVER[tone], skinned, className)}>
+      <div data-slot="card" data-skin={skin} className={cn(cardClass(tone), "relative transition-colors duration-120", LIFT_COVER[tone], className)}>
         <Pressable data-slot="card-cover" aria-label={label} onClick={onClick} className="absolute inset-0 rounded-card outline-none focus-visible:ring-2 focus-visible:ring-focus" />
         <div className="pointer-events-none relative [&_a]:pointer-events-auto [&_button]:pointer-events-auto">{children}</div>
       </div>
     )
   if (onClick)
     return (
-      <Pressable data-slot="card" data-skin={skin} onClick={onClick} className={cn(cardClass(tone, true), skinned, "text-left", className)}>
+      <Pressable data-slot="card" data-skin={skin} onClick={onClick} className={cn(cardClass(tone, true), "text-left", className)}>
         {children}
       </Pressable>
     )
   return (
-    <div data-slot="card" data-skin={skin} className={cn(cardClass(tone), skinned, className)}>
+    <div data-slot="card" data-skin={skin} className={cn(cardClass(tone), className)}>
       {children}
     </div>
   )

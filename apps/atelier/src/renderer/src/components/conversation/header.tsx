@@ -17,8 +17,8 @@ export function ConversationHeader({ project, name, facts = [], right }: { proje
       project={project}
       name={name}
       crumb={<span className="font-sans text-sm">{t('desktop.discussion')}</span>}
-      // 48 px, the height of the shell's heads beside it (GLOSSARY.md, 'The screen').
-      className="h-12 justify-center py-0"
+      // 44 px, the height of every page's head (ui/section-header.tsx).
+      className="h-11 justify-center py-0"
       right={right}
       inline={
         any && (

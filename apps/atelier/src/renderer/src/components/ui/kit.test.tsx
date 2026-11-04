@@ -656,19 +656,17 @@ describe('Row', () => {
     expect(nonRoles(bubble)).toEqual([])
   })
 
-  it('takes a skin: a phase at work tinted and swept in its colour, its second line too; what waits on you amber and still', () => {
+  it('takes a skin: flat, its second line in the phase at work or in amber for what waits on you', () => {
     const { getByRole, getByText, rerender } = render(<Row skin="implement" sub="Code · construit la jauge">Jauge</Row>)
     const working = getByRole('button')
     expect(working.dataset.skin).toBe('implement')
-    expect(working.className).toContain('skin-sweep')
-    expect(working.className).toContain('bg-phase-implement/8')
+    expect(working.className).not.toContain('skin-sweep')
+    expect(working.className).not.toContain('bg-phase-implement')
     expect(getByText('Code · construit la jauge').className).toContain('text-phase-implement')
     expect(nonRoles(working)).toEqual([])
     rerender(<Row skin="attention" sub="À toi de tester">Carte</Row>)
     const waiting = getByRole('button')
-    expect(waiting.className).not.toContain('skin-sweep')
-    expect(waiting.className).toContain('bg-warning/8')
-    expect(waiting.className).toContain('text-strong')
+    expect(waiting.className).not.toContain('bg-warning')
     expect(getByText('À toi de tester').className).toContain('text-warning-text')
     rerender(<Row sub="BAS-4">Rien</Row>)
     expect(getByRole('button').dataset.skin).toBeUndefined()
@@ -781,16 +779,15 @@ describe('Card', () => {
     expect(nonRoles(container)).toEqual([])
   })
 
-  it('takes a skin: what waits on you washed amber and still, a phase at work washed and swept in its colour', () => {
+  it('names its state but stays flat, as Linear: no wash, no sweep', () => {
     const { container, rerender } = render(<Card skin="attention">À tester</Card>)
     const waiting = container.firstElementChild as HTMLElement
     expect(waiting.dataset.skin).toBe('attention')
-    expect(waiting.className).toContain('skin-tint')
-    expect(waiting.className).not.toContain('skin-sweep')
+    expect(waiting.className).not.toContain('skin-')
     rerender(<Card skin="implement">Code</Card>)
     const working = container.firstElementChild as HTMLElement
     expect(working.dataset.skin).toBe('implement')
-    expect(working.className).toContain('skin-sweep')
+    expect(working.className).not.toContain('skin-')
     expect(working.className).not.toContain('relief')
     rerender(<Card>Rien</Card>)
     expect((container.firstElementChild as HTMLElement).dataset.skin).toBeUndefined()
