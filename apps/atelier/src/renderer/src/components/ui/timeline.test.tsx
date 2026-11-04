@@ -48,7 +48,7 @@ describe('Timeline', () => {
     expect(items[0].querySelector('[data-slot=timeline-tile]')?.className).toContain('size-6')
     // A milestone: the larger tile with its halo, its sentence a step heavier.
     expect(items[1].getAttribute('data-milestone')).toBe('true')
-    expect(items[1].querySelector('[data-slot=timeline-tile]')?.className).toContain('relief-glow')
+    expect(items[1].querySelector('[data-slot=timeline-tile]')?.className).toContain('ring-current/40')
     expect(getByText('BAS-1').className).toContain('font-medium')
     expect(container.querySelector('time')?.textContent).toBe('12:44')
   })

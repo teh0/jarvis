@@ -545,11 +545,6 @@
   background-color: var(--interactive-selected);
   color: var(--text-strong);
 }
-/* A milestone's tile (ui/timeline.tsx): around the key, a soft halo of its own ink (`currentColor`, the tone its glyph
-   is written in), as the logo's squares glow. */
-@utility relief-glow {
-  box-shadow: 0 0 0 3px color-mix(in oklab, currentColor 14%, transparent), 0 0 14px color-mix(in oklab, currentColor 30%, transparent);
-}
 
 /* The typography plugin's colours (`prose`, the Markdown of a question or a panel), made for a light page: each its
    role, so it reads in every theme. */

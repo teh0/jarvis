@@ -118,7 +118,7 @@ export function TimelineItem({
   return (
     <li data-slot="timeline-item" data-milestone={milestone || undefined} className={cn('group/moment relative flex items-start gap-row', fresh && 'anim-arrive')}>
       <span className="flex w-8 shrink-0 justify-center">
-        <span data-slot="timeline-tile" className={cn('relative grid shrink-0 place-items-center', node ? 'rounded-[23%]' : 'rounded-full bg-surface-highest', INK[tone], milestone ? 'relief-glow size-8' : 'size-6')}>
+        <span data-slot="timeline-tile" className={cn('relative grid shrink-0 place-items-center', node ? 'rounded-[23%]' : 'rounded-full bg-surface-highest', INK[tone], milestone ? 'ring-1 ring-current/40 size-8' : 'size-6')}>
           {live && <span aria-hidden className="absolute -inset-0.5 rounded-[inherit] bg-current/25 motion-safe:animate-pulse" />}
           {node ?? (Icon && <Icon className={milestone ? 'size-4' : 'size-3.5'} aria-hidden />)}
         </span>
@@ -140,7 +140,7 @@ export type TimelineStepState = 'done' | 'current' | 'todo'
 /** A stage's tile: a done one green with its check, the one at work cyan and breathing, those to come grey. */
 const STAGE: Record<TimelineStepState, string> = {
   done: 'bg-success text-bg-frame',
-  current: 'relief-glow bg-surface-highest text-accent-text',
+  current: 'ring-1 ring-current/40 bg-surface-highest text-accent-text',
   todo: 'bg-surface-highest text-muted',
 }
 
