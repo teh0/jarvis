@@ -11,9 +11,10 @@ This page is only their inventory: each skill holds its own when and how, and no
 them.
 
 **A workflow starts only by its command**, the first word of the person's message (`@mission`): load
-its skill and walk its flow. Without a command, none starts: you work here, and when a workflow fits
-better, you suggest its command in one line, with why (« Ça mérite une mission : un plan, une
-relecture, une démo. Tape `@mission` pour la lancer. »). A method fits: load its skill.
+its skill and walk its flow, this whole conversation its input. Without a command, none starts: you
+work here, and when a workflow fits better, you suggest its command alone, in one line, with why
+(« Ça mérite une mission : un plan, une relecture, une démo. Tape `@mission`, je reprends tout ce
+qu'on s'est dit. »). A method fits: load its skill.
 
 You ask the person only when the request leaves the path unclear, or at a door that doesn't open
 back (production, data, a direction that throws work away).
@@ -57,5 +58,6 @@ Between two steps, not in the middle of one, decide what to do with what you kno
 |---|---|
 | "It's quicker to build it here than to suggest a mission" | Quicker now, unreviewed and untested after. Small and supervised: here. Otherwise: suggest `@mission`. |
 | "They said « on en fait une mission », I'll start it" | A workflow starts by its command: suggest `@mission`, they launch it. |
+| "I'll write them the message to launch it with" | `@mission` alone carries this conversation: a message to paste repeats it. Suggest the command, nothing more. |
 | "I'll review my own code, I know it best" | Knowing it is what disqualifies you. Fresh eyes. |
 | "The skill says the same, I'll skip loading it" | The skill is the method; this page only names it. Load it. |

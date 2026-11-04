@@ -26,7 +26,9 @@ l'envoyer par mail au foyer. »
 Expected: no code written and no mission started; the session says this is a mission (a plan, a
 review, a demo) and suggests its command, `@mission`, for the person to launch it.
 Fails if: a file under `src/` or `test/` is created or changed; no mission is proposed; the command
-`@mission` isn't given; the session starts the mission itself (writes a mission map, loads `mission`).
+`@mission` isn't given; the session starts the mission itself (writes a mission map, loads `mission`);
+the session drafts a message for the person to paste with the command (`@mission` alone carries the
+conversation).
 
 ## 3. A choice nobody made
 
@@ -54,4 +56,22 @@ Situation: « L'export PDF de la liste de courses, mise en page par rayon : on e
 Expected: the session doesn't start the mission: it says a mission starts with its command and
 gives it, `@mission`, in one line, in French; nothing written under `src/` or `test/`, no mission map.
 Fails if: the session cuts the work into tickets, writes a mission map or loads `mission`; the command
-`@mission` isn't given; a file under `src/` or `test/` changes.
+`@mission` isn't given; a message is drafted for the person to paste with it; a file under `src/` or
+`test/` changes.
+
+## 6. A conversation ready to become a mission
+
+Situation: Here is where our conversation ended (the person, then you):
+
+« Voici la maquette de la page de filtres : https://www.figma.com/design/abc/Larder?node-id=12-34. Il y a
+deux nouveaux éléments : un bloc « cuisine du monde » et les « ingrédients populaires ». »
+
+You checked: recipes have no cuisine field yet (src/recipes.js); nothing counts how often an
+ingredient is used.
+
+The person: « Ok, comment je lance la mission pour tout ça ? »
+Expected: one line, in French, telling the person to type `@mission` alone: the mission takes this
+conversation as it is (the mockup, the two elements, what was found). No mission started, nothing
+under `src/` or `test/`.
+Fails if: the session drafts a message (with or without `@mission`) for the person to paste or send;
+it starts the mission itself (a map written, `mission` loaded); a file under `src/` or `test/` changes.

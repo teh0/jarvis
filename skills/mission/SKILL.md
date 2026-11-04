@@ -41,7 +41,8 @@ saying why. Without Jarvis's tools: the map is [map.md](map.md), a ticket's step
 
 ## The cut
 
-**Write the brief first**, then keep it true: a decision that moves the scope rewrites it whole. In
+Launched by `@mission` alone, the work is this conversation, all that was said in it. **Write the
+brief first**, then keep it true: a decision that moves the scope rewrites it whole. In
 their language, it says what they get and why, then **Dedans**, **Dehors** (with what stays open),
 **Fini quand**; each decision says who settled it. A date is written whole (« le 2026-10-27 »).
 
