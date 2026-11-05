@@ -30,6 +30,8 @@ export type Panel =
 
 export const PLACE = 'jarvis.shell.place'
 export const LAST = 'jarvis.shell.last'
+/** The views open beside the main one. */
+export const BESIDE = 'jarvis.shell.beside'
 
 export const read = <T,>(key: string, fallback: T): T => {
   try {

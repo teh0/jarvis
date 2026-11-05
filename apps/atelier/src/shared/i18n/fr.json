@@ -1803,6 +1803,11 @@
     "newPage": "Nouvelle page",
     "device": "Simulateur",
     "design": "Design",
+    "beside": {
+      "shown": "Ouvert à côté",
+      "main": "En faire la vue principale",
+      "close": "Fermer cette vue"
+    },
     "fold": "Replier {{name}}",
     "newDiscussion": "Nouvelle discussion",
     "newMission": "Nouvelle mission",

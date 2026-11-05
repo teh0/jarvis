@@ -50,7 +50,7 @@ function usePanelWidth(): { width: Width; set: (w: Width) => void } {
 }
 
 /** Its left edge, dragged: the panel follows the pointer, held by the edge even over the page (a webview) beside it. */
-function ResizeEdge({ onWidth }: { onWidth: (px: number) => void }): React.JSX.Element {
+export function ResizeEdge({ onWidth }: { onWidth: (px: number) => void }): React.JSX.Element {
   const [from, setFrom] = useState<{ right: number; max: number } | null>(null)
   return (
     <div

@@ -7,26 +7,19 @@ import { navigation, isProjectTool, type AppId } from '@/lib/navigation'
 import { DesktopToast } from '@/components/ui/toast'
 import { ProjectSquare } from '@/components/project/projectSquare'
 import { play } from '@/components/shell/sounds'
-import { AppIcon } from '@/components/shell/appIcon'
-import { Home, LayoutDashboard, Plus, X } from '@/components/ui/icons'
+import { Plus, X } from '@/components/ui/icons'
 import { Dialog, DialogClose, DialogSheet } from '@/components/ui/dialog'
 import { Sidebar } from '@/components/shell/sidebar'
 import { useSetupsUnderway } from '@/components/shell/setupsUnderway'
 import { UserBar } from '@/components/shell/userBar'
-import { HomeRecap } from '@/components/shell/homeRecap'
 import { waitingIn, waitingOn, type Talk } from '@/components/shell/lists'
 import { useUnfolded } from '@/components/shell/unfolded'
-import { DesignPage } from '@/components/shell/designPage'
-import { ProjectOverview } from '../project/overview'
-import Conversation from '../conversation/conversation'
 import { Me } from '@/components/conversation/members'
-import { MissionSampleChannel } from '@/components/mission/channel'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/ui/section-header'
-import { type Place, type Panel, PLACE, LAST, read, readLast, keep, settled, projectOf } from '@/components/shell/place'
+import { type Place, type Panel, PLACE, LAST, BESIDE, read, readLast, keep, settled, projectOf } from '@/components/shell/place'
+import { BesidePane, PlaceView, placeTitle, samePlace, type Views } from '@/components/shell/placeView'
 import { ProjectEntries, ProjectMenuItems } from '@/components/shell/columns'
-import { ConversationList } from '@/components/shell/conversationList'
-import { AppScreen } from '@/components/shell/appScreen'
 import { SidePanel } from '@/components/shell/sidePanel'
 import { keepPages, readPages, remember, type RecentPage } from '@/lib/recentPages'
 
@@ -92,6 +85,13 @@ export default function Shell({
   }
   useEffect(() => keep(PLACE, settled(place)), [place])
   const [panel, setPanel] = useState<Panel | null>(null)
+  // The views beside the main one, remembered across launches; one already there isn't opened twice.
+  const [beside, setBesideState] = useState<Place[]>(() => read<Place[]>(BESIDE, []).map(settled))
+  const setBeside = (next: Place[]): void => {
+    setBesideState(next)
+    keep(BESIDE, next.map(settled))
+  }
+  const openBeside = (p: Place): void => void (beside.some((b) => samePlace(b, p)) || samePlace(p, place) || setBeside([...beside, p]))
   // The web pages shown in the panel, to open again from the rail once closed (lib/recentPages.ts); the device's last
   // address, the same way.
   const [pages, setPages] = useState<RecentPage[]>(readPages)
@@ -127,7 +127,6 @@ export default function Shell({
 
   // The projects unfolded in the sidebar, and the missions of each, the one on screen's among them.
   const { isOpen, fold, unfold, missionsOf } = useUnfolded(here)
-  const missions = missionsOf(here)
   const talksOf = (path: string): Talk[] => talks.filter((d) => d.project === path && !(missionsOf(path) ?? []).some((m) => m.session === d.session))
 
   const openProject = (path: string): void => go(last.current[path] && projects.some((p) => p.path === path) ? last.current[path] : { kind: 'overview', project: path })
@@ -214,6 +213,7 @@ export default function Shell({
     }
   })
 
+  const views: Views = { projects, home, talks, you, missionsOf, talksOf, setPanel, renderApp }
   const nameOf = (path: string): string => projects.find((p) => p.path === path)?.name ?? ''
   const setupProject = setup ? projects.find((p) => p.path === setup.project) : undefined
 
@@ -244,6 +244,8 @@ export default function Shell({
                   talks={talksOf(p.path)}
                   waitingOn={(session) => waitingOn(home, talks, session)}
                   go={go}
+                  beside={beside}
+                  goBeside={openBeside}
                   onStart={() => startMission(p.path)}
                 />
               )
@@ -294,59 +296,23 @@ export default function Shell({
         <div className="flex min-w-0 flex-1 overflow-hidden">
           <div className="my-2 mr-2 flex min-w-0 flex-1 overflow-hidden rounded-card border border-region bg-pane">
           <main className="flex min-w-0 flex-1 flex-col">
-            {place.kind === 'home' || !project ? (
-              place.kind === 'app' ? (
-                <AppScreen app={place.app} />
-              ) : (
-                <>
-                  <PageHeader size="shell" mark={<Home />} title={t('shell.home')} />
-                  <HomeRecap home={home} talks={talks} projects={projects} you={you} onOpen={openChannel} onProject={openProject} />
-                </>
-              )
-            ) : place.kind === 'overview' ? (
-              <>
-                <PageHeader size="shell" mark={<LayoutDashboard />} title={t('shell.overview')} sub={project.name} />
-                <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-                  <div className="mx-auto flex min-h-full w-full max-w-page flex-col">
-                    <ProjectOverview
-                      project={project}
-                      missions={missions}
-                      onOpen={(session) => openChannel(project.path, session)}
-                      onStart={() => startMission(project.path)}
-                      onDevice={() => setPanel({ kind: 'device', url: '' })}
-                      onEntry={(entry) => go({ kind: 'list', project: project.path, of: entry })}
-                    />
-                  </div>
-                </div>
-              </>
-            ) : place.kind === 'list' ? (
-              <ConversationList of={place.of} project={project} missions={missions} talks={talksOf(project.path)} waitingOn={(session) => waitingOn(home, talks, session)} go={go} />
-            ) : place.kind === 'design' ? (
-              <DesignPage key={project.path} project={project} onOpen={(url) => setPanel({ kind: 'page', url, project: project.path })} />
-            ) : place.kind === 'tool' ? (
-              <>
-                <PageHeader size="shell" mark={<AppIcon app={place.tool} />} title={t(`desktop.app.${place.tool}`)} sub={project.name} />
-                <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">{renderApp(place.tool, project, () => go({ kind: 'overview', project: project.path }))}</div>
-              </>
-            ) : place.kind === 'sample' ? (
-              <div className="flex min-h-0 flex-1 flex-col">
-                <MissionSampleChannel />
-              </div>
-            ) : place.kind === 'channel' || place.kind === 'new' ? (
-              <div className="flex min-h-0 flex-1 flex-col">
-                <Conversation
-                  key={place.kind === 'channel' ? `${project.path}:${place.session}` : `${project.path}:new:${place.n}`}
-                  projects={projects}
-                  title={place.kind === 'channel' ? ((missions ?? []).find((m) => m.session === place.session)?.title ?? talks.find((d) => d.session === place.session)?.title ?? '') : t('shell.starting')}
-                  target={place.kind === 'channel' ? { project: project.path, session: place.session, fresh: false, n: 0 } : { project: project.path, session: null, fresh: true, n: place.n }}
-                  // A fresh discussion becomes its channel once its session exists.
-                  onSession={(session) => {
-                    if (place.kind === 'new' && session) go({ kind: 'channel', project: project.path, session })
-                  }}
-                />
-              </div>
-            ) : null}
+            <PlaceView place={place} go={go} v={views} />
           </main>
+          {/* The views open beside it (⌘-click in the sidebar), as many as the person wants. */}
+          {beside.map((b, i) => (
+            <BesidePane
+              key={i}
+              place={b}
+              v={views}
+              title={placeTitle(b, views)}
+              go={(p) => setBeside(beside.map((x, j) => (j === i ? p : x)))}
+              onMain={() => {
+                setBeside(beside.map((x, j) => (j === i ? place : x)))
+                go(b)
+              }}
+              onClose={() => setBeside(beside.filter((_, j) => j !== i))}
+            />
+          ))}
 
           {panel && (
             <SidePanel

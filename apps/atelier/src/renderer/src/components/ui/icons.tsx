@@ -3,6 +3,7 @@ import {
   Activity as CActivity,
   Add as CAdd,
   ArrowLeft as CArrowLeft,
+  ArrowsHorizontal as CArrowsHorizontal,
   ArrowRight as CArrowRight,
   ArrowUp as CArrowUp,
   ArrowDown as CArrowDown,
@@ -70,6 +71,7 @@ import {
   Search as CSearch,
   ServerProxy as CServerProxy,
   Settings as CSettings,
+  SplitScreen as CSplitScreen,
   Stop as CStop,
   Subtract as CSubtract,
   Sun as CSun,
@@ -210,6 +212,10 @@ export const Maximize2 = icon(CMaximize)
 export const Minimize2 = icon(CMinimize)
 /** A panel taken out into a window of its own. */
 export const PopOut = icon(CPopup)
+/** A view open beside the main one (the sidebar's mark, a pane's head). */
+export const SplitScreen = icon(CSplitScreen)
+/** Two views trading places. */
+export const Swap = icon(CArrowsHorizontal)
 /** The design tool (OpenPencil in the right-hand panel). */
 export const Draw = icon(CDraw)
 export const Minus = icon(CSubtract)
