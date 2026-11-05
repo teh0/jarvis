@@ -1,6 +1,6 @@
 # Analytics
 
-Part of `foundation-product`: read when the brief reaches this domain. The product half is asked in the brief,
+Part of `foundation-product`: read when the person picked this brick. The product half is asked in the brief,
 with no library or tool; the implementation half is read later by the stack brick.
 
 ## The product question
@@ -38,5 +38,5 @@ Read by the stack brick, never asked in the brief. PostHog (seven of the studio'
 
 ## What gets written
 
-One line in `.jarvis/product.md` under « Domains »: the questions, and where they came from. The detail in
+One line in `.jarvis/product.md` under « Bricks »: the questions, and where they came from. The detail in
 `.jarvis/product/analytics.md`: the events, each with the question it answers.

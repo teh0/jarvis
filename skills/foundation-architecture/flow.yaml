@@ -28,10 +28,10 @@ foundation-architecture:
     layers-ok:
       title: Ta validation de l'architecture
       by: human
-      next: { oui: domains, à revoir: layers }
-    domains:
-      title: Les sujets, en code
-      each: domain
+      next: { oui: bricks, à revoir: layers }
+    bricks:
+      title: Les briques, en code
+      each: brick
       by: jarvis
       uses: [foundation-architecture]
       next: write

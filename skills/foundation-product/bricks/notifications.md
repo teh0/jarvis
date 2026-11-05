@@ -1,6 +1,6 @@
 # Notifications
 
-Part of `foundation-product`: read when the brief reaches this domain. The product half is asked in the brief,
+Part of `foundation-product`: read when the person picked this brick. The product half is asked in the brief,
 with no library or tool; the implementation half is read later by the stack brick.
 
 ## The product question
@@ -40,5 +40,5 @@ reminders.
 
 ## What gets written
 
-One line in `.jarvis/product.md` under « Domains »: the kinds sent, when the permission is asked, and where it
+One line in `.jarvis/product.md` under « Bricks »: the kinds sent, when the permission is asked, and where it
 came from. The detail in `.jarvis/product/notifications.md`: each message, its trigger, its text.

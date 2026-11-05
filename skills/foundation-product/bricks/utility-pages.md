@@ -1,6 +1,6 @@
 # Utility pages
 
-Part of `foundation-product`: read when the brief reaches this domain. The product half is asked in the brief,
+Part of `foundation-product`: read when the person picked this brick. The product half is asked in the brief,
 with no library or tool; the implementation half is read later by the stack brick.
 
 ## The product question
@@ -31,8 +31,8 @@ told to update can't be fixed).
 ## The implementation
 
 Read by the stack brick, never asked in the brief. Built by the studio in the app, driven by the remote config
-domain's settings.
+brick's settings.
 
 ## What gets written
 
-One line in `.jarvis/product.md` under « Domains »: the pages kept, and where it came from.
+One line in `.jarvis/product.md` under « Bricks »: the pages kept, and where it came from.

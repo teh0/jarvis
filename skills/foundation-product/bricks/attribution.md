@@ -1,6 +1,6 @@
 # Attribution
 
-Part of `foundation-product`: read when the brief reaches this domain. The product half is asked in the brief,
+Part of `foundation-product`: read when the person picked this brick. The product half is asked in the brief,
 with no library or tool; the implementation half is read later by the stack brick.
 
 ## The product question
@@ -38,4 +38,4 @@ campaign uses them.
 
 ## What gets written
 
-One line in `.jarvis/product.md` under « Domains »: the channels planned, and where it came from.
+One line in `.jarvis/product.md` under « Bricks »: the channels planned, and where it came from.

@@ -14,27 +14,26 @@ foundation-product:
       title: La maquette
       when: there is a mockup
       by: jarvis
-      next: draft
-    draft:
-      title: Un premier brouillon
+      next: product
+    product:
+      title: Le produit
+      by: jarvis
+      uses: [foundation-product, grilling]
+      next: bricks
+    bricks:
+      title: Les briques du projet
+      by: human
+      next: brick
+    brick:
+      title: Chaque brique choisie
+      each: brick
       by: jarvis
       uses: [foundation-product]
-      next: domains
-    domains:
-      title: Les sujets de toute app
-      each: domain
-      by: jarvis
-      uses: [foundation-product]
-      next: gaps
-    gaps:
-      title: Les questions restantes
-      by: jarvis
-      uses: [grilling]
       next: validate
     validate:
       title: Ta validation du brief
       by: human
-      next: { oui: write, à revoir: draft }
+      next: { oui: write, à revoir: product }
     write:
       title: Le brief écrit
       by: jarvis

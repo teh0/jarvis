@@ -10,10 +10,10 @@
 
 <What would make them leave, or call the client. These rank every trade-off an agent makes.>
 
-## Domains
+## Bricks
 
-<One line per recurring domain (`domains/`): the choice, and where it came from — the sources, the
-studio's default, or the person.>
+<One line per foundation brick chosen (`bricks.md`): the choice, and where it came from — the sources,
+the studio's default, or the person. Then « Set aside: » and the bricks offered but not chosen.>
 
 ## Not this product
 

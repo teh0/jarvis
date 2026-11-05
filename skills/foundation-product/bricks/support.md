@@ -1,6 +1,6 @@
 # Support
 
-Part of `foundation-product`: read when the brief reaches this domain. The product half is asked in the brief,
+Part of `foundation-product`: read when the person picked this brick. The product half is asked in the brief,
 with no library or tool; the implementation half is read later by the stack brick.
 
 ## The product question
@@ -36,4 +36,4 @@ apps, 2026-11-02), else e-mail.
 
 ## What gets written
 
-One line in `.jarvis/product.md` under « Domains »: the channel, who answers, and where it came from.
+One line in `.jarvis/product.md` under « Bricks »: the channel, who answers, and where it came from.

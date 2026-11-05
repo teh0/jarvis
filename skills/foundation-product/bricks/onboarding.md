@@ -1,6 +1,6 @@
 # Onboarding
 
-Part of `foundation-product`: read when the brief reaches this domain. The product half is asked in the brief,
+Part of `foundation-product`: read when the person picked this brick. The product half is asked in the brief,
 with no library or tool; the implementation half is read later by the stack brick.
 
 ## The product question
@@ -47,11 +47,11 @@ Whatever the form:
 ## The implementation
 
 Read by the stack brick, never asked in the brief. The studio builds its onboardings itself, in the app's own
-screens; the funnel is measured with the analytics domain's tool, the paywall comes from the payment domain.
+screens; the funnel is measured with the analytics brick's tool, the paywall comes from the payment brick.
 À compléter: a shared studio component, if the studio wants one.
 
 ## What gets written
 
-One line in `.jarvis/product.md` under « Domains »: the form, and where it came from — the sources, the
+One line in `.jarvis/product.md` under « Bricks »: the form, and where it came from — the sources, the
 studio's default, or the person. The detail in `.jarvis/product/onboarding.md`: its screens in order, where
 the account and the paywall sit, the questions asked and what each one feeds.

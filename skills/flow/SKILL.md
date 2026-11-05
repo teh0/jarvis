@@ -30,7 +30,7 @@ No `next`: the step below. After the last step of a step holding steps: that ste
 
 1. **Read the flow**, and every `flow.yaml` a `steps: <skill>` plugs in. Done when you can name each
    step.
-2. **Enter each step before its work**, by its path from the top (`product/domains`), with
+2. **Enter each step before its work**, by its path from the top (`product/brick`), with
    the tool your workflow names — without it (no Jarvis screen), in one line of your message. Done
    when the person can see the step.
 3. **Do it**: its `uses` followed. `by: human`: a choice among options, `next` choices included, is

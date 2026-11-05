@@ -1,6 +1,6 @@
 # Remote config
 
-Part of `foundation-product`: read when the brief reaches this domain. The product half is asked in the brief,
+Part of `foundation-product`: read when the person picked this brick. The product half is asked in the brief,
 with no library or tool; the implementation half is read later by the stack brick.
 
 ## The product question
@@ -36,4 +36,4 @@ its back-office (seven of the studio's eight mobile apps, 2026-11-02).
 
 ## What gets written
 
-One line in `.jarvis/product.md` under « Domains »: what can change remotely, and where it came from.
+One line in `.jarvis/product.md` under « Bricks »: what can change remotely, and where it came from.

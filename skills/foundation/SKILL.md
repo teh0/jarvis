@@ -58,8 +58,8 @@ A setup's steps come from its workflow; a revision declares these chapters.
 | Créer | a new project | the skeleton, committed | `jarvis:scaffold` |
 | Rangement | every project | `AGENTS.md` | `jarvis:foundation-tidy-up`, last |
 
-Beside them in `.jarvis/`: `product/` — a recurring domain's detail, where its file in
-`foundation-product/domains/` says; `jarvis.yaml` — the version, the mockups, the other repositories
+Beside them in `.jarvis/`: `product/` — a foundation brick's detail, where its file in
+`foundation-product/bricks/` says; `jarvis.yaml` — the version, the mockups, the other repositories
 (`templates/jarvis.yaml` here); `glossary.md` (`jarvis:domain-modeling`) and `memory/`
 (`jarvis:memory`), which grow with the work.
 

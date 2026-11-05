@@ -1,6 +1,6 @@
 # Sign-in
 
-Part of `foundation-product`: read when the brief reaches this domain. The product half is asked in the brief,
+Part of `foundation-product`: read when the person picked this brick. The product half is asked in the brief,
 with no library or tool; the implementation half is read later by the stack brick.
 
 ## The product question
@@ -40,6 +40,6 @@ Read by the stack brick, never asked in the brief. Supabase Auth, with Apple and
 
 ## What gets written
 
-One line in `.jarvis/product.md` under « Domains »: the means, when the account is asked, and where it came
+One line in `.jarvis/product.md` under « Bricks »: the means, when the account is asked, and where it came
 from. The detail in `.jarvis/product/sign-in.md`: what works without an account, the roles, how an account
 is deleted.

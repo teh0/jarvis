@@ -13,7 +13,7 @@ describe('stepPaths', () => {
     for (const flow of ['create-project', 'import-project']) expect(stepPaths(load(flow)!, load)).toEqual(paths(parseFlow(load(flow)!, load)))
   })
   it('goes into a plugged workflow', () => {
-    expect(stepPaths(load('create-project')!, load)).toContain('product/domains')
+    expect(stepPaths(load('create-project')!, load)).toContain('product/brick')
   })
 })
 
@@ -21,21 +21,21 @@ describe('checkStep', () => {
   const check = (step: string, from = '') => checkStep('create-project', step, load, from)
   it('starts at the first step, and goes on one step at a time', () => {
     expect(check('product/sources')).toBe('')
-    expect(check('product/draft')).toContain('starts at')
+    expect(check('product/product')).toContain('starts at')
     expect(check('product/mockup', 'product/sources')).toBe('')
-    expect(check('product/domains', 'product/sources')).toContain('product/mockup')
+    expect(check('product/brick', 'product/sources')).toContain('product/mockup')
   })
   it('refuses a step that holds steps, naming its first', () => {
     expect(check('product', 'product/sources')).toContain('product/sources')
   })
   it("leaves a composed step only from its last step", () => {
-    expect(check('tech/parts', 'product/domains')).toContain('product/gaps')
+    expect(check('tech/parts', 'product/brick')).toContain('product/validate')
     expect(check('tech/parts', 'product/write')).toBe('')
   })
   it("leaves a gate forward only once the person was asked, and back at any time", () => {
     expect(checkStep('create-project', 'product/write', load, 'product/validate', false)).toContain('ask')
     expect(checkStep('create-project', 'product/write', load, 'product/validate', true)).toBe('')
-    expect(checkStep('create-project', 'product/draft', load, 'product/validate', false)).toBe('')
+    expect(checkStep('create-project', 'product/product', load, 'product/validate', false)).toBe('')
   })
   it('goes back anywhere, and on from an import\'s first phase to its product', () => {
     expect(check('product/sources', 'rules/release')).toBe('')

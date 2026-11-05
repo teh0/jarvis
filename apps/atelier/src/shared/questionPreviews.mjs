@@ -1,7 +1,7 @@
 /**
  * The previews a question can show beside its choices (`questionForms.mjs`, look `preview`): each a few phone screens
  * drawn in grey blocks that go by, one usual way of doing a recurring part of an app (the forms of
- * skills/foundation-product/domains/). A screen is a list of blocks from top to bottom; `space` pushes what follows
+ * skills/foundation-product/bricks/). A screen is a list of blocks from top to bottom; `space` pushes what follows
  * to the bottom. No words: the blocks say the shape, the option's label says the name.
  *
  */

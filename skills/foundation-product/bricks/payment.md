@@ -1,6 +1,6 @@
 # Payment
 
-Part of `foundation-product`: read when the brief reaches this domain. The product half is asked in the brief,
+Part of `foundation-product`: read when the person picked this brick. The product half is asked in the brief,
 with no library or tool; the implementation half is read later by the stack brick.
 
 ## The product question
@@ -47,6 +47,6 @@ restoring and the paywall. On the web or for real goods: Stripe.
 
 ## What gets written
 
-One line in `.jarvis/product.md` under « Domains »: the model, where the paywall sits, and where it came from.
+One line in `.jarvis/product.md` under « Bricks »: the model, where the paywall sits, and where it came from.
 The detail in `.jarvis/product/payment.md`: the offers and their prices, the trial, what is premium, what is
 sold outside the stores.
