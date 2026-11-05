@@ -25,7 +25,7 @@ import { MissionSampleChannel } from '@/components/mission/channel'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/ui/section-header'
 import { type Place, type Panel, PLACE, LAST, read, readLast, keep, settled, projectOf } from '@/components/shell/place'
-import { ProjectEntries, ProjectMenuItems } from '@/components/shell/columns'
+import { ProjectEntries, ProjectMenuItems, ProjectSettingEntries } from '@/components/shell/columns'
 import { ConversationList } from '@/components/shell/conversationList'
 import { AppScreen } from '@/components/shell/appScreen'
 import { SidePanel } from '@/components/shell/sidePanel'
@@ -251,10 +251,10 @@ export default function Shell({
                 />
               )
             }
+            settings={(p) => <ProjectSettingEntries project={p} place={place} go={go} />}
             menu={(p) => (
               <ProjectMenuItems
                 project={p}
-                go={go}
                 onRemove={() => {
                   // A setup under way stops with it: no session left working on a project Jarvis forgot.
                   if (underway.has(p.path)) void window.atelier.stopProjectSession(p.path, 'setup')

@@ -4,8 +4,6 @@ import type { HomeData } from '../../../../shared/home'
 import { t } from '../../../../shared/i18n'
 import { Globe, Home, Plus, Search, Smartphone } from '@/components/ui/icons'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { Button } from '@/components/ui/button'
-import { JarvisMark } from '@/components/ui/jarvis-mark'
 import { Pressable } from '@/components/ui/pressable'
 import { Shortcut } from '@/components/ui/kbd'
 import { ProjectSquare } from '@/components/project/projectSquare'
@@ -20,9 +18,9 @@ import { SidebarPlayer } from './player'
 
 /**
  * The sidebar, as Linear's (proposal, 2026-11-03: « une refonte plus en lien avec Linear ») — one column in place of
- * Discord's two: Jarvis at its head with the search and the '+', then Home and what waits on you, global; then one
- * project at a time, chosen at the top of its places (Theo, 2026-11-05: « basculer en toggle de projet ») — its
- * overview, missions, discussions and design. The browser and the device close it, as tools, and what plays sits at its
+ * Discord's two: the project at its head, one at a time (Theo, 2026-11-05: « basculer en toggle de projet »), then the
+ * search, Home and what waits on you, global; then the project's places — its overview, missions, discussions and
+ * design — and its settings. The browser and the device close it, as tools, and what plays sits at its
  * foot. The conversation itself stays Discord's.
  */
 export function Sidebar({
@@ -35,6 +33,7 @@ export function Sidebar({
   waitingIn,
   missionsOf,
   entries,
+  settings,
   menu,
   onHome,
   onProject,
@@ -60,6 +59,8 @@ export function Sidebar({
   missionsOf: (project: string | null) => Mission[] | null
   /** the project's places (columns.tsx, ProjectEntries) */
   entries: (p: Project) => React.ReactNode
+  /** the project's settings (columns.tsx, ProjectSettingEntries) */
+  settings: (p: Project) => React.ReactNode
   /** a project's menu items (columns.tsx, ProjectMenuItems) */
   menu: (p: Project) => React.ReactNode
   onHome: () => void
@@ -79,14 +80,10 @@ export function Sidebar({
   const isHome = place.kind === 'home'
   return (
     <aside aria-label={t('shell.projects')} className="flex min-h-0 w-sidebar flex-1 flex-col select-none">
-      <header className="flex h-11 shrink-0 items-center gap-1 px-2">
-        <Pressable onClick={onHome} className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-control px-2 text-left transition-colors duration-120 hover:bg-hover">
-          <JarvisMark size={20} />
-          <span className="truncate heading-sm text-strong">{t('shell.workspace')}</span>
-        </Pressable>
-        <Button variant="quiet" size="icon-md" onClick={onAdd} title={t('shell.addProject')} aria-label={t('shell.addProject')}>
-          <Plus />
-        </Button>
+      {/* The project at the very top, as Slack's or Notion's workspace (Theo, 2026-11-05: « sélecteur tout en haut ») —
+          adding one is in its menu. */}
+      <header className="shrink-0 px-2 pb-2">
+        <ProjectSwitcher projects={projects} current={current} underway={underway} waitingIn={waitingIn} missionsOf={missionsOf} menu={menu} onProject={onProject} onSetUp={onSetUp} onAdd={onAdd} />
       </header>
       <div className="px-2">
         <Pressable onClick={onSearch} className="mb-1 flex h-8 w-full min-w-0 items-center gap-2 rounded-control border border-subtle px-2.5 text-left text-sm text-faint transition-colors duration-120 hover:border-normal hover:text-muted">
@@ -114,10 +111,14 @@ export function Sidebar({
             ))}
           </Category>
         )}
-        <div className="flex flex-col gap-px pt-4">
-          <ProjectSwitcher projects={projects} current={current} underway={underway} waitingIn={waitingIn} missionsOf={missionsOf} menu={menu} onProject={onProject} onSetUp={onSetUp} onAdd={onAdd} />
-          {current && <div className="flex flex-col gap-px pt-1">{entries(current)}</div>}
-        </div>
+        {current && (
+          <>
+            <div className="flex flex-col gap-px pt-4">{entries(current)}</div>
+            <Category id="sidebar.settings" name={t('shell.projectSettings')}>
+              {settings(current)}
+            </Category>
+          </>
+        )}
         <Category id="sidebar.tools" name={t('shell.tools')}>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
