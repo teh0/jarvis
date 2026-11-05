@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
 import { checkShipmentLinks } from '../apps/atelier/src/shared/shipmentLinks.mjs'
 import { ANSWERS, PREVIEWS } from '../apps/atelier/src/shared/questionForms.mjs'
-import { checkStep } from '../apps/atelier/src/shared/flowPaths.mjs'
+import { checkStep, leafSteps } from '../apps/atelier/src/shared/flowPaths.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const CWD = process.argv[2]
@@ -183,7 +183,8 @@ function recordShipment(a) {
 /** A plan's file: a mission's ticket's (« LAR-2 » → PLAN-2.md), else the ticket session's. */
 const planFile = (a) => (a.ticket ? `PLAN-${/(\d+)\s*$/.exec(String(a.ticket))?.[1]}.md` : 'PLAN.md')
 
-let sketchFlow = ''
+// Jarvis sets a setup on the foundation's workflow before its session says anything (main/index.ts).
+let sketchFlow = 'foundation'
 let sketchStep = ''
 let askedSinceStep = true
 const flowText = (skill) => {
@@ -316,10 +317,13 @@ function call(name, a) {
     case 'project_sketch': {
       // A setup's step, checked against Jarvis's flows as the real server does.
       if (a.flow && a.flow !== sketchFlow) [sketchFlow, sketchStep] = [String(a.flow), '']
-      const refused = a.step !== undefined ? checkStep(sketchFlow, String(a.step), flowText, sketchStep, askedSinceStep) : ''
+      // A step passed whole: checked as its first step, the setup then stands at its last (as the real server).
+      const text = typeof a.passed === 'string' && a.passed.trim() && a.step ? flowText(sketchFlow) : null
+      const passing = text ? leafSteps(text, flowText).map((l) => l.path).filter((x) => x === a.step || x.startsWith(`${a.step}/`)) : []
+      const refused = a.step !== undefined ? checkStep(sketchFlow, passing[0] ?? String(a.step), flowText, sketchStep, askedSinceStep) : ''
       if (refused) return refused
-      if (a.step) [sketchStep, askedSinceStep] = [String(a.step), false]
-      return a.step ? `On screen: ${sketchFlow}, at « ${a.step} ».` : 'Done.'
+      if (a.step) [sketchStep, askedSinceStep] = [passing.at(-1) ?? String(a.step), passing.length > 0]
+      return a.step ? `On screen: ${sketchFlow}, at « ${sketchStep} »${passing.length ? ', passed' : ''}.` : 'Done.'
     }
     default:
       return 'Done.'

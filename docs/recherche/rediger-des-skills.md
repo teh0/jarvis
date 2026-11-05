@@ -6,7 +6,7 @@ source reconnue, pas sur un avis.
 
 Ce que j'ai lu côté Jarvis avant : le guide actuel, `docs/manifeste-des-workflows.md`,
 `skills/mission/SKILL.md`, `skills/plan/SKILL.md`, `skills/foundation-product/SKILL.md` (et son
-`flow.yaml`), `skills/foundation-product/bricks/onboarding.md`, `skills/create-project/flow.yaml`,
+`flow.yaml`), `skills/foundation-product/bricks/onboarding.md`, `skills/foundation/flow.yaml`,
 `agents/reviewer.md`, `skills/step/SKILL.md` (début), `skills/tdd/SKILL.md` (début),
 `apps/atelier/src/main/skillsAgnostic.test.ts`, `evals/README.md`. J'ai aussi mesuré les 26 `SKILL.md`
 et les 9 agents (chiffres dans « Les contrôles automatisables »).

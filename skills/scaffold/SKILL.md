@@ -1,6 +1,6 @@
 ---
 name: scaffold
-description: Use when a project has no code yet and its foundation says how it is built (`architecture.md` decided) — the setup's « Créer » chapter.
+description: Use when a project has no code yet and its foundation says how it is built (`architecture.md` decided) — the setup's `build` step.
 ---
 
 # Lay the skeleton

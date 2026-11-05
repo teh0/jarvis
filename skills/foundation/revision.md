@@ -1,7 +1,8 @@
 # A revision
 
-Reread each piece against today's code: one that holds, one line in your report; one that changed,
-ask, then rewrite it.
+The same flow as any setup, the repo read first and `build` passed. At each piece's step, reread the
+piece against today's code: one that holds, one line in your report; one that changed, ask, then
+rewrite it.
 
 ## Versions
 
@@ -16,7 +17,7 @@ only that:
 - **v3** — Jarvis learns (decision 026): no parts nor commands in `jarvis.yaml`, which keeps only
   `jarvis`, `repos` and `figma`; a secondary repository's rules live in the primary's foundation;
   `release.md` says how each secondary ships.
-- **v4** — the setup follows its workflow (`create-project`, `import-project`): `sign-in.md` becomes
+- **v4** — the setup follows its workflow (then `create-project` and `import-project`, one `foundation` flow since): `sign-in.md` becomes
   `test-accounts.md` (renamed, its content kept); a project with a backend gets `local.md`
   (`jarvis:foundation-local`); the recurring domains have their line in `product.md` and, for some,
   a detail file in `.jarvis/product/`; the repository laid out as `foundation-architecture`'s

@@ -1,12 +1,13 @@
 # A BPMN-like process written in YAML (docs/manifeste-des-workflows.md).
 # step = task · steps = subprocess · next with choices = exclusive gateway
 # each = multi-instance · by = lane (human, jarvis, or an agent) · uses = the skills the task applies
-import-project:
-  title: Importer un projet
+foundation:
+  title: La mise en place
   by: jarvis
   steps:
     repo:
       title: Le dépôt
+      when: the folder already holds code
       by: jarvis
       steps:
         read:
@@ -45,6 +46,12 @@ import-project:
           title: La mise en production
           by: jarvis
           uses: [foundation-release]
+      next: build
+    build:
+      title: La construction
+      when: a new project, with no code yet
+      by: jarvis
+      uses: [scaffold]
       next: tidy
     tidy:
       title: La remise en ordre

@@ -16,21 +16,14 @@ add-project:
     has-jarvis:
       title: Le dossier a déjà un .jarvis/ ?
       by: jarvis
-      next: { oui: prepared, non: is-empty }
+      next: { oui: prepared, non: setup }
     prepared:
       title: Projet déjà préparé
       by: human
-      next: { tel quel: added, refaire une passe: import }
-    is-empty:
-      title: Le dossier est vide ?
-      by: jarvis
-      next: { oui: create, non: import }
-    create:
-      title: Créer un projet
-      steps: create-project
-    import:
-      title: Importer un projet
-      steps: import-project
+      next: { tel quel: added, refaire une passe: setup }
+    setup:
+      title: La mise en place
+      steps: foundation
     added:
       title: Le projet est dans Jarvis
       by: jarvis
