@@ -181,6 +181,8 @@ const atelier = {
   },
   /** A page of the right-hand panel in a window of its own; `place` keeps its storage (the design tool's, a project's pages). */
   popOut: (url: string, title: string, place: string): Promise<void> => ipcRenderer.invoke('panel:popOut', url, title, place),
+  /** what `.jarvis/design/` holds, its paths from there (a folder's first level too) */
+  designFiles: (project: string): Promise<string[]> => ipcRenderer.invoke('design:files', project),
   /** The design tool (OpenPencil) on the project's `.jarvis/design/design.op`: the address the panel shows. */
   openDesign: (project: string): Promise<{ url: string; mcp: string } | { missing: true }> => ipcRenderer.invoke('design:open', project),
   setupView: {

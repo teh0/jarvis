@@ -1,5 +1,5 @@
 import { spawn, type ChildProcess } from 'node:child_process'
-import { createReadStream, existsSync, mkdirSync, statSync } from 'node:fs'
+import { createReadStream, existsSync, mkdirSync, readdirSync, statSync } from 'node:fs'
 import http from 'node:http'
 import net from 'node:net'
 import { homedir } from 'node:os'
@@ -75,6 +75,15 @@ export const designFile = (project: string): string => {
   const dir = join(project, '.jarvis', 'design')
   mkdirSync(dir, { recursive: true })
   return join(dir, 'design.op')
+}
+
+/** What `.jarvis/design/` holds, for the Design page: its files, and those one folder down. */
+export function designFiles(project: string): string[] {
+  const dir = join(project, '.jarvis', 'design')
+  if (!existsSync(dir)) return []
+  return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? readdirSync(join(dir, e.name), { withFileTypes: true }).filter((f) => f.isFile()).map((f) => `${e.name}/${f.name}`) : e.isFile() ? [e.name] : [],
+  )
 }
 
 type Running = { file: string; url: string; mcp: string; child: ChildProcess; door: http.Server }

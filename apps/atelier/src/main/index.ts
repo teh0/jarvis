@@ -24,7 +24,7 @@ import {
 import type { Ask, RunRow, TicketRow } from '../shared/entities.js'
 import { termTicket, TICKET } from '../shared/entities.js'
 import { browserServer, startJarvisBrowser } from './jarvisBrowser.js'
-import { designServer, openDesign, startDesignRelay, stopDesign } from './designEditor.js'
+import { designFiles, designServer, openDesign, startDesignRelay, stopDesign } from './designEditor.js'
 import { jarvisRole, jarvisKickoff, revisionKickoff, setupResumeKickoff, restartKickoff, reposRole, JARVIS_TOOLS, type JarvisJob } from './jarvis.js'
 import { FOUNDATION_VERSION } from '../shared/foundationVersion.js'
 import * as chat from './chat.js'
@@ -1220,6 +1220,7 @@ app.whenReady().then(() => {
   })
   /** The design tool on the project's design file: its address for the right-hand panel, or what is missing. */
   ipcMain.handle('design:open', (_e, project: string) => openDesign(project, app.getPath('userData')))
+  ipcMain.handle('design:files', (_e, project: string) => designFiles(project))
   /** The setup's folder as an IDE shows it, from the disk: every file, its git mark, its time. */
   ipcMain.handle('setupView:files', async (_e, project: string) => {
     const dir = setupDirOf(project)

@@ -16,6 +16,8 @@ import { UserBar } from '@/components/shell/userBar'
 import { HomeRecap } from '@/components/shell/homeRecap'
 import { waitingIn, waitingOn, type Talk } from '@/components/shell/lists'
 import { useUnfolded } from '@/components/shell/unfolded'
+import { useCurrentProject } from '@/components/shell/projectSwitcher'
+import { DesignPage } from '@/components/shell/designPage'
 import { ProjectOverview } from '../project/overview'
 import Conversation from '../conversation/conversation'
 import { Me } from '@/components/conversation/members'
@@ -125,7 +127,9 @@ export default function Shell({
   }, [here, projects, project])
 
   // The projects unfolded in the sidebar, and the missions of each, the one on screen's among them.
-  const { isOpen, fold, unfold, missionsOf } = useUnfolded(here)
+  const { missionsOf } = useUnfolded(here)
+  // The project the sidebar shows (projectSwitcher.tsx): the one on screen, being set up, or the last one there was.
+  const current = useCurrentProject(setup ? setup.project || null : here, projects)
   const missions = missionsOf(here)
   const talksOf = (path: string): Talk[] => talks.filter((d) => d.project === path && !(missionsOf(path) ?? []).some((m) => m.session === d.session))
 
@@ -143,20 +147,13 @@ export default function Shell({
   }
 
   // The shell's gestures, for what lives outside it: a session's page, a link, a notification, the ⌘K.
-  // The design tool, on the project on screen: the panel shows it starting, then the editor once its server is up.
-  const openDesign = (): void => {
-    if (panel?.kind === 'design') return setPanel(null)
-    const project = here ?? ''
-    setPanel({ kind: 'design', project, url: '' })
-    if (project) void window.atelier.openDesign(project).then((r) => setPanel((p) => (p?.kind === 'design' && p.project === project ? { ...p, url: 'url' in r ? r.url : '', missing: 'missing' in r } : p)))
-  }
-  const surface = useRef({ openProject, openChannel, startMission, openApp, setPanel })
-  surface.current = { openProject, openChannel, startMission, openApp, setPanel }
+  const surface = useRef({ openProject, openChannel, startMission, openApp, setPanel, go })
+  surface.current = { openProject, openChannel, startMission, openApp, setPanel, go }
   useEffect(() => {
     navigation.current = {
       openUrl: (url, project = '') => surface.current.setPanel({ kind: 'page', url, project }),
       showDevice: (url) => surface.current.setPanel({ kind: 'device', url }),
-      showDesign: (url, project) => surface.current.setPanel({ kind: 'design', url, project }),
+      showDesign: (_url, project) => surface.current.go({ kind: 'design', project }),
       openTicket: (project, session, ticket, label) => {
         surface.current.openChannel(project, session)
         surface.current.setPanel({ kind: 'ticket', project, session, ticket, label })
@@ -234,13 +231,13 @@ export default function Shell({
         <div className="flex shrink-0 flex-col pt-10">
           <Sidebar
             projects={projects}
-            here={setup ? setup.project || null : here}
+            current={current}
             place={place}
             home={home}
             talks={talks}
             underway={underway}
             waitingIn={(path) => waitingIn(home, talks, path)}
-            isOpen={isOpen}
+            missionsOf={missionsOf}
             entries={(p) =>
               setup?.project === p.path ? null : (
                 <ProjectEntries
@@ -267,12 +264,7 @@ export default function Shell({
               />
             )}
             onHome={() => go({ kind: 'home' })}
-            onProject={(path) => {
-              // A click on the project on screen folds it or unfolds it again; on another, opens it, the others staying unfolded.
-              if (path === here && isOpen(path)) return fold(path)
-              unfold(path)
-              openProject(path)
-            }}
+            onProject={openProject}
             onSetUp={(path) => openApp('setup', path)}
             onAdd={() => openApp('setup')}
             onSearch={onSearch}
@@ -283,8 +275,6 @@ export default function Shell({
             onNewPage={() => setPanel({ kind: 'page', url: '', project: here ?? '' })}
             device={panel?.kind === 'device'}
             onDevice={() => setPanel(panel?.kind === 'device' ? null : { kind: 'device', url: lastDevice.current })}
-            designing={panel?.kind === 'design'}
-            onDesign={openDesign}
           />
         </div>
 
@@ -329,6 +319,8 @@ export default function Shell({
               </>
             ) : place.kind === 'list' ? (
               <ConversationList of={place.of} project={project} missions={missions} talks={talksOf(project.path)} waitingOn={(session) => waitingOn(home, talks, session)} go={go} />
+            ) : place.kind === 'design' ? (
+              <DesignPage key={project.path} project={project} onOpen={(url) => setPanel({ kind: 'page', url, project: project.path })} />
             ) : place.kind === 'tool' ? (
               <>
                 <PageHeader size="shell" mark={<AppIcon app={place.tool} />} title={t(`desktop.app.${place.tool}`)} sub={project.name} />

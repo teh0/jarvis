@@ -4,7 +4,7 @@ import { t } from '../../../../shared/i18n'
 import { PROJECT_TOOLS } from '@/lib/navigation'
 import { AppIcon } from '@/components/shell/appIcon'
 import { cn } from 'cn'
-import { Chat, FolderOpen, LayoutDashboard, Plus, Rocket, Trash2, type LucideIcon } from '@/components/ui/icons'
+import { Chat, Draw, FolderOpen, LayoutDashboard, Plus, Rocket, Trash2, type LucideIcon } from '@/components/ui/icons'
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
 import { Button } from '@/components/ui/button'
 import { Count } from '@/components/ui/pill'
@@ -91,6 +91,8 @@ export function ProjectEntries({
         onAdd={onStart}
         addLabel={t('shell.newDiscussion')}
       />
+      {/* Its design (Theo, 2026-11-05: « un Design dans le scope du projet »): the design tool on its file. */}
+      <PlaceEntry icon={Draw} name={t('shell.design')} selected={here && place.kind === 'design'} onClick={() => go({ kind: 'design', project: project.path })} />
     </>
   )
 }

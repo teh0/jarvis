@@ -2,10 +2,9 @@ import { cn } from 'cn'
 import type { Project } from '../../../../shared/types'
 import type { HomeData } from '../../../../shared/home'
 import { t } from '../../../../shared/i18n'
-import { ChevronRight, Draw, Globe, Home, MoreHorizontal, Plus, Search, Smartphone } from '@/components/ui/icons'
+import { Globe, Home, Plus, Search, Smartphone } from '@/components/ui/icons'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Button } from '@/components/ui/button'
-import { Count } from '@/components/ui/pill'
 import { JarvisMark } from '@/components/ui/jarvis-mark'
 import { Pressable } from '@/components/ui/pressable'
 import { Shortcut } from '@/components/ui/kbd'
@@ -14,24 +13,27 @@ import { Category, ChannelRow } from '@/components/shell/rows'
 import { homeGroups, type Talk } from '@/components/shell/lists'
 import { pageName, type RecentPage } from '@/lib/recentPages'
 import type { Place } from '@/components/shell/place'
+import type { Mission } from '../../lib/missions'
 import type { SetupUnderway } from './setupsUnderway'
+import { ProjectSwitcher } from './projectSwitcher'
 import { SidebarPlayer } from './player'
 
 /**
  * The sidebar, as Linear's (proposal, 2026-11-03: « une refonte plus en lien avec Linear ») — one column in place of
- * Discord's two: Jarvis at its head with the search and the '+', then Home and what waits on you, then the projects,
- * each a row with its small square; each unfolds under its name into its overview, missions and discussions, several
- * at once, the one on screen always. The browser and the device close it, as tools, and what plays sits at its foot. The conversation itself stays Discord's.
+ * Discord's two: Jarvis at its head with the search and the '+', then Home and what waits on you, global; then one
+ * project at a time, chosen at the top of its places (Theo, 2026-11-05: « basculer en toggle de projet ») — its
+ * overview, missions, discussions and design. The browser and the device close it, as tools, and what plays sits at its
+ * foot. The conversation itself stays Discord's.
  */
 export function Sidebar({
   projects,
-  here,
+  current,
   place,
   home,
   talks,
   underway,
   waitingIn,
-  isOpen,
+  missionsOf,
   entries,
   menu,
   onHome,
@@ -46,20 +48,17 @@ export function Sidebar({
   onNewPage,
   device,
   onDevice,
-  designing,
-  onDesign,
 }: {
   projects: Project[]
-  /** the project on screen, or being set up */
-  here: string | null
+  /** the project the sidebar shows: the one on screen, being set up, or the last one there was */
+  current: Project | null
   place: Place
   home: HomeData | null
   talks: Talk[]
   underway: Map<string, SetupUnderway>
   waitingIn: (project: string) => number
-  /** whether a project is unfolded: several can be, the one on screen always is (unfolded.ts) */
-  isOpen: (project: string) => boolean
-  /** an unfolded project's places (columns.tsx, ProjectEntries) */
+  missionsOf: (project: string | null) => Mission[] | null
+  /** the project's places (columns.tsx, ProjectEntries) */
   entries: (p: Project) => React.ReactNode
   /** a project's menu items (columns.tsx, ProjectMenuItems) */
   menu: (p: Project) => React.ReactNode
@@ -75,9 +74,6 @@ export function Sidebar({
   onNewPage: () => void
   device: boolean
   onDevice: () => void
-  /** the design tool open in the panel, on the project on screen */
-  designing: boolean
-  onDesign: () => void
 }): React.JSX.Element {
   const waiting = homeGroups(home, talks).waiting
   const isHome = place.kind === 'home'
@@ -118,45 +114,10 @@ export function Sidebar({
             ))}
           </Category>
         )}
-        <Category id="sidebar.projects" name={t('shell.projects')} onAdd={onAdd} addLabel={t('shell.addProject')}>
-          {projects.map((p) => {
-            const open = isOpen(p.path)
-            const items = open ? entries(p) : null
-            const setup = underway.get(p.path)
-            const n = waitingIn(p.path)
-            return (
-              <div key={p.path} className="flex flex-col">
-                <div className="group/project relative">
-                  <Pressable
-                    onClick={() => (setup ? onSetUp(p.path) : onProject(p.path))}
-                    title={setup ? (setup.ready ? t('shell.toApply', { name: p.name }) : t('shell.underway', { name: p.name, step: setup.step })) : p.name}
-                    aria-expanded={open}
-                    className={cn(
-                      'flex h-8 w-full min-w-0 items-center gap-2 rounded-control pr-8 pl-2 text-left text-sm transition-colors duration-120',
-                      here === p.path && !items ? 'bg-selected text-strong' : 'text-default hover:bg-hover hover:text-strong',
-                    )}
-                  >
-                    <ChevronRight className={cn('size-3 shrink-0 text-faint transition-transform duration-150', open && 'rotate-90')} />
-                    <ProjectSquare project={p.path} name={p.name} size={18} radius="5px" plain className={cn(setup && 'opacity-60')} />
-                    <span className="min-w-0 flex-1 truncate font-medium">{p.name}</span>
-                    {setup ? <span className="shrink-0 text-xs text-faint">{setup.ready ? t('shell.setupReady') : t('shell.setupUnderway')}</span> : !open && <Count n={n} tone="alert" />}
-                  </Pressable>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="quiet" size="icon-xs" aria-label={t('shell.projectMenu', { name: p.name })} title={t('shell.projectMenu', { name: p.name })} className="absolute top-1 right-1 opacity-0 group-hover/project:opacity-100 data-[state=open]:opacity-100">
-                        <MoreHorizontal />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="start" side="right" sideOffset={6} className="w-menu">
-                      {menu(p)}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </div>
-                {items && <div className="flex flex-col gap-px pt-px pb-2 pl-5">{items}</div>}
-              </div>
-            )
-          })}
-        </Category>
+        <div className="flex flex-col gap-px pt-4">
+          <ProjectSwitcher projects={projects} current={current} underway={underway} waitingIn={waitingIn} missionsOf={missionsOf} menu={menu} onProject={onProject} onSetUp={onSetUp} onAdd={onAdd} />
+          {current && <div className="flex flex-col gap-px pt-1">{entries(current)}</div>}
+        </div>
         <Category id="sidebar.tools" name={t('shell.tools')}>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -187,7 +148,6 @@ export function Sidebar({
             </DropdownMenuContent>
           </DropdownMenu>
           <ChannelRow mark={<Smartphone />} name={t('shell.device')} selected={device} onClick={onDevice} />
-          <ChannelRow mark={<Draw />} name={t('shell.design')} selected={designing} onClick={onDesign} />
         </Category>
       </div>
       {/* What plays, at the foot, over the user bar (player.tsx). */}

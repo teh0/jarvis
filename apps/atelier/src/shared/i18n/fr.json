@@ -139,6 +139,17 @@
     "startIos": "Lancer le simulateur iOS",
     "startAndroid": "Android"
   },
+  "designPage": {
+    "pieces": "Ce que contient le design du projet",
+    "piece": {
+      "decisions": "Décisions",
+      "moodboard": "Moodboard",
+      "directions": "Directions",
+      "brand": "Charte",
+      "tokens": "Tokens",
+      "components": "Composants"
+    }
+  },
   "files": {
     "back": "Revenir aux fichiers",
     "emptyFolder": "vide",
@@ -1792,6 +1803,15 @@
     "newPage": "Nouvelle page",
     "device": "Simulateur",
     "design": "Design",
+    "switcher": {
+      "choose": "Changer de projet",
+      "elsewhere": "Un autre projet t'attend",
+      "waiting_one": "{{count}} chose t'attend",
+      "waiting_other": "{{count}} choses t'attendent",
+      "missions_one": "{{count}} mission en cours",
+      "missions_other": "{{count}} missions en cours",
+      "calm": "Rien en cours"
+    },
     "fold": "Replier {{name}}",
     "newDiscussion": "Nouvelle discussion",
     "newMission": "Nouvelle mission",
@@ -1802,7 +1822,6 @@
       "mission": "Mission · {{project}}",
       "discussion": "Discussion · {{project}}"
     },
-    "projectMenu": "Le menu de {{name}}",
     "reveal": "Afficher dans le Finder",
     "remove": "Retirer de Jarvis",
     "settings": "Réglages",
@@ -1877,8 +1896,6 @@
     "panel": {
       "browser": "Navigateur",
       "device": "Simulateur",
-      "design": "Design",
-      "designNoProject": "Ouvre un projet : le design s'ouvre sur son fichier, .jarvis/design/design.op.",
       "designMissing": "OpenPencil n'est pas installé : son app et son éditeur web vont dans le dossier openpencil de Jarvis.",
       "designStarting": "J'ouvre l'éditeur sur le fichier de design du projet…",
       "ticket": "Ticket",
