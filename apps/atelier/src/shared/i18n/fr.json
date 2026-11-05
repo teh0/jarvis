@@ -141,7 +141,8 @@
   },
   "files": {
     "back": "Revenir aux fichiers",
-    "emptyFolder": "vide"
+    "emptyFolder": "vide",
+    "emptyFile": "Fichier vide"
   },
   "projectSecrets": {
     "tab": "Secrets",

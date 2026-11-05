@@ -10,6 +10,8 @@ import { openAtLine, useEditors } from '../../lib/editors'
 import type { DiffRange } from '../../../../shared/types'
 import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'
+import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
+import { langOfFile, useTokens } from '@/components/content/code'
 
 /** A file of the explorer: its path, its git mark (U new, M modified, D deleted, nothing), its time. */
 export type FolderFile = { path: string; mark: 'U' | 'M' | 'D' | ''; changedAt: number; /** lines added and removed, in Modifs */ stat?: [number, number] }
@@ -39,6 +41,7 @@ export function Explorer({
   closed = false,
   open: opened,
   onOpen,
+  cwd,
 }: {
   files: FolderFile[]
   title: string
@@ -55,6 +58,8 @@ export function Explorer({
   /** the file open beside */
   open?: string | null
   onOpen?: (path: string) => void
+  /** the folder the files are read from: a file held under the pointer shows its first lines */
+  cwd?: string
 }): React.JSX.Element {
   const [folded, setFolded] = useState<Set<string>>(new Set())
   // The light on a fresh file fades by itself: a render now and then.
@@ -137,7 +142,7 @@ export function Explorer({
         const kind = fileKind(name)
         const Icon = KIND_ICON[kind]
         const lit = f.path === fresh
-        return (
+        const row = (
           <Pressable
             key={`f:${f.path}`}
             ref={lit ? freshRow : undefined}
@@ -148,7 +153,7 @@ export function Explorer({
               opened === f.path && 'bg-hover',
             )}
             style={{ paddingLeft: INSET + depth * STEP + 20 }}
-            title={f.path}
+            title={cwd ? undefined : f.path}
           >
             {guides(depth)}
             <Icon className={cn('size-3.5 shrink-0', KIND_TEXT[kind])} />
@@ -160,6 +165,14 @@ export function Explorer({
             )}
             {f.mark && <span className={cn('shrink-0 font-mono text-xs', MARK_TEXT[f.mark])}>{f.mark}</span>}
           </Pressable>
+        )
+        // A secret is never shown, an image or a deleted file has no lines, the file open beside is already read.
+        return cwd && f.mark !== 'D' && kind !== 'secret' && kind !== 'image' && opened !== f.path ? (
+          <FilePeek key={`f:${f.path}`} cwd={cwd} path={f.path}>
+            {row}
+          </FilePeek>
+        ) : (
+          row
         )
       }),
   ]
@@ -177,6 +190,60 @@ export function Explorer({
         {files.length === 0 ? (head ? null : <p className="px-4 py-2 text-sm text-muted">{empty}</p>) : rows(root, 0)}
       </div>
     </div>
+  )
+}
+
+/** How many lines of a file its peek shows. */
+const PEEK_LINES = 40
+
+/**
+ * A file of the tree held under the pointer a moment (Theo, 2026-11-05): its first lines, coloured, beside the tree —
+ * read once it opens, as the disk holds it now; a click still opens it whole.
+ */
+function FilePeek({ cwd, path, children }: { cwd: string; path: string; children: React.ReactElement }): React.JSX.Element {
+  const [on, setOn] = useState(false)
+  const [lines, setLines] = useState<string[] | null>(null)
+  const [none, setNone] = useState('')
+  useEffect(() => {
+    if (!on) return
+    let live = true
+    void window.atelier
+      .repoFileDiff(cwd, path, 'worktree', undefined, true)
+      .then((d) => {
+        if (!live) return
+        // The whole file as git reads it now: every line but the removed ones.
+        if (d.text.startsWith('@@')) setLines(parseDiff(d.text).filter((l) => l.kind === ' ' || l.kind === '+').map((l) => l.text))
+        else setNone(d.text || t('changes.noTextDiff'))
+      })
+      .catch(() => live && setNone(t('changes.noTextDiff')))
+    return () => {
+      live = false
+    }
+  }, [on, cwd, path])
+  const shown = lines?.slice(0, PEEK_LINES) ?? []
+  const tokens = useTokens(shown.join('\n'), langOfFile(path))
+  return (
+    <HoverCard openDelay={450} closeDelay={60} onOpenChange={setOn}>
+      <HoverCardTrigger asChild>{children}</HoverCardTrigger>
+      <HoverCardContent side="left" align="start" sideOffset={8} className="w-[30rem] overflow-hidden p-0">
+        <div className="flex h-7 items-center border-b border-subtle px-3 font-mono text-xs text-muted">
+          <span className="min-w-0 truncate">{path}</span>
+        </div>
+        {lines ? (
+          <div className="max-h-80 overflow-hidden py-1.5 font-mono text-xs leading-5">
+            {shown.map((text, i) => (
+              <div key={i} className="flex">
+                <span className="w-9 shrink-0 pr-3 text-right text-muted/45 select-none">{i + 1}</span>
+                <span className="pr-3 whitespace-pre">{tokens?.[i] ? tokens[i].map((x, k) => <span key={k} className="tok" style={x.style}>{x.content}</span>) : text || ' '}</span>
+              </div>
+            ))}
+            {lines.length === 0 && <p className="px-3 text-muted">{t('files.emptyFile')}</p>}
+          </div>
+        ) : (
+          <p className="px-3 py-2 text-xs text-muted">{none || t('setupView.reading')}</p>
+        )}
+      </HoverCardContent>
+    </HoverCard>
   )
 }
 

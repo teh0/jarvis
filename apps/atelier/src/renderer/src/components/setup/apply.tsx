@@ -23,7 +23,7 @@ export function SetupFiles({ project, cwd, sketch }: { project: Project; cwd: st
   return (
     <aside className="stream-in flex w-sheet shrink-0 flex-col border-l border-subtle bg-base-low" aria-label={t('assistant.tracker')}>
       <div className={cn('min-h-0 overflow-hidden', file ? 'h-1/2 border-b border-subtle' : 'flex-1')}>
-        <SetupExplorer project={project.path} s={sketch} open={file} onOpen={setFile} />
+        <SetupExplorer project={project.path} cwd={cwd} s={sketch} open={file} onOpen={setFile} />
       </div>
       {file && (
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden">

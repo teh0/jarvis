@@ -8,7 +8,7 @@ import { Explorer, type FolderFile } from '../project/files'
  * session writes it; beside a folder it described, its note and its stack's logo. The files themselves
  * are the disk's, never declared.
  */
-export function SetupExplorer({ project, s, open, onOpen }: { project: string; s: ProjectSketch; open: string | null; onOpen: (path: string) => void }): React.JSX.Element {
+export function SetupExplorer({ project, cwd, s, open, onOpen }: { project: string; cwd: string; s: ProjectSketch; open: string | null; onOpen: (path: string) => void }): React.JSX.Element {
   const [files, setFiles] = useState<FolderFile[]>([])
   useEffect(() => {
     if (typeof window.atelier.setupView.files !== 'function') return
@@ -43,6 +43,7 @@ export function SetupExplorer({ project, s, open, onOpen }: { project: string; s
       words={words}
       open={open}
       onOpen={onOpen}
+      cwd={cwd}
     />
   )
 }
