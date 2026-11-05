@@ -1,5 +1,5 @@
 import { DatabaseSync } from 'node:sqlite'
-import { mkdtempSync, readFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -110,6 +110,19 @@ describe('a discussion, its tools', () => {
     expect(r.isError).toBe(false)
     expect(r.text).toContain("TEST_PASSWORD is in the project's store")
     expect((await callTool('secret_request', { name: 'bad', why: 'x' })).isError).toBe(true)
+  }, 15_000)
+
+  it('waits again on a card left unanswered an hour, the same card, awaited once more', async () => {
+    // The card went kept when the hour ran out (`keepCard`): its answer would come back as a message.
+    const questions = [{ question: 'Des modes justes ?', options: [{ label: 'Oui' }] }]
+    const card = join(folder, 'ask-old1.json')
+    writeFileSync(card, JSON.stringify({ session_id: 's1', tool_name: 'ask', tool_input: { questions }, later: true, unanswered: true }))
+    const asking = callTool('ask', { questions })
+    await new Promise((r) => setTimeout(r, 300))
+    expect(JSON.parse(readFileSync(card, 'utf8')).later).toBeUndefined()
+    writeFileSync(join(folder, 'ask-old1.reply'), JSON.stringify({ hookSpecificOutput: { permissionDecisionReason: 'Oui' } }))
+    expect((await asking).text).toBe('Oui')
+    expect(existsSync(card)).toBe(false)
   }, 15_000)
 
   it('setup_open leaves a request for the screen, with its project', async () => {

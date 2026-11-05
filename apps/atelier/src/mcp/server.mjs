@@ -188,7 +188,10 @@ const waitForAnswer = async (qid) => {
   return null
 }
 
-/** The card already waiting for these same questions, asked again after an hour unanswered: the same card, not a second. */
+/**
+ * The card already waiting for these same questions, asked again: the same card, not a second. One left unanswered
+ * an hour went kept (`keepCard`); asked again, it's waited on once more, so it goes back to being awaited.
+ */
 const waitingCard = (input) => {
   let names = []
   try {
@@ -199,12 +202,28 @@ const waitingCard = (input) => {
   for (const n of names) {
     try {
       const d = JSON.parse(readFileSync(join(FOLDER, n), 'utf8'))
-      if (d.session_id === SESSION && !d.later && JSON.stringify(d.tool_input?.questions) === JSON.stringify(input.questions)) return n.slice(4, -5)
+      if (d.session_id !== SESSION || (d.later && !d.unanswered) || JSON.stringify(d.tool_input?.questions) !== JSON.stringify(input.questions)) continue
+      if (d.later) writeFileSync(join(FOLDER, n), JSON.stringify({ ...d, later: undefined, unanswered: undefined }), 'utf8')
+      return n.slice(4, -5)
     } catch {
       /* half written */
     }
   }
   return null
+}
+
+/**
+ * A card unanswered within the hour becomes a kept one: it stays on the person's screen, and their answer, whenever it
+ * comes, goes back to the session as a message (main/keptAnswers.ts). Seen on 2026-11-04: answered later, waited on by
+ * nobody, it was lost, and the person had to say it again in the chat.
+ */
+const keepCard = (qid) => {
+  const q = join(FOLDER, `ask-${qid}.json`)
+  try {
+    writeFileSync(q, JSON.stringify({ ...JSON.parse(readFileSync(q, 'utf8')), later: true, unanswered: true }), 'utf8')
+  } catch {
+    /* answered and gone meanwhile */
+  }
 }
 
 /** A heading's key: a task by its number, a part by its words. */
@@ -1011,11 +1030,15 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       // Its card's id in the words: the answer comes back under it, and the chat shows it on this card (shared/keptAsk.ts).
       if (later) return textResult(`Asked (card ${qid}): the card waits for the person; their answer will wake you.`)
       const answer = await waitForAnswer(qid)
-      if (answer) askedSinceStep = true
+      if (answer) {
+        askedSinceStep = true
+        return textResult(answer)
+      }
+      keepCard(qid)
+      // The words of a kept question's (shared/keptAsk.ts): the chat keeps the card open and shows the answer on it.
+      // Never decided for them (2026-10-26: a setup took its stack for lack of an answer within the hour).
       return textResult(
-        answer ??
-          // Never decided for them (2026-10-26: a setup took its stack for lack of an answer within the hour).
-          "No answer yet: the card is still on their screen. What you ask is theirs to decide: never take your recommendation for their answer. Call `ask` again with the same questions to keep waiting on the same card; meanwhile, do only what doesn't rest on it.",
+        `Asked (card ${qid}): the card waits for the person; their answer will wake you. No answer within the hour: what you ask is theirs to decide, never take your recommendation for their answer; meanwhile, do only what doesn't rest on it.`,
       )
     }
 
