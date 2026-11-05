@@ -1,9 +1,9 @@
 import { spawn, type ChildProcess } from 'node:child_process'
-import { createReadStream, existsSync, mkdirSync, readdirSync, statSync } from 'node:fs'
+import { createReadStream, existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import http from 'node:http'
 import net from 'node:net'
 import { homedir } from 'node:os'
-import { extname, join, normalize, sep } from 'node:path'
+import { basename, extname, join, normalize, sep } from 'node:path'
 
 /**
  * The design tool (Theo, 2026-11-05: « intégrer le figma like dans le menu des outils »): OpenPencil's editor, open
@@ -70,11 +70,13 @@ export function designDoor(bundle: string, upstream: number): http.Server {
   return door
 }
 
-/** The project's design file, its folder made if it isn't there. */
+/** The project's design file, made empty the first time: the editor won't start on a file that isn't there. */
 export const designFile = (project: string): string => {
   const dir = join(project, '.jarvis', 'design')
   mkdirSync(dir, { recursive: true })
-  return join(dir, 'design.op')
+  const file = join(dir, 'design.op')
+  if (!existsSync(file)) writeFileSync(file, `${JSON.stringify({ version: '0.8.5', name: basename(project), children: [] }, null, 2)}\n`)
+  return file
 }
 
 /** What `.jarvis/design/` holds, for the Design page: its files, and those one folder down. */
@@ -91,8 +93,17 @@ let running: Running | null = null
 // Jarvis gone without its quit (killed, a dev reload): the editor goes with it, never left running alone.
 process.once('exit', () => stopDesign())
 
+/** One start at a time: two asks at once (a page mounting twice, a session's first call) share the same editor. */
+let starting: Promise<unknown> = Promise.resolve()
+
 /** The editor on the project's design file: its address for the panel, its MCP for the sessions. */
-export async function openDesign(project: string, data: string): Promise<{ url: string; mcp: string } | { missing: true }> {
+export function openDesign(project: string, data: string): Promise<{ url: string; mcp: string } | { missing: true } | { failed: true }> {
+  const next = starting.then(() => startDesign(project, data))
+  starting = next.catch(() => undefined)
+  return next
+}
+
+async function startDesign(project: string, data: string): Promise<{ url: string; mcp: string } | { missing: true } | { failed: true }> {
   const tool = findDesignTool(data)
   if (!tool) return { missing: true }
   const file = designFile(project)
@@ -104,7 +115,7 @@ export async function openDesign(project: string, data: string): Promise<{ url: 
   const port = await freePort()
   await new Promise<void>((done) => door.listen(port, '127.0.0.1', done))
   // The editor answers once its server is up: the panel never opens on a refused address.
-  for (let i = 0; i < 50; i++) {
+  for (let i = 0; i < 50 && child.exitCode === null; i++) {
     const up = await new Promise<boolean>((done) => {
       const r = http.get({ host: '127.0.0.1', port: upstream, path: '/' }, (res) => {
         res.resume()
@@ -114,6 +125,11 @@ export async function openDesign(project: string, data: string): Promise<{ url: 
     })
     if (up) break
     await new Promise((r) => setTimeout(r, 100))
+  }
+  // It stopped before answering (a file it can't read): said, never a blank page.
+  if (child.exitCode !== null) {
+    door.close()
+    return { failed: true }
   }
   running = { file, url: `http://127.0.0.1:${port}/`, mcp: `http://127.0.0.1:${upstream}/mcp`, child, door }
   child.on('exit', () => {

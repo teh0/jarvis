@@ -40,7 +40,7 @@ const PIECES: ['decisions' | 'moodboard' | 'directions' | 'brand' | 'tokens' | '
  * holds, each piece opened beside; its own window from the head. A session that draws opens this page.
  */
 export function DesignPage({ project, onOpen }: { project: Project; onOpen: (url: string) => void }): React.JSX.Element {
-  const [at, setAt] = useState<{ url: string } | { missing: true } | null>(null)
+  const [at, setAt] = useState<{ url: string } | { missing: true } | { failed: true } | null>(null)
   const [files, setFiles] = useState<string[]>([])
   useEffect(() => {
     let live = true
@@ -88,7 +88,7 @@ export function DesignPage({ project, onOpen }: { project: Project; onOpen: (url
         {url ? (
           <Browser url={url} bare setup={SETUP} ticket="discussion-design" />
         ) : (
-          <EmptyState icon={at ? Draw : Loader2}>{at ? t('shell.panel.designMissing') : t('shell.panel.designStarting')}</EmptyState>
+          <EmptyState icon={at ? Draw : Loader2}>{!at ? t('shell.panel.designStarting') : 'failed' in at ? t('shell.panel.designFailed') : t('shell.panel.designMissing')}</EmptyState>
         )}
       </div>
     </>

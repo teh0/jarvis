@@ -16,7 +16,6 @@ import { UserBar } from '@/components/shell/userBar'
 import { HomeRecap } from '@/components/shell/homeRecap'
 import { waitingIn, waitingOn, type Talk } from '@/components/shell/lists'
 import { useUnfolded } from '@/components/shell/unfolded'
-import { useCurrentProject } from '@/components/shell/projectSwitcher'
 import { DesignPage } from '@/components/shell/designPage'
 import { ProjectOverview } from '../project/overview'
 import Conversation from '../conversation/conversation'
@@ -25,7 +24,7 @@ import { MissionSampleChannel } from '@/components/mission/channel'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/ui/section-header'
 import { type Place, type Panel, PLACE, LAST, read, readLast, keep, settled, projectOf } from '@/components/shell/place'
-import { ProjectEntries, ProjectMenuItems, ProjectSettingEntries } from '@/components/shell/columns'
+import { ProjectEntries, ProjectMenuItems } from '@/components/shell/columns'
 import { ConversationList } from '@/components/shell/conversationList'
 import { AppScreen } from '@/components/shell/appScreen'
 import { SidePanel } from '@/components/shell/sidePanel'
@@ -127,9 +126,7 @@ export default function Shell({
   }, [here, projects, project])
 
   // The projects unfolded in the sidebar, and the missions of each, the one on screen's among them.
-  const { missionsOf } = useUnfolded(here)
-  // The project the sidebar shows (projectSwitcher.tsx): the one on screen, being set up, or the last one there was.
-  const current = useCurrentProject(setup ? setup.project || null : here, projects)
+  const { isOpen, fold, unfold, missionsOf } = useUnfolded(here)
   const missions = missionsOf(here)
   const talksOf = (path: string): Talk[] => talks.filter((d) => d.project === path && !(missionsOf(path) ?? []).some((m) => m.session === d.session))
 
@@ -231,13 +228,13 @@ export default function Shell({
         <div className="flex shrink-0 flex-col pt-10">
           <Sidebar
             projects={projects}
-            current={current}
+            here={setup ? setup.project || null : here}
             place={place}
             home={home}
             talks={talks}
             underway={underway}
             waitingIn={(path) => waitingIn(home, talks, path)}
-            missionsOf={missionsOf}
+            isOpen={isOpen}
             entries={(p) =>
               setup?.project === p.path ? null : (
                 <ProjectEntries
@@ -251,10 +248,10 @@ export default function Shell({
                 />
               )
             }
-            settings={(p) => <ProjectSettingEntries project={p} place={place} go={go} />}
             menu={(p) => (
               <ProjectMenuItems
                 project={p}
+                go={go}
                 onRemove={() => {
                   // A setup under way stops with it: no session left working on a project Jarvis forgot.
                   if (underway.has(p.path)) void window.atelier.stopProjectSession(p.path, 'setup')
@@ -264,7 +261,12 @@ export default function Shell({
               />
             )}
             onHome={() => go({ kind: 'home' })}
-            onProject={openProject}
+            onProject={(path) => {
+              // A click on the project on screen folds it or unfolds it again; on another, opens it, the others staying unfolded.
+              if (path === here && isOpen(path)) return fold(path)
+              unfold(path)
+              openProject(path)
+            }}
             onSetUp={(path) => openApp('setup', path)}
             onAdd={() => openApp('setup')}
             onSearch={onSearch}

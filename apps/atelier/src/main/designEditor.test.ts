@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import http from 'node:http'
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { designDoor, findDesignTool } from './designEditor'
+import { designDoor, designFile, findDesignTool } from './designEditor'
 
 const listen = (s: http.Server): Promise<number> => new Promise((done) => s.listen(0, '127.0.0.1', () => done((s.address() as { port: number }).port)))
 const get = (port: number, path: string): Promise<{ status: number; body: string; type: string }> =>
@@ -68,5 +68,15 @@ describe('the design tool', () => {
     } finally {
       process.env = was
     }
+  })
+
+  it("makes the project's design file the first time, and keeps it after", () => {
+    const project = mkdtempSync(join(tmpdir(), 'op-project-'))
+    const file = designFile(project)
+    expect(file).toBe(join(project, '.jarvis', 'design', 'design.op'))
+    expect(JSON.parse(readFileSync(file, 'utf8'))).toMatchObject({ children: [] })
+    writeFileSync(file, '{"kept":true}')
+    designFile(project)
+    expect(readFileSync(file, 'utf8')).toBe('{"kept":true}')
   })
 })

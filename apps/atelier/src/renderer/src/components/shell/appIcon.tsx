@@ -22,9 +22,6 @@ const ICONS: Record<AppIconId, LucideIcon> = {
   ticket: Tag,
 }
 
-/** A screen's icon, for a row that takes one (the project's settings in the sidebar). */
-export const appIconOf = (app: AppIconId): LucideIcon => ICONS[app]
-
 /** The same icon in the bar's tab, in the 'Jarvis' menu, in a window's title: one per screen (langage.md, 'Make it uniform'). */
 export function AppIcon({ app, className }: { app: AppIconId; className?: string }): React.JSX.Element {
   const Icon = ICONS[app]

@@ -184,7 +184,7 @@ const atelier = {
   /** what `.jarvis/design/` holds, its paths from there (a folder's first level too) */
   designFiles: (project: string): Promise<string[]> => ipcRenderer.invoke('design:files', project),
   /** The design tool (OpenPencil) on the project's `.jarvis/design/design.op`: the address the panel shows. */
-  openDesign: (project: string): Promise<{ url: string; mcp: string } | { missing: true }> => ipcRenderer.invoke('design:open', project),
+  openDesign: (project: string): Promise<{ url: string; mcp: string } | { missing: true } | { failed: true }> => ipcRenderer.invoke('design:open', project),
   setupView: {
     sketch: (project: string): Promise<import('../shared/sketch').ProjectSketch> => ipcRenderer.invoke('setupView:sketch', project),
     say: (project: string, text: string): Promise<void> => ipcRenderer.invoke('setupView:say', project, text),

@@ -2,10 +2,10 @@
 import type { Project } from '../../../../shared/types'
 import { t } from '../../../../shared/i18n'
 import { PROJECT_TOOLS } from '@/lib/navigation'
-import { appIconOf } from '@/components/shell/appIcon'
+import { AppIcon } from '@/components/shell/appIcon'
 import { cn } from 'cn'
 import { Chat, Draw, FolderOpen, LayoutDashboard, Plus, Rocket, Trash2, type LucideIcon } from '@/components/ui/icons'
-import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
+import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
 import { Button } from '@/components/ui/button'
 import { Count } from '@/components/ui/pill'
 import { Pressable } from '@/components/ui/pressable'
@@ -60,7 +60,7 @@ export function ProjectEntries({
       {/* Its missions under way, one step in, each its state's glyph (Theo, 2026-11-04: « j'aimais bien les indications
           visuelles pour savoir où ça en est »); the done ones on the list's page, with the discussions. */}
       {live.length + (openDone ? 1 : 0) > 0 && (
-        <div className="flex flex-col gap-px pl-4">
+        <div className="ml-4 flex flex-col gap-px border-l border-subtle pl-1.5">
           {[...live, ...(openDone ? [openDone] : [])].map((m) => {
             const group = groupOf(m)
             const [Icon, tone] = MISSION_MARK[group]
@@ -138,27 +138,17 @@ function PlaceEntry({
   )
 }
 
-/** A project's settings, in the sidebar under its places (Theo, 2026-11-05: « les onglets de paramétrage, je les mettrais dans le rail directement »): its foundation, memory, Figma, secrets, MCP. */
-export function ProjectSettingEntries({ project, place, go }: { project: Project; place: Place; go: (p: Place) => void }): React.JSX.Element {
+/** A project's menu: its tools (foundation, memory, Figma…), then the Finder and 'Remove from Jarvis'. */
+export function ProjectMenuItems({ project, go, onRemove }: { project: Project; go: (p: Place) => void; onRemove: () => void }): React.JSX.Element {
   return (
     <>
       {PROJECT_TOOLS.map((id) => (
-        <PlaceEntry
-          key={id}
-          icon={appIconOf(id)}
-          name={t(`desktop.app.${id}`)}
-          selected={place.kind === 'tool' && place.project === project.path && place.tool === id}
-          onClick={() => go({ kind: 'tool', project: project.path, tool: id })}
-        />
+        <DropdownMenuItem key={id} onSelect={() => go({ kind: 'tool', project: project.path, tool: id })}>
+          <AppIcon app={id} />
+          {t(`desktop.app.${id}`)}
+        </DropdownMenuItem>
       ))}
-    </>
-  )
-}
-
-/** A project's menu, in the project switcher: the Finder and 'Remove from Jarvis'. */
-export function ProjectMenuItems({ project, onRemove }: { project: Project; onRemove: () => void }): React.JSX.Element {
-  return (
-    <>
+      <DropdownMenuSeparator />
       <DropdownMenuItem onSelect={() => window.atelier.revealInFinder(project.path)}>
         <FolderOpen />
         {t('shell.reveal')}
