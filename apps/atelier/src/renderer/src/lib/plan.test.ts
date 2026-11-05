@@ -59,7 +59,8 @@ describe('planVerdict: one line, in my voice, about what is left', () => {
   })
 
   it('says a full window and when it comes back', () => {
-    const soon = new Date(Date.now() + 90 * 60_000 + 30_000).toISOString()
+    // 20 s past the 90 minutes, never exactly half a minute: 90.5 would round up when both clocks read the same millisecond.
+    const soon = new Date(Date.now() + 90 * 60_000 + 20_000).toISOString()
     expect(planVerdict([session(5), fable(100, soon)])).toBe('La semaine Fable est pleine : je repars dans 1 h 30.')
   })
 
