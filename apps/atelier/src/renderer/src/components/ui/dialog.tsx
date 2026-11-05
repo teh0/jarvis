@@ -136,9 +136,9 @@ function DialogSheet({
 }) {
   return (
     <DialogPortal container={container ?? undefined}>
-      {/* The veil, the scrim whole and the ground blurred a little, so the sheet stands clear of what it covers (Theo,
-          2026-11-05: « l'overlay très faible, la popup ne se détache pas assez du fond »). */}
-      {contained ? <div aria-hidden className={cn("absolute inset-0 bg-scrim backdrop-blur-sm", above ? "z-50" : "z-40")} /> : <DialogOverlay className={cn("bg-scrim backdrop-blur-sm", above ? "z-50" : "z-40")} />}
+      {/* The veil, the scrim whole, dark enough for the sheet to stand clear of what it covers (Theo, 2026-11-05:
+          « l'overlay très faible », « pas dans le blur mais plus dans l'assombrissement »). */}
+      {contained ? <div aria-hidden className={cn("absolute inset-0 bg-scrim", above ? "z-50" : "z-40")} /> : <DialogOverlay className={cn("bg-scrim", above ? "z-50" : "z-40")} />}
       <DialogPrimitive.Content
         aria-describedby={undefined}
         className={cn(SHEET, contained && "absolute", above ? "z-50" : "z-40", size && SHEET_SIZE[size], className)}

@@ -135,7 +135,7 @@
   --bg-surface-higher: color-mix(in oklab, var(--palette-night-3) 100%, var(--tint) var(--tint-amount));
   --bg-surface-highest: color-mix(in oklab, var(--palette-night-4) 100%, var(--tint) var(--tint-amount));
   /* The veil behind a popup. */
-  --bg-scrim: color-mix(in oklab, var(--palette-black) 72%, transparent);
+  --bg-scrim: color-mix(in oklab, var(--palette-black) 85%, transparent);
   /* The window's regions, as planes (Theo, 2026-10-28: « mettre plus en évidence les séparations »): a column — the
      project's or Home's at the left, the right-hand panel, a modal's nav or rail — one step under the pane it stands
      beside — the conversation, Home, an overview, a modal's body —, so each reads as its own plane even without a line. */
@@ -250,7 +250,7 @@
   --bg-surface-high: color-mix(in oklab, var(--palette-neutral-79) 100%, var(--tint) var(--tint-amount));
   --bg-surface-higher: color-mix(in oklab, var(--palette-neutral-76) 100%, var(--tint) var(--tint-amount));
   --bg-surface-highest: color-mix(in oklab, var(--palette-neutral-73) 100%, var(--tint) var(--tint-amount));
-  --bg-scrim: color-mix(in oklab, var(--palette-black) 72%, transparent);
+  --bg-scrim: color-mix(in oklab, var(--palette-black) 85%, transparent);
   --bg-column: var(--bg-base-lower);
   --bg-pane: var(--bg-base-low);
   --interactive-hover: color-mix(in oklab, var(--palette-layer) 12%, transparent);
@@ -336,7 +336,7 @@
   --bg-surface-high: color-mix(in oklab, var(--palette-neutral-96) 100%, var(--tint) var(--tint-amount));
   --bg-surface-higher: color-mix(in oklab, var(--palette-neutral-92) 100%, var(--tint) var(--tint-amount));
   --bg-surface-highest: color-mix(in oklab, var(--palette-neutral-89) 100%, var(--tint) var(--tint-amount));
-  --bg-scrim: color-mix(in oklab, var(--palette-black) 72%, transparent);
+  --bg-scrim: color-mix(in oklab, var(--palette-black) 85%, transparent);
   /* All black: the lines alone draw the regions. */
   --bg-column: var(--bg-base-lower);
   --bg-pane: var(--bg-base-low);
