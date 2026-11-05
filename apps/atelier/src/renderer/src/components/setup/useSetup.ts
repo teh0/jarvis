@@ -6,7 +6,7 @@ import { doingOf, verbOf } from '@/components/conversation/tools'
 
 /**
  * A project's setup session, as both its screens read it — the desktop's assistant and the full screen: the session
- * (started, or resumed), the questions waiting, the chapters it declared, what it changed in the repo.
+ * (started, or resumed), the questions waiting, where it stands in its workflow, what it changed in the repo.
  */
 export function useSetup(project: string, revision: boolean) {
   const [session, setSession] = useState<{ key: string; folder: string; cwd: string; alive: boolean } | null>(null)
@@ -51,8 +51,7 @@ export function useSetup(project: string, revision: boolean) {
     return window.atelier.onDraftChange((which, d) => which === session.folder && setAsks(d.asks))
   }, [session?.folder])
 
-  const done = sketch.chapters.length > 0 && sketch.chapters.every((c) => c.state === 'done' || c.state === 'skipped')
-  return { session, failure, asks, setAsks, sketch, changed, applied, setApplied, start, stop, done }
+  return { session, failure, asks, setAsks, sketch, changed, applied, setApplied, start, stop }
 }
 
 /** The last thing Jarvis said, and what it does right now — itself, or the subagents working for it. */

@@ -1,18 +1,11 @@
 /**
  * The project's map while it is set up (Theo, 2026-10-14): what its setup session declares with
- * `project_sketch`, as it learns it — the chapters of the interview, the product, the stakes that
+ * `project_sketch`, as it learns it — the step of its workflow, the product, the stakes that
  * decide the technique, the parts and their stacks, the repo, what nobody knows yet. Free text
  * throughout: Jarvis draws it and decides nothing (the merge lives in src/mcp/server.mjs).
  */
 
-export type SketchChapter = { name: string; state: 'pending' | 'active' | 'done' | 'skipped'; note: string }
 export type SketchStake = { label: string; from: string; decided: string }
-/**
- * A box of a chapter's checklist: a heading of its piece's template (Theo, 2026-10-16: the same boxes
- * on every run, a question only for one the repo doesn't fill). `read` from the repo, `answered` by
- * the person, `todo` when nobody knows, `open` until then.
- */
-export type SketchBox = { chapter: string; label: string; state: 'open' | 'read' | 'answered' | 'todo'; value: string; from: string }
 export type SketchPart = { name: string; role: string; stacks: string[]; decided: boolean }
 /**
  * A line of the repo's tree. `planned`: the repo as it will be; `building` then `done` while the
@@ -21,16 +14,16 @@ export type SketchPart = { name: string; role: string; stacks: string[]; decided
 export type SketchLine = { path: string; note: string; state: 'planned' | 'building' | 'done'; stack: string }
 
 export type ProjectSketch = {
-  /** the workflow the setup follows (`create-project`, `import-project`), and the path of the step it is at: the
-   *  screen draws the flow's phases from them; a revision declares chapters instead */
+  /** the workflow the setup follows (`foundation`), and the path of the step it is at: the screen draws the flow's
+   *  phases from them */
   flow: string
   step: string
+  /** the steps the session passed, not applying to this project (no code to read, nothing to build): left out of the screen */
+  passed: string[]
   /** the flow over, as the session declared it at its last step: the screen shows the end */
   done: boolean
   /** the last step done once per item (`each`): which, its items as the session listed them, the one at work */
   each: { step: string; items: string[]; at: string }
-  chapters: SketchChapter[]
-  boxes: SketchBox[]
   product: { name: string; pitch: string; audience: string; source: string }
   stakes: SketchStake[]
   parts: SketchPart[]
@@ -42,17 +35,14 @@ export type ProjectSketch = {
    * and why. Empty: the repository's default branch.
    */
   apply: { base: string; why: string }
-  /** each chapter declared done, and whether its piece is committed: Jarvis's check, not the session's word */
-  proven?: Record<string, boolean>
 }
 
 export const EMPTY_SKETCH: ProjectSketch = {
   flow: '',
   step: '',
+  passed: [],
   done: false,
   each: { step: '', items: [], at: '' },
-  chapters: [],
-  boxes: [],
   product: { name: '', pitch: '', audience: '', source: '' },
   stakes: [],
   parts: [],
@@ -74,27 +64,16 @@ export function sketchOf(json: string | null | undefined): ProjectSketch {
     raw = {}
   }
   const product = (typeof raw.product === 'object' && raw.product !== null ? raw.product : {}) as Record<string, unknown>
-  const states = ['pending', 'active', 'done', 'skipped']
   return {
-    flow: text(raw.flow),
+    // One workflow since 2026-11-05: a setup begun on one of the two it replaced goes on in it, its steps the same.
+    flow: ['create-project', 'import-project'].includes(text(raw.flow)) ? 'foundation' : text(raw.flow),
     step: text(raw.step),
+    passed: Array.isArray(raw.passed) ? raw.passed.filter((x): x is string => typeof x === 'string') : [],
     done: raw.done === true,
     each: (() => {
       const e = (typeof raw.each === 'object' && raw.each !== null ? raw.each : {}) as Record<string, unknown>
       return { step: text(e.step), items: Array.isArray(e.items) ? e.items.filter((x): x is string => typeof x === 'string') : [], at: text(e.at) }
     })(),
-    chapters: list(raw.chapters).map((c) => ({
-      name: text(c.name),
-      state: (states.includes(text(c.state)) ? c.state : 'pending') as SketchChapter['state'],
-      note: text(c.note),
-    })),
-    boxes: list(raw.boxes).map((b) => ({
-      chapter: text(b.chapter),
-      label: text(b.label),
-      state: (['open', 'read', 'answered', 'todo'].includes(text(b.state)) ? b.state : 'open') as SketchBox['state'],
-      value: text(b.value),
-      from: text(b.from),
-    })),
     product: { name: text(product.name), pitch: text(product.pitch), audience: text(product.audience), source: text(product.source) },
     stakes: list(raw.stakes).map((k) => ({ label: text(k.label), from: text(k.from), decided: text(k.decided) })),
     parts: list(raw.parts).map((p) => ({

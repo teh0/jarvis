@@ -35,14 +35,14 @@ export function useFlow(name: string): Step | null {
  * per item shows its items under it while it runs, and folds into its title and their count once done. A click on a
  * phase folds it.
  */
-export function FlowColumn({ flow, at, each, waiting, over = false }: { flow: Step; at: string; each?: { step: string; items: string[]; at: string }; waiting: boolean; over?: boolean }): React.JSX.Element {
+export function FlowColumn({ flow, at, each, waiting, over = false, passed = [] }: { flow: Step; at: string; each?: { step: string; items: string[]; at: string }; waiting: boolean; over?: boolean; passed?: string[] }): React.JSX.Element {
   // Every phase open with its steps (Theo, 2026-11-03: « afficher par défaut les étapes et les sous-étapes »); a click folds one.
   const [folded, setFolded] = useState<Set<string>>(new Set())
   const toggle = (id: string): void => setFolded((f) => (f.has(id) ? new Set([...f].filter((x) => x !== id)) : new Set([...f, id])))
   return (
     <nav aria-label={t('assistant.steps')} className="flex w-72 shrink-0 flex-col overflow-y-auto border-r border-subtle bg-base-low pt-3 pb-user-bar-clear">
       <Timeline label={flow.title} className="px-3">
-        {flow.steps.map((phase, i) => {
+        {shownPhases(flow, passed).map((phase, i) => {
           const state = stateAt(flow, phase.id, at, over)
           const open = !folded.has(phase.id)
           return (
@@ -57,13 +57,18 @@ export function FlowColumn({ flow, at, each, waiting, over = false }: { flow: St
               open={open}
               onToggle={phase.steps.length > 0 ? () => toggle(phase.id) : undefined}
             >
-              {phase.steps.length > 0 && <StepBranch flow={flow} phase={phase} at={at} each={each} waiting={waiting} over={over} />}
+              {phase.steps.length > 0 && <StepBranch flow={flow} phase={phase} at={at} each={each} waiting={waiting} over={over} passed={passed} />}
             </TimelineStep>
           )
         })}
       </Timeline>
     </nav>
   )
+}
+
+/** The phases the column shows: one whose every step the session passed (no code to read, nothing to build) is left out. */
+export function shownPhases(flow: Step, passed: string[]): Step[] {
+  return flow.steps.filter((phase) => !leavesOf(phase, phase.id, '').every((l) => passed.includes(l.path)))
 }
 
 /**
@@ -80,8 +85,8 @@ const box = (state: FlowState, waiting: boolean): CheckState => (state === 'done
 const words = (state: FlowState): string => (state === 'current' ? 'font-medium text-default' : state === 'done' ? 'text-muted' : 'text-subtle')
 
 /** The steps under a phase, on its branch. */
-function StepBranch({ flow, phase, at, each, waiting, over }: { flow: Step; phase: Step; at: string; each?: { step: string; items: string[]; at: string }; waiting: boolean; over: boolean }): React.JSX.Element {
-  const all = leavesOf(phase, phase.id, '')
+function StepBranch({ flow, phase, at, each, waiting, over, passed }: { flow: Step; phase: Step; at: string; each?: { step: string; items: string[]; at: string }; waiting: boolean; over: boolean; passed: string[] }): React.JSX.Element {
+  const all = leavesOf(phase, phase.id, '').filter((l) => !passed.includes(l.path))
   const atGate = all.find((l) => l.path === at)?.gate === true
   const leaves = all.filter((l) => !l.gate)
   const before = atGate ? [...all.slice(0, all.findIndex((l) => l.path === at))].reverse().find((l) => !l.gate)?.path : undefined

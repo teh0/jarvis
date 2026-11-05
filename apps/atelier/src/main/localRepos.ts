@@ -48,15 +48,6 @@ export const reposIn = (folder: string): string[] =>
   findRepos(folder, 2).filter((p) => p !== folder || existsSync(join(p, '.git')))
 
 /** A folder picked by hand, made a repo if it wasn't, with the first commit a worktree needs. */
-/** A repository with no file on its checked-out branch (a project being created): nothing but an empty first commit. */
-export function repoIsEmpty(path: string): boolean {
-  try {
-    return execFileSync('git', ['-C', path, 'ls-files'], { encoding: 'utf8', timeout: 10_000, stdio: ['ignore', 'pipe', 'ignore'] }).trim() === ''
-  } catch {
-    return false
-  }
-}
-
 export function ensureRepo(path: string): void {
   const git = (...args: string[]): string => execFileSync('git', ['-C', path, ...args], { encoding: 'utf8', timeout: 10_000, stdio: ['ignore', 'pipe', 'ignore'] })
   if (!existsSync(join(path, '.git'))) git('init', '-b', 'main')

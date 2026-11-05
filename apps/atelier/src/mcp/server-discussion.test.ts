@@ -54,7 +54,8 @@ describe('project_sketch, the map a setup draws', () => {
   })
 
   it('takes the step a setup is at in its workflow, and refuses one the workflow lacks', async () => {
-    expect((await callTool('project_sketch', { flow: 'create-project', step: 'product/sources' })).isError).toBe(false)
+    expect((await callTool('project_sketch', { flow: 'foundation', step: 'repo', passed: 'nothing but an idea' })).isError).toBe(false)
+    expect((await callTool('project_sketch', { step: 'product/sources' })).isError).toBe(false)
     expect((await callTool('project_sketch', { step: 'product/mockup' })).isError).toBe(false)
     const skipped = await callTool('project_sketch', { step: 'product/bricks' })
     expect(skipped.isError).toBe(true)
@@ -62,11 +63,20 @@ describe('project_sketch, the map a setup draws', () => {
     expect((await callTool('project_sketch', { step: 'product/product' })).isError).toBe(false)
     expect((await callTool('project_sketch', { step: 'product/bricks' })).isError).toBe(false)
     const s = JSON.parse((db.prepare("select sketch from project where path = '/p/basta'").get() as { sketch: string }).sketch)
-    expect([s.flow, s.step]).toEqual(['create-project', 'product/bricks'])
+    expect([s.flow, s.step]).toEqual(['foundation', 'product/bricks'])
+  })
+
+  it("passes a step that doesn't apply whole, its gate included, and needs a reason to", async () => {
+    expect((await callTool('project_sketch', { flow: 'foundation', step: 'repo', passed: '' })).isError).toBe(true)
+    await callTool('project_sketch', { flow: 'foundation', step: 'repo', passed: 'nothing but an idea' })
+    const s = JSON.parse((db.prepare("select sketch from project where path = '/p/basta'").get() as { sketch: string }).sketch)
+    expect([s.step, s.passed]).toEqual(['repo/understood', ['repo/read', 'repo/understood']])
+    expect((await callTool('project_sketch', { step: 'product/sources' })).isError).toBe(false)
   })
 
   it('keeps the items of a step done once per item, the one at work, and keeps them once the step is over', async () => {
-    await callTool('project_sketch', { flow: 'create-project', step: 'product/sources' })
+    await callTool('project_sketch', { flow: 'foundation', step: 'repo', passed: 'nothing but an idea' })
+    await callTool('project_sketch', { step: 'product/sources' })
     await callTool('project_sketch', { step: 'product/mockup' })
     await callTool('project_sketch', { step: 'product/product' })
     await callTool('project_sketch', { step: 'product/bricks' })
@@ -76,16 +86,6 @@ describe('project_sketch, the map a setup draws', () => {
     expect(read().each).toEqual({ step: 'product/brick', items: ['Onboarding', 'Paiement'], at: 'Paiement' })
     await callTool('project_sketch', { step: 'product/validate' })
     expect(read().each).toEqual({ step: 'product/brick', items: ['Onboarding', 'Paiement'], at: 'Paiement' })
-  })
-
-  it("keeps a chapter's checklist, each box matched by its chapter and label", async () => {
-    await callTool('project_sketch', { boxes: [{ chapter: 'Produit', label: "Qui l'utilise", state: 'open' }, { chapter: 'Règles', label: "Qui l'utilise", state: 'open' }] })
-    await callTool('project_sketch', { boxes: [{ chapter: 'Produit', label: "Qui l'utilise", state: 'read', value: 'Les studios', from: 'README' }] })
-    const s = JSON.parse((db.prepare("select sketch from project where path = '/p/basta'").get() as { sketch: string }).sketch)
-    expect(s.boxes).toEqual([
-      { chapter: 'Produit', label: "Qui l'utilise", state: 'read', value: 'Les studios', from: 'README' },
-      { chapter: 'Règles', label: "Qui l'utilise", state: 'open' },
-    ])
   })
 })
 

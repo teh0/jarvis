@@ -24,7 +24,7 @@ import { join, dirname, resolve } from 'node:path'
 // The one rule for a shipment's links, shared with the screen (bundled with this file by build:mcp).
 import { checkShipmentLinks, shipmentLinksOf } from '../shared/shipmentLinks.mjs'
 import { ANSWERS, PREVIEWS } from '../shared/questionForms.mjs'
-import { checkDone, checkStep } from '../shared/flowPaths.mjs'
+import { checkDone, checkStep, leafSteps } from '../shared/flowPaths.mjs'
 import { fileURLToPath } from 'node:url'
 import { baseBranchOf } from '../shared/foundationBase.mjs'
 import { linkEnvs } from '../shared/envLinks.mjs'
@@ -242,8 +242,11 @@ const sectionKey = (line) => {
 /**
  * The project's sketch with what its setup session just declared (shared/sketch.ts reads it): only
  * the fields passed change; the product merges field by field; stakes and parts are matched by
- * their label or name, boxes by their chapter and label, and `removed: true` takes one off; chapters, tree and todo are replaced whole.
+ * their label or name, and `removed: true` takes one off; tree and todo are replaced whole.
  */
+/** One workflow since 2026-11-05: a setup begun on one of the two it replaced goes on in it, its steps the same. */
+const workflowOf = (flow) => (['create-project', 'import-project'].includes(flow) ? 'foundation' : flow)
+
 export function mergeSketch(stored, a) {
   let p = {}
   try {
@@ -251,7 +254,7 @@ export function mergeSketch(stored, a) {
   } catch {
     p = {}
   }
-  const out = { chapters: [], boxes: [], product: {}, stakes: [], parts: [], tree: [], todo: [], ...p }
+  const out = { product: {}, stakes: [], parts: [], tree: [], todo: [], ...p }
   if (a.product) out.product = { ...out.product, ...a.product }
   const byKey = (current, incoming, key) => {
     let next = current
@@ -267,24 +270,20 @@ export function mergeSketch(stored, a) {
     return next
   }
   out.stakes = byKey(out.stakes, a.stakes, 'label')
-  // A box is a chapter's heading: matched by the two.
-  out.boxes = byKey(
-    out.boxes.map((b) => ({ ...b, key: `${b.chapter}\u0000${b.label}` })),
-    (a.boxes ?? []).map((b) => ({ ...b, key: `${b.chapter}\u0000${b.label}` })),
-    'key',
-  ).map(({ key, ...b }) => b)
   out.parts = byKey(out.parts, a.parts, 'name')
-  if (a.chapters) out.chapters = a.chapters
   if (a.tree) out.tree = a.tree
   if (a.todo) out.todo = a.todo
   if (a.apply) out.apply = { ...out.apply, ...a.apply }
   if (typeof a.flow === 'string') out.flow = a.flow
+  out.flow = workflowOf(out.flow)
   // A step done per item keeps its list — the step it belongs to, its items, the one at work —, kept once the step is
   // over so the screen still shows them done; the next step listed replaces it.
   // The flow over, as the session declared it; another step entered after reopens it — the same one, said again
   // (a resumed session saying where it stands), doesn't.
   out.done = a.done === true || (out.done === true && (typeof a.step !== 'string' || a.step === out.step))
   if (typeof a.step === 'string') out.step = a.step
+  // The steps passed, left out of the screen: a step entered again for real isn't passed anymore.
+  out.passed = [...new Set([...(out.passed ?? []).filter((x) => x !== a.step), ...(a.passedSteps ?? [])])]
   if (Array.isArray(a.items)) out.each = { step: out.step, items: a.items.map(String), at: '' }
   if (typeof a.item === 'string' && out.each) out.each = { ...out.each, at: a.item }
   return out
@@ -726,11 +725,11 @@ const TOOLS = [
   {
     name: 'project_sketch',
     description:
-      "Draw the project's map beside the setup conversation, as you learn it: the screen shows it to the person while you ask. Call it after each answer that changes something — a chapter done, a stake decided, a part and its stacks, the repo's tree. Every field is optional and only what you pass changes. Free text in the person's language: it is drawn as you write it.",
+      "Draw the project's map beside the setup conversation, as you learn it: the screen shows it to the person while you ask. Call it after each answer that changes something — a stake decided, a part and its stacks, the repo's tree. Every field is optional and only what you pass changes. Free text in the person's language: it is drawn as you write it.",
     inputSchema: {
       type: 'object',
       properties: {
-        flow: { type: 'string', description: 'the workflow this setup follows: create-project or import-project; declared once, at the first call' },
+        flow: { type: 'string', description: 'the workflow this setup follows: foundation (Jarvis sets it)' },
         step: {
           type: 'string',
           description:
@@ -743,38 +742,12 @@ const TOOLS = [
             "entering a step done once per item (`each` in the flow): all its items, in order, a few words each in the person's language (« Onboarding », « Paiement »…). The screen lists them under the step.",
         },
         item: { type: 'string', description: 'in a step done per item: the one you are on now, as written in `items`; the ones before it show as done' },
-        done: { type: 'boolean', description: "true once the flow's last step is done: the screen shows the end. Refused before that step." },
-        chapters: {
-          type: 'array',
-          description: "a revision's chapters, all of them, in order (replaced whole); a setup that follows a flow declares its step instead",
-          items: {
-            type: 'object',
-            properties: {
-              name: { type: 'string', description: 'two or three words: "Produit", "Technique"' },
-              state: { type: 'string', enum: ['pending', 'active', 'done', 'skipped'] },
-              note: { type: 'string', description: 'a few words once done: "5 enjeux", "14 mots"' },
-            },
-            required: ['name', 'state'],
-            additionalProperties: false,
-          },
-        },
-        boxes: {
-          type: 'array',
+        passed: {
+          type: 'string',
           description:
-            "the chapter's checklist: each heading of its piece's template, matched by chapter and label. `open` until settled, then `read` (the repo says it, `from` where), `answered` (the person said it) or `todo` (nobody knows). The screen shows the chapter's boxes as its summary.",
-          items: {
-            type: 'object',
-            properties: {
-              chapter: { type: 'string', description: 'the chapter\'s name, as in `chapters`' },
-              label: { type: 'string', description: 'the heading, in the person\'s language: "Qui l\'utilise"' },
-              state: { type: 'string', enum: ['open', 'read', 'answered', 'todo'] },
-              value: { type: 'string', description: 'the answer in a few words' },
-              from: { type: 'string', description: 'when read: where ("README", "docs/adr/0038")' },
-            },
-            required: ['chapter', 'label'],
-            additionalProperties: false,
-          },
+            "with `step`, a step that doesn't apply to this project (its `when` doesn't hold — no code yet to read, nothing to build): why, in a few words. A step holding steps is passed whole; the screen leaves it out.",
         },
+        done: { type: 'boolean', description: "true once the flow's last step is done: the screen shows the end. Refused before that step." },
         apply: {
           type: 'object',
           description:
@@ -1406,21 +1379,28 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       if (!PROJECT) return textResult('project_sketch draws a project being set up, and this session has no project.', true)
       const row = db.prepare('select sketch from project where path = ?').get(PROJECT)
       if (!row) return textResult("This project isn't in Jarvis.", true)
+      let passing = []
       if (a.step !== undefined) {
         const was = JSON.parse(row.sketch || '{}')
-        const flow = String(a.flow ?? was.flow ?? '')
-        const refused = checkStep(flow, String(a.step), flowText, flow === was.flow ? String(was.step ?? '') : '', askedSinceStep)
+        const flow = workflowOf(String(a.flow ?? was.flow ?? ''))
+        // A step passed whole: checked as its first step, the setup then stands at its last.
+        if (typeof a.passed === 'string' && a.passed.trim()) {
+          const text = flow ? flowText(flow) : null
+          passing = text ? leafSteps(text, flowText).map((l) => l.path).filter((x) => x === a.step || x.startsWith(`${a.step}/`)) : []
+        }
+        const refused = checkStep(flow, passing[0] ?? String(a.step), flowText, flow === workflowOf(was.flow) ? String(was.step ?? '') : '', askedSinceStep)
         if (refused) return textResult(refused, true)
       }
       if (a.done === true) {
         const was = JSON.parse(row.sketch || '{}')
-        const refused = checkDone(String(a.flow ?? was.flow ?? ''), String(a.step ?? was.step ?? ''), flowText)
+        const refused = checkDone(workflowOf(String(a.flow ?? was.flow ?? '')), String(a.step ?? was.step ?? ''), flowText)
         if (refused) return textResult(refused, true)
       }
-      const p = mergeSketch(row.sketch, a)
-      if (a.step !== undefined) askedSinceStep = false
+      const p = mergeSketch(row.sketch, passing.length ? { ...a, step: passing.at(-1), passedSteps: passing } : a)
+      // Leaving a step passed asks nothing of the person: its gate, if it held one, wasn't theirs to open.
+      if (a.step !== undefined) askedSinceStep = passing.length > 0
       db.prepare('update project set sketch = ? where path = ?').run(JSON.stringify(p), PROJECT)
-      return textResult(p.done ? `On screen: ${p.flow}, done.` : p.step ? `On screen: ${p.flow}, at « ${p.step} ».` : `On screen: ${p.chapters.length} chapter(s), ${p.stakes.length} stake(s), ${p.parts.length} part(s).`)
+      return textResult(p.done ? `On screen: ${p.flow}, done.` : p.step ? `On screen: ${p.flow}, at « ${p.step} ».` : `On screen: ${p.stakes.length} stake(s), ${p.parts.length} part(s).`)
     }
 
     case 'secret_set': {

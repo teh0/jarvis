@@ -13,7 +13,7 @@ import { t as tr } from '../shared/i18n/index.js'
 import { missionTicketTag } from '../shared/missionNumber.js'
 import { asksOf, asksUser } from '../shared/asks.js'
 import {
-  record, declaredProjects, missionWorktrees, projectSketch, clearProjectSketch, setProjectSketch, projectRepos, setProjectRepos, declareProject, forgetProject, setting, setSetting, openRunOfTicketMission,
+  record, declaredProjects, missionWorktrees, projectSketch, setProjectSketch, projectRepos, setProjectRepos, declareProject, forgetProject, setting, setSetting, openRunOfTicketMission,
   localTickets,
   localTicket,
   figmaFiles, addFigmaFile, removeFigmaFile, setPrState,
@@ -44,11 +44,10 @@ import {
   type ProjectSessionKind,
 } from '../shared/discussion.js'
 import * as demos from './demo.js'
-import { proofOf } from '../shared/setupChapters.js'
 import { sketchOf } from '../shared/sketch.js'
 import { parseFlow, type Workflows } from '../shared/flow.js'
 import { checkDone } from '../shared/flowPaths.mjs'
-import { ensureRepo, localRepos, repoIsEmpty, reposIn, type LocalRepo } from './localRepos.js'
+import { ensureRepo, localRepos, reposIn, type LocalRepo } from './localRepos.js'
 import {
   stepDurations,
 } from '../shared/demo.js'
@@ -906,14 +905,12 @@ app.whenReady().then(() => {
       if (kind === 'setup') {
         cwd = join(worktreesRoot(), folderSlug(p.slug), 'jarvis-setup')
         await repo.setupWorktree(project, cwd, SETUP_BRANCH)
-        // Where the setup stands. A revision starts blank. A setup that was under way resumes at the step it had
-        // declared (its pieces are committed on its branch). Else the workflow is read from the facts — an empty
-        // repository is created, one with code imported —, so the screen draws its phases from the first instant;
-        // the session may still declare the other.
+        // Where the setup stands. A setup that was under way resumes at the step it had declared (its pieces are
+        // committed on its branch). Else — a revision included — it starts on the foundation's workflow, so the screen
+        // draws its phases from the first instant; the session passes what doesn't apply (no code to read, nothing to build).
         const was = sketchOf(projectSketch(project))
-        if (revisions.has(project)) clearProjectSketch(project)
-        else if (was.flow && was.step) { if (!resuming) resumeAt.set(project, was) }
-        else setProjectSketch(project, JSON.stringify({ flow: repoIsEmpty(project) ? 'create-project' : 'import-project' }))
+        if (!revisions.has(project) && was.flow && was.step) { if (!resuming) resumeAt.set(project, was) }
+        else setProjectSketch(project, JSON.stringify({ flow: 'foundation' }))
         // Its conversation kept, to be resumed after a restart.
         writeFileSync(conversationFile(setupFolder), session)
       }
@@ -1131,10 +1128,6 @@ app.whenReady().then(() => {
       cwd: join(worktreesRoot(), folderSlug(p.slug), 'jarvis-setup'),
     }
   }
-  /**
-   * The setup's sketch, as its session declared it, with the proof of each chapter it says is done:
-   * its piece committed in the setup's folder (shared/setupChapters.ts).
-   */
   /** The mission a discussion's session carries, as its brain declared it (mission_write); null for a plain discussion. */
   /** A mission whose brain no longer runs: its agents still marked running stopped with it — their end will never come. */
   const closeOrphans = (m: { project: string; session: string }, live = new Set(sessions.alive())): void => {
@@ -1215,14 +1208,7 @@ app.whenReady().then(() => {
     setProjectSketch(project, JSON.stringify({ ...raw, done: true }))
     return true
   })
-  ipcMain.handle('setupView:sketch', async (_e, project: string) => {
-    const s = sketchOf(projectSketch(project))
-    const dir = setupDirOf(project)
-    const done = s.chapters.filter((c) => c.state === 'done' && proofOf(c.name))
-    if (!dir || !existsSync(dir) || done.length === 0) return s
-    const found = await repo.committed(dir, done.map((c) => proofOf(c.name)!))
-    return { ...s, proven: Object.fromEntries(done.map((c) => [c.name, found[proofOf(c.name)!] === true])) }
-  })
+  ipcMain.handle('setupView:sketch', (_e, project: string) => sketchOf(projectSketch(project)))
   /** The setup's folder as an IDE shows it, from the disk: every file, its git mark, its time. */
   ipcMain.handle('setupView:files', async (_e, project: string) => {
     const dir = setupDirOf(project)

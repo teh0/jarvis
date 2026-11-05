@@ -10,18 +10,19 @@ const paths = (s: Step, prefix = ''): string[] => s.steps.flatMap((c) => [`${pre
 
 describe('stepPaths', () => {
   it('lists the same steps as parseFlow, for the workflows a setup follows', () => {
-    for (const flow of ['create-project', 'import-project']) expect(stepPaths(load(flow)!, load)).toEqual(paths(parseFlow(load(flow)!, load)))
+    for (const flow of ['foundation', 'add-project']) expect(stepPaths(load(flow)!, load)).toEqual(paths(parseFlow(load(flow)!, load)))
   })
   it('goes into a plugged workflow', () => {
-    expect(stepPaths(load('create-project')!, load)).toContain('product/brick')
+    expect(stepPaths(load('foundation')!, load)).toContain('product/brick')
   })
 })
 
 describe('checkStep', () => {
-  const check = (step: string, from = '') => checkStep('create-project', step, load, from)
+  const check = (step: string, from = '') => checkStep('foundation', step, load, from)
   it('starts at the first step, and goes on one step at a time', () => {
-    expect(check('product/sources')).toBe('')
-    expect(check('product/product')).toContain('starts at')
+    expect(check('repo/read')).toBe('')
+    expect(check('product/sources')).toContain('starts at')
+    expect(check('product/sources', 'repo/understood')).toBe('')
     expect(check('product/mockup', 'product/sources')).toBe('')
     expect(check('product/brick', 'product/sources')).toContain('product/mockup')
   })
@@ -33,21 +34,20 @@ describe('checkStep', () => {
     expect(check('tech/parts', 'product/write')).toBe('')
   })
   it("leaves a gate forward only once the person was asked, and back at any time", () => {
-    expect(checkStep('create-project', 'product/write', load, 'product/validate', false)).toContain('ask')
-    expect(checkStep('create-project', 'product/write', load, 'product/validate', true)).toBe('')
-    expect(checkStep('create-project', 'product/product', load, 'product/validate', false)).toBe('')
+    expect(checkStep('foundation', 'product/write', load, 'product/validate', false)).toContain('ask')
+    expect(checkStep('foundation', 'product/write', load, 'product/validate', true)).toBe('')
+    expect(checkStep('foundation', 'product/product', load, 'product/validate', false)).toBe('')
   })
-  it('goes back anywhere, and on from an import\'s first phase to its product', () => {
+  it('goes back anywhere, and on to the end', () => {
     expect(check('product/sources', 'rules/release')).toBe('')
     expect(check('build', 'rules/release')).toBe('')
-    expect(checkStep('import-project', 'product/sources', load, 'repo/understood')).toBe('')
+    expect(check('tidy', 'build')).toBe('')
   })
 })
 
 describe('checkDone', () => {
   it('ends a flow at its last step only', () => {
-    expect(checkDone('create-project', 'build', load)).toBe('')
-    expect(checkDone('create-project', 'rules/release', load)).toContain('build')
-    expect(checkDone('import-project', 'tidy', load)).toBe('')
+    expect(checkDone('foundation', 'tidy', load)).toBe('')
+    expect(checkDone('foundation', 'build', load)).toContain('tidy')
   })
 })

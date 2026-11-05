@@ -17,7 +17,7 @@ describe("Jarvis's workflows", () => {
   const flows = readdirSync(join(ROOT, 'skills')).filter((n) => existsSync(join(ROOT, 'skills', n, 'flow.yaml')))
 
   it('mission and the ways a project comes in have theirs', () => {
-    expect(flows).toEqual(expect.arrayContaining(['mission', 'add-project', 'create-project', 'import-project']))
+    expect(flows).toEqual(expect.arrayContaining(['mission', 'add-project', 'foundation']))
   })
 
   // One vocabulary: a ticket's step on the map (mission_ticket, the mission page) is a step of the flow's ticket, and
@@ -39,7 +39,7 @@ describe("Jarvis's workflows", () => {
     const load = (n: string): string | null => (existsSync(join(ROOT, 'skills', n, 'flow.yaml')) ? readFileSync(join(ROOT, 'skills', n, 'flow.yaml'), 'utf8') : null)
     const names = flowCommands({ flows: flows.map((n) => parseFlow(load(n) as string, load)), agents: [], skills: skills.map((name) => ({ name, description: '' })) }).map((c) => c.name)
     expect(names).toContain('mission')
-    expect(names).not.toContain('create-project')
+    expect(names).not.toContain('foundation')
     expect(names).not.toContain('foundation-product')
   })
 })

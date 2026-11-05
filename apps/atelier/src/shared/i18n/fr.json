@@ -13,28 +13,19 @@
     "tracker": "Ce que j’ai établi",
     "step": {
       "welcome": "Bienvenue",
-      "code": "Le code",
-      "reading": "Analyse du dossier",
-      "understood": "Ce que j’ai compris",
-      "chapters": "L’entretien",
+      "setup": "La mise en place",
       "end": "Terminé"
     },
     "welcome": {
       "title": "Bienvenue",
       "lead": "Trois choses, dans l’ordre, et ton projet est prêt pour Jarvis.",
       "one": "Je trouve le code du projet sur ton Mac et je lis son dossier pour comprendre ce qui existe déjà.",
-      "two": "Je te pose les questions que le code ne dit pas, chapitre par chapitre, avec ce que j’ai lu sous les yeux.",
+      "two": "Je te pose les questions que le code ne dit pas, étape par étape, avec ce que j’ai lu sous les yeux.",
       "three": "J’écris la fondation du projet dans son dépôt (.jarvis/, AGENTS.md), sur une branche à part : rien ne part sans ton accord."
     },
     "hint": {
       "welcome": "Puis : importer ou créer",
-      "stopped": "La session s’est arrêtée : relance-la à droite",
-      "reading": "Je lis le dossier",
-      "question": "Réponds dans la carte pour continuer",
-      "writing": "J’écris le chapitre {{name}}",
-      "step": "En cours : {{name}}",
-      "create": "Je pose le squelette du projet",
-      "yourTurn": "À toi : dis-moi la suite dans la conversation"
+      "reading": "Je lis le dossier"
     },
     "chosen": "Le code choisi",
     "onThisMac": "Les dépôts de ton Mac",

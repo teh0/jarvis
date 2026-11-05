@@ -66,7 +66,7 @@ export function leafSteps(text, load) {
  */
 export function checkStep(flow, step, load, from = '', asked = true) {
   const text = flow ? load(flow) : null
-  if (!text) return `Refused: « ${flow} » is no workflow. Declare flow: create-project or import-project.`
+  if (!text) return `Refused: « ${flow} » is no workflow. Declare flow: foundation.`
   const leaves = leafSteps(text, load)
   const at = leaves.findIndex((l) => l.path === step)
   if (at < 0) {

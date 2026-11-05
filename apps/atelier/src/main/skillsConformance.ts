@@ -109,7 +109,7 @@ export function conformance(root: string): Record<string, string[]> {
   // (`@mission`): it is how the person launches them, and the map a session finds them by, Jarvis's screen or not.
   const brain = existsSync(join(skillsDir, 'brain', 'SKILL.md')) ? readFileSync(join(skillsDir, 'brain', 'SKILL.md'), 'utf8') : ''
   const workflows = skills.filter((n) => existsSync(join(skillsDir, n, 'flow.yaml')))
-  // Plugged by any flow, one drawn before its skill is written included (add-project plugs create- and import-project).
+  // Plugged by any flow, one drawn before its skill is written included (add-project plugs foundation).
   const plugged = new Set(
     readdirSync(skillsDir)
       .filter((n) => existsSync(join(skillsDir, n, 'flow.yaml')))

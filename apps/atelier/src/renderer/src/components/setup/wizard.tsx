@@ -5,7 +5,7 @@ import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import { Check, CheckFilled } from '@/components/ui/icons'
 import { navigation } from '@/lib/navigation'
-import { FactRows, InstallerButtons, InstallerFrame, type InstallerStep } from '@/components/setup/installer'
+import { FactRows, InstallerButtons, InstallerFrame } from '@/components/setup/installer'
 import ChatThread from '../conversation/thread'
 import { Kbd } from '@/components/ui/kbd'
 import { StateDot } from '@/components/ui/state-dot'
@@ -13,10 +13,9 @@ import { Inline } from '../question/ask'
 import { nowOf, useApply, useSetup } from './useSetup'
 import { useChat } from '../conversation/useChat'
 import { SectionHeader } from '@/components/ui/section-header'
-import { READING, EVERY, NEW, journey, later } from '@/components/setup/steps'
 import { SetupFiles, Apply } from '@/components/setup/apply'
-import { BlankColumn, FlowColumn, useFlow } from '@/components/setup/flowColumn'
-import { flowPaths, stateAt, titlesUnder } from '../../../../shared/flowAt'
+import { BlankColumn, FlowColumn, shownPhases, useFlow } from '@/components/setup/flowColumn'
+import { flowPaths, stateAt } from '../../../../shared/flowAt'
 
 /**
  * Bringing a project into Jarvis (langage.md, 'Jarvis OS', slice 4 of the redesign): the structure of a setup
@@ -33,24 +32,20 @@ import { flowPaths, stateAt, titlesUnder } from '../../../../shared/flowAt'
  * page. 'Talk to Jarvis' opens the conversation beside the page, for whatever doesn't fit a question.
  */
 export function SetupAssistant({ project, revision = false, onClose }: { project: Project; revision?: boolean; onClose: () => void }): React.JSX.Element {
-  const { session, failure, asks, sketch, changed, applied, setApplied, start, done } = useSetup(project.path, revision)
-  const title = revision ? t('desktop.app.revise') : sketch.chapters.some((c) => c.name === READING) ? t('assistant.title.import') : t('assistant.title.new')
-  // A project made here ('Create a project'): its column says 'Location' where an import says its source.
-  const created = !revision && sketch.chapters.length > 0 && !sketch.chapters.some((c) => c.name === READING)
+  const { session, failure, asks, sketch, changed, applied, setApplied, start } = useSetup(project.path, revision)
+  // A new project or an import, from what the session declared: the reading of the repo passed, or entered.
+  const title = revision ? t('desktop.app.revise') : sketch.passed.includes('repo/read') ? t('assistant.title.new') : sketch.step.startsWith('repo') ? t('assistant.title.import') : t('assistant.step.setup')
   if (session)
     return (
       <Journey
         project={project}
-        revision={revision}
         title={title}
-        created={created}
         chatKey={session.key}
         cwd={session.cwd}
         folder={session.folder}
         alive={session.alive}
         ask={asks[0] ?? null}
         sketch={sketch}
-        done={done}
         changed={changed}
         applied={applied}
         onApplied={setApplied}
@@ -61,9 +56,8 @@ export function SetupAssistant({ project, revision = false, onClose }: { project
   return (
     <InstallerFrame
       title={title}
-      steps={journey([{ name: t('assistant.step.reading'), look: 'current' }, ...later(created ? NEW : EVERY)], created)}
-      column={revision ? undefined : <BlankColumn />}
-      heading={t('assistant.step.reading')}
+      column={<BlankColumn />}
+      heading={t('assistant.step.setup')}
       lead={t('assistant.reading.sub', { name: project.name })}
       hint={t('assistant.hint.reading')}
       onEscape={onClose}
@@ -90,16 +84,13 @@ export function SetupAssistant({ project, revision = false, onClose }: { project
  */
 function Journey({
   project,
-  revision,
   title,
-  created,
   chatKey,
   cwd,
   folder,
   alive,
   ask,
   sketch,
-  done,
   changed,
   applied,
   onApplied,
@@ -107,16 +98,13 @@ function Journey({
   onClose,
 }: {
   project: Project
-  revision: boolean
   title: string
-  created: boolean
   chatKey: string
   cwd: string
   folder: string
   alive: boolean
   ask: Ask | null
   sketch: ProjectSketch
-  done: boolean
   changed: number
   applied: string | null
   onApplied: (url: string) => void
@@ -124,30 +112,15 @@ function Journey({
   onClose: () => void
 }): React.JSX.Element {
   const { s } = useChat(chatKey, project.path)
-  const chapters = sketch.chapters.filter((c) => c.state !== 'skipped' && c.name !== READING)
-  const active = sketch.chapters.find((c) => c.state === 'active')
   const { helpers } = nowOf(s.items, cwd)
   const working = s.busy || helpers !== '' || s.items.some((x) => (x.kind === 'tools' && x.calls.some((c) => c.status === 'running')) || (x.kind === 'agent' && x.working === true))
-  // A setup that follows a workflow (create-project, import-project): its phases in the column, lit from the step the
-  // session declared; a revision keeps its chapters.
+  // The foundation's workflow: its phases in the column, lit from the step the session declared (a revision too).
   const flow = useFlow(sketch.flow)
-  const named = flow?.title ?? title
-  const creating = flow ? sketch.step.startsWith('build') : active?.name === 'Créer'
-
-
-  // The column: the reading of the folder first for an import, then the chapters as the session declared them.
-  const declared = sketch.chapters.filter((c) => c.state !== 'skipped')
-  const listed = declared.length ? declared : (created ? NEW : [READING, ...EVERY]).map((n) => ({ name: n, state: 'pending' as const, note: '' }))
-  const chapterSteps: InstallerStep[] = listed.map((c) => ({
-    name: c.name === READING ? t('assistant.step.reading') : c.name,
-    look: c.state === 'done' ? 'done' : c.state === 'active' ? 'current' : 'later',
-    waiting: c.state === 'active' && ask !== null,
-  }))
+  const creating = sketch.step.startsWith('build')
   // The end: the session declared its workflow done — never guessed from a pause between two commands — and nothing asked.
-  const finishing = (flow ? sketch.done : done) && !ask
+  const finishing = sketch.done && !ask
   // Stopped at the last step without the session saying it was over: the person ends it.
   const atEnd = !!flow && !sketch.done && sketch.step === flowPaths(flow).at(-1) && !working && !ask
-  const steps = journey(chapterSteps, created, finishing)
   const apply = useApply(project.path, onApplied)
   const unapplied = changed > 0 && applied === null
   const toProject = (): void => {
@@ -159,9 +132,8 @@ function Journey({
   if (finishing)
     return (
       <InstallerFrame
-        title={named}
-        steps={steps}
-        column={flow ? <FlowColumn flow={flow} at={sketch.step} each={sketch.each} waiting={false} over /> : revision ? undefined : <BlankColumn />}
+        title={title}
+        column={flow ? <FlowColumn flow={flow} at={sketch.step} each={sketch.each} waiting={false} over passed={sketch.passed} /> : <BlankColumn />}
         // No footer (Theo, 2026-11-03: « je ne t'avais pas demandé de virer ce bloc ? »): the page holds its one way to
         // finish — applying what the setup wrote, then opening the project —; one leaves by going elsewhere.
         onEscape={onClose}
@@ -185,18 +157,11 @@ function Journey({
               <Kbd aria-hidden className="ml-1">↩</Kbd>
             </Button>
           )}
-          {flow ? (
+          {flow && (
             <section className="flex flex-col">
               <SectionHeader className="flex h-7 items-center px-0">{t('assistant.end.written')}</SectionHeader>
-              <FactRows rows={flow.steps.filter((p) => stateAt(flow, p.id, sketch.step, sketch.done) === 'done').map((p) => [p.title, t('assistant.done'), CheckFilled])} />
+              <FactRows rows={shownPhases(flow, sketch.passed).filter((p) => stateAt(flow, p.id, sketch.step, sketch.done) === 'done').map((p) => [p.title, t('assistant.done'), CheckFilled])} />
             </section>
-          ) : (
-            chapters.some((c) => c.state === 'done') && (
-              <section className="flex flex-col">
-                <SectionHeader className="flex h-7 items-center px-0">{t('assistant.end.written')}</SectionHeader>
-                <FactRows rows={chapters.filter((c) => c.state === 'done').map((c) => [c.name, c.note || t('assistant.done'), CheckFilled])} />
-              </section>
-            )
           )}
           {sketch.todo.length > 0 && (
             <section className="flex flex-col">
@@ -214,18 +179,13 @@ function Journey({
     )
 
   // ── The inquiry: the conversation, what it has established beside it ──
-  // At work: the step the session declared, else the chapter of a revision.
-  const chapter = flow ? ([flow.steps.find((p) => p.id === sketch.step.split('/')[0])?.title ?? '', ...titlesUnder(flow, sketch.step)].at(-1) ?? '') : active && active.name !== READING ? active.name : ''
-  const hint = !alive ? t('assistant.hint.stopped') : ask ? t('assistant.hint.question') : creating ? t('assistant.hint.create') : working ? (flow ? t('assistant.hint.step', { name: chapter || flow.title }) : t('assistant.hint.writing', { name: chapter || t('assistant.step.reading') })) : t('assistant.hint.yourTurn')
   return (
     <InstallerFrame
-      title={named}
-      steps={steps}
-      column={flow ? <FlowColumn flow={flow} at={sketch.step} each={sketch.each} waiting={ask !== null} /> : revision ? undefined : <BlankColumn />}
+      title={title}
+      column={flow ? <FlowColumn flow={flow} at={sketch.step} each={sketch.each} waiting={ask !== null} passed={sketch.passed} /> : <BlankColumn />}
       bare
       // A setup that follows its workflow, now a page: its column says where it stands, it is left by going elsewhere —
-      // no foot but 'Resume' when its session stopped (Theo, 2026-11-03). A revision keeps its hint and its 'Close'.
-      hint={flow ? undefined : hint}
+      // no foot but 'Resume' when its session stopped (Theo, 2026-11-03).
       onEscape={onClose}
       // Beside the conversation, the project's tree with what changed — from the start of a workflow, a file opened
       // by a click, never one put up large by the step at work (Theo, 2026-11-03: « affiche juste la structure du

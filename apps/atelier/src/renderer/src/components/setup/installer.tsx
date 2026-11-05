@@ -51,7 +51,8 @@ export function InstallerFrame({
   bare?: boolean
   /** 'New project', 'Import a project' */
   title: string
-  steps: InstallerStep[]
+  /** the pages of the tunnel, when there is no `column` */
+  steps?: InstallerStep[]
   /** the step's title, in the strong ink; none on the welcome and the end */
   heading?: string
   lead?: React.ReactNode
@@ -84,7 +85,7 @@ export function InstallerFrame({
   return (
     <div className={cn('flex h-full min-h-0 flex-1 flex-col bg-surface-high text-default', className)} aria-label={title} onKeyDown={onKeyDown}>
       <div className="flex min-h-0 flex-1">
-        {column ?? <InstallerColumn steps={steps} />}
+        {column ?? <InstallerColumn steps={steps ?? []} />}
         <div className="flex min-w-0 flex-1 flex-col">
           {bare ? (
             <div className="flex min-h-0 flex-1 flex-col">{children}</div>

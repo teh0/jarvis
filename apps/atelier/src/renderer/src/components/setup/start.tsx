@@ -13,7 +13,6 @@ import { CheckBox, CheckList, CheckRow } from '@/components/ui/check-list'
 import { InstallerButtons, InstallerFrame, type InstallerStep, type StepLook } from '@/components/setup/installer'
 import { JarvisMark } from '@/components/ui/jarvis-mark'
 import { SectionHeader } from '@/components/ui/section-header'
-import { EVERY, NEW } from '@/components/setup/steps'
 
 type Repo = { path: string; name: string; touchedAt: number; inJarvis: string | null }
 type Chosen = { path: string; name: string; stacks: string[] }
@@ -26,19 +25,19 @@ type Kind = 'import' | 'create'
 
 /**
  * The installer's column before the project exists, by kind (Theo, 2026-10-26: go step by step, the three
- * paths): to import, the source, the other repos, then the reading, what I understood, the interview and the end; a
- * repo already prepared, its own page then the end; to create, the name and the place, then the interview and the end.
+ * paths): to import, the source and the other repos; to create, the name and the place — then the setup, whose steps its
+ * own column shows (the foundation's flow), and the end; a repo already prepared, its own page then the end.
  */
 function startSteps(kind: Kind | null, at: Start, go: Partial<Record<Start, () => void>>, prepared = false): InstallerStep[] {
   const ids: string[] =
     kind === 'create'
-      ? ['welcome', 'type', 'name', ...NEW, 'end']
+      ? ['welcome', 'type', 'name', 'setup', 'end']
       : prepared
         ? ['welcome', 'type', 'source', 'others', 'prepared', 'end']
-        : ['welcome', 'type', 'source', 'others', 'reading', ...EVERY, 'end']
+        : ['welcome', 'type', 'source', 'others', 'setup', 'end']
   const k = ids.indexOf(at)
   const label = (id: string): string =>
-    id === 'welcome' || id === 'reading' || id === 'end' ? t(`assistant.step.${id}`) : ['type', 'source', 'others', 'prepared', 'name'].includes(id) ? t(`tunnel.step.${id}` as 'tunnel.step.type') : id
+    id === 'welcome' || id === 'setup' || id === 'end' ? t(`assistant.step.${id}`) : t(`tunnel.step.${id}` as 'tunnel.step.type')
   return ids.map((id, i) => {
     const look: StepLook = i < k ? 'done' : i === k ? 'current' : 'later'
     return { name: label(id), look, onGo: look === 'done' ? go[id as Start] : undefined }
