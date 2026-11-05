@@ -8,7 +8,7 @@ import { imageTag, withoutImage } from '../../../../shared/inlineImages'
 import { MediaViewer, type Media } from '@/components/ui/media-viewer'
 import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'
-import { FileText, Plus, X } from '@/components/ui/icons'
+import { Attachment, FileText, Plus, X } from '@/components/ui/icons'
 
 export type FieldProps = {
   /** what goes in, in a few words: the question's own, else the form's */
@@ -58,6 +58,7 @@ function Words({ placeholder, alone, onChange, onSubmit, onFocus }: FieldProps):
   const [files, setFiles] = useState<Joined[]>([])
   const [enlarged, setEnlarged] = useState<number | null>(null)
   const box = useRef<HTMLTextAreaElement>(null)
+  const picker = useRef<HTMLInputElement>(null)
   // Counted here, not in the state's updater, which may run twice.
   const count = useRef(0)
   useEffect(() => {
@@ -105,6 +106,17 @@ function Words({ placeholder, alone, onChange, onSubmit, onFocus }: FieldProps):
   return (
     <div className="flex flex-col gap-2">
       <MediaViewer items={media} index={enlarged} onIndex={setEnlarged} />
+      <input
+        ref={picker}
+        type="file"
+        multiple
+        hidden
+        onChange={(e) => {
+          take(e.target.files ?? [])
+          e.target.value = ''
+          box.current?.focus()
+        }}
+      />
       <textarea
         ref={box}
         data-own=""
@@ -140,8 +152,13 @@ function Words({ placeholder, alone, onChange, onSubmit, onFocus }: FieldProps):
         placeholder={placeholder}
         className={cn(fieldClass, 'max-h-40 resize-none [field-sizing:content]', alone ? 'min-h-24' : 'min-h-10')}
       />
-      {images.length + files.length > 0 && (
-        <div className="flex flex-wrap gap-2">
+      {/* What is joined, and the way to join without a drag (Theo, 2026-11-05: « un bouton pour ajouter des médias si
+          j'ai la flemme de faire un drag and drop »). */}
+      <div className="flex flex-wrap items-center gap-2">
+        <Button variant="quiet" size="xs" type="button" onClick={() => picker.current?.click()} className="text-muted">
+          <Attachment />
+          {t('conversation.attach')}
+        </Button>
           {images.map((j, k) => (
             <span key={j.path} title={j.path} className="flex h-10 min-w-0 items-center gap-2 rounded-control border border-muted bg-input pr-1 pl-1 text-sm text-default">
               <Pressable onClick={() => setEnlarged(k)} title={t('chatView.enlarge')} className="shrink-0 cursor-zoom-in">
@@ -162,8 +179,7 @@ function Words({ placeholder, alone, onChange, onSubmit, onFocus }: FieldProps):
               </Button>
             </span>
           ))}
-        </div>
-      )}
+      </div>
     </div>
   )
 }
