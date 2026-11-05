@@ -65,8 +65,6 @@ export function ProjectEntries({
         selected={here && ((place.kind === 'list' && place.of === 'missions') || place.kind === 'sample')}
         shownCount={shown.length} pane={paneOf((b) => b.kind === 'list' && b.of === 'missions')}
         onClick={open({ kind: 'list', project: project.path, of: 'missions' })}
-        onAdd={onStart}
-        addLabel={t('shell.newMission')}
       />
       {/* Its missions under way, one step in, each its state's glyph (Theo, 2026-11-04: « j'aimais bien les indications
           visuelles pour savoir où ça en est »); the done ones on the list's page, with the discussions. */}
@@ -143,8 +141,8 @@ function PlaceEntry({
       >
         <Icon className="size-4 shrink-0 text-muted" />
         <span className="min-w-0 flex-1 truncate">{name}</span>
-        {pane > 0 && <PaneMap n={pane} of={shownCount} active={selected} />}
-        <span className={cn('flex shrink-0 items-center', onAdd && 'group-hover/entry:invisible')}>
+        <span className={cn('flex shrink-0 items-center gap-2', onAdd && 'group-hover/entry:invisible')}>
+          {pane > 0 && <PaneMap n={pane} of={shownCount} active={selected} />}
           {waiting > 0 ? <Count n={waiting} tone="alert" /> : count > 0 && <span className="text-xs text-faint tabular-nums">{count}</span>}
         </span>
       </Pressable>

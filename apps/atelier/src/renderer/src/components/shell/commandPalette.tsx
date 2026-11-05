@@ -5,7 +5,7 @@ import { t as tr } from '../../../../shared/i18n'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
 import { Shortcut } from '@/components/ui/kbd'
-import { Rocket } from '@/components/ui/icons'
+import { Chat } from '@/components/ui/icons'
 import { navigation, type AppId } from '@/lib/navigation'
 import { AppIcon, type AppIconId } from '@/components/shell/appIcon'
 import { ProjectSquare } from '@/components/project/projectSquare'
@@ -101,9 +101,9 @@ export default function CommandPalette({
             </CommandGroup>
             <CommandGroup heading={tr('palette.commands')}>
               {projects.map((p) => (
-                <CommandItem key={p.path} value={`nouvelle mission ${p.name}`} onSelect={run(() => desk?.startMission(p.path))}>
-                  <Rocket />
-                  <span className="min-w-0 flex-1 truncate">{tr('desktop.newMissionIn', { name: p.name })}</span>
+                <CommandItem key={p.path} value={`nouvelle discussion ${p.name}`} onSelect={run(() => desk?.startDiscussion(p.path))}>
+                  <Chat />
+                  <span className="min-w-0 flex-1 truncate">{tr('desktop.newDiscussionIn', { name: p.name })}</span>
                   <Kind>{tr('palette.kind.command')}</Kind>
                 </CommandItem>
               ))}

@@ -115,7 +115,7 @@ export default function App(): React.JSX.Element {
     const desk = navigation.current
     if (!desk) return
     if (session && !fresh) desk.openMission(project, session)
-    else desk.startMission(project)
+    else desk.startDiscussion(project)
   }
   const [survey, setSurvey] = useState<Survey | null>(null)
   const [projects, setProjects] = useState<Project[] | null>(null)
@@ -283,7 +283,7 @@ export default function App(): React.JSX.Element {
       if (!(e.metaKey || e.ctrlKey)) return
       const k = e.key.toLowerCase()
       if (k === 'n' && e.shiftKey) {
-        // ⇧⌘N: a new mission, in the project of the moment.
+        // ⇧⌘N: a new discussion, in the project of the moment — a mission is born from one, by @mission.
         e.preventDefault()
         const l = projectsNow.current ?? []
         const p = l.find((x) => x.path === projectPath.current) ?? l[0]

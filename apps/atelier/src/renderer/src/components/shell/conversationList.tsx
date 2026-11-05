@@ -50,7 +50,6 @@ export function ConversationList({
   const onStart = (): void => go({ kind: 'new', project, n: Date.now() })
   const onSample = (): void => go({ kind: 'sample', project })
   const isMissions = of === 'missions'
-  const add = isMissions ? t('shell.newMission') : t('shell.newDiscussion')
   const empty = isMissions ? (missions ?? []).length === 0 : talks.length === 0
   return (
     <>
@@ -59,16 +58,20 @@ export function ConversationList({
         mark={isMissions ? <Rocket /> : <Chat />}
         title={t(`shell.group.${of}`)}
         sub={projectName}
+        // A mission is never made from here (Theo, 2026-11-05: « on part toujours d'une conversation et c'est le
+        // @mission qui la transforme en mission »): only a discussion starts.
         right={
-          <Button size="sm" variant="secondary" onClick={onStart}>
-            <Plus />
-            {add}
-          </Button>
+          isMissions ? undefined : (
+            <Button size="sm" variant="secondary" onClick={onStart}>
+              <Plus />
+              {t('shell.newDiscussion')}
+            </Button>
+          )
         }
       />
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-space-md">
         {empty && missions !== null ? (
-          <EmptyState className="pt-10">{t('shell.empty')}</EmptyState>
+          <EmptyState className="pt-10">{isMissions ? t('shell.emptyMissions') : t('shell.empty')}</EmptyState>
         ) : isMissions ? (
           GROUPS.map((g) => {
             const list = (missions ?? []).filter((m) => groupOf(m) === g).sort((a, b) => b.updated_at.localeCompare(a.updated_at))

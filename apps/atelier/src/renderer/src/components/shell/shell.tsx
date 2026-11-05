@@ -155,7 +155,7 @@ export default function Shell({
 
   const openProject = (path: string): void => go(last.current[path] && projects.some((p) => p.path === path) ? last.current[path] : { kind: 'overview', project: path })
   const openChannel = (path: string, session: string): void => go({ kind: 'channel', project: path, session })
-  const startMission = (path: string): void => go({ kind: 'new', project: path, n: Date.now() })
+  const startDiscussion = (path: string): void => go({ kind: 'new', project: path, n: Date.now() })
   const openApp = (app: AppId, path = ''): void => {
     if (app === 'settings') return setSettings(true)
     if (app === 'setup' || app === 'revise') return setSetup({ app, project: path })
@@ -167,8 +167,8 @@ export default function Shell({
   }
 
   // The shell's gestures, for what lives outside it: a session's page, a link, a notification, the ⌘K.
-  const surface = useRef({ openProject, openChannel, startMission, openApp, setPanel, go })
-  surface.current = { openProject, openChannel, startMission, openApp, setPanel, go }
+  const surface = useRef({ openProject, openChannel, startDiscussion, openApp, setPanel, go })
+  surface.current = { openProject, openChannel, startDiscussion, openApp, setPanel, go }
   useEffect(() => {
     navigation.current = {
       openUrl: (url, project = '') => surface.current.setPanel({ kind: 'page', url, project }),
@@ -185,7 +185,7 @@ export default function Shell({
           .then((r) => (r.source === 'repo' && r.foundation ? surface.current.openProject(project) : surface.current.openApp('setup', project)))
           .catch(() => surface.current.openProject(project)),
       openMission: (project, session) => surface.current.openChannel(project, session),
-      startMission: (project) => surface.current.startMission(project),
+      startDiscussion: (project) => surface.current.startDiscussion(project),
       openApp: (app, project) => surface.current.openApp(app, project),
       openAgent: (a) => surface.current.setPanel({ kind: 'agent', ...a }),
       openChanges: (c) => surface.current.setPanel({ kind: 'changes', ...c }),
@@ -270,7 +270,7 @@ export default function Shell({
                   go={railGo}
                   shown={panes}
                   goBeside={openBeside}
-                  onStart={() => startMission(p.path)}
+                  onStart={() => startDiscussion(p.path)}
                 />
               )
             }

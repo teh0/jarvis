@@ -20,7 +20,8 @@ export const navigation: {
     openTicket: (project: string, session: string, ticket: string, label: string) => void
     openProject: (project: string) => void
     openMission: (project: string, session: string) => void
-    startMission: (project: string) => void
+    /** a fresh discussion: a mission is born from one, by @mission, never made directly */
+    startDiscussion: (project: string) => void
     openApp: (app: AppId, project?: string) => void
     /** a subagent's thread, in the right panel (GLOSSARY.md, 'Thread') */
     openAgent?: (a: { chatKey: string; project: string; cwd: string; callId: string; type?: string; task?: string; at?: string }) => void

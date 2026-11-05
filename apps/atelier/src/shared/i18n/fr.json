@@ -1697,7 +1697,7 @@
     },
     "discussion": "Discussion",
     "shipped": "{{shipped}}/{{total}} tickets livrés",
-    "newMissionIn": "Nouvelle mission dans {{name}}",
+    "newDiscussionIn": "Nouvelle discussion dans {{name}}",
     "toastQuestion": "Une question pour toi, dans la conversation.",
     "toastTest": "La démo est passée : à toi de tester.",
     "toastRelease": "{{detail}}",
@@ -1810,10 +1810,10 @@
     },
     "fold": "Replier {{name}}",
     "newDiscussion": "Nouvelle discussion",
-    "newMission": "Nouvelle mission",
     "starting": "Nouvelle discussion",
     "untitled": "Sans titre",
     "empty": "Rien ici pour l'instant.",
+    "emptyMissions": "Aucune mission pour l'instant. Une mission naît d'une discussion : écris @mission dedans quand tu sais quoi faire.",
     "kind": {
       "mission": "Mission · {{project}}",
       "discussion": "Discussion · {{project}}"
