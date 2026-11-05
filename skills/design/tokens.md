@@ -25,8 +25,11 @@ From an existing source (a Figma export, the code), the values are **theirs**: k
 merged with why, every value added named with why. Then check every `x` / `x-foreground` pair (4.5:1,
 3:1 for large text, borders and focus) and say each failure with its fix.
 
-Show the foundations as a page (`tokens/index.html`: every role in both modes, the type scale, the
-spacing), validated before anything is written into the code.
+Show the foundations, validated before anything is written into the code: every role in both modes, the
+type scale, the spacing. With the `design` tools (the project's design file, open in Jarvis's panel): the
+tokens set as its variables (`upsert_variables`, one per role, themed light and dark) and the board built
+there, every fill and text bound to a variable (`$--primary`), never a raw value; without them, a page
+(`tokens/index.html`).
 
 ## Into the code, in the same step
 
