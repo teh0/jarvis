@@ -9,6 +9,8 @@ import { folderOf } from './draft.js'
  * debugging port is. The device's screen is a page too (the simulator's stream), never handed to a session.
  */
 const DEVICE = 'persist:apercu-discussion-device'
+/** The design tool's page (OpenPencil): sessions drive it by its own MCP, never as a page to click through. */
+const DESIGN = 'persist:apercu-discussion-design'
 
 /** Jarvis's debugging port: the one asked (`ATELIER_CDP`), or the free one Chromium took and wrote down. */
 const upstream = (): string | null => {
@@ -43,8 +45,8 @@ const targetOf = async (wc: Electron.WebContents): Promise<string | null> => {
 }
 
 const pages = async (): Promise<Set<string>> => {
-  const device = sessions.fromPartition(DEVICE)
-  const views = webContents.getAllWebContents().filter((wc) => !wc.isDestroyed() && wc.getType() === 'webview' && wc.session !== device)
+  const hidden = [sessions.fromPartition(DEVICE), sessions.fromPartition(DESIGN)]
+  const views = webContents.getAllWebContents().filter((wc) => !wc.isDestroyed() && wc.getType() === 'webview' && !hidden.includes(wc.session))
   return new Set((await Promise.all(views.map(targetOf))).filter((id): id is string => id !== null))
 }
 

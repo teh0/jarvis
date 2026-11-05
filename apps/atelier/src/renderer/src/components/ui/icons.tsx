@@ -29,6 +29,7 @@ import {
   Copy as CCopy,
   Dashboard as CDashboard,
   Document as CDocument,
+  Draw as CDraw,
   Earth as CEarth,
   Edit as CEdit,
   Error as CError,
@@ -49,6 +50,7 @@ import {
   LogoGithub as CLogoGithub,
   MachineLearningModel as CMachineLearningModel,
   Maximize as CMaximize,
+  Minimize as CMinimize,
   Mobile as CMobile,
   Moon as CMoon,
   Notebook as CNotebook,
@@ -59,6 +61,7 @@ import {
   Paste as CPaste,
   Plug as CPlug,
   Play as CPlay,
+  Popup as CPopup,
   PullRequest as CPullRequest,
   Renew as CRenew,
   Return as CReturn,
@@ -204,6 +207,11 @@ export const LayoutDashboard = icon(CDashboard)
 export const Loader2 = icon(CInProgress)
 export const Loader2Icon = icon(CInProgress)
 export const Maximize2 = icon(CMaximize)
+export const Minimize2 = icon(CMinimize)
+/** A panel taken out into a window of its own. */
+export const PopOut = icon(CPopup)
+/** The design tool (OpenPencil in the right-hand panel). */
+export const Draw = icon(CDraw)
 export const Minus = icon(CSubtract)
 export const Moon = icon(CMoon)
 export const Notification = icon(CNotification)

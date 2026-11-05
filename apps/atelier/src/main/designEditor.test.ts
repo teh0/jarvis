@@ -1,0 +1,72 @@
+import { afterEach, describe, expect, it } from 'vitest'
+import http from 'node:http'
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { designDoor, findDesignTool } from './designEditor'
+
+const listen = (s: http.Server): Promise<number> => new Promise((done) => s.listen(0, '127.0.0.1', () => done((s.address() as { port: number }).port)))
+const get = (port: number, path: string): Promise<{ status: number; body: string; type: string }> =>
+  new Promise((done) =>
+    http.get({ host: '127.0.0.1', port, path }, (r) => {
+      let body = ''
+      r.on('data', (d) => (body += d))
+      r.on('end', () => done({ status: r.statusCode ?? 0, body, type: String(r.headers['content-type'] ?? '') }))
+    }),
+  )
+
+const servers: http.Server[] = []
+afterEach(() => servers.splice(0).forEach((s) => s.close()))
+
+function bundle(): string {
+  const dir = mkdtempSync(join(tmpdir(), 'op-bundle-'))
+  mkdirSync(join(dir, 'canvaskit'))
+  writeFileSync(join(dir, 'canvaskit', 'canvaskit.js'), 'ck')
+  writeFileSync(join(dir, 'op_host_web.js'), 'host')
+  writeFileSync(join(dir, 'secret.txt'), 'no')
+  return dir
+}
+
+describe('the design tool', () => {
+  it("serves the drawing engine's files itself and passes the rest to the editor", async () => {
+    const upstream = http.createServer((req, res) => res.end(`editor:${req.url}`))
+    servers.push(upstream)
+    const door = designDoor(bundle(), await listen(upstream))
+    servers.push(door)
+    const port = await listen(door)
+    expect(await get(port, '/canvaskit/canvaskit.js')).toMatchObject({ status: 200, body: 'ck', type: 'text/javascript' })
+    expect(await get(port, '/pkg/op_host_web.js')).toMatchObject({ status: 200, body: 'editor:/pkg/op_host_web.js' })
+    expect(await get(port, '/mcp')).toMatchObject({ body: 'editor:/mcp' })
+  })
+
+  it('never serves a file outside the engine folder', async () => {
+    const door = designDoor(bundle(), 1)
+    servers.push(door)
+    const port = await listen(door)
+    // A path climbing out is no longer under /canvaskit/: it goes to the editor, never to the disk.
+    for (const path of ['/canvaskit/../secret.txt', '/canvaskit/%2e%2e/secret.txt', '/canvaskit/..%2fsecret.txt']) expect((await get(port, path)).body).not.toBe('no')
+    expect((await get(port, '/canvaskit/missing.js')).status).toBe(404)
+  })
+
+  it('is found only with both its app and its web build', () => {
+    const data = mkdtempSync(join(tmpdir(), 'op-data-'))
+    const was = { ...process.env }
+    delete process.env.OPENPENCIL_DESKTOP_BIN
+    delete process.env.OPENPENCIL_WEB_BUNDLE_DIR
+    process.env.OPENPENCIL_HOME = join(data, 'openpencil')
+    try {
+      expect(findDesignTool(data, data)).toBeNull()
+      const bin = join(data, 'openpencil', 'OpenPencil.app', 'Contents', 'MacOS')
+      mkdirSync(bin, { recursive: true })
+      writeFileSync(join(bin, 'openpencil-desktop'), '')
+      expect(findDesignTool(data, data)).toBeNull()
+      const web = join(data, 'openpencil', 'web-bundle', 'canvaskit')
+      mkdirSync(web, { recursive: true })
+      writeFileSync(join(web, 'canvaskit.js'), '')
+      writeFileSync(join(data, 'openpencil', 'web-bundle', 'op_host_web.js'), '')
+      expect(findDesignTool(data, data)).toEqual({ bin: join(bin, 'openpencil-desktop'), bundle: join(data, 'openpencil', 'web-bundle') })
+    } finally {
+      process.env = was
+    }
+  })
+})

@@ -143,6 +143,16 @@ export default function Shell({
   }
 
   // The shell's gestures, for what lives outside it: a session's page, a link, a notification, the ⌘K.
+  // The design tool, on the project on screen: the panel shows it starting, then the editor once its server is up.
+  const openDesign = (): void => {
+    if (panel?.kind === 'design') return setPanel(null)
+    const project = here ?? ''
+    setPanel({ kind: 'design', project, url: '' })
+    if (!project) return
+    void window.atelier.openDesign(project).then((r) =>
+      setPanel((p) => (p?.kind === 'design' && p.project === project ? { ...p, url: 'url' in r ? r.url : '', missing: 'missing' in r } : p)),
+    )
+  }
   const surface = useRef({ openProject, openChannel, startMission, openApp, setPanel })
   surface.current = { openProject, openChannel, startMission, openApp, setPanel }
   useEffect(() => {
@@ -275,6 +285,8 @@ export default function Shell({
             onNewPage={() => setPanel({ kind: 'page', url: '', project: here ?? '' })}
             device={panel?.kind === 'device'}
             onDevice={() => setPanel(panel?.kind === 'device' ? null : { kind: 'device', url: lastDevice.current })}
+            designing={panel?.kind === 'design'}
+            onDesign={openDesign}
           />
         </div>
 

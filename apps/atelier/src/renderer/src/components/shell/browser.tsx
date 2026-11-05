@@ -27,6 +27,7 @@ type WebviewElement = HTMLElement & {
   canGoForward: () => boolean
   getURL: () => string
   loadURL: (u: string) => Promise<void>
+  executeJavaScript: (code: string) => Promise<unknown>
 }
 
 export default function Browser({
@@ -34,6 +35,8 @@ export default function Browser({
   ticket,
   onNavigate,
   onTitle,
+  bare = false,
+  setup,
 }: {
   url: string
   /** To isolate cookies and storage per ticket. */
@@ -42,6 +45,10 @@ export default function Browser({
   onNavigate?: (url: string) => void
   /** the page's title, for the window that holds it */
   onTitle?: (title: string) => void
+  /** a tool that is a web app (the design tool): its page alone, no address bar */
+  bare?: boolean
+  /** run in the page once it is ready; true when it changed what the page reads at its start, which then reloads */
+  setup?: string
 }): React.JSX.Element {
   // The address last reported: handed back as `url`, it's where the page already is.
   const reported = useRef('')
@@ -88,11 +95,16 @@ export default function Browser({
       setLoadError(d.errorDescription || t('browser.noResponse'))
     }
     const onPageTitle = (e: Event): void => titled.current?.((e as Event & { title?: string }).title ?? '')
+    const onReady = (): void => {
+      if (setup) void v.executeJavaScript(setup).then((changed) => changed === true && v.reload()).catch(() => undefined)
+    }
+    v.addEventListener('dom-ready', onReady)
     v.addEventListener('page-title-updated', onPageTitle)
     v.addEventListener('did-start-loading', onStart)
     v.addEventListener('did-stop-loading', onStop)
     v.addEventListener('did-fail-load', onFail)
     return () => {
+      v.removeEventListener('dom-ready', onReady)
       v.removeEventListener('page-title-updated', onPageTitle)
       v.removeEventListener('did-start-loading', onStart)
       v.removeEventListener('did-stop-loading', onStop)
@@ -122,7 +134,7 @@ export default function Browser({
     <div className="flex h-full min-h-0 w-full flex-col">
       {/* The toolbar (langage.md, 'Jarvis OS'): back and forward as quiet icon buttons, the address on a well with
           its globe, reload at its end; the page in the Mac's browser at the right. */}
-      <div className="flex h-11 shrink-0 items-center gap-1 border-b border-subtle bg-base-lowest px-2">
+      <div className={cn('flex h-11 shrink-0 items-center gap-1 border-b border-subtle bg-base-lowest px-2', bare && 'hidden')}>
         <Button variant="quiet" size="icon-sm" className="disabled:opacity-30" disabled={!canGoBack} onClick={() => webviewRef.current?.goBack()} title={t('browser.back')} aria-label={t('browser.back')}>
           <ArrowLeft />
         </Button>

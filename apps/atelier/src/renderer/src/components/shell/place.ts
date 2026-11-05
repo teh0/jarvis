@@ -20,6 +20,8 @@ export type Place =
 export type Panel =
   | { kind: 'page'; url: string; project: string; title?: string }
   | { kind: 'device'; url: string }
+  /** the design tool on the project's design file: its address once the editor is up, or why it can't open */
+  | { kind: 'design'; project: string; url: string; missing?: boolean }
   | { kind: 'ticket'; project: string; session: string; ticket: string; label: string }
   /** a subagent's thread (GLOSSARY.md, 'Thread'): its conversation, its call */
   | { kind: 'agent'; project: string; chatKey: string; cwd: string; callId: string; type?: string; task?: string; at?: string }

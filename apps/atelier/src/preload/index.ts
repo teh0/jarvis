@@ -179,6 +179,10 @@ const atelier = {
     /** when the project last shipped (ISO), by its release agent's records; null before the first */
     lastShipment: (project: string): Promise<string | null> => ipcRenderer.invoke('project:lastShipment', project),
   },
+  /** A page of the right-hand panel in a window of its own; `place` keeps its storage (the design tool's, a project's pages). */
+  popOut: (url: string, title: string, place: string): Promise<void> => ipcRenderer.invoke('panel:popOut', url, title, place),
+  /** The design tool (OpenPencil) on the project's `.jarvis/design/design.op`: the address the panel shows. */
+  openDesign: (project: string): Promise<{ url: string; mcp: string } | { missing: true }> => ipcRenderer.invoke('design:open', project),
   setupView: {
     sketch: (project: string): Promise<import('../shared/sketch').ProjectSketch> => ipcRenderer.invoke('setupView:sketch', project),
     say: (project: string, text: string): Promise<void> => ipcRenderer.invoke('setupView:say', project, text),

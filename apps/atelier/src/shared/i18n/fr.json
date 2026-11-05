@@ -1791,6 +1791,7 @@
     "recentPages": "Pages récentes",
     "newPage": "Nouvelle page",
     "device": "Simulateur",
+    "design": "Design",
     "fold": "Replier {{name}}",
     "newDiscussion": "Nouvelle discussion",
     "newMission": "Nouvelle mission",
@@ -1876,7 +1877,15 @@
     "panel": {
       "browser": "Navigateur",
       "device": "Simulateur",
+      "design": "Design",
+      "designNoProject": "Ouvre un projet : le design s'ouvre sur son fichier, .jarvis/design/design.op.",
+      "designMissing": "OpenPencil n'est pas installé : son app et son éditeur web vont dans le dossier openpencil de Jarvis.",
+      "designStarting": "J'ouvre l'éditeur sur le fichier de design du projet…",
       "ticket": "Ticket",
+      "widen": "Élargir à la moitié de la fenêtre",
+      "narrow": "Revenir à la largeur d'avant",
+      "resize": "Faire glisser pour changer la largeur",
+      "popOut": "Ouvrir dans une fenêtre à part",
       "close": "Fermer le panneau"
     }
   },

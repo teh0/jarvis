@@ -2,7 +2,7 @@ import { cn } from 'cn'
 import type { Project } from '../../../../shared/types'
 import type { HomeData } from '../../../../shared/home'
 import { t } from '../../../../shared/i18n'
-import { ChevronRight, Globe, Home, MoreHorizontal, Plus, Search, Smartphone } from '@/components/ui/icons'
+import { ChevronRight, Draw, Globe, Home, MoreHorizontal, Plus, Search, Smartphone } from '@/components/ui/icons'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Button } from '@/components/ui/button'
 import { Count } from '@/components/ui/pill'
@@ -46,6 +46,8 @@ export function Sidebar({
   onNewPage,
   device,
   onDevice,
+  designing,
+  onDesign,
 }: {
   projects: Project[]
   /** the project on screen, or being set up */
@@ -73,6 +75,9 @@ export function Sidebar({
   onNewPage: () => void
   device: boolean
   onDevice: () => void
+  /** the design tool open in the panel, on the project on screen */
+  designing: boolean
+  onDesign: () => void
 }): React.JSX.Element {
   const waiting = homeGroups(home, talks).waiting
   const isHome = place.kind === 'home'
@@ -182,6 +187,7 @@ export function Sidebar({
             </DropdownMenuContent>
           </DropdownMenu>
           <ChannelRow mark={<Smartphone />} name={t('shell.device')} selected={device} onClick={onDevice} />
+          <ChannelRow mark={<Draw />} name={t('shell.design')} selected={designing} onClick={onDesign} />
         </Category>
       </div>
       {/* What plays, at the foot, over the user bar (player.tsx). */}
