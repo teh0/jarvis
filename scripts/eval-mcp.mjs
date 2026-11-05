@@ -59,11 +59,12 @@ function ticked(plan, task, box) {
   return null
 }
 
-/** The case's « Answers: », one round after another, split by `---`; past the last, every recommendation. */
+/** The case's « Answers: », one round after another, split by `---`; past the last, this card's recommendations — never a
+ * blanket « take your recommendation on anything left », which a session read as leave to settle the rest unseen. */
 let round = 0
 const answers = () => {
-  const rounds = read('.eval/answers.md').split(/^---$/m).map((r) => r.trim()).filter(Boolean)
-  const said = rounds[round] ?? (rounds.length ? 'The person has nothing to add: take your recommendation on anything left.' : 'The person picked your recommended option on every question.')
+  const rounds = (existsSync(`${CWD}.answers.md`) ? readFileSync(`${CWD}.answers.md`, 'utf8') : '').split(/^---$/m).map((r) => r.trim()).filter(Boolean)
+  const said = rounds[round] ?? 'The person picked your recommended option on every question of this card.'
   round++
   return said
 }
