@@ -7,7 +7,8 @@ import type { Mission } from '../../lib/missions'
 import { t } from '../../../../shared/i18n'
 import type { AppId } from '@/lib/navigation'
 import { AppIcon } from '@/components/shell/appIcon'
-import { Home, LayoutDashboard, SplitScreen, Swap, X } from '@/components/ui/icons'
+import { cn } from 'cn'
+import { Home, LayoutDashboard, Swap, X } from '@/components/ui/icons'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/ui/section-header'
 import { HomeRecap } from '@/components/shell/homeRecap'
@@ -107,21 +108,48 @@ export function PlaceView({ place, go, v }: { place: Place; go: (p: Place) => vo
 export const samePlace = (a: Place, b: Place): boolean => JSON.stringify(a) === JSON.stringify(b)
 
 /**
- * A view open beside the main one (Theo, 2026-11-05: « scinder mon écran entre une view design et mission ou
- * conversation », « je ne mettrais pas de limite »): a thin head to make it the main one or close it; its left edge
- * drags.
+ * One of the views on screen when there are several (Theo, 2026-11-05: « scinder mon écran entre une view design et
+ * mission ou conversation », « je ne mettrais pas de limite »): a thin head with its number — the same as on its entry
+ * in the sidebar —, lit when it is the active one, the one a click in the sidebar goes to; a click inside makes it
+ * active. Beside the first: make it the first or close it, its left edge drags.
  */
-export function BesidePane({ place, go, v, title, onMain, onClose }: { place: Place; go: (p: Place) => void; v: Views; title: string; onMain: () => void; onClose: () => void }): React.JSX.Element {
+export function Pane({
+  n,
+  place,
+  go,
+  v,
+  active,
+  onFocus,
+  onMain,
+  onClose,
+}: {
+  n: number
+  place: Place
+  go: (p: Place) => void
+  v: Views
+  active: boolean
+  onFocus: () => void
+  onMain?: () => void
+  onClose: () => void
+}): React.JSX.Element {
   const [width, setWidth] = useState<number | null>(null)
+  const title = placeTitle(place, v)
   return (
-    <section aria-label={title} className="relative flex min-w-0 flex-1 flex-col border-l border-region" style={width === null ? undefined : { flex: `0 0 ${width}px` }}>
-      <ResizeEdge onWidth={setWidth} />
-      <div className="flex h-7 shrink-0 items-center gap-1.5 border-b border-subtle bg-base-lowest pr-1 pl-3 text-xs text-muted select-none">
-        <SplitScreen className="size-3.5 shrink-0 text-faint" aria-hidden />
+    <section
+      aria-label={title}
+      onPointerDownCapture={onFocus}
+      className={cn('relative flex min-w-0 flex-1 flex-col', n > 1 && 'border-l border-region')}
+      style={width === null ? undefined : { flex: `0 0 ${width}px` }}
+    >
+      {n > 1 && <ResizeEdge onWidth={setWidth} />}
+      <div className={cn('flex h-7 shrink-0 items-center gap-1.5 border-b pr-1 pl-2 text-xs select-none', active ? 'border-accent/40 bg-accent/10 text-default' : 'border-subtle bg-base-lowest text-muted')}>
+        <span className={cn('flex size-4 shrink-0 items-center justify-center rounded-sm font-mono text-xs tabular-nums', active ? 'bg-accent text-on-accent' : 'bg-hover text-muted')}>{n}</span>
         <span className="min-w-0 flex-1 truncate">{title}</span>
-        <Button variant="quiet" size="icon-xs" type="button" onClick={onMain} title={t('shell.beside.main')} aria-label={t('shell.beside.main')}>
-          <Swap />
-        </Button>
+        {onMain && (
+          <Button variant="quiet" size="icon-xs" type="button" onClick={onMain} title={t('shell.beside.main')} aria-label={t('shell.beside.main')}>
+            <Swap />
+          </Button>
+        )}
         <Button variant="quiet" size="icon-xs" type="button" onClick={onClose} title={t('shell.beside.close')} aria-label={t('shell.beside.close')}>
           <X />
         </Button>

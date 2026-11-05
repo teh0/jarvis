@@ -4,7 +4,7 @@ import { t } from '../../../../shared/i18n'
 import { PROJECT_TOOLS } from '@/lib/navigation'
 import { AppIcon } from '@/components/shell/appIcon'
 import { cn } from 'cn'
-import { Chat, Draw, FolderOpen, LayoutDashboard, Plus, Rocket, SplitScreen, Trash2, type LucideIcon } from '@/components/ui/icons'
+import { Chat, Draw, FolderOpen, LayoutDashboard, Plus, Rocket, Trash2, type LucideIcon } from '@/components/ui/icons'
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
 import { Button } from '@/components/ui/button'
 import { Count } from '@/components/ui/pill'
@@ -30,7 +30,7 @@ export function ProjectEntries({
   talks,
   waitingOn,
   go,
-  beside,
+  shown,
   goBeside,
   onStart,
 }: {
@@ -40,14 +40,15 @@ export function ProjectEntries({
   talks: Talk[]
   waitingOn: (session: string) => number
   go: (p: Place) => void
-  /** the views open beside the main one: their entries get a mark */
-  beside: Place[]
+  /** the views on screen, in their order: when there are several, each entry shown gets its view's number */
+  shown: Place[]
   /** ⌘-click: the place opens beside the main view instead (Theo, 2026-11-05: « pouvoir split plusieurs views ») */
   goBeside: (p: Place) => void
   onStart: () => void
 }): React.JSX.Element {
   const open = (p: Place) => (e: React.MouseEvent): void => (e.metaKey ? goBeside(p) : go(p))
-  const shownBeside = (test: (p: Place) => boolean): boolean => beside.some((b) => 'project' in b && b.project === project.path && test(b))
+  // The number of the view showing a place of this project, when several views are on screen; 0 otherwise.
+  const paneOf = (test: (p: Place) => boolean): number => (shown.length > 1 ? shown.findIndex((b) => 'project' in b && b.project === project.path && test(b)) + 1 : 0)
   const here = 'project' in place && place.project === project.path
   const inMissions = (missions ?? []).some((m) => place.kind === 'channel' && m.session === place.session)
   const live = [...(missions ?? [])].filter((m) => m.status !== 'done').sort((a, b) => GROUPS.indexOf(groupOf(a)) - GROUPS.indexOf(groupOf(b)) || b.updated_at.localeCompare(a.updated_at))
@@ -56,12 +57,12 @@ export function ProjectEntries({
   const openDone = (missions ?? []).find((m) => m.status === 'done' && isOpen(m.session))
   return (
     <>
-      <PlaceEntry icon={LayoutDashboard} name={t('shell.overview')} selected={here && place.kind === 'overview'} beside={shownBeside((b) => b.kind === 'overview')} onClick={open({ kind: 'overview', project: project.path })} />
+      <PlaceEntry icon={LayoutDashboard} name={t('shell.overview')} selected={here && place.kind === 'overview'} pane={paneOf((b) => b.kind === 'overview')} onClick={open({ kind: 'overview', project: project.path })} />
       <PlaceEntry
         icon={Rocket}
         name={t('shell.group.missions')}
         selected={here && ((place.kind === 'list' && place.of === 'missions') || place.kind === 'sample')}
-        beside={shownBeside((b) => b.kind === 'list' && b.of === 'missions')}
+        pane={paneOf((b) => b.kind === 'list' && b.of === 'missions')}
         onClick={open({ kind: 'list', project: project.path, of: 'missions' })}
         onAdd={onStart}
         addLabel={t('shell.newMission')}
@@ -79,11 +80,11 @@ export function ProjectEntries({
                 <Pressable
                   onClick={open({ kind: 'channel', project: project.path, session: m.session })}
                   title={`${t(`missions.state.${group}`)} · ${name}`}
-                  className={cn('flex h-7 w-full min-w-0 items-center gap-2 rounded-control px-2 text-left text-sm transition-colors duration-120', isOpen(m.session) ? 'bg-selected text-strong' : 'text-subtle hover:bg-hover hover:text-default')}
+                  className={cn('flex h-7 w-full min-w-0 items-center gap-2 rounded-control px-2 text-left text-sm transition-colors duration-120', isOpen(m.session) ? 'bg-selected text-strong' : paneOf((b) => b.kind === 'channel' && b.session === m.session) ? 'text-default hover:bg-hover' : 'text-subtle hover:bg-hover hover:text-default')}
                 >
                   <Icon className={cn('size-3.5 shrink-0', TONE_TEXT[tone])} aria-label={t(`missions.state.${group}`)} />
                   <span className="min-w-0 flex-1 truncate">{name}</span>
-                  {shownBeside((b) => b.kind === 'channel' && b.session === m.session) && <SplitScreen className="size-3.5 shrink-0 text-active" aria-label={t('shell.beside.shown')} />}
+                  <PaneNumber n={paneOf((b) => b.kind === 'channel' && b.session === m.session)} active={isOpen(m.session)} />
                   <Count n={Math.max(waitingOn(m.session), group === 'waiting' ? 1 : 0)} tone="alert" />
                 </Pressable>
               </ChannelMenu>
@@ -97,14 +98,24 @@ export function ProjectEntries({
         count={talks.length}
         waiting={talks.reduce((n, d) => n + waitingOn(d.session), 0)}
         selected={here && ((place.kind === 'list' && place.of === 'discussions') || place.kind === 'new' || (place.kind === 'channel' && !inMissions))}
-        beside={shownBeside((b) => (b.kind === 'list' && b.of === 'discussions') || (b.kind === 'channel' && !(missions ?? []).some((m) => m.session === b.session)))}
+        pane={paneOf((b) => (b.kind === 'list' && b.of === 'discussions') || (b.kind === 'channel' && !(missions ?? []).some((m) => m.session === b.session)))}
         onClick={open({ kind: 'list', project: project.path, of: 'discussions' })}
         onAdd={onStart}
         addLabel={t('shell.newDiscussion')}
       />
       {/* Its design (Theo, 2026-11-05: « un Design dans le scope du projet »): the design tool on its file. */}
-      <PlaceEntry icon={Draw} name={t('shell.design')} selected={here && place.kind === 'design'} beside={shownBeside((b) => b.kind === 'design')} onClick={open({ kind: 'design', project: project.path })} />
+      <PlaceEntry icon={Draw} name={t('shell.design')} selected={here && place.kind === 'design'} pane={paneOf((b) => b.kind === 'design')} onClick={open({ kind: 'design', project: project.path })} />
     </>
+  )
+}
+
+/** The number of the view an entry is shown in, as its view's head carries it. */
+function PaneNumber({ n, active }: { n: number; active: boolean }): React.JSX.Element | null {
+  if (!n) return null
+  return (
+    <span className={cn('flex size-4 shrink-0 items-center justify-center rounded-sm font-mono text-xs tabular-nums', active ? 'bg-accent text-on-accent' : 'bg-hover text-muted')} aria-label={t('shell.beside.shown', { n })}>
+      {n}
+    </span>
   )
 }
 
@@ -115,7 +126,7 @@ function PlaceEntry({
   count = 0,
   waiting = 0,
   selected,
-  beside = false,
+  pane = 0,
   onClick,
   onAdd,
   addLabel,
@@ -125,8 +136,8 @@ function PlaceEntry({
   count?: number
   waiting?: number
   selected: boolean
-  /** open beside the main view: a small mark at its right */
-  beside?: boolean
+  /** the number of the view showing it, when several are on screen */
+  pane?: number
   onClick: (e: React.MouseEvent) => void
   onAdd?: () => void
   addLabel?: string
@@ -135,11 +146,11 @@ function PlaceEntry({
     <div className="group/entry relative">
       <Pressable
         onClick={onClick}
-        className={cn('flex h-7 w-full min-w-0 items-center gap-2 rounded-control px-2 text-left text-sm transition-colors duration-120', selected ? 'bg-selected text-strong' : 'text-subtle hover:bg-hover hover:text-default')}
+        className={cn('flex h-7 w-full min-w-0 items-center gap-2 rounded-control px-2 text-left text-sm transition-colors duration-120', selected ? 'bg-selected text-strong' : pane ? 'text-default hover:bg-hover' : 'text-subtle hover:bg-hover hover:text-default')}
       >
         <Icon className="size-4 shrink-0 text-muted" />
         <span className="min-w-0 flex-1 truncate">{name}</span>
-        {beside && <SplitScreen className="size-3.5 shrink-0 text-active" aria-label={t('shell.beside.shown')} />}
+        <PaneNumber n={pane} active={selected} />
         <span className={cn('flex shrink-0 items-center', onAdd && 'group-hover/entry:invisible')}>
           {waiting > 0 ? <Count n={waiting} tone="alert" /> : count > 0 && <span className="text-xs text-faint tabular-nums">{count}</span>}
         </span>

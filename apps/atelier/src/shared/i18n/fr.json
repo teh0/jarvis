@@ -1804,7 +1804,7 @@
     "device": "Simulateur",
     "design": "Design",
     "beside": {
-      "shown": "Ouvert à côté",
+      "shown": "Affiché dans la vue {{n}}",
       "main": "En faire la vue principale",
       "close": "Fermer cette vue"
     },

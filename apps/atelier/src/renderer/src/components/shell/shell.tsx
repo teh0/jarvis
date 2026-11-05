@@ -18,7 +18,7 @@ import { Me } from '@/components/conversation/members'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/ui/section-header'
 import { type Place, type Panel, PLACE, LAST, BESIDE, read, readLast, keep, settled, projectOf } from '@/components/shell/place'
-import { BesidePane, PlaceView, placeTitle, samePlace, type Views } from '@/components/shell/placeView'
+import { Pane, PlaceView, samePlace, type Views } from '@/components/shell/placeView'
 import { ProjectEntries, ProjectMenuItems } from '@/components/shell/columns'
 import { SidePanel } from '@/components/shell/sidePanel'
 import { keepPages, readPages, remember, type RecentPage } from '@/lib/recentPages'
@@ -91,7 +91,31 @@ export default function Shell({
     setBesideState(next)
     keep(BESIDE, next.map(settled))
   }
-  const openBeside = (p: Place): void => void (beside.some((b) => samePlace(b, p)) || samePlace(p, place) || setBeside([...beside, p]))
+  // The views on screen, the main one first; the active one (the last clicked) is where the sidebar's clicks go.
+  const panes = [place, ...beside]
+  const [active, setActive] = useState(0)
+  const focus = Math.min(active, panes.length - 1)
+  const setPane = (i: number, p: Place): void => (i === 0 ? go(p) : setBeside(beside.map((x, j) => (j === i - 1 ? p : x))))
+  const shownAt = (p: Place): number => panes.findIndex((x) => samePlace(x, p))
+  // A click in the sidebar: a view already on screen becomes the active one, never opened twice; else the active one goes there.
+  const railGo = (p: Place): void => (shownAt(p) >= 0 ? setActive(shownAt(p)) : setPane(focus, p))
+  const openBeside = (p: Place): void => {
+    if (shownAt(p) >= 0) return setActive(shownAt(p))
+    setBeside([...beside, p])
+    setActive(panes.length)
+  }
+  const swapPane = (i: number): void => {
+    setBeside(beside.map((x, j) => (j === i - 1 ? place : x)))
+    go(beside[i - 1])
+    setActive(0)
+  }
+  const closePane = (i: number): void => {
+    if (i === 0) {
+      go(beside[0])
+      setBeside(beside.slice(1))
+    } else setBeside(beside.filter((_, j) => j !== i - 1))
+    setActive((a) => (a >= i ? Math.max(0, a - 1) : a))
+  }
   // The web pages shown in the panel, to open again from the rail once closed (lib/recentPages.ts); the device's last
   // address, the same way.
   const [pages, setPages] = useState<RecentPage[]>(readPages)
@@ -239,12 +263,12 @@ export default function Shell({
               setup?.project === p.path ? null : (
                 <ProjectEntries
                   project={p}
-                  place={place}
+                  place={panes[focus]}
                   missions={missionsOf(p.path)}
                   talks={talksOf(p.path)}
                   waitingOn={(session) => waitingOn(home, talks, session)}
-                  go={go}
-                  beside={beside}
+                  go={railGo}
+                  shown={panes}
                   goBeside={openBeside}
                   onStart={() => startMission(p.path)}
                 />
@@ -295,24 +319,26 @@ export default function Shell({
         // panel within (Theo, 2026-11-03: « moderne, à la Linear » — .scratch/linear-veille/veille.md).
         <div className="flex min-w-0 flex-1 overflow-hidden">
           <div className="my-2 mr-2 flex min-w-0 flex-1 overflow-hidden rounded-card border border-region bg-pane">
-          <main className="flex min-w-0 flex-1 flex-col">
-            <PlaceView place={place} go={go} v={views} />
-          </main>
-          {/* The views open beside it (⌘-click in the sidebar), as many as the person wants. */}
-          {beside.map((b, i) => (
-            <BesidePane
-              key={i}
-              place={b}
-              v={views}
-              title={placeTitle(b, views)}
-              go={(p) => setBeside(beside.map((x, j) => (j === i ? p : x)))}
-              onMain={() => {
-                setBeside(beside.map((x, j) => (j === i ? place : x)))
-                go(b)
-              }}
-              onClose={() => setBeside(beside.filter((_, j) => j !== i))}
-            />
-          ))}
+          {panes.length === 1 ? (
+            <main className="flex min-w-0 flex-1 flex-col">
+              <PlaceView place={place} go={go} v={views} />
+            </main>
+          ) : (
+            // Several views side by side (⌘-click in the sidebar), as many as the person wants; the active one is lit.
+            panes.map((pane, i) => (
+              <Pane
+                key={i}
+                n={i + 1}
+                place={pane}
+                v={views}
+                active={i === focus}
+                onFocus={() => setActive(i)}
+                go={(p) => setPane(i, p)}
+                onMain={i > 0 ? () => swapPane(i) : undefined}
+                onClose={() => closePane(i)}
+              />
+            ))
+          )}
 
           {panel && (
             <SidePanel
