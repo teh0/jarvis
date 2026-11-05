@@ -1,5 +1,5 @@
 // The field under a question's choices, one per answer form (questionForms.mjs).
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { cn } from 'cn'
 import type { AnswerForm } from '../../../../shared/questionForms.mjs'
 import { t, type MessageKey } from '../../../../shared/i18n'
@@ -36,28 +36,111 @@ export const ANSWER_FIELDS: Record<AnswerForm, { Field: (p: FieldProps) => React
   file: { Field: Files, placeholder: 'questionCard.file' },
 }
 
-/** One's own words: a line beside the choices, a box when it is the whole answer. ↵ sends, ⇧↵ goes to the line. */
+/** A file joined to an answer: its path for the AI, its name, an image's picture. */
+type Joined = { name: string; path: string; url?: string }
+
+/**
+ * Files and images dropped or pasted into a field (Theo, 2026-11-05: « dans la popup de réponse, glisser une image pour
+ * illustrer mon propos »): a file from the Finder by its path; a capture pasted, with no file of its own, kept first in
+ * Jarvis's folder. The pane's own drop (the composer's) is left out while over the field.
+ */
+function useJoined(): { joined: Joined[]; remove: (path: string) => void; take: (list: Iterable<File>) => void; dropProps: React.HTMLAttributes<HTMLElement> } {
+  const [joined, setJoined] = useState<Joined[]>([])
+  const add = (j: Joined): void => setJoined((x) => (x.some((y) => y.path === j.path) ? x : [...x, j]))
+  const take = (list: Iterable<File>): void => {
+    for (const f of list) {
+      const path = window.atelier.pathForFile(f)
+      const image = /^image\/(png|jpeg|gif|webp)$/.test(f.type)
+      if (path && !image) add({ name: f.name, path })
+      else if (image) {
+        const reader = new FileReader()
+        reader.onload = () => {
+          const url = String(reader.result)
+          if (path) return add({ name: f.name, path, url })
+          void window.atelier.keepAnswerImage(url.split(',')[1] ?? '', f.type).then((kept) => kept && add({ name: f.name || kept.split('/').pop() || '', path: kept, url }))
+        }
+        reader.readAsDataURL(f)
+      }
+    }
+  }
+  const files = (e: React.DragEvent): boolean => [...e.dataTransfer.types].includes('Files')
+  const dropProps: React.HTMLAttributes<HTMLElement> = {
+    onDragEnter: (e) => files(e) && e.stopPropagation(),
+    onDragLeave: (e) => files(e) && e.stopPropagation(),
+    onDragOver: (e) => {
+      if (!files(e)) return
+      e.preventDefault()
+      e.stopPropagation()
+    },
+    onDrop: (e) => {
+      if (!files(e)) return
+      e.preventDefault()
+      e.stopPropagation()
+      take(e.dataTransfer.files)
+    },
+  }
+  return { joined, remove: (path) => setJoined((x) => x.filter((y) => y.path !== path)), take, dropProps }
+}
+
+/** What is joined, under the field: the images as small pictures, the files by name, each with its ×. */
+function JoinedRow({ joined, onRemove }: { joined: Joined[]; onRemove: (path: string) => void }): React.JSX.Element | null {
+  if (joined.length === 0) return null
+  return (
+    <div className="flex flex-wrap gap-2">
+      {joined.map((j) => (
+        <span key={j.path} title={j.path} className="flex h-10 min-w-0 items-center gap-2 rounded-control border border-muted bg-input pr-1 pl-1 text-sm text-default">
+          {j.url ? <img src={j.url} alt="" className="size-8 shrink-0 rounded-cell object-cover" /> : <FileText className="ml-1.5 size-4 shrink-0 text-faint" />}
+          <span className="max-w-48 min-w-0 truncate font-mono text-xs">{j.name}</span>
+          <Button variant="ghost" size="icon-xs" type="button" title={t('chatView.removeFile')} onClick={() => onRemove(j.path)} className="text-faint">
+            <X className="size-3" />
+          </Button>
+        </span>
+      ))}
+    </div>
+  )
+}
+
+/** One's own words: a line beside the choices, a box when it is the whole answer. ↵ sends, ⇧↵ goes to the line; an
+ *  image or a file dropped or pasted joins it, its path under the heading the AI reads (`withFiles`). */
 function Words({ placeholder, alone, onChange, onSubmit, onFocus }: FieldProps): React.JSX.Element {
   const [own, setOwn] = useState('')
+  const { joined, remove, take, dropProps } = useJoined()
+  const value = (text: string, list: Joined[]): string => withFiles(text.trim(), list.map((j) => j.path)).trim()
+  const firstRender = useRef(true)
+  useEffect(() => {
+    if (firstRender.current) return void (firstRender.current = false)
+    onChange(value(own, joined))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [joined])
   return (
-    <textarea
-      data-own=""
-      value={own}
-      onChange={(e) => {
-        setOwn(e.target.value)
-        onChange(e.target.value.trim())
-      }}
-      onFocus={onFocus}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && own.trim()) {
+    <div className="flex flex-col gap-2">
+      <textarea
+        data-own=""
+        value={own}
+        onChange={(e) => {
+          setOwn(e.target.value)
+          onChange(value(e.target.value, joined))
+        }}
+        onFocus={onFocus}
+        onPaste={(e) => {
+          const pasted = [...e.clipboardData.files]
+          if (pasted.length === 0) return
           e.preventDefault()
-          onSubmit(own.trim())
-        }
-      }}
-      rows={1}
-      placeholder={placeholder}
-      className={cn(fieldClass, 'max-h-40 resize-none [field-sizing:content]', alone ? 'min-h-24' : 'min-h-10')}
-    />
+          take(pasted)
+        }}
+        {...dropProps}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && (own.trim() || joined.length > 0)) {
+            e.preventDefault()
+            onSubmit(value(own, joined))
+          }
+        }}
+        rows={1}
+        placeholder={placeholder}
+        className={cn(fieldClass, 'max-h-40 resize-none [field-sizing:content]', alone ? 'min-h-24' : 'min-h-10')}
+      />
+      <JoinedRow joined={joined} onRemove={remove} />
+    </div>
   )
 }
 

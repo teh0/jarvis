@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { spotifyCommand, spotifyOpen, spotifyState } from './spotify.js'
 import { app, shell, BrowserWindow, clipboard, dialog, ipcMain, protocol, Notification, net } from 'electron'
 import { join, extname, basename, dirname } from 'node:path'
-import { readFileSync, writeFileSync, existsSync, readdirSync, rmSync, statSync, appendFileSync } from 'node:fs'
+import { readFileSync, writeFileSync, existsSync, readdirSync, rmSync, statSync, appendFileSync, mkdirSync } from 'node:fs'
 import { trustFolder } from './trust.js'
 import { dropFromGallery, galleryImage, galleryOf, keepInGallery, missionFolders } from './gallery.js'
 import { pictureAt } from './picture.js'
@@ -1221,6 +1221,16 @@ app.whenReady().then(() => {
   /** The design tool on the project's design file: its address for the right-hand panel, or what is missing. */
   ipcMain.handle('design:open', (_e, project: string) => openDesign(project, app.getPath('userData')))
   ipcMain.handle('design:files', (_e, project: string) => designFiles(project))
+  /** An image pasted into an answer (a capture, no file of its own): kept in Jarvis's folder, its path for the answer. */
+  ipcMain.handle('answer:keepImage', (_e, data: string, mediaType: string) => {
+    const ext = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif': 'gif', 'image/webp': 'webp' }[mediaType]
+    if (!ext || typeof data !== 'string' || data.length > 20_000_000) return null
+    const dir = join(app.getPath('userData'), 'answers')
+    mkdirSync(dir, { recursive: true })
+    const file = join(dir, `${new Date().toISOString().replace(/[:.]/g, '-')}-${Math.random().toString(36).slice(2, 6)}.${ext}`)
+    writeFileSync(file, Buffer.from(data, 'base64'))
+    return file
+  })
   /** The setup's folder as an IDE shows it, from the disk: every file, its git mark, its time. */
   ipcMain.handle('setupView:files', async (_e, project: string) => {
     const dir = setupDirOf(project)

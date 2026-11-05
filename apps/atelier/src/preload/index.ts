@@ -181,6 +181,8 @@ const atelier = {
   },
   /** A page of the right-hand panel in a window of its own; `place` keeps its storage (the design tool's, a project's pages). */
   popOut: (url: string, title: string, place: string): Promise<void> => ipcRenderer.invoke('panel:popOut', url, title, place),
+  /** an image pasted into an answer, kept as a file: its path, or null when it isn't an image */
+  keepAnswerImage: (data: string, mediaType: string): Promise<string | null> => ipcRenderer.invoke('answer:keepImage', data, mediaType),
   /** what `.jarvis/design/` holds, its paths from there (a folder's first level too) */
   designFiles: (project: string): Promise<string[]> => ipcRenderer.invoke('design:files', project),
   /** The design tool (OpenPencil) on the project's `.jarvis/design/design.op`: the address the panel shows. */
