@@ -225,7 +225,7 @@ function FilePeek({ cwd, path, children }: { cwd: string; path: string; children
   return (
     <HoverCard openDelay={450} closeDelay={60} onOpenChange={setOn}>
       <HoverCardTrigger asChild>{children}</HoverCardTrigger>
-      <HoverCardContent side="left" align="start" sideOffset={8} className="w-[30rem] overflow-hidden p-0">
+      <HoverCardContent side="left" align="start" sideOffset={8} className="w-media overflow-hidden p-0">
         <div className="flex h-7 items-center border-b border-subtle px-3 font-mono text-xs text-muted">
           <span className="min-w-0 truncate">{path}</span>
         </div>

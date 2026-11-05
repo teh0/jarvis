@@ -148,10 +148,7 @@ export default function Shell({
     if (panel?.kind === 'design') return setPanel(null)
     const project = here ?? ''
     setPanel({ kind: 'design', project, url: '' })
-    if (!project) return
-    void window.atelier.openDesign(project).then((r) =>
-      setPanel((p) => (p?.kind === 'design' && p.project === project ? { ...p, url: 'url' in r ? r.url : '', missing: 'missing' in r } : p)),
-    )
+    if (project) void window.atelier.openDesign(project).then((r) => setPanel((p) => (p?.kind === 'design' && p.project === project ? { ...p, url: 'url' in r ? r.url : '', missing: 'missing' in r } : p)))
   }
   const surface = useRef({ openProject, openChannel, startMission, openApp, setPanel })
   surface.current = { openProject, openChannel, startMission, openApp, setPanel }

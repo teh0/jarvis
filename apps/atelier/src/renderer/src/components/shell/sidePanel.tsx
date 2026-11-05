@@ -63,36 +63,28 @@ function usePanelWidth(): { width: Width; set: (w: Width) => void } {
   }
 }
 
-/** Its left edge, dragged: the panel follows the pointer, the page under it (a webview) kept from taking the drag. */
+/** Its left edge, dragged: the panel follows the pointer, held by the edge even over the page (a webview) beside it. */
 function ResizeEdge({ onWidth }: { onWidth: (px: number) => void }): React.JSX.Element {
-  const [dragging, setDragging] = useState(false)
+  const [from, setFrom] = useState<{ right: number; max: number } | null>(null)
   return (
-    <>
-      <div
-        role="separator"
-        aria-orientation="vertical"
-        aria-label={t('shell.panel.resize')}
-        className="absolute inset-y-0 -left-1 z-10 w-2 cursor-col-resize transition-colors duration-120 hover:bg-active/40 data-[on=true]:bg-active/60"
-        data-on={dragging}
-        onPointerDown={(e) => {
-          e.preventDefault()
-          const aside = e.currentTarget.parentElement
-          const box = aside?.parentElement?.getBoundingClientRect()
-          if (!aside || !box) return
-          setDragging(true)
-          const right = aside.getBoundingClientRect().right
-          const move = (ev: PointerEvent): void => onWidth(Math.round(Math.min(box.width * 0.8, Math.max(320, right - ev.clientX))))
-          const up = (): void => {
-            setDragging(false)
-            window.removeEventListener('pointermove', move)
-            window.removeEventListener('pointerup', up)
-          }
-          window.addEventListener('pointermove', move)
-          window.addEventListener('pointerup', up)
-        }}
-      />
-      {dragging && <div className="fixed inset-0 z-50 cursor-col-resize" />}
-    </>
+    <div
+      role="separator"
+      aria-orientation="vertical"
+      aria-label={t('shell.panel.resize')}
+      className="absolute inset-y-0 -left-1 z-10 w-2 cursor-col-resize transition-colors duration-120 hover:bg-active/40 data-[on=true]:bg-active/60"
+      data-on={from !== null}
+      onPointerDown={(e) => {
+        const aside = e.currentTarget.parentElement
+        const box = aside?.parentElement?.getBoundingClientRect()
+        if (!aside || !box) return
+        e.preventDefault()
+        e.currentTarget.setPointerCapture(e.pointerId)
+        setFrom({ right: aside.getBoundingClientRect().right, max: box.width * 0.8 })
+      }}
+      onPointerMove={(e) => from && onWidth(Math.round(Math.min(from.max, Math.max(320, from.right - e.clientX))))}
+      onPointerUp={() => setFrom(null)}
+      onPointerCancel={() => setFrom(null)}
+    />
   )
 }
 
