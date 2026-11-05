@@ -1,0 +1,114 @@
+import http from 'node:http'
+import type { AddressInfo } from 'node:net'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { WebSocket, WebSocketServer } from 'ws'
+import { startBrowserRelay, tokenOf, type Who } from './browserRelay.js'
+
+/** A fake Jarvis debugging port: Jarvis's window, the device's screen, the browser panel's page. */
+const TARGETS = [
+  { targetId: 'win', type: 'page', url: 'http://localhost:5173/' },
+  { targetId: 'device', type: 'webview', url: 'http://localhost:3100/' },
+  { targetId: 'panel', type: 'webview', url: 'https://example.com/' },
+]
+let upstream: http.Server
+let upPort = 0
+let relay: { port: number; close: () => void }
+const opened: { url: string; who: Who }[] = []
+const asked: string[] = []
+let panelOpen = true
+
+beforeAll(async () => {
+  upstream = http.createServer((req, res) => {
+    const list = TARGETS.map((t) => ({ ...t, id: t.targetId, webSocketDebuggerUrl: `ws://127.0.0.1:${upPort}/devtools/page/${t.targetId}` }))
+    res.end(JSON.stringify(req.url === '/json/version' ? { webSocketDebuggerUrl: `ws://127.0.0.1:${upPort}/devtools/browser/b` } : list))
+  })
+  new WebSocketServer({ server: upstream }).on('connection', (ws) =>
+    ws.on('message', (raw) => {
+      const m = JSON.parse(raw.toString())
+      asked.push(m.method)
+      if (m.method === 'Target.setAutoAttach') {
+        ws.send(JSON.stringify({ id: m.id, result: {} }))
+        for (const t of TARGETS) ws.send(JSON.stringify({ method: 'Target.attachedToTarget', params: { sessionId: `s-${t.targetId}`, targetInfo: t, waitingForDebugger: false } }))
+      } else if (m.method === 'Target.attachToTarget') {
+        ws.send(JSON.stringify({ method: 'Target.attachedToTarget', params: { sessionId: 's-late', targetInfo: TARGETS[2], waitingForDebugger: false } }))
+        ws.send(JSON.stringify({ id: m.id, result: { sessionId: 's-late' } }))
+      } else if (m.method === 'Target.getTargets') ws.send(JSON.stringify({ id: m.id, result: { targetInfos: TARGETS } }))
+      else ws.send(JSON.stringify({ id: m.id, result: {} }))
+    }),
+  )
+  await new Promise<void>((r) => upstream.listen(0, '127.0.0.1', r))
+  upPort = (upstream.address() as AddressInfo).port
+  relay = await startBrowserRelay({
+    upstream: () => `http://127.0.0.1:${upPort}`,
+    pages: async () => new Set(panelOpen ? ['panel'] : []),
+    open: (url, who) => opened.push({ url, who }),
+  })
+})
+
+afterAll(() => {
+  relay.close()
+  upstream.close()
+})
+
+const who = { project: '/p/basta', session: 's1' }
+const base = (): string => `127.0.0.1:${relay.port}/s/${tokenOf(who)}`
+
+/** A client on the relay: what it sends, and every message it gets. */
+const connect = async (): Promise<{ send: (m: object) => void; got: Record<string, unknown>[]; close: () => void }> => {
+  const ws = new WebSocket(`ws://${base()}/devtools/browser/b`)
+  const got: Record<string, unknown>[] = []
+  ws.on('message', (raw) => got.push(JSON.parse(raw.toString())))
+  await new Promise((r) => ws.on('open', r))
+  return { send: (m) => ws.send(JSON.stringify(m)), got, close: () => ws.close() }
+}
+const settle = (): Promise<void> => new Promise((r) => setTimeout(r, 150))
+
+describe("the relay to Jarvis's browser", () => {
+  it('lists only the panel page, as a tab, at its own address', async () => {
+    const list = (await (await fetch(`http://${base()}/json/list`)).json()) as { id: string; type: string; webSocketDebuggerUrl: string }[]
+    expect(list.map((t) => [t.id, t.type])).toEqual([['panel', 'page']])
+    expect(list[0].webSocketDebuggerUrl).toBe(`ws://${base()}/devtools/page/panel`)
+    const version = (await (await fetch(`http://${base()}/json/version`)).json()) as { webSocketDebuggerUrl: string }
+    expect(version.webSocketDebuggerUrl).toBe(`ws://${base()}/devtools/browser/b`)
+  })
+
+  it("never shows Jarvis's window nor the device, and lets them go", async () => {
+    const c = await connect()
+    c.send({ id: 1, method: 'Target.setAutoAttach', params: { autoAttach: true, flatten: true } })
+    c.send({ id: 2, method: 'Target.getTargets' })
+    await settle()
+    const attached = c.got.filter((m) => m.method === 'Target.attachedToTarget').map((m) => (m.params as { targetInfo: { targetId: string; type: string } }).targetInfo)
+    expect(attached).toEqual([expect.objectContaining({ targetId: 'panel', type: 'page' })])
+    const infos = (c.got.find((m) => m.id === 2)?.result as { targetInfos: { targetId: string }[] }).targetInfos
+    expect(infos.map((t) => t.targetId)).toEqual(['panel'])
+    expect(asked.filter((m) => m === 'Target.detachFromTarget')).toHaveLength(2)
+    c.close()
+  })
+
+  it('leaves the page to the person when asked to close it or the browser', async () => {
+    const c = await connect()
+    asked.length = 0
+    c.send({ id: 3, method: 'Target.closeTarget', params: { targetId: 'panel' } })
+    c.send({ id: 4, method: 'Browser.close' })
+    await settle()
+    expect(c.got.find((m) => m.id === 3)?.result).toEqual({ success: true })
+    expect(asked).not.toContain('Target.closeTarget')
+    expect(asked).not.toContain('Browser.close')
+    c.close()
+  })
+
+  it("opens the panel on the session's project for a new tab, and answers with its page", async () => {
+    panelOpen = false
+    setTimeout(() => (panelOpen = true), 300)
+    const c = await connect()
+    c.send({ id: 5, method: 'Target.createTarget', params: { url: 'about:blank' } })
+    await new Promise((r) => setTimeout(r, 1000))
+    expect(opened).toEqual([{ url: '', who }])
+    expect(c.got.find((m) => m.id === 5)?.result).toEqual({ targetId: 'panel' })
+    // Told of the page before the answer: Playwright looks for it there.
+    const told = c.got.findIndex((m) => m.method === 'Target.attachedToTarget')
+    expect(told).toBeGreaterThanOrEqual(0)
+    expect(told).toBeLessThan(c.got.findIndex((m) => m.id === 5))
+    c.close()
+  })
+})

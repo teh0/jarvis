@@ -23,6 +23,7 @@ import {
 } from './db.js'
 import type { Ask, RunRow, TicketRow } from '../shared/entities.js'
 import { termTicket, TICKET } from '../shared/entities.js'
+import { browserServer, startJarvisBrowser } from './jarvisBrowser.js'
 import { jarvisRole, jarvisKickoff, revisionKickoff, setupResumeKickoff, restartKickoff, reposRole, JARVIS_TOOLS, type JarvisJob } from './jarvis.js'
 import { FOUNDATION_VERSION } from '../shared/foundationVersion.js'
 import * as chat from './chat.js'
@@ -342,10 +343,10 @@ function createWindow(): void {
 // means two screens contradicting each other about a ticket's state, and a
 // session alive in one that you look for in the other. A second launch hands
 // over to the one already running.
-// A debugging port, only when asked (`ATELIER_CDP`): scripts/capture screenshots
-// the atelier and clicks in it — the dev one, or a Jarvis.app being checked.
-if (process.env.ATELIER_CDP)
-  app.commandLine.appendSwitch('remote-debugging-port', process.env.ATELIER_CDP)
+// A debugging port: the one asked (`ATELIER_CDP`: scripts/capture screenshots the atelier and clicks in it), or a
+// free one, on this Mac only. Sessions drive Jarvis's browser through it, by a relay that shows them only the browser's
+// pages (main/browserRelay.ts).
+app.commandLine.appendSwitch('remote-debugging-port', process.env.ATELIER_CDP ?? '0')
 
 if (!app.requestSingleInstanceLock()) {
   app.quit()
@@ -375,6 +376,8 @@ protocol.registerSchemesAsPrivileged([
 ])
 
 app.whenReady().then(() => {
+  // A session's Playwright drives the browser panel, in front of the person (main/jarvisBrowser.ts).
+  void startJarvisBrowser((url, who) => toAllWindows('screen:open', { what: 'url', url: url || 'about:blank', project: who.project, session: who.session }))
   protocol.handle('atelier', (request) => {
     const u = new URL(request.url)
     // atelier://image/<ticket>/<name>
@@ -793,7 +796,7 @@ app.whenReady().then(() => {
         d.folderId,
         d.cwd,
         { phase: d.job.kind, session: d.session, server: mcpServerPath(), dbPath: process.env['ATELIER_BASE'] ?? '', project: d.project, worktrees: worktreesRoot() },
-        figma.servers,
+        { ...figma.servers, ...browserServer(d.folderId, { project: d.project, session: d.session }) },
       ),
       // Our skills, loaded explicitly: the project's settings don't see them.
       plugin: pluginDir(),
