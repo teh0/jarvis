@@ -66,7 +66,9 @@ function parse(text) {
 /** `claude -p`: its final text, and the tools it called (one line each), read from its stream. */
 function claude(cwd, prompt, extra, as = model) {
   return new Promise((done) => {
-    const p = spawn('claude', ['-p', prompt, '--model', as, '--output-format', 'stream-json', '--verbose', '--dangerously-skip-permissions', ...extra], { cwd, stdio: ['ignore', 'pipe', 'pipe'] })
+    // The prompt on stdin: a judge's evidence (a big diff) is more than a command line holds.
+    const p = spawn('claude', ['-p', '--model', as, '--output-format', 'stream-json', '--verbose', '--dangerously-skip-permissions', ...extra], { cwd, stdio: ['pipe', 'pipe', 'pipe'] })
+    p.stdin.end(prompt)
     let out = ''
     p.stdout.on('data', (d) => (out += d))
     p.stderr.on('data', () => undefined)
@@ -93,7 +95,7 @@ function claude(cwd, prompt, extra, as = model) {
   })
 }
 
-const git = (cwd, a) => execFileSync('git', a, { cwd, encoding: 'utf8' })
+const git = (cwd, a) => execFileSync('git', a, { cwd, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 })
 
 /** A fresh copy of the fixture, as a repo with one commit. */
 function project(fixture) {
@@ -109,7 +111,9 @@ function project(fixture) {
 function changes(cwd, base) {
   const commits = git(cwd, ['log', '--reverse', '--format=--- commit: %s', '--name-status', `${base}..HEAD`]).trim()
   git(cwd, ['add', '-N', '.'])
-  const diff = git(cwd, ['diff', base, '--', '.']).trim()
+  // Past 300 000 characters (images, generated files), the diff is cut: the judge reads the commits and files too.
+  const whole = git(cwd, ['diff', base, '--', '.']).trim()
+  const diff = whole.length > 300_000 ? `${whole.slice(0, 300_000)}\n… (diff cut: ${whole.length} characters)` : whole
   const ticket = existsSync(join(cwd, 'TICKET.md')) ? readFileSync(join(cwd, 'TICKET.md'), 'utf8') : ''
   const pending = git(cwd, ['status', '--short']).trim()
   const file = (f) => (existsSync(join(cwd, f)) ? readFileSync(join(cwd, f), 'utf8') : '')
