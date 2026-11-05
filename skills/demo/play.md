@@ -8,7 +8,9 @@ Pick the parts the ticket touches. How each starts, and where it shows, is read 
 scripts, README, CI) and in the project memory; what you find out the hard way goes back there.
 
 - **A mobile app**: **REQUIRED:** `jarvis:simulator` — the device in Jarvis first, then driven.
-- **A web part**: start it, wait until its address answers, then `preview` with that address.
+- **A web part**: start it, wait until its address answers, then drive Jarvis's browser with the `browser`
+  tools (`browser_navigate` to that address, then clicks and typing): the person watches it beside the
+  conversation. A browser of your own (a script, a headless one) plays out of their sight.
 - **A part with nothing to see**: run the command and keep its output.
 
 Start what a part needs before it (the API before the app that calls it). A part that already
@@ -25,8 +27,8 @@ For each step, in order:
 
 1. do the gesture;
 2. take a screenshot of what shows the result, into the folder given at start, one PNG per step:
-   on a device with `jarvis:simulator`'s screenshot command, a headless browser screenshot on the
-   web, a capture of the terminal window for a terminal part;
+   on a device with `jarvis:simulator`'s screenshot command, `browser_take_screenshot` (with its
+   `filename`) on the web, a capture of the terminal window for a terminal part;
 3. `demo_step` right away: `n`, `status`, `screenshot` (the PNG's path) and a `note` saying what
    you **saw**, not what you expected.
 
