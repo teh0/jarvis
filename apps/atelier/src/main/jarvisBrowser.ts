@@ -69,7 +69,8 @@ export function browserServer(folder: string, who: Who): Record<string, unknown>
   const cli = playwrightMcp()
   if (!port || !cli) return {}
   return {
-    browser: {
+    // Prefixed: a project may declare its own `browser` server, which ours would otherwise replace.
+    'jarvis-browser': {
       command: process.execPath,
       args: [cli, '--cdp-endpoint', `http://127.0.0.1:${port}/s/${tokenOf(who)}`, '--output-dir', join(folderOf(folder), 'browser')],
       env: { ELECTRON_RUN_AS_NODE: '1' },

@@ -8,7 +8,7 @@ Pick the parts the ticket touches. How each starts, and where it shows, is read 
 scripts, README, CI) and in the project memory; what you find out the hard way goes back there.
 
 - **A mobile app**: **REQUIRED:** `jarvis:simulator` — the device in Jarvis first, then driven.
-- **A web part**: start it, wait until its address answers, then drive Jarvis's browser with the `browser`
+- **A web part**: start it, wait until its address answers, then drive Jarvis's browser with the `jarvis-browser`
   tools (`browser_navigate` to that address, then clicks and typing): the person watches it beside the
   conversation. A browser of your own (a script, a headless one) plays out of their sight.
 - **A part with nothing to see**: run the command and keep its output.

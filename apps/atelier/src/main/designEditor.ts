@@ -164,8 +164,8 @@ export async function startDesignRelay(data: string, show: (url: string, project
   relay = { port, data }
 }
 
-/** The session's `design` server (an HTTP MCP), or nothing when the tool isn't there. */
+/** The session's `jarvis-design` server (an HTTP MCP), or nothing when the tool isn't there. */
 export function designServer(project: string): Record<string, unknown> {
   if (!relay || !project) return {}
-  return { design: { type: 'http', url: `http://127.0.0.1:${relay.port}/d/${tokenOf(project)}/mcp` } }
+  return { 'jarvis-design': { type: 'http', url: `http://127.0.0.1:${relay.port}/d/${tokenOf(project)}/mcp` } }
 }
