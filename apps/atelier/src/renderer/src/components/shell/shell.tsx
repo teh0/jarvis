@@ -329,6 +329,7 @@ export default function Shell({
               <Pane
                 key={i}
                 n={i + 1}
+                of={panes.length}
                 place={pane}
                 v={views}
                 active={i === focus}

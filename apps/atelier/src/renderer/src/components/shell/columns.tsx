@@ -3,6 +3,7 @@ import type { Project } from '../../../../shared/types'
 import { t } from '../../../../shared/i18n'
 import { PROJECT_TOOLS } from '@/lib/navigation'
 import { AppIcon } from '@/components/shell/appIcon'
+import { PaneMap } from '@/components/shell/placeView'
 import { cn } from 'cn'
 import { Chat, Draw, FolderOpen, LayoutDashboard, Plus, Rocket, Trash2, type LucideIcon } from '@/components/ui/icons'
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
@@ -57,12 +58,12 @@ export function ProjectEntries({
   const openDone = (missions ?? []).find((m) => m.status === 'done' && isOpen(m.session))
   return (
     <>
-      <PlaceEntry icon={LayoutDashboard} name={t('shell.overview')} selected={here && place.kind === 'overview'} pane={paneOf((b) => b.kind === 'overview')} onClick={open({ kind: 'overview', project: project.path })} />
+      <PlaceEntry icon={LayoutDashboard} name={t('shell.overview')} selected={here && place.kind === 'overview'} shownCount={shown.length} pane={paneOf((b) => b.kind === 'overview')} onClick={open({ kind: 'overview', project: project.path })} />
       <PlaceEntry
         icon={Rocket}
         name={t('shell.group.missions')}
         selected={here && ((place.kind === 'list' && place.of === 'missions') || place.kind === 'sample')}
-        pane={paneOf((b) => b.kind === 'list' && b.of === 'missions')}
+        shownCount={shown.length} pane={paneOf((b) => b.kind === 'list' && b.of === 'missions')}
         onClick={open({ kind: 'list', project: project.path, of: 'missions' })}
         onAdd={onStart}
         addLabel={t('shell.newMission')}
@@ -80,11 +81,11 @@ export function ProjectEntries({
                 <Pressable
                   onClick={open({ kind: 'channel', project: project.path, session: m.session })}
                   title={`${t(`missions.state.${group}`)} · ${name}`}
-                  className={cn('flex h-7 w-full min-w-0 items-center gap-2 rounded-control px-2 text-left text-sm transition-colors duration-120', isOpen(m.session) ? 'bg-selected text-strong' : paneOf((b) => b.kind === 'channel' && b.session === m.session) ? 'text-default hover:bg-hover' : 'text-subtle hover:bg-hover hover:text-default')}
+                  className={cn('flex h-7 w-full min-w-0 items-center gap-2 rounded-control px-2 text-left text-sm transition-colors duration-120', isOpen(m.session) ? 'bg-selected text-strong' : 'text-subtle hover:bg-hover hover:text-default')}
                 >
                   <Icon className={cn('size-3.5 shrink-0', TONE_TEXT[tone])} aria-label={t(`missions.state.${group}`)} />
                   <span className="min-w-0 flex-1 truncate">{name}</span>
-                  <PaneNumber n={paneOf((b) => b.kind === 'channel' && b.session === m.session)} active={isOpen(m.session)} />
+                  {paneOf((b) => b.kind === 'channel' && b.session === m.session) > 0 && <PaneMap n={paneOf((b) => b.kind === 'channel' && b.session === m.session)} of={shown.length} active={isOpen(m.session)} />}
                   <Count n={Math.max(waitingOn(m.session), group === 'waiting' ? 1 : 0)} tone="alert" />
                 </Pressable>
               </ChannelMenu>
@@ -98,24 +99,14 @@ export function ProjectEntries({
         count={talks.length}
         waiting={talks.reduce((n, d) => n + waitingOn(d.session), 0)}
         selected={here && ((place.kind === 'list' && place.of === 'discussions') || place.kind === 'new' || (place.kind === 'channel' && !inMissions))}
-        pane={paneOf((b) => (b.kind === 'list' && b.of === 'discussions') || (b.kind === 'channel' && !(missions ?? []).some((m) => m.session === b.session)))}
+        shownCount={shown.length} pane={paneOf((b) => (b.kind === 'list' && b.of === 'discussions') || (b.kind === 'channel' && !(missions ?? []).some((m) => m.session === b.session)))}
         onClick={open({ kind: 'list', project: project.path, of: 'discussions' })}
         onAdd={onStart}
         addLabel={t('shell.newDiscussion')}
       />
       {/* Its design (Theo, 2026-11-05: « un Design dans le scope du projet »): the design tool on its file. */}
-      <PlaceEntry icon={Draw} name={t('shell.design')} selected={here && place.kind === 'design'} pane={paneOf((b) => b.kind === 'design')} onClick={open({ kind: 'design', project: project.path })} />
+      <PlaceEntry icon={Draw} name={t('shell.design')} selected={here && place.kind === 'design'} shownCount={shown.length} pane={paneOf((b) => b.kind === 'design')} onClick={open({ kind: 'design', project: project.path })} />
     </>
-  )
-}
-
-/** The number of the view an entry is shown in, as its view's head carries it. */
-function PaneNumber({ n, active }: { n: number; active: boolean }): React.JSX.Element | null {
-  if (!n) return null
-  return (
-    <span className={cn('flex size-4 shrink-0 items-center justify-center rounded-sm font-mono text-xs tabular-nums', active ? 'bg-accent text-on-accent' : 'bg-hover text-muted')} aria-label={t('shell.beside.shown', { n })}>
-      {n}
-    </span>
   )
 }
 
@@ -127,6 +118,7 @@ function PlaceEntry({
   waiting = 0,
   selected,
   pane = 0,
+  shownCount = 0,
   onClick,
   onAdd,
   addLabel,
@@ -136,8 +128,9 @@ function PlaceEntry({
   count?: number
   waiting?: number
   selected: boolean
-  /** the number of the view showing it, when several are on screen */
+  /** the place of the view showing it among the `shownCount` on screen, when several are */
   pane?: number
+  shownCount?: number
   onClick: (e: React.MouseEvent) => void
   onAdd?: () => void
   addLabel?: string
@@ -146,11 +139,11 @@ function PlaceEntry({
     <div className="group/entry relative">
       <Pressable
         onClick={onClick}
-        className={cn('flex h-7 w-full min-w-0 items-center gap-2 rounded-control px-2 text-left text-sm transition-colors duration-120', selected ? 'bg-selected text-strong' : pane ? 'text-default hover:bg-hover' : 'text-subtle hover:bg-hover hover:text-default')}
+        className={cn('flex h-7 w-full min-w-0 items-center gap-2 rounded-control px-2 text-left text-sm transition-colors duration-120', selected ? 'bg-selected text-strong' : 'text-subtle hover:bg-hover hover:text-default')}
       >
         <Icon className="size-4 shrink-0 text-muted" />
         <span className="min-w-0 flex-1 truncate">{name}</span>
-        <PaneNumber n={pane} active={selected} />
+        {pane > 0 && <PaneMap n={pane} of={shownCount} active={selected} />}
         <span className={cn('flex shrink-0 items-center', onAdd && 'group-hover/entry:invisible')}>
           {waiting > 0 ? <Count n={waiting} tone="alert" /> : count > 0 && <span className="text-xs text-faint tabular-nums">{count}</span>}
         </span>

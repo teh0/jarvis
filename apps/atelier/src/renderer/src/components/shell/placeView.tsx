@@ -108,13 +108,28 @@ export function PlaceView({ place, go, v }: { place: Place; go: (p: Place) => vo
 export const samePlace = (a: Place, b: Place): boolean => JSON.stringify(a) === JSON.stringify(b)
 
 /**
+ * Where a view sits among those on screen, drawn as their row of small columns, its own filled — in the accent when it
+ * is the active one (Theo, 2026-11-05: the numbers read as counts, « très chelou avec le 2 du nombre de conv »).
+ */
+export function PaneMap({ n, of, active, className }: { n: number; of: number; active: boolean; className?: string }): React.JSX.Element {
+  return (
+    <span className={cn('flex shrink-0 items-center gap-px', className)} aria-label={t('shell.beside.shown', { n })} title={t('shell.beside.shown', { n })}>
+      {Array.from({ length: of }, (_, i) => (
+        <span key={i} className={cn('h-3 w-2 rounded-cell border', i + 1 === n ? (active ? 'border-accent bg-accent' : 'border-text-muted bg-text-muted') : 'border-text-faint/60')} />
+      ))}
+    </span>
+  )
+}
+
+/**
  * One of the views on screen when there are several (Theo, 2026-11-05: « scinder mon écran entre une view design et
- * mission ou conversation », « je ne mettrais pas de limite »): a thin head with its number — the same as on its entry
- * in the sidebar —, lit when it is the active one, the one a click in the sidebar goes to; a click inside makes it
+ * mission ou conversation », « je ne mettrais pas de limite »): a thin head with its place among them — the same as on
+ * its entry in the sidebar —, lit when it is the active one, the one a click in the sidebar goes to; a click inside makes it
  * active. Beside the first: make it the first or close it, its left edge drags.
  */
 export function Pane({
   n,
+  of,
   place,
   go,
   v,
@@ -124,6 +139,8 @@ export function Pane({
   onClose,
 }: {
   n: number
+  /** how many views are on screen */
+  of: number
   place: Place
   go: (p: Place) => void
   v: Views
@@ -143,7 +160,7 @@ export function Pane({
     >
       {n > 1 && <ResizeEdge onWidth={setWidth} />}
       <div className={cn('flex h-7 shrink-0 items-center gap-1.5 border-b pr-1 pl-2 text-xs select-none', active ? 'border-accent/40 bg-accent/10 text-default' : 'border-subtle bg-base-lowest text-muted')}>
-        <span className={cn('flex size-4 shrink-0 items-center justify-center rounded-sm font-mono text-xs tabular-nums', active ? 'bg-accent text-on-accent' : 'bg-hover text-muted')}>{n}</span>
+        <PaneMap n={n} of={of} active={active} />
         <span className="min-w-0 flex-1 truncate">{title}</span>
         {onMain && (
           <Button variant="quiet" size="icon-xs" type="button" onClick={onMain} title={t('shell.beside.main')} aria-label={t('shell.beside.main')}>
