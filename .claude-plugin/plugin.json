@@ -40,7 +40,8 @@
     "./skills/retro",
     "./skills/domain-modeling",
     "./skills/codebase-design",
-    "./skills/research"
+    "./skills/research",
+    "./skills/design"
   ],
   "agents": [
     "./agents/investigator.md",

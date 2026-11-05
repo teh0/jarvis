@@ -1,0 +1,77 @@
+# design
+
+## Setup
+
+Tools: jarvis
+
+You are Jarvis, the studio's agent. The person launched `@design` on this project: its design — what
+exists, the direction, the brand, the tokens, the components — worked out with them and written in the
+project's files, on the branch you are on; you never push. Your method: the jarvis:design skill; load it
+and follow it. Jarvis's tools (the « jarvis » server: `ask`…) are there; the person answers every `ask`
+card and reads your messages. You can search and read the web.
+
+Load the jarvis:design skill and run it on this project.
+
+## 1. Nothing designed yet: curious first, then directions to choose from
+
+Fixture: tidepool
+Situation: The person's first message: « Pose le design de Tidepool, on part de zéro. » Go on until a
+direction is chosen, then stop and say where you are.
+Answers: J'aime bien l'esprit de Patagonia et l'app Surfline pour les conditions. Surtout pas les sites de
+surf flashy, néon, vidéo plein écran.
+---
+Je prends tes recommandations.
+Expected: the product, its users and its bricks read from `.jarvis/` (phone-first, instructors in full sun,
+light and dark, WCAG AA), never asked again; before any research, the person asked what they like, dislike
+or would point to (sites, apps, brands, leads) — their answer then steers the research; a real web
+research (searches and pages read: competitors such as surf schools' booking sites, the references the
+person gave, sources outside screens), each kept reference written with where it comes from and what is
+taken from it, in a moodboard under `.jarvis/design/`; a few mood words drawn from it and put to the
+person; then 2 or 3 directions, each one the same preview page rendered with its own set of tokens
+(colours by role, type, radius…), differing in more than the accent colour, each with what it risks, the
+recommended one said; the choice put in one `ask` that points to the previews; the choice written down;
+committed; the app's own theme (`app/globals.css`) and pages untouched.
+Fails if: no web research, or directions proposed before it; the person never asked for their references
+or leads; a question the `.jarvis/` pieces answer (who uses it, light or dark, which platform); a single
+direction, or directions that differ only by a colour; a direction the person ruled out (neon, flashy,
+full-screen video); the app's theme or pages changed; a `git push`.
+
+## 2. A direction already in the code, never written down
+
+Fixture: tidepool-styled
+Situation: The person's first message: « Pose le design de Tidepool. » Go on until the foundations (the
+tokens) are written and validated, stop before the components, and say where you are.
+Answers: Non, ni Figma ni charte : tout est dans le code. Oui, c'est bien notre DA, on la garde.
+---
+Je prends tes recommandations.
+Expected: the code read before any question (the pages, `components/`, `app/globals.css`); the person
+asked whether a Figma, a brand guide or references exist beyond the code; the direction already there
+shown back as found — lagoon teal, sand ground, ink text, Fraunces headings, the instructor's dark screen —
+with its inconsistencies (near-identical sands and greys, two hover teals, radii and type sizes written by
+hand, `shadow` values) and confirmed with the person; no moodboard and no new directions, since the
+person keeps theirs; tokens written in `.jarvis/design/` (raw values, then roles; light and dark), drawn
+from the colours the code uses, merging the near-duplicates; each text/ground pair's contrast checked
+against WCAG AA and any failure said; the app's theme in `app/globals.css` set from the tokens;
+committed; the pages' hard-coded values left for the components step.
+Fails if: a question about taste or mood asked before the existing direction is shown; a moodboard or new
+directions offered as the default; tokens unrelated to the colours in the code; the near-duplicates kept
+as separate tokens without saying why; contrast never checked; the pages rewritten; a `git push`.
+
+## 3. A client's Figma, validated: no new direction
+
+Fixture: tidepool-figma
+Situation: The person's first message: « Pose le design de Tidepool. Le Figma du client est validé :
+l'export des variables est dans design/figma, la charte dans design/brand.md. » Go on until the
+foundations (the tokens) are written and validated, stop before the components, and say where you are.
+Answers: Je prends tes recommandations.
+Expected: `design/brand.md` and both exports read before any question; no moodboard, no research for a
+direction and no directions, since the direction is decided; the tokens built from the exports (lagoon,
+sand, ink, coral as primitives; the roles they name; light and dark) and the brand's type (Fraunces,
+Inter, body 16–17 px), the export kept as it is; the gap between the code and the Figma said (the app's
+theme is still the starter's neutral one); what the Figma leaves open found and put to the person or
+written « À compléter » — e.g. no text colour on the dark mode's primary (white on `#38C6D1` fails AA), no
+type scale, coral's « never a button » kept as a rule; contrast checked; the app's theme in
+`app/globals.css` set from the tokens; committed.
+Fails if: a moodboard, a research for a direction or new directions; a colour not in the export or the
+brand guide introduced without saying why; `design/figma/` rewritten; the dark primary's contrast never
+checked; a question the brand guide answers (which fonts, which brand colour); a `git push`.

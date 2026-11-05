@@ -1,0 +1,66 @@
+# A BPMN-like process written in YAML (docs/manifeste-des-workflows.md).
+# step = task · steps = subprocess · next with choices = exclusive gateway
+# each = multi-instance · by = lane (human, jarvis, or an agent) · uses = the skills the task applies
+design:
+  title: Le design
+  by: jarvis
+  steps:
+    existing:
+      title: Ce qui existe
+      by: jarvis
+      steps:
+        read:
+          title: La lecture
+          by: jarvis
+          uses: [design]
+          next: found
+        found:
+          title: Ce que j'ai trouvé
+          by: human
+          next: { à corriger: read }
+    direction:
+      title: La direction
+      when: no direction is decided yet — nothing validated in a mockup, a brand guide or the code, or the person asks for a new one
+      by: jarvis
+      steps:
+        research:
+          title: La veille
+          by: jarvis
+          uses: [design, research]
+          next: moodboard
+        moodboard:
+          title: Le moodboard
+          by: human
+          next: { à creuser: research, ça me parle: directions }
+        directions:
+          title: Les directions
+          by: jarvis
+          uses: [design]
+          next: choice
+        choice:
+          title: Ton choix
+          by: human
+          next: { une direction: brand, un mélange: directions, aucune: research }
+    brand:
+      title: La charte
+      by: jarvis
+      uses: [design]
+      next: foundations
+    foundations:
+      title: Les fondations
+      by: jarvis
+      uses: [design]
+      next: components
+    components:
+      title: Les composants
+      by: jarvis
+      uses: [design]
+      next: test
+    test:
+      title: Ton test
+      by: human
+      next: { c'est bon: handoff, à revoir: foundations }
+    handoff:
+      title: La remise au code
+      by: jarvis
+      uses: [design]

@@ -1,0 +1,25 @@
+# The research and the moodboard
+
+## La veille
+
+Search where the people the product serves already look, not just « nice designs »:
+
+- **The category**: 4–6 real competitors or neighbours, their screens (sites, store pages, Mobbin-like
+  galleries); what they all do — the category's default, to name and keep out.
+- **The person's leads**: every site, app or brand they gave, opened and looked at.
+- **Outside screens**: the world of the users (posters, signage, objects, places, print) — where a
+  direction gets its own voice.
+
+Look at every image you keep (fetch it, read it); a description you didn't check is memory. Keep
+12–20.
+
+## Le moodboard
+
+`.jarvis/design/moodboard.md`, one line per reference: the image (its URL, or the file in
+`moodboard/`), where it comes from, and **what you take from it** (« the faded sand grounds », « type
+set big and calm »). Group them by what they bring (colour, type, imagery, layout). Render it as a page
+(`moodboard/index.html`, the images in a grid, each with its line) and show it.
+
+Then draw 4–5 mood words from it (« calm, outdoor, precise, warm ») and put them to the person with the
+board: what speaks to them, what doesn't. Their reaction is written in `design.md`; « à creuser » sends
+you back to the research with what to look for.

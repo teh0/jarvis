@@ -46,7 +46,7 @@ branch the pull request goes to, with why.
 In `.jarvis/`: `product.md` and `product/`, `guardrails.md`, `architecture.md`, `local.md`,
 `test-accounts.md`, `release.md` — each written by its step's skill —; `jarvis.yaml` (`templates/jarvis.yaml`
 here), committed on its own; `glossary.md`
-(`jarvis:domain-modeling`) and `memory/` (`jarvis:memory`), which grow with the work. `AGENTS.md` at the
+(`jarvis:domain-modeling`), `memory/` (`jarvis:memory`) and `design/` (`jarvis:design`), which grow later. `AGENTS.md` at the
 root and in each part.
 
 ## Done when
