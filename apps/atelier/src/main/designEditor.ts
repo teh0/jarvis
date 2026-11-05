@@ -79,6 +79,8 @@ export const designFile = (project: string): string => {
 
 type Running = { file: string; url: string; mcp: string; child: ChildProcess; door: http.Server }
 let running: Running | null = null
+// Jarvis gone without its quit (killed, a dev reload): the editor goes with it, never left running alone.
+process.once('exit', () => stopDesign())
 
 /** The editor on the project's design file: its address for the panel, its MCP for the sessions. */
 export async function openDesign(project: string, data: string): Promise<{ url: string; mcp: string } | { missing: true }> {
@@ -118,4 +120,52 @@ export function stopDesign(): void {
   running = null
   r.door.close()
   if (r.child.exitCode === null) r.child.kill()
+}
+
+/**
+ * The design tool's MCP, for every session (Theo, 2026-11-05: « il faut que notre session Claude puisse avoir le MCP
+ * d'OpenPencil référencé »): one fixed address per session in its MCP config, `/d/<token>/mcp`, the token naming its
+ * project. The editor's own port changes at each start and it may not be running: the first call starts it on the
+ * project's design file — and shows it in the panel, so the person sees the session draw —, then every call passes.
+ */
+let relay: { port: number; data: string } | null = null
+
+const tokenOf = (project: string): string => Buffer.from(JSON.stringify({ project })).toString('base64url')
+const projectOf = (token: string): string | null => {
+  try {
+    const d = JSON.parse(Buffer.from(token, 'base64url').toString('utf8'))
+    return typeof d?.project === 'string' && d.project ? d.project : null
+  } catch {
+    return null
+  }
+}
+
+export async function startDesignRelay(data: string, show: (url: string, project: string) => void): Promise<void> {
+  if (relay || !findDesignTool(data)) return
+  const server = http.createServer((req, res) => {
+    const m = /^\/d\/([A-Za-z0-9_-]+)(\/.*)?$/.exec(req.url ?? '')
+    const project = m ? projectOf(m[1]) : null
+    if (!m || !project) return void res.writeHead(404).end()
+    const before = running?.file
+    void openDesign(project, data).then((at) => {
+      if (!('url' in at)) return void res.writeHead(503).end('the design tool is not installed')
+      if (running?.file !== before) show(at.url, project)
+      const up = new URL(at.mcp)
+      const out = http.request({ host: up.hostname, port: up.port, path: up.pathname + (m[2]?.replace(/^\/mcp/, '') ?? ''), method: req.method, headers: { ...req.headers, host: up.host } }, (r) => {
+        res.writeHead(r.statusCode ?? 502, r.headers)
+        r.pipe(res)
+      })
+      out.on('error', () => res.headersSent || res.writeHead(502).end())
+      req.pipe(out)
+    })
+  })
+  const port = await freePort()
+  await new Promise<void>((done) => server.listen(port, '127.0.0.1', done))
+  relay = { port, data }
+}
+
+/** The session's `design` server (an HTTP MCP), or nothing when the tool isn't there. */
+export function designServer(project: string): Record<string, unknown> {
+  if (!relay || !project) return {}
+  return { design: { type: 'http', url: `http://127.0.0.1:${relay.port}/d/${tokenOf(project)}/mcp` } }
 }

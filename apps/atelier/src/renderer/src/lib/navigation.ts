@@ -14,6 +14,8 @@ export const navigation: {
   current: null | {
     openUrl: (url: string, project?: string) => void
     showDevice: (url: string, project?: string) => void
+    /** the design tool, on the project's design file, at its editor's address */
+    showDesign?: (url: string, project: string) => void
     /** a mission's ticket */
     openTicket: (project: string, session: string, ticket: string, label: string) => void
     openProject: (project: string) => void

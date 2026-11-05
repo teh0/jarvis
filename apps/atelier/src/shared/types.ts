@@ -144,7 +144,8 @@ export type Usage = {
 /** What a session puts in front of the person (screen_open, notify, preview outside a ticket). */
 export type ScreenRequest = {
   /** 'mission': a ticket's notification, clicked — its mission's page (`project`, `session`) */
-  what: 'url' | 'device' | 'mission'
+  /** 'design': the design tool, started by a session's first call, on the project's file */
+  what: 'url' | 'device' | 'mission' | 'design'
   url?: string
   /** a device's identifier (`device` outside a ticket), for Jarvis to stop it when it quits */
   device?: string

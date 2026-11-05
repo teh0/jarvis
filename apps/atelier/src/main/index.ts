@@ -24,7 +24,7 @@ import {
 import type { Ask, RunRow, TicketRow } from '../shared/entities.js'
 import { termTicket, TICKET } from '../shared/entities.js'
 import { browserServer, startJarvisBrowser } from './jarvisBrowser.js'
-import { openDesign, stopDesign } from './designEditor.js'
+import { designServer, openDesign, startDesignRelay, stopDesign } from './designEditor.js'
 import { jarvisRole, jarvisKickoff, revisionKickoff, setupResumeKickoff, restartKickoff, reposRole, JARVIS_TOOLS, type JarvisJob } from './jarvis.js'
 import { FOUNDATION_VERSION } from '../shared/foundationVersion.js'
 import * as chat from './chat.js'
@@ -378,6 +378,7 @@ protocol.registerSchemesAsPrivileged([
 app.whenReady().then(() => {
   // A session's Playwright drives the browser panel, in front of the person (main/jarvisBrowser.ts).
   void startJarvisBrowser((url, who) => toAllWindows('screen:open', { what: 'url', url: url || 'about:blank', project: who.project, session: who.session }))
+  void startDesignRelay(app.getPath('userData'), (url, project) => toAllWindows('screen:open', { what: 'design', url, project }))
   protocol.handle('atelier', (request) => {
     const u = new URL(request.url)
     // atelier://image/<ticket>/<name>
@@ -796,7 +797,7 @@ app.whenReady().then(() => {
         d.folderId,
         d.cwd,
         { phase: d.job.kind, session: d.session, server: mcpServerPath(), dbPath: process.env['ATELIER_BASE'] ?? '', project: d.project, worktrees: worktreesRoot() },
-        { ...figma.servers, ...browserServer(d.folderId, { project: d.project, session: d.session }) },
+        { ...figma.servers, ...browserServer(d.folderId, { project: d.project, session: d.session }), ...designServer(d.project) },
       ),
       // Our skills, loaded explicitly: the project's settings don't see them.
       plugin: pluginDir(),

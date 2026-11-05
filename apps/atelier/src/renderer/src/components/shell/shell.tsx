@@ -156,6 +156,7 @@ export default function Shell({
     navigation.current = {
       openUrl: (url, project = '') => surface.current.setPanel({ kind: 'page', url, project }),
       showDevice: (url) => surface.current.setPanel({ kind: 'device', url }),
+      showDesign: (url, project) => surface.current.setPanel({ kind: 'design', url, project }),
       openTicket: (project, session, ticket, label) => {
         surface.current.openChannel(project, session)
         surface.current.setPanel({ kind: 'ticket', project, session, ticket, label })
