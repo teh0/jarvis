@@ -1,6 +1,7 @@
 // One view of the main area — Home, a project's overview, a list, its design, a tool, a conversation —, drawn the same
 // whether it is the main one or one of those open beside it.
 import { useState } from 'react'
+import { PaneHost } from '@/components/shell/paneHost'
 import type { HomeData } from '../../../../shared/home'
 import type { Project } from '../../../../shared/types'
 import type { Mission } from '../../lib/missions'
@@ -150,9 +151,11 @@ export function Pane({
   onClose: () => void
 }): React.JSX.Element {
   const [width, setWidth] = useState<number | null>(null)
+  const [host, setHost] = useState<HTMLElement | null>(null)
   const title = placeTitle(place, v)
   return (
     <section
+      ref={setHost}
       aria-label={title}
       onPointerDownCapture={onFocus}
       className={cn('relative flex min-w-0 flex-1 flex-col', n > 1 && 'border-l border-region')}
@@ -172,7 +175,9 @@ export function Pane({
         </Button>
       </div>
       <div className="flex min-h-0 flex-1 flex-col">
-        <PlaceView place={place} go={go} v={v} />
+        <PaneHost.Provider value={host}>
+          <PlaceView place={place} go={go} v={v} />
+        </PaneHost.Provider>
       </div>
     </section>
   )

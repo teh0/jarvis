@@ -122,18 +122,27 @@ function DialogSheet({
   container,
   title,
   above = false,
+  contained = false,
   size,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   container?: HTMLElement | null
   title?: React.ReactNode
   above?: boolean
+  /** over its `container` only (a view among several), its own veil there: the rest of the window stays at hand — the
+   *  Dialog is then not modal, and a click outside doesn't close it */
+  contained?: boolean
   size?: keyof typeof SHEET_SIZE
 }) {
   return (
     <DialogPortal container={container ?? undefined}>
-      <DialogOverlay className={cn("bg-scrim", above ? "z-50" : "z-40")} />
-      <DialogPrimitive.Content aria-describedby={undefined} className={cn(SHEET, above ? "z-50" : "z-40", size && SHEET_SIZE[size], className)} {...props}>
+      {contained ? <div aria-hidden className={cn("absolute inset-0 bg-scrim/60", above ? "z-50" : "z-40")} /> : <DialogOverlay className={cn("bg-scrim", above ? "z-50" : "z-40")} />}
+      <DialogPrimitive.Content
+        aria-describedby={undefined}
+        className={cn(SHEET, contained && "absolute", above ? "z-50" : "z-40", size && SHEET_SIZE[size], className)}
+        {...(contained && { onInteractOutside: (e: Event) => e.preventDefault() })}
+        {...props}
+      >
         {title !== undefined && <DialogPrimitive.Title className="sr-only">{title}</DialogPrimitive.Title>}
         {children}
       </DialogPrimitive.Content>
