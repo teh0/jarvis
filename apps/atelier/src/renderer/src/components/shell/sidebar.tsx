@@ -2,7 +2,7 @@ import { cn } from 'cn'
 import type { Project } from '../../../../shared/types'
 import type { HomeData } from '../../../../shared/home'
 import { t } from '../../../../shared/i18n'
-import { ChevronRight, Globe, Home, MoreHorizontal, Plus, Search, Smartphone } from '@/components/ui/icons'
+import { ChevronRight, Globe, Home, MoreHorizontal, Plus, Search, Smartphone, GitBranch } from '@/components/ui/icons'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Button } from '@/components/ui/button'
 import { Count } from '@/components/ui/pill'
@@ -45,6 +45,8 @@ export function Sidebar({
   onNewPage,
   device,
   onDevice,
+  git,
+  onGit,
 }: {
   projects: Project[]
   /** the project on screen, or being set up */
@@ -72,6 +74,9 @@ export function Sidebar({
   onNewPage: () => void
   device: boolean
   onDevice: () => void
+  /** the Git tool on screen */
+  git: boolean
+  onGit: () => void
 }): React.JSX.Element {
   const waiting = homeGroups(home, talks).waiting
   const isHome = place.kind === 'home'
@@ -183,6 +188,8 @@ export function Sidebar({
             </DropdownMenuContent>
           </DropdownMenu>
           <ChannelRow mark={<Smartphone />} name={t('shell.device')} selected={device} onClick={onDevice} />
+          {/* Git across the projects and their worktrees (Theo, 2026-11-06: « voir l'état git pour un projet »). */}
+          <ChannelRow mark={<GitBranch />} name={t('desktop.app.git')} selected={git} onClick={onGit} />
         </Category>
       </div>
       {/* Clear of the user bar floating over its foot. */}

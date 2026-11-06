@@ -189,8 +189,9 @@ export function placeTitle(place: Place, v: Views): string {
   const of = (what: string): string => (project ? `${what} · ${project.name}` : what)
   switch (place.kind) {
     case 'home':
-    case 'app':
       return t('shell.home')
+    case 'app':
+      return t(`desktop.app.${place.app}`)
     case 'overview':
       return of(t('shell.overview'))
     case 'list':

@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button'
 import { TABS, keep, read, settled, type Place } from '@/components/shell/place'
 
 /**
- * The views opened, remembered across launches; Home and Jarvis's own screens have none. A fresh discussion's tab becomes
+ * The views opened, remembered across launches; Home has none. A fresh discussion's tab becomes
  * its conversation's once it starts.
  */
 export function useTabs(): { list: Place[]; opened: (was: Place, p: Place) => void; close: (p: Place) => Place } {
@@ -26,7 +26,7 @@ export function useTabs(): { list: Place[]; opened: (was: Place, p: Place) => vo
   return {
     list,
     opened: (was, p) => {
-      if (p.kind === 'home' || p.kind === 'app') return
+      if (p.kind === 'home') return
       save((l) => {
         if (l.some((x) => samePlace(x, p))) return l
         const i = was.kind === 'new' && p.kind === 'channel' ? l.findIndex((x) => samePlace(x, was)) : -1
@@ -53,6 +53,7 @@ function TabMark({ place, v }: { place: Place; v: Views }): React.JSX.Element {
   const Icon: LucideIcon =
     place.kind === 'overview' ? LayoutDashboard : place.kind === 'design' ? Draw : (place.kind === 'list' && place.of === 'missions') || mission ? Rocket : Chat
   const badge = place.kind === 'tool' ? <AppIcon app={place.tool} className="size-2.5" /> : <Icon className="size-2.5" />
+  if (place.kind === 'app') return <AppIcon app={place.app} className="size-4 shrink-0" />
   if (!project) return <Icon className="size-4 shrink-0" />
   return (
     <span className="relative shrink-0">

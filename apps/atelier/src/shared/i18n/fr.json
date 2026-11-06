@@ -1704,7 +1704,7 @@
     "verb": { "question": "Répondre", "demo": "Tester", "release": "Dire oui à la prod" },
     "tokens": { "soon": "La consommation détaillée arrive : par projet, par mission et par agent, jour après jour." },
     "ticket": "Ticket",
-    "app": { "settings": "Réglages", "system": "Système", "tasks": "Gestionnaire des tâches", "foundation": "Fondation", "memory": "Mémoire", "figma": "Figma", "secrets": "Secrets", "mcp": "MCP", "browser": "Navigateur", "device": "Simulateur", "setup": "Ajout d’un projet", "revise": "Révision de la fondation", "trash": "Corbeille", "consumption": "Consommation", "kit": "Kit (développement)" },
+    "app": { "settings": "Réglages", "system": "Système", "tasks": "Gestionnaire des tâches", "foundation": "Fondation", "memory": "Mémoire", "figma": "Figma", "secrets": "Secrets", "mcp": "MCP", "browser": "Navigateur", "device": "Simulateur", "setup": "Ajout d’un projet", "revise": "Révision de la fondation", "trash": "Corbeille", "consumption": "Consommation", "kit": "Kit (développement)", "git": "Git" },
     "trashBalloon": "La Corbeille est pleine",
     "trashBalloonLine_one": "{{count}} dossier de travail fini occupe {{size}} : son code est dans main, rien n'y est perdu. Clique ici pour ouvrir la Corbeille.",
     "trashBalloonLine_other": "{{count}} dossiers de travail finis occupent {{size}} : leur code est dans main, rien n'y est perdu. Clique ici pour ouvrir la Corbeille."
@@ -1732,6 +1732,16 @@
       "done_one": "{{count}} ticket livré.",
       "done_other": "{{count}} tickets livrés."
     }
+  },
+  "gitView": {
+    "empty": "Aucun projet n'a encore de dépôt git.",
+    "own": "dossier du projet",
+    "detached": "aucune branche",
+    "changes_one": "{{count}} fichier modifié",
+    "changes_other": "{{count}} fichiers modifiés",
+    "clean": "rien à commiter",
+    "distance": "{{ahead}} commit(s) à pousser, {{behind}} à récupérer",
+    "local": "pas sur le dépôt distant"
   },
   "questionCard": {
     "eyebrow": "Question",

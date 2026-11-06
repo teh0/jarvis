@@ -728,6 +728,11 @@ app.whenReady().then(() => {
       interest.delete(key)
     })
   })
+  /** The Git tool: every project's working folders — its own, then its worktrees, Jarvis's or not —, each read on its own. */
+  ipcMain.handle('git:folders', async () =>
+    Promise.all(declaredProjects().map(async (p) => ({ project: p.path, name: p.name, folders: existsSync(join(p.path, '.git')) ? await repo.worktreesOf(p.path) : [] }))),
+  )
+  ipcMain.handle('git:state', (_e, cwd: string) => (cwd ? repo.state(cwd) : null))
   ipcMain.handle('git:unwatch', (e, cwd: string) => {
     const key = `${e.sender.id}\n${cwd}`
     const had = interest.get(key)

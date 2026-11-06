@@ -276,3 +276,21 @@ export type ProjectOverviewData = {
   /** the last shipment at the end of its track ("Production") and the shipments still on their way */
   delivery?: { last: { at: string; stage: string; part: string; links: import('./shipmentLinks.mjs').ShipmentLink[] } | null; pending: number }
 }
+
+/** A file not committed in a working folder, by `git status`. */
+export type Change = {
+  path: string
+  /** the two-letter code from `git status --porcelain`: "M", "A", "??"… */
+  code: string
+  added: number
+  removed: number
+}
+
+/** A working folder's git: its branch, its distance to its remote, what lies uncommitted (main/repo.ts). */
+export type RepoState = {
+  branch: string
+  ahead: number
+  behind: number
+  upstream: string | null
+  changes: Change[]
+}

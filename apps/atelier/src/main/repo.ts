@@ -19,21 +19,8 @@ const run = promisify(execFile)
  * never write — this screen is for checking what the agent claims, not for
  * committing in its place.
  */
-export type Change = {
-  path: string
-  /** the two-letter code from `git status --porcelain`: "M", "A", "??"… */
-  code: string
-  added: number
-  removed: number
-}
-
-export type RepoState = {
-  branch: string
-  ahead: number
-  behind: number
-  upstream: string | null
-  changes: Change[]
-}
+import type { Change, RepoState } from '../shared/types.js'
+export type { Change, RepoState }
 
 // Reading git never writes in passing (a status refreshing the index): the watcher (gitWatch.ts) would be woken by
 // Jarvis's own reads, over and over.
@@ -97,6 +84,20 @@ export async function state(cwd: string): Promise<RepoState | null> {
   } catch {
     // not a repo, or git missing: the screen will say so, it won't crash
     return null
+  }
+}
+
+/** A repo's working folders, its own first then each worktree wherever it lives, with its branch ('' when detached). */
+export async function worktreesOf(cwd: string): Promise<{ path: string; branch: string }[]> {
+  try {
+    const out = await git(cwd, ['worktree', 'list', '--porcelain'])
+    return out
+      .split('\n\n')
+      .map((b) => ({ path: /^worktree (.+)$/m.exec(b)?.[1] ?? '', branch: /^branch refs\/heads\/(.+)$/m.exec(b)?.[1] ?? '', prunable: /^prunable/m.test(b) }))
+      .filter((w) => w.path && !w.prunable)
+      .map(({ path, branch }) => ({ path, branch }))
+  } catch {
+    return []
   }
 }
 

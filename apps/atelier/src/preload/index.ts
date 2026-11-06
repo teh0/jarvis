@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { UpdateState } from '../shared/update.js'
-import type { Survey, Project, Editor, GhState, RepoLink, BranchDiff, DiffRange, Memory, Usage, ScreenRequest, ProjectOverviewData } from '../shared/types.js'
+import type { RepoState, Survey, Project, Editor, GhState, RepoLink, BranchDiff, DiffRange, Memory, Usage, ScreenRequest, ProjectOverviewData } from '../shared/types.js'
 import type { TicketRow } from '../shared/entities.js'
 import type { McpContext, McpServer } from '../shared/mcp.js'
 import type { Ask } from '../shared/entities.js'
@@ -395,6 +395,10 @@ const atelier = {
   git: {
     watch: (cwd: string): Promise<void> => ipcRenderer.invoke('git:watch', cwd),
     unwatch: (cwd: string): Promise<void> => ipcRenderer.invoke('git:unwatch', cwd),
+    /** Every project's working folders, for the Git tool. */
+    folders: (): Promise<{ project: string; name: string; folders: { path: string; branch: string }[] }[]> => ipcRenderer.invoke('git:folders'),
+    /** A folder's branch, its distance to its remote, what lies uncommitted. */
+    state: (cwd: string): Promise<RepoState | null> => ipcRenderer.invoke('git:state', cwd),
     onChanged: (f: (cwd: string) => void): (() => void) => {
       const h = (_e: unknown, cwd: string): void => f(cwd)
       ipcRenderer.on('git:changed', h)

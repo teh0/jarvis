@@ -73,8 +73,7 @@ export default function Shell({
   })
 
   const [place, setPlace] = useState<Place>(() => settled(read<Place>(PLACE, { kind: 'home' })))
-  // Where each project was left: coming back to it goes there, as Discord does with a server's channel.
-  const last = useRef<Record<string, Place>>(readLast())
+  const last = useRef<Record<string, Place>>(readLast()) // where each project was left: coming back to it goes there
   const tabs = useTabs()
   const go = (p: Place): void => {
     setSetup(null)
@@ -166,7 +165,7 @@ export default function Shell({
     if (app === 'setup' || app === 'revise') return setSetup({ app, project: path })
     if (path && isProjectTool(app)) return go({ kind: 'tool', project: path, tool: app })
     if (app === 'device') return setPanel({ kind: 'device', url: '' })
-    if (app === 'consumption' || app === 'kit') return go({ kind: 'app', app })
+    if (app === 'consumption' || app === 'kit' || app === 'git') return go({ kind: 'app', app })
     // The task manager is gone with the desktop (GLOSSARY.md): Home says what runs.
     go({ kind: 'home' })
   }
@@ -309,6 +308,7 @@ export default function Shell({
             onNewPage={() => setPanel({ kind: 'page', url: '', project: here ?? '' })}
             device={panel?.kind === 'device'}
             onDevice={() => setPanel(panel?.kind === 'device' ? null : { kind: 'device', url: lastDevice.current })}
+            git={place.kind === 'app' && place.app === 'git'} onGit={() => go({ kind: 'app', app: 'git' })}
           />
         </div>
 
