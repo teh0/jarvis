@@ -22,6 +22,8 @@ Look at every image you keep (fetch it, read it); a description you didn't check
 set big and calm »). Group them by what they bring (colour, type, imagery, layout). Render it as a page
 (`moodboard/index.html`, the images in a grid, each with its line) and show it.
 
-Then draw 4–5 mood words from it (« calm, outdoor, precise, warm ») and put them to the person with the
-board: what speaks to them, what doesn't. Their reaction is written in `design.md`; « à creuser » sends
+Then draw from it 4–5 adjectives for how the product should feel to use (« calm, precise, warm »):
+everyday words the person could say of it themselves, never a visual choice under a name of your own. Ask
+it in their words, « what should it feel like to use? », the board beside: what speaks to them, what
+doesn't. Their reaction is written in `design.md`; « à creuser » sends
 you back to the research with what to look for.

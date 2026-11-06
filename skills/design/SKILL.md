@@ -19,7 +19,7 @@ How a project looks, settled with the person, written so agents can't stray.
 | `brand`, `foundations` | [tokens.md](tokens.md) |
 | `components`, `test`, `handoff` | [components.md](components.md) |
 
-All in `.jarvis/design/`: `design.md` (mood words, decisions and who took them), `moodboard.md`,
+All in `.jarvis/design/`: `design.md` (the feel, decisions and who took them), `moodboard.md`,
 `directions/`, `brand.md`, `tokens/`, `components.md`.
 
 ## What doesn't bend

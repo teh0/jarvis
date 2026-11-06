@@ -15,7 +15,7 @@ each change shown.
 ## Ton test
 
 Write a five-minute script for the person to run with 3–5 people who look like the users: show the
-sheet and a screen for five seconds, then ask what it is for, which words fit it (the mood words among
+sheet and a screen for five seconds, then ask what it is for, which words fit it (the chosen adjectives among
 others), what they'd tap first; in the real conditions when they matter (a phone outdoors). Put the
 script to the person; write what came back in `design.md`, and what it changes.
 
