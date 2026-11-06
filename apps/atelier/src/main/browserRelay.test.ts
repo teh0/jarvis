@@ -97,6 +97,18 @@ describe("the relay to Jarvis's browser", () => {
     c.close()
   })
 
+  it("never raises Jarvis's window over the person's work: bringing the page to the front is answered, not sent", async () => {
+    const c = await connect()
+    c.send({ id: 6, method: 'Page.bringToFront', sessionId: 's1' })
+    c.send({ id: 7, method: 'Target.activateTarget', params: { targetId: 'panel' } })
+    await settle()
+    expect(c.got.find((m) => m.id === 6)?.result).toEqual({})
+    expect(c.got.find((m) => m.id === 7)?.result).toEqual({})
+    expect(asked).not.toContain('Page.bringToFront')
+    expect(asked).not.toContain('Target.activateTarget')
+    c.close()
+  })
+
   it("opens the panel on the session's project for a new tab, and answers with its page", async () => {
     panelOpen = false
     setTimeout(() => (panelOpen = true), 300)

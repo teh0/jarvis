@@ -199,6 +199,12 @@ function relaySocket(deps: RelayDeps, down: WebSocket, url: string): void {
       case 'Browser.close':
         toDown({ id: m.id, sessionId: m.sessionId, result: {} })
         return
+      // Bringing the page to the front raises all of Jarvis over whatever the person is working in (Theo, 2026-11-06:
+      // « il remet Jarvis au premier plan, c'est gênant »): the page is already in its panel, in sight — answered, not sent.
+      case 'Page.bringToFront':
+      case 'Target.activateTarget':
+        toDown({ id: m.id, sessionId: m.sessionId, result: {} })
+        return
       default:
         toUp(m)
     }
