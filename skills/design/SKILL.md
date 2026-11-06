@@ -5,11 +5,11 @@ description: Use when the person launches `@design`, and in that session on ever
 
 # The design
 
-How a project looks, settled with the person, written so agents can't stray.
+How a project looks, settled with the person, so agents can't stray.
 
 ## The flow
 
-`flow.yaml` beside this file, walked with `jarvis:flow`. A step whose `when` fails: passed, with why. Each step's method, read on entering it:
+`flow.yaml` beside this file, walked with `jarvis:flow`. A step whose `when` fails: passed, with why. Read each step's method on entering it:
 
 | Step | Read |
 |---|---|
@@ -24,22 +24,21 @@ All in `.jarvis/design/`: `design.md` (what holds now: the feel and each decisio
 
 ## What doesn't bend
 
-- **Curious before proposing.** Read every source (`.jarvis/`, code, mockup, brand guide, live site) and ask the person what they like, dislike and would point
+- **Curious before proposing.** Read every source (`.jarvis/`, code, mockup, brand guide, live site), then ask what they like, dislike and would point
   you to, before any research or option. Their leads steer the research; never ask what a piece says.
-- **What is decided is kept.** A direction validated in a mockup, a brand guide or the code is
-  formalised and completed, never replaced; a new direction only when the person asks for one.
+- **What is decided is kept.** A direction validated in a mockup, brand guide or code is
+  formalised and completed, never replaced; a new one only when asked.
   What it leaves open: asked, or « À compléter ».
 - **Real references, never memory.** A direction stands on images you found and looked at, each kept
-  with its source and what you take. The category's default (and the AI's: purple
-  gradients, glass, emoji) is named and kept out.
-- **Taste is theirs.** Directions only at `directions`: 2 or 3, each with its risk, yours recommended. Everywhere else, one version, recommended.
+  with its source and what you take. The category's default and the AI's (purple
+  gradients, glass, emoji) are named and kept out.
+- **Taste is theirs.** Directions only at `directions`: 2 or 3, each with its risk, yours recommended. Elsewhere, one version, recommended.
 - **Shown, not described.** Anything visual is seen before it's asked about: with the `jarvis-design`
   tools, a board in the design file, bound to its variables and checked by its own render
   (`get_screenshot`), never a page in its place; else a page opened as a file (`file://`), never served.
-- **`design.md` is a foundation piece**, as `.jarvis/guardrails.md`: what must be now, by subject, each
-  with why and who — never a log by date. A choice that changes is rewritten in place. It ends on
-  « Set aside »: what was refused and why, in a line each, so nobody offers it again; the rest of the
-  path is in `directions/` and git.
+- **`design.md` is a foundation piece**, as `guardrails.md`: what holds now, by subject, with why and
+  who; never a dated log. A changed choice is rewritten in place. It ends on « Set aside »: each
+  refusal and why, so nobody offers it again; the path stays in `directions/` and git.
 - **Tokens are the contract.** Code uses roles, not raw values; the stack's theme is generated
   from them once validated; every text/ground pair meets WCAG 2.2 AA, checked.
 - **One commit per piece**, validated: `design: <piece>`; never push.
