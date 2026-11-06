@@ -1836,7 +1836,8 @@
       "open": "Ouvrir dans Spotify",
       "play": "Lecture",
       "pause": "Pause",
-      "next": "Suivant"
+      "next": "Suivant",
+      "previous": "Précédent"
     },
     "recap": {
       "hello": "{{greet}} {{name}}",

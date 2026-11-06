@@ -1,10 +1,11 @@
 // The bar at the bottom of the main area: one tab per view opened, as an OS's taskbar.
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { t } from '../../../../shared/i18n'
 import { cn } from 'cn'
 import { Chat, Draw, LayoutDashboard, Rocket, X, type LucideIcon } from '@/components/ui/icons'
 import { AppIcon } from '@/components/shell/appIcon'
-import { SidebarPlayer } from '@/components/shell/player'
+import { Player } from '@/components/shell/player'
+import { ProjectSquare } from '@/components/project/projectSquare'
 import { placeTitle, samePlace, type Views } from '@/components/shell/placeView'
 import { Pressable } from '@/components/ui/pressable'
 import { Button } from '@/components/ui/button'
@@ -42,19 +43,40 @@ export function useTabs(): { list: Place[]; opened: (was: Place, p: Place) => vo
   }
 }
 
-/** A view's icon on its tab: the page it is, a conversation's bubble, a mission's rocket. */
-function TabIcon({ place, v }: { place: Place; v: Views }): React.JSX.Element {
-  if (place.kind === 'tool') return <AppIcon app={place.tool} className="size-4 shrink-0" />
+/**
+ * A view's mark on its tab (Theo, 2026-11-06: « l'image du projet, et par-dessus l'icône de l'objet de la page »): its
+ * project's square, the page's icon on its corner — a conversation's bubble, a mission's rocket, the design's pen.
+ */
+function TabMark({ place, v }: { place: Place; v: Views }): React.JSX.Element {
+  const project = 'project' in place ? v.projects.find((p) => p.path === place.project) : undefined
   const mission = place.kind === 'channel' && (v.missionsOf(place.project) ?? []).some((m) => m.session === place.session)
   const Icon: LucideIcon =
     place.kind === 'overview' ? LayoutDashboard : place.kind === 'design' ? Draw : (place.kind === 'list' && place.of === 'missions') || mission ? Rocket : Chat
-  return <Icon className="size-4 shrink-0" />
+  const badge = place.kind === 'tool' ? <AppIcon app={place.tool} className="size-2.5" /> : <Icon className="size-2.5" />
+  if (!project) return <Icon className="size-4 shrink-0" />
+  return (
+    <span className="relative shrink-0">
+      <ProjectSquare project={project.path} name={project.name} size={20} radius="5px" />
+      <span className="absolute -right-1.5 -bottom-1 grid size-3.5 place-items-center rounded-full bg-surface-higher text-default ring-2 ring-bg-column">{badge}</span>
+    </span>
+  )
+}
+
+/** The time, as an OS's tray says it: hours and minutes, read again each half minute. */
+function Clock(): React.JSX.Element {
+  const [now, setNow] = useState(() => new Date())
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 30_000)
+    return () => clearInterval(timer)
+  }, [])
+  return <time className="px-1 text-xs text-muted tabular-nums">{now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</time>
 }
 
 /**
  * The views opened, one tab each, at the bottom of the main area (Theo, 2026-11-06: « un système d'onglets comme sur
  * les OS en bas […] on garde toujours un seul écran affiché mais on peut facilement changer de fenêtre »): a click
- * shows it, its × closes it; the one on screen lit; a red dot when its conversation waits on you. What plays at its right.
+ * shows it, its × closes it; the one on screen lit; a red dot when its conversation waits on you. At its right, as a tray:
+ * what plays, and the time.
  */
 export function Taskbar({
   tabs,
@@ -81,19 +103,19 @@ export function Taskbar({
         const [name, project] = title.split(' · ')
         const label = p.kind === 'channel' || p.kind === 'new' || !project ? name : project
         return (
-          <div key={JSON.stringify(p)} className="group/tab relative flex min-w-24 max-w-60 flex-1 basis-0">
+          <div key={JSON.stringify(p)} className="group/tab relative flex min-w-20 max-w-52 flex-1 basis-0">
             <Pressable
               onClick={() => onShow(p)}
               title={title}
               aria-current={on ? 'page' : undefined}
               className={cn(
-                'flex h-8 w-full min-w-0 items-center gap-2 rounded-control border pr-7 pl-2.5 text-left text-sm transition-colors duration-120',
+                'flex h-8 w-full min-w-0 items-center gap-2.5 rounded-control border pr-7 pl-2 text-left text-sm transition-colors duration-120',
                 on ? 'border-region bg-pane text-strong' : 'border-transparent text-subtle hover:bg-hover/60 hover:text-default',
               )}
             >
               <span className={cn('relative', on ? 'text-default' : 'text-muted')}>
-                <TabIcon place={p} v={v} />
-                {waiting(p) && <span className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-danger ring-2 ring-bg-column" aria-label={t('shell.tabs.waiting')} />}
+                <TabMark place={p} v={v} />
+                {waiting(p) && <span className="absolute -top-1 -left-1 size-2 rounded-full bg-danger ring-2 ring-bg-column" aria-label={t('shell.tabs.waiting')} />}
               </span>
               <span className="min-w-0 flex-1 truncate">{label}</span>
             </Pressable>
@@ -111,8 +133,11 @@ export function Taskbar({
         )
       })}
     </nav>
-    {/* What plays, at the bar's right end (Theo, 2026-11-06: « caler l'extension Spotify tout à droite du footer »). */}
-    <SidebarPlayer className="w-72 shrink-0" />
+    {/* Its right end as an OS's tray (Theo, 2026-11-06: « les codes UX d'une tab window, avec l'heure »): what plays, the time. */}
+    <span className="flex shrink-0 items-center gap-1">
+      <Player />
+      <Clock />
+    </span>
     </div>
   )
 }

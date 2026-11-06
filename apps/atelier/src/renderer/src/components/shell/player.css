@@ -12,3 +12,10 @@
   .player-eq > i:nth-child(1) { transform: scaleY(0.6); }
   .player-eq > i:nth-child(3) { transform: scaleY(0.8); }
 }
+
+/* The disc in the bar (player.tsx): a turn in four seconds while the track plays, stopped where it was on pause; still
+   for whoever asked the Mac for less motion. */
+.player-disc { animation: player-disc 4s linear infinite; animation-play-state: paused; }
+.player-disc[data-playing] { animation-play-state: running; }
+@keyframes player-disc { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .player-disc { animation: none; } }

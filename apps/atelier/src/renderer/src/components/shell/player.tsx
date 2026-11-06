@@ -1,9 +1,10 @@
-import { cn } from 'cn'
 import { useEffect, useRef, useState } from 'react'
 import type { SpotifyState } from '../../../../shared/types'
 import { t } from '../../../../shared/i18n'
 import { Tooltip } from '@/components/ui/tooltip'
 import { Button } from '@/components/ui/button'
+import { Pressable } from '@/components/ui/pressable'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { MusicNotesFill, PauseFill, PlayFill, SkipForwardFill } from '@/components/ui/icons'
 import './player.css'
 
@@ -74,50 +75,66 @@ function usePosition(song: SpotifyState): number {
 }
 
 /**
- * What plays, at the right end of the bar at the bottom (Theo, 2026-11-06: « caler l'extension Spotify tout à droite du
- * footer », « il peut être plus compact »): one line — the cover at 20, the track (opening Spotify) then its artist in
- * the soft ink, three thin bars while it plays, play or pause and next at hand, and a hairline along its foot for where
- * the track is. Nothing at all while Spotify plays nothing.
+ * What plays, at the right end of the bar at the bottom, as an OS's tray (Theo, 2026-11-06: « juste un disque qui tourne
+ * avec l'image du morceau, et quand on clique dessus une popup pour gérer l'extension »): a disc of 22 with the track's
+ * cover, a hole at its centre, a turn in four seconds while it plays, stopped where it was on pause. A click opens its
+ * card above it. Nothing at all while Spotify plays nothing.
  */
-export function SidebarPlayer({ className }: { className?: string } = {}): React.JSX.Element | null {
+export function Player({ defaultOpen = false }: { defaultOpen?: boolean }): React.JSX.Element | null {
   const [song, run] = useSpotify()
   const at = usePosition(song)
   if (!song) return null
   const command = (c: Command): void => run(c, at)
   return (
-    <div title={t('shell.player.now', { track: song.track, artist: song.artist })} className={cn('relative flex h-8 items-center gap-2 overflow-hidden rounded-control border border-subtle bg-surface-high pr-0.5 pl-1.5', className)}>
-      <Cover artwork={song.artwork} />
-      <span aria-hidden className="player-eq flex h-2 shrink-0 items-end gap-px text-muted" data-playing={song.playing || undefined}>
-        <i className="block h-full w-0.5 rounded-full bg-current" />
-        <i className="block h-full w-0.5 rounded-full bg-current" />
-        <i className="block h-full w-0.5 rounded-full bg-current" />
-      </span>
-      <Tooltip label={t('shell.player.open')} side="top">
-        <Button variant="link" size="inline" type="button" className="block min-w-0 flex-1 justify-start truncate text-left text-xs whitespace-nowrap hover:underline" onClick={() => void window.atelier.spotify.open()}>
-          <span className="font-medium text-strong">{song.track}</span>
-          <span className="text-muted"> · {song.artist}</span>
-        </Button>
-      </Tooltip>
-      <Button variant="quiet" size="icon-xs" type="button" aria-label={song.playing ? t('shell.player.pause') : t('shell.player.play')} title={song.playing ? t('shell.player.pause') : t('shell.player.play')} onClick={() => command('playpause')}>
-        {song.playing ? <PauseFill className="size-3" /> : <PlayFill className="size-3" />}
-      </Button>
-      <Button variant="quiet" size="icon-xs" type="button" aria-label={t('shell.player.next')} title={t('shell.player.next')} onClick={() => command('next')}>
-        <SkipForwardFill className="size-3" />
-      </Button>
-      {song.duration > 0 && (
-        <span aria-hidden className="absolute inset-x-0 bottom-0 h-px bg-active">
-          <span className="block h-full bg-(--text-muted)" style={{ width: `${(at / song.duration) * 100}%` }} />
-        </span>
-      )}
-    </div>
-  )
-}
-
-/** The track's cover at 20; notes on the raised ground when Spotify gives none. */
-function Cover({ artwork }: { artwork: string }): React.JSX.Element {
-  return (
-    <span className="grid size-5 shrink-0 place-items-center overflow-hidden rounded-sm bg-surface-higher text-muted">
-      {artwork ? <img src={artwork} alt="" draggable={false} className="size-full object-cover" /> : <MusicNotesFill className="size-3" />}
-    </span>
+    <Popover defaultOpen={defaultOpen}>
+      <PopoverTrigger asChild>
+        <Pressable title={t('shell.player.now', { track: song.track, artist: song.artist })} className="grid size-8 shrink-0 place-items-center rounded-control transition-colors duration-120 hover:bg-hover">
+          <span className="player-disc relative grid size-5.5 place-items-center overflow-hidden rounded-full border border-subtle bg-surface-higher text-muted" data-playing={song.playing || undefined}>
+            {song.artwork ? <img src={song.artwork} alt="" draggable={false} className="absolute inset-0 size-full object-cover" /> : <MusicNotesFill className="size-3" />}
+            <span aria-hidden className="relative size-1.5 rounded-full border border-region bg-base-lowest" />
+          </span>
+        </Pressable>
+      </PopoverTrigger>
+      <PopoverContent side="top" align="end" sideOffset={8}>
+        <div className="flex min-w-0 flex-col gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-control bg-surface-higher text-muted">
+              {song.artwork ? <img src={song.artwork} alt="" draggable={false} className="size-full object-cover" /> : <MusicNotesFill className="size-4" />}
+            </span>
+            <div className="grid min-w-0 flex-1">
+              <Tooltip label={t('shell.player.open')} side="top">
+                <Button variant="link" size="inline" type="button" className="block justify-start truncate text-left text-sm font-medium whitespace-nowrap text-strong hover:underline" onClick={() => void window.atelier.spotify.open()}>
+                  {song.track}
+                </Button>
+              </Tooltip>
+              <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted">
+                <span aria-hidden className="player-eq flex h-2 shrink-0 items-end gap-px" data-playing={song.playing || undefined}>
+                  <i className="block h-full w-0.5 rounded-full bg-current" />
+                  <i className="block h-full w-0.5 rounded-full bg-current" />
+                  <i className="block h-full w-0.5 rounded-full bg-current" />
+                </span>
+                <span className="truncate">{song.artist}</span>
+              </span>
+            </div>
+          </div>
+          {song.duration > 0 && (
+            <span aria-hidden className="block h-0.5 overflow-hidden rounded-full bg-active">
+              <span className="block h-full bg-(--text-muted)" style={{ width: `${(at / song.duration) * 100}%` }} />
+            </span>
+          )}
+          <div className="flex items-center justify-center gap-1">
+            <Button variant="quiet" size="icon-md" type="button" aria-label={t('shell.player.previous')} title={t('shell.player.previous')} onClick={() => command('previous')}>
+              <SkipForwardFill className="size-3.5 -scale-x-100" />
+            </Button>
+            <Button variant="quiet" size="icon-md" type="button" aria-label={song.playing ? t('shell.player.pause') : t('shell.player.play')} title={song.playing ? t('shell.player.pause') : t('shell.player.play')} onClick={() => command('playpause')}>
+              {song.playing ? <PauseFill className="size-4" /> : <PlayFill className="size-4" />}
+            </Button>
+            <Button variant="quiet" size="icon-md" type="button" aria-label={t('shell.player.next')} title={t('shell.player.next')} onClick={() => command('next')}>
+              <SkipForwardFill className="size-3.5" />
+            </Button>
+          </div>
+        </div>
+      </PopoverContent>
+    </Popover>
   )
 }
