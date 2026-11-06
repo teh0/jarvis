@@ -1,4 +1,5 @@
 // A project's places and its menu, unfolded under its name in the sidebar (sidebar.tsx).
+import { useState } from 'react'
 import type { Project } from '../../../../shared/types'
 import { t } from '../../../../shared/i18n'
 import { PROJECT_TOOLS } from '@/lib/navigation'
@@ -21,8 +22,8 @@ import type { Place } from '@/components/shell/place'
  * A project's places, unfolded under its name in the sidebar, as Linear's team entries (Theo, 2026-11-04, « Linear
  * strict », after « pas très clair le niveau de hiérarchie » then « très cafouilli »): three only — its overview, its
  * missions, its discussions —, each its icon, its word, how many discussions at its right (red when one waits on you) — a mission's own under it —,
- * its '+' under the pointer; under Missions, the missions under way with their state's glyph. The rest — done missions,
- * discussions — is listed on its page (conversationList.tsx); a discussion open lights Discussions.
+ * its '+' under the pointer; under Missions, the missions under way with their state's glyph; under Discussions, the latest
+ * five, the others unfolded on a click. Done missions are listed on its page (conversationList.tsx).
  */
 export function ProjectEntries({
   project,
@@ -51,11 +52,15 @@ export function ProjectEntries({
   // The number of the view showing a place of this project, when several views are on screen; 0 otherwise.
   const paneOf = (test: (p: Place) => boolean): number => (shown.length > 1 ? shown.findIndex((b) => 'project' in b && b.project === project.path && test(b)) + 1 : 0)
   const here = 'project' in place && place.project === project.path
-  const inMissions = (missions ?? []).some((m) => place.kind === 'channel' && m.session === place.session)
   const live = [...(missions ?? [])].filter((m) => m.status !== 'done').sort((a, b) => GROUPS.indexOf(groupOf(a)) - GROUPS.indexOf(groupOf(b)) || b.updated_at.localeCompare(a.updated_at))
   const isOpen = (session: string): boolean => place.kind === 'channel' && place.session === session
   // A done mission open on screen shows under its place all the same, so the bar says where you are.
   const openDone = (missions ?? []).find((m) => m.status === 'done' && isOpen(m.session))
+  // Its latest discussions under Discussions, the rest a click away (Theo, 2026-11-06: « afficher les 5 dernières et
+  // si on veut en voir plus on déplie »); the one on screen shows all the same.
+  const [allTalks, setAllTalks] = useState(false)
+  const recent = [...talks].sort((a, b) => b.updated_at.localeCompare(a.updated_at))
+  const listed = allTalks ? recent : recent.filter((d, i) => i < LATEST || isOpen(d.session))
   return (
     <>
       <PlaceEntry icon={LayoutDashboard} name={t('shell.overview')} selected={here && place.kind === 'overview'} shownCount={shown.length} pane={paneOf((b) => b.kind === 'overview')} onClick={open({ kind: 'overview', project: project.path })} />
@@ -96,17 +101,46 @@ export function ProjectEntries({
         name={t('shell.group.discussions')}
         count={talks.length}
         waiting={talks.reduce((n, d) => n + waitingOn(d.session), 0)}
-        selected={here && ((place.kind === 'list' && place.of === 'discussions') || place.kind === 'new' || (place.kind === 'channel' && !inMissions))}
+        selected={here && ((place.kind === 'list' && place.of === 'discussions') || place.kind === 'new')}
         shownCount={shown.length} pane={paneOf((b) => (b.kind === 'list' && b.of === 'discussions') || (b.kind === 'channel' && !(missions ?? []).some((m) => m.session === b.session)))}
         onClick={open({ kind: 'list', project: project.path, of: 'discussions' })}
         onAdd={onStart}
         addLabel={t('shell.newDiscussion')}
       />
+      {recent.length > 0 && (
+        <div className="ml-4 flex flex-col gap-px border-l border-subtle pl-1.5">
+          {listed.map((d) => {
+            const name = d.title || t('shell.untitled')
+            const n = paneOf((b) => b.kind === 'channel' && b.session === d.session)
+            return (
+              <ChannelMenu key={d.session} project={project.path} session={d.session} kind="discussion" name={name} onDeleted={() => go({ kind: 'list', project: project.path, of: 'discussions' })}>
+                <Pressable
+                  onClick={open({ kind: 'channel', project: project.path, session: d.session })}
+                  title={name}
+                  className={cn('flex h-7 w-full min-w-0 items-center gap-2 rounded-control px-2 text-left text-sm transition-colors duration-120', isOpen(d.session) ? 'bg-selected text-strong' : 'text-subtle hover:bg-hover hover:text-default')}
+                >
+                  <span className="min-w-0 flex-1 truncate">{name}</span>
+                  {n > 0 && <PaneMap n={n} of={shown.length} active={isOpen(d.session)} />}
+                  <Count n={waitingOn(d.session)} tone="alert" />
+                </Pressable>
+              </ChannelMenu>
+            )
+          })}
+          {recent.length > LATEST && (
+            <Pressable onClick={() => setAllTalks(!allTalks)} className="flex h-7 w-full items-center rounded-control px-2 text-left text-xs text-faint transition-colors duration-120 hover:bg-hover hover:text-default">
+              {allTalks ? t('shell.lessTalks') : t('shell.moreTalks', { count: recent.length - listed.length })}
+            </Pressable>
+          )}
+        </div>
+      )}
       {/* Its design (Theo, 2026-11-05: « un Design dans le scope du projet »): the design tool on its file. */}
       <PlaceEntry icon={Draw} name={t('shell.design')} selected={here && place.kind === 'design'} shownCount={shown.length} pane={paneOf((b) => b.kind === 'design')} onClick={open({ kind: 'design', project: project.path })} />
     </>
   )
 }
+
+/** How many of a project's discussions show under its entry before « see the others ». */
+const LATEST = 5
 
 /** A project's place in the sidebar: its icon in the soft ink, its word, 28 px; at its right how many, red when something waits on you, its '+' in their stead under the pointer. */
 function PlaceEntry({
