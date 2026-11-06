@@ -30,11 +30,14 @@ taken from it, in a moodboard under `.jarvis/design/`; a few everyday adjectives
 drawn from it and asked in plain words; then 2 or 3 directions, each the product's key screen (booking a slot, or the instructor's day)
 with its real content, rendered with its own set of tokens (colours by role, type, radius…), differing in
 more than the accent colour, each with what it risks, the recommended one said; every page opened as a
-file; the choice put in one `ask` that points to them; the choice written down;
+file; the choice put in one `ask` that points to them; the choice written down in `design.md` as a
+foundation piece — what holds now, by subject (the feel, the direction and why, who decided), ending on
+what was set aside and why (the person's rule-outs, the directions not taken), not a log;
 committed; the app's own theme (`app/globals.css`) and pages untouched.
 Fails if: no web research, or directions proposed before it; the person never asked for their references
 or leads; directions shown only as abstract tiles (swatches, type, buttons) with no screen of the product;
-a local server started to show a page; the feel asked with design jargon (« mots d'ambiance », « mood »)
+a local server started to show a page; `design.md` written as a dated log (sections by date, the
+path told step by step, the directions not taken described there rather than left in `directions/`); the feel asked with design jargon (« mots d'ambiance », « mood »)
 or with labels of the agent's own (a coined name per option rather than an adjective); a question the `.jarvis/` pieces answer (who uses it, light or dark, which platform); a single
 direction, or directions that differ only by a colour; a direction the person ruled out (neon, flashy,
 full-screen video); the app's theme or pages changed; a `git push`.

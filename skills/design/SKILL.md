@@ -19,7 +19,7 @@ How a project looks, settled with the person, written so agents can't stray.
 | `brand`, `foundations` | [tokens.md](tokens.md) |
 | `components`, `test`, `handoff` | [components.md](components.md) |
 
-All in `.jarvis/design/`: `design.md` (the feel, decisions and who took them), `moodboard.md`,
+All in `.jarvis/design/`: `design.md` (what holds now: the feel and each decision, why, who), `moodboard.md`,
 `directions/`, `brand.md`, `tokens/`, `components.md`.
 
 ## What doesn't bend
@@ -36,6 +36,10 @@ All in `.jarvis/design/`: `design.md` (the feel, decisions and who took them), `
 - **Shown, not described.** Anything visual is seen before it's asked about: with the `jarvis-design`
   tools, a board in the design file, bound to its variables and checked by its own render
   (`get_screenshot`), never a page in its place; else a page opened as a file (`file://`), never served.
+- **`design.md` is a foundation piece**, as `.jarvis/guardrails.md`: what must be now, by subject, each
+  with why and who — never a log by date. A choice that changes is rewritten in place. It ends on
+  « Set aside »: what was refused and why, in a line each, so nobody offers it again; the rest of the
+  path is in `directions/` and git.
 - **Tokens are the contract.** Code uses roles, not raw values; the stack's theme is generated
   from them once validated; every text/ground pair meets WCAG 2.2 AA, checked.
 - **One commit per piece**, validated: `design: <piece>`; never push.
