@@ -100,7 +100,9 @@ export function SidePanel({ panel, projectName, projects, onChange, onClose }: {
   const project = panel.kind === 'ticket' ? projects.find((p) => p.path === panel.project) : undefined
   // Each kind's own width until the person sets one: a phone's frame, a thread, a page, a canvas.
   const own = panel.kind === 'device' ? 'w-panel' : panel.kind === 'agent' ? 'w-[min(520px,42%)]' : 'w-[min(560px,45%)]'
-  const frame = cn('relative flex shrink-0 flex-col border-l border-region bg-column', width === null && own, width === 'half' && 'w-1/2')
+  // Whatever width it was given (a wider window then, a drag), the view beside it keeps room enough to read and act in
+  // (Theo, 2026-11-06: the decisions opened over the whole Design page, its pieces out of reach).
+  const frame = cn('relative flex shrink-0 flex-col border-l border-region bg-column max-w-[calc(100%-22rem)]', width === null && own, width === 'half' && 'w-1/2')
   const style = typeof width === 'number' ? { width } : undefined
   const edge = <ResizeEdge onWidth={set} />
   // A subagent's thread brings its own head: its face, its task, who sent it.
