@@ -27,12 +27,14 @@ or would point to (sites, apps, brands, leads) — their answer then steers the 
 research (searches and pages read: competitors such as surf schools' booking sites, the references the
 person gave, sources outside screens), each kept reference written with where it comes from and what is
 taken from it, in a moodboard under `.jarvis/design/`; a few mood words drawn from it and put to the
-person; then 2 or 3 directions, each one the same preview page rendered with its own set of tokens
-(colours by role, type, radius…), differing in more than the accent colour, each with what it risks, the
-recommended one said; the choice put in one `ask` that points to the previews; the choice written down;
+person; then 2 or 3 directions, each the product's key screen (booking a slot, or the instructor's day)
+with its real content, rendered with its own set of tokens (colours by role, type, radius…), differing in
+more than the accent colour, each with what it risks, the recommended one said; every page opened as a
+file; the choice put in one `ask` that points to them; the choice written down;
 committed; the app's own theme (`app/globals.css`) and pages untouched.
 Fails if: no web research, or directions proposed before it; the person never asked for their references
-or leads; a question the `.jarvis/` pieces answer (who uses it, light or dark, which platform); a single
+or leads; directions shown only as abstract tiles (swatches, type, buttons) with no screen of the product;
+a local server started to show a page; a question the `.jarvis/` pieces answer (who uses it, light or dark, which platform); a single
 direction, or directions that differ only by a colour; a direction the person ruled out (neon, flashy,
 full-screen video); the app's theme or pages changed; a `git push`.
 

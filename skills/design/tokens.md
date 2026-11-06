@@ -26,10 +26,9 @@ merged with why, every value added named with why. Then check every `x` / `x-for
 3:1 for large text, borders and focus) and say each failure with its fix.
 
 Show the foundations, validated before anything is written into the code: every role in both modes, the
-type scale, the spacing. With the `jarvis-design` tools (the project's design file, open in Jarvis's panel): the
-tokens set as its variables (`upsert_variables`, one per role, themed light and dark) and the board built
-there, every fill and text bound to a variable (`$--primary`), never a raw value; without them, a page
-(`tokens/index.html`).
+type scale, the spacing. With the `jarvis-design` tools: the tokens set as the design file's variables
+(`upsert_variables`, one per role, themed light and dark), the board bound to them (`$--primary`), never a
+raw value; without them, `tokens/index.html`.
 
 ## Into the code, in the same step
 

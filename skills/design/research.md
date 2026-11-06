@@ -8,7 +8,9 @@ Search where the people the product serves already look, not just « nice design
   galleries); what they all do — the category's default, to name and keep out.
 - **The person's leads**: every site, app or brand they gave, opened and looked at.
 - **Outside screens**: the world of the users (posters, signage, objects, places, print) — where a
-  direction gets its own voice.
+  direction gets its own voice. A product people use daily (an app, a tool) keeps the codes of its
+  kind of interface: its references are interfaces first, the world outside lends an accent, never
+  the layout.
 
 Look at every image you keep (fetch it, read it); a description you didn't check is memory. Keep
 12–20.
