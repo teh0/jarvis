@@ -22,6 +22,8 @@ export type Place =
 export type Panel =
   | { kind: 'page'; url: string; project: string; title?: string }
   | { kind: 'device'; url: string }
+  /** a text of the project's foundation (its design's `.md`), read as the conversation reads Markdown */
+  | { kind: 'doc'; project: string; file: string; title: string }
   | { kind: 'ticket'; project: string; session: string; ticket: string; label: string }
   /** a subagent's thread (GLOSSARY.md, 'Thread'): its conversation, its call */
   | { kind: 'agent'; project: string; chatKey: string; cwd: string; callId: string; type?: string; task?: string; at?: string }

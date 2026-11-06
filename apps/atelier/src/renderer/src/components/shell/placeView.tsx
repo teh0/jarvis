@@ -70,7 +70,7 @@ export function PlaceView({ place, go, v }: { place: Place; go: (p: Place) => vo
     case 'list':
       return <ConversationList of={place.of} project={project} missions={missions} talks={v.talksOf(project.path)} waitingOn={(session) => waitingOn(v.home, v.talks, session)} go={go} />
     case 'design':
-      return <DesignPage key={project.path} project={project} onOpen={(url) => v.setPanel({ kind: 'page', url, project: project.path })} />
+      return <DesignPage key={project.path} project={project} onOpen={v.setPanel} />
     case 'tool':
       return (
         <>

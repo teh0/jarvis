@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { PageHeader } from '@/components/ui/section-header'
 import Browser from '@/components/shell/browser'
+import type { Panel } from '@/components/shell/place'
 
 /**
  * The design tool in the person's language: its own settings (OpenPencil keeps them in the page's storage) get
@@ -39,7 +40,7 @@ const PIECES: ['decisions' | 'moodboard' | 'directions' | 'brand' | 'tokens' | '
  * `.jarvis/design/design.op` — over the whole page, a canvas needing the room; above it, what the design already
  * holds, each piece opened beside; its own window from the head. A session that draws opens this page.
  */
-export function DesignPage({ project, onOpen }: { project: Project; onOpen: (url: string) => void }): React.JSX.Element {
+export function DesignPage({ project, onOpen }: { project: Project; onOpen: (p: Panel) => void }): React.JSX.Element {
   const [at, setAt] = useState<{ url: string } | { missing: true } | { failed: true } | null>(null)
   const [files, setFiles] = useState<string[]>([])
   useEffect(() => {
@@ -78,7 +79,10 @@ export function DesignPage({ project, onOpen }: { project: Project; onOpen: (url
         <nav aria-label={t('designPage.pieces')} className="flex h-10 shrink-0 items-center gap-1 overflow-x-auto border-b border-subtle px-3 [scrollbar-width:none]">
           <span className="mr-1 shrink-0 text-xs text-faint">{DIR}</span>
           {pieces.map((p) => (
-            <Button key={p.id} variant="quiet" size="xs" type="button" className="shrink-0" title={p.file} onClick={() => onOpen(`file://${project.path}/${DIR}/${p.file}`)}>
+            <Button key={p.id} variant="quiet" size="xs" type="button" className="shrink-0" title={p.file} onClick={() =>
+                // A text is read (its Markdown), a page is shown.
+                onOpen(p.file.endsWith('.md') ? { kind: 'doc', project: project.path, file: `${DIR}/${p.file}`, title: t(`designPage.piece.${p.id}`) } : { kind: 'page', url: `file://${project.path}/${DIR}/${p.file}`, project: project.path })
+              }>
               {t(`designPage.piece.${p.id}`)}
             </Button>
           ))}

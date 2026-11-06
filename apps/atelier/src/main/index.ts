@@ -1036,7 +1036,7 @@ app.whenReady().then(() => {
   })
   /** One piece of a project's foundation, as text, for its tab: from the repo, or the setup's branch. */
   ipcMain.handle('foundation:file', (_e, project: string, file: string) => {
-    if (!/^(\.jarvis\/[a-z-]+\.(md|yaml)|AGENTS\.md)$/.test(file)) return null
+    if (!/^(\.jarvis\/[a-z-]+\.(md|yaml)|\.jarvis\/design\/[a-z0-9-]+\.md|AGENTS\.md)$/.test(file)) return null
     const f = join(docsDirOf(project), file)
     return existsSync(f) ? readFileSync(f, 'utf8') : null
   })
