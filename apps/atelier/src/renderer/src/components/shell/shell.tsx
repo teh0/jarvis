@@ -291,12 +291,9 @@ export default function Shell({
               />
             )}
             onHome={() => go({ kind: 'home' })}
-            onProject={(path) => {
-              // A click on the project on screen folds it or unfolds it again; on another, opens it, the others staying unfolded.
-              if (path === here && isOpen(path)) return fold(path)
-              unfold(path)
-              openProject(path)
-            }}
+            // A click on a project folds it or unfolds it, as Linear's teams, whatever is on screen (Theo, 2026-11-06: « ça
+            // ne ferme pas mais ça sélectionne un onglet »); its pages open from its entries.
+            onProject={(path) => (isOpen(path) ? fold(path) : unfold(path))}
             onSetUp={(path) => openApp('setup', path)}
             onAdd={() => openApp('setup')}
             onSearch={onSearch}
