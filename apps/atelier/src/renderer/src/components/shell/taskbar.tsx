@@ -93,6 +93,25 @@ export function Taskbar({
   onShow: (p: Place) => void
   onClose: (p: Place) => void
 }): React.JSX.Element | null {
+  // ⌘⇧← and ⌘⇧→ go to the tab before or after (Theo, 2026-11-06), from the last to the first and back; ⌘⇧[ and ⌘⇧] as
+  // well, as a browser's tabs. In a field holding text the arrows keep their own job, selecting to the line's end.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent): void => {
+      if (!e.metaKey || !e.shiftKey || e.altKey || e.ctrlKey || tabs.length < 2) return
+      const arrow = e.key === 'ArrowLeft' || e.key === 'ArrowRight'
+      const bracket = e.code === 'BracketLeft' || e.code === 'BracketRight'
+      if (!arrow && !bracket) return
+      const field = e.target as HTMLElement | null
+      const typed = field && (field.isContentEditable ? !!field.textContent : 'value' in field && !!(field as HTMLInputElement).value)
+      if (arrow && typed) return
+      e.preventDefault()
+      const step = e.key === 'ArrowLeft' || e.code === 'BracketLeft' ? -1 : 1
+      const at = tabs.findIndex((x) => samePlace(x, place))
+      onShow(tabs[at < 0 ? (step > 0 ? 0 : tabs.length - 1) : (at + step + tabs.length) % tabs.length])
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [tabs, place, onShow])
   return (
     <div className="flex h-12 shrink-0 items-center gap-2 pr-2 pb-2">
     <nav aria-label={t('shell.tabs.label')} className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto px-1">
