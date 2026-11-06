@@ -316,7 +316,7 @@ export default function ChatThread({
               )}
               {ask && (
                 <div className={INDENT}>
-                  <QuestionCard key={ask.qid} ask={ask} folderId={folder} window={askWindow} from={[project.split('/').pop(), title && `#${title}`].filter(Boolean).join(' · ')} />
+                  <QuestionCard key={ask.qid} ask={ask} folderId={folder} window={askWindow} />
                 </div>
               )}
               {/* A secret the session waits for, its window put aside for later: brought back from here. */}

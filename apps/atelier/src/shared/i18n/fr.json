@@ -1748,10 +1748,7 @@
     "answered": "Question répondue",
     "answeredMany": "{{count}} questions répondues",
     "none": "Passée",
-    "asks": "Jarvis te demande",
     "otherThing": "Autre chose…",
-    "open": "Ouvrir",
-    "later": "Répondre plus tard",
     "keys_one": "1 pour choisir · ↵",
     "keys_other": "1–{{count}} pour choisir · ↑↓ · ↵"
   },

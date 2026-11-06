@@ -68,7 +68,7 @@ export function ConversationPreview({
           {body ?? <Stream s={s} known={new Set(s.items.map((i) => i.id))} ctx={ctx} marks={marks} />}
           {ask && (
             <div className={INDENT}>
-              <QuestionCard key={ask.qid} ask={ask} folderId="" onReply={onReply} answered={answered} from="Basta" window={false} />
+              <QuestionCard key={ask.qid} ask={ask} folderId="" onReply={onReply} answered={answered} window={false} />
             </div>
           )}
         </div>

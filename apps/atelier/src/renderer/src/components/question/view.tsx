@@ -35,6 +35,7 @@ export function QuestionView({
   onDecide,
   onBack,
   onMore,
+  all = false,
   layout,
 }: {
   q: AskQuestion
@@ -48,6 +49,8 @@ export function QuestionView({
   onBack?: () => void
   /** the card: its window, for the choices it doesn't show */
   onMore?: () => void
+  /** every option shown in the card, once « see them all » was clicked */
+  all?: boolean
   /** the window: where its body and its foot go */
   layout?: (body: React.ReactNode, footer: React.ReactNode) => React.ReactNode
 }): React.JSX.Element {
@@ -132,7 +135,7 @@ export function QuestionView({
   }, [q.question, keys])
 
   // A long list in the card: its first rows, the rest in the window.
-  const cut = !inWindow && count > CARD_ROWS + 1
+  const cut = !inWindow && !all && count > CARD_ROWS + 1
   const shown = q.options.map((o, k) => ({ o, k })).filter(({ k }) => !cut || k < CARD_ROWS)
   // Grouped by family when the agent laid out a wide choice as a catalogue (Theo, 2026-10-16).
   const grouped = inWindow && count > 6 && q.options.some((o) => o.group)

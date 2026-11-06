@@ -16,7 +16,9 @@ export function QuestionFrame({ waiting, children }: { waiting: boolean; childre
       className={cn(
         cardClass('top'),
         'mt-3 flex w-full max-w-thread min-w-0 flex-col gap-4 overflow-hidden border border-subtle p-4',
-        waiting && 'border-normal',
+        // Waiting on you, it stands out in the conversation itself — no window over it (Theo, 2026-11-06: « la popup devient
+        // intempestive, il suffit de plus mettre en valeur le bloc dans le chat ») —: the amber of what waits, on the raised ground.
+        waiting && 'border-warning/50 bg-surface-high shadow-md',
       )}
     >
       {children}
