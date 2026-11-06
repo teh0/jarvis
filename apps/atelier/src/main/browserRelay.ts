@@ -203,6 +203,9 @@ function relaySocket(deps: RelayDeps, down: WebSocket, url: string): void {
       // « il remet Jarvis au premier plan, c'est gênant »): the page is already in its panel, in sight — answered, not sent.
       case 'Page.bringToFront':
       case 'Target.activateTarget':
+      // Nor does it size the page: a set size draws it at that size whatever the panel's, the rest of the panel left black
+      // (Theo, 2026-11-06: « une grosse barre en bas qui cache un tiers de l'écran du navigateur »); the panel's size it is.
+      case 'Emulation.setDeviceMetricsOverride':
         toDown({ id: m.id, sessionId: m.sessionId, result: {} })
         return
       default:

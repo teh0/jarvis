@@ -109,6 +109,15 @@ describe("the relay to Jarvis's browser", () => {
     c.close()
   })
 
+  it("never sizes the page in the person's panel: a viewport set by the session is answered, not sent", async () => {
+    const c = await connect()
+    c.send({ id: 8, method: 'Emulation.setDeviceMetricsOverride', sessionId: 's1', params: { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false } })
+    await settle()
+    expect(c.got.find((m) => m.id === 8)?.result).toEqual({})
+    expect(asked).not.toContain('Emulation.setDeviceMetricsOverride')
+    c.close()
+  })
+
   it("opens the panel on the session's project for a new tab, and answers with its page", async () => {
     panelOpen = false
     setTimeout(() => (panelOpen = true), 300)
