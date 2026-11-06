@@ -1735,7 +1735,8 @@
   },
   "gitView": {
     "empty": "Aucun projet n'a encore de dépôt git.",
-    "own": "dossier du projet",
+    "worktrees_one": "1 worktree",
+    "worktrees_other": "{{count}} worktrees",
     "detached": "aucune branche",
     "changes_one": "{{count}} fichier modifié",
     "changes_other": "{{count}} fichiers modifiés",
