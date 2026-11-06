@@ -1,4 +1,4 @@
-// The bar at the bottom of the main area: one tab per view opened, as an OS's taskbar.
+// The bar at the window's foot: Jarvis's mark, one tab per view opened, the tray — as an OS's taskbar.
 import { useEffect, useState } from 'react'
 import { t } from '../../../../shared/i18n'
 import { cn } from 'cn'
@@ -10,6 +10,11 @@ import { placeTitle, samePlace, type Views } from '@/components/shell/placeView'
 import { Pressable } from '@/components/ui/pressable'
 import { Button } from '@/components/ui/button'
 import { TABS, keep, read, settled, type Place } from '@/components/shell/place'
+import { JarvisMark } from '@/components/ui/jarvis-mark'
+import { Avatar, githubPicture } from '@/components/ui/avatar'
+import { StateDot } from '@/components/ui/state-dot'
+import { AiGauge } from '@/components/shell/aiGauge'
+import { planName, usePlan } from '../../lib/plan'
 
 /**
  * The views opened, remembered across launches; Home has none. A fresh discussion's tab becomes
@@ -70,14 +75,31 @@ function Clock(): React.JSX.Element {
     const timer = setInterval(() => setNow(new Date()), 30_000)
     return () => clearInterval(timer)
   }, [])
-  return <time className="px-1 text-xs text-muted tabular-nums">{now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</time>
+  return <time className="px-1.5 text-xs text-default tabular-nums">{now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</time>
+}
+
+/** You, at the tray's end: your face, its green dot; your name and your Claude plan in its title; a click opens the settings. */
+function Me({ account, onSettings }: { account: string | null; onSettings: () => void }): React.JSX.Element {
+  const reading = usePlan()
+  const name = account ?? t('shell.you')
+  const plan = planName(reading?.plan ?? '')
+  return (
+    <>
+      <AiGauge reading={reading} />
+      <Clock />
+      <Pressable onClick={onSettings} title={`${name} · ${plan ? t('shell.plan', { plan }) : t('shell.online')} · ${t('shell.settings')}  (⌘,)`} aria-label={t('shell.settings')} className="relative grid size-9 place-items-center rounded-control transition-colors duration-120 hover:bg-hover">
+        <Avatar name={name} src={githubPicture(account)} size={22} />
+        <StateDot state="success" size="md" className="absolute right-1.5 bottom-1.5 ring-2 ring-bg-column" />
+      </Pressable>
+    </>
+  )
 }
 
 /**
- * The views opened, one tab each, at the bottom of the main area (Theo, 2026-11-06: « un système d'onglets comme sur
- * les OS en bas […] on garde toujours un seul écran affiché mais on peut facilement changer de fenêtre »): a click
- * shows it, its × closes it; the one on screen lit; a red dot when its conversation waits on you. At its right, as a tray:
- * what plays, and the time.
+ * The bar at the window's foot, as an OS's taskbar (Theo, 2026-11-06: « un système d'onglets comme sur les OS en bas »,
+ * then « plus l'air d'une tab bar d'OS, comme Windows »): across the whole window; at its left Jarvis's mark, as a start
+ * button, Home; then one tab per view opened — a click shows it, its × closes it, the one on screen lit and underlined, a red
+ * dot when its conversation waits on you —; at its right, as a tray: what plays, the AI's consumption, the time, you.
  */
 export function Taskbar({
   tabs,
@@ -86,6 +108,8 @@ export function Taskbar({
   waiting,
   onShow,
   onClose,
+  account,
+  onSettings,
 }: {
   tabs: Place[]
   place: Place
@@ -93,6 +117,8 @@ export function Taskbar({
   waiting: (p: Place) => boolean
   onShow: (p: Place) => void
   onClose: (p: Place) => void
+  account: string | null
+  onSettings: () => void
 }): React.JSX.Element | null {
   // ⌘⇧← and ⌘⇧→ go to the tab before or after (Theo, 2026-11-06), from the last to the first and back; ⌘⇧[ and ⌘⇧] as
   // well, as a browser's tabs. In a field holding text the arrows keep their own job, selecting to the line's end.
@@ -113,51 +139,64 @@ export function Taskbar({
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [tabs, place, onShow])
+  const home = place.kind === 'home'
   return (
-    <div className="flex h-12 shrink-0 items-center gap-2 pr-2 pb-2">
-    <nav aria-label={t('shell.tabs.label')} className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto px-1">
-      {tabs.map((p) => {
-        const on = samePlace(p, place)
-        const title = placeTitle(p, v)
-        // A conversation by its name; a project's page by its project, its icon saying which page.
-        const [name, project] = title.split(' · ')
-        const label = p.kind === 'channel' || p.kind === 'new' || !project ? name : project
-        return (
-          <div key={JSON.stringify(p)} className="group/tab relative flex min-w-20 max-w-52 flex-1 basis-0">
-            <Pressable
-              onClick={() => onShow(p)}
-              title={title}
-              aria-current={on ? 'page' : undefined}
-              className={cn(
-                'flex h-8 w-full min-w-0 items-center gap-2.5 rounded-control border pr-7 pl-2 text-left text-sm transition-colors duration-120',
-                on ? 'border-region bg-pane text-strong' : 'border-transparent text-subtle hover:bg-hover/60 hover:text-default',
-              )}
-            >
-              <span className={cn('relative', on ? 'text-default' : 'text-muted')}>
-                <TabMark place={p} v={v} />
-                {waiting(p) && <span className="absolute -top-1 -left-1 size-2 rounded-full bg-danger ring-2 ring-bg-column" aria-label={t('shell.tabs.waiting')} />}
-              </span>
-              <span className="min-w-0 flex-1 truncate">{label}</span>
-            </Pressable>
-            <Button
-              variant="quiet"
-              size="icon-xs"
-              onClick={() => onClose(p)}
-              title={t('shell.tabs.close')}
-              aria-label={t('shell.tabs.close')}
-              className="absolute top-1/2 right-1 -translate-y-1/2 opacity-0 group-hover/tab:opacity-100 focus-visible:opacity-100"
-            >
-              <X />
-            </Button>
-          </div>
-        )
-      })}
-    </nav>
-    {/* Its right end as an OS's tray (Theo, 2026-11-06: « les codes UX d'une tab window, avec l'heure »): what plays, the time. */}
-    <span className="flex shrink-0 items-center gap-1">
-      <Player />
-      <Clock />
-    </span>
+    <div className="flex h-11 shrink-0 items-center gap-1 border-t border-region bg-column px-1.5 select-none">
+      <Pressable
+        onClick={() => onShow({ kind: 'home' })}
+        title={t('shell.home')}
+        aria-label={t('shell.home')}
+        aria-current={home ? 'page' : undefined}
+        className={cn('grid h-9 w-11 shrink-0 place-items-center rounded-control transition-colors duration-120', home ? 'bg-selected' : 'hover:bg-hover')}
+      >
+        <JarvisMark size={22} />
+      </Pressable>
+      <span aria-hidden className="mx-1 h-6 w-px shrink-0 bg-border-subtle" />
+      <nav aria-label={t('shell.tabs.label')} className="flex h-full min-w-0 flex-1 items-center gap-0.5 overflow-x-auto [scrollbar-width:none]">
+        {tabs.map((p) => {
+          const on = samePlace(p, place)
+          const title = placeTitle(p, v)
+          // A conversation by its name; a project's page by its project, its icon saying which page.
+          const [name, project] = title.split(' · ')
+          const label = p.kind === 'channel' || p.kind === 'new' || !project ? name : project
+          return (
+            <div key={JSON.stringify(p)} className="group/tab relative flex h-9 min-w-20 max-w-48 flex-1 basis-0">
+              <Pressable
+                onClick={() => onShow(p)}
+                title={title}
+                aria-current={on ? 'page' : undefined}
+                className={cn(
+                  'flex h-full w-full min-w-0 items-center gap-2.5 rounded-control pr-7 pl-2.5 text-left text-sm transition-colors duration-120',
+                  on ? 'bg-selected text-strong' : 'text-subtle hover:bg-hover hover:text-default',
+                )}
+              >
+                <span className={cn('relative', on ? 'text-default' : 'text-muted')}>
+                  <TabMark place={p} v={v} />
+                  {waiting(p) && <span className="absolute -top-1 -left-1 size-2 rounded-full bg-danger ring-2 ring-bg-column" aria-label={t('shell.tabs.waiting')} />}
+                </span>
+                <span className="min-w-0 flex-1 truncate">{label}</span>
+              </Pressable>
+              {/* The window on screen underlined, as Windows's taskbar marks it. */}
+              {on && <span aria-hidden className="pointer-events-none absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-accent" />}
+              <Button
+                variant="quiet"
+                size="icon-xs"
+                onClick={() => onClose(p)}
+                title={t('shell.tabs.close')}
+                aria-label={t('shell.tabs.close')}
+                className="absolute top-1/2 right-1 -translate-y-1/2 opacity-0 group-hover/tab:opacity-100 focus-visible:opacity-100"
+              >
+                <X />
+              </Button>
+            </div>
+          )
+        })}
+      </nav>
+      <span aria-hidden className="mx-1 h-6 w-px shrink-0 bg-border-subtle" />
+      <span className="flex shrink-0 items-center gap-1.5">
+        <Player />
+        <Me account={account} onSettings={onSettings} />
+      </span>
     </div>
   )
 }

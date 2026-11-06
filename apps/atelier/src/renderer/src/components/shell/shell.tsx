@@ -11,7 +11,6 @@ import { Plus, X } from '@/components/ui/icons'
 import { Dialog, DialogClose, DialogSheet } from '@/components/ui/dialog'
 import { Sidebar } from '@/components/shell/sidebar'
 import { useSetupsUnderway } from '@/components/shell/setupsUnderway'
-import { UserBar } from '@/components/shell/userBar'
 import { waitingIn, waitingOn, type Talk } from '@/components/shell/lists'
 import { useUnfolded } from '@/components/shell/unfolded'
 import { Me } from '@/components/conversation/members'
@@ -317,14 +316,13 @@ export default function Shell({
         {setup ? (
           <div className="my-2 mr-2 flex min-w-0 flex-1 flex-col overflow-hidden rounded-card border border-region bg-pane">
             <PageHeader size="shell" mark={<Plus />} title={setupProject ? `${t(`desktop.app.${setup.app}`)} - ${setupProject.name}` : t('desktop.app.setup')} />
-            {/* The user bar floats over its bottom left: the column there keeps clear of it, as a project's column does. */}
             <div className="flex min-h-0 flex-1 flex-col">{renderApp(setup.app, setupProject, () => setSetup(null))}</div>
           </div>
         ) : (
         // The column sits on the window's ground, dimmed; what is at work lies in one rounded panel beside it, the side
         // panel within (Theo, 2026-11-03: « moderne, à la Linear » — .scratch/linear-veille/veille.md).
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-          <div className="mt-2 mr-2 mb-1.5 flex min-h-0 min-w-0 flex-1 overflow-hidden rounded-card border border-region bg-pane">
+          <div className="my-2 mr-2 flex min-h-0 min-w-0 flex-1 overflow-hidden rounded-card border border-region bg-pane">
           {panes.length === 1 ? (
             <main className="flex min-w-0 flex-1 flex-col">
               <PlaceView place={place} go={go} v={views} />
@@ -360,19 +358,19 @@ export default function Shell({
             />
           )}
           </div>
-          <Taskbar
-            tabs={tabs.list}
-            place={place}
-            v={views}
-            waiting={(p) => p.kind === 'channel' && waitingOn(home, talks, p.session) > 0}
-            onShow={go}
-            onClose={(p) => (samePlace(p, place) ? go(tabs.close(p)) : tabs.close(p))}
-          />
         </div>
         )}
-
-        <UserBar account={account} onSettings={() => setSettings(true)} />
       </div>
+      <Taskbar
+        tabs={tabs.list}
+        place={place}
+        v={views}
+        waiting={(p) => p.kind === 'channel' && waitingOn(home, talks, p.session) > 0}
+        onShow={go}
+        onClose={(p) => (samePlace(p, place) ? go(tabs.close(p)) : tabs.close(p))}
+        account={account}
+        onSettings={() => setSettings(true)}
+      />
 
       {/* The settings, a large modal over the window as Discord's (GLOSSARY.md): Escape, the × or a click on the veil
           closes them. Drawn inside the shell, so its tokens hold. */}

@@ -40,7 +40,7 @@ export function FlowColumn({ flow, at, each, waiting, over = false, passed = [] 
   const [folded, setFolded] = useState<Set<string>>(new Set())
   const toggle = (id: string): void => setFolded((f) => (f.has(id) ? new Set([...f].filter((x) => x !== id)) : new Set([...f, id])))
   return (
-    <nav aria-label={t('assistant.steps')} className="flex w-72 shrink-0 flex-col overflow-y-auto border-r border-subtle bg-base-low pt-3 pb-user-bar-clear">
+    <nav aria-label={t('assistant.steps')} className="flex w-72 shrink-0 flex-col overflow-y-auto border-r border-subtle bg-base-low pt-3 pb-3">
       <Timeline label={flow.title} className="px-3">
         {shownPhases(flow, passed).map((phase, i) => {
           const state = stateAt(flow, phase.id, at, over)

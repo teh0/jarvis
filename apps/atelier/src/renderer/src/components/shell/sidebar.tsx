@@ -6,7 +6,6 @@ import { ChevronRight, Globe, Home, MoreHorizontal, Plus, Search, Smartphone, Gi
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Button } from '@/components/ui/button'
 import { Count } from '@/components/ui/pill'
-import { JarvisMark } from '@/components/ui/jarvis-mark'
 import { Pressable } from '@/components/ui/pressable'
 import { Shortcut } from '@/components/ui/kbd'
 import { ProjectSquare } from '@/components/project/projectSquare'
@@ -18,9 +17,9 @@ import type { SetupUnderway } from './setupsUnderway'
 
 /**
  * The sidebar, as Linear's (proposal, 2026-11-03: « une refonte plus en lien avec Linear ») — one column in place of
- * Discord's two: Jarvis at its head with the search and the '+', then Home and what waits on you, then the projects,
+ * Discord's two: the search at its head, then Home and what waits on you, then the projects,
  * each a row with its small square; each unfolds under its name into its overview, missions, discussions and design, several
- * at once, the one on screen always. The browser and the device close it, as tools, and what plays sits at its foot. The conversation itself stays Discord's.
+ * at once, the one on screen always. The browser, the device and Git close it, as tools. The conversation itself stays Discord's.
  */
 export function Sidebar({
   projects,
@@ -82,16 +81,8 @@ export function Sidebar({
   const isHome = place.kind === 'home'
   return (
     <aside aria-label={t('shell.projects')} className="flex min-h-0 w-sidebar flex-1 flex-col select-none">
-      <header className="flex h-11 shrink-0 items-center gap-1 px-2">
-        <Pressable onClick={onHome} className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-control px-2 text-left transition-colors duration-120 hover:bg-hover">
-          <JarvisMark size={20} />
-          <span className="truncate heading-sm text-strong">{t('shell.workspace')}</span>
-        </Pressable>
-        <Button variant="quiet" size="icon-md" onClick={onAdd} title={t('shell.addProject')} aria-label={t('shell.addProject')}>
-          <Plus />
-        </Button>
-      </header>
-      <div className="px-2">
+      {/* The search on top, where Jarvis's name stood: the mark went down to the taskbar, as a start button (Theo, 2026-11-06). */}
+      <div className="px-2 pt-1">
         <Pressable onClick={onSearch} className="mb-1 flex h-8 w-full min-w-0 items-center gap-2 rounded-control border border-subtle px-2.5 text-left text-sm text-faint transition-colors duration-120 hover:border-normal hover:text-muted">
           <Search className="size-3.5 shrink-0" />
           <span className="min-w-0 flex-1 truncate">{t('shell.search')}</span>
@@ -192,8 +183,6 @@ export function Sidebar({
           <ChannelRow mark={<GitBranch />} name={t('desktop.app.git')} selected={git} onClick={onGit} />
         </Category>
       </div>
-      {/* Clear of the user bar floating over its foot. */}
-      <div className="shrink-0 pb-user-bar-clear" />
     </aside>
   )
 }
