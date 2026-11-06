@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { onGitChange } from '@/lib/gitWatch'
 import { ChevronRight, Folder } from '@/components/ui/icons'
 import { fileKind, isBundle, isPlaceholder, KIND_ICON, KIND_TEXT } from './fileKind'
 import { cn } from 'cn'
@@ -285,10 +286,9 @@ export function FileReader({
     const read = (): void =>
       void window.atelier.repoFileDiff(cwd, path, against, range, true, local).then(setD).catch(() => setD({ text: '', truncated: false }))
     read()
-    // The session may still be writing it.
-    const timer = setInterval(read, live ? 1200 : 3000)
-    return () => clearInterval(timer)
-  }, [cwd, path, against, range?.from, range?.to, local, live])
+    // The session may still be writing it: read again each time the folder's git moves.
+    return onGitChange(cwd, read)
+  }, [cwd, path, against, range?.from, range?.to, local])
 
   const parsed = d && d.text.startsWith('@@') ? parseDiff(d.text) : []
   const rows: Row[] = parsed.filter((l) => l.kind !== '@').map((l, at) => ({ ...l, at }))

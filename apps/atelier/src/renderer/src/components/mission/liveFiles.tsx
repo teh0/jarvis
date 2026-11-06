@@ -1,5 +1,6 @@
 // The files a mission's agents write, read live from git.
 import { useEffect, useMemo, useState } from 'react'
+import { onGitChange } from '@/lib/gitWatch'
 import type { TrailEvent } from '../../../../shared/trail'
 import type { MissionView } from '../../../../shared/entities'
 import { t } from '../../../../shared/i18n'
@@ -72,7 +73,8 @@ type LiveFile = { path: string; at: number; committed: boolean; lines: { sign: '
 /**
  * The files the mission changed, read from its folder and git, not from the agents' tools (Theo, 2026-10-23: no
  * changed file showed live; make it robust): an agent that writes through a script, a
- * formatter or a generator changes files all the same. Every 2 s, the branch against main and what lies uncommitted;
+ * formatter or a generator changes files all the same. Each time its git moves (lib/gitWatch.ts), the branch against main
+ * and what lies uncommitted;
  * a file whose count of lines changed is seen anew goes on top with the time it was seen. Its lines: what is
  * uncommitted when there is some — the work as it happens —, else what the branch brings.
  */
@@ -93,7 +95,7 @@ function useLiveFiles(cwd: string, events: TrailEvent[] = [], session = ''): Liv
   return useMemo(() => [...fromGit, ...outside].sort((a, b) => b.at - a.at || a.path.localeCompare(b.path)), [fromGit, outside])
 }
 
-/** The mission's folder against its base, every 2 s: see useLiveFiles. */
+/** The mission's folder against its base, read again when its git moves: see useLiveFiles. */
 function useGitFiles(cwd: string): LiveFile[] {
   const [files, setFiles] = useState<LiveFile[]>([])
   useEffect(() => {
@@ -131,10 +133,10 @@ function useGitFiles(cwd: string): LiveFile[] {
       )
     }
     void read()
-    const timer = setInterval(() => void read(), 2000)
+    const off = onGitChange(cwd, () => void read())
     return () => {
       alive = false
-      clearInterval(timer)
+      off()
     }
   }, [cwd])
   return files

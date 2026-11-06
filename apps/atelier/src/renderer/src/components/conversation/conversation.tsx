@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useGitWatch } from '@/lib/gitWatch'
 import type { Ask, MissionView } from '../../../../shared/entities'
 import type { Project } from '../../../../shared/types'
 import { t } from '../../../../shared/i18n'
@@ -88,8 +89,8 @@ export default function Conversation({
     return () => clearInterval(timer)
   }, [d?.session])
 
-  // The facts of the head: a discussion's branch, read where it works; a mission's diff, read from git every fifteen
-  // seconds (langage.md: 'facts beside claims').
+  // The facts of the head: a discussion's branch, read where it works; a mission's diff, read from git when it moves
+  // (langage.md: 'facts beside claims').
   const where = useBranch(mission ? '' : project?.path ?? '')
   const diff = useBranchDiff(mission ? mission.folder || d?.cwd || '' : '')
 
@@ -155,50 +156,34 @@ export default function Conversation({
   )
 }
 
-/** The branch a folder is on, read once a minute; '' until known or when the folder has none. */
+/** The branch a folder is on, read again when its git moves (lib/gitWatch.ts); '' until known or when the folder has none. */
 function useBranch(cwd: string): string {
   const [branch, setBranch] = useState('')
-  useEffect(() => {
-    setBranch('')
-    if (!cwd || typeof window.atelier.mission?.where !== 'function') return
-    let alive = true
-    const read = (): void =>
-      void window.atelier.mission
-        .where(cwd)
-        .then((w) => alive && setBranch(w?.branch ?? ''))
-        .catch(() => undefined)
-    read()
-    const timer = setInterval(read, 60_000)
-    return () => {
-      alive = false
-      clearInterval(timer)
-    }
-  }, [cwd])
+  useEffect(() => setBranch(''), [cwd])
+  useGitWatch(cwd, () => {
+    if (typeof window.atelier.mission?.where !== 'function') return
+    void window.atelier.mission
+      .where(cwd)
+      .then((w) => setBranch(w?.branch ?? ''))
+      .catch(() => undefined)
+  })
   return branch
 }
 
-/** The count of a folder's diff against its base, committed and not, read from git every fifteen seconds. */
+/** The count of a folder's diff against its base, committed and not, read again when its git moves. */
 function useBranchDiff(cwd: string): { plus: number; minus: number } | null {
   const [diff, setDiff] = useState<{ plus: number; minus: number } | null>(null)
-  useEffect(() => {
-    setDiff(null)
-    if (!cwd || typeof window.atelier.repoBranchDiff !== 'function') return
-    let alive = true
-    const read = (): void =>
-      void window.atelier
-        .repoBranchDiff(cwd)
-        .then((d) => {
-          if (!alive || !d) return
-          const files = [...d.files, ...d.uncommitted]
-          setDiff({ plus: files.reduce((n, f) => n + f.additions, 0), minus: files.reduce((n, f) => n + f.deletions, 0) })
-        })
-        .catch(() => undefined)
-    read()
-    const timer = setInterval(read, 15_000)
-    return () => {
-      alive = false
-      clearInterval(timer)
-    }
-  }, [cwd])
+  useEffect(() => setDiff(null), [cwd])
+  useGitWatch(cwd, () => {
+    if (typeof window.atelier.repoBranchDiff !== 'function') return
+    void window.atelier
+      .repoBranchDiff(cwd)
+      .then((d) => {
+        if (!d) return
+        const files = [...d.files, ...d.uncommitted]
+        setDiff({ plus: files.reduce((n, f) => n + f.additions, 0), minus: files.reduce((n, f) => n + f.deletions, 0) })
+      })
+      .catch(() => undefined)
+  })
   return diff
 }
