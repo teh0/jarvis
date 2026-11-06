@@ -20,6 +20,7 @@ import type { Ctx, PeekTab } from '@/components/mission/types'
 import { TicketDemo, TicketRelease, TicketDetail, StepBar } from '@/components/mission/ticketTabs'
 import { QuietRef } from '@/components/ui/misc'
 import { missionTicketTag } from '../../../../shared/missionNumber'
+import { useShown } from '@/lib/shown'
 
 /** Each tab's icon, 14 px before its word. */
 const PEEK_ICON: Record<PeekTab, LucideIcon> = { ticket: FileText, plan: ListChecked, demo: Play, release: Rocket }
@@ -162,14 +163,15 @@ export function TicketSheet({
   const tabs = (['ticket', 'plan', 'demo', 'release'] as const).map((id) => ({ id, name: t(`mission.peek.${id}`), icon: <PeekIcon of={PEEK_ICON[id]} /> }))
   // In its mission's window, one bar only (Theo, 2026-10-26: the navigation logic was hard to follow):
   // the way back, the ticket's id with its neighbours, then its own tabs — the mission's tabs step aside. Esc goes back.
+  const onScreen = useShown()
   useEffect(() => {
-    if (!onBack) return
+    if (!onBack || !onScreen) return
     const onKey = (e: KeyboardEvent): void => {
       if (e.key === 'Escape' && !(e.target instanceof HTMLElement && e.target.closest('input, textarea, [role=dialog], [role=menu]'))) onBack()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onBack])
+  }, [onBack, onScreen])
   const lead = onBack && (
     <span className="mr-2 flex items-center gap-1 border-r border-subtle pr-3">
       <Button variant="ghost" size="xs" type="button" onClick={onBack} title={`${t('mission.allTickets')} (Esc)`} className="self-center px-2 text-sm font-normal hover:text-strong has-[>svg]:px-2">

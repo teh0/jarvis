@@ -20,6 +20,7 @@ import { Tooltip } from '@/components/ui/tooltip'
 import { Shortcut } from '@/components/ui/kbd'
 import { ArrowLeft, ArrowRight } from '@/components/ui/icons'
 import { canStep, NO_HISTORY, step, stepOfKey, visit, type PaneHistory } from './paneHistory'
+import { useShown } from '@/lib/shown'
 
 /** What the page's right panel holds: one of the mission's views. */
 type Pane = { kind: 'view'; view: PaneView }
@@ -102,12 +103,14 @@ export function MissionPage({ mission: m, projectName, asking, diff, ctx, events
   // a click —, read from the key itself so a French keyboard needs no ⇧ for its digits (« pas pratique sur Mac »);
   // ⌥⌘→ and ⌥⌘← (or ⌃Tab and ⌃⇧Tab) step to the next and the previous; ⌘[ and ⌘] go back and forward in the panel's
   // history; not while a ticket or a dialog is open over the page.
-  const keys = useRef({ view, sheet, open, go })
-  keys.current = { view, sheet, open, go }
+  const onScreen = useShown()
+  const keys = useRef({ view, sheet, open, go, onScreen })
+  keys.current = { view, sheet, open, go, onScreen }
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
-      const { view: now, sheet: over, open: show, go: move } = keys.current
-      if (over || document.querySelector('[role=dialog]')) return
+      const { view: now, sheet: over, open: show, go: move, onScreen: here } = keys.current
+      // A mission kept behind another view (shell/keptViews.tsx) keeps still.
+      if (!here || over || document.querySelector('[role=dialog]')) return
       const by = now ? stepOfKey(e) : undefined
       if (by) {
         e.preventDefault()

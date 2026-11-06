@@ -13,6 +13,7 @@ import { Pressable } from '@/components/ui/pressable'
 import { ArrowLeft, ChevronRight } from '@/components/ui/icons'
 import { Pill } from '@/components/ui/pill'
 import { Head, Mark } from '@/components/question/frame'
+import { useShown } from '@/lib/shown'
 
 /** Question windows open now: while one is, the cards in the stream leave the keys to it. */
 let windows = 0
@@ -99,8 +100,10 @@ export function QuestionView({
       windows--
     }
   }, [inWindow])
+  // Only the view on screen hears them: a conversation kept behind (shell/keptViews.tsx) keeps still.
+  const onScreen = useShown()
   useEffect(() => {
-    if (!keys) return
+    if (!keys || !onScreen) return
     const onKey = (e: KeyboardEvent): void => {
       if (!inWindow && windows > 0) return
       const el = e.target as HTMLElement | null
@@ -127,12 +130,12 @@ export function QuestionView({
   })
   // A question with only a field takes the cursor there; else the keys go to the question.
   useEffect(() => {
-    if (!keys) return
+    if (!keys || !onScreen) return
     const el = document.activeElement
     if (!inWindow && el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT') && (el as HTMLInputElement).value.trim() !== '') return
     if (count === 0) field()?.focus()
     else box.current?.focus()
-  }, [q.question, keys])
+  }, [q.question, keys, onScreen])
 
   // A long list in the card: its first rows, the rest in the window.
   const cut = !inWindow && !all && count > CARD_ROWS + 1

@@ -21,6 +21,7 @@ import { Pane, PlaceView, samePlace, type Views } from '@/components/shell/place
 import { ProjectEntries, ProjectMenuItems } from '@/components/shell/columns'
 import { SidePanel } from '@/components/shell/sidePanel'
 import { Taskbar, useTabs } from '@/components/shell/taskbar'
+import { KeptViews } from '@/components/shell/keptViews'
 import { keepPages, readPages, remember, type RecentPage } from '@/lib/recentPages'
 
 /**
@@ -321,8 +322,8 @@ export default function Shell({
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
           <div className="my-2 mr-2 flex min-h-0 min-w-0 flex-1 overflow-hidden rounded-card border border-region bg-pane">
           {panes.length === 1 ? (
-            <main className="flex min-w-0 flex-1 flex-col">
-              <PlaceView place={place} go={go} v={views} />
+            <main className="relative flex min-w-0 flex-1 flex-col">
+              <KeptViews place={place} tabs={tabs.list} render={(p) => <PlaceView place={p} go={go} v={views} />} />
             </main>
           ) : (
             // Several views side by side (⌘-click in the sidebar), as many as the person wants; the active one is lit.
