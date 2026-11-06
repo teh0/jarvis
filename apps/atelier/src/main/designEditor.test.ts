@@ -3,7 +3,7 @@ import http from 'node:http'
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { designDoor, designFile, findDesignTool } from './designEditor'
+import { changesDocument, designDoor, designFile, findDesignTool } from './designEditor'
 
 const listen = (s: http.Server): Promise<number> => new Promise((done) => s.listen(0, '127.0.0.1', () => done((s.address() as { port: number }).port)))
 const get = (port: number, path: string): Promise<{ status: number; body: string; type: string }> =>
@@ -78,5 +78,21 @@ describe('the design tool', () => {
     writeFileSync(file, '{"kept":true}')
     designFile(project)
     expect(readFileSync(file, 'utf8')).toBe('{"kept":true}')
+  })
+})
+
+describe('changesDocument', () => {
+  const call = (name: string): string => JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: {} } })
+  it("saves after a call that may change the design, never after a read nor the protocol's own messages", () => {
+    expect(changesDocument(call('upsert_variables'))).toBe(true)
+    expect(changesDocument(call('batch_design'))).toBe(true)
+    expect(changesDocument(call('set_themes'))).toBe(true)
+    expect(changesDocument(call('get_variables'))).toBe(false)
+    expect(changesDocument(call('list_pages'))).toBe(false)
+    expect(changesDocument(call('export_nodes'))).toBe(false)
+    expect(changesDocument(call('save_document'))).toBe(false)
+    expect(changesDocument(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }))).toBe(false)
+    expect(changesDocument(JSON.stringify([JSON.parse(call('get_node')), JSON.parse(call('insert_node'))]))).toBe(true)
+    expect(changesDocument('not json')).toBe(false)
   })
 })

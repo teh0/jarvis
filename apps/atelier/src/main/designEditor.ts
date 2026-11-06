@@ -165,6 +165,34 @@ const projectOf = (token: string): string | null => {
   }
 }
 
+/** The design tool's calls that only read: every other one may change the document. */
+const READS = /^(get_|list_|read_|find_|count_|search_|export_|lint_|batch_get$|conversion_status$|open_document$|save_|ToolSearch$|debug_)/
+
+/** Whether a JSON-RPC body (one message or a batch) calls a tool that may change the document. */
+export function changesDocument(body: string): boolean {
+  try {
+    const msg: unknown = JSON.parse(body)
+    return (Array.isArray(msg) ? msg : [msg]).some((m) => m?.method === 'tools/call' && typeof m.params?.name === 'string' && !READS.test(m.params.name))
+  } catch {
+    return false
+  }
+}
+
+/**
+ * The document written to the project's file (Theo, 2026-11-06: « il faut absolument qu'il save »): the design tool's
+ * server works on a document in memory and writes it only when told (`save_document`) — a session's variables, said
+ * « wrote », were lost at the editor's next start. Told in the same MCP session as the call it follows.
+ */
+async function saveDocument(mcp: string, file: string, session: string | undefined): Promise<void> {
+  await fetch(mcp, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', ...(session && { 'mcp-session-id': session }) },
+    body: JSON.stringify({ jsonrpc: '2.0', id: `jarvis-save-${Date.now()}`, method: 'tools/call', params: { name: 'save_document', arguments: { filePath: file } } }),
+  })
+    .then((r) => r.text())
+    .catch(() => undefined)
+}
+
 export async function startDesignRelay(data: string, show: (url: string, project: string) => void): Promise<void> {
   if (relay || !findDesignTool(data)) return
   const server = http.createServer((req, res) => {
@@ -172,16 +200,25 @@ export async function startDesignRelay(data: string, show: (url: string, project
     const project = m ? projectOf(m[1]) : null
     if (!m || !project) return void res.writeHead(404).end()
     const before = running?.file
-    void openDesign(project, data).then((at) => {
-      if (!('url' in at)) return void res.writeHead(503).end('the design tool is not installed')
-      if (running?.file !== before) show(at.url, project)
-      const up = new URL(at.mcp)
-      const out = http.request({ host: up.hostname, port: up.port, path: up.pathname + (m[2]?.replace(/^\/mcp/, '') ?? ''), method: req.method, headers: { ...req.headers, host: up.host } }, (r) => {
-        res.writeHead(r.statusCode ?? 502, r.headers)
-        r.pipe(res)
+    // Read whole first: a call that changes the document is followed by its saving.
+    const chunks: Buffer[] = []
+    req.on('data', (c: Buffer) => chunks.push(c))
+    req.on('end', () => {
+      const body = Buffer.concat(chunks)
+      void openDesign(project, data).then((at) => {
+        if (!('url' in at)) return void res.writeHead(503).end('the design tool is not installed')
+        if (running?.file !== before) show(at.url, project)
+        const file = running?.file
+        const up = new URL(at.mcp)
+        const out = http.request({ host: up.hostname, port: up.port, path: up.pathname + (m[2]?.replace(/^\/mcp/, '') ?? ''), method: req.method, headers: { ...req.headers, host: up.host } }, (r) => {
+          res.writeHead(r.statusCode ?? 502, r.headers)
+          r.pipe(res)
+          const session = (r.headers['mcp-session-id'] as string | undefined) ?? (req.headers['mcp-session-id'] as string | undefined)
+          if (file && req.method === 'POST' && changesDocument(body.toString('utf8'))) r.on('end', () => void saveDocument(at.mcp, file, session))
+        })
+        out.on('error', () => res.headersSent || res.writeHead(502).end())
+        out.end(body)
       })
-      out.on('error', () => res.headersSent || res.writeHead(502).end())
-      req.pipe(out)
     })
   })
   const port = await freePort()
