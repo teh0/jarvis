@@ -142,6 +142,9 @@ const folderSlug = (slug: string): string =>
  * contains a space. A leading "~" is expanded: people type it naturally, and
  * `join` wouldn't understand it.
  */
+/** Git's state told when it changes, for every screen (gitWatch.ts). */
+const gitWatcher = gitWatch()
+
 const worktreesRoot = (): string => {
   const raw = setting('worktrees', '').trim() || worktreesFolder(homedir(), !app.isPackaged)
   return raw.startsWith('~') ? join(homedir(), raw.slice(1)) : raw
@@ -181,6 +184,7 @@ import { probe, type McpHealth } from '../shared/mcpHealth.js'
 import * as accounts from './claudeAccounts.js'
 import { checkLogin, lostAccount, markFound, onLoginChange } from './claudeLogin.js'
 import { startDevice, stopDevices } from './devices.js'
+import { gitWatch } from './gitWatch.js'
 
 /** A declared project's sub-projects, as the detection sees them now. */
 const scopesOf = (path: string): Scope[] => {
@@ -706,6 +710,31 @@ app.whenReady().then(() => {
 
 
   // ── A repo's state, to check what the agent claims ───────────────────────
+  /**
+   * A screen showing a folder's git facts is told when they move (gitWatch.ts), instead of asking on a timer: one
+   * watcher per folder whatever the screens, each screen's interest counted, let go with the window.
+   */
+  const interest = new Map<string, { n: number; off: () => void }>()
+  ipcMain.handle('git:watch', (e, cwd: string) => {
+    if (!cwd) return
+    const key = `${e.sender.id}\n${cwd}`
+    const had = interest.get(key)
+    if (had) return void had.n++
+    const sender = e.sender
+    const off = gitWatcher.subscribe(cwd, () => sender.isDestroyed() || sender.send('git:changed', cwd))
+    interest.set(key, { n: 1, off })
+    sender.once('destroyed', () => {
+      interest.get(key)?.off()
+      interest.delete(key)
+    })
+  })
+  ipcMain.handle('git:unwatch', (e, cwd: string) => {
+    const key = `${e.sender.id}\n${cwd}`
+    const had = interest.get(key)
+    if (!had || --had.n > 0) return
+    had.off()
+    interest.delete(key)
+  })
   ipcMain.handle('repo:branchDiff', (_e, cwd: string, range?: DiffRange, local?: boolean) => repo.branchDiff(cwd, range, local === true))
   ipcMain.handle('repo:fileDiff', (_e, cwd: string, filePath: string, from: 'branch' | 'worktree' | { since: string }, range?: DiffRange, whole?: boolean, local?: boolean) =>
     repo.fileDiff(cwd, filePath, from, range, whole === true, local === true),
@@ -2196,6 +2225,7 @@ let stopPhone = (): void => {}
 
 // A session left behind would keep consuming the quota.
 app.on('before-quit', () => {
+  gitWatcher.close()
   stopDesign()
   stopScreenshots()
   stopPhone()

@@ -391,6 +391,16 @@ const atelier = {
   localTickets: (): Promise<TicketRow[]> => ipcRenderer.invoke('ticket:list'),
   /** A dropped file's path on disk (Electron no longer puts it on the File). */
   pathForFile: (f: File): string => webUtils.getPathForFile(f),
+  /** A folder's git state, told when it moves (main/gitWatch.ts): watch it, hear each change, let it go. */
+  git: {
+    watch: (cwd: string): Promise<void> => ipcRenderer.invoke('git:watch', cwd),
+    unwatch: (cwd: string): Promise<void> => ipcRenderer.invoke('git:unwatch', cwd),
+    onChanged: (f: (cwd: string) => void): (() => void) => {
+      const h = (_e: unknown, cwd: string): void => f(cwd)
+      ipcRenderer.on('git:changed', h)
+      return () => ipcRenderer.off('git:changed', h)
+    },
+  },
   /** The branch diff, "Files changed" style: commits, files, uncommitted. */
   repoBranchDiff: (cwd: string, range?: DiffRange, local?: boolean): Promise<BranchDiff | null> =>
     ipcRenderer.invoke('repo:branchDiff', cwd, range, local),

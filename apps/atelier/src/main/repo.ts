@@ -35,8 +35,10 @@ export type RepoState = {
   changes: Change[]
 }
 
+// Reading git never writes in passing (a status refreshing the index): the watcher (gitWatch.ts) would be woken by
+// Jarvis's own reads, over and over.
 const git = async (cwd: string, args: string[]): Promise<string> => {
-  const { stdout } = await run('git', args, { cwd, maxBuffer: 8 * 1024 * 1024 })
+  const { stdout } = await run('git', args, { cwd, maxBuffer: 8 * 1024 * 1024, env: { ...process.env, GIT_OPTIONAL_LOCKS: '0' } })
   return stdout
 }
 
