@@ -100,7 +100,8 @@ export function ProjectEntries({
         icon={Chat}
         name={t('shell.group.discussions')}
         count={talks.length}
-        waiting={talks.reduce((n, d) => n + waitingOn(d.session), 0)}
+        // Only for those not listed under it: one shown there carries its own (Theo, 2026-11-06: not twice).
+        waiting={talks.filter((d) => !listed.includes(d)).reduce((n, d) => n + waitingOn(d.session), 0)}
         selected={here && ((place.kind === 'list' && place.of === 'discussions') || place.kind === 'new')}
         shownCount={shown.length} pane={paneOf((b) => (b.kind === 'list' && b.of === 'discussions') || (b.kind === 'channel' && !(missions ?? []).some((m) => m.session === b.session)))}
         onClick={open({ kind: 'list', project: project.path, of: 'discussions' })}
