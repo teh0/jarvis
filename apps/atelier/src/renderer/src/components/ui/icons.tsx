@@ -101,6 +101,8 @@ import {
   ZoomFit as CZoomFit,
   ZoomIn as CZoomIn,
   ZoomOut as CZoomOut,
+  CloudUpload as CCloudUpload,
+  Folders as CFolders,
 } from '@carbon/icons-react'
 import type { Icon as PhosphorIcon } from '@phosphor-icons/react/dist/lib/types'
 import { TicketIcon as PTicket } from '@phosphor-icons/react/dist/csr/Ticket'
@@ -262,6 +264,10 @@ export const Meter = icon(CMeter)
 export const Recycle = icon(CRecycle)
 export const Terminal = icon(CTerminal)
 export const Tree = icon(CTree)
+/** a branch with no remote yet: to publish, as VS Code says it */
+export const CloudUpload = icon(CCloudUpload)
+/** a repo's worktrees */
+export const Folders = icon(CFolders)
 
 /**
  * The filled glyphs (Phosphor's fill weight; Theo, 2026-10-27, after Discord's channel head: chunky, rounded, filled —

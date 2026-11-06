@@ -2,13 +2,13 @@
 import { useEffect, useState } from 'react'
 import { t } from '../../../../shared/i18n'
 import { cn } from 'cn'
-import { ChevronRight, GitBranch } from '@/components/ui/icons'
+import { ChevronRight, Folders } from '@/components/ui/icons'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Pressable } from '@/components/ui/pressable'
 import { ProjectSquare } from '@/components/project/projectSquare'
 import { useRepoState } from '@/lib/gitWatch'
 import { navigation } from '@/lib/navigation'
-import { folderWord } from '@/components/shell/gitChip'
+import { BranchState, folderWord, gitWords } from '@/components/shell/gitChip'
 
 type Folders = Awaited<ReturnType<typeof window.atelier.git.folders>>
 
@@ -25,7 +25,7 @@ export function GitView(): React.JSX.Element {
   }, [])
   const shown = (projects ?? []).filter((p) => p.folders.length > 0)
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-space-md">
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-2 pb-space-md">
       {projects && shown.length === 0 && <EmptyState className="pt-10">{t('gitView.empty')}</EmptyState>}
       {shown.map((p) => (
         <ProjectGit key={p.project} project={p.project} name={p.name} folders={p.folders} />
@@ -35,71 +35,64 @@ export function GitView(): React.JSX.Element {
 }
 
 /**
- * A project: its name and the branch its own folder is on, in its head (Theo, 2026-11-06: « on ne sait pas la branche
- * actuelle du projet »); its worktrees under it, folded, a line each.
+ * A project, as a git tool lists its repositories (veille, 2026-11-06: VS Code's repositories, JetBrains's worktrees):
+ * one dense line — its square, its name, its branch and state —; its worktrees under it, folded behind a small count at
+ * the line's end, a line each.
  */
 function ProjectGit({ project, name, folders }: { project: string; name: string; folders: Folders[number]['folders'] }): React.JSX.Element {
   const [trees, setTrees] = useState(false)
   const [own, ...others] = folders
   return (
-    <section aria-label={name} className="flex flex-col border-b border-subtle">
-      <FolderLine path={own.path} project={project} name={name} />
-      {others.length > 0 && (
-        <>
-          <Pressable onClick={() => setTrees(!trees)} aria-expanded={trees} className="flex h-8 w-full items-center gap-2 pr-4 pl-11 text-left text-xs text-muted transition-colors duration-120 hover:bg-hover hover:text-default">
-            <ChevronRight className={cn('size-3.5 shrink-0 transition-transform duration-120', trees && 'rotate-90')} />
-            {t('gitView.worktrees', { count: others.length })}
+    <section aria-label={name} className="flex flex-col border-b border-subtle py-1">
+      <div className="flex items-center gap-1 pr-2">
+        <FolderLine path={own.path} project={project} name={name} />
+        {others.length > 0 && (
+          <Pressable
+            onClick={() => setTrees(!trees)}
+            aria-expanded={trees}
+            title={t('gitView.worktrees', { count: others.length })}
+            className="flex h-7 shrink-0 items-center gap-1.5 rounded-control px-2 font-mono text-xs text-muted tabular-nums transition-colors duration-120 hover:bg-hover hover:text-default"
+          >
+            <Folders className="size-3.5" />
+            {others.length}
+            <ChevronRight className={cn('size-3 transition-transform duration-120', trees && 'rotate-90')} />
           </Pressable>
-          {trees && (
-            <div className="mb-2 ml-13 flex flex-col border-l border-subtle">
-              {others.map((f) => (
-                <FolderLine key={f.path} path={f.path} project={project} />
-              ))}
-            </div>
-          )}
-        </>
+        )}
+      </div>
+      {trees && (
+        <div className="mb-1 ml-6.5 flex flex-col border-l border-subtle pl-1">
+          {others.map((f) => (
+            <FolderLine key={f.path} path={f.path} project={project} />
+          ))}
+        </div>
       )}
     </section>
   )
 }
 
-/** A working folder: its branch, where it is, what waits uncommitted, its distance to its remote; a click opens it in the folder view. */
+/**
+ * A working folder in a line: the project's own leads with its square and name, a worktree with its folder's name; then
+ * its branch and state (gitChip.tsx, `BranchState`), the same marks as in a conversation's head; the words on the pointer
+ * held. A click opens it in the folder view.
+ */
 function FolderLine({ path, project, name }: { path: string; project: string; /** the project's own folder: its name leads the line */ name?: string }): React.JSX.Element {
   const s = useRepoState(path)
-  const where = path.startsWith(`${project}/`) ? path.slice(project.length + 1) : folderWord(path)
-  const n = s?.changes.length ?? 0
+  const tree = path.split('/').pop() ?? path
   return (
     <Pressable
-      onClick={() => navigation.current?.openFolder?.({ project, cwd: path, tab: n > 0 ? 'changes' : 'files' })}
-      title={t('gitChip.open', { where: folderWord(path) })}
-      className={cn('flex w-full min-w-0 items-center gap-3 pr-4 text-left transition-colors duration-120 hover:bg-hover', name ? 'h-12 pl-4' : 'h-9 pl-3')}
+      onClick={() => navigation.current?.openFolder?.({ project, cwd: path, tab: s && s.changes.length > 0 ? 'changes' : 'files' })}
+      title={s ? gitWords(s, path) : folderWord(path)}
+      className={cn('flex min-w-0 flex-1 items-center gap-2.5 rounded-control px-2 text-left transition-colors duration-120 hover:bg-hover', name ? 'h-8' : 'h-7')}
     >
-      {name && (
+      {name ? (
         <>
-          <ProjectSquare project={project} name={name} size={20} radius="5px" />
-          <span className="shrink-0 text-sm font-medium text-strong">{name}</span>
+          <ProjectSquare project={project} name={name} size={18} radius="5px" />
+          <span className="w-40 shrink-0 truncate text-sm font-medium text-strong">{name}</span>
         </>
+      ) : (
+        <span className="w-39 shrink-0 truncate font-mono text-xs text-subtle">{tree}</span>
       )}
-      <span className={cn('flex min-w-0 items-center gap-1.5', name && 'rounded-control border border-subtle bg-surface-high px-2 py-0.5')}>
-        <GitBranch className="size-3.5 shrink-0 text-muted" />
-        <span className={cn('min-w-0 truncate font-mono', name ? 'text-sm text-strong' : 'text-xs text-default')}>{s ? (s.branch && s.branch !== 'HEAD' ? s.branch : t('gitView.detached')) : '…'}</span>
-      </span>
-      <span className="min-w-0 flex-1 truncate text-xs text-faint">{name ? '' : where}</span>
-      {s && (
-        <span className="flex shrink-0 items-center gap-3 text-xs text-muted tabular-nums">
-          {n > 0 ? <span className="text-warning-text">{t('gitView.changes', { count: n })}</span> : <span>{t('gitView.clean')}</span>}
-          {s.upstream ? (
-            (s.ahead > 0 || s.behind > 0) && (
-              <span title={t('gitView.distance', { ahead: s.ahead, behind: s.behind })}>
-                {s.ahead > 0 && `↑${s.ahead}`} {s.behind > 0 && `↓${s.behind}`}
-              </span>
-            )
-          ) : (
-            <span>{t('gitView.local')}</span>
-          )}
-        </span>
-      )}
-      <ChevronRight className="size-3.5 shrink-0 text-faint" />
+      {s ? <BranchState s={s} className={name ? 'text-default' : 'text-subtle'} /> : <span className="font-mono text-xs text-faint">…</span>}
     </Pressable>
   )
 }

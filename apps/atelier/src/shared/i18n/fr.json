@@ -1731,8 +1731,6 @@
     "local": "pas sur le dépôt distant"
   },
   "gitChip": {
-    "modified_one": "1 modifié",
-    "modified_other": "{{count}} modifiés",
     "open": "Voir les modifs et les fichiers de {{where}}"
   },
   "folderView": {

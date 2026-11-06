@@ -52,8 +52,7 @@ export function FolderView({ cwd, tab: first = 'changes' }: { cwd: string; tab?:
         />
         <span className="min-w-0 flex-1" />
         <span className="min-w-0 truncate font-mono text-xs text-faint @max-md:hidden" title={cwd}>{folderWord(cwd)}</span>
-        {/* Its branch; the count is the tab's. */}
-        <GitChip cwd={cwd} s={s && { ...s, changes: [] }} className="@max-xs:hidden" />
+        <GitChip cwd={cwd} s={s} className="@max-xs:hidden" />
       </div>
       <div className="min-h-0 flex-1">
         {open ? (
