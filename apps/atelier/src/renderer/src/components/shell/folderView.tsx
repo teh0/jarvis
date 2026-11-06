@@ -12,7 +12,12 @@ import { GitChip, folderWord } from '@/components/shell/gitChip'
 import { useGitWatch, useRepoState } from '@/lib/gitWatch'
 
 type Open = { path: string; against: 'worktree' | 'branch'; mark?: FolderFile['mark'] }
-type Row = { path: string; plus: number; minus: number }
+/** A changed file: its path, its git letter (M modified, U new, A added, D deleted, R renamed), its lines. */
+type Row = { path: string; mark: string; plus: number; minus: number }
+
+/** Git's two-letter status as one letter, as editors show it: `??` new, else the first letter that says something. */
+const markOf = (code: string): string => (code.includes('?') ? 'U' : (code.trim()[0] ?? 'M'))
+const MARK_INK: Record<string, string> = { M: 'text-warning-text', U: 'text-success-text', A: 'text-success-text', D: 'text-danger-text', R: 'text-accent-text' }
 
 /**
  * One folder — a project's, or a mission's worktree — wherever it is asked for (Theo, 2026-11-06: « je dois basculer
@@ -31,8 +36,8 @@ export function FolderView({ cwd, tab: first = 'changes' }: { cwd: string; tab?:
     void window.atelier.git?.files(cwd).then(setFiles).catch(() => undefined)
   })
   // A file renamed reads by its new name (git says « old -> new »).
-  const uncommitted: Row[] = (s?.changes ?? []).map((c) => ({ path: c.path.split(' -> ').pop() ?? c.path, plus: c.added, minus: c.removed }))
-  const onBranch: Row[] = (branch?.files ?? []).map((f) => ({ path: f.path, plus: f.additions, minus: f.deletions }))
+  const uncommitted: Row[] = (s?.changes ?? []).map((c) => ({ path: c.path.split(' -> ').pop() ?? c.path, mark: markOf(c.code), plus: c.added, minus: c.removed }))
+  const onBranch: Row[] = (branch?.files ?? []).map((f) => ({ path: f.path, mark: markOf(f.status), plus: f.additions, minus: f.deletions }))
   const n = new Set([...uncommitted, ...onBranch].map((r) => r.path)).size
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -76,22 +81,37 @@ export function FolderView({ cwd, tab: first = 'changes' }: { cwd: string; tab?:
   )
 }
 
-/** A group of changed files under its word: the path in mono, its `+n −m` in the diff's colours. */
+/**
+ * A group of changed files under its word, as editors list them (veille, 2026-11-06: VS Code's changes, Zed's git panel;
+ * Theo: « un gros pâté » of full paths in mono): the file's name first, bright, its folder after it in grey, its git letter
+ * in its colour at the end, its `+n −m` dim beside — the eye reads names, not paths.
+ */
 function Rows({ title, rows, onOpen }: { title: string; rows: Row[]; onOpen: (path: string) => void }): React.JSX.Element | null {
   if (rows.length === 0) return null
   return (
     <section className="flex flex-col">
-      <h3 className="px-4 pt-3 pb-1 text-xs text-subtle">{title}</h3>
-      {rows.map((r) => (
-        <Pressable key={r.path} onClick={() => onOpen(r.path)} title={r.path} className={cn(rowStates(false), 'flex h-7 min-w-0 shrink-0 items-center gap-2 px-4 text-left font-mono text-xs text-default')}>
-          <span className="min-w-0 flex-1 truncate">{r.path}</span>
-          {(r.plus > 0 || r.minus > 0) && (
-            <span className="shrink-0 tabular-nums">
-              <span className="text-success-text">+{r.plus}</span> <span className="text-danger-text">−{r.minus}</span>
-            </span>
-          )}
-        </Pressable>
-      ))}
+      <h3 className="flex items-center gap-2 px-4 pt-3 pb-1 text-xs text-subtle">
+        {title}
+        <span className="tabular-nums text-faint">{rows.length}</span>
+      </h3>
+      {rows.map((r) => {
+        const bare = r.path.replace(/\/$/, '')
+        const cut = bare.lastIndexOf('/')
+        const name = bare.slice(cut + 1) + (r.path.endsWith('/') ? '/' : '')
+        const dir = cut > 0 ? bare.slice(0, cut) : ''
+        return (
+          <Pressable key={r.path} onClick={() => onOpen(r.path)} title={r.path} className={cn(rowStates(false), 'flex h-7 min-w-0 shrink-0 items-center gap-2 px-4 text-left text-sm')}>
+            <span className="max-w-[60%] shrink-0 truncate text-default">{name}</span>
+            <span className="min-w-0 flex-1 truncate text-xs text-faint">{dir}</span>
+            {(r.plus > 0 || r.minus > 0) && (
+              <span className="shrink-0 font-mono text-xs tabular-nums opacity-70">
+                <span className="text-success-text">+{r.plus}</span> <span className="text-danger-text">−{r.minus}</span>
+              </span>
+            )}
+            <span className={cn('w-3 shrink-0 text-center font-mono text-xs font-medium', MARK_INK[r.mark] ?? 'text-muted')}>{r.mark}</span>
+          </Pressable>
+        )
+      })}
     </section>
   )
 }
