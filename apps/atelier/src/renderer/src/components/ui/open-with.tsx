@@ -1,15 +1,5 @@
-import { Clipboard, FolderOpen, SquareArrowOutUpRight } from '@/components/ui/icons'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-  DropdownMenuItem,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
-} from '@/components/ui/dropdown-menu'
+import { SquareArrowOutUpRight } from '@/components/ui/icons'
+import { DropdownMenuItem, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger } from '@/components/ui/dropdown-menu'
 import { useEditors } from '../../lib/editors'
 import { t } from '../../../../shared/i18n'
 
@@ -44,36 +34,5 @@ export function OpenWithItems({ path }: { path: string }): React.JSX.Element | n
         </DropdownMenuSub>
       )}
     </>
-  )
-}
-
-/**
- * A file's name you click (Theo, 2026-10-21: clicking a file's title should open it in the Finder or an IDE —
- * the small details that make the difference for a dev): open it in the editor, show it in the
- * Finder, copy its path.
- */
-export function FileMenu({ path, label, children, className }: { path: string; /** how it's named on top of the menu: from the project's root, else its last folders */ label?: string; children: React.ReactNode; className?: string }): React.JSX.Element {
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger className={className} title={path}>
-        {children}
-      </DropdownMenuTrigger>
-      {/* Closed, the focus doesn't come back to the name: no frame left around it. */}
-      <DropdownMenuContent align="start" className="w-72" onCloseAutoFocus={(e) => e.preventDefault()}>
-        <DropdownMenuLabel title={path} className="truncate font-mono text-xs font-normal text-muted" style={{ direction: 'rtl', textAlign: 'left' }}>
-          <bdi>{label ?? path.replace(/^\/Users\/[^/]+/, '~')}</bdi>
-        </DropdownMenuLabel>
-        <OpenWithItems path={path} />
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={() => window.atelier.revealInFinder(path)}>
-          <FolderOpen className="size-3.5" />
-          {t('ticketCapture.openMenu.reveal')}
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => window.atelier.copyToClipboard(path)}>
-          <Clipboard className="size-3.5" />
-          {t('ticketCapture.openMenu.copyPath')}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
   )
 }

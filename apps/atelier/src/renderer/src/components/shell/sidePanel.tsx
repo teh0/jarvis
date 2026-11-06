@@ -11,6 +11,7 @@ import Browser from '@/components/shell/browser'
 import { DeviceStart } from '@/components/shell/deviceStart'
 import TicketWindow from '@/components/mission/ticketWindow'
 import { DocView } from '@/components/shell/docView'
+import { FolderView } from '@/components/shell/folderView'
 import { Button } from '@/components/ui/button'
 import type { Panel } from '@/components/shell/place'
 
@@ -96,6 +97,8 @@ export function SidePanel({ panel, projectName, projects, onChange, onClose }: {
         ? t('shell.panel.device')
         : panel.kind === 'doc'
           ? panel.title
+          : panel.kind === 'folder'
+            ? panel.cwd.split('/').pop() || panel.cwd
           : (panel.kind === 'ticket' && panel.label) || t('shell.panel.ticket')
   const project = panel.kind === 'ticket' ? projects.find((p) => p.path === panel.project) : undefined
   // Each kind's own width until the person sets one: a phone's frame, a thread, a page, a canvas.
@@ -125,9 +128,9 @@ export function SidePanel({ panel, projectName, projects, onChange, onClose }: {
     <aside className={frame} style={style}>
       {edge}
       <header className="flex h-11 shrink-0 items-center gap-2.5 border-b border-region pr-2 pl-4 select-none">
-        <AppIcon app={panel.kind === 'page' ? 'browser' : panel.kind === 'doc' ? 'foundation' : panel.kind} className="size-4 shrink-0 text-muted" />
+        <AppIcon app={panel.kind === 'page' ? 'browser' : panel.kind === 'doc' ? 'foundation' : panel.kind === 'folder' ? 'git' : panel.kind} className="size-4 shrink-0 text-muted" />
         <span className="min-w-0 flex-1 truncate heading-sm text-default">{title}</span>
-        {projectName && <span className="max-w-[40%] shrink-0 truncate text-xs text-muted">{projectName}</span>}
+        {projectName && projectName !== title && <span className="max-w-[40%] shrink-0 truncate text-xs text-muted">{projectName}</span>}
         {/* A page of the browser in a window of its own, outside Jarvis's: the panel closes, the page goes on there. */}
         {panel.kind === 'page' && panel.url && (
           <Button
@@ -161,6 +164,8 @@ export function SidePanel({ panel, projectName, projects, onChange, onClose }: {
       <div className="flex min-h-0 flex-1 flex-col">
         {panel.kind === 'doc' ? (
           <DocView project={panel.project} file={panel.file} />
+        ) : panel.kind === 'folder' ? (
+          <FolderView key={panel.cwd} cwd={panel.cwd} tab={panel.tab} />
         ) : panel.kind === 'ticket' ? (
           project ? <TicketWindow project={project} session={panel.session} ticket={panel.ticket} /> : null
         ) : panel.kind === 'device' && !panel.url ? (

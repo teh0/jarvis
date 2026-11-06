@@ -161,7 +161,6 @@ const atelier = {
   },
   /** The setup screen: the setup's state, the map its session draws (project_sketch), a word to it. */
   mission: {
-    where: (cwd: string): Promise<{ branch: string; uncommitted: number; ahead: number } | null> => ipcRenderer.invoke('mission:where', cwd),
     ofSession: (session: string): Promise<import('../shared/entities').MissionView | null> => ipcRenderer.invoke('mission:ofSession', session),
     /** the mission a ticket belongs to: its project and its brain's session */
     ofTicket: (ticket: string): Promise<{ project: string; session: string } | null> => ipcRenderer.invoke('mission:ofTicket', ticket),
@@ -399,6 +398,8 @@ const atelier = {
     folders: (): Promise<{ project: string; name: string; folders: { path: string; branch: string }[] }[]> => ipcRenderer.invoke('git:folders'),
     /** A folder's branch, its distance to its remote, what lies uncommitted. */
     state: (cwd: string): Promise<RepoState | null> => ipcRenderer.invoke('git:state', cwd),
+    /** Every file of a folder, git's and the new ones, with its mark (U new, M modified): its tree in the folder view. */
+    files: (cwd: string): Promise<{ path: string; mark: 'U' | 'M' | ''; changedAt: number }[]> => ipcRenderer.invoke('git:files', cwd),
     onChanged: (f: (cwd: string) => void): (() => void) => {
       const h = (_e: unknown, cwd: string): void => f(cwd)
       ipcRenderer.on('git:changed', h)

@@ -4,7 +4,6 @@ import { onGitChange } from '@/lib/gitWatch'
 import type { TrailEvent } from '../../../../shared/trail'
 import type { MissionView } from '../../../../shared/entities'
 import { t } from '../../../../shared/i18n'
-import { ChangeCard } from '@/components/conversation/changes'
 import { rowStates } from '@/components/ui/row'
 import { Pressable } from '@/components/ui/pressable'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -14,32 +13,8 @@ import { cn } from 'cn'
  * A feed line opened: a small terminal — its command with the paths made short and its result in words, its
  * output in a dark frame of its own —, or a file's change with its lines, green and red as in Modifs.
  */
-/**
- * The files the mission's agents are writing, live (Theo, 2026-10-22: shown as Jarvis already shows them,
- * no need to show everything): each change as the conversation shows one — the file, its count, its first lines
- * coloured —, the newest on top, with who wrote it and when.
- */
 /** A path outside the mission's folder, as one reads it: its repository's folder and on, the home and worktrees folders cut. */
 const shortPath = (p: string): string => p.replace(/^\/Users\/[^/]+\//, '~/').replace(/^~\/\.jarvis[^/]*\/worktrees\//, '').replace(/^~\/Sites\/(?:[^/]+\/)*?(?=[^/]+\/(?:src|apps|packages|terraform|k8s|docs|\.jarvis)\b)/, '')
-
-export function LiveFiles({ mission: m, events, cwd }: { mission: MissionView; events: TrailEvent[]; cwd: string }): React.JSX.Element {
-  const files = useLiveFiles(m.folder || cwd, events, m.session)
-  if (files.length === 0) return <EmptyState inline className="px-4">{t('mission.filesEmpty')}</EmptyState>
-  return (
-    <div className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto px-4 py-4">
-      {files.map((x) => (
-        <div key={x.path} className="anim-arrive flex min-w-0 flex-col">
-          <span className="pb-1 text-xs text-subtle tabular-nums">
-            {x.at ? new Date(x.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : t('mission.filesBefore')}
-            {' · '}
-            {x.outside ? t('mission.filesElsewhere') : x.committed ? t('mission.filesCommitted') : t('mission.filesUncommitted')}
-          </span>
-          <ChangeCard file={x.outside ? shortPath(x.path) : x.path} path={x.outside ? x.path : `${m.folder || cwd}/${x.path}`} lines={x.lines} />
-        </div>
-      ))}
-    </div>
-  )
-}
 
 /**
  * The files the mission changed, one row each — its path in mono, its `+n −m` in the diff's colours, when —, the

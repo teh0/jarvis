@@ -193,7 +193,7 @@ export default function Shell({
       startDiscussion: (project) => surface.current.startDiscussion(project),
       openApp: (app, project) => surface.current.openApp(app, project),
       openAgent: (a) => surface.current.setPanel({ kind: 'agent', ...a }),
-      openChanges: (c) => surface.current.setPanel({ kind: 'changes', ...c }),
+      openChanges: (c) => surface.current.setPanel({ kind: 'changes', ...c }), openFolder: (f) => surface.current.setPanel({ kind: 'folder', ...f }),
     }
     return () => {
       navigation.current = null

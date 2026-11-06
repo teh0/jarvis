@@ -52,12 +52,6 @@
     "close": "Fermer",
     "ok": "OK"
   },
-  "ticketCapture": {
-    "openMenu": {
-      "reveal": "Révéler dans le Finder",
-      "copyPath": "Copier le chemin"
-    }
-  },
   "tickets": {
     "ciRunning": "Vérifs en cours",
     "ciRed": "Vérifs en échec"
@@ -1305,9 +1299,6 @@
     "youSaid": "Ton message",
     "toYourMessage": "Revenir à ton message",
     "anImage": "une image",
-    "moreLines_one": "{{count}} ligne de plus",
-    "moreLines_other": "{{count}} lignes de plus",
-    "lessLines": "Réduire",
     "summary": {
       "read_one": "{{count}} fichier lu",
       "read_other": "{{count}} fichiers lus",
@@ -1563,11 +1554,6 @@
       "question": "Une question",
       "release": "Livraison à valider"
     },
-    "filesEmpty": "Aucun fichier modifié pour l'instant : chaque fichier que la mission change arrive ici, quelle que soit la façon dont il a été écrit.",
-      "filesBefore": "avant",
-      "filesCommitted": "commité",
-      "filesUncommitted": "en cours",
-      "filesElsewhere": "hors du dossier de la mission",
     "releases": {
       "none": "Aucune livraison déclarée pour l'instant : l'agent de livraison décrit les étapes du projet à son premier envoi.",
       "noneTicket": "Ce ticket n'a encore été envoyé nulle part.",
@@ -1743,6 +1729,20 @@
     "clean": "rien à commiter",
     "distance": "{{ahead}} commit(s) à pousser, {{behind}} à récupérer",
     "local": "pas sur le dépôt distant"
+  },
+  "gitChip": {
+    "modified_one": "1 modifié",
+    "modified_other": "{{count}} modifiés",
+    "open": "Voir les modifs et les fichiers de {{where}}"
+  },
+  "folderView": {
+    "label": "Le dossier",
+    "changes": "Modifs",
+    "files": "Fichiers",
+    "uncommitted": "Pas encore commité",
+    "onBranch": "Sur la branche, depuis {{base}}",
+    "clean": "Rien de modifié dans ce dossier.",
+    "noFiles": "Aucun fichier."
   },
   "questionCard": {
     "eyebrow": "Question",

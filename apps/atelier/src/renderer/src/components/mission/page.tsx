@@ -132,6 +132,8 @@ export function MissionPage({ mission: m, projectName, asking, diff, ctx, events
         diff={diff}
         onStopAll={onStopAll}
         onReleases={() => open({ kind: 'view', view: 'releases' })}
+        cwd={ctx.cwd}
+        onFolder={() => open({ kind: 'view', view: 'files' })}
         right={
           <>
             <PaneTabs

@@ -733,6 +733,7 @@ app.whenReady().then(() => {
     Promise.all(declaredProjects().map(async (p) => ({ project: p.path, name: p.name, folders: existsSync(join(p.path, '.git')) ? await repo.worktreesOf(p.path) : [] }))),
   )
   ipcMain.handle('git:state', (_e, cwd: string) => (cwd ? repo.state(cwd) : null))
+  ipcMain.handle('git:files', (_e, cwd: string) => (cwd && existsSync(cwd) ? repo.folderFiles(cwd) : []))
   ipcMain.handle('git:unwatch', (e, cwd: string) => {
     const key = `${e.sender.id}\n${cwd}`
     const had = interest.get(key)
@@ -1182,12 +1183,6 @@ app.whenReady().then(() => {
     trailOf(draft.folderOf(PROJECT_SESSION_FOLDER_ID('discussion', p.slug)))
     for (const m of missionsOf(project)) trailOf(draft.folderOf(DISCUSSION_FOLDER_ID(p.slug, m.session)))
   }
-  /** Where a mission works, for its header: the folder's branch and how many files wait uncommitted. */
-  /** A ticket's own file in the mission's folder (its plan, its test scenario), written by its step's agent (skills/step). */
-  ipcMain.handle('mission:where', async (_e, cwd: string) => {
-    const s = cwd ? await repo.state(cwd) : null
-    return s ? { branch: s.branch, uncommitted: s.changes.length, ahead: s.ahead } : null
-  })
   /** Where a ticket is opened now: its mission's page, by the mission's project and brain session. */
   ipcMain.handle('mission:ofTicket', (_e, ticket: string) => {
     const m = ticket ? missionOfTicket(ticket) : null

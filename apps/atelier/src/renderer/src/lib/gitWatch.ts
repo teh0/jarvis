@@ -1,5 +1,6 @@
 // A folder's git facts read when they move, never on a timer (main/gitWatch.ts).
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type { RepoState } from '../../../shared/types'
 
 /** Told each time the folder's git state moves, inside an effect that reads more than the folder; the returned function lets go. */
 export function onGitChange(cwd: string, changed: () => void): () => void {
@@ -25,4 +26,12 @@ export function useGitWatch(cwd: string, read: () => void): void {
     latest.current()
     return onGitChange(cwd, () => latest.current())
   }, [cwd])
+}
+
+/** A folder's git — its branch, its distance to its remote, what lies uncommitted — read again when it moves; null until known. */
+export function useRepoState(cwd: string): RepoState | null {
+  const [s, setS] = useState<RepoState | null>(null)
+  useEffect(() => setS(null), [cwd])
+  useGitWatch(cwd, () => void window.atelier.git?.state(cwd).then(setS).catch(() => undefined))
+  return s
 }

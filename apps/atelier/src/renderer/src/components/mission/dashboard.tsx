@@ -4,7 +4,7 @@ import type { Activity } from '@/components/mission/header'
 import MissionReleases from './releases'
 import type { Ctx } from '@/components/mission/types'
 import { AgentsLive } from '@/components/mission/agentsLive'
-import { LiveFiles } from '@/components/mission/liveFiles'
+import { FolderView } from '@/components/shell/folderView'
 import { NoteTimeline } from '@/components/mission/notes'
 
 /**
@@ -48,7 +48,7 @@ export function MissionDashboard({
       ) : view === 'feed' ? (
         <AgentsLive mission={m} ctx={ctx} events={events} focus={agentFocus} />
       ) : (
-        <LiveFiles mission={m} events={events} cwd={ctx.cwd} />
+        <FolderView key={ctx.cwd} cwd={ctx.cwd} />
       )}
     </div>
   )

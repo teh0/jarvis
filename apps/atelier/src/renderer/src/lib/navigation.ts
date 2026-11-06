@@ -27,6 +27,8 @@ export const navigation: {
     openAgent?: (a: { chatKey: string; project: string; cwd: string; callId: string; type?: string; task?: string; at?: string }) => void
     /** what a turn changed, one file on its diff, in the right panel */
     openChanges?: (c: { project: string; cwd: string; head: string; files: ChangedLines[]; file: string }) => void
+    /** a working folder — a project's, a mission's worktree —: what moved in it and its files, in the right panel */
+    openFolder?: (f: { project: string; cwd: string; tab?: 'changes' | 'files' }) => void
   }
 } = { current: null }
 

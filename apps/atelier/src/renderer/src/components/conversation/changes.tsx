@@ -1,7 +1,5 @@
-// What a change did: a file's diff card, and the card that ends a turn with the files it touched.
+// What a turn changed: the card that ends it with the files it touched, and the panel that opens them.
 import { useEffect, useState } from 'react'
-import { langOfFile, useTokens } from '@/components/content/code'
-import { FileMenu } from '@/components/ui/open-with'
 import { cn } from 'cn'
 import { Code, FileJson, FileText, ImageIcon, X, type LucideIcon } from '@/components/ui/icons'
 import { formatDuration } from '../../../../shared/format'
@@ -11,81 +9,9 @@ import { Pressable } from '@/components/ui/pressable'
 import { DiffView, editsAsDiff } from '@/components/ui/diff-view'
 import { FileRows } from '@/components/mission/liveFiles'
 import { parseDiff, type DiffLine } from '@/lib/diff'
-import { StateDot } from '@/components/ui/state-dot'
 import { Embed } from '@/components/conversation/cards'
 import type { ChangedLines } from '@/components/conversation/blocks'
-import { ROW, Chevron } from '@/components/conversation/rows'
-import { WELL, FAILED } from '@/components/conversation/burst'
-
-/**
- * A change to a file, as a mission's files show one (langage.md, 'Diff'): a mono row — its dot when it runs or
- * failed, the path, its `+n −m` in the diff's two colours —, then its first lines coloured, all on a click. No icon.
- */
-export function ChangeCard({
-  file,
-  path = '',
-  lines,
-  state = 'done',
-  error = '',
-}: {
-  /** as shown: relative to the project, or absolute outside it */
-  file: string
-  /** the real path, for its menu */
-  path?: string
-  lines: { sign: '+' | '-' | ' '; text: string }[]
-  state?: 'running' | 'error' | 'done'
-  error?: string
-}): React.JSX.Element {
-  const [all, setAll] = useState(false)
-  const plus = lines.filter((l) => l.sign === '+').length
-  const minus = lines.filter((l) => l.sign === '-').length
-  // The change with a line of what's around it, not the whole unchanged block it sits in.
-  const near = lines.filter((l, k) => l.sign !== ' ' || lines[k - 1]?.sign !== ' ' || lines[k + 1]?.sign !== ' ')
-  const SHOWN = 8
-  const shown = all ? near : near.slice(0, SHOWN)
-  // Coloured as in an editor (Theo, 2026-10-20: code needs colour to read as code): the lines shown,
-  // read together as one piece of their file's language.
-  const tokens = useTokens(shown.map((l) => l.text).join('\n'), langOfFile(file))
-  const label = file.startsWith('/') ? `…/${file.split('/').slice(-3).join('/')}` : file
-  return (
-    <div className="flex min-w-0 flex-col">
-      <div className={cn(ROW, 'px-0')}>
-        {state !== 'done' && <StateDot state={state === 'running' ? 'active' : 'danger'} />}
-        <FileMenu path={path || file} label={label} className="min-w-0 truncate text-default outline-none hover:underline">
-          {label}
-        </FileMenu>
-        <span className="shrink-0 tabular-nums">
-          <span className="text-success-text">+{plus}</span> <span className="text-danger-text">−{minus}</span>
-        </span>
-      </div>
-      {shown.length > 0 && (
-        <div className={cn(WELL, 'my-0.5 px-0 py-1 whitespace-pre')}>
-          {shown.map((l, n) => (
-            <div
-              key={n}
-              className={cn('px-3', l.sign === '-' ? 'bg-danger/12' : l.sign === '+' ? 'bg-success/12' : 'opacity-60')}
-            >
-              <span className={cn('mr-2 inline-block w-2 select-none', l.sign === '-' ? 'text-danger-text' : 'text-success-text')}>{l.sign === ' ' ? ' ' : l.sign}</span>
-              {tokens?.[n]
-                ? tokens[n].map((x, k) => (
-                    <span key={k} className="tok" style={x.style}>
-                      {x.content}
-                    </span>
-                  ))
-                : l.text || ' '}
-            </div>
-          ))}
-          {near.length > SHOWN && (
-            <Button variant="link" size="inline" type="button" onClick={() => setAll((x) => !x)} className="px-3 font-sans text-xs">
-              {all ? t('chatView.lessLines') : t('chatView.moreLines', { count: near.length - SHOWN })}
-            </Button>
-          )}
-        </div>
-      )}
-      {state === 'error' && <div className={cn(WELL, FAILED)}>{error}</div>}
-    </div>
-  )
-}
+import { Chevron } from '@/components/conversation/rows'
 
 /**
  * A run closes: the files I changed in it, as a result card (GLOSSARY.md, 'Result card') — their count and

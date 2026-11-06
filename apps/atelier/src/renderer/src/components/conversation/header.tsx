@@ -7,10 +7,10 @@ import { IdentityBand } from '@/components/shell/identityRow'
 
 /**
  * A discussion's head under the window's title bar (langage.md, 'The conversation'): the identity row every window
- * shares — the project's square, its name, '› Discussion' — and on the same line, in mono grey, its facts: the
- * branch the discussion works on; at the right, its glyphs (the team view's). One row, nothing else.
+ * shares — the project's square, its name, '› Discussion' — and on the same line its folder's git chip, the branch
+ * it works on and what moved there; at the right, its glyphs (the team view's). One row, nothing else.
  */
-export function ConversationHeader({ project, name, facts = [], right }: { project: string; name: string; facts?: Fact[]; right?: React.ReactNode }): React.JSX.Element {
+export function ConversationHeader({ project, name, facts = [], git, right }: { project: string; name: string; facts?: Fact[]; /** its folder's git chip (shell/gitChip.tsx) */ git?: React.ReactNode; right?: React.ReactNode }): React.JSX.Element {
   const any = facts.some((f) => (typeof f === 'string' ? f !== '' : !!f && f.text !== ''))
   return (
     <IdentityBand
@@ -21,10 +21,15 @@ export function ConversationHeader({ project, name, facts = [], right }: { proje
       className="h-11 justify-center py-0"
       right={right}
       inline={
-        any && (
+        (any || git) && (
           <>
-            <span aria-hidden className="shrink-0 font-mono text-xs text-faint">·</span>
-            <Facts items={facts} className="min-w-0" />
+            {any && (
+              <>
+                <span aria-hidden className="shrink-0 font-mono text-xs text-faint">·</span>
+                <Facts items={facts} className="min-w-0" />
+              </>
+            )}
+            {git}
           </>
         )
       }

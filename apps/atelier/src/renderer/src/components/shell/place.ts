@@ -29,6 +29,8 @@ export type Panel =
   | { kind: 'agent'; project: string; chatKey: string; cwd: string; callId: string; type?: string; task?: string; at?: string }
   /** what a turn changed (a conversation's result card): its files, one open on its diff */
   | { kind: 'changes'; project: string; cwd: string; head: string; files: ChangedLines[]; file: string }
+  /** a working folder (shell/folderView.tsx): what moved in it, its files */
+  | { kind: 'folder'; project: string; cwd: string; tab?: 'changes' | 'files' }
 
 export const PLACE = 'jarvis.shell.place'
 export const LAST = 'jarvis.shell.last'

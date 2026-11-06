@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { useGitWatch } from '@/lib/gitWatch'
+import { useGitWatch, useRepoState } from '@/lib/gitWatch'
+import { GitChip } from '@/components/shell/gitChip'
 import type { Ask, MissionView } from '../../../../shared/entities'
 import type { Project } from '../../../../shared/types'
 import { t } from '../../../../shared/i18n'
@@ -89,10 +90,11 @@ export default function Conversation({
     return () => clearInterval(timer)
   }, [d?.session])
 
-  // The facts of the head: a discussion's branch, read where it works; a mission's diff, read from git when it moves
-  // (langage.md: 'facts beside claims').
-  const where = useBranch(mission ? '' : project?.path ?? '')
-  const diff = useBranchDiff(mission ? mission.folder || d?.cwd || '' : '')
+  // The folder it works in — a discussion's, the project's; a mission's, its worktree — and its git, read when it moves:
+  // the same chip in either head (langage.md: 'facts beside claims').
+  const cwd = (mission ? mission.folder : '') || d?.cwd || project?.path || ''
+  const git = useRepoState(mission ? '' : cwd)
+  const diff = useBranchDiff(mission ? cwd : '')
 
   // Its questions arrive through its folder, as cards.
   const [asks, setAsks] = useState<Ask[]>([])
@@ -144,7 +146,7 @@ export default function Conversation({
 
   return (
     <div className="flex h-full flex-col bg-pane">
-      <ConversationHeader project={project.path} name={project.name} facts={[where]} />
+      <ConversationHeader project={project.path} name={project.name} git={<GitChip cwd={cwd} s={git} onOpen={() => navigation.current?.openFolder?.({ project: project.path, cwd })} />} />
       {failure && (
         <div className="flex min-h-8 shrink-0 items-center gap-2 border-b border-subtle px-4 font-mono text-xs text-muted">
           <StateDot state="danger" />
@@ -154,20 +156,6 @@ export default function Conversation({
       <div className="relative min-h-0 flex-1">{conversation}</div>
     </div>
   )
-}
-
-/** The branch a folder is on, read again when its git moves (lib/gitWatch.ts); '' until known or when the folder has none. */
-function useBranch(cwd: string): string {
-  const [branch, setBranch] = useState('')
-  useEffect(() => setBranch(''), [cwd])
-  useGitWatch(cwd, () => {
-    if (typeof window.atelier.mission?.where !== 'function') return
-    void window.atelier.mission
-      .where(cwd)
-      .then((w) => setBranch(w?.branch ?? ''))
-      .catch(() => undefined)
-  })
-  return branch
 }
 
 /** The count of a folder's diff against its base, committed and not, read again when its git moves. */

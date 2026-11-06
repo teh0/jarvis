@@ -15,6 +15,8 @@ import { Pressable } from '@/components/ui/pressable'
 import { Shortcut } from '@/components/ui/kbd'
 import { Tooltip } from '@/components/ui/tooltip'
 import { useCopied } from '@/lib/useCopied'
+import { useRepoState } from '@/lib/gitWatch'
+import { GitChip } from '@/components/shell/gitChip'
 
 
 /**
@@ -51,6 +53,8 @@ export function MissionHead({
   diff,
   onStopAll,
   onReleases,
+  cwd = '',
+  onFolder,
   right,
 }: {
   mission: MissionView
@@ -59,8 +63,13 @@ export function MissionHead({
   diff: { plus: number; minus: number } | null
   onStopAll?: () => void
   onReleases: () => void
+  /** the folder it works in, its worktree: its git in the head's chip */
+  cwd?: string
+  /** the chip clicked: its folder's view */
+  onFolder?: () => void
   right?: React.ReactNode
 }): React.JSX.Element {
+  const git = useRepoState(cwd)
   const state = missionState(m, asking)
   const running = m.runs.some((r) => !r.ended_at) || m.tickets.some((x) => x.status === 'running')
   const tone: Tone = state.attention ? 'attention' : running ? 'active' : m.status === 'done' ? 'success' : 'neutral'
@@ -75,6 +84,7 @@ export function MissionHead({
         {title}
       </h1>
       <Pill tone={tone} size="sm" dot>{state.word}</Pill>
+      <GitChip cwd={cwd} s={git} diff={diff} onOpen={onFolder} className="@max-2xl:hidden" />
       <span className="min-w-0 flex-1" />
       {right}
       {/* Only when something really runs — its brain at work, or an agent —: a ticket left « in progress » by a session that
