@@ -2,11 +2,8 @@
 import { useState } from 'react'
 import type { BranchDiff } from '../../../../shared/types'
 import { t } from '../../../../shared/i18n'
-import { cn } from 'cn'
 import { Tabs } from '@/components/ui/tabs'
-import { Pressable } from '@/components/ui/pressable'
 import { EmptyState } from '@/components/ui/empty-state'
-import { rowStates } from '@/components/ui/row'
 import { Explorer, FileReader, type FolderFile } from '@/components/project/files'
 import { GitChip, folderWord } from '@/components/shell/gitChip'
 import { useGitWatch, useRepoState } from '@/lib/gitWatch'
@@ -17,7 +14,6 @@ type Row = { path: string; mark: string; plus: number; minus: number }
 
 /** Git's two-letter status as one letter, as editors show it: `??` new, else the first letter that says something. */
 const markOf = (code: string): string => (code.includes('?') ? 'U' : (code.trim()[0] ?? 'M'))
-const MARK_INK: Record<string, string> = { M: 'text-warning-text', U: 'text-success-text', A: 'text-success-text', D: 'text-danger-text', R: 'text-accent-text' }
 
 /**
  * One folder — a project's, or a mission's worktree — wherever it is asked for (Theo, 2026-11-06: « je dois basculer
@@ -72,8 +68,8 @@ export function FolderView({ cwd, tab: first = 'changes' }: { cwd: string; tab?:
           <EmptyState className="pt-10">{t('folderView.clean')}</EmptyState>
         ) : (
           <div className="h-full overflow-y-auto pb-2">
-            <Rows title={t('folderView.uncommitted')} rows={uncommitted} onOpen={(path) => setOpen({ path, against: 'worktree' })} />
-            <Rows title={t('folderView.onBranch', { base: branch?.base ?? '' })} rows={onBranch} onOpen={(path) => setOpen({ path, against: 'branch' })} />
+            <Rows title={t('folderView.uncommitted')} rows={uncommitted} cwd={cwd} onOpen={(path) => setOpen({ path, against: 'worktree' })} />
+            <Rows title={t('folderView.onBranch', { base: branch?.base ?? '' })} rows={onBranch} cwd={cwd} onOpen={(path) => setOpen({ path, against: 'branch' })} />
           </div>
         )}
       </div>
@@ -81,37 +77,37 @@ export function FolderView({ cwd, tab: first = 'changes' }: { cwd: string; tab?:
   )
 }
 
+/** A changed file as the explorer marks it: new green, modified or renamed blue, deleted struck through. */
+const asFile = (r: Row): FolderFile => ({
+  path: r.path.replace(/\/$/, ''),
+  mark: r.mark === 'D' ? 'D' : r.mark === 'U' || r.mark === 'A' ? 'U' : 'M',
+  changedAt: 0,
+  stat: r.plus > 0 || r.minus > 0 ? [r.plus, r.minus] : undefined,
+})
+
 /**
- * A group of changed files under its word, as editors list them (veille, 2026-11-06: VS Code's changes, Zed's git panel;
- * Theo: « un gros pâté » of full paths in mono): the file's name first, bright, its folder after it in grey, its git letter
- * in its colour at the end, its `+n −m` dim beside — the eye reads names, not paths.
+ * A group of changed files under its word, as a tree (Theo, 2026-11-06: a full path per line was « un gros pâté », the
+ * name alone « on ne sait pas où est le path »): the explorer of « Fichiers », every folder open, a chain of single
+ * folders in one row as VS Code compacts them — where a file is reads from its folder, what it is from its name.
  */
-function Rows({ title, rows, onOpen }: { title: string; rows: Row[]; onOpen: (path: string) => void }): React.JSX.Element | null {
+function Rows({ title, rows, cwd, onOpen }: { title: string; rows: Row[]; cwd: string; onOpen: (path: string) => void }): React.JSX.Element | null {
   if (rows.length === 0) return null
   return (
     <section className="flex flex-col">
-      <h3 className="flex items-center gap-2 px-4 pt-3 pb-1 text-xs text-subtle">
-        {title}
-        <span className="tabular-nums text-faint">{rows.length}</span>
-      </h3>
-      {rows.map((r) => {
-        const bare = r.path.replace(/\/$/, '')
-        const cut = bare.lastIndexOf('/')
-        const name = bare.slice(cut + 1) + (r.path.endsWith('/') ? '/' : '')
-        const dir = cut > 0 ? bare.slice(0, cut) : ''
-        return (
-          <Pressable key={r.path} onClick={() => onOpen(r.path)} title={r.path} className={cn(rowStates(false), 'flex h-7 min-w-0 shrink-0 items-center gap-2 px-4 text-left text-sm')}>
-            <span className="max-w-[60%] shrink-0 truncate text-default">{name}</span>
-            <span className="min-w-0 flex-1 truncate text-xs text-faint">{dir}</span>
-            {(r.plus > 0 || r.minus > 0) && (
-              <span className="shrink-0 font-mono text-xs tabular-nums opacity-70">
-                <span className="text-success-text">+{r.plus}</span> <span className="text-danger-text">−{r.minus}</span>
-              </span>
-            )}
-            <span className={cn('w-3 shrink-0 text-center font-mono text-xs font-medium', MARK_INK[r.mark] ?? 'text-muted')}>{r.mark}</span>
-          </Pressable>
-        )
-      })}
+      <Explorer
+        files={rows.map(asFile)}
+        title=""
+        empty=""
+        deep
+        cwd={cwd}
+        onOpen={onOpen}
+        head={
+          <h3 className="flex items-center gap-2 px-4 pt-3 pb-0.5 text-xs text-subtle">
+            {title}
+            <span className="text-faint tabular-nums">{rows.length}</span>
+          </h3>
+        }
+      />
     </section>
   )
 }

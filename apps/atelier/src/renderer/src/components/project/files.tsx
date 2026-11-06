@@ -40,6 +40,7 @@ export function Explorer({
   empty,
   words,
   closed = false,
+  deep = false,
   open: opened,
   onOpen,
   cwd,
@@ -56,6 +57,8 @@ export function Explorer({
   words?: Map<string, { note: string; stack: string }>
   /** folders start folded (a whole project), rather than open (a setup's few files) */
   closed?: boolean
+  /** every folder open, however deep (the changes of a folder: few files, their place read at a glance) */
+  deep?: boolean
   /** the file open beside */
   open?: string | null
   onOpen?: (path: string) => void
@@ -94,7 +97,7 @@ export function Explorer({
 
   // A folder's own state: open down to the second level, a bundle (`Ritmo.xcodeproj`) folded, a whole project
   // folded; `folded` holds the folders turned from it, and the way to the file just written stays open.
-  const openByDefault = (d: Dir, depth: number): boolean => !closed && depth < 2 && !isBundle(d.name)
+  const openByDefault = (d: Dir, depth: number): boolean => !closed && (deep || depth < 2) && !isBundle(d.name)
   const isOpen = (d: Dir, depth: number): boolean =>
     (fresh !== '' && fresh.startsWith(`${d.path}/`)) || (folded.has(d.path) ? !openByDefault(d, depth) : openByDefault(d, depth))
 
