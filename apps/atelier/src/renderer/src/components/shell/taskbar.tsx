@@ -147,9 +147,9 @@ export function Taskbar({
         title={t('shell.home')}
         aria-label={t('shell.home')}
         aria-current={home ? 'page' : undefined}
-        className={cn('grid h-9 w-11 shrink-0 place-items-center rounded-control transition-colors duration-120', home ? 'bg-selected' : 'hover:bg-hover')}
+        className={cn('grid h-9 w-12 shrink-0 place-items-center rounded-control transition-colors duration-120', home ? 'bg-selected' : 'hover:bg-hover')}
       >
-        <JarvisMark size={22} />
+        <JarvisMark size={28} />
       </Pressable>
       <span aria-hidden className="mx-1 h-6 w-px shrink-0 bg-border-subtle" />
       <nav aria-label={t('shell.tabs.label')} className="flex h-full min-w-0 flex-1 items-center gap-0.5 overflow-x-auto [scrollbar-width:none]">
