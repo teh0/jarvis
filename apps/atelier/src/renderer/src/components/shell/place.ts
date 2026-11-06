@@ -34,6 +34,8 @@ export const PLACE = 'jarvis.shell.place'
 export const LAST = 'jarvis.shell.last'
 /** The views open beside the main one. */
 export const BESIDE = 'jarvis.shell.beside'
+/** The views opened, one tab each in the bar at the bottom. */
+export const TABS = 'jarvis.shell.tabs'
 
 export const read = <T,>(key: string, fallback: T): T => {
   try {

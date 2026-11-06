@@ -15,7 +15,6 @@ import { homeGroups, type Talk } from '@/components/shell/lists'
 import { pageName, type RecentPage } from '@/lib/recentPages'
 import type { Place } from '@/components/shell/place'
 import type { SetupUnderway } from './setupsUnderway'
-import { SidebarPlayer } from './player'
 
 /**
  * The sidebar, as Linear's (proposal, 2026-11-03: « une refonte plus en lien avec Linear ») — one column in place of
@@ -186,10 +185,8 @@ export function Sidebar({
           <ChannelRow mark={<Smartphone />} name={t('shell.device')} selected={device} onClick={onDevice} />
         </Category>
       </div>
-      {/* What plays, at the foot, over the user bar (player.tsx). */}
-      <div className="shrink-0 px-2 pb-user-bar-clear">
-        <SidebarPlayer />
-      </div>
+      {/* Clear of the user bar floating over its foot. */}
+      <div className="shrink-0 pb-user-bar-clear" />
     </aside>
   )
 }

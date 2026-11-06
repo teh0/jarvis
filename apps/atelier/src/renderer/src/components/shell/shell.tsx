@@ -21,6 +21,7 @@ import { type Place, type Panel, PLACE, LAST, BESIDE, read, readLast, keep, sett
 import { Pane, PlaceView, samePlace, type Views } from '@/components/shell/placeView'
 import { ProjectEntries, ProjectMenuItems } from '@/components/shell/columns'
 import { SidePanel } from '@/components/shell/sidePanel'
+import { Taskbar, useTabs } from '@/components/shell/taskbar'
 import { keepPages, readPages, remember, type RecentPage } from '@/lib/recentPages'
 
 /**
@@ -74,9 +75,13 @@ export default function Shell({
   const [place, setPlace] = useState<Place>(() => settled(read<Place>(PLACE, { kind: 'home' })))
   // Where each project was left: coming back to it goes there, as Discord does with a server's channel.
   const last = useRef<Record<string, Place>>(readLast())
+  const tabs = useTabs()
   const go = (p: Place): void => {
     setSetup(null)
-    setPlace(p)
+    setPlace((was) => {
+      tabs.opened(was, p)
+      return p
+    })
     const project = projectOf(p)
     if (project) {
       last.current = { ...last.current, [project]: settled(p) }
@@ -318,8 +323,8 @@ export default function Shell({
         ) : (
         // The column sits on the window's ground, dimmed; what is at work lies in one rounded panel beside it, the side
         // panel within (Theo, 2026-11-03: « moderne, à la Linear » — .scratch/linear-veille/veille.md).
-        <div className="flex min-w-0 flex-1 overflow-hidden">
-          <div className="my-2 mr-2 flex min-w-0 flex-1 overflow-hidden rounded-card border border-region bg-pane">
+        <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+          <div className="mt-2 mr-2 mb-1.5 flex min-h-0 min-w-0 flex-1 overflow-hidden rounded-card border border-region bg-pane">
           {panes.length === 1 ? (
             <main className="flex min-w-0 flex-1 flex-col">
               <PlaceView place={place} go={go} v={views} />
@@ -355,6 +360,14 @@ export default function Shell({
             />
           )}
           </div>
+          <Taskbar
+            tabs={tabs.list}
+            place={place}
+            v={views}
+            waiting={(p) => p.kind === 'channel' && waitingOn(home, talks, p.session) > 0}
+            onShow={go}
+            onClose={(p) => (samePlace(p, place) ? go(tabs.close(p)) : tabs.close(p))}
+          />
         </div>
         )}
 

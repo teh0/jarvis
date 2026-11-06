@@ -1810,6 +1810,11 @@
     },
     "fold": "Replier {{name}}",
     "newDiscussion": "Nouvelle discussion",
+    "tabs": {
+      "label": "Fenêtres ouvertes",
+      "close": "Fermer",
+      "waiting": "T'attend"
+    },
     "moreTalks_one": "Voir l'autre discussion",
     "moreTalks_other": "Voir les {{count}} autres",
     "lessTalks": "Replier",

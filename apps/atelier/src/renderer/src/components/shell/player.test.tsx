@@ -30,7 +30,7 @@ describe('SidebarPlayer', () => {
     const { container, getByText } = render(<SidebarPlayer />)
     await act(async () => undefined)
     expect(getByText('Mirya')).toBeTruthy()
-    expect(getByText('Lóni Alma')).toBeTruthy()
+    expect(getByText('· Lóni Alma')).toBeTruthy()
     expect(container.querySelector('.player-eq')?.hasAttribute('data-playing')).toBe(true)
     cleanup()
     withSpotify([song({ playing: false })])
