@@ -7,7 +7,7 @@ import { MissionDashboard } from './dashboard'
 import type { Ctx } from '@/components/mission/types'
 import { missionId, missionState, StopAll } from '@/components/mission/header'
 import type { FeedMark } from '@/components/conversation/blocks'
-import { ChevronRight, Copy, FolderFill, FolderOpen, GitBranch, ImagesFill, InfoFill, NotebookFill, PulseFill, Rocket, RocketLaunchFill, TicketFill, X, type LucideIcon } from '@/components/ui/icons'
+import { ChevronRight, Copy, FolderOpen, GitBranch, ImagesFill, InfoFill, NotebookFill, PulseFill, Rocket, RocketLaunchFill, TicketFill, X, type LucideIcon } from '@/components/ui/icons'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Count, Pill } from '@/components/ui/pill'
 import { Button } from '@/components/ui/button'
@@ -157,7 +157,8 @@ function MissionDetails({ mission: m, projectName, diff, onReleases }: { mission
 
 /** The views the right panel opens: the tickets, the agents' journal, the files, the releases, the note, the gallery. */
 export type PaneView = 'tickets' | 'feed' | 'files' | 'releases' | 'note' | 'gallery'
-const PANE_VIEWS: [PaneView, LucideIcon][] = [['tickets', TicketFill], ['feed', PulseFill], ['files', FolderFill], ['releases', RocketLaunchFill], ['note', NotebookFill], ['gallery', ImagesFill]]
+// Its folder has no icon here: the head's git chip opens it, as in a discussion (Theo, 2026-11-06: « cohérence UX »).
+const PANE_VIEWS: [Exclude<PaneView, 'files'>, LucideIcon][] = [['tickets', TicketFill], ['feed', PulseFill], ['releases', RocketLaunchFill], ['note', NotebookFill], ['gallery', ImagesFill]]
 /** The views in the head's order: ⌘1 opens the first, ⌃Tab steps to the next. */
 export const PANE_ORDER: PaneView[] = PANE_VIEWS.map(([id]) => id)
 

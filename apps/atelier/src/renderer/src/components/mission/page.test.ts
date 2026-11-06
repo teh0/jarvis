@@ -10,7 +10,7 @@ describe("a mission's panel from the keyboard", () => {
     // A French keyboard gives « & » and « é » without ⇧: the key's place is what counts.
     expect(paneOfKey(key({ code: 'Digit1', key: '&', metaKey: true }), null)).toBe('tickets')
     expect(paneOfKey(key({ code: 'Digit2', key: 'é', metaKey: true }), 'tickets')).toBe('feed')
-    expect(paneOfKey(key({ code: 'Numpad6', key: '6', ctrlKey: true }), null)).toBe('gallery')
+    expect(paneOfKey(key({ code: 'Numpad5', key: '5', ctrlKey: true }), null)).toBe('gallery')
     expect(paneOfKey(key({ code: 'Digit1', key: '&', metaKey: true }), 'tickets')).toBeNull()
     expect(paneOfKey(key({ code: 'Digit9', key: 'ç', metaKey: true }), null)).toBeUndefined()
   })

@@ -105,7 +105,6 @@ import {
 import type { Icon as PhosphorIcon } from '@phosphor-icons/react/dist/lib/types'
 import { TicketIcon as PTicket } from '@phosphor-icons/react/dist/csr/Ticket'
 import { PulseIcon as PPulse } from '@phosphor-icons/react/dist/csr/Pulse'
-import { FolderIcon as PFolder } from '@phosphor-icons/react/dist/csr/Folder'
 import { RocketLaunchIcon as PRocketLaunch } from '@phosphor-icons/react/dist/csr/RocketLaunch'
 import { NotebookIcon as PNotebook } from '@phosphor-icons/react/dist/csr/Notebook'
 import { ImagesIcon as PImages } from '@phosphor-icons/react/dist/csr/Images'
@@ -285,7 +284,6 @@ export const PlayFill = filled(PPlay)
 export const PauseFill = filled(PPause)
 export const MusicNotesFill = filled(PMusicNotes)
 export const PulseFill = filled(PPulse)
-export const FolderFill = filled(PFolder)
 export const RocketLaunchFill = filled(PRocketLaunch)
 export const NotebookFill = filled(PNotebook)
 export const ImagesFill = filled(PImages)
