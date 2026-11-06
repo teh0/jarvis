@@ -114,7 +114,9 @@ export default function Browser({
 
   const navigate = (target: string): void => {
     if (!target) return
-    const normalized = /^https?:\/\//i.test(target) ? target : `https://${target}`
+    // An address with its scheme goes as it is — a page of the project's files too (`file://`, the Design page's pieces); a
+    // bare one (`example.com`) is the web's.
+    const normalized = /^(https?|file|about|data):/i.test(target) ? target : `https://${target}`
     setInput(normalized)
     if (!mounted) setStartUrl(normalized)
     else void webviewRef.current?.loadURL(normalized)
