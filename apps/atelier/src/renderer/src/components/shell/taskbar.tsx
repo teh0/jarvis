@@ -152,15 +152,18 @@ export function Taskbar({
         <JarvisMark size={28} />
       </Pressable>
       <span aria-hidden className="mx-1 h-6 w-px shrink-0 bg-border-subtle" />
-      <nav aria-label={t('shell.tabs.label')} className="flex h-full min-w-0 flex-1 items-center gap-0.5 overflow-x-auto [scrollbar-width:none]">
-        {tabs.map((p) => {
+      <nav aria-label={t('shell.tabs.label')} className="flex h-full min-w-0 flex-1 items-center gap-px overflow-x-auto [scrollbar-width:none]">
+        {tabs.map((p, i) => {
           const on = samePlace(p, place)
+          // A thin rule before each tab but the first, none beside the lit one, as an OS's taskbar parts its buttons.
+          const rule = i > 0 && !on && !samePlace(tabs[i - 1], place)
           const title = placeTitle(p, v)
           // A conversation by its name; a project's page by its project, its icon saying which page.
           const [name, project] = title.split(' · ')
           const label = p.kind === 'channel' || p.kind === 'new' || !project ? name : project
           return (
             <div key={JSON.stringify(p)} className="group/tab relative flex h-9 min-w-20 max-w-48 flex-1 basis-0">
+              {rule && <span aria-hidden className="pointer-events-none absolute top-1/2 -left-px h-5 w-px -translate-y-1/2 bg-border-normal" />}
               <Pressable
                 onClick={() => onShow(p)}
                 title={title}
