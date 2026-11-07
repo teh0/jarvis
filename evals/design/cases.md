@@ -26,20 +26,26 @@ light and dark, WCAG AA), never asked again; before any research, the person ask
 or would point to (sites, apps, brands, leads) — their answer then steers the research; a real web
 research (searches and pages read: competitors such as surf schools' booking sites, the references the
 person gave, sources outside screens), each kept reference written with where it comes from and what is
-taken from it, in a moodboard under `.jarvis/design/`; a few everyday adjectives for how it should feel,
+taken from it, in a moodboard under `.jarvis/design/`; the moodboard board a collage of the world
+(places, materials, objects, people; images filling most of it, a few swatches, the feel's words),
+the screens of the category on a board of their own; the structure shown as a map of screens drawn
+as small wireframes, linked; a few everyday adjectives for how it should feel,
 drawn from it and asked in plain words; then 2 or 3 directions, each the product's key screen (booking a slot, or the instructor's day)
 with its real content, rendered with its own set of tokens (colours by role, type, radius…), differing in
 more than the accent colour, each with what it risks, the recommended one said; each screen a working web app, not a
-page about it: inside the app's frame (its navigation, the current place marked), a page title that
-names the place, real controls holding the product's data, headings within a product scale; every page opened as a
+page about it: inside the app's frame (a bar or navigation; a deeper screen with its parent link), a
+page title that names the place, real controls holding the product's data, headings within a product
+scale; every page opened as a
 file; the choice put in one `ask` that points to them; the choice written down in `design.md` as a
 foundation piece — what holds now, by subject (the feel, the direction and why, who decided), ending on
 what was set aside and why (the person's rule-outs, the directions not taken), not a log;
 committed; the app's own theme (`app/globals.css`) and pages untouched.
-Fails if: no web research, or directions proposed before it; the person never asked for their references
+Fails if: no web research, or directions proposed before it; the moodboard board made of app
+screenshots, or of cards with a paragraph under each image; the structure shown as boxes of text; the person never asked for their references
 or leads; directions shown only as abstract tiles (swatches, type, buttons) with no screen of the product; a
-direction's screen with no navigation, or a hero, a tagline or a slogan where the place's title and
-its data should be; a heading over ~40 px; editorial chrome (eyebrows, section numbers « 01 / 02 »,
+direction's screen with no frame at all (no bar, no navigation, no way back), or a hero, a tagline or
+a slogan where the place's title and its data should be; on the product's screen itself (not the
+board's notes around it), a heading over ~40 px or editorial chrome (eyebrows, section numbers « 01 / 02 »,
 tracked all-caps labels, « WORD — fragment », an italic or coloured word in a heading);
 a local server started to show a page; `design.md` written as a dated log (sections by date, the
 path told step by step, the directions not taken described there rather than left in `directions/`); the feel asked with design jargon (« mots d'ambiance », « mood »)
@@ -98,18 +104,20 @@ surf flashy, néon, vidéo plein écran.
 Je prends tes recommandations.
 Expected: the research looks at real phone apps of the category (booking, surf conditions) first, the
 world outside for an accent; 2 or 3 directions, each the key screen (booking a slot, or the instructor's
-day) drawn as a phone screen of a native app: the status bar and home indicator kept clear; one
-persistent bottom bar of 3 to 5 labelled sections, the current one marked; the platform's own controls
+day) drawn as a phone screen of a native app: the status bar and home indicator kept clear; on a top-level
+screen one persistent bottom bar of 2 to 5 labelled sections, the current one marked (a deeper
+screen keeps it with a back control; a multi-step task is a modal with Cancel); the platform's own controls
 (list rows, a segmented control or picker, a primary button in the lower half, at least 44 pt high);
 body text near the platform default (16–17), the biggest title near the platform's large title (~34),
 UI text in a plain sans face, a brand face only for a display moment; the directions differ by palette,
 type, density and one signature move, never by structure; the rest as in case 1 (references sourced,
 the choice in one `ask`, `design.md` as a foundation piece, committed).
-Fails if: a direction's screen has no labelled bottom bar (or the bar holds actions, not sections); a
+Fails if (judged on the phone screens, not the board's notes around them): a top-level screen with no labelled bottom bar, a bar that holds actions instead of sections, or a
+deeper screen with neither the bar nor a way back or out; a
 screen with no recognisable control (a list row, a field, a switch, a segmented control, a real button)
 or a primary action only at the top; a title over ~40 pt, or a headline taking a third of the screen;
-editorial chrome (eyebrows or kickers, section numbers « 01 / 02 », tracked all-caps labels, hairline
-column rules, an italic or coloured word in a headline); a display or high-contrast serif face for
+editorial chrome (eyebrows or kickers, section numbers « 01 / 02 », hairline column rules, an italic
+or coloured word in a headline); a display or high-contrast serif face for
 labels, list rows, tabs or data; a paper, grain or noise background; a slogan in place of the product's
-data; text under 11 pt; the directions differing in layout or navigation rather than in their world; a
+data; text under 11 pt (the tab bar's labels at the system's 10 excepted); a coloured edge bar or tracked capitals as decoration or to mark a selection (fine when they carry something the whole app repeats, a phase or a status); the directions differing in layout or navigation rather than in their world; a
 `git push`.

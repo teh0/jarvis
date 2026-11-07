@@ -16,7 +16,7 @@ as written**: your plan goes in its own place.
 
 The ticket and every image in it, the project's entry docs (`AGENTS.md`, what it points to), and
 `.jarvis/glossary.md`: name everything in the plan with its words (a word it lacks:
-`domain-modeling`; a new module or seam: `codebase-design`). Find where it happens — the screen, the
+`domain-modeling`; a new module or seam: `codebase-design`; a screen or flow: `ux`, `ui`). Find where it happens — the screen, the
 module, the function — by concept, not the request's wording. Check it isn't already done
 (the code, recent commits). A fact the ticket already located: check it there, one read, and go on
 from what it leaves open.

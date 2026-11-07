@@ -41,7 +41,9 @@
     "./skills/domain-modeling",
     "./skills/codebase-design",
     "./skills/research",
-    "./skills/design"
+    "./skills/design",
+    "./skills/ux",
+    "./skills/ui"
   ],
   "agents": [
     "./agents/investigator.md",

@@ -18,6 +18,20 @@ design:
           title: Ce que j'ai trouvé
           by: human
           next: { à corriger: read }
+    structure:
+      title: La structure
+      when: the product's sections and key screens are not settled yet — no mockup or app already shows them
+      by: jarvis
+      steps:
+        map:
+          title: La structure
+          by: jarvis
+          uses: [design, ux]
+          next: check
+        check:
+          title: Ta structure
+          by: human
+          next: { à revoir: map }
     direction:
       title: La direction
       when: no direction is decided yet — nothing validated in a mockup, a brand guide or the code, or the person asks for a new one
@@ -35,7 +49,7 @@ design:
         directions:
           title: Les directions
           by: jarvis
-          uses: [design]
+          uses: [design, ui]
           next: choice
         choice:
           title: Ton choix
@@ -55,7 +69,7 @@ design:
     components:
       title: Les composants
       by: jarvis
-      uses: [design]
+      uses: [design, ui]
       next: test
     test:
       title: Ton test

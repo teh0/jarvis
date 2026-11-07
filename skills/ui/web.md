@@ -1,6 +1,6 @@
 # A web app's screen
 
-Read with `screens.md` when the product is used in a browser, a phone-first one too. Sources: GitHub
+The frame of anything used in a browser, a phone-first app too. Sources: GitHub
 Primer, IBM Carbon, Vercel's Web Interface Guidelines, WCAG 2.2, Impeccable (`adapt`), Apple's
 Human Interface Guidelines (sidebars, toolbars).
 
@@ -37,4 +37,5 @@ Human Interface Guidelines (sidebars, toolbars).
 ## Controls
 
 12. Button, link, field with its label, select, checkbox, tabs, menu, dialog, table, toast: the
-    web's own; a dialog only when focus must be held, with a close and Esc.
+    web's own, the project's component kit if it has one; a dialog only when focus must be held,
+    with a close and Esc.

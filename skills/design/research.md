@@ -19,11 +19,11 @@ Look at every image you keep (fetch it, read it); a description you didn't check
 
 `.jarvis/design/moodboard.md`, one line per reference: the image (its URL, or the file in
 `moodboard/`), where it comes from, and **what you take from it** (« the faded sand grounds », « type
-set big and calm »). Group them by what they bring (colour, type, imagery, layout). Render it as a page
-(`moodboard/index.html`, the images in a grid, each with its line) and show it.
+set big and calm »). Then two boards, as `boards.md` composes them: the moodboard, the world only;
+the screens of its kind, apart. Show both.
 
 Then draw from it 4–5 adjectives for how the product should feel to use (« calm, precise, warm »):
 everyday words the person could say of it themselves, never a visual choice under a name of your own. Ask
-it in their words, « what should it feel like to use? », the board beside: what speaks to them, what
+it in their words, « what should it feel like to use? », never « ambiance » or « mood », the board beside: what speaks to them, what
 doesn't. Their reaction is written in `design.md`; « à creuser » sends
 you back to the research with what to look for.
