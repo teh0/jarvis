@@ -9,8 +9,8 @@ Search where the people the product serves already look, not just « nice design
 - **The person's leads**: every site, app or brand they gave, opened and looked at.
 - **Outside screens**: the world of the users (posters, signage, objects, places, print) — where a
   direction gets its own voice. A product people use daily (an app, a tool) keeps the codes of its
-  kind of interface: its references are interfaces first, the world outside lends an accent, never
-  the layout.
+  kind of interface: its references are real screens of apps of its kind first; the world outside lends the
+  palette, the type or one signature move, never the layout, the navigation or the controls.
 
 Look at every image you keep (fetch it, read it); a description you didn't check is memory. Keep
 12–20.

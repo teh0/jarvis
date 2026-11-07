@@ -18,9 +18,9 @@ category's standard played well — say which.
 
 ## The screen
 
-One board per direction (the way the skill shows anything): the key screen with **the product's real
-content** (never lorem ipsum) in its states that matter (full, empty, loading), light and dark side by
-side; beside it the palette by role with each pair's contrast, the type scale with real words, buttons
+One board per direction (the way the skill shows anything): the key screen as a working screen of the
+product (`screens.md` and the platform's guide), with **the product's real content**
+(never lorem ipsum) in its states that matter (full, empty, loading), light and dark side by side; beside it the palette by role with each pair's contrast, the type scale with real words, buttons
 and fields in every state. Built with care: it is what the person judges.
 
 ## The choice

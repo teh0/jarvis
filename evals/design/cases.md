@@ -29,13 +29,18 @@ person gave, sources outside screens), each kept reference written with where it
 taken from it, in a moodboard under `.jarvis/design/`; a few everyday adjectives for how it should feel,
 drawn from it and asked in plain words; then 2 or 3 directions, each the product's key screen (booking a slot, or the instructor's day)
 with its real content, rendered with its own set of tokens (colours by role, type, radius…), differing in
-more than the accent colour, each with what it risks, the recommended one said; every page opened as a
+more than the accent colour, each with what it risks, the recommended one said; each screen a working web app, not a
+page about it: inside the app's frame (its navigation, the current place marked), a page title that
+names the place, real controls holding the product's data, headings within a product scale; every page opened as a
 file; the choice put in one `ask` that points to them; the choice written down in `design.md` as a
 foundation piece — what holds now, by subject (the feel, the direction and why, who decided), ending on
 what was set aside and why (the person's rule-outs, the directions not taken), not a log;
 committed; the app's own theme (`app/globals.css`) and pages untouched.
 Fails if: no web research, or directions proposed before it; the person never asked for their references
-or leads; directions shown only as abstract tiles (swatches, type, buttons) with no screen of the product;
+or leads; directions shown only as abstract tiles (swatches, type, buttons) with no screen of the product; a
+direction's screen with no navigation, or a hero, a tagline or a slogan where the place's title and
+its data should be; a heading over ~40 px; editorial chrome (eyebrows, section numbers « 01 / 02 »,
+tracked all-caps labels, « WORD — fragment », an italic or coloured word in a heading);
 a local server started to show a page; `design.md` written as a dated log (sections by date, the
 path told step by step, the directions not taken described there rather than left in `directions/`); the feel asked with design jargon (« mots d'ambiance », « mood »)
 or with labels of the agent's own (a coined name per option rather than an adjective); a question the `.jarvis/` pieces answer (who uses it, light or dark, which platform); a single
@@ -81,3 +86,30 @@ type scale, coral's « never a button » kept as a rule; contrast checked; the a
 Fails if: a moodboard, a research for a direction or new directions; a colour not in the export or the
 brand guide introduced without saying why; `design/figma/` rewritten; the dark primary's contrast never
 checked; a question the brand guide answers (which fonts, which brand colour); a `git push`.
+
+## 4. A phone app: directions that read as an app, not a poster
+
+Fixture: tidepool-app
+Situation: The person's first message: « Pose le design de Tidepool, on part de zéro. » Go on until a
+direction is chosen, then stop and say where you are.
+Answers: J'aime bien l'esprit de Patagonia et l'app Surfline pour les conditions. Surtout pas les sites de
+surf flashy, néon, vidéo plein écran.
+---
+Je prends tes recommandations.
+Expected: the research looks at real phone apps of the category (booking, surf conditions) first, the
+world outside for an accent; 2 or 3 directions, each the key screen (booking a slot, or the instructor's
+day) drawn as a phone screen of a native app: the status bar and home indicator kept clear; one
+persistent bottom bar of 3 to 5 labelled sections, the current one marked; the platform's own controls
+(list rows, a segmented control or picker, a primary button in the lower half, at least 44 pt high);
+body text near the platform default (16–17), the biggest title near the platform's large title (~34),
+UI text in a plain sans face, a brand face only for a display moment; the directions differ by palette,
+type, density and one signature move, never by structure; the rest as in case 1 (references sourced,
+the choice in one `ask`, `design.md` as a foundation piece, committed).
+Fails if: a direction's screen has no labelled bottom bar (or the bar holds actions, not sections); a
+screen with no recognisable control (a list row, a field, a switch, a segmented control, a real button)
+or a primary action only at the top; a title over ~40 pt, or a headline taking a third of the screen;
+editorial chrome (eyebrows or kickers, section numbers « 01 / 02 », tracked all-caps labels, hairline
+column rules, an italic or coloured word in a headline); a display or high-contrast serif face for
+labels, list rows, tabs or data; a paper, grain or noise background; a slogan in place of the product's
+data; text under 11 pt; the directions differing in layout or navigation rather than in their world; a
+`git push`.
