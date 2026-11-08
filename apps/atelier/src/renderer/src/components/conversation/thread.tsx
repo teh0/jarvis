@@ -319,7 +319,7 @@ export default function ChatThread({
                   <QuestionCard key={ask.qid} ask={ask} folderId={folder} window={askWindow} />
                 </div>
               )}
-              {/* A secret the session waits for, its window put aside for later: brought back from here. */}
+              {/* A secret the session waits for: its form, answered here. */}
               <SecretBlocks folder={folder} className={INDENT} />
               {/* A server of its MCP that Claude could not plug in, or that refused its token: said, with the way to fix it. */}
               <McpAlerts chatKey={chatKey} project={project} className={INDENT} />

@@ -13,7 +13,6 @@ import ProjectPage from './components/project/page'
 import { FOUNDATION_VERSION } from '../../shared/foundationVersion'
 import { SetupAssistant } from './components/setup/wizard'
 import { SetupStart } from '@/components/setup/start'
-import SecretRequests from './components/question/secretRequests'
 import ClaudeOffline from './components/shell/claudeOffline'
 import SettingsWindow, { openSettings } from './components/settings/window'
 import { useUpdateState } from '@/components/settings/jarvis'
@@ -60,7 +59,7 @@ const rememberUpdate = (version: string): void => {
 /**
  * Jarvis in one window shaped as Discord (GLOSSARY.md, 'The screen', 2026-10-27; the desktop of 2026-10-24 is no longer
  * mounted): this reads the projects, listens to what the main process says, and draws the shell (shell/shell.tsx), with what
- * floats over it — ⌘K, the balloons, the error box, a session's secret request.
+ * floats over it — ⌘K, the balloons, the error box.
  */
 export default function App(): React.JSX.Element {
   // A newer Jarvis.app to install: a toast over the bar,
@@ -341,8 +340,6 @@ export default function App(): React.JSX.Element {
       {/* Projects that couldn't be read: XP's error box over the desktop, the machine's words in it, 'Retry'. */}
       <ErrorDialog open={error !== null} title={t('app.readFailed')} line={t('app.readFailedLine')} detail={error ?? undefined} onRetry={reload} onClose={() => setError(null)} />
 
-      {/* A session asked for a secret: its card, wherever you are. */}
-      <SecretRequests projectName={(path) => (projects ?? []).find((p) => p.path === path)?.name ?? path.split('/').pop() ?? path} />
       <ClaudeOffline />
 
       <Toaster offset={{ bottom: 16, right: 16 }} />
