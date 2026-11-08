@@ -193,6 +193,13 @@ async function saveDocument(mcp: string, file: string, session: string | undefin
     .catch(() => undefined)
 }
 
+/**
+ * The MCP sessions already shown the panel. The editor switching files was the only cue: a session drawing in the file
+ * the editor already had open drew unseen (aso-trendy, 2026-11-08: its structure map, the design tab never opened).
+ * Now a session's first change shows it too — once, so later calls don't pull the panel back in front.
+ */
+const shown = new Set<string>()
+
 export async function startDesignRelay(data: string, show: (url: string, project: string) => void): Promise<void> {
   if (relay || !findDesignTool(data)) return
   const server = http.createServer((req, res) => {
@@ -207,14 +214,17 @@ export async function startDesignRelay(data: string, show: (url: string, project
       const body = Buffer.concat(chunks)
       void openDesign(project, data).then((at) => {
         if (!('url' in at)) return void res.writeHead(503).end('the design tool is not installed')
-        if (running?.file !== before) show(at.url, project)
+        const asked = req.headers['mcp-session-id'] as string | undefined
+        const changes = req.method === 'POST' && changesDocument(body.toString('utf8'))
+        if (running?.file !== before || (changes && asked && !shown.has(asked))) show(at.url, project)
+        if (changes && asked) shown.add(asked)
         const file = running?.file
         const up = new URL(at.mcp)
         const out = http.request({ host: up.hostname, port: up.port, path: up.pathname + (m[2]?.replace(/^\/mcp/, '') ?? ''), method: req.method, headers: { ...req.headers, host: up.host } }, (r) => {
           res.writeHead(r.statusCode ?? 502, r.headers)
           r.pipe(res)
           const session = (r.headers['mcp-session-id'] as string | undefined) ?? (req.headers['mcp-session-id'] as string | undefined)
-          if (file && req.method === 'POST' && changesDocument(body.toString('utf8'))) r.on('end', () => void saveDocument(at.mcp, file, session))
+          if (file && changes) r.on('end', () => void saveDocument(at.mcp, file, session))
         })
         out.on('error', () => res.headersSent || res.writeHead(502).end())
         out.end(body)
