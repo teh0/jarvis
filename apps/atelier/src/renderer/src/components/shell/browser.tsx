@@ -19,6 +19,14 @@ import { EmptyState } from '@/components/ui/empty-state'
  * extension of the app.
  */
 
+/**
+ * The width a page is laid out at, at least: the panel beside a conversation is about 420 px, and sites gave it their
+ * phone layout — research on the web saw nothing of a desktop page (Theo, 2026-11-08: « il l'affiche presque en mode
+ * responsive »). Narrower, the page keeps this width and is scaled down to fit, like a thumbnail; the session's
+ * screenshots are taken at it. A phone is the device panel's.
+ */
+const DESKTOP = 1280
+
 type WebviewElement = HTMLElement & {
   reload: () => void
   goBack: () => void
@@ -65,6 +73,17 @@ export default function Browser({
   // one is typed.
   const [startUrl, setStartUrl] = useState(url)
   const mounted = startUrl !== ''
+  // The page's box, to scale a desktop width into it (`DESKTOP`); a tool that is a web app keeps the panel's size.
+  const boxRef = useRef<HTMLDivElement | null>(null)
+  const [box, setBox] = useState({ width: 0, height: 0 })
+  useEffect(() => {
+    const el = boxRef.current
+    if (!el || bare) return
+    const observer = new ResizeObserver(([e]) => setBox({ width: e.contentRect.width, height: e.contentRect.height }))
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [bare])
+  const scale = !bare && box.width > 0 && box.width < DESKTOP ? box.width / DESKTOP : 1
 
   useEffect(() => {
     const v = webviewRef.current
@@ -166,7 +185,7 @@ export default function Browser({
         </Button>
       </div>
 
-      <div className="relative min-h-0 flex-1 bg-surface-high">
+      <div ref={boxRef} className="relative min-h-0 flex-1 overflow-hidden bg-surface-high">
         {!mounted && (
           <div className="absolute inset-0 flex flex-col bg-surface-high">
             <EmptyState icon={Globe}>{t('browser.noPage')}</EmptyState>
@@ -180,7 +199,8 @@ export default function Browser({
              attribute, hence the widened object rather than redeclaring the
              type, which conflicted. */
           {...({ partition: `persist:apercu-${ticket}` } as Record<string, string>)}
-          className={cn('size-full', loadError && 'invisible')}
+          className={cn(scale === 1 && 'size-full', loadError && 'invisible')}
+          style={scale === 1 ? undefined : { width: DESKTOP, height: box.height / scale, transform: `scale(${scale})`, transformOrigin: '0 0' }}
         />}
         {loadError !== '' && (
           <div className="absolute inset-0 flex flex-col bg-surface-high">
