@@ -5,6 +5,15 @@ with paragraphs, grey boxes, badges) tells them nothing of a world. Drawn from d
 Behance and studio case studies (veille of 2026-11-07); whatever the medium, the design tool or a
 page opened as a file.
 
+## In the design file
+
+- **One page per part**, named in the person's language after its step (« Moodboard », « Structure »,
+  « Directions », « Composants »): `add_page`, then `rename_page`. Each board goes on its part's page.
+- **A photo is embedded**: an `image` node whose `src` is the image itself as a data URL
+  (`data:image/jpeg;base64,…`), resized first to about twice the size it is shown at. The tool
+  renders neither a file path nor a web address: an empty frame in `get_screenshot` means the image
+  did not load, never that the tool can't hold photos.
+
 ## The moodboard: the world
 
 The product's universe, never its screens.
