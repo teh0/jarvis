@@ -3,7 +3,7 @@ import http from 'node:http'
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { changesDocument, designDoor, designFile, findDesignTool } from './designEditor'
+import { changesDocument, designDoor, designFile, findDesignTool, patchBridge } from './designEditor'
 
 const listen = (s: http.Server): Promise<number> => new Promise((done) => s.listen(0, '127.0.0.1', () => done((s.address() as { port: number }).port)))
 const get = (port: number, path: string): Promise<{ status: number; body: string; type: string }> =>
@@ -78,6 +78,80 @@ describe('the design tool', () => {
     writeFileSync(file, '{"kept":true}')
     designFile(project)
     expect(readFileSync(file, 'utf8')).toBe('{"kept":true}')
+  })
+})
+
+// The lines of OpenPencil 0.8.5's op_ck_bridge.js the weights patch rewrites, as they are upstream.
+const BRIDGE_SOURCE = [
+  'export async function opCkInit(canvasId) {',
+  "  const CK = await CanvasKitInit({ locateFile: (f) => '/canvaskit/' + f });",
+  '  const registeredFamilyFont = (key, tf, sz, italic) => {',
+  "    const cacheKey = key + '\\n' + sz;",
+  '    let f = registeredFamilyFontCache.get(cacheKey);',
+  '    if (!f) {',
+  '      f = new CK.Font(tf, sz);',
+  '    }',
+  '  };',
+  '    drawText(t, family, x, y, sz, weight, italic, r, g, b, a) {',
+  '      const p = fillPaint(r, g, b, a);',
+  '      if (weight >= 600 && isPaintStyle(CK.PaintStyle.StrokeAndFill)) {',
+  '        setPaintStyle(p, CK.PaintStyle.StrokeAndFill);',
+  '        p.setStrokeWidth(sz * 0.06);',
+  '      }',
+  '      let cx = x;',
+  '      for (const seg of covSegs) {',
+  '          const f = registeredFamilyFont(familyEntry.key, familyEntry.tf, sz, italic);',
+  '      }',
+  '    },',
+  '            includeFontMetrics(registeredFamilyFont(familyEntry.key, familyEntry.tf, sz, italic));',
+  '          const f = registeredFamilyFont(familyEntry.key, familyEntry.tf, sz, italic);',
+  '}',
+  '',
+].join('\n')
+const BRIDGE_PATH = '/pkg/snippets/op-host-web-0123/src/op_ck_bridge.js'
+
+describe('the font weights patch', () => {
+  it('gives every bundled-family font the weight, and drops the faux bold over a real heavy face', () => {
+    const out = patchBridge(BRIDGE_SOURCE)
+    expect(out).not.toBeNull()
+    expect(out).toContain("fetch('/jarvis-fonts/manifest.json')")
+    expect(out).toContain('const registeredFamilyFont = (key, tf, sz, italic, weight, entry) => {')
+    expect(out).toContain('f = new CK.Font(face ? face.tf : tf, sz);')
+    expect(out!.split('registeredFamilyFont(familyEntry.key, familyEntry.tf, sz, italic, weight, familyEntry)')).toHaveLength(4)
+    expect(out).toContain('if (!jarvisWeightFace(familyEntry, weight) && weight >= 600')
+    expect(out).not.toContain('registeredFamilyFont(familyEntry.key, familyEntry.tf, sz, italic)')
+  })
+
+  it("leaves a bridge it doesn't recognize alone", () => {
+    expect(patchBridge(BRIDGE_SOURCE.replace('const cacheKey', 'const key2'))).toBeNull()
+    expect(patchBridge(BRIDGE_SOURCE.replace('          const f = registeredFamilyFont(familyEntry.key, familyEntry.tf, sz, italic);\n}', '}'))).toBeNull()
+  })
+
+  it('serves the bridge patched, or as it is when it no longer matches', async () => {
+    let source = BRIDGE_SOURCE
+    const upstream = http.createServer((req, res) => res.end(req.url === BRIDGE_PATH ? source : 'other'))
+    servers.push(upstream)
+    const door = designDoor(bundle(), await listen(upstream))
+    servers.push(door)
+    const port = await listen(door)
+    expect(await get(port, BRIDGE_PATH)).toMatchObject({ status: 200, body: patchBridge(BRIDGE_SOURCE), type: 'text/javascript' })
+    source = 'export const changed = true\n'
+    expect(await get(port, BRIDGE_PATH)).toMatchObject({ status: 200, body: source })
+  })
+
+  it('serves the static weights, and nothing outside their folder', async () => {
+    const dir = bundle()
+    const fonts = join(dir, 'fonts')
+    mkdirSync(fonts)
+    writeFileSync(join(fonts, 'manifest.json'), '{"manrope":{"600":"Manrope-VF-600.ttf"}}')
+    writeFileSync(join(fonts, 'Manrope-VF-600.ttf'), 'ttf')
+    const door = designDoor(dir, 1, fonts)
+    servers.push(door)
+    const port = await listen(door)
+    expect(await get(port, '/jarvis-fonts/manifest.json')).toMatchObject({ status: 200, type: 'application/json' })
+    expect(await get(port, '/jarvis-fonts/Manrope-VF-600.ttf')).toMatchObject({ status: 200, body: 'ttf', type: 'font/ttf' })
+    for (const path of ['/jarvis-fonts/../secret.txt', '/jarvis-fonts/%2e%2e/secret.txt', '/jarvis-fonts/..%2fsecret.txt']) expect((await get(port, path)).body).not.toBe('no')
+    expect((await get(port, '/jarvis-fonts/missing.ttf')).status).toBe(404)
   })
 })
 

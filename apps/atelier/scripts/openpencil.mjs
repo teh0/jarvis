@@ -1,12 +1,15 @@
 // The design tool for Jarvis (main/designEditor.ts): OpenPencil's macOS app and its editor's web build, in
 // ~/.jarvis/openpencil (or the folder given). The app comes from the release's .dmg, checked against the release's
 // SHA256SUMS; the web build isn't in the release, so it is copied out of the project's web image (Docker needed once).
-//   node scripts/openpencil.mjs [folder] [--version 0.8.5]
+// Then the static weights of its variable fonts (scripts/openpencil-weights.py, run with uv): the editor can't vary
+// them itself, see BRIDGE_EDITS in main/designEditor.ts. `--weights` makes only those, for a copy already there.
+//   node scripts/openpencil.mjs [folder] [--version 0.8.5] [--weights]
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir, arch } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 const args = process.argv.slice(2)
 const at = args.indexOf('--version')
@@ -14,6 +17,20 @@ const version = at >= 0 ? args[at + 1] : '0.8.5'
 const dest = args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--version') ?? join(homedir(), '.jarvis', 'openpencil')
 const release = `https://github.com/zseven-w/openpencil/releases/download/v${version}`
 const run = (cmd, a, opts = {}) => execFileSync(cmd, a, { stdio: ['ignore', 'pipe', 'inherit'], encoding: 'utf8', ...opts })
+
+/** Every bundled variable font at each of its weights, in `jarvis-fonts/` beside the web build. */
+function weights() {
+  console.log('· static font weights')
+  const out = join(dest, 'jarvis-fonts')
+  rmSync(out, { recursive: true, force: true })
+  const script = join(dirname(fileURLToPath(import.meta.url)), 'openpencil-weights.py')
+  run('uv', ['run', '--quiet', '--with', 'fonttools', 'python', script, join(dest, 'web-bundle', 'assets', 'fonts'), out], { stdio: ['ignore', 'inherit', 'inherit'] })
+}
+
+if (args.includes('--weights')) {
+  weights()
+  process.exit(0)
+}
 
 mkdirSync(dest, { recursive: true })
 const work = mkdtempSync(join(tmpdir(), 'openpencil-'))
@@ -45,6 +62,7 @@ try {
     run('docker', ['rm', box])
   }
   if (!existsSync(join(dest, 'web-bundle', 'canvaskit', 'canvaskit.js'))) throw new Error('the web build has no canvaskit/')
+  weights()
   writeFileSync(join(dest, 'VERSION'), `${version}\n`)
   console.log(`OpenPencil ${version} in ${dest}`)
 } finally {

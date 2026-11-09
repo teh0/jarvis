@@ -3,7 +3,7 @@ import { createReadStream, existsSync, mkdirSync, readdirSync, statSync, writeFi
 import http from 'node:http'
 import net from 'node:net'
 import { homedir } from 'node:os'
-import { basename, extname, join, normalize, sep } from 'node:path'
+import { basename, dirname, extname, join, normalize, sep } from 'node:path'
 
 /**
  * The design tool (Theo, 2026-11-05: « intégrer le figma like dans le menu des outils »): OpenPencil's editor, open
@@ -16,7 +16,7 @@ import { basename, extname, join, normalize, sep } from 'node:path'
 /** Where OpenPencil is found: its app and the editor's web build (extracted from its web image, see scripts/). */
 export type DesignTool = { bin: string; bundle: string }
 
-const TYPES: Record<string, string> = { '.js': 'text/javascript', '.wasm': 'application/wasm', '.json': 'application/json' }
+const TYPES: Record<string, string> = { '.js': 'text/javascript', '.wasm': 'application/wasm', '.json': 'application/json', '.ttf': 'font/ttf' }
 
 /** The app and the web build, from the environment, or Jarvis's own folder, or the Applications. */
 export function findDesignTool(data: string, home = homedir()): DesignTool | null {
@@ -39,16 +39,126 @@ const freePort = (): Promise<number> =>
     })
   })
 
-/** The door in front of the editor: `/canvaskit/` from the web build, everything else (the page, its MCP) upstream. */
-export function designDoor(bundle: string, upstream: number): http.Server {
-  const root = normalize(join(bundle, 'canvaskit'))
+/**
+ * Real font weights in the editor. OpenPencil 0.8.5 draws a bundled family (Manrope, Inter…) with one CanvasKit
+ * typeface made from its variable .ttf, and CanvasKit 0.40 can't set a variation on a `CK.Font`: every weight came
+ * out at the font's default instance — Manrope all ExtraLight, Inter never bold, only a faux bold stroke past 600.
+ * Jarvis makes static instances per weight at install (scripts/openpencil-weights.py, in `jarvis-fonts/` beside the
+ * web build) and the door serves the editor's text bridge with this patch: a bundled family's text picks the nearest
+ * static weight — loaded on first use, synchronously, so the layout's measures and the drawing always use the same
+ * face — and drops the faux bold when it has a real one. Anything else (imported, system fonts) is left as it was.
+ * Every edit must find its anchor exactly as many times as expected, or the bridge is served unchanged: an OpenPencil
+ * update that moves this code loses the weights, never the editor.
+ */
+const BRIDGE_EDITS: { find: string; replace: string; count: number }[] = [
+  {
+    find: "  const CK = await CanvasKitInit({ locateFile: (f) => '/canvaskit/' + f });\n",
+    replace:
+      "  const CK = await CanvasKitInit({ locateFile: (f) => '/canvaskit/' + f });\n" +
+      "  // Jarvis: the static weights of the bundled variable fonts, served by Jarvis's door ({ family: { weight: file } }).\n" +
+      "  const jarvisFontManifest = await fetch('/jarvis-fonts/manifest.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));\n",
+    count: 1,
+  },
+  {
+    find: "  const registeredFamilyFont = (key, tf, sz, italic) => {\n    const cacheKey = key + '\\n' + sz;\n    let f = registeredFamilyFontCache.get(cacheKey);\n    if (!f) {\n      f = new CK.Font(tf, sz);\n",
+    replace: [
+      '  // Jarvis: the static face nearest `weight` for a bundled family, or null (then the variable face, as before).',
+      '  // Loaded on first use with a synchronous request so measure and draw never disagree while it arrives.',
+      '  const jarvisWeightFaces = new Map();',
+      '  const jarvisWeightFace = (entry, weight) => {',
+      "    if (!entry || entry.source !== 'bundled') return null;",
+      '    const files = jarvisFontManifest && jarvisFontManifest[entry.familyKey];',
+      '    if (!files) return null;',
+      '    const want = Number(weight) || 400;',
+      '    let best = null;',
+      '    for (const w of Object.keys(files).map(Number)) if (best === null || Math.abs(w - want) < Math.abs(best - want)) best = w;',
+      '    if (best === null) return null;',
+      "    const id = entry.familyKey + '\\n' + best;",
+      '    if (!jarvisWeightFaces.has(id)) {',
+      '      let tf = null;',
+      '      try {',
+      '        const xhr = new XMLHttpRequest();',
+      "        xhr.open('GET', '/jarvis-fonts/' + encodeURIComponent(files[best]), false);",
+      "        xhr.overrideMimeType('text/plain; charset=x-user-defined');",
+      '        xhr.send();',
+      '        if (xhr.status === 200) {',
+      '          const s = xhr.responseText;',
+      '          const bytes = new Uint8Array(s.length);',
+      '          for (let i = 0; i < s.length; i++) bytes[i] = s.charCodeAt(i) & 0xff;',
+      '          tf = CK.Typeface.MakeFreeTypeFaceFromData(bytes.buffer);',
+      '        }',
+      '      } catch (e) {',
+      '        tf = null;',
+      '      }',
+      '      jarvisWeightFaces.set(id, tf ? { weight: best, tf } : null);',
+      '    }',
+      '    return jarvisWeightFaces.get(id);',
+      '  };',
+      '  const registeredFamilyFont = (key, tf, sz, italic, weight, entry) => {',
+      '    const face = jarvisWeightFace(entry, weight);',
+      "    const cacheKey = key + '\\n' + sz + (face ? '\\n' + face.weight : '');",
+      '    let f = registeredFamilyFontCache.get(cacheKey);',
+      '    if (!f) {',
+      '      f = new CK.Font(face ? face.tf : tf, sz);',
+      '',
+    ].join('\n'),
+    count: 1,
+  },
+  // Draw, line metrics and measure: the same face, chosen by the same weight.
+  { find: 'registeredFamilyFont(familyEntry.key, familyEntry.tf, sz, italic)', replace: 'registeredFamilyFont(familyEntry.key, familyEntry.tf, sz, italic, weight, familyEntry)', count: 3 },
+  // A real heavy face needs no faux bold on top.
+  {
+    find: '      const p = fillPaint(r, g, b, a);\n      if (weight >= 600 && isPaintStyle(CK.PaintStyle.StrokeAndFill)) {\n        setPaintStyle(p, CK.PaintStyle.StrokeAndFill);\n        p.setStrokeWidth(sz * 0.06);\n      }\n      let cx = x;\n      for (const seg of covSegs) {\n',
+    replace: '      const p = fillPaint(r, g, b, a);\n      if (!jarvisWeightFace(familyEntry, weight) && weight >= 600 && isPaintStyle(CK.PaintStyle.StrokeAndFill)) {\n        setPaintStyle(p, CK.PaintStyle.StrokeAndFill);\n        p.setStrokeWidth(sz * 0.06);\n      }\n      let cx = x;\n      for (const seg of covSegs) {\n',
+    count: 1,
+  },
+]
+
+/** The editor's text bridge with Jarvis's weights, or null when it isn't the code the patch was written for. */
+export function patchBridge(source: string): string | null {
+  let out = source
+  for (const edit of BRIDGE_EDITS) {
+    if (out.split(edit.find).length - 1 !== edit.count) return null
+    out = out.split(edit.find).join(edit.replace)
+  }
+  return out
+}
+
+const BRIDGE = /\/snippets\/[^/]+\/src\/op_ck_bridge\.js$/
+
+/**
+ * The door in front of the editor: `/canvaskit/` from the web build, `/jarvis-fonts/` from the static weights, the
+ * text bridge patched (see `BRIDGE_EDITS`), everything else (the page, its MCP) upstream.
+ */
+export function designDoor(bundle: string, upstream: number, fonts = join(dirname(bundle), 'jarvis-fonts')): http.Server {
+  const roots: [string, string][] = [['/canvaskit/', normalize(join(bundle, 'canvaskit'))], ['/jarvis-fonts/', normalize(fonts)]]
   const door = http.createServer((req, res) => {
     const path = decodeURIComponent(new URL(req.url ?? '/', 'http://door').pathname)
-    if (path.startsWith('/canvaskit/')) {
-      const file = normalize(join(bundle, path))
+    const served = roots.find(([prefix]) => path.startsWith(prefix))
+    if (served) {
+      const [prefix, root] = served
+      const file = normalize(join(root, path.slice(prefix.length)))
       if (!file.startsWith(root + sep) || !existsSync(file) || !statSync(file).isFile()) return void res.writeHead(404).end()
       res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' })
       return void createReadStream(file).pipe(res)
+    }
+    if (req.method === 'GET' && BRIDGE.test(path)) {
+      // Asked whole and plain (no cache validation, no compression), so there is always a text to patch.
+      const headers = { ...req.headers }
+      for (const h of ['accept-encoding', 'if-none-match', 'if-modified-since']) delete headers[h]
+      const up = http.request({ host: '127.0.0.1', port: upstream, path: req.url, method: 'GET', headers }, (r) => {
+        const chunks: Buffer[] = []
+        r.on('data', (c: Buffer) => chunks.push(c))
+        r.on('end', () => {
+          const source = Buffer.concat(chunks).toString('utf8')
+          const patched = r.statusCode === 200 ? patchBridge(source) : null
+          if (r.statusCode === 200 && patched === null) console.warn('[design] the editor text bridge changed: served unpatched, font weights stay as OpenPencil draws them')
+          res.writeHead(r.statusCode ?? 502, { 'content-type': 'text/javascript', 'cache-control': 'no-store' })
+          res.end(patched ?? source)
+        })
+      })
+      up.on('error', () => res.headersSent || res.writeHead(502).end())
+      return void up.end()
     }
     const up = http.request({ host: '127.0.0.1', port: upstream, path: req.url, method: req.method, headers: req.headers }, (r) => {
       res.writeHead(r.statusCode ?? 502, r.headers)
