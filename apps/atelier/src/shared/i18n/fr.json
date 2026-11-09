@@ -201,6 +201,17 @@
   "secretRequest": {
     "paste": "Colle la valeur",
     "never": "Elle va dans la réserve chiffrée du projet. La session ne la voit pas : elle apprend seulement qu’elle est rangée.",
+    "toFile": "Je l’écris dans {{file}}, que git ignore : ton app la lit là. La session ne la voit pas.",
+    "failed": "Je n’ai pas pu la ranger : {{reason}}. Réessaie, ou dis-le dans la conversation.",
+    "reason": {
+      "file": "ce .env n’est plus ignoré par git, ou n’est plus dans le dépôt",
+      "quoting": "cette valeur ne peut pas s’écrire dans un .env",
+      "unsafe": "l’écrire aurait changé une autre ligne du fichier",
+      "empty": "la valeur est vide",
+      "encryption": "le trousseau du Mac n’est pas disponible",
+      "gone": "la session ne l’attend plus",
+      "other": "une erreur inattendue"
+    },
     "refuse": "Ne pas donner",
     "block": "J'attends un secret",
     "store": "Ranger",

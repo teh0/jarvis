@@ -33,6 +33,15 @@ describe('SecretForm', () => {
     expect(onFromEnv).toHaveBeenCalledWith('.env.local')
   })
 
+  it('says the .env it writes to, and keeps the card with its reason when the write fails', async () => {
+    const onAnswer = vi.fn().mockResolvedValue({ ok: false, reason: 'file' })
+    const { getByPlaceholderText, getByRole, findByText, getByText } = render(<SecretForm request={{ ...request, file: 'apps/api/.env' }} onAnswer={onAnswer} onFromEnv={vi.fn()} />)
+    expect(getByText(t('secretRequest.toFile', { file: 'apps/api/.env' }))).not.toBeNull()
+    fireEvent.change(getByPlaceholderText(t('secretRequest.paste')), { target: { value: 'x' } })
+    fireEvent.click(getByRole('button', { name: t('secretRequest.store') }))
+    expect(await findByText(t('secretRequest.failed', { reason: t('secretRequest.reason.file') }))).not.toBeNull()
+  })
+
   it('is a card in the stream, never a window over the screen', () => {
     render(<SecretForm request={request} onAnswer={vi.fn()} onFromEnv={vi.fn()} />)
     expect(document.querySelector('[role="dialog"]')).toBeNull()

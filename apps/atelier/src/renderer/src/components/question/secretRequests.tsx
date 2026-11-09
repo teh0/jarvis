@@ -55,13 +55,18 @@ export function SecretBlocks({ folder, className }: { folder: string; className?
         <SecretForm
           key={r.id}
           request={r}
-          onAnswer={(v) => void window.atelier.secrets.answer(r.id, v).then(() => answered(r.id))}
-          onFromEnv={(file) => void window.atelier.secrets.answerFromEnv(r.id, file).then((out) => out.ok && answered(r.id))}
+          onAnswer={(v) => window.atelier.secrets.answer(r.id, v).then((out) => (out.ok ? answered(r.id) : undefined, out))}
+          onFromEnv={(file) => window.atelier.secrets.answerFromEnv(r.id, file).then((out) => (out.ok ? answered(r.id) : undefined, out))}
         />
       ))}
     </div>
   )
 }
+
+/** The reasons a stored value can fail with (main/secrets.ts, shared/envFile.mjs), said in words. */
+const REASONS = ['file', 'quoting', 'unsafe', 'empty', 'encryption', 'gone'] as const
+type Reason = (typeof REASONS)[number] | 'other'
+const reasonOf = (r: string): Reason => ((REASONS as readonly string[]).includes(r) ? (r as Reason) : 'other')
 
 /**
  * One request's form: the key, the name, why, the field, « Ranger » and « Ne pas donner ». The value pasted here goes
@@ -71,15 +76,19 @@ export function SecretBlocks({ folder, className }: { folder: string; className?
  */
 export function SecretForm({
   request: r,
-  onAnswer: answer,
-  onFromEnv: fromEnv,
+  onAnswer: give,
+  onFromEnv: take,
 }: {
-  request: Pick<Request, 'name' | 'why' | 'inEnv'>
-  /** the value, or null: refused */
-  onAnswer: (value: string | null) => void
-  onFromEnv: (file: string) => void
+  request: Pick<Request, 'name' | 'why' | 'inEnv'> & { file?: string | null }
+  /** the value, or null: refused; what it gave, to keep the card with its reason when it failed */
+  onAnswer: (value: string | null) => Promise<{ ok: boolean; reason: string }> | void
+  onFromEnv: (file: string) => Promise<{ ok: boolean; reason: string }> | void
 }): React.JSX.Element {
   const [value, setValue] = useState('')
+  // A failed write (the .env no longer ignored by git, a value it can't hold) keeps the card, said, never a silent drop.
+  const [failed, setFailed] = useState('')
+  const answer = (v: string | null): void => void Promise.resolve(give(v)).then((out) => setFailed(out && !out.ok ? out.reason : ''))
+  const fromEnv = (file: string): void => void Promise.resolve(take(file)).then((out) => setFailed(out && !out.ok ? out.reason : ''))
   return (
     <QuestionFrame waiting>
       <div className="flex min-w-0 items-start gap-3">
@@ -116,7 +125,9 @@ export function SecretForm({
         </div>
       )}
       <div className="flex flex-wrap items-center gap-2">
-        <p className="min-w-0 flex-1 text-xs leading-snug text-subtle">{t('secretRequest.never')}</p>
+        <p className={cn('min-w-0 flex-1 text-xs leading-snug', failed ? 'text-danger-text' : 'text-subtle')}>
+          {failed ? t('secretRequest.failed', { reason: t(`secretRequest.reason.${reasonOf(failed)}`) }) : r.file ? t('secretRequest.toFile', { file: r.file }) : t('secretRequest.never')}
+        </p>
         <Button variant="ghost" size="sm" className="text-subtle" onClick={() => answer(null)}>
           {t('secretRequest.refuse')}
         </Button>

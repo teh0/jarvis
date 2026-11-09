@@ -221,7 +221,7 @@ const atelier = {
     /** onto the clipboard, decrypted in the main process: the value never reaches the screen */
     copy: (scope: 'project' | 'studio', project: string, name: string): Promise<boolean> => ipcRenderer.invoke('secrets:copy', scope, project, name),
     link: (project: string, name: string, on: boolean): Promise<void> => ipcRenderer.invoke('secrets:link', project, name, on),
-    requests: (): Promise<{ id: number; project: string; folder: string; session: string; name: string; why: string; created_at: string; inEnv: string[] }[]> =>
+    requests: (): Promise<{ id: number; project: string; folder: string; session: string; name: string; why: string; file: string | null; created_at: string; inEnv: string[] }[]> =>
       ipcRenderer.invoke('secrets:requests'),
     answer: (id: number, value: string | null): Promise<{ ok: boolean; reason: string }> => ipcRenderer.invoke('secrets:answer', id, value),
     /** Answer with the value one of the project's `.env` files holds: read in the main process, never sent to the screen. */
