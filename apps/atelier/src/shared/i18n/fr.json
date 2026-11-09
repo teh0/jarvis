@@ -1468,9 +1468,14 @@
     "inUse": "Utilisé",
     "use": "Utiliser",
     "forget": "Oublier",
-    "reconnect": "Reconnecter",
+    "reconnect": "Se reconnecter",
     "refused": "refusé par Claude",
-    "addHelp": "Un autre abonnement Claude, pour basculer quand celui-ci est à court."
+    "addHelp": "Un autre abonnement Claude, pour basculer quand celui-ci est à court.",
+    "browserHint": "Avant, vérifie sur claude.ai que ton navigateur est connecté avec ce compte : la connexion prend celui qui y est ouvert.",
+    "unverified": "non vérifié",
+    "sameAs": "Une autre ligne tient ce même compte : les deux dépensent un seul quota.",
+    "wrongAccount": "Tu t’es connecté avec {{got}}, pas {{expected}} : déconnecte {{got}} sur claude.ai dans ton navigateur, puis recommence.",
+    "duplicate": "Tu t’es connecté avec {{got}}, déjà dans la liste : déconnecte {{got}} sur claude.ai dans ton navigateur, puis recommence."
   },
   "tunnel": {
     "failed": "Le projet n’a pas pu être ajouté.",

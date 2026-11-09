@@ -337,7 +337,7 @@ const atelier = {
   /** The Claude accounts, one picked in Settings (main/claudeAccounts.ts). */
   claude: {
     accounts: (): Promise<{
-      accounts: (import('../shared/types').ClaudeAccountView & import('../shared/claudeAccount').AccountIdentity)[]
+      accounts: import('../shared/types').ClaudeAccountView[]
       login: { link: string; ended: boolean | null; problem: import('../shared/claudeAccount').LoginProblem | null }
       lost: string | null
     }> =>
