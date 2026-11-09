@@ -147,7 +147,10 @@
   "files": {
     "back": "Revenir aux fichiers",
     "emptyFolder": "vide",
-    "emptyFile": "Fichier vide"
+    "emptyFile": "Fichier vide",
+    "ignored": "Ignoré par git",
+    "more_one": "… et 1 autre",
+    "more_other": "… et {{count}} autres"
   },
   "projectSecrets": {
     "tab": "Secrets",

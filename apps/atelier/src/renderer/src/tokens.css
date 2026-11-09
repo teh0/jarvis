@@ -155,6 +155,8 @@
   --text-faint: var(--palette-night-ink-4);
   --text-on-accent: var(--palette-cyan-ink);
   --text-on-warning: var(--palette-amber-ink);
+  /* What git ignores, in a tree of files: olive gone grey, as WebStorm draws it. */
+  --text-ignored: color-mix(in oklab, var(--palette-olive) 55%, var(--text-muted));
 
   /* Rules, from the faintest hairline to the one that lights up under the pointer or the focus; the chosen tab's
      underline; the focus ring. */
@@ -263,6 +265,7 @@
   --text-faint: var(--palette-neutral-35);
   --text-on-accent: var(--palette-cyan-ink);
   --text-on-warning: var(--palette-amber-ink);
+  --text-ignored: color-mix(in oklab, var(--palette-olive) 55%, var(--text-muted));
   --border-muted: color-mix(in oklab, var(--palette-layer) 4%, transparent);
   --border-subtle: color-mix(in oklab, var(--palette-layer) 12%, transparent);
   --border-normal: color-mix(in oklab, var(--palette-layer) 20%, transparent);
@@ -350,6 +353,7 @@
   --text-faint: var(--palette-neutral-37);
   --text-on-accent: var(--palette-cyan-ink);
   --text-on-warning: var(--palette-amber-ink);
+  --text-ignored: color-mix(in oklab, var(--palette-olive) 55%, var(--text-muted));
   --border-muted: color-mix(in oklab, var(--palette-layer) 16%, transparent);
   --border-subtle: color-mix(in oklab, var(--palette-layer) 20%, transparent);
   --border-normal: color-mix(in oklab, var(--palette-layer) 24%, transparent);
@@ -445,6 +449,7 @@
   --text-color-muted: var(--text-muted);
   --text-color-faint: var(--text-faint);
   --text-color-on-accent: var(--text-on-accent);
+  --text-color-ignored: var(--text-ignored);
   --text-color-control-primary: var(--control-primary-text);
 
   --border-color-muted: var(--border-muted);

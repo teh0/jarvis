@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { UpdateState } from '../shared/update.js'
-import type { RepoState, Survey, Project, Editor, GhState, RepoLink, BranchDiff, DiffRange, Memory, Usage, ScreenRequest, ProjectOverviewData } from '../shared/types.js'
+import type { RepoState, Survey, Project, Editor, GhState, RepoLink, BranchDiff, DiffRange, FolderEntry, Memory, Usage, ScreenRequest, ProjectOverviewData } from '../shared/types.js'
 import type { TicketRow } from '../shared/entities.js'
 import type { McpContext, McpServer } from '../shared/mcp.js'
 import type { Ask } from '../shared/entities.js'
@@ -192,7 +192,7 @@ const atelier = {
     /** the person ends a setup stopped at its flow's last step; false before it */
     finish: (project: string): Promise<boolean> => ipcRenderer.invoke('setupView:finish', project),
     /** the setup's folder as an IDE shows it */
-    files: (project: string): Promise<{ path: string; mark: 'U' | 'M' | ''; changedAt: number }[]> => ipcRenderer.invoke('setupView:files', project),
+    files: (project: string): Promise<FolderEntry[]> => ipcRenderer.invoke('setupView:files', project),
     /** what applying the setup's changes would send to main */
     applyPreview: (project: string): Promise<{ commits: number; folders: string[]; dirty: boolean; base: string; remote: boolean }> => ipcRenderer.invoke('setup:applyPreview', project),
     /** the person's click: the setup's branch pushed, its PR merged */
@@ -402,8 +402,10 @@ const atelier = {
     folders: (): Promise<{ project: string; name: string; folders: { path: string; branch: string }[] }[]> => ipcRenderer.invoke('git:folders'),
     /** A folder's branch, its distance to its remote, what lies uncommitted. */
     state: (cwd: string): Promise<RepoState | null> => ipcRenderer.invoke('git:state', cwd),
-    /** Every file of a folder, git's and the new ones, with its mark (U new, M modified): its tree in the folder view. */
-    files: (cwd: string): Promise<{ path: string; mark: 'U' | 'M' | ''; changedAt: number }[]> => ipcRenderer.invoke('git:files', cwd),
+    /** Every file of a folder with its mark (U new, M modified, I ignored by git), its heavy folders folded: its tree in the folder view. */
+    files: (cwd: string): Promise<FolderEntry[]> => ipcRenderer.invoke('git:files', cwd),
+    /** A folded folder of that tree, opened: what it holds, one level, and how many more beyond the cap. */
+    folderChildren: (cwd: string, dir: string): Promise<{ files: FolderEntry[]; more: number }> => ipcRenderer.invoke('git:folderChildren', cwd, dir),
     onChanged: (f: (cwd: string) => void): (() => void) => {
       const h = (_e: unknown, cwd: string): void => f(cwd)
       ipcRenderer.on('git:changed', h)

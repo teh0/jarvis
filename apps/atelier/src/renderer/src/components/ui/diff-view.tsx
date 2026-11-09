@@ -38,7 +38,7 @@ export function DiffView({
   /** cut by the reader: '…' at the end */
   truncated?: boolean
   /** its git mark, when known: an unchanged file that is all lines reads as itself, not as 'new' */
-  mark?: 'U' | 'M' | 'D' | ''
+  mark?: 'U' | 'M' | 'D' | 'I' | ''
   /** back to a list: an arrow before its name */
   onBack?: () => void
   /** at the head's right: open in an editor */

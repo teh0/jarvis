@@ -13,16 +13,31 @@ import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
 import { langOfFile, useTokens } from '@/components/content/code'
+import { Tooltip } from '@/components/ui/tooltip'
+import { useFoldedDirs } from './foldedDirs'
 
-/** A file of the explorer: its path, its git mark (U new, M modified, D deleted, nothing), its time. */
-export type FolderFile = { path: string; mark: 'U' | 'M' | 'D' | ''; changedAt: number; /** lines added and removed, in Modifs */ stat?: [number, number] }
+/**
+ * A file of the explorer: its path, its git mark (U new, M modified, D deleted, I ignored by git, nothing), its time;
+ * `dir`, a folder whose content is read when it is opened (an ignored `node_modules`).
+ */
+export type FolderFile = { path: string; mark: 'U' | 'M' | 'D' | 'I' | ''; changedAt: number; dir?: boolean; /** lines added and removed, in Modifs */ stat?: [number, number] }
 
-/** A folder of the explorer: its own files and sub-folders, by name. */
-type Dir = { name: string; path: string; dirs: Map<string, Dir>; files: FolderFile[] }
+/** A folder of the explorer: its own files and sub-folders, by name; `folded`, read only when opened, with its mark. */
+type Dir = { name: string; path: string; dirs: Map<string, Dir>; files: FolderFile[]; folded?: FolderFile['mark']; more?: number }
 
-const MARK_TEXT = { U: 'text-success-text/70', M: 'text-accent-text/70', D: 'text-danger-text/70', '': '' } as const
-/** A changed file's name in its git colour, as an IDE shows it (Theo, 2026-10-19): new green, modified blue, deleted struck through. */
-const NAME_TEXT = { U: 'text-success-text', M: 'text-accent-text', D: 'text-muted line-through', '': 'text-default/75' } as const
+const MARK_TEXT = { U: 'text-success-text/70', M: 'text-accent-text/70', D: 'text-danger-text/70', I: 'text-ignored/70', '': '' } as const
+/**
+ * A changed file's name in its git colour, as an IDE shows it (Theo, 2026-10-19): new green, modified blue, deleted
+ * struck through; ignored by git olive gone grey, as WebStorm (2026-11-09).
+ */
+const NAME_TEXT = { U: 'text-success-text', M: 'text-accent-text', D: 'text-muted line-through', I: 'text-ignored', '': 'text-default/75' } as const
+
+/** A file's or a folder's git letter at the row's end; « Ignoré par git » under the pointer for an I. */
+function GitMark({ mark }: { mark: FolderFile['mark'] }): React.JSX.Element | null {
+  if (!mark) return null
+  const letter = <span aria-label={mark === 'I' ? t('files.ignored') : undefined} className={cn('shrink-0 font-mono text-xs', MARK_TEXT[mark])}>{mark}</span>
+  return mark === 'I' ? <Tooltip label={t('files.ignored')}>{letter}</Tooltip> : letter
+}
 /** One level of the tree, and where its guide line runs (under the chevron of the folder above). */
 const STEP = 14
 const INSET = 10
@@ -66,6 +81,8 @@ export function Explorer({
   cwd?: string
 }): React.JSX.Element {
   const [folded, setFolded] = useState<Set<string>>(new Set())
+  // What a folded folder (an ignored `node_modules`) holds, read each time it is opened.
+  const inside = useFoldedDirs(cwd)
   // The light on a fresh file fades by itself: a render now and then.
   const [, tick] = useState(0)
   useEffect(() => {
@@ -74,17 +91,21 @@ export function Explorer({
   }, [])
 
   // The placeholders that keep an empty folder in git are nobody's reading: the folder says « vide » instead.
-  const shown = files.filter((f) => !isPlaceholder(f.path))
+  // What git ignores is never the file just written: a tool's log or cache moves all the time.
+  const shown = files.filter((f) => !isPlaceholder(f.path) && !f.dir && f.mark !== 'I')
   const root: Dir = { name: '', path: '', dirs: new Map(), files: [] }
-  for (const f of files) {
+  for (const f of [...files, ...[...inside.read.values()].flatMap((x) => x.files)]) {
     const parts = f.path.split('/')
     let d = root
-    for (const name of parts.slice(0, -1)) {
+    for (const name of f.dir ? parts : parts.slice(0, -1)) {
       const path = d.path ? `${d.path}/${name}` : name
       if (!d.dirs.has(name)) d.dirs.set(name, { name, path, dirs: new Map(), files: [] })
       d = d.dirs.get(name)!
     }
-    if (!isPlaceholder(f.path)) d.files.push(f)
+    if (f.dir) {
+      d.folded = f.mark
+      d.more = inside.read.get(d.path)?.more
+    } else if (!isPlaceholder(f.path)) d.files.push(f)
   }
   const now = Date.now()
   // The file just written: its folders open by themselves, and it comes into view.
@@ -97,7 +118,7 @@ export function Explorer({
 
   // A folder's own state: open down to the second level, a bundle (`Ritmo.xcodeproj`) folded, a whole project
   // folded; `folded` holds the folders turned from it, and the way to the file just written stays open.
-  const openByDefault = (d: Dir, depth: number): boolean => !closed && (deep || depth < 2) && !isBundle(d.name)
+  const openByDefault = (d: Dir, depth: number): boolean => !closed && (deep || depth < 2) && !isBundle(d.name) && d.folded === undefined
   const isOpen = (d: Dir, depth: number): boolean =>
     (fresh !== '' && fresh.startsWith(`${d.path}/`)) || (folded.has(d.path) ? !openByDefault(d, depth) : openByDefault(d, depth))
 
@@ -114,28 +135,34 @@ export function Explorer({
         // A chain of folders that hold only one folder reads as one row ('apps/api/src'), as VS Code shows it.
         let sub = top
         let label = top.name
-        while (sub.files.length === 0 && sub.dirs.size === 1 && !words?.get(sub.path)) {
+        while (sub.files.length === 0 && sub.dirs.size === 1 && sub.folded === undefined && !words?.get(sub.path)) {
           sub = [...sub.dirs.values()][0]
           label = `${label}/${sub.name}`
         }
         const open = isOpen(sub, depth)
         const w = words?.get(sub.path)
-        const empty = sub.files.length === 0 && sub.dirs.size === 0
+        // A folded folder not read yet is not empty: its chevron says it opens.
+        const empty = sub.files.length === 0 && sub.dirs.size === 0 && (sub.folded === undefined || inside.read.has(sub.path))
         return [
           <Pressable
             key={`d:${sub.path}`}
-            onClick={() => setFolded((x) => (x.has(sub.path) ? new Set([...x].filter((p) => p !== sub.path)) : new Set([...x, sub.path])))}
+            onClick={() => {
+              if (sub.folded !== undefined && !open) inside.open(sub.path)
+              setFolded((x) => (x.has(sub.path) ? new Set([...x].filter((p) => p !== sub.path)) : new Set([...x, sub.path])))
+            }}
             className="anim-arrive relative flex h-8 w-full items-center gap-2 pr-3 text-left text-sm hover:bg-hover/50"
             style={{ paddingLeft: INSET + depth * STEP }}
           >
             {guides(depth)}
             <ChevronRight className={cn('size-3 shrink-0 text-muted transition-transform', open && 'rotate-90', empty && 'invisible')} />
             {w?.stack && hasLogo(w.stack) ? <StackLogo stack={w.stack} size={14} /> : <Folder className="size-3.5 shrink-0 text-muted" />}
-            <span className="min-w-0 shrink truncate font-medium text-default">{label}</span>
+            <span className={cn('min-w-0 shrink truncate font-medium', sub.folded ? NAME_TEXT[sub.folded] : 'text-default')}>{label}</span>
             {empty && <span className="shrink-0 text-xs text-faint">{t('files.emptyFolder')}</span>}
             {w?.note && <span className="ml-auto min-w-0 truncate pl-2 text-right text-xs text-muted">{w.note}</span>}
+            {sub.folded && <span className="ml-auto flex shrink-0"><GitMark mark={sub.folded} /></span>}
           </Pressable>,
           ...(open ? rows(sub, depth + 1) : []),
+          ...(open && sub.more ? [<p key={`m:${sub.path}`} className="relative flex h-8 items-center text-xs text-faint" style={{ paddingLeft: INSET + (depth + 1) * STEP + 20 }}>{guides(depth + 1)}{t('files.more', { count: sub.more })}</p>] : []),
         ]
       }),
     ...d.files
@@ -167,7 +194,7 @@ export function Explorer({
                 <span className="text-success-text">+{f.stat[0]}</span> <span className="text-danger-text">−{f.stat[1]}</span>
               </span>
             )}
-            {f.mark && <span className={cn('shrink-0 font-mono text-xs', MARK_TEXT[f.mark])}>{f.mark}</span>}
+            <GitMark mark={f.mark} />
           </Pressable>
         )
         // A secret is never shown, an image or a deleted file has no lines, the file open beside is already read.

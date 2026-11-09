@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { existsSync } from 'node:fs'
 import { mkdirSync } from 'node:fs'
-import { applyBranch, applyPreview, defaultBranch, folderFiles, freeWorktree, setupWorktree, branchDiff, fileDiff, mergeNumstat, projectOverview, treeSnapshot, turnChanges, worktree } from './repo.js'
+import { applyBranch, applyPreview, defaultBranch, folderChildren, folderFiles, freeWorktree, setupWorktree, branchDiff, fileDiff, mergeNumstat, projectOverview, treeSnapshot, turnChanges, worktree } from './repo.js'
 
 describe('mergeNumstat', () => {
   it('joins each file\'s numbers and kind; a binary counts zero', () => {
@@ -211,11 +211,53 @@ describe('folderFiles', () => {
     execFileSync('mkdir', ['-p', join(dir, 'node_modules', 'x')])
     writeFileSync(join(dir, 'node_modules', 'x', 'i.js'), '')
     const files = await folderFiles(dir)
-    expect(files.map((f) => [f.path, f.mark])).toEqual([
-      ['changed.txt', 'M'],
-      ['kept.txt', ''],
-      ['new.txt', 'U'],
+    // A tool's folder nobody ignores: one folded entry, still new.
+    expect(files.map((f) => [f.path, f.mark, f.dir ?? false])).toEqual([
+      ['changed.txt', 'M', false],
+      ['kept.txt', '', false],
+      ['new.txt', 'U', false],
+      ['node_modules', 'U', true],
     ])
+  })
+
+  it('shows what git ignores too, marked I, an ignored folder folded and read when opened, never .git', async () => {
+    const git = (cwd: string, ...a: string[]): string => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd, encoding: 'utf8' })
+    const dir = mkdtempSync(join(tmpdir(), 'files-'))
+    git(dir, 'init', '-q', '-b', 'main')
+    writeFileSync(join(dir, '.gitignore'), '.env\nnode_modules/\n*.log\n')
+    writeFileSync(join(dir, 'app.ts'), 'a\n')
+    git(dir, 'add', '-A')
+    git(dir, 'commit', '-qm', 'one')
+    writeFileSync(join(dir, '.env'), 'KEY=1\n')
+    mkdirSync(join(dir, 'logs'))
+    writeFileSync(join(dir, 'logs', 'run.log'), 'x\n')
+    mkdirSync(join(dir, 'node_modules', 'react', 'lib'), { recursive: true })
+    writeFileSync(join(dir, 'node_modules', 'react', 'index.js'), '')
+    for (let i = 0; i < 3; i++) writeFileSync(join(dir, 'node_modules', `p${i}.js`), '')
+    const files = await folderFiles(dir)
+    expect(files.map((f) => [f.path, f.mark, f.dir ?? false])).toEqual([
+      ['.env', 'I', false],
+      ['.gitignore', '', false],
+      ['app.ts', '', false],
+      // Only its file is ignored: the folder is an ordinary one.
+      ['logs/run.log', 'I', false],
+      ['node_modules', 'I', true],
+    ])
+    expect(files.some((f) => f.path.startsWith('.git/'))).toBe(false)
+    // Opened: one level, each marked as its folder, its folders to open in turn; a cap, and how many more.
+    const inside = await folderChildren(dir, 'node_modules', 2)
+    expect(inside.files.map((f) => [f.path, f.mark, f.dir ?? false])).toEqual([
+      ['node_modules/p0.js', 'I', false],
+      ['node_modules/p1.js', 'I', false],
+    ])
+    expect(inside.more).toBe(2)
+    expect((await folderChildren(dir, 'node_modules/react')).files.map((f) => [f.path, f.dir ?? false])).toEqual([
+      ['node_modules/react/index.js', false],
+      ['node_modules/react/lib', true],
+    ])
+    // Nothing outside the folder, nor git's own.
+    expect(await folderChildren(dir, '..')).toEqual({ files: [], more: 0 })
+    expect(await folderChildren(dir, '.git')).toEqual({ files: [], more: 0 })
   })
 })
 
