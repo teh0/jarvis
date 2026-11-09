@@ -16,7 +16,7 @@ import { transcriptPath } from './transcript.js'
 export type HandBackStatus = 'done' | 'failed' | 'asks'
 export type HandBack = { status: HandBackStatus | null; text: string }
 
-/** A builder's statuses (skills/implement/implementer-prompt.md), as a step's. */
+/** A builder's statuses (the per-task agent `implement` sent until 2026-11-09, in older missions' runs), as a step's. */
 const BUILDER: Record<string, HandBackStatus> = { done_with_concerns: 'done', blocked: 'failed', needs_context: 'asks' }
 
 /**

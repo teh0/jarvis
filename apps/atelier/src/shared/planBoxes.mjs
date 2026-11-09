@@ -2,8 +2,8 @@
  * THE BOXES OF A PLAN, AS THE APP READS THEM.
  *
  * A plan's tasks keep one form whatever the language (skills/plan/tasks.md): `### Task N: …`, then `- [ ] <a
- * behaviour>` lines, `- [ ] Committed` last. Jarvis ticks a box from a fact — the builder saw its test pass
- * (plan_check), the builder's commit (db.ts, a builder's hand-back), the code step ended (mission_ticket) — and
+ * behaviour>` lines, `- [ ] Committed` last. Jarvis ticks a box from a fact — the implementer saw its test pass
+ * (plan_check), a builder's commit (db.ts, in older missions), the code step ended (mission_ticket) — and
  * every place that ticks goes through here: one reading of the form.
  */
 
