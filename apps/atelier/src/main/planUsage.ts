@@ -1,7 +1,5 @@
-import { execFile } from 'node:child_process'
-import { createHash } from 'node:crypto'
-import { userInfo } from 'node:os'
 import { accountEnv, activeAccount, knownStatus } from './claudeAccounts.js'
+import { loginOf, oauthHeaders, Refused, retryAfter } from './claudeOauth.js'
 import type { PlanReading, PlanWindow } from '../shared/types.js'
 
 export type { PlanReading, PlanWindow }
@@ -84,15 +82,6 @@ function blank(account: string): PlanReading {
   return { windows: [], reason: 'ok', plan: planNameOf(plan), account, label, configDir: accountEnv(account).CLAUDE_CONFIG_DIR ?? '', expiredAt: null, error: '' }
 }
 
-class Refused extends Error {
-  constructor(
-    readonly status: number,
-    readonly retryAfter: number | null,
-  ) {
-    super(`usage endpoint: ${status}`)
-  }
-}
-
 /**
  * One reading: the login first — none, or expired, is said without asking the endpoint (an expired token is refused
  * anyway, and the refusal would be read as the endpoint's fault) —, then the windows. An endpoint that refuses keeps
@@ -106,53 +95,11 @@ async function read(account: string): Promise<PlanReading> {
   if (state === 'noAccount') return { ...base, reason: 'noAccount' }
   if (state === 'expired') return { ...base, plan, reason: 'expired', expiredAt: login?.expiresAt ? new Date(login.expiresAt).toISOString() : null }
   const res = await fetch(URL, {
-    headers: { Authorization: `Bearer ${login!.accessToken}`, 'anthropic-beta': 'oauth-2025-04-20', 'User-Agent': 'claude-code/2.1.0' },
+    headers: oauthHeaders(login!.accessToken),
     signal: AbortSignal.timeout(10_000),
   })
-  if (!res.ok) throw new Refused(res.status, retryAfter(res.headers.get('retry-after')))
+  if (!res.ok) throw new Refused(res.status, retryAfter(res.headers.get('retry-after')), 'usage endpoint')
   return { ...base, plan, windows: windowsOf(await res.json()) }
-}
-
-/** Retry-After in seconds or as a date; never more than a day. */
-function retryAfter(value: string | null): number | null {
-  if (!value) return null
-  const ms = /^\d+$/.test(value.trim()) ? Number(value) * 1000 : new Date(value).getTime() - Date.now()
-  return Number.isFinite(ms) && ms > 0 ? Math.min(ms, 86_400_000) : null
-}
-
-/** The login Claude Code keeps in the Keychain: its token, when it expires (ms), what plan it says. */
-type Login = { accessToken: string; expiresAt: number | null; subscriptionType: string }
-
-/**
- * The login Claude Code keeps in the Keychain. An account of its own (`CLAUDE_CONFIG_DIR`) has its item suffixed by
- * the first 8 hex of the folder's sha256. Only the token, its expiry and the plan's name leave this function; the
- * refresh token never does — Claude refreshes its own login when it next runs: Jarvis never does, it only says so.
- */
-function loginOf(configDir: string | undefined): Promise<Login | null> {
-  const service = configDir
-    ? `Claude Code-credentials-${createHash('sha256').update(configDir.normalize('NFC')).digest('hex').slice(0, 8)}`
-    : 'Claude Code-credentials'
-  let user = 'claude-code-user'
-  try {
-    // Claude Code 2.1+ stores the item under claude-code-user when the name has other characters.
-    const name = process.env.USER || userInfo().username
-    if (/^[a-zA-Z0-9._-]+$/.test(name)) user = name
-  } catch {
-    /* the fallback name */
-  }
-  return new Promise((done) =>
-    execFile('security', ['find-generic-password', '-s', service, '-a', user, '-w'], { timeout: 10_000 }, (err, out) => {
-      if (err) return done(null)
-      try {
-        const o = (JSON.parse(String(out)) as { claudeAiOauth?: { accessToken?: string; expiresAt?: number; subscriptionType?: string } }).claudeAiOauth
-        if (!o?.accessToken) return done(null)
-        const expiresAt = typeof o.expiresAt === 'number' && Number.isFinite(o.expiresAt) ? o.expiresAt : null
-        done({ accessToken: o.accessToken, expiresAt, subscriptionType: String(o.subscriptionType ?? '') })
-      } catch {
-        done(null)
-      }
-    }),
-  )
 }
 
 type Row = { kind?: string; percent?: number; utilization?: number; resets_at?: string | number | null; severity?: string; scope?: { model?: { display_name?: string } | null; surface?: { display_name?: string } | null } | null }
