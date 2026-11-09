@@ -1678,6 +1678,7 @@
     "aiStale": "Le point d'usage a refusé la dernière lecture ({{error}}) : je garde la précédente.",
     "aiThisMac": "ce Mac",
     "aiCopy": "Copier",
+    "aiAccounts": "Comptes Claude",
     "aiCopied": "Copié",
     "aiShare": "{{percent}} %",
     "aiNone": "Aucun quota connu pour l'instant : je n'ai pas encore lu ton forfait Claude sur ce Mac.",

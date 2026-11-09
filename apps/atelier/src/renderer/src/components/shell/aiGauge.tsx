@@ -8,6 +8,8 @@ import type { ZoneTone } from '@/components/ui/arc'
 import { Pressable } from '@/components/ui/pressable'
 import { PlanDials, PlanHead } from './planDials'
 import { useCopied } from '../../lib/useCopied'
+import { openSettings } from '@/components/settings/window'
+import { ChevronRight } from '@/components/ui/icons'
 
 /** How much of the week is left, in the tone of the plan's zones (the card's gauges too): amber under 20 %, red under 5 %. */
 function remainingOf(plan: PlanWindow[] | null): { left: number | null; tone: ZoneTone } {
@@ -35,16 +37,16 @@ export function AiGauge({ reading }: { reading: PlanReading | null }): React.JSX
   return (
     <HoverCard openDelay={300} closeDelay={80}>
       <HoverCardTrigger asChild>
-        {/* Reachable from the keyboard: focused, the card opens as on hovering. */}
-        <span
-          role="img"
-          tabIndex={0}
+        {/* Reachable from the keyboard: focused, the card opens as on hovering; clicked, the Claude accounts (Theo,
+            2026-11-09: « un raccourci depuis le widget de la consommation »), to switch or reconnect one. */}
+        <Pressable
+          onClick={() => openSettings('claude')}
           aria-label={left !== null ? `${t('desktop.aiTitle')} · ${t('desktop.aiShare', { percent: left })}` : t('desktop.aiTitle')}
-          className={cn('flex h-7 shrink-0 cursor-default items-center gap-2 rounded-md px-1.5 font-mono text-xs whitespace-nowrap tabular-nums outline-none transition-colors duration-120 hover:bg-hover hover:text-default focus-visible:ring-2 focus-visible:ring-focus/50', ink)}
+          className={cn('flex h-7 shrink-0 items-center gap-2 rounded-md px-1.5 font-mono text-xs whitespace-nowrap tabular-nums outline-none transition-colors duration-120 hover:bg-hover hover:text-default focus-visible:ring-2 focus-visible:ring-focus/50', ink)}
         >
           <Meter value={left ?? 0} tone={tone} expired={expired} />
           {left !== null && t('desktop.aiShare', { percent: left })}
-        </span>
+        </Pressable>
       </HoverCardTrigger>
       <HoverCardContent side="top" align="end" sideOffset={8} className="w-80 p-0">
         <PlanHead reading={reading} windows={expired ? [] : (plan ?? [])} />
@@ -58,6 +60,13 @@ export function AiGauge({ reading }: { reading: PlanReading | null }): React.JSX
         ) : (
           <p className="px-4 pb-3 text-sm text-muted">{reading?.reason === 'error' ? t('desktop.aiStale', { error: reading.error }) : t('desktop.aiNone')}</p>
         )}
+        <Pressable
+          onClick={() => openSettings('claude')}
+          className="flex h-9 w-full items-center gap-1 border-t border-subtle px-4 text-left text-sm text-subtle transition-colors duration-120 hover:bg-hover hover:text-default"
+        >
+          <span className="flex-1">{t('desktop.aiAccounts')}</span>
+          <ChevronRight className="size-3.5" aria-hidden />
+        </Pressable>
       </HoverCardContent>
     </HoverCard>
   )
