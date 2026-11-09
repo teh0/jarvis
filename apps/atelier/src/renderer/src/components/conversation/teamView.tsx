@@ -1,8 +1,8 @@
 // The « team view » of a conversation, behind its head's toggle — Jarvis asks, the agents answer, as a dev team's
 // channel on Discord. Read from the same transcript as today's view (teamModel.ts); a mission's adds its tickets.
-import { useEffect, useState } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 import { cn } from 'cn'
-import type { ChatState } from '../../../../shared/chat'
+import { revOf, type ChatState } from '../../../../shared/chat'
 import type { Ask, MissionView, TicketRow } from '../../../../shared/entities'
 import { missionTicketTag } from '../../../../shared/missionNumber'
 import { asksUser } from '../../../../shared/asks'
@@ -30,6 +30,7 @@ import { stepWord } from '@/components/mission/parts'
 import { ReportSheet, type Reading } from './teamReport'
 import { TeamNow } from './teamNow'
 import { askOf, folds, personLine, reportBody, sectionDigest, sentAgents, teamSectionsOf, wordCount, type TeamMessage, type TeamSection } from './teamModel'
+import { sameMessage } from './sameLine'
 import './stream.css'
 
 /** A step's phase, for its colour (as the ticket list's). */
@@ -93,12 +94,16 @@ export function TeamStream({ s, mission = null, ctx, jump }: { s: ChatState; mis
   const [reading, setReading] = useState<Reading | null>(null)
   const [lit, setLit] = useState('')
   // Going to a message: its section unfolded, the message in the middle, lit a moment.
-  const go = (id: string): void => {
+  const going = (id: string): void => {
     const section = sections.find((x) => x.messages.some((m) => m.id === id))
     if (section && folded(section)) unfold(section.id, true)
     requestAnimationFrame(() => document.getElementById(teamAnchor(id))?.scrollIntoView({ block: 'center', behavior: 'smooth' }))
     setLit(id)
   }
+  // One function across renders, reading this render's sections: a new one would draw every message again (`sameMessage`).
+  const latest = useRef(going)
+  latest.current = going
+  const [go] = useState(() => (id: string) => latest.current(id))
   useEffect(() => {
     if (jump) go(jump.id)
   }, [jump?.n])
@@ -130,7 +135,10 @@ export function TeamStream({ s, mission = null, ctx, jump }: { s: ChatState; mis
           const prev = section.messages[k - 1]
           const turned = k > 0 && newDay(m.at)
           const head = !prev || turned || m.kind === 'answer' || !same(authorOf(prev), authorOf(m)) || (!!m.at && !!prev.at && Date.parse(m.at) - Date.parse(prev.at) > GAP)
-          const line = <TeamLine key={m.id} m={m} mission={mission} head={head} lit={lit === m.id} ctx={ctx} now={now} jarvis={s.model} onRead={setReading} onJump={go} />
+          // The time ticks for an agent at work only: a message whose agent is back reads the same every second.
+          const agent = m.kind === 'answer' || m.kind === 'brief' ? m.agent : null
+          const ticking = m.kind === 'answer' && agentWorking(m.agent)
+          const line = <TeamLine key={m.id} m={m} rev={agent ? revOf(s, agent) : 0} mission={mission} head={head} lit={lit === m.id} ctx={ctx} now={ticking ? now : 0} jarvis={s.model} onRead={setReading} onJump={go} />
           return turned ? [<DayLine key={`day-${m.id}`} iso={m.at} />, line] : line
         })}
       </section>,
@@ -212,12 +220,16 @@ function TicketState({ ticket: x, mission }: { ticket: TicketRow; mission: Missi
   return <Pill tone="neutral" size="sm">{t(`mission.ticketState.${x.status === 'waiting' ? 'ready' : x.status || 'upcoming'}`)}</Pill>
 }
 
+/** A message drawn again only when what it shows changed (`sameMessage`): hundreds of them, the thread drawn on every frame. */
+const TeamLine = memo(TeamLineDrawn, sameMessage)
+
 /**
  * One message, as Discord's: with its head — the face in the gutter, the name in its colour, the time — when it opens
  * a run of its author, an answer always with its reply line over it. A question to you sits on an amber wash.
  */
-function TeamLine({
+function TeamLineDrawn({
   m,
+  rev: _rev,
   mission,
   head,
   lit,
@@ -228,6 +240,8 @@ function TeamLine({
   onJump,
 }: {
   m: TeamMessage
+  /** its agent's revision: the message draws again when its agent changed */
+  rev: number
   mission: MissionView | null
   head: boolean
   lit: boolean

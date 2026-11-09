@@ -1,5 +1,5 @@
 // A subagent's own thread, in the right-hand panel.
-import { useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useMemo, useRef } from 'react'
 import { cn } from 'cn'
 import { ArrowLeft, X } from '@/components/ui/icons'
 import { chatOf, type ChatItem, type ChatState } from '../../../../shared/chat'
@@ -46,10 +46,10 @@ export function AgentThread({
   const tick = useNow(!!item && agentWorking(item))
   const state = item ? agentState(item, tick) : { running: false, failed: false, asks: false, elapsed: 0 }
   const log = useAgentLog(chatKey, project, callId, state.running, true)
-  const openInside = (url: string): void => navigation.current?.openUrl(url, project)
-  const links = useLinks(openInside)
+  const links = useLinks((url) => navigation.current?.openUrl(url, project))
   const refs = useRefs(project)
-  const ctx: Ctx = { cwd, links, chatKey, project, openInside, refs }
+  // The same across renders — it draws again on each frame the main conversation writes —: its lines aren't drawn again (stream.tsx).
+  const ctx = useMemo<Ctx>(() => ({ cwd, links, chatKey, project, openInside: (url) => navigation.current?.openUrl(url, project), refs }), [cwd, links, chatKey, project, refs])
   const role = roleOf(item?.call.input.subagent_type ?? given.type)
   const str = (v: unknown): string => (typeof v === 'string' ? v : '')
   // Its model as its own thread says it, else as its line knew it.

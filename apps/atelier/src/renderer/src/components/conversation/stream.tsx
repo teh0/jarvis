@@ -1,5 +1,5 @@
 // The thread's stream: its days, its groups of lines, each line and its actions, a subagent's work opened under it.
-import { useContext, useState } from 'react'
+import { memo, useContext, useState } from 'react'
 import { cn } from 'cn'
 import { ArrowDown, Check, ChevronRight, Copy, Reply } from '@/components/ui/icons'
 import type { ChatItem, ChatState } from '../../../../shared/chat'
@@ -15,6 +15,7 @@ import { RunEnd } from '@/components/conversation/changes'
 import { navigation } from '@/lib/navigation'
 import { Writing } from '@/components/conversation/writing'
 import { useCopied } from '@/lib/useCopied'
+import { sameLine, sigOf } from '@/components/conversation/sameLine'
 import { openAgentThread, useAgentLog, AgentLine } from '@/components/conversation/agents'
 import './stream.css'
 
@@ -107,9 +108,10 @@ export function Stream({
             <BlockLine
               key={b.id}
               block={b}
+              sig={sigOf(s, b)}
               author={author}
               head={k === 0 ? g.at || '' : null}
-              working={s.busy && g === groups.at(-1)}
+              working={k === 0 && s.busy && g === groups.at(-1)}
               fresh={fresh}
               live={s.busy && b === lastBlock}
               settling={live}
@@ -151,8 +153,9 @@ function UnreadLine(): React.JSX.Element {
  * its colour, the time —, the others show their time in the gutter under the pointer. A message (your words, mine, an
  * agent's line) lights up under the pointer and shows its actions at its top right: Reply, Copy, Open thread.
  */
-function BlockLine({
+function BlockLineDrawn({
   block: b,
+  sig: _sig,
   author,
   head,
   working,
@@ -163,6 +166,8 @@ function BlockLine({
   ctx,
 }: {
   block: Block
+  /** what the block shows, in short (`sigOf`): the line draws again only when it changes */
+  sig: string
   author: Author
   /** the group's first line: its time ('' when unknown); null for the others */
   head: string | null
@@ -242,6 +247,9 @@ function BlockLine({
     </div>
   )
 }
+
+/** A line drawn again only when what it shows changed (`sameLine`): while I write, the line I write alone. */
+const BlockLine = memo(BlockLineDrawn, sameLine)
 
 /**
  * A message's actions, floating at its top right under the pointer as Discord's: Reply (the message quoted in the

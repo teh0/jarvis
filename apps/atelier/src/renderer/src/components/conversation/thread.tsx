@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ArrowUp, Quotes } from '@/components/ui/icons'
 import type { Ask, MissionView } from '../../../../shared/entities'
 import type { ChatItem } from '../../../../shared/chat'
@@ -235,7 +235,10 @@ export default function ChatThread({
   }
   const links = useLinks(onOpenInside)
   const refs = useRefs(project)
-  const ctx: Ctx = { cwd, links, chatKey, project, openInside: onOpenInside, refs }
+  // The same link opener across renders, whatever the host hands: a new one would draw every line again (stream.tsx, `sameLine`).
+  const openInside = useRef(onOpenInside)
+  openInside.current = onOpenInside
+  const ctx = useMemo<Ctx>(() => ({ cwd, links, chatKey, project, openInside: (url) => openInside.current(url), refs }), [cwd, links, chatKey, project, refs])
   // In the team view, a message the strip over it leads to.
   const [jump, goTo] = useTeamJump()
   // The whole conversation as plain text, saved where you say (conversation/chatExport.ts); named after your first words.

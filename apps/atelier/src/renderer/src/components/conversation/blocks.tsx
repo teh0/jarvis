@@ -111,6 +111,21 @@ export type Block =
 export type ChangedLines = { path: string; file: string; plus: number; minus: number; /** by my edits: each one's lines, when git can't tell */ edits?: { sign: ' ' | '-' | '+'; text: string }[][] }
 
 /**
+ * An edit's lines and their count, worked out once per call: what a call was asked never changes, and the stream reads
+ * every edit of the conversation on each frame while I write (a long one's writes, thousands of lines).
+ */
+const diffs = new WeakMap<ToolCall, { lines: NonNullable<ReturnType<typeof editDiff>>; plus: number; minus: number } | null>()
+function diffOf(c: ToolCall): { lines: NonNullable<ReturnType<typeof editDiff>>; plus: number; minus: number } | null {
+  let d = diffs.get(c)
+  if (d === undefined) {
+    const lines = editDiff(c)
+    d = lines ? { lines, ...countLines(lines) } : null
+    diffs.set(c, d)
+  }
+  return d
+}
+
+/**
  * The stream's blocks: tool calls in a row (across my messages) make one burst; a run — from one of your messages to
  * the next, or to the end once I'm done — closes with what I changed and how long I worked. Only when I did
  * something: a plain answer needs none. The files by git's count when the turn has it (`s.turns`, by your message's
@@ -140,12 +155,12 @@ export function blocksOf(s: ChatState, cwd: string): Block[] {
       if (run) {
         run.tools += item.calls.length
         for (const c of item.calls) {
-          const lines = editDiff(c)
-          if (!lines) continue
+          const diff = diffOf(c)
+          if (!diff) continue
+          const { lines, plus, minus } = diff
           const path = String(c.input.file_path ?? '')
           const file = targetOf(c, cwd)
           const had = run.files.get(path) ?? { path, file, plus: 0, minus: 0 }
-          const { plus, minus } = countLines(lines)
           run.files.set(path, { ...had, plus: had.plus + plus, minus: had.minus + minus, edits: [...(had.edits ?? []), lines] })
         }
       }

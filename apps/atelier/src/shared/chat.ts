@@ -83,6 +83,17 @@ export type ChatState = {
   turns: Map<string, TurnFiles>
   /** the model the conversation's own messages last came from (`claude-opus-5-5`), '' before the first: its speaker's frame */
   model: string
+  /**
+   * Each item's and call's revision: a clock tick each time the reducer makes or changes it, and each time it changes
+   * something it holds. Items are changed in place (their calls answered, a subagent's work growing): the chat reads this
+   * to draw again only the lines that changed, never the hundreds above (Theo, 2026-11-09: « ça freeze de plus en
+   * plus »). `revOf` reads it.
+   */
+  revs: WeakMap<object, number>
+  /** what holds what, for a change to reach up: a call its item, a subagent's work (and each item in it) the subagent */
+  owners: WeakMap<object, object>
+  /** the last revision given */
+  clock: number
 }
 
 /** A file a turn changed, as git counts it: relative to the folder the conversation works in. */
@@ -101,7 +112,26 @@ export const newChat = (): ChatState => ({
   thinkingSince: 0,
   turns: new Map(),
   model: '',
+  revs: new WeakMap(),
+  owners: new WeakMap(),
+  clock: 0,
 })
+
+/** An item's or a call's revision (`ChatState.revs`): the same while nothing in it changed. 0 for one the reducer didn't make. */
+export const revOf = (s: Pick<ChatState, 'revs'>, o: object): number => s.revs.get(o) ?? 0
+
+/** Something the reducer changed: it and what holds it, up to the conversation's item, take a new revision. */
+function touch(s: ChatState, o: object): void {
+  for (let x: object | undefined = o; x; x = s.owners.get(x)) s.revs.set(x, ++s.clock)
+}
+
+/** An item into the conversation or a subagent's work (`into`): held by that subagent, given its first revision. */
+function put(s: ChatState, into: ChatItem[], item: ChatItem): void {
+  into.push(item)
+  const holder = s.owners.get(into)
+  if (holder) s.owners.set(item, holder)
+  touch(s, item)
+}
 
 /** A subagent's report, without the frame Claude Code puts around it. */
 export function reportOf(result: string): string {
@@ -170,19 +200,25 @@ function addCall(s: ChatState, into: ChatItem[], block: Json, at?: string): void
   }
   s.calls.set(call.id, call)
   if (AGENT_TOOLS.includes(call.name)) {
-    const item = { kind: 'agent' as const, id: call.id, call, items: [], progress: null, ...(at ? { at } : {}) }
+    const item = { kind: 'agent' as const, id: call.id, call, items: [] as ChatItem[], progress: null, ...(at ? { at } : {}) }
     s.agents.set(call.id, item)
-    into.push(item)
+    s.owners.set(call, item)
+    s.owners.set(item.items, item)
+    put(s, into, item)
+    touch(s, call)
     return
   }
   if (isAsk(call.name)) {
     const qs = Array.isArray(call.input.questions) ? (call.input.questions as Json[]) : []
-    into.push({
+    const item: ChatItem = {
       kind: 'question',
       id: call.id,
       call,
       questions: qs.map((q) => ({ header: String(q.header ?? ''), question: String(q.question ?? ''), ...(q.box ? { box: String(q.box) } : {}) })),
-    })
+    }
+    s.owners.set(call, item)
+    put(s, into, item)
+    touch(s, call)
     return
   }
   if (QUIET.includes(call.name)) {
@@ -193,7 +229,7 @@ function addCall(s: ChatState, into: ChatItem[], block: Json, at?: string): void
   const remembered = memoryWrite(call)
   if (remembered !== null) {
     call.status = 'done'
-    if (remembered) into.push({ kind: 'memory', id: call.id, text: remembered })
+    if (remembered) put(s, into, { kind: 'memory', id: call.id, text: remembered })
     return
   }
   // Claude Code's task list: one card, updated as tasks are added and done.
@@ -214,19 +250,26 @@ function addCall(s: ChatState, into: ChatItem[], block: Json, at?: string): void
     }
     if (!s.taskCard) {
       s.taskCard = { kind: 'todos', id: call.id, todos: s.tasks }
-      into.push(s.taskCard)
-    }
+      put(s, into, s.taskCard)
+    } else touch(s, s.taskCard)
     return
   }
   if (call.name === 'TodoWrite') {
     const todos = Array.isArray(call.input.todos) ? (call.input.todos as Todo[]) : []
     call.status = 'done'
-    into.push({ kind: 'todos', id: call.id, todos })
+    put(s, into, { kind: 'todos', id: call.id, todos })
     return
   }
   const last = into.at(-1)
-  if (last?.kind === 'tools') last.calls.push(call)
-  else into.push({ kind: 'tools', id: nextId(s), calls: [call] })
+  if (last?.kind === 'tools') {
+    last.calls.push(call)
+    s.owners.set(call, last)
+  } else {
+    const item: ChatItem = { kind: 'tools', id: nextId(s), calls: [call] }
+    s.owners.set(call, item)
+    put(s, into, item)
+  }
+  touch(s, call)
 }
 
 /** Claude Code's memory folder: `~/.claude/projects/<folder>/memory/<remark>.md`. */
@@ -259,7 +302,10 @@ function answerKept(s: ChatState, qid: string, answer: string): void {
       const first = Array.isArray(c.input.questions) ? String((c.input.questions as Json[])[0]?.question ?? '') : ''
       return first !== '' && answer.includes(first)
     })
-  if (call) call.answer = answer
+  if (call) {
+    call.answer = answer
+    touch(s, call)
+  }
 }
 
 /** One record into the conversation. Mutates and returns `s`. */
@@ -282,10 +328,14 @@ export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
       if (r.event === 'idle') {
         s.busy = false
         s.streaming = ''
-        for (const i of s.items) if (i.kind === 'you' && i.pending) i.pending = false
+        for (const i of s.items)
+          if (i.kind === 'you' && i.pending) {
+            i.pending = false
+            touch(s, i)
+          }
       }
-      if (r.event === 'error') s.items.push({ kind: 'note', id: nextId(s), text: String(r.text ?? ''), tone: 'error' })
-      if (r.event === 'note') s.items.push({ kind: 'note', id: nextId(s), text: String(r.text ?? ''), tone: 'info' })
+      if (r.event === 'error') put(s, s.items, { kind: 'note', id: nextId(s), text: String(r.text ?? ''), tone: 'error' })
+      if (r.event === 'note') put(s, s.items, { kind: 'note', id: nextId(s), text: String(r.text ?? ''), tone: 'info' })
       // A turn's end, counted by git: kept by the message that began it.
       if (r.event === 'turn' && typeof r.turn === 'string' && r.turn)
         s.turns.set(r.turn, { files: Array.isArray(r.files) ? (r.files as TurnFiles['files']).filter((f) => f && typeof f.path === 'string') : [], head: typeof r.head === 'string' ? r.head : '' })
@@ -310,17 +360,21 @@ export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
       const model = String((r.message as Json)?.model ?? '')
       if (model && !model.startsWith('<')) {
         const agent = r.parent_tool_use_id ? s.agents.get(String(r.parent_tool_use_id)) : undefined
-        if (agent) agent.model = model
-        else if (!r.parent_tool_use_id) s.model = model
+        if (agent) {
+          if (agent.model !== model) {
+            agent.model = model
+            touch(s, agent)
+          }
+        } else if (!r.parent_tool_use_id) s.model = model
       }
       let thoughtOnly = content.length > 0
       for (const b of content) {
         if (b.type !== 'thinking') thoughtOnly = false
         if (b.type === 'text' && String(b.text ?? '').trim()) {
-          into.push({ kind: 'ai', id: nextId(s), text: String(b.text), ...at })
+          put(s, into, { kind: 'ai', id: nextId(s), text: String(b.text), ...at })
           if (into === s.items) s.streaming = ''
         } else if (b.type === 'thinking' && String(b.thinking ?? '').trim())
-          into.push({ kind: 'thinking', id: nextId(s), text: String(b.thinking), ...thoughtFor(main ? s.thinkingSince : 0, ts) })
+          put(s, into, { kind: 'thinking', id: nextId(s), text: String(b.thinking), ...thoughtFor(main ? s.thinkingSince : 0, ts) })
         else if (b.type === 'tool_use') addCall(s, into, b, at.at)
       }
       // A record that is only thoughts (a redacted one, then its summary) keeps the thinking's start.
@@ -341,6 +395,7 @@ export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
           // A subagent that answered its call: what it spent, and when it came back.
           const agent = s.agents.get(call.id)
           if (agent && !/^Async agent launched/i.test(call.result)) landUsage(agent, textOf(b.content), ts)
+          touch(s, call)
         }
       // The line Claude Code adds to name the image it kept (`[Image: source: …]`) is the thumbnail's, not words.
       // Words cut by images placed in them (shared/inlineImages.ts: each image right after its `[Image N]`) join again
@@ -368,13 +423,13 @@ export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
       if (said.trimStart().startsWith(FROM_JARVIS.trim())) {
         // The answers to kept questions it carries land on their cards.
         for (const a of keptAnswersIn(said)) answerKept(s, a.qid, a.answer)
-        s.items.push({ kind: 'note', id: nextId(s), text: `jarvis:${said.trim().slice(FROM_JARVIS.trim().length).trim()}`, tone: 'info' })
+        put(s, s.items, { kind: 'note', id: nextId(s), text: `jarvis:${said.trim().slice(FROM_JARVIS.trim().length).trim()}`, tone: 'info' })
       }
       else if ((said.trim() && !NOT_SAID.test(said) && !KICKOFF.test(said)) || images.length > 0)
         // Sent while Jarvis works: it waits in the session's queue, read between two of its actions or at
         // its turn's end — said so, not shown as read (Theo, 2026-10-19).
-        s.items.push({ kind: 'you', id: nextId(s), text: said.trim(), images, pending: r.queued === true, ...at, ...(uuid ? { uuid } : {}) })
-      if (/^\s*\[Request interrupted/.test(said)) s.items.push({ kind: 'note', id: nextId(s), text: 'interrupted', tone: 'info' })
+        put(s, s.items, { kind: 'you', id: nextId(s), text: said.trim(), images, pending: r.queued === true, ...at, ...(uuid ? { uuid } : {}) })
+      if (/^\s*\[Request interrupted/.test(said)) put(s, s.items, { kind: 'note', id: nextId(s), text: 'interrupted', tone: 'info' })
       return s
     }
     case 'system': {
@@ -398,9 +453,10 @@ export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
             lastTool: String(r.last_tool_name ?? agent.progress?.lastTool ?? ''),
             summary: String(r.summary ?? agent.progress?.summary ?? ''),
           }
+        if (agent) touch(s, agent)
         return s
       }
-      if (r.subtype === 'compact_boundary') s.items.push({ kind: 'note', id: nextId(s), text: 'compacted', tone: 'info' })
+      if (r.subtype === 'compact_boundary') put(s, s.items, { kind: 'note', id: nextId(s), text: 'compacted', tone: 'info' })
       return s
     }
     case 'result': {
@@ -408,9 +464,13 @@ export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
       s.streaming = ''
       // A turn that ended without its answer: what stopped it.
       if (r.subtype !== 'success' && r.subtype !== undefined)
-        s.items.push({ kind: 'note', id: nextId(s), text: String((r.errors as string[] | undefined)?.join(' ') || r.subtype), tone: 'error' })
+        put(s, s.items, { kind: 'note', id: nextId(s), text: String((r.errors as string[] | undefined)?.join(' ') || r.subtype), tone: 'error' })
       // Calls left running belong to a turn that is over.
-      for (const c of s.calls.values()) if (c.status === 'running' && !AGENT_TOOLS.includes(c.name) && !isAsk(c.name)) c.status = 'done'
+      for (const c of s.calls.values())
+        if (c.status === 'running' && !AGENT_TOOLS.includes(c.name) && !isAsk(c.name)) {
+          c.status = 'done'
+          touch(s, c)
+        }
       return s
     }
     default:
@@ -541,13 +601,17 @@ function agentBack(s: ChatState, callId: string, failed: boolean, report: string
   landUsage(agent, raw, at)
   if (report) agent.call.result = report
   if (failed) agent.call.status = 'error'
+  touch(s, agent.call)
   const summary = report.split('\n').find((l) => l.trim()) ?? ''
   const said = s.items.find((x): x is Extract<ChatItem, { kind: 'agentDone' }> => x.kind === 'agentDone' && x.callId === callId)
   if (said) {
-    if (!said.summary && summary) said.summary = summary
+    if (!said.summary && summary) {
+      said.summary = summary
+      touch(s, said)
+    }
     return
   }
-  s.items.push({ kind: 'agentDone', id: nextId(s), callId, name: String(agent.call.input.description ?? ''), summary, failed })
+  put(s, s.items, { kind: 'agentDone', id: nextId(s), callId, name: String(agent.call.input.description ?? ''), summary, failed })
 }
 
 // ── A step's work, counted ─────────────────────────────────────────────────
