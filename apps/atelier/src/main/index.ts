@@ -204,6 +204,8 @@ const projectSecrets = (project: string): Record<string, string> => {
     return {}
   }
 }
+/** Each live session's `secrets.env`, every secret of its project, kept current (main/secrets.ts). */
+const secretsFiles = secrets.liveSecretsFiles(electronCipher, draft.secretsFileOf)
 /** Where a project's discussion keeps the id of its conversation, to resume it after a restart. */
 const conversationFile = (folderId: string): string => join(draft.folderOf(folderId), 'conversation')
 const savedConversation = (folderId: string): string => {
@@ -979,17 +981,20 @@ app.whenReady().then(() => {
           : resumed
             ? setupResumeKickoff(resumed.flow, resumed.step)
           : message.trim() || jarvisKickoff({ kind })
+    // Its environment is fixed from now on: the secrets given later reach it through this file.
+    const closeSecretsFile = secretsFiles.open(folderId, project)
     const ended = (): void => {
       // A session ends after a short while: by then another one may hold the key.
       if (projectSessions.get(key) === session) projectSessions.delete(key)
       draft.clearAsks(folderId, session)
-      draft.clearSecretsFile(folderId)
+      closeSecretsFile()
     }
     const launch = { job: { kind }, folderId, cwd, project, projectName: p.name, session, resuming, prompt: kickoff }
     try {
       chatJarvis(key, { ...launch, onExit: ended })
       return { ok: true, reason: '', key }
     } catch (e) {
+      closeSecretsFile()
       return { ok: false, reason: e instanceof Error ? e.message : String(e), key: '' }
     }
   }
@@ -1382,26 +1387,6 @@ app.whenReady().then(() => {
     return { source: null, foundation: null, error: '', texts: [], agents: existsSync(join(project, 'AGENTS.md')) }
   })
 
-  // ── A session's secrets ──────────────────────────────────────────────────
-
-  /**
-   * A session folder's `secrets.env`: the ONE secret it just asked for, for a
-   * command to source before the next session has it in its environment.
-   * Outside the repo, owner only, unreadable by the session's Read tool, and
-   * deleted when the session ends.
-   */
-  const writeSecretsFile = (folder: string, project: string, name: string): void => {
-    try {
-      const value = projectSecrets(project)[name]
-      if (value === undefined) return
-      const quote = (v: string): string => `'${v.replace(/'/g, `'\\''`)}'`
-      const file = join(draft.folderOf(folder), 'secrets.env')
-      writeFileSync(file, `${name}=${quote(value)}\n`, { mode: 0o600 })
-    } catch (e) {
-      console.log('[atelier] secrets.env :', e instanceof Error ? e.message : String(e))
-    }
-  }
-
   // A session asked to open its project's setup screen, a device, a page, or to tell the person.
   setInterval(() => {
     for (const r of pendingScreenRequests('open-setup')) {
@@ -1710,27 +1695,26 @@ app.whenReady().then(() => {
   ipcMain.handle('secrets:copy', (_e, scope: secrets.SecretScope, project: string, name: string) => copySecret(secrets.secretValue(electronCipher, scope, project, name)))
   ipcMain.handle('figma:copyToken', (_e, id: number) => copySecret(decryptedFigmaToken(Number(id), electronCipher)))
   ipcMain.handle('secrets:list', (_e, project: string) => secrets.secretsOf(project))
+  // Every change reaches the live sessions' `secrets.env` at once: a studio secret, every project's.
+  const refreshed = <T,>(scope: secrets.SecretScope, project: string, out: T): T => (secretsFiles.refresh(scope === 'studio' ? undefined : project), out)
   ipcMain.handle('secrets:set', (_e, scope: secrets.SecretScope, project: string, name: string, value: string) =>
-    secrets.setSecret(electronCipher, scope, project, String(name ?? '').trim(), String(value ?? '')),
+    refreshed(scope, project, secrets.setSecret(electronCipher, scope, project, String(name ?? '').trim(), String(value ?? ''))),
   )
-  ipcMain.handle('secrets:remove', (_e, scope: secrets.SecretScope, project: string, name: string) => secrets.removeSecret(scope, project, name))
-  ipcMain.handle('secrets:link', (_e, project: string, name: string, on: boolean) => secrets.linkStudioSecret(project, name, on))
+  ipcMain.handle('secrets:remove', (_e, scope: secrets.SecretScope, project: string, name: string) => refreshed(scope, project, secrets.removeSecret(scope, project, name)))
+  ipcMain.handle('secrets:link', (_e, project: string, name: string, on: boolean) => refreshed('project', project, secrets.linkStudioSecret(project, name, on)))
   // Each request says whether the project's own `.env` already holds the name (where, not what).
   ipcMain.handle('secrets:requests', () => secrets.pendingRequests().map((r) => ({ ...r, inEnv: secrets.envFilesHolding(r.project, r.name) })))
-  /**
-   * Answer a session's request. Stored: the value goes to the project's store,
-   * and to `secrets.env` in the session's own folder (see writeSecretsFile).
-   */
+  /** Answer a session's request. Stored: the value goes to the project's store, and to its live sessions' `secrets.env`. */
   ipcMain.handle('secrets:answer', (_e, id: number, value: string | null) => {
     const r = secrets.pendingRequests().find((x) => x.id === id)
     const out = secrets.answerRequest(electronCipher, id, value)
-    if (out.ok && r && value !== null) writeSecretsFile(r.folder, r.project, r.name)
+    if (out.ok && r && value !== null) secretsFiles.refresh(r.project)
     return out
   })
   ipcMain.handle('secrets:answerFromEnv', (_e, id: number, file: string) => {
     const r = secrets.pendingRequests().find((x) => x.id === id)
     const out = secrets.answerFromEnv(electronCipher, id, file)
-    if (out.ok && r) writeSecretsFile(r.folder, r.project, r.name)
+    if (out.ok && r) secretsFiles.refresh(r.project)
     return out
   })
 
@@ -1796,6 +1780,7 @@ app.whenReady().then(() => {
     for (const x of takePendingSecrets()) {
       secrets.setSecret(electronCipher, x.scope, x.project, x.name, x.value)
       if (x.scope === 'studio') secrets.linkStudioSecret(x.project, x.name, true)
+      secretsFiles.refresh(x.scope === 'studio' ? undefined : x.project)
     }
   }, 1500)
 

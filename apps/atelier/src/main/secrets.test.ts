@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { beforeAll, describe, expect, it } from 'vitest'
@@ -122,5 +122,62 @@ describe('a secret request left by a session that is gone', () => {
   it('is closed, every one, at the start', () => {
     s.dropOrphanRequests()
     expect(s.pendingRequests()).toEqual([])
+  })
+})
+
+describe("a live session's secrets.env", () => {
+  const folders = mkdtempSync(join(tmpdir(), 'sessions-'))
+  const pathOf = (folder: string): string => {
+    mkdirSync(join(folders, folder), { recursive: true })
+    return join(folders, folder, 'secrets.env')
+  }
+  const ask = (project: string, name: string): number => {
+    db.open(db.dbPath()).prepare('insert into secret_request (project, name, created_at) values (?, ?, ?)').run(project, name, '')
+    return s.pendingRequests().at(-1)!.id
+  }
+
+  it('holds every secret of the project after three requests in a row, not only the last one', () => {
+    const files = s.liveSecretsFiles(cipher, pathOf)
+    files.open('mission-ads', '/p/ads')
+    for (const [name, value] of [['ADS_CLIENT_ID', 'fake-id'], ['ADS_TEAM_ID', 'fake-team'], ['ADS_KEY', "fake'key"]]) {
+      s.answerRequest(cipher, ask('/p/ads', name), value)
+      files.refresh('/p/ads')
+    }
+    const text = readFileSync(pathOf('mission-ads'), 'utf8')
+    expect(text).toBe(s.secretsFileText({ ADS_CLIENT_ID: 'fake-id', ADS_KEY: "fake'key", ADS_TEAM_ID: 'fake-team' }))
+    expect(text).toContain("ADS_KEY='fake'\\''key'")
+    expect(statSync(pathOf('mission-ads')).mode & 0o777).toBe(0o600)
+  })
+
+  it("rewrites, on a change, the live sessions of that project only; a studio secret, every project's", () => {
+    const files = s.liveSecretsFiles(cipher, pathOf)
+    files.open('one', '/p/one')
+    files.open('two', '/p/two')
+    s.setSecret(cipher, 'project', '/p/one', 'ONE_TOKEN', 'fake-1')
+    s.setSecret(cipher, 'project', '/p/two', 'TWO_TOKEN', 'fake-2')
+    files.refresh('/p/one')
+    expect(readFileSync(pathOf('one'), 'utf8')).toBe("ONE_TOKEN='fake-1'\n")
+    expect(readFileSync(pathOf('two'), 'utf8')).toBe('')
+    s.setSecret(cipher, 'studio', '', 'STUDIO_TOKEN', 'fake-s')
+    s.linkStudioSecret('/p/two', 'STUDIO_TOKEN', true)
+    files.refresh()
+    expect(readFileSync(pathOf('one'), 'utf8')).toBe("ONE_TOKEN='fake-1'\n")
+    expect(readFileSync(pathOf('two'), 'utf8')).toBe("STUDIO_TOKEN='fake-s'\nTWO_TOKEN='fake-2'\n")
+    s.removeSecret('project', '/p/one', 'ONE_TOKEN')
+    files.refresh('/p/one')
+    expect(readFileSync(pathOf('one'), 'utf8')).toBe('')
+  })
+
+  it('goes with its session, but not under a newer session of the same folder', () => {
+    const files = s.liveSecretsFiles(cipher, pathOf)
+    const closeOld = files.open('setup', '/p/one')
+    const closeNew = files.open('setup', '/p/one')
+    closeOld()
+    expect(existsSync(pathOf('setup'))).toBe(true)
+    closeNew()
+    expect(existsSync(join(folders, 'setup', 'secrets.env'))).toBe(false)
+    s.setSecret(cipher, 'project', '/p/one', 'LATER', 'fake-later')
+    files.refresh('/p/one')
+    expect(existsSync(join(folders, 'setup', 'secrets.env'))).toBe(false)
   })
 })

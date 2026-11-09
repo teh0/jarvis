@@ -101,6 +101,20 @@ describe('a discussion, its tools', () => {
     expect(r.text).toContain('carries no mission')
   })
 
+  it('secret_list names the secrets, never a value, and says to source the file that is always current', async () => {
+    expect((await callTool('secret_list')).text).toContain('No secret for this project')
+    const add = db.prepare("insert into secret (scope, project, name, value, fingerprint, updated_at) values (?, ?, ?, ?, '', '')")
+    add.run('project', '/p/basta', 'ADS_CLIENT_ID', Buffer.from('enc:fake-value'))
+    add.run('studio', '', 'UNLINKED_TOKEN', Buffer.from('enc:fake-value'))
+    const r = await callTool('secret_list')
+    expect(r.text).toContain('$ADS_CLIENT_ID')
+    expect(r.text).not.toContain('UNLINKED_TOKEN')
+    expect(r.text).not.toContain('fake-value')
+    expect(r.text).toContain(`set -a; . '${join(folder, 'secrets.env')}'; set +a; <command>`)
+    expect(r.text).not.toContain('In your environment')
+    db.prepare("delete from secret where name in ('ADS_CLIENT_ID', 'UNLINKED_TOKEN')").run()
+  })
+
   it('secret_request waits for the person, and never returns the value', async () => {
     const asking = callTool('secret_request', { name: 'TEST_PASSWORD', why: 'log in for the demo' })
     // The screen answers: the value went to the store (stored by the main process).
@@ -110,6 +124,8 @@ describe('a discussion, its tools', () => {
     const r = await asking
     expect(r.isError).toBe(false)
     expect(r.text).toContain("TEST_PASSWORD is in the project's store")
+    expect(r.text).toContain(`. '${join(folder, 'secrets.env')}'`)
+    expect(r.text).not.toContain('next sessions')
     expect((await callTool('secret_request', { name: 'bad', why: 'x' })).isError).toBe(true)
   }, 15_000)
 

@@ -123,18 +123,17 @@ export const SECRET_DENY: readonly string[] = [
   'Read(**/.env.*.local)',
   'Read(**/.env.production)',
   'Read(**/.env.development)',
-  // The one secret a session just asked for, to source in a command, not to read.
+  // The project's secrets, for a command to source, not to read (and its copy while it's rewritten).
   'Read(**/secrets.env)',
+  'Read(**/secrets.env.tmp)',
   'Bash(printenv*)',
   'Bash(env)',
   'Bash(cat .env*)',
   'Bash(cat *.env*)',
 ]
 
-/** A session's `secrets.env` (one secret it asked for): gone with the session. */
-export function clearSecretsFile(id: string): void {
-  rmSync(join(folderOf(id), 'secrets.env'), { force: true })
-}
+/** A session's `secrets.env`: every secret of its project, kept current while it lives (secrets.liveSecretsFiles). */
+export const secretsFileOf = (id: string): string => join(folderOf(id), 'secrets.env')
 
 
 export function settingsFile(id: string, writes = false, suffix = '', memory = ''): string {

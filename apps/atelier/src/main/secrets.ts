@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { open, dbPath } from './db.js'
 import type { Cipher } from './figmaAccounts.js'
@@ -108,6 +108,55 @@ export function envFor(cipher: Cipher, project: string): Record<string, string> 
     }
   }
   return env
+}
+
+// ── A live session's `secrets.env` ──
+
+/**
+ * What a command sources to get the project's secrets: every one of them, quoted for `sh`. The session's own
+ * environment is fixed when it starts — a mission's brain and its subagents live long — so a secret given since
+ * reaches it only through this file.
+ */
+export const secretsFileText = (env: Record<string, string>): string =>
+  Object.entries(env)
+    .map(([name, value]) => `${name}='${value.replace(/'/g, `'\\''`)}'\n`)
+    .join('')
+
+/**
+ * The `secrets.env` of every live session, kept current: written as a session starts, rewritten for each live
+ * session of a project whenever one of its secrets (or a studio secret linked to it) changes, deleted as the
+ * session ends. Outside the repo, owner only; the session's Read tool is denied on it (draft.SECRET_DENY).
+ */
+export function liveSecretsFiles(cipher: Cipher, pathOf: (folder: string) => string) {
+  /** folder → the session that holds it now (one token per start: a conversation resumed is a new one), and its project */
+  const live = new Map<string, { token: symbol; project: string }>()
+  const write = (folder: string, project: string): void => {
+    const file = pathOf(folder)
+    try {
+      // Whole or not at all: a command may be sourcing it at that instant.
+      writeFileSync(`${file}.tmp`, secretsFileText(envFor(cipher, project)), { mode: 0o600 })
+      renameSync(`${file}.tmp`, file)
+    } catch (e) {
+      console.log('[atelier] secrets.env :', e instanceof Error ? e.message : String(e))
+    }
+  }
+  return {
+    /** A session starts in this folder; what it returns, called as it ends, deletes the file — unless a newer session holds the folder by then. */
+    open(folder: string, project: string): () => void {
+      const token = Symbol(folder)
+      live.set(folder, { token, project })
+      write(folder, project)
+      return () => {
+        if (live.get(folder)?.token !== token) return
+        live.delete(folder)
+        rmSync(pathOf(folder), { force: true })
+      }
+    },
+    /** A secret changed: the files of that project's live sessions; every project's for a studio secret (no project). */
+    refresh(project?: string): void {
+      for (const [folder, s] of live) if (project === undefined || s.project === project) write(folder, s.project)
+    },
+  }
 }
 
 // ── Leaks: a value seen in clear in a session's transcript ──

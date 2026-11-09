@@ -165,6 +165,12 @@ const textResult = (s, isError = false) => ({ content: [{ type: 'text', text: s 
  * change.
  */
 const FOLDER = arg('folder')
+/**
+ * Every secret of the project, kept current by Jarvis (main/secrets.ts liveSecretsFiles): the session's own environment
+ * dates from its start, so a secret given since reaches its commands — and its subagents' — only through this file.
+ */
+const SECRETS_FILE = join(FOLDER, 'secrets.env')
+const SOURCE_SECRETS = `set -a; . '${SECRETS_FILE}'; set +a; <command>`
 
 const waitForAnswer = async (qid) => {
   const q = join(FOLDER, `ask-${qid}.json`)
@@ -425,7 +431,7 @@ const TOOLS = [
   },
   {
     name: 'secret_list',
-    description: "The project's secrets your session has in its environment: the NAMES only, never the values. A secret is used as $NAME in a command, never displayed, written to a file or committed. A value the project's .env files hold is used the same way, never asked for: load the file into the command that needs it (`set -a; . ./.env; set +a; <command>`); that isn't reading it, which stays denied.",
+    description: "The project's secrets: the NAMES only, never the values, and how a command loads them (a file always current; your environment may predate a secret). Never display one, never write it to a file, never commit it. A value the project's .env files hold is used the same way, never asked for: the command loads that file (`set -a; . ./.env; set +a; <command>`); that isn't reading it, which stays denied.",
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
   {
@@ -484,7 +490,7 @@ const TOOLS = [
   {
     name: 'secret_set',
     description:
-      "Store a value YOU created: the login or password of a test account you just opened. It goes encrypted into the store; the next sessions get it as $NAME. Never a real person's account, never a production token: for those, secret_request. project: this project only; studio: every project (also linked to this one).",
+      "Store a value YOU created: the login or password of a test account you just opened. It goes encrypted into the store, and from there to the file secret_list names. Never a real person's account, never a production token: for those, secret_request. project: this project only; studio: every project (also linked to this one).",
     inputSchema: {
       type: 'object',
       properties: {
@@ -1413,7 +1419,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const scope = a.scope === 'studio' ? 'studio' : 'project'
       db.prepare('insert into secret_pending (scope, project, name, value, at) values (?, ?, ?, ?, ?)').run(scope, project, name, value, now())
       return textResult(
-        `${name} goes into the ${scope === 'studio' ? "studio's store, linked to this project" : "project's store"}. The next sessions get it as $${name}. Don't write the value anywhere else.`,
+        `${name} goes into the ${scope === 'studio' ? "studio's store, linked to this project" : "project's store"}, and within seconds into the project's secrets file. ` +
+          `A command that needs it: ${SOURCE_SECRETS} (with $${name}). Don't write the value anywhere else.`,
       )
     }
 
@@ -1537,7 +1544,9 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       return textResult(
         rows.length === 0
           ? 'No secret for this project. secret_request to ask for one.'
-          : `In your environment: ${rows.map((r) => `$${r.name}`).join(', ')}. Use them as $NAME in a command; never display them.`,
+          : `The project's secrets: ${rows.map((r) => `$${r.name}`).join(', ')}. ` +
+            `A command that needs them loads them first, from a file Jarvis keeps current (your environment may predate a secret): ${SOURCE_SECRETS}. ` +
+            'The file is sourced, never read. Never display a value, never write it to a file, never commit it.',
       )
     }
 
@@ -1555,10 +1564,9 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const r = db.prepare('select answer from secret_request where id = ? and answered_at is not null').get(id)
         if (r) {
           if (r.answer === 'refused') return textResult(`The person didn't give ${name}. Do without it, or say so in your verdict.`)
-          const file = join(FOLDER, 'secrets.env')
           return textResult(
-            `${name} is in the project's store. The next sessions will have it in their environment. ` +
-              `For a command that needs it now: set -a; . '${file}'; set +a; <your command with $${name}> (this file isn't read, it's sourced; it disappears with your session). ` +
+            `${name} is in the project's store, and in the file that holds all its secrets, always current. ` +
+              `A command that needs it: ${SOURCE_SECRETS} (with $${name}; the file is sourced, never read). ` +
               'Never display the value, never write it to any file, never commit it.',
           )
         }
