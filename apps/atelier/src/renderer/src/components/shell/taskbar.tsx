@@ -99,13 +99,14 @@ function Me({ account, onSettings }: { account: string | null; onSettings: () =>
  * The bar at the window's foot, as an OS's taskbar (Theo, 2026-11-06: « un système d'onglets comme sur les OS en bas »,
  * then « plus l'air d'une tab bar d'OS, comme Windows »): across the whole window; at its left Jarvis's mark, as a start
  * button, Home; then one tab per view opened — a click shows it, its × closes it, the one on screen lit and underlined, a red
- * dot when its conversation waits on you —; at its right, as a tray: what plays, the AI's consumption, the time, you.
+ * dot when its conversation waits on you, blinking while you are elsewhere —; at its right, as a tray: what plays, the AI's consumption, the time, you.
  */
 export function Taskbar({
   tabs,
   place,
   v,
   waiting,
+  shown,
   onShow,
   onClose,
   account,
@@ -115,6 +116,8 @@ export function Taskbar({
   place: Place
   v: Views
   waiting: (p: Place) => boolean
+  /** on screen, the main view or one beside it: it never blinks */
+  shown: (p: Place) => boolean
   onShow: (p: Place) => void
   onClose: (p: Place) => void
   account: string | null
@@ -171,6 +174,8 @@ export function Taskbar({
                 className={cn(
                   'flex h-full w-full min-w-0 items-center gap-2.5 rounded-control pr-7 pl-2.5 text-left text-sm transition-colors duration-120',
                   on ? 'bg-selected text-strong' : 'text-subtle hover:bg-hover hover:text-default',
+                  // Waiting on you while you are elsewhere: it blinks (Theo, 2026-11-09: « fais clignoter l'onglet »).
+                  !shown(p) && waiting(p) && 'anim-tab-calls text-default',
                 )}
               >
                 <span className={cn('relative', on ? 'text-default' : 'text-muted')}>

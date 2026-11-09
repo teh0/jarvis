@@ -21,6 +21,7 @@ import { Pane, PlaceView, samePlace, type Views } from '@/components/shell/place
 import { ProjectEntries, ProjectMenuItems } from '@/components/shell/columns'
 import { SidePanel } from '@/components/shell/sidePanel'
 import { Taskbar, useTabs } from '@/components/shell/taskbar'
+import { useSecretSessions } from '@/components/question/secretRequests'
 import { KeptViews } from '@/components/shell/keptViews'
 import { keepPages, readPages, remember, type RecentPage } from '@/lib/recentPages'
 
@@ -75,6 +76,8 @@ export default function Shell({
   const [place, setPlace] = useState<Place>(() => settled(read<Place>(PLACE, { kind: 'home' })))
   const last = useRef<Record<string, Place>>(readLast()) // where each project was left: coming back to it goes there
   const tabs = useTabs()
+  // The sessions waiting for a secret: their tab waits on you too.
+  const secretsFor = useSecretSessions()
   const go = (p: Place): void => {
     setSetup(null)
     setPlace((was) => {
@@ -363,7 +366,8 @@ export default function Shell({
         tabs={tabs.list}
         place={place}
         v={views}
-        waiting={(p) => p.kind === 'channel' && waitingOn(home, talks, p.session) > 0}
+        waiting={(p) => p.kind === 'channel' && (waitingOn(home, talks, p.session) > 0 || secretsFor.has(p.session))}
+        shown={(p) => shownAt(p) >= 0}
         onShow={go}
         onClose={(p) => (samePlace(p, place) ? go(tabs.close(p)) : tabs.close(p))}
         account={account}

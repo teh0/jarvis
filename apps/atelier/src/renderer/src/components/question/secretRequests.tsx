@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore } from 'react'
+import { useMemo, useState, useSyncExternalStore } from 'react'
 import { cn } from 'cn'
 import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'
@@ -32,6 +32,11 @@ function hear(f: () => void): () => void {
     waiting.hearers.delete(f)
     if (waiting.hearers.size === 0) clearInterval(waiting.timer), (waiting.timer = undefined)
   }
+}
+/** The sessions waiting for a secret, for the tabs that show them (shell/taskbar.tsx). */
+export function useSecretSessions(): Set<string> {
+  const list = useSyncExternalStore(hear, () => waiting.list)
+  return useMemo(() => new Set(list.map((r) => r.session)), [list])
 }
 const answered = (id: number): void => ((waiting.list = waiting.list.filter((x) => x.id !== id)), tell())
 
