@@ -28,14 +28,16 @@ export function SetupExplorer({ project, cwd, s, open, onOpen }: { project: stri
     parents.push(l.path.trim().replace(/\/$/, ''))
     words.set(full, { note: l.note, stack: l.stack })
   }
-  const toCommit = files.filter((f) => f.mark).length
+  // What git ignores is neither counted nor to commit: the folder's own files are.
+  const own = files.filter((f) => f.mark !== 'I' && !f.dir)
+  const toCommit = own.filter((f) => f.mark).length
   return (
     <Explorer
       files={files}
       title={t('setupView.files')}
       summary={
         <>
-          <span className="font-mono text-muted tabular-nums">{t('setupView.filesCount', { count: files.length })}</span>
+          <span className="font-mono text-muted tabular-nums">{t('setupView.filesCount', { count: own.length })}</span>
           {toCommit > 0 && <span className="text-success-text">{t('setupView.toCommit', { count: toCommit })}</span>}
         </>
       }

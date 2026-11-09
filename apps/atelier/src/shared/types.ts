@@ -286,6 +286,13 @@ export type Change = {
   removed: number
 }
 
+/**
+ * A file or folder of a working folder as an explorer shows it (main/repo.ts `folderFiles`): its path, its git mark —
+ * new (U), modified (M), ignored by git (I), or committed —, when it last changed. `dir`: a folder whose content is read
+ * only when it is opened (an ignored `node_modules`, `dist`).
+ */
+export type FolderEntry = { path: string; mark: 'U' | 'M' | 'I' | ''; changedAt: number; dir?: boolean }
+
 /** A working folder's git: its branch, its distance to its remote, what lies uncommitted (main/repo.ts). */
 export type RepoState = {
   branch: string

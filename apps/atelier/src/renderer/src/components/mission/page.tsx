@@ -55,6 +55,8 @@ export function MissionPage({ mission: m, projectName, asking, diff, ctx, events
   // The conversation as the team view (teamView.tsx), as this viewer last left it.
   const [teamView] = useTeamView()
   const [pane, setPane] = useState<Pane | null>(null)
+  // The folder's tab its view opens on: its whole tree from « Fichiers » beside the git chip, what moved from the chip itself.
+  const [folderTab, setFolderTab] = useState<'changes' | 'files'>('files')
   const [sheet, setSheet] = useState<Sheet | null>(null)
   // The views the panel went through, back and forward with its arrows (paneHistory.ts).
   const [history, setHistory] = useState<PaneHistory>(NO_HISTORY)
@@ -66,7 +68,8 @@ export function MissionPage({ mission: m, projectName, asking, diff, ctx, events
   const openTicket = (id: string, tab: TicketTab | null = null): void => setSheet({ id, tab, agent: null })
   // The shell's panel (a page, the device, an agent's thread) comes beside this one, at its right — neither closes the
   // other (Theo, 2026-11-02: « j'aurais aimé qu'il s'ajoute à droite »).
-  const open = (p: Pane | null): void => {
+  const open = (p: Pane | null, tab: 'changes' | 'files' = 'files'): void => {
+    if (p?.view === 'files') setFolderTab(tab)
     setPane(p)
     if (p) setHistory((h) => visit(h, p.view))
   }
@@ -136,7 +139,8 @@ export function MissionPage({ mission: m, projectName, asking, diff, ctx, events
         onStopAll={onStopAll}
         onReleases={() => open({ kind: 'view', view: 'releases' })}
         cwd={ctx.cwd}
-        onFolder={() => open({ kind: 'view', view: 'files' })}
+        onFolder={() => open({ kind: 'view', view: 'files' }, 'changes')}
+        onFiles={() => open({ kind: 'view', view: 'files' }, 'files')}
         right={
           <>
             <PaneTabs
@@ -170,7 +174,7 @@ export function MissionPage({ mission: m, projectName, asking, diff, ctx, events
                 <MissionJournal mission={m} ctx={ctx} now={now} onTicket={(id) => openTicket(id)} />
               : pane.view === 'gallery' ?
                 <MissionGallery items={gallery.items} reach={gallery.reach} />
-              : <BoardBody view={pane.view} mission={m} asking={asking} ctx={ctx} events={events} />}
+              : <BoardBody view={pane.view} mission={m} asking={asking} ctx={ctx} events={events} folderTab={folderTab} />}
             </div>
           </aside>
         )}

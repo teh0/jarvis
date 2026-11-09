@@ -129,6 +129,7 @@ import { PlayIcon as PPlay } from '@phosphor-icons/react/dist/csr/Play'
 import { PauseIcon as PPause } from '@phosphor-icons/react/dist/csr/Pause'
 import { MusicNotesIcon as PMusicNotes } from '@phosphor-icons/react/dist/csr/MusicNotes'
 import { PackageIcon as PPackage } from '@phosphor-icons/react/dist/csr/Package'
+import { FolderIcon as PFolder } from '@phosphor-icons/react/dist/csr/Folder'
 
 /**
  * Jarvis's icons: IBM's Carbon (Theo, 2026-10-16; 2026-10-26: the tabs lacked icons to illustrate them,
@@ -293,6 +294,7 @@ export const PulseFill = filled(PPulse)
 export const RocketLaunchFill = filled(PRocketLaunch)
 export const NotebookFill = filled(PNotebook)
 export const ImagesFill = filled(PImages)
+export const FolderFill = filled(PFolder)
 export const InfoFill = filled(PInfo)
 // Filled, its dashes merge into a cog at 16 px: drawn bold instead.
 export const CircleDashedFill = filled(PCircleDashed, 'bold')

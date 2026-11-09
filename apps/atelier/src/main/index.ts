@@ -738,6 +738,8 @@ app.whenReady().then(() => {
   )
   ipcMain.handle('git:state', (_e, cwd: string) => (cwd ? repo.state(cwd) : null))
   ipcMain.handle('git:files', (_e, cwd: string) => (cwd && existsSync(cwd) ? repo.folderFiles(cwd) : []))
+  /** An ignored folder of the tree, opened: what it holds, one level (repo.folderChildren). */
+  ipcMain.handle('git:folderChildren', (_e, cwd: string, dir: string) => (cwd && existsSync(cwd) && typeof dir === 'string' ? repo.folderChildren(cwd, dir) : { files: [], more: 0 }))
   ipcMain.handle('git:unwatch', (e, cwd: string) => {
     const key = `${e.sender.id}\n${cwd}`
     const had = interest.get(key)

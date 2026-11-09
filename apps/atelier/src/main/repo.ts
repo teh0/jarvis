@@ -1,8 +1,8 @@
 import { execFile, spawn } from 'node:child_process'
 import { promisify } from 'node:util'
 import { readdirSync, existsSync, statSync, readFileSync, renameSync, realpathSync, mkdirSync } from 'node:fs'
-import { basename, join } from 'node:path'
-import type { Commit, BranchDiff, ChangedFile, DiffRange } from '../shared/types.js'
+import { basename, join, resolve } from 'node:path'
+import type { Commit, BranchDiff, ChangedFile, DiffRange, FolderEntry } from '../shared/types.js'
 import { t } from '../shared/i18n/index.js'
 import { foundationOf } from './foundation.js'
 import { linkEnvs as linkEnvFiles } from '../shared/envLinks.mjs'
@@ -660,36 +660,100 @@ export async function applyBranch(
   }
 }
 
-/** A file of a working folder as an explorer shows it: its path, its git mark, when it last changed. */
-export type FolderFile = { path: string; mark: 'U' | 'M' | ''; changedAt: number }
-
-/** What an explorer never shows: what tools make, rebuild or keep for themselves. */
-const HIDDEN = /(^|\/)(node_modules|dist|build|\.next|\.turbo|\.git|coverage|\.dart_tool)(\/|$)/
+/** A file of a working folder as an explorer shows it (shared/types.ts). */
+type FolderFile = FolderEntry
 
 /**
- * A folder's files, read from the disk as an IDE shows them (2026-10-16: show the folder's
- * content from the start, as if opened in VS Code): those git tracks or would track
- * (`.gitignore` honoured), each with its mark — new (U), modified (M), or committed — and its time.
+ * The folders a tool fills by the thousand: shown as one folder, read when opened, even when no `.gitignore` names
+ * them. `.git` itself is never shown.
+ */
+const HEAVY = /^(.*?(?:^|\/)(?:node_modules|dist|build|\.next|\.turbo|coverage|\.dart_tool))\//
+const isGitDir = (p: string): boolean => /(^|\/)\.git(\/|$)/.test(p)
+
+/** When a path last changed; null once it is gone. */
+const changedAtOf = (path: string): number | null => {
+  try {
+    return statSync(path).mtimeMs
+  } catch {
+    return null
+  }
+}
+
+/**
+ * A folder's files, read from the disk as an IDE shows them (2026-10-16: show the folder's content from the start, as
+ * if opened in VS Code; 2026-11-09: « la vue fichier doit afficher tout, et comme sur WebStorm indiquer visuellement que
+ * ce fichier n'est pas versionné »): every file git tracks or would track, each with its mark — new (U), modified (M),
+ * or committed —, and what git ignores too, marked I. An ignored folder, as a folder of tools (`node_modules`) not
+ * ignored, is one entry (`dir`), its content read when it is opened (`folderChildren`). `limit` files of git's, and as
+ * many ignored entries.
  */
 export async function folderFiles(path: string, limit = 2000): Promise<FolderFile[]> {
-  const tracked = (await git(path, ['ls-files']).catch(() => '')).split('\n').filter(Boolean)
-  const untracked = (await git(path, ['ls-files', '--others', '--exclude-standard']).catch(() => '')).split('\n').filter(Boolean)
-  const modified = new Set(
-    (await git(path, ['diff', '--name-only', 'HEAD']).catch(() => '')).split('\n').filter(Boolean),
-  )
+  const lines = async (args: string[]): Promise<string[]> => (await git(path, args).catch(() => '')).split('\n').filter(Boolean)
+  const [tracked, untracked, ignored, changed] = await Promise.all([
+    lines(['ls-files']),
+    lines(['ls-files', '--others', '--exclude-standard']),
+    lines(['ls-files', '--others', '--ignored', '--exclude-standard', '--directory']),
+    lines(['diff', '--name-only', 'HEAD']),
+  ])
+  const modified = new Set(changed)
   const out: FolderFile[] = []
+  const folded = new Set<string>()
+  let ours = 0
   for (const [list, mark] of [[tracked, ''], [untracked, 'U']] as const)
     for (const p of list) {
-      if (HIDDEN.test(p) || out.length >= limit) continue
-      let changedAt = 0
-      try {
-        changedAt = statSync(join(path, p)).mtimeMs
-      } catch {
-        continue // removed meanwhile
+      if (isGitDir(p) || ours >= limit) continue
+      const heavy = mark === 'U' ? HEAVY.exec(p)?.[1] : undefined
+      if (heavy) {
+        if (folded.has(heavy)) continue
+        folded.add(heavy)
       }
-      out.push({ path: p, mark: mark === 'U' ? 'U' : modified.has(p) ? 'M' : '', changedAt })
+      const at = changedAtOf(join(path, heavy ?? p))
+      if (at === null) continue // removed meanwhile
+      ours++
+      out.push({ path: heavy ?? p, mark: mark === 'U' ? 'U' : modified.has(p) ? 'M' : '', changedAt: at, ...(heavy && { dir: true }) })
     }
+  // A folder git names with what it holds (`logs/` then `logs/run.log`): not ignored itself, only its files.
+  const holders = new Set(ignored.flatMap((x) => x.replace(/\/$/, '').split('/').slice(0, -1).map((_, i, parts) => `${parts.slice(0, i + 1).join('/')}/`)))
+  let theirs = 0
+  for (const line of ignored) {
+    const p = line.replace(/\/$/, '')
+    if (isGitDir(p) || holders.has(line) || theirs >= limit) continue
+    const at = changedAtOf(join(path, p))
+    if (at === null) continue
+    theirs++
+    out.push({ path: p, mark: 'I', changedAt: at, ...(line.endsWith('/') && { dir: true }) })
+  }
   return out.sort((a, b) => a.path.localeCompare(b.path))
+}
+
+/**
+ * What a folder of `folderFiles` holds, read when it is opened: its files and folders, one level, each marked as the
+ * folder is (I ignored, U new), its folders to open in turn — `cap` of them, and how many more. Nothing outside `root`,
+ * never `.git`.
+ */
+export async function folderChildren(root: string, dir: string, cap = 500): Promise<{ files: FolderFile[]; more: number }> {
+  const base = resolve(root)
+  const at = resolve(base, dir)
+  if (!dir || isGitDir(dir) || !at.startsWith(`${base}/`)) return { files: [], more: 0 }
+  const mark: FolderFile['mark'] = await git(root, ['check-ignore', '-q', '--', dir]).then(() => 'I' as const, () => 'U' as const)
+  let names: string[]
+  try {
+    names = readdirSync(at).filter((n) => n !== '.git').sort((a, b) => a.localeCompare(b))
+  } catch {
+    return { files: [], more: 0 }
+  }
+  const files: FolderFile[] = []
+  for (const name of names.slice(0, cap)) {
+    const full = join(at, name)
+    let s
+    try {
+      s = statSync(full) // a link followed: pnpm's `node_modules` are links to folders
+    } catch {
+      continue
+    }
+    files.push({ path: `${dir}/${name}`, mark, changedAt: s.mtimeMs, ...(s.isDirectory() && { dir: true }) })
+  }
+  return { files, more: Math.max(0, names.length - cap) }
 }
 
 /** What the overview reads in a project's repo (`projectOverview`). */
