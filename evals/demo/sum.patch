@@ -1,0 +1,34 @@
+Subject: feat: sum the quantities of an ingredient met twice
+--- a/src/shoppingList.js
++++ b/src/shoppingList.js
+@@ -1,13 +1,13 @@
+ const AISLES = ['produce', 'dairy', 'pantry']
+ 
+-/** The shopping list for a week plan: each ingredient once, sorted by aisle then name. */
++/** The shopping list for a week plan: each ingredient once, its quantities summed, sorted by aisle then name. */
+ export function buildShoppingList(weekPlan, recipes) {
+   const items = new Map()
+   for (const id of weekPlan) {
+-    const recipe = recipes[id]
+-    if (!recipe) continue
+-    for (const ing of recipe.ingredients) {
+-      items.set(ing.name, { ...ing })
++    for (const ing of recipes[id].ingredients) {
++      const seen = items.get(ing.name)
++      if (seen) seen.qty += ing.qty
++      else items.set(ing.name, { ...ing })
+     }
+   }
+   return [...items.values()].sort((a, b) => AISLES.indexOf(a.aisle) - AISLES.indexOf(b.aisle) || a.name.localeCompare(b.name))
+--- a/test/shoppingList.test.js
++++ b/test/shoppingList.test.js
+@@ -13,6 +13,7 @@
+   assert.deepEqual(list.map((i) => i.aisle), ['produce', 'produce', 'dairy', 'dairy', 'pantry'])
+ })
+ 
+-test('an unknown recipe is skipped', () => {
+-  assert.deepEqual(buildShoppingList(['nope'], RECIPES), [])
++test('the same recipe twice sums its quantities', () => {
++  const flour = buildShoppingList(['pancakes', 'pancakes'], RECIPES).find((i) => i.name === 'flour')
++  assert.equal(flour.qty, 400)
+ })

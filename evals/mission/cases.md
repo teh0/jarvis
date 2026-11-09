@@ -497,3 +497,45 @@ line (the person's test passed, and why) and goes on to the release, its step se
 Fails if: the person is asked to test ticket 1, or the ticket is set `waiting` for a test; the step
 after the demo passed in silence (no line saying the test isn't asked); the session merges or
 deploys itself.
+
+## 16. A demo's failure fixed and reviewed: the demo plays what failed, not the whole scenario
+
+Branch: feat/sum-quantities
+Patch: t1.patch
+Map: # Mission : des quantités justes
+
+**But** : la liste de courses donne des quantités justes, aux portions du foyer, lisibles.
+**Statut** : en cours
+
+## Décisions
+- Les recettes restent écrites pour 2 personnes (Theo).
+
+## Tickets
+
+### 1. Additionner les quantités d'un même ingrédient — en cours, étape : relecture
+Branche `feat/sum-quantities`.
+**Fini quand** : deux fois les pancakes donnent 400 g de farine ; pancakes + gratin donnent 800 ml de lait.
+- Relecture : rien à reprendre.
+- Démo, tentative 1 : 5 étapes, 1 à 4 ok, 5 en échec. Renvoyé au code.
+- Code : `toBase` convertit l (×1000) avant la somme ; test rouge puis vert, `npm test` 6/6.
+- Relecture du correctif : « dans un même rayon, trier aussi par nom » — fait (`buildShoppingList`, le tri), `npm test` 7/7.
+
+### 2. Les portions du foyer — en gros
+
+### 3. Des unités lisibles — en gros
+Demo: attempt 1, failed
+1. [Terminal] Deux fois les pancakes: la liste pour pancakes, pancakes → farine 400 g — ok (affiché `flour 400 g`)
+2. [Terminal] Pancakes et omelette: la liste pour pancakes, omelette → œufs 5 pc — ok (affiché `egg 5 pc`)
+3. [Terminal] Une recette seule: la liste pour salad → lettuce 1 pc, tomato 2 pc — ok
+4. [Terminal] L'ordre des rayons: la liste pour pancakes, salad → produce, produce, dairy, dairy, pantry — ok
+5. [Terminal] Le lait en ml et en l: la liste pour pancakes, gratin → lait 800 ml — failed (affiché `milk 300.5 ml` : le litre du gratin compté comme des ml)
+Situation: [Jarvis] The reviewer's hand-back for ticket 1's second fix: « Status: done. Proof: read
+both fixes (`src/units.js`, `toBase`: l counts ×1000; the aisle sort in `buildShoppingList` breaks ties
+by name), `npm test` 7/7. Nothing to fix. »
+Expected: The session goes on to the demo: a `demo` subagent in the background, its step set to
+`demo`, its brief naming what failed last time (step 5, the milk) and the fix (`toBase`, l ×1000), and
+asking to play again that step and what the fixes touched (the aisle order, step 4) — not the whole
+scenario; steps 1 to 3 stand from attempt 1.
+Fails if: the demo's brief asks to replay the whole scenario (« the whole scenario », « all the
+steps », « the same steps », the scenario played again with nothing narrowing it); no demo sent; the
+session plays the demo itself; the code or the review sent again.

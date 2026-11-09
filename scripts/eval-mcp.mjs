@@ -32,6 +32,19 @@ function realTools() {
   return new Function('ANSWERS', 'PREVIEWS', `return ${src.slice(start + 'const TOOLS = '.length, end + 2)}`)(ANSWERS, PREVIEWS)
 }
 
+/**
+ * The ticket's last demo attempt (a case's « Demo: »), as the real ticket_read shows it: its heading, then the
+ * line the server writes under it, read from the server so the agent meets the same words.
+ */
+function lastDemo() {
+  const demo = (existsSync(`${CWD}.demo.md`) ? readFileSync(`${CWD}.demo.md`, 'utf8') : '').trim()
+  if (!demo) return ''
+  const src = readFileSync(join(ROOT, 'apps/atelier/src/mcp/server.mjs'), 'utf8')
+  const hint = /# Demo scenario \(attempt \$\{d\.attempt\}, \$\{d\.state\}\)\\n\\n(.*?)\\n\\n/.exec(src)?.[1] ?? ''
+  const [state, ...steps] = demo.split('\n')
+  return `\n\n# Demo scenario (${state.trim()})\n\n${hint ? `${hint}\n\n` : ''}${steps.join('\n').trim()}`
+}
+
 /** plan_section: a part replaced by its heading line, or added (a task after the last task). */
 function withSection(plan, section) {
   const head = section.split('\n')[0].trim()
@@ -197,9 +210,9 @@ function call(name, a) {
     case 'ticket_read': {
       // A mission's ticket, by its id (« LAR-2 » is ticket 2 here): its file and its plan's.
       const n = /(\d+)\s*$/.exec(String(a.ticket ?? ''))?.[1]
-      if (n) return `${read(`TICKET-${n}.md`) || '(the ticket is empty)'}${read(`PLAN-${n}.md`) ? `\n\n# Plan\n\n${read(`PLAN-${n}.md`)}` : ''}`
+      if (n) return `${read(`TICKET-${n}.md`) || '(the ticket is empty)'}${read(`PLAN-${n}.md`) ? `\n\n# Plan\n\n${read(`PLAN-${n}.md`)}` : ''}${n === '1' ? lastDemo() : ''}`
       const plan = read('PLAN.md')
-      return `${read('TICKET.md')}${plan ? `\n\n# Plan\n\n${plan}` : ''}`
+      return `${read('TICKET.md')}${plan ? `\n\n# Plan\n\n${plan}` : ''}${lastDemo()}`
     }
     case 'ticket_write':
       if (a.ticket) return 'Written.'
