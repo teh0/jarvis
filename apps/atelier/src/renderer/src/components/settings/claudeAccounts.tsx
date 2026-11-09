@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { cn } from 'cn'
 import type { ClaudeAccountView } from '../../../../shared/types'
+import type { LoginProblem } from '../../../../shared/claudeAccount'
 import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -19,7 +20,7 @@ import { EmptyState } from '@/components/ui/empty-state'
  */
 export function useClaudeAccounts(watching: boolean, onChanged: () => void = () => undefined) {
   const [list, setList] = useState<ClaudeAccountView[] | null>(null)
-  const [login, setLogin] = useState<{ link: string; ended: boolean | null } | null>(null)
+  const [login, setLogin] = useState<{ link: string; ended: boolean | null; problem?: LoginProblem | null } | null>(null)
   // The account Claude refused (main/claudeLogin.ts), even when the CLI still thinks it logged in.
   const [lost, setLost] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
@@ -84,10 +85,36 @@ const windowsOf = (a: ClaudeAccountView): string =>
     .join(' · ')
 
 /**
+ * How the last login ended, said when it didn't give what was asked (main/claudeAccounts.ts, `LoginProblem`): another
+ * account than the row's, one already in the list, or no login at all; null when it went well or is under way.
+ */
+export function loginEndedText(login: { ended: boolean | null; problem?: LoginProblem | null } | null): string | null {
+  const p = login?.problem
+  if (p?.kind === 'wrongAccount') return t('claudeAccounts.wrongAccount', { got: p.got, expected: p.expected })
+  if (p?.kind === 'duplicate') return t('claudeAccounts.duplicate', { got: p.got })
+  return login?.ended === false ? t('footer.accounts.failed') : null
+}
+
+/** What a row says under its email: its plan and windows, or, first, that its login isn't the account it should be. */
+function detailOf(x: ClaudeAccountView): React.ReactNode {
+  const usage = [x.plan && x.plan[0].toUpperCase() + x.plan.slice(1), x.loggedIn && windowsOf(x), x.identity === 'status' && t('claudeAccounts.unverified')].filter(Boolean).join(' · ')
+  const warning = x.wrongAccount ? t('claudeAccounts.wrongAccount', x.wrongAccount) : x.sameAs !== null ? t('claudeAccounts.sameAs') : null
+  if (!warning) return usage || undefined
+  return (
+    <span className="flex flex-col gap-1">
+      {usage && <span>{usage}</span>}
+      <span className="text-warning-text">{warning}</span>
+      <span className="text-warning-text">{t('claudeAccounts.browserHint')}</span>
+    </span>
+  )
+}
+
+/**
  * Settings › Accounts › Claude: the accounts in the Control Panel's frame, as GitHub's and Figma's beside it — each a
  * row (its email, its plan and windows, the one in use ticked), 'Use' to move onto another, 'Forget' to drop
- * it; 'Add an account' logs one in through the browser; 'Reconnect' logs back in one logged out or refused by Claude
- * (Theo, 2026-11-02), where it is.
+ * it; 'Add an account' logs one in through the browser; 'Reconnect', on every row (the Mac's own too), logs it back in
+ * where it is (Theo, 2026-11-02, 2026-11-09). A row whose token is another account than it should be, or the same as
+ * another row's, says so, with what to check in the browser first (main/claudeIdentity.ts).
  */
 export default function ClaudeAccounts(): React.JSX.Element {
   const a = useClaudeAccounts(true)
@@ -101,7 +128,7 @@ export default function ClaudeAccounts(): React.JSX.Element {
             key={x.slug || 'mac'}
             before={<AccountSquare name={x.email || '?'} />}
             label={x.email || t('footer.accounts.unknown')}
-            description={[x.plan && x.plan[0].toUpperCase() + x.plan.slice(1), x.loggedIn && windowsOf(x)].filter(Boolean).join(' · ') || undefined}
+            description={detailOf(x)}
           >
             {!x.loggedIn || a.lost === x.slug ? (
               <>
@@ -111,13 +138,20 @@ export default function ClaudeAccounts(): React.JSX.Element {
                   {t('claudeAccounts.reconnect')}
                 </Button>
               </>
-            ) : x.active ? (
-              <StateLabel state="done" label={t('claudeAccounts.inUse')} />
             ) : (
-              <Button variant="secondary" size="sm" onClick={() => a.use(x.slug)}>
-                <Login />
-                {t('claudeAccounts.use')}
-              </Button>
+              <>
+                {x.active ? (
+                  <StateLabel state="done" label={t('claudeAccounts.inUse')} />
+                ) : (
+                  <Button variant="secondary" size="sm" onClick={() => a.use(x.slug)}>
+                    <Login />
+                    {t('claudeAccounts.use')}
+                  </Button>
+                )}
+                <Button variant="ghost" size="sm" disabled={a.adding} onClick={() => a.reconnect(x.slug)}>
+                  {t('claudeAccounts.reconnect')}
+                </Button>
+              </>
             )}
             {x.slug && (
               <Button variant="ghost" size="sm" onClick={() => a.remove(x.slug)}>
@@ -137,7 +171,14 @@ export default function ClaudeAccounts(): React.JSX.Element {
               </Button>
             }
           >
-            {a.login?.ended === false ? <span className="text-danger-text">{t('footer.accounts.failed')}</span> : t('claudeAccounts.addHelp')}
+            {loginEndedText(a.login) ? (
+              <span className="text-danger-text">{loginEndedText(a.login)}</span>
+            ) : (
+              <span className="flex flex-col gap-1">
+                <span>{t('claudeAccounts.addHelp')}</span>
+                <span>{t('claudeAccounts.browserHint')}</span>
+              </span>
+            )}
           </EmptyState>
         )}
       </RowGroup>
@@ -153,6 +194,7 @@ export function LoginWaiting({ login: a, className }: { login: ReturnType<typeof
   return (
     <div className={cn('flex flex-col gap-3 text-sm text-muted', className)}>
       <span>{t('footer.accounts.waiting')}</span>
+      <span>{t('claudeAccounts.browserHint')}</span>
       {a.login?.link && (
         <a href={a.login.link} target="_blank" rel="noreferrer" className="text-accent-text underline">
           {t('footer.accounts.openLink')}

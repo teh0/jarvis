@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Login } from '@/components/ui/icons'
 import { Dialog, DialogSheet, DialogTitle } from '@/components/ui/dialog'
 import { JarvisMark } from '@/components/ui/jarvis-mark'
-import { LoginWaiting, useClaudeAccounts } from '@/components/settings/claudeAccounts'
+import { LoginWaiting, loginEndedText, useClaudeAccounts } from '@/components/settings/claudeAccounts'
 import './claudeOffline.css'
 
 /**
@@ -62,7 +62,7 @@ export default function ClaudeOffline(): React.JSX.Element | null {
           <LoginWaiting login={login} className="mt-5 w-full text-left" />
         ) : (
           <>
-            {login.login?.ended === false && <p className="mt-3 text-sm text-danger-text">{t('footer.accounts.failed')}</p>}
+            {loginEndedText(login.login) && <p className="mt-3 text-sm text-danger-text">{loginEndedText(login.login)}</p>}
             <div className="mt-6 flex w-full flex-col gap-2">
               <Button onClick={() => login.reconnect()}>
                 <Login />
