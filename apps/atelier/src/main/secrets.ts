@@ -5,6 +5,7 @@ import { open, dbPath } from './db.js'
 import type { Cipher } from './figmaAccounts.js'
 import { parse } from 'dotenv'
 import { leaksIn } from '../shared/redact.js'
+import { envFileTarget, writeEnvValue } from '../shared/envFile.mjs'
 
 /**
  * A project's secrets (a project's secrets): what Jarvis itself needs to
@@ -181,10 +182,20 @@ export function recordLeaks(cipher: Cipher, project: string, session: string, te
 
 // ── Requests: a session asks, the person pastes, the value goes to the store ──
 
-export type SecretRequest = { id: number; project: string; folder: string; session: string; name: string; why: string; created_at: string }
+export type SecretRequest = {
+  id: number
+  project: string
+  folder: string
+  session: string
+  name: string
+  why: string
+  /** an app variable: the repo's `.env` file it goes to, from the project; '' for a secret of Jarvis's (the store) */
+  file: string
+  created_at: string
+}
 
 export function pendingRequests(): SecretRequest[] {
-  return db().prepare('select id, project, folder, session, name, why, created_at from secret_request where answered_at is null order by id').all() as SecretRequest[]
+  return db().prepare('select id, project, folder, session, name, why, file, created_at from secret_request where answered_at is null order by id').all() as SecretRequest[]
 }
 
 /**
@@ -198,15 +209,27 @@ export function dropOrphanRequests(folder?: string, keep?: string): void {
   else db().prepare("update secret_request set answered_at = ?, answer = 'gone' where answered_at is null and folder = ? and session != ?").run(now, folder, keep ?? '')
 }
 
-/** Answer a request: the value stored (never returned to the session), or refused. */
+/**
+ * Answer a request: the value stored (never returned to the session), or refused. An app variable goes to the `.env`
+ * file the request names, and only there: the app and the person's own commands read it where it already belongs.
+ */
 export function answerRequest(cipher: Cipher, id: number, value: string | null): { ok: boolean; reason: string } {
-  const r = db().prepare('select project, name from secret_request where id = ? and answered_at is null').get(id) as { project: string; name: string } | undefined
+  const r = db().prepare('select project, name, file from secret_request where id = ? and answered_at is null').get(id) as
+    | { project: string; name: string; file: string }
+    | undefined
   if (!r) return { ok: false, reason: 'gone' }
-  if (value !== null) {
+  if (value !== null && r.file) {
+    if (!value) return { ok: false, reason: 'empty' }
+    const target = envFileTarget(r.project, r.file)
+    if (!target.ok) return { ok: false, reason: 'file' }
+    const w = writeEnvValue(target.path, r.name, value)
+    if (!w.ok) return w
+  } else if (value !== null) {
     const s = setSecret(cipher, 'project', r.project, r.name, value)
     if (!s.ok) return s
   }
-  db().prepare('update secret_request set answered_at = ?, answer = ? where id = ?').run(new Date().toISOString(), value === null ? 'refused' : 'stored', id)
+  const answer = value === null ? 'refused' : r.file ? 'written' : 'stored'
+  db().prepare('update secret_request set answered_at = ?, answer = ? where id = ?').run(new Date().toISOString(), answer, id)
   return { ok: true, reason: '' }
 }
 

@@ -26,4 +26,5 @@ project's own `.jarvis/guardrails.md` adds to them; it never lifts one.
   the command that needs it loads itself (`set -a && . ./.env.local && set +a && …`): that isn't
   reading it, and it's never asked for. What you need that no `.env` holds (a tool's token, the
   test password) is in Jarvis's store: `secret_list` names it and says how the command loads it; one
-  that's missing, ask for it (`secret_request`), never in the conversation.
+  that's missing, ask for it (`secret_request`; one the app reads, with its `.env` file), never in
+  the conversation.

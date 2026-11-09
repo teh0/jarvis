@@ -1,4 +1,5 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { beforeAll, describe, expect, it } from 'vitest'
@@ -179,5 +180,24 @@ describe("a live session's secrets.env", () => {
     s.setSecret(cipher, 'project', '/p/one', 'LATER', 'fake-later')
     files.refresh('/p/one')
     expect(existsSync(join(folders, 'setup', 'secrets.env'))).toBe(false)
+  })
+})
+
+describe('an app variable asked for with its .env file', () => {
+  it('goes to that file only, never to the store; a file git would commit is refused', () => {
+    const p = mkdtempSync(join(tmpdir(), 'app-repo-'))
+    execFileSync('git', ['init', '-q', p])
+    writeFileSync(join(p, '.gitignore'), '.env*\n!.env.example\n')
+    const ask = (file: string): number => {
+      db.open(db.dbPath()).prepare('insert into secret_request (project, name, file, created_at) values (?, ?, ?, ?)').run(p, 'DATABASE_URL', file, '')
+      return s.pendingRequests().at(-1)!.id
+    }
+    expect(s.answerRequest(cipher, ask('apps/api/.env'), 'postgres://fake').ok).toBe(true)
+    expect(readFileSync(join(p, 'apps', 'api', '.env'), 'utf8')).toBe('DATABASE_URL=postgres://fake\n')
+    expect(s.envFor(cipher, p)).toEqual({})
+    const tracked = ask('.env.example')
+    expect(s.answerRequest(cipher, tracked, 'postgres://fake').ok).toBe(false)
+    expect(existsSync(join(p, '.env.example'))).toBe(false)
+    s.answerRequest(cipher, tracked, null)
   })
 })

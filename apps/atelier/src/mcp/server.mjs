@@ -28,6 +28,7 @@ import { checkDone, checkStep, leafSteps } from '../shared/flowPaths.mjs'
 import { fileURLToPath } from 'node:url'
 import { baseBranchOf } from '../shared/foundationBase.mjs'
 import { linkEnvs } from '../shared/envLinks.mjs'
+import { envFileTarget } from '../shared/envFile.mjs'
 import { committedAfterCode, tickBox } from '../shared/planBoxes.mjs'
 import { checkGalleryItem, insertGalleryItem, MAX_GALLERY_BYTES } from '../shared/gallery.mjs'
 
@@ -418,12 +419,13 @@ const TOOLS = [
   {
     name: 'secret_request',
     description:
-      "Ask the person for a secret YOUR work needs (a tool's token: Figma, Supabase, Sentry…; the test account's password) and WAIT for the answer. They paste it into Jarvis: the value goes into the project's encrypted store, you NEVER see it. Give a name in UPPER CASE (TEST_PASSWORD) and, in one sentence, why. First check secret_list: it may already be there, or in the project's .env files (secret_list says how to use it). A variable the APP needs lives in its .env, not here: if it's missing, tell the person.",
+      "Ask the person for a secret YOUR work needs (a tool's token: Figma, Supabase, Sentry…; the test account's password) and WAIT for the answer. They paste it into Jarvis: the value goes into the project's encrypted store, you NEVER see it. Give a name in UPPER CASE (TEST_PASSWORD) and, in one sentence, why. First check secret_list: it may already be there, or in the project's .env files (secret_list says how to use it). A variable the APP needs (DATABASE_URL): pass `file`, the repo's .env file the app reads it from; Jarvis writes it there.",
     inputSchema: {
       type: 'object',
       properties: {
         name: { type: 'string', description: 'the variable name, in UPPER_CASE_WITH_UNDERSCORES' },
         why: { type: 'string', description: 'one sentence: what it is for, so they know what to paste' },
+        file: { type: 'string', description: "an app variable only: its .env file, from the repo's root (apps/api/.env), ignored by git" },
       },
       required: ['name', 'why'],
       additionalProperties: false,
@@ -1555,15 +1557,23 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       if (!project) return textResult('No project for this session.', true)
       const name = String(a.name ?? '').trim()
       if (!/^[A-Z][A-Z0-9_]{1,63}$/.test(name)) return textResult('Refused: a name in UPPER_CASE_WITH_UNDERSCORES (TEST_PASSWORD).', true)
+      // An app variable: the .env file it goes to, checked now (inside the repo, a .env name, ignored by git).
+      const target = a.file === undefined || String(a.file).trim() === '' ? null : envFileTarget(project, String(a.file))
+      if (target && !target.ok) return textResult(`Refused: ${target.reason}.`, true)
       const id = db
-        .prepare('insert into secret_request (project, folder, session, name, why, created_at) values (?, ?, ?, ?, ?, ?)')
-        .run(project, TICKET, SESSION, name, String(a.why ?? '').trim(), now()).lastInsertRowid
+        .prepare('insert into secret_request (project, folder, session, name, why, file, created_at) values (?, ?, ?, ?, ?, ?, ?)')
+        .run(project, TICKET, SESSION, name, String(a.why ?? '').trim(), target?.rel ?? '', now()).lastInsertRowid
       // Wait for the person, like `ask`: the screen shows a card, the value goes to the store.
       const deadline = Date.now() + 55 * 60_000
       while (Date.now() < deadline) {
         const r = db.prepare('select answer from secret_request where id = ? and answered_at is not null').get(id)
         if (r) {
           if (r.answer === 'refused') return textResult(`The person didn't give ${name}. Do without it, or say so in your verdict.`)
+          if (target)
+            return textResult(
+              `${name} is written in ${target.rel}, where the app reads it. A command that needs it loads that file: set -a; . '${target.path}'; set +a; <command> ` +
+                '(sourced, never read). Never display the value, never write it to any other file, never commit it.',
+            )
           return textResult(
             `${name} is in the project's store, and in the file that holds all its secrets, always current. ` +
               `A command that needs it: ${SOURCE_SECRETS} (with $${name}; the file is sourced, never read). ` +

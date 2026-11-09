@@ -1291,6 +1291,11 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
     name: 'a mission can be deleted',
     run: (d) => addColumn(d, 'mission', 'deleted_at', 'text'),
   },
+  {
+    // An app variable asked for: the repo's `.env` file it goes to (shared/envFile.mjs), not the store; '' for a secret of Jarvis's.
+    name: 'a secret request can name its .env file',
+    run: (d) => addColumn(d, 'secret_request', 'file', "text not null default ''"),
+  },
 ]
 
 /** A folder's GitHub repo, `owner/name`, from its `origin`; '' when it has none. */
