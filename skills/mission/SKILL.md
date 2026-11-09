@@ -65,6 +65,9 @@ then, no step starts.
   (« Construire la jauge (APP-5) », not « (ticket 1) »); its brief, pointers, never pasted history:
   « Ticket 2: APP-5. Folder: `<the mission's folder>`. Branch: `<its branch>`. » It hands back its
   status, proof and what it learned; an `asks` you can settle goes back with your ruling.
+- **A step sent again after a fix** checks the fix, not the whole ticket: its brief names what
+  failed and every fix since, with what each can change; the demo plays again its steps that weren't
+  `ok` and those.
 - **The release** follows every step `.jarvis/release.md` names, to its last: only then is a ticket
   « livré ».
 - **Reinforcements, at any step**: a fact you need yourself, the `investigator`; what an outside
