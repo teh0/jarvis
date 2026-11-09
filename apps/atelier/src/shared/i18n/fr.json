@@ -643,7 +643,9 @@
     "builder": "Pour l'implémenteur",
     "detail": "Détail",
     "commit": "Commit",
-    "writing": "Le plan s’écrit…"
+    "writing": "Le plan s’écrit…",
+    "fullPlan": "Le détail du plan",
+    "fullPlanHint": "les choix, les fichiers, le pourquoi"
   },
   "code": {
     "copy": "Copier",

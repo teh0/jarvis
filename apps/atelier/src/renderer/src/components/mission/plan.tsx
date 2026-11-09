@@ -31,11 +31,11 @@ function Md({ text, className }: { text: string; className?: string }): React.JS
 }
 
 /**
- * The Plan tab (Theo, 2026-10-28: « une belle page », then 2026-11-04: « la partie texte au centre et la
- * représentation en checklist à côté »): what the plan says as a page to read in the middle (index.css `.doc-page`),
- * and beside it, at its right, the tasks as a checklist — where it stands on top, a dot per task, the tasks on the
- * kit's timeline, numbered, only the one at work open. Narrow, the checklist comes first, the page under it. A plan
- * without tasks yet (still being written, a verdict, missing information) is the page alone.
+ * The Plan tab (Theo, 2026-10-28: « une belle page »; 2026-11-09, choosing « les tâches d'abord » over the 11-04 page
+ * with its checklist beside it, whose sticky column couldn't scroll and sent the wheel to the text): one column, one
+ * scroll. Where it stands on top, a dot per task, then the tasks on the kit's timeline, numbered, only the one at work
+ * open; what the plan says (its choices, its files, why) folded under them. A plan without tasks yet (still being
+ * written, a verdict, missing information) is the page alone.
  */
 export default function PlanView({
   text,
@@ -86,38 +86,47 @@ export default function PlanView({
   const page = untitled([plan.brief, plan.after].filter(Boolean).join('\n\n'))
 
   return (
-    <div className="@container">
-      <div className="grid grid-cols-1 gap-8 px-4 pt-4 pb-10 @3xl:grid-cols-[minmax(0,1fr)_minmax(0,300px)]">
-        <aside aria-label={t('planView.tasks')} className="flex min-w-0 flex-col gap-2 self-start @3xl:sticky @3xl:top-0 @3xl:order-2 @3xl:border-l @3xl:border-subtle @3xl:pl-6">
-          <h3 className="flex h-8 items-center heading-sm text-strong">
-            {current < 0 ? t('planView.allDone', { count: all }) : t('planView.at', { n: current + 1, total: all })}
-          </h3>
-          <Milestones steps={plan.tasks.map((x, i) => (x.state === 'done' ? 'done' : i === current ? 'active' : 'todo'))} labels={plan.tasks.map((x) => x.title)} />
-          <Timeline label={t('planView.tasks')} className="-ml-1 pt-2">
-            {plan.tasks.map((x, i) => {
-              const isOpen = open[x.n] ?? i === current
-              return (
-                <TaskStage
-                  key={x.n}
-                  x={x}
-                  state={x.state === 'done' ? 'done' : i === current ? 'current' : 'todo'}
-                  justDone={justDone.has(x.n)}
-                  lit={x.n === lit}
-                  open={isOpen}
-                  toggle={() => setOpen((o) => ({ ...o, [x.n]: !isOpen }))}
-                />
-              )
-            })}
-          </Timeline>
-          {writing && <PlanWriting />}
-        </aside>
-        {page && (
-          <article className="mx-auto w-full max-w-[72ch] min-w-0 px-2 @3xl:order-1">
-            <Md text={page} className="doc-page" />
-          </article>
-        )}
-      </div>
+    <div className="mx-auto flex w-full max-w-[80ch] min-w-0 flex-col gap-2 px-6 pt-4 pb-10">
+      <h3 className="flex h-8 items-center heading-sm text-strong">
+        {current < 0 ? t('planView.allDone', { count: all }) : t('planView.at', { n: current + 1, total: all })}
+      </h3>
+      <Milestones steps={plan.tasks.map((x, i) => (x.state === 'done' ? 'done' : i === current ? 'active' : 'todo'))} labels={plan.tasks.map((x) => x.title)} />
+      <Timeline label={t('planView.tasks')} className="-ml-1 pt-2">
+        {plan.tasks.map((x, i) => {
+          const isOpen = open[x.n] ?? i === current
+          return (
+            <TaskStage
+              key={x.n}
+              x={x}
+              state={x.state === 'done' ? 'done' : i === current ? 'current' : 'todo'}
+              justDone={justDone.has(x.n)}
+              lit={x.n === lit}
+              open={isOpen}
+              toggle={() => setOpen((o) => ({ ...o, [x.n]: !isOpen }))}
+            />
+          )
+        })}
+      </Timeline>
+      {writing && <PlanWriting />}
+      {page && <FullPlan text={page} />}
     </div>
+  )
+}
+
+/** What the plan says beyond its tasks — its choices, its files, why —: folded under them, opened to read as a page. */
+function FullPlan({ text }: { text: string }): React.JSX.Element {
+  const [open, setOpen] = useState(false)
+  return (
+    <Collapsible open={open} onOpenChange={setOpen} className="mt-4 border-t border-subtle pt-3">
+      <CollapsibleTrigger className="flex h-8 items-center gap-2 text-sm transition-colors duration-120 hover:text-default">
+        <ChevronRight className={cn('size-4 text-subtle transition-transform duration-120', open && 'rotate-90')} aria-hidden />
+        <span className="font-medium text-default">{t('planView.fullPlan')}</span>
+        <span className="text-subtle">{t('planView.fullPlanHint')}</span>
+      </CollapsibleTrigger>
+      <CollapsibleContent>
+        <Md text={text} className="doc-page pt-2" />
+      </CollapsibleContent>
+    </Collapsible>
   )
 }
 
