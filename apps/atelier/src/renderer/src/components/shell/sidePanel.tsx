@@ -165,7 +165,7 @@ export function SidePanel({ panel, projectName, projects, onChange, onClose }: {
         {panel.kind === 'doc' ? (
           <DocView project={panel.project} file={panel.file} />
         ) : panel.kind === 'folder' ? (
-          <FolderView key={panel.cwd} cwd={panel.cwd} tab={panel.tab} />
+          <FolderView key={`${panel.cwd}:${panel.tab ?? ''}`} cwd={panel.cwd} tab={panel.tab} />
         ) : panel.kind === 'ticket' ? (
           project ? <TicketWindow project={project} session={panel.session} ticket={panel.ticket} /> : null
         ) : panel.kind === 'device' && !panel.url ? (

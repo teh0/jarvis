@@ -146,7 +146,12 @@ export default function Conversation({
 
   return (
     <div className="flex h-full flex-col bg-pane">
-      <ConversationHeader project={project.path} name={project.name} git={<GitChip cwd={cwd} s={git} onOpen={() => navigation.current?.openFolder?.({ project: project.path, cwd })} />} />
+      <ConversationHeader
+        project={project.path}
+        name={project.name}
+        git={<GitChip cwd={cwd} s={git} onOpen={() => navigation.current?.openFolder?.({ project: project.path, cwd })} />}
+        onFiles={cwd ? () => navigation.current?.openFolder?.({ project: project.path, cwd, tab: 'files' }) : undefined}
+      />
       {failure && (
         <div className="flex min-h-8 shrink-0 items-center gap-2 border-b border-subtle px-4 font-mono text-xs text-muted">
           <StateDot state="danger" />

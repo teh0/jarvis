@@ -7,7 +7,7 @@ import { MissionDashboard } from './dashboard'
 import type { Ctx } from '@/components/mission/types'
 import { missionId, missionState, StopAll } from '@/components/mission/header'
 import type { FeedMark } from '@/components/conversation/blocks'
-import { ChevronRight, Copy, FolderOpen, GitBranch, ImagesFill, InfoFill, NotebookFill, PulseFill, Rocket, RocketLaunchFill, TicketFill, X, type LucideIcon } from '@/components/ui/icons'
+import { ChevronRight, Copy, FolderFill, FolderOpen, GitBranch, ImagesFill, InfoFill, NotebookFill, PulseFill, Rocket, RocketLaunchFill, TicketFill, X, type LucideIcon } from '@/components/ui/icons'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Count, Pill } from '@/components/ui/pill'
 import { Button } from '@/components/ui/button'
@@ -157,8 +157,9 @@ function MissionDetails({ mission: m, projectName, diff, onReleases }: { mission
 
 /** The views the right panel opens: the tickets, the agents' journal, the files, the releases, the note, the gallery. */
 export type PaneView = 'tickets' | 'feed' | 'files' | 'releases' | 'note' | 'gallery'
-// Its folder has no icon here: the head's git chip opens it, as in a discussion (Theo, 2026-11-06: « cohérence UX »).
-const PANE_VIEWS: [Exclude<PaneView, 'files'>, LucideIcon][] = [['tickets', TicketFill], ['feed', PulseFill], ['releases', RocketLaunchFill], ['note', NotebookFill], ['gallery', ImagesFill]]
+// Its folder's tree has its icon too, last so the others keep their digit (Theo, 2026-11-09: the branch chip then its
+// tab was two clicks); the git chip still opens the folder on what moved, as in a discussion.
+const PANE_VIEWS: [PaneView, LucideIcon][] = [['tickets', TicketFill], ['feed', PulseFill], ['releases', RocketLaunchFill], ['note', NotebookFill], ['gallery', ImagesFill], ['files', FolderFill]]
 /** The views in the head's order: ⌘1 opens the first, ⌃Tab steps to the next. */
 export const PANE_ORDER: PaneView[] = PANE_VIEWS.map(([id]) => id)
 
@@ -195,8 +196,8 @@ export function PaneTabs({ current, onPick, tickets, waiting }: { current: PaneV
 }
 
 /** One of the panel's views but the tickets (mission/ticketList.tsx), the journal (mission/journal.tsx) and the gallery (mission/gallery.tsx): the dashboard's own. */
-export function BoardBody({ view, mission, asking, ctx, events }: { view: Exclude<PaneView, 'tickets' | 'feed' | 'gallery'>; mission: MissionView; asking: boolean; ctx: Ctx; events: TrailEvent[] }): React.JSX.Element {
-  return <MissionDashboard view={view} mission={mission} asking={asking} ctx={ctx} events={events} />
+export function BoardBody({ view, mission, asking, ctx, events, folderTab }: { view: Exclude<PaneView, 'tickets' | 'feed' | 'gallery'>; mission: MissionView; asking: boolean; ctx: Ctx; events: TrailEvent[]; folderTab?: 'changes' | 'files' }): React.JSX.Element {
+  return <MissionDashboard view={view} mission={mission} asking={asking} ctx={ctx} events={events} folderTab={folderTab} />
 }
 
 /** A panel's × . */

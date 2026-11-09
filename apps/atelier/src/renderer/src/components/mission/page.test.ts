@@ -11,18 +11,20 @@ describe("a mission's panel from the keyboard", () => {
     expect(paneOfKey(key({ code: 'Digit1', key: '&', metaKey: true }), null)).toBe('tickets')
     expect(paneOfKey(key({ code: 'Digit2', key: 'é', metaKey: true }), 'tickets')).toBe('feed')
     expect(paneOfKey(key({ code: 'Numpad5', key: '5', ctrlKey: true }), null)).toBe('gallery')
+    expect(paneOfKey(key({ code: 'Digit6', key: '§', metaKey: true }), null)).toBe('files')
     expect(paneOfKey(key({ code: 'Digit1', key: '&', metaKey: true }), 'tickets')).toBeNull()
     expect(paneOfKey(key({ code: 'Digit9', key: 'ç', metaKey: true }), null)).toBeUndefined()
   })
 
   it('steps to the next and the previous view, round, with ⌥⌘ and the arrows or ⌃Tab', () => {
     expect(paneOfKey(key({ key: 'ArrowRight', metaKey: true, altKey: true }), 'tickets')).toBe('feed')
-    expect(paneOfKey(key({ key: 'ArrowLeft', metaKey: true, altKey: true }), 'tickets')).toBe('gallery')
-    expect(paneOfKey(key({ key: 'Tab', ctrlKey: true }), 'gallery')).toBe('tickets')
+    expect(paneOfKey(key({ key: 'ArrowLeft', metaKey: true, altKey: true }), 'tickets')).toBe('files')
+    expect(paneOfKey(key({ key: 'Tab', ctrlKey: true }), 'gallery')).toBe('files')
+    expect(paneOfKey(key({ key: 'Tab', ctrlKey: true }), 'files')).toBe('tickets')
     expect(paneOfKey(key({ key: 'Tab', ctrlKey: true, shiftKey: true }), 'feed')).toBe('tickets')
     // None open: the first going forward, the last going back.
     expect(paneOfKey(key({ key: 'Tab', ctrlKey: true }), null)).toBe('tickets')
-    expect(paneOfKey(key({ key: 'ArrowLeft', metaKey: true, altKey: true }), null)).toBe('gallery')
+    expect(paneOfKey(key({ key: 'ArrowLeft', metaKey: true, altKey: true }), null)).toBe('files')
   })
 
   it("leaves every other key alone, the composer's arrows and digits included", () => {

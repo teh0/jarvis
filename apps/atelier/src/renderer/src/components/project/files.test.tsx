@@ -2,6 +2,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react'
 import { Explorer, type FolderFile } from './files'
+import { FolderView } from '@/components/shell/folderView'
+import { ConversationHeader } from '@/components/conversation/header'
+import { PaneTabs } from '@/components/mission/parts'
 
 afterEach(cleanup)
 
@@ -44,5 +47,30 @@ describe('the tree shows what git ignores, as WebStorm', () => {
     // Its folders open in turn.
     fireEvent.click(getByText('react'))
     expect(folderChildren).toHaveBeenLastCalledWith('/repo', 'node_modules/react')
+  })
+})
+
+describe('« Fichiers » in the head', () => {
+  it("is an icon of a discussion's head that opens its folder's tree", () => {
+    const onFiles = vi.fn()
+    const { getByRole } = render(<ConversationHeader project="/p" name="P" onFiles={onFiles} />)
+    fireEvent.click(getByRole('button', { name: 'Fichiers' }))
+    expect(onFiles).toHaveBeenCalledOnce()
+  })
+
+  it("is one of a mission's head icons, the last", () => {
+    const onPick = vi.fn()
+    const { getAllByRole } = render(<PaneTabs current={null} onPick={onPick} tickets={0} waiting={0} />)
+    const tabs = getAllByRole('tab')
+    expect(tabs.at(-1)?.getAttribute('aria-label')).toBe('Fichiers')
+    fireEvent.click(tabs.at(-1)!)
+    expect(onPick).toHaveBeenCalledWith('files')
+  })
+
+  it('opens the folder view on its whole tree, ignored files included', async () => {
+    const { getByRole, getByText } = render(<FolderView cwd="/repo" tab="files" />)
+    expect(getByRole('tab', { name: 'Fichiers' }).getAttribute('aria-selected')).toBe('true')
+    await waitFor(() => expect(getByText('.env')).toBeTruthy())
+    expect(getByText('.env').className).toContain('text-ignored')
   })
 })

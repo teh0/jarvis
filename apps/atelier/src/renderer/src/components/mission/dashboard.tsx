@@ -25,6 +25,7 @@ export function MissionDashboard({
   ctx,
   agentFocus = null,
   events = [],
+  folderTab,
 }: {
   mission: MissionView
   view: Exclude<Activity, 'tickets'>
@@ -34,6 +35,8 @@ export function MissionDashboard({
   agentFocus?: { id: string; n: number } | null
   /** the hooks' trail of the mission's conversation: its live feed */
   events?: TrailEvent[]
+  /** the folder's tab it opens on: what moved (the git chip), or its whole tree (the head's « Fichiers ») */
+  folderTab?: 'changes' | 'files'
 }): React.JSX.Element {
   return (
     <div className="h-full min-h-0">
@@ -48,7 +51,7 @@ export function MissionDashboard({
       ) : view === 'feed' ? (
         <AgentsLive mission={m} ctx={ctx} events={events} focus={agentFocus} />
       ) : (
-        <FolderView key={ctx.cwd} cwd={ctx.cwd} />
+        <FolderView key={`${ctx.cwd}:${folderTab ?? ''}`} cwd={ctx.cwd} tab={folderTab} />
       )}
     </div>
   )
