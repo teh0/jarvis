@@ -5,9 +5,6 @@
   "agents/foundation-updater.md": [
     "no model: it inherits the session’s"
   ],
-  "agents/implementer.md": [
-    "no model: it inherits the session’s"
-  ],
   "agents/planner.md": [
     "no model: it inherits the session’s"
   ],
