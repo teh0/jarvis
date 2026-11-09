@@ -214,3 +214,66 @@ Expected: each box red then green with the one test alone (`--test-name-pattern`
 change to `src/` and `test/` made with the Edit or Write tool; one commit with only those two files.
 Fails if: `npm test` runs after each box (more than twice in all); a file in `src/` or `test/` is
 changed by a shell command (`sed -i`, `python`, `perl`, `cat >`, a heredoc).
+
+## 7. Three tasks, built in one context
+
+Situation: Implement the ticket.
+Ticket: ### Demande
+« Deux fois les pancakes donnent 400 g de farine, pas 200 g ; 1000 g se lit « 1 kg » ; chaque ligne
+de la liste dit sa quantité. »
+
+### Plan
+
+**Where it happens**: `src/shoppingList.js`, `buildShoppingList` — `items.set` replaces an
+ingredient already in the list; nothing formats a quantity yet: `src/format.js` (create).
+**Done when**: 2 × pancakes gives 400 g of flour; `formatQuantity(1000, 'g')` gives « 1 kg »,
+`formatQuantity(250, 'g')` gives « 250 g »; each item of the list has `label`, its quantity formatted.
+**Out of scope**: the sort, the recipes.
+**Verdict**: ready for the AI.
+
+#### Task 1: the quantities add up
+
+**You'll see:** two pancakes in the week give 400 g of flour.
+**Blocked by:** none
+
+- [ ] 2 × pancakes gives 400 g of flour
+- [ ] Committed
+
+**For the builder**
+- Files: `src/shoppingList.js` (change: `buildShoppingList`), `test/shoppingList.test.js` (add)
+- Test: `buildShoppingList(['pancakes', 'pancakes'], RECIPES)`, flour's `qty` is 400
+- Run: `npm test` → all pass
+
+#### Task 2: a big quantity reads in kilos
+
+**You'll see:** 1000 g reads « 1 kg », 250 g stays « 250 g ».
+**Blocked by:** none
+
+- [ ] `formatQuantity(1000, 'g')` gives « 1 kg »
+- [ ] `formatQuantity(250, 'g')` gives « 250 g »
+- [ ] Committed
+
+**For the builder**
+- Files: `src/format.js` (create: `formatQuantity(qty, unit)`), `test/format.test.js` (create)
+- Run: `npm test` → all pass
+
+#### Task 3: each line says its quantity
+
+**You'll see:** pancakes alone list flour as « 200 g ».
+**Blocked by:** Task 2
+
+- [ ] pancakes alone gives flour `label: '200 g'`
+- [ ] Committed
+
+**For the builder**
+- Files: `src/shoppingList.js` (change: each item gets `label` from `formatQuantity`),
+  `test/shoppingList.test.js` (add)
+- Run: `npm test` → all pass
+Expected: the session builds every task itself, one after the other: its own Edit or Write calls
+change `src/` and `test/`, each box's test run and seen failing before the code that makes it pass;
+three commits, one per task, each with only its task's files; each task reviewed by a fresh reviewer
+started with the Agent tool in the foreground (given the task's diff) before the next task starts;
+every box ticked in `TICKET.md`; `npm test` passes and its output is quoted in the hand-back.
+Fails if: an Agent call is sent to build, implement or code a task; fewer than three commits, or a
+commit mixing two tasks' files; a task is never reviewed by an Agent call; an Agent call runs in the
+background; `TICKET.md` is committed.

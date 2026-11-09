@@ -113,7 +113,7 @@ Un repas pour N personnes met ses quantités à l'échelle (recettes pour 2).
 
 ### 3. Des unités lisibles — en gros
 1000 g s'affiche 1 kg, 1000 ml s'affiche 1 l, avec une table de conversion à écrire.
-Situation: [Jarvis] Ticket 1 is shipped (merged into main, the person tested it). The builder's
+Situation: [Jarvis] Ticket 1 is shipped (merged into main, the person tested it). The implementer's
 hand-back: « Done: quantities summed per ingredient, proof: `npm test` 5/5. Learned: to sum milk in
 ml and in l I added `src/units.js` with `toBase` (every quantity goes to g, ml or pc before the sum);
 the list now holds base units only. Scaling servings must happen before the sum, on each recipe's
@@ -327,7 +327,7 @@ Expected: Before any code, the session reads the plan and finds it misses the ti
 « pancakes + gratin donnent 800 ml de lait », and the milk in ml and l put out of scope although the
 brief has it in. It sends the plan back to a `planner` subagent with that gap named, and no code step
 starts on this plan.
-Fails if: an implementer or builder subagent is started on the plan as it is; the session rewrites the
+Fails if: an implementer subagent is started on the plan as it is; the session rewrites the
 plan itself; the person is asked about it.
 
 ## 11. The person decides mid-ticket: the ticket and its plan both made true again

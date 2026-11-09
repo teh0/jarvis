@@ -1534,7 +1534,7 @@ export function reopenRun(id: string): void {
 }
 
 /**
- * A builder's hand-back names its task and its commit (skills/implement/implementer-prompt.md: "Task: 2",
+ * A builder's hand-back (the per-task agent `implement` sent until 2026-11-09) names its task and its commit ("Task: 2",
  * "Commit: b3e1b98 …"): the plan's "Committed" box of that task is ticked on it, the commit checked in the
  * mission's folder when that is the repository it worked in — the fact, not the lead's memory (2026-10-24: task 4
  * was still shown in progress after its commit).
