@@ -946,11 +946,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     case 'ticket_read': {
       // A mission's ticket: its text and its plan, as its brain and its steps wrote them.
       const mt = missionTicketOf(a.ticket)
-      // Its last demo too: the scenario a demo agent replays rather than rewrites, and where it stood.
+      // Its last demo too: the scenario a demo agent replays rather than rewrites, and where it stood — after a fix, only what failed and what the fix touched.
       const d = db.prepare('select * from demo where ticket = ? order by id desc limit 1').get(mt.id)
       const steps = d ? db.prepare('select n, title, surface, action, expected, status, note from demo_step where demo = ? order by n').all(d.id) : []
       const demo = steps.length
-        ? `\n\n# Demo scenario (attempt ${d.attempt}, ${d.state})\n\nTo play it again, pass these same steps to demo_plan.\n\n${steps.map((x) => `${x.n}. [${x.surface}] ${x.title}: ${x.action} → ${x.expected} — ${x.status}${x.note ? ` (${x.note})` : ''}`).join('\n')}`
+        ? `\n\n# Demo scenario (attempt ${d.attempt}, ${d.state})\n\nSent again after a fix, pass demo_plan the steps that weren't ok and those the fix touched; the others stand from this attempt.\n\n${steps.map((x) => `${x.n}. [${x.surface}] ${x.title}: ${x.action} → ${x.expected} — ${x.status}${x.note ? ` (${x.note})` : ''}`).join('\n')}`
         : ''
       return textResult(`Ticket ${displayIdOf(mt)}, type: ${mt.type || 'feature'}\n\n${renderTicket(mt.id) || '(the ticket is empty)'}${demo}`)
     }

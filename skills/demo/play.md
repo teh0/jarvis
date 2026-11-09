@@ -5,7 +5,9 @@ The plan is written (sections 1 and 2 of `SKILL.md`); the rules there hold here.
 ## 1. Get the app in front of you
 
 Pick the parts the ticket touches. How each starts, and where it shows, is read in the repo (its
-scripts, README, CI) and in the project memory; what you find out the hard way goes back there.
+scripts, README, CI), in the project memory and in your brief; what you find out the hard way (a
+start that needs a trick, a tool's limit, a helper you had to write) goes in your hand-back's
+`Learned`, so the next demo starts from it.
 
 - **A mobile app**: **REQUIRED:** `jarvis:simulator` — the device in Jarvis first, then driven.
 - **A web part**: start it, wait until its address answers, then drive Jarvis's browser with the `jarvis-browser`
@@ -38,6 +40,13 @@ For each step, in order:
 | `failed` | something else is on screen. The note says what, exactly, and how to reproduce it |
 | `blocked` | you couldn't check: the app won't start, no way in, the device won't boot. The note says why |
 
+**A step is judged on the first output that settles it.** A slow job (a long pass, a sync, a build)
+that already shows the expected result, or a failure, has given its answer: stop it there and report;
+the rest of its run adds nothing. A wait gets its limit before it starts: a few minutes for a job that
+prints nothing, none for what only the person can give (a secret, an access, an answer), which goes
+back to the brain. Past it, the step is `blocked`, saying what it waits on, and you go on: a demo that
+waits half an hour holds the whole mission.
+
 A failed step doesn't stop the demo: report it and go on if the next steps still make sense. A block
 that makes the rest impossible: report the following steps `blocked` too, with the same reason.
 Unsure whether it's failed or blocked? Failed means you saw the wrong thing; blocked means you saw
@@ -60,8 +69,9 @@ carries what they need and nothing else.
   applies migrations by hand: the todo is "apply migration X in production, deploy the
   Functions". Never invent an environment the project doesn't have.
 
-The mission's brain reads your steps and your todo, and decides what comes next. Leave the app
-and the device as they are: the person may want to touch them. If you wrote `.jarvis/test-accounts.md`, your last line says so.
+The mission's brain reads your steps and your todo, and decides what comes next. Leave the device
+and the data as they are: the person may want to touch them. A server you started in the background
+stops with you: stop it before handing back, and say how to start it again. If you wrote `.jarvis/test-accounts.md`, your last line says so.
 
 With no `demo_plan` or `demo_step` (a plain terminal), your final message is the report, in the
 ticket's language:
@@ -71,5 +81,6 @@ ticket's language:
 Plan: <n> steps, from the ticket
 1. <action> → <expected> — ok | failed | blocked: <what you saw> (<screenshot path>)
 …
+Kept: <the steps standing from the last attempt, not played again — or « none »>
 Sign-in: <unchanged, or ".jarvis/test-accounts.md written, to accept">
 ```

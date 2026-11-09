@@ -51,6 +51,12 @@ is written, read the rest of the ticket and `git log` of the branch. You may rew
 until a step is reported, only to **add** what the change may have broken elsewhere or to fix a
 gesture, never to drop or soften a line of the ticket.
 
+**Sent again after a fix**, the last attempt (under the ticket) is your plan: this attempt holds its
+steps that weren't `ok` and those whose result the fix can change (read its commits for that), each
+as it stood unless the fix moved its gesture. The other steps, the ticket's exact case among them,
+stand from the last attempt: you don't play them again, and you say so. The whole scenario again
+only when the fix changed the path itself (a screen, a flow, what the person does).
+
 ## 3. Play it
 
 Sent to play the plan in the real app: [play.md](play.md), whole, before the first gesture.
