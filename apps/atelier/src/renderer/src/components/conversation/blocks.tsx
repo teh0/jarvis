@@ -45,6 +45,13 @@ export type FeedMark = { id: string; at: string; node: React.ReactNode }
 /** What sits under a message's head: past the 72 px of the avatar's gutter, as Discord's. */
 export const INDENT = 'pr-4 pl-14'
 
+/**
+ * The team view's gutter: its faces are 40 px, as Discord's, against the thread's 28 — at 16 px from the edge, the text
+ * at 72. With the thread's `INDENT` the face sat flush against the window's edge (Theo, 2026-11-09: « il n'y a plus le
+ * padding »).
+ */
+export const TEAM_INDENT = 'pr-4 pl-18'
+
 export type Ctx = {
   cwd: string
   links: Components

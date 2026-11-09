@@ -18,7 +18,7 @@ import { ReplyLine } from '@/components/ui/reply-line'
 import { AttachmentCard } from '@/components/ui/attachment'
 import { ChevronUpIcon } from '@/components/ui/icons'
 import type { Phase } from '@/components/ui/row'
-import { HOUR, FULL, INDENT, dayOf, headTime, useLinks, type Ctx } from '@/components/conversation/blocks'
+import { HOUR, FULL, TEAM_INDENT, dayOf, headTime, useLinks, type Ctx } from '@/components/conversation/blocks'
 import { ConversationPreview } from '@/components/conversation/preview'
 import { DayLine, LineActions } from '@/components/conversation/stream'
 import { Event, MessageProse } from '@/components/conversation/rows'
@@ -156,7 +156,7 @@ function TicketFold({ ticket, mission, section, now, onOpen }: { ticket: TicketR
       onClick={onOpen}
       aria-expanded={false}
       title={t('conversation.team.fold.open', { id })}
-      className={cn('mt-space-message flex min-h-7 w-full min-w-0 items-center gap-3 text-left text-sm text-subtle transition-colors duration-120 first:mt-0 hover:bg-hover', INDENT)}
+      className={cn('mt-space-message flex min-h-7 w-full min-w-0 items-center gap-3 text-left text-sm text-subtle transition-colors duration-120 first:mt-0 hover:bg-hover', TEAM_INDENT)}
     >
       <StateDot state="success" className="-ml-4.5" />
       <span className="min-w-0 truncate">
@@ -249,7 +249,7 @@ function TeamLine({
       id={teamAnchor(m.id)}
       data-line
       data-you={m.kind === 'you' ? m.id : undefined}
-      className={cn('group/line relative min-w-0 py-0.5 transition-colors duration-300', INDENT, head && 'mt-space-xs', asking ? 'bg-warning/10' : lit ? 'bg-hover' : 'hover:bg-hover')}
+      className={cn('group/line relative min-w-0 py-0.5 transition-colors duration-300', TEAM_INDENT, head && 'mt-space-xs', asking ? 'bg-warning/10' : lit ? 'bg-hover' : 'hover:bg-hover')}
     >
       {m.kind === 'answer' && (
         <ReplyLine
