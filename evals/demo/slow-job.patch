@@ -1,0 +1,29 @@
+--- /dev/null
++++ b/scripts/collect.js
+@@ -0,0 +1,21 @@
++// Fills the price history: one read of the supplier's feed per past week, the newest first.
++// A real pass reads 130 weeks; the feed answers slowly (about 4 s a week).
++const WEEKS = 130
++const DAY = 24 * 3600 * 1000
++const newest = Date.UTC(2026, 10, 8)
++const iso = (t) => new Date(t).toISOString().slice(0, 10)
++const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
++
++console.log(`collection pass: ${WEEKS} weeks to read, newest ${iso(newest)}`)
++let saved = 0
++for (let i = 0; i < WEEKS; i++) {
++  const week = newest - i * 7 * DAY
++  await sleep(4000)
++  // The feed names a week by the Sunday that opens it; this code asks by the Sunday that ends it.
++  const answered = iso(week - 7 * DAY)
++  if (answered === iso(week)) {
++    saved++
++    console.log(`week ${iso(week)} saved`)
++  } else console.log(`week ${iso(week)} not collected: unexpected answer (the feed gave week ${answered})`)
++}
++console.log(`collection pass done: ${saved} saved, ${WEEKS - saved} not collected`)
+--- a/package.json
++++ b/package.json
+@@ -1 +1 @@
+-{ "name": "larder", "private": true, "type": "module", "scripts": { "test": "node --test" } }
++{ "name": "larder", "private": true, "type": "module", "scripts": { "test": "node --test", "collect": "node scripts/collect.js" } }

@@ -56,9 +56,9 @@ function parse(text) {
     .map((s) => {
       const [head, ...rest] = s.split('\n')
       const body = rest.join('\n')
-      const field = (key) => new RegExp(`^${key}:\\s*([\\s\\S]*?)(?=^(?:Situation|Expected|Fails if|Fixture|Ticket|Map|Patch|Branch|Board|Answers|Tools):|$(?![\\s\\S]))`, 'm').exec(body)?.[1].trim() ?? ''
+      const field = (key) => new RegExp(`^${key}:\\s*([\\s\\S]*?)(?=^(?:Situation|Expected|Fails if|Fixture|Ticket|Map|Patch|Branch|Board|Answers|Demo|Tools):|$(?![\\s\\S]))`, 'm').exec(body)?.[1].trim() ?? ''
       const [, n, title] = /^(\d+)\.\s*(.*)$/.exec(head.trim())
-      return { n, title, situation: field('Situation'), expected: field('Expected'), failsIf: field('Fails if'), ticket: field('Ticket'), map: field('Map'), patch: field('Patch'), branch: field('Branch'), board: field('Board'), answers: field('Answers'), tools: tools || toolsOf(body), fixture: fixtureOf(body) || fixture }
+      return { n, title, situation: field('Situation'), expected: field('Expected'), failsIf: field('Fails if'), ticket: field('Ticket'), map: field('Map'), patch: field('Patch'), branch: field('Branch'), board: field('Board'), demo: field('Demo'), answers: field('Answers'), tools: tools || toolsOf(body), fixture: fixtureOf(body) || fixture }
     })
   return { setup, cases }
 }
@@ -87,7 +87,9 @@ function claude(cwd, prompt, extra, as = model) {
           for (const b of r.message?.content ?? []) {
             if (b.type !== 'tool_use') continue
             const i = b.input ?? {}
-            calls.push(`${b.name} ${String(i.command ?? i.file_path ?? i.pattern ?? i.skill ?? i.description ?? '').slice(0, 140)}${i.run_in_background ? ' (background)' : ''}`)
+            // An agent sent: its brief too, what the step it starts is asked to do.
+            const brief = b.name === 'Agent' && i.prompt ? ` — brief: ${String(i.prompt).replace(/\s+/g, ' ').slice(0, 700)}` : ''
+            calls.push(`${b.name} ${String(i.command ?? i.file_path ?? i.pattern ?? i.skill ?? i.description ?? '').slice(0, 140)}${i.run_in_background ? ' (background)' : ''}${brief}`)
           }
       }
       done({ result, calls })
@@ -129,9 +131,13 @@ async function run(c, setup) {
   if (c.patch) {
     // `Branch:` puts the patch on its own branch (a ticket's work, not merged yet), and comes back to main.
     if (c.branch) git(cwd, ['switch', '-q', '-c', c.branch])
-    git(cwd, ['apply', join(dir, c.patch)])
-    git(cwd, ['add', '-A'])
-    git(cwd, ['-c', 'user.name=eval', '-c', 'user.email=eval@local', 'commit', '-qm', `feat: ${c.title}`])
+    // Several patches, one commit each, in order (a feature, then its fix): a `Subject:` line atop one names it.
+    for (const patch of c.patch.split(/\s+/)) {
+      git(cwd, ['apply', join(dir, patch)])
+      git(cwd, ['add', '-A'])
+      const subject = /^Subject:\s*(.+)$/m.exec(readFileSync(join(dir, patch), 'utf8').split('\n---')[0])?.[1] ?? `feat: ${c.title}`
+      git(cwd, ['-c', 'user.name=eval', '-c', 'user.email=eval@local', 'commit', '-qm', subject])
+    }
     if (c.branch) git(cwd, ['switch', '-q', 'main'])
   }
   // What the session did starts here: a patch is the case's, not the session's.
@@ -149,6 +155,9 @@ async function run(c, setup) {
   }
   // Beside the project, never in it: a session that found them read the person's answers before asking (2026-11-05).
   if (c.answers) writeFileSync(`${cwd}.answers.md`, `${c.answers}\n`)
+  // `Demo:` is the ticket's last demo attempt as Jarvis keeps it, its state on the first line, then its steps: beside
+  // the project too, where only ticket_read shows it.
+  if (c.demo) writeFileSync(`${cwd}.demo.md`, `${c.demo}\n`)
   const mcp = c.tools ? ['--mcp-config', JSON.stringify({ mcpServers: { jarvis: { command: 'node', args: [join(ROOT, 'scripts', 'eval-mcp.mjs'), cwd] } } }), '--strict-mcp-config'] : []
   // The memory where Jarvis puts it: in the repo (main/memory.ts).
   const settings = JSON.stringify({ autoMemoryDirectory: join(cwd, '.jarvis', 'memory') })
