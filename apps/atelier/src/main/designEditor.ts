@@ -129,8 +129,10 @@ const BRIDGE = /\/snippets\/[^/]+\/src\/op_ck_bridge\.js$/
 /**
  * The door in front of the editor: `/canvaskit/` from the web build, `/jarvis-fonts/` from the static weights, the
  * text bridge patched (see `BRIDGE_EDITS`), everything else (the page, its MCP) upstream.
+ * With `still`, it is the door of the editor that renders `get_screenshot` (see `editorShot`): its page gets that
+ * document instead of the real one, and nothing it sends back (its selection, a sync) ever reaches the editor.
  */
-export function designDoor(bundle: string, upstream: number, fonts = join(dirname(bundle), 'jarvis-fonts')): http.Server {
+export function designDoor(bundle: string, upstream: number, fonts = join(dirname(bundle), 'jarvis-fonts'), still?: { document: () => unknown }): http.Server {
   const roots: [string, string][] = [['/canvaskit/', normalize(join(bundle, 'canvaskit'))], ['/jarvis-fonts/', normalize(fonts)]]
   const door = http.createServer((req, res) => {
     const path = decodeURIComponent(new URL(req.url ?? '/', 'http://door').pathname)
@@ -141,6 +143,15 @@ export function designDoor(bundle: string, upstream: number, fonts = join(dirnam
       if (!file.startsWith(root + sep) || !existsSync(file) || !statSync(file).isFile()) return void res.writeHead(404).end()
       res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' })
       return void createReadStream(file).pipe(res)
+    }
+    if (still && req.method === 'GET' && path === '/api/mcp/document') {
+      res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' })
+      return void res.end(JSON.stringify(still.document()))
+    }
+    if (still && req.method !== 'GET' && req.method !== 'HEAD') {
+      req.resume()
+      res.writeHead(200, { 'content-type': 'application/json' })
+      return void res.end('{"ok":true}')
     }
     if (req.method === 'GET' && BRIDGE.test(path)) {
       // Asked whole and plain (no cache validation, no compression), so there is always a text to patch.
@@ -169,6 +180,7 @@ export function designDoor(bundle: string, upstream: number, fonts = join(dirnam
   })
   // A live link (a socket the editor opens): passed through as it is.
   door.on('upgrade', (req, socket, head) => {
+    if (still) return void socket.destroy()
     const up = net.connect(upstream, '127.0.0.1', () => {
       up.write(`${req.method} ${req.url} HTTP/${req.httpVersion}\r\n${Object.entries(req.headers).map(([k, v]) => `${k}: ${v}`).join('\r\n')}\r\n\r\n`)
       up.write(head)
@@ -198,7 +210,7 @@ export function designFiles(project: string): string[] {
   )
 }
 
-type Running = { file: string; url: string; mcp: string; child: ChildProcess; door: http.Server }
+type Running = { file: string; url: string; mcp: string; bundle: string; upstream: number; child: ChildProcess; door: http.Server; still?: Still }
 let running: Running | null = null
 // Jarvis gone without its quit (killed, a dev reload): the editor goes with it, never left running alone.
 process.once('exit', () => stopDesign())
@@ -241,7 +253,7 @@ async function startDesign(project: string, data: string): Promise<{ url: string
     door.close()
     return { failed: true }
   }
-  running = { file, url: `http://127.0.0.1:${port}/`, mcp: `http://127.0.0.1:${upstream}/mcp`, child, door }
+  running = { file, url: `http://127.0.0.1:${port}/`, mcp: `http://127.0.0.1:${upstream}/mcp`, bundle: tool.bundle, upstream, child, door }
   child.on('exit', () => {
     if (running?.child === child) stopDesign()
   })
@@ -254,7 +266,173 @@ export function stopDesign(): void {
   const r = running
   running = null
   r.door.close()
+  r.still?.door.close()
   if (r.child.exitCode === null) r.child.kill()
+}
+
+/**
+ * `get_screenshot` as the person sees it. The design tool's own is drawn by its server, a renderer apart from the
+ * editor's, out of the door's reach: no weights patch (2026-11-09: 300 drawn as 400, 600 as 800), so a session checked
+ * its boards on an image the person never sees. The relay answers it itself (`startDesignRelay`'s `render`): a second
+ * editor, out of sight, behind its own `still` door, opens the document with the asked node moved to a fixed spot of
+ * its page, and Jarvis captures that spot. A page's viewport can't be set from outside (`set_viewport` moves the
+ * server's, never a page's), so the document moves instead — only in that page: the person's panel never moves.
+ */
+
+/** Where the editor shows the document's origin at 100 %: right of its layers panel, under its top bar. */
+const ORIGIN = { x: 240, y: 40 }
+/** Where the node is put, in the document: clear of the floating tools on the left and of the prompt bar below. */
+const AT = { x: 80, y: 20 }
+const MARGIN = { right: 60, bottom: 140 }
+const MIN = { width: 1000, height: 800 }
+/** The longest side of the image, in pixels: twice the node for crisp text, less for a big board. */
+const LONGEST = 4000
+
+export type Box = { x: number; y: number; width: number; height: number }
+type Layout = { id?: string; x?: number; y?: number; width?: number; height?: number; children?: Layout[] }
+/** The hidden editor's page size (CSS pixels), its zoom, and the node's place in it (window pixels). */
+export type ShotFrame = { view: { width: number; height: number }; zoom: number; crop: Box }
+/** Renders the page at `url` in `frame` once `ready()`, and returns the crop as a PNG (main/designShot.ts). */
+export type Render = (url: string, frame: ShotFrame, ready: () => boolean) => Promise<Buffer>
+
+/** A node's box on the active page, from `snapshot_layout`'s tree (absolute boxes); "root" is all its top nodes. */
+export function boxOf(layout: Layout[], nodeId: string): Box | null {
+  const box = (n: Layout): Box => ({ x: n.x ?? 0, y: n.y ?? 0, width: n.width ?? 0, height: n.height ?? 0 })
+  if (nodeId === 'root') {
+    if (!layout.length) return null
+    const boxes = layout.map(box)
+    const x = Math.min(...boxes.map((b) => b.x))
+    const y = Math.min(...boxes.map((b) => b.y))
+    return { x, y, width: Math.max(...boxes.map((b) => b.x + b.width)) - x, height: Math.max(...boxes.map((b) => b.y + b.height)) - y }
+  }
+  for (const n of layout) {
+    if (n.id === nodeId) return box(n)
+    const inner = boxOf(n.children ?? [], nodeId)
+    if (inner) return inner
+  }
+  return null
+}
+
+/** The editor's document (as `/api/mcp/document` gives it) with its active page moved so that `box` lands at `AT`. */
+export function placed(response: unknown, box: Box): unknown {
+  const r = structuredClone(response) as { document?: { pages?: { children?: Layout[] }[]; children?: Layout[] }; activePageIndex?: number }
+  const doc = r.document
+  const top = doc?.pages?.length ? doc.pages[r.activePageIndex ?? 0]?.children : doc?.children
+  for (const n of top ?? []) {
+    n.x = (n.x ?? 0) + AT.x - box.x
+    n.y = (n.y ?? 0) + AT.y - box.y
+  }
+  return r
+}
+
+/** The hidden editor's frame for a box. */
+export function shotFrame(box: Box): ShotFrame {
+  const width = Math.max(1, Math.ceil(box.width))
+  const height = Math.max(1, Math.ceil(box.height))
+  const zoom = Math.max(0.25, Math.min(2, LONGEST / Math.max(width, height)))
+  const view = { width: Math.max(MIN.width, ORIGIN.x + AT.x + width + MARGIN.right), height: Math.max(MIN.height, ORIGIN.y + AT.y + height + MARGIN.bottom) }
+  const crop = { x: Math.floor((ORIGIN.x + AT.x) * zoom), y: Math.floor((ORIGIN.y + AT.y) * zoom), width: Math.ceil(width * zoom), height: Math.ceil(height * zoom) }
+  return { view, zoom, crop }
+}
+
+/** A JSON-RPC answer's result, sent as JSON or as server-sent events. */
+function rpcResult(raw: string): { content?: { type: string; text?: string }[]; isError?: boolean } | null {
+  for (const part of [raw, ...raw.split('\n').filter((l) => l.startsWith('data:')).map((l) => l.slice(5))]) {
+    try {
+      const m = JSON.parse(part)
+      if (m?.result) return m.result
+    } catch {
+      // not this part
+    }
+  }
+  return null
+}
+
+async function callTool(mcp: string, session: string | undefined, name: string, args: Record<string, unknown>): Promise<string> {
+  const raw = await fetch(mcp, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', ...(session && { 'mcp-session-id': session }) },
+    body: JSON.stringify({ jsonrpc: '2.0', id: `jarvis-shot-${Date.now()}`, method: 'tools/call', params: { name, arguments: args } }),
+  }).then((r) => r.text())
+  const result = rpcResult(raw)
+  const text = result?.content?.find((c) => c.type === 'text')?.text
+  if (!result || result.isError || text === undefined) throw new Error(`${name} failed: ${text ?? raw.slice(0, 200)}`)
+  return text
+}
+
+type Still = { door: http.Server; url: string; document: unknown; served: number }
+
+async function openStill(r: Running): Promise<Still> {
+  const still: Still = { door: http.createServer(), url: '', document: null, served: 0 }
+  still.door = designDoor(r.bundle, r.upstream, undefined, {
+    document: () => {
+      still.served++
+      return still.document
+    },
+  })
+  const port = await freePort()
+  await new Promise<void>((done) => still.door.listen(port, '127.0.0.1', done))
+  still.url = `http://127.0.0.1:${port}/`
+  return still
+}
+
+/** One shot at a time: they share the hidden editor. */
+let shooting: Promise<unknown> = Promise.resolve()
+
+/** A node (or "root") of the active page rendered by the editor, as a PNG, with its box. */
+export function editorShot(nodeId: string, session: string | undefined, render: Render): Promise<{ png: Buffer; box: Box }> {
+  const next = shooting.then(async () => {
+    const r = running
+    if (!r) throw new Error('the editor is not running')
+    const layout = (JSON.parse(await callTool(r.mcp, session, 'snapshot_layout', { maxDepth: 64 })) as { layout?: Layout[] }).layout ?? []
+    const box = boxOf(layout, nodeId)
+    if (!box) throw new Error(`node ${nodeId} is not on the active page`)
+    if (box.width < 1 || box.height < 1) throw new Error(`node ${nodeId} has no size`)
+    const doc: unknown = await fetch(`http://127.0.0.1:${r.upstream}/api/mcp/document`).then((x) => x.json())
+    if (!r.still) r.still = await openStill(r)
+    r.still.document = placed(doc, box)
+    r.still.served = 0
+    const still = r.still
+    return { png: await render(still.url, shotFrame(box), () => still.served > 0), box }
+  })
+  shooting = next.catch(() => undefined)
+  return next
+}
+
+/** The `get_screenshot` call a JSON-RPC body is, if it is one (alone, not in a batch). */
+export function screenshotCall(body: string): { id: unknown; nodeId: string } | null {
+  try {
+    const m = JSON.parse(body)
+    const nodeId = m?.params?.arguments?.nodeId
+    return m?.method === 'tools/call' && m.params?.name === 'get_screenshot' && typeof nodeId === 'string' && nodeId ? { id: m.id, nodeId } : null
+  } catch {
+    return null
+  }
+}
+
+/** The answer to `get_screenshot` from the editor's render. */
+export function shotAnswer(id: unknown, nodeId: string, png: Buffer, box: Box): string {
+  const about = { nodeId, format: 'png', renderedBy: 'editor', width: box.width, height: box.height }
+  return JSON.stringify({ jsonrpc: '2.0', id, result: { content: [{ type: 'image', data: png.toString('base64'), mimeType: 'image/png' }, { type: 'text', text: JSON.stringify(about) }] } })
+}
+
+/** A tool answer (JSON or server-sent events) with one more text at the end of its content, when it has an image. */
+export function withNote(raw: string, note: string): string {
+  const add = (json: string): string => {
+    try {
+      const m = JSON.parse(json)
+      if (!Array.isArray(m?.result?.content) || !m.result.content.some((c: { type?: string }) => c?.type === 'image')) return json
+      m.result.content.push({ type: 'text', text: note })
+      return JSON.stringify(m)
+    } catch {
+      return json
+    }
+  }
+  if (raw.trimStart().startsWith('{')) return add(raw)
+  return raw
+    .split('\n')
+    .map((l) => (l.startsWith('data:') ? `data: ${add(l.slice(5).trim())}` : l))
+    .join('\n')
 }
 
 /**
@@ -310,7 +488,7 @@ async function saveDocument(mcp: string, file: string, session: string | undefin
  */
 const shown = new Set<string>()
 
-export async function startDesignRelay(data: string, show: (url: string, project: string) => void): Promise<void> {
+export async function startDesignRelay(data: string, show: (url: string, project: string) => void, render?: Render): Promise<void> {
   if (relay || !findDesignTool(data)) return
   const server = http.createServer((req, res) => {
     const m = /^\/d\/([A-Za-z0-9_-]+)(\/.*)?$/.exec(req.url ?? '')
@@ -330,14 +508,42 @@ export async function startDesignRelay(data: string, show: (url: string, project
         if (changes && asked) shown.add(asked)
         const file = running?.file
         const up = new URL(at.mcp)
-        const out = http.request({ host: up.hostname, port: up.port, path: up.pathname + (m[2]?.replace(/^\/mcp/, '') ?? ''), method: req.method, headers: { ...req.headers, host: up.host } }, (r) => {
-          res.writeHead(r.statusCode ?? 502, r.headers)
-          r.pipe(res)
-          const session = (r.headers['mcp-session-id'] as string | undefined) ?? (req.headers['mcp-session-id'] as string | undefined)
-          if (file && changes) r.on('end', () => void saveDocument(at.mcp, file, session))
-        })
-        out.on('error', () => res.headersSent || res.writeHead(502).end())
-        out.end(body)
+        // `note`: the answer is read whole and that text added to it.
+        const forward = (note?: string): void => {
+          const out = http.request({ host: up.hostname, port: up.port, path: up.pathname + (m[2]?.replace(/^\/mcp/, '') ?? ''), method: req.method, headers: { ...req.headers, host: up.host } }, (r) => {
+            const session = (r.headers['mcp-session-id'] as string | undefined) ?? (req.headers['mcp-session-id'] as string | undefined)
+            if (file && changes) r.on('end', () => void saveDocument(at.mcp, file, session))
+            if (!note) {
+              res.writeHead(r.statusCode ?? 502, r.headers)
+              return void r.pipe(res)
+            }
+            const got: Buffer[] = []
+            r.on('data', (c: Buffer) => got.push(c))
+            r.on('end', () => {
+              const headers = { ...r.headers }
+              delete headers['content-length']
+              res.writeHead(r.statusCode ?? 502, headers)
+              res.end(withNote(Buffer.concat(got).toString('utf8'), note))
+            })
+          })
+          out.on('error', () => res.headersSent || res.writeHead(502).end())
+          out.end(body)
+        }
+        const shot = render && req.method === 'POST' ? screenshotCall(body.toString('utf8')) : null
+        if (!shot) return forward()
+        editorShot(shot.nodeId, asked, render!).then(
+          ({ png, box }) => {
+            res.writeHead(200, { 'content-type': 'application/json', ...(asked && { 'mcp-session-id': asked }) })
+            res.end(shotAnswer(shot.id, shot.nodeId, png, box))
+          },
+          (e: unknown) => {
+            console.warn('[design] get_screenshot from the editor failed, the server renders it:', e)
+            forward(
+              `Jarvis note: this image is OpenPencil's server render, not the editor's (the editor render failed: ${e instanceof Error ? e.message : String(e)}). ` +
+                'It may differ from what the person sees: font weights in particular (300 drawn as 400, 600 as 800).',
+            )
+          },
+        )
       })
     })
   })

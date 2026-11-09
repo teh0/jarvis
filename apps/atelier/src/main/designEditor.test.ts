@@ -3,7 +3,7 @@ import http from 'node:http'
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { changesDocument, designDoor, designFile, findDesignTool, patchBridge } from './designEditor'
+import { boxOf, changesDocument, designDoor, designFile, findDesignTool, patchBridge, placed, screenshotCall, shotAnswer, shotFrame, withNote } from './designEditor'
 
 const listen = (s: http.Server): Promise<number> => new Promise((done) => s.listen(0, '127.0.0.1', () => done((s.address() as { port: number }).port)))
 const get = (port: number, path: string): Promise<{ status: number; body: string; type: string }> =>
@@ -168,5 +168,81 @@ describe('changesDocument', () => {
     expect(changesDocument(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }))).toBe(false)
     expect(changesDocument(JSON.stringify([JSON.parse(call('get_node')), JSON.parse(call('insert_node'))]))).toBe(true)
     expect(changesDocument('not json')).toBe(false)
+  })
+})
+
+describe("get_screenshot drawn by the editor", () => {
+  const layout = [
+    { id: 'n1', x: 100, y: 100, width: 520, height: 420, children: [{ id: 'n3', x: 132, y: 190, width: 172, height: 42 }] },
+    { id: 'n9', x: 900, y: -200, width: 300, height: 200 },
+  ]
+
+  it("finds a node's box, nested or not, and the page's for root", () => {
+    expect(boxOf(layout, 'n3')).toEqual({ x: 132, y: 190, width: 172, height: 42 })
+    expect(boxOf(layout, 'n9')).toEqual({ x: 900, y: -200, width: 300, height: 200 })
+    expect(boxOf(layout, 'root')).toEqual({ x: 100, y: -200, width: 1100, height: 720 })
+    expect(boxOf(layout, 'missing')).toBeNull()
+    expect(boxOf([], 'root')).toBeNull()
+  })
+
+  it('moves only the active page, so the node lands at the same spot every time', () => {
+    const doc = { document: { pages: [{ children: [{ id: 'a', x: 5, y: 5 }] }, { children: [{ id: 'n1', x: 100, y: 100 }, { id: 'n9', x: 900, y: -200 }] }], children: [] }, activePageIndex: 1 }
+    const out = placed(doc, { x: 132, y: 190, width: 172, height: 42 }) as typeof doc
+    expect(out.document.pages[1].children).toEqual([{ id: 'n1', x: 48, y: -70 }, { id: 'n9', x: 848, y: -370 }])
+    expect(out.document.pages[0].children).toEqual([{ id: 'a', x: 5, y: 5 }])
+    expect(doc.document.pages[1].children[0].x).toBe(100)
+    const flat = placed({ document: { children: [{ id: 'n1' }] } }, { x: 0, y: 0, width: 1, height: 1 }) as { document: { children: unknown[] } }
+    expect(flat.document.children).toEqual([{ id: 'n1', x: 80, y: 20 }])
+  })
+
+  it('draws a small node at twice its size and a big board smaller, cropped where the editor shows it', () => {
+    expect(shotFrame({ x: 0, y: 0, width: 172, height: 42 })).toEqual({ view: { width: 1000, height: 800 }, zoom: 2, crop: { x: 640, y: 120, width: 344, height: 84 } })
+    const big = shotFrame({ x: 0, y: 0, width: 1440, height: 4000 })
+    expect(big.zoom).toBe(1)
+    expect(big.view).toEqual({ width: 1820, height: 4200 })
+    expect(big.crop).toEqual({ x: 320, y: 60, width: 1440, height: 4000 })
+  })
+
+  it('answers only a lone get_screenshot call', () => {
+    const call = { jsonrpc: '2.0', id: 7, method: 'tools/call', params: { name: 'get_screenshot', arguments: { nodeId: 'n3' } } }
+    expect(screenshotCall(JSON.stringify(call))).toEqual({ id: 7, nodeId: 'n3' })
+    expect(screenshotCall(JSON.stringify([call]))).toBeNull()
+    expect(screenshotCall(JSON.stringify({ ...call, params: { name: 'get_node', arguments: { nodeId: 'n3' } } }))).toBeNull()
+    expect(screenshotCall('nope')).toBeNull()
+    const answer = JSON.parse(shotAnswer(7, 'n3', Buffer.from('png'), { x: 0, y: 0, width: 172, height: 42 }))
+    expect(answer).toMatchObject({ id: 7, result: { content: [{ type: 'image', data: Buffer.from('png').toString('base64'), mimeType: 'image/png' }, { type: 'text' }] } })
+  })
+
+  it("says when the image is the server's, as JSON or as events, and never on an error", () => {
+    const image = { jsonrpc: '2.0', id: 1, result: { content: [{ type: 'image', data: 'x' }] } }
+    expect(JSON.parse(withNote(JSON.stringify(image), 'server render')).result.content[1]).toEqual({ type: 'text', text: 'server render' })
+    const events = withNote(`event: message\ndata: ${JSON.stringify(image)}\n\n`, 'server render')
+    expect(JSON.parse(events.split('\n')[1].slice(5)).result.content[1].text).toBe('server render')
+    const error = JSON.stringify({ jsonrpc: '2.0', id: 1, result: { content: [{ type: 'text', text: 'Error: not found' }], isError: true } })
+    expect(withNote(error, 'server render')).toBe(error)
+  })
+
+  it("gives the hidden editor its own document and keeps what it sends from the person's editor", async () => {
+    const seen: string[] = []
+    const upstream = http.createServer((req, res) => {
+      seen.push(`${req.method} ${req.url}`)
+      res.end('editor')
+    })
+    servers.push(upstream)
+    const door = designDoor(bundle(), await listen(upstream), undefined, { document: () => ({ moved: true }) })
+    servers.push(door)
+    const port = await listen(door)
+    expect(JSON.parse((await get(port, '/api/mcp/document')).body)).toEqual({ moved: true })
+    const posted = await new Promise<string>((done) => {
+      const r = http.request({ host: '127.0.0.1', port, path: '/api/mcp/selection', method: 'POST' }, (res) => {
+        let body = ''
+        res.on('data', (d) => (body += d))
+        res.on('end', () => done(body))
+      })
+      r.end('{"selectedIds":["n1"]}')
+    })
+    expect(posted).toBe('{"ok":true}')
+    expect(await get(port, '/api/mcp/version')).toMatchObject({ body: 'editor' })
+    expect(seen).toEqual(['GET /api/mcp/version'])
   })
 })

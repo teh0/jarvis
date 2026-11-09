@@ -25,6 +25,7 @@ import type { Ask, RunRow, TicketRow } from '../shared/entities.js'
 import { termTicket, TICKET } from '../shared/entities.js'
 import { browserServer, startJarvisBrowser } from './jarvisBrowser.js'
 import { designFiles, designServer, openDesign, startDesignRelay, stopDesign } from './designEditor.js'
+import { renderInEditor } from './designShot.js'
 import { jarvisRole, jarvisKickoff, revisionKickoff, setupResumeKickoff, restartKickoff, reposRole, JARVIS_TOOLS, type JarvisJob } from './jarvis.js'
 import { FOUNDATION_VERSION } from '../shared/foundationVersion.js'
 import * as chat from './chat.js'
@@ -382,7 +383,8 @@ protocol.registerSchemesAsPrivileged([
 app.whenReady().then(() => {
   // A session's Playwright drives the browser panel, in front of the person (main/jarvisBrowser.ts).
   void startJarvisBrowser((url, who) => toAllWindows('screen:open', { what: 'url', url: url || 'about:blank', project: who.project, session: who.session }))
-  void startDesignRelay(app.getPath('userData'), (url, project) => toAllWindows('screen:open', { what: 'design', url, project }))
+  // A session's `get_screenshot` is drawn by a hidden editor, as the person sees it (main/designShot.ts).
+  void startDesignRelay(app.getPath('userData'), (url, project) => toAllWindows('screen:open', { what: 'design', url, project }), renderInEditor)
   protocol.handle('atelier', (request) => {
     const u = new URL(request.url)
     // atelier://image/<ticket>/<name>
