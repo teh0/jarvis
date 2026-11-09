@@ -49,7 +49,6 @@
     "./agents/investigator.md",
     "./agents/planner.md",
     "./agents/implementer.md",
-    "./agents/builder.md",
     "./agents/reviewer.md",
     "./agents/demo.md",
     "./agents/release.md",
