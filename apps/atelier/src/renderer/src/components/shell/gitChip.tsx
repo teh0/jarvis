@@ -2,7 +2,7 @@
 import type { RepoState } from '../../../../shared/types'
 import { t } from '../../../../shared/i18n'
 import { cn } from 'cn'
-import { CloudUpload, GitBranch } from '@/components/ui/icons'
+import { CloudUpload, FolderFill, GitBranch } from '@/components/ui/icons'
 import { Pressable } from '@/components/ui/pressable'
 
 /** A folder as one reads it: from the home, the worktrees' folders cut to their name. */
@@ -57,15 +57,40 @@ export function BranchState({ s, diff, className }: { s: RepoState; diff?: { plu
  * l'état du worktree »): the branch of the folder the conversation works in and its state (`BranchState`); the pointer
  * held on it says it in words and names the folder; a click opens it in the folder view.
  */
-export function GitChip({ cwd, s, diff, onOpen, className }: { cwd: string; s: RepoState | null; diff?: { plus: number; minus: number } | null; onOpen?: () => void; className?: string }): React.JSX.Element | null {
+export function GitChip({
+  cwd,
+  s,
+  diff,
+  onOpen,
+  onFiles,
+  className,
+}: {
+  cwd: string
+  s: RepoState | null
+  diff?: { plus: number; minus: number } | null
+  onOpen?: () => void
+  /** its folder's whole tree in one click: a « Fichiers » chip right beside it (Theo, 2026-11-09: the chip then its tab was two clicks) */
+  onFiles?: () => void
+  className?: string
+}): React.JSX.Element | null {
   if (!s) return null
   const look = 'flex h-6 min-w-0 shrink items-center rounded-control border border-subtle bg-surface-high px-2 text-default'
   const body = <BranchState s={s} diff={diff} />
   // Inside the folder view itself it only says; elsewhere it opens it.
   if (!onOpen) return <span className={cn(look, className)} title={gitWords(s, cwd)}>{body}</span>
-  return (
-    <Pressable onClick={onOpen} title={`${gitWords(s, cwd)}\n${t('gitChip.open', { where: folderWord(cwd) })}`} className={cn(look, 'transition-colors duration-120 hover:bg-hover', className)}>
+  const chip = (
+    <Pressable onClick={onOpen} title={`${gitWords(s, cwd)}\n${t('gitChip.open', { where: folderWord(cwd) })}`} className={cn(look, 'transition-colors duration-120 hover:bg-hover', !onFiles && className)}>
       {body}
     </Pressable>
+  )
+  if (!onFiles) return chip
+  return (
+    <span className={cn('flex min-w-0 shrink items-center gap-1.5', className)}>
+      {chip}
+      <Pressable onClick={onFiles} title={t('folderView.files')} className={cn(look, 'shrink-0 gap-1.5 text-xs transition-colors duration-120 hover:bg-hover')}>
+        <FolderFill className="size-3.5 text-muted" />
+        {t('folderView.files')}
+      </Pressable>
+    </span>
   )
 }

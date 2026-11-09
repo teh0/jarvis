@@ -55,7 +55,7 @@ export function MissionPage({ mission: m, projectName, asking, diff, ctx, events
   // The conversation as the team view (teamView.tsx), as this viewer last left it.
   const [teamView] = useTeamView()
   const [pane, setPane] = useState<Pane | null>(null)
-  // The folder's tab its view opens on: its whole tree from the head's icon or the keyboard, what moved from the git chip.
+  // The folder's tab its view opens on: its whole tree from « Fichiers » beside the git chip, what moved from the chip itself.
   const [folderTab, setFolderTab] = useState<'changes' | 'files'>('files')
   const [sheet, setSheet] = useState<Sheet | null>(null)
   // The views the panel went through, back and forward with its arrows (paneHistory.ts).
@@ -140,6 +140,7 @@ export function MissionPage({ mission: m, projectName, asking, diff, ctx, events
         onReleases={() => open({ kind: 'view', view: 'releases' })}
         cwd={ctx.cwd}
         onFolder={() => open({ kind: 'view', view: 'files' }, 'changes')}
+        onFiles={() => open({ kind: 'view', view: 'files' }, 'files')}
         right={
           <>
             <PaneTabs

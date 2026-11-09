@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react'
 import { Explorer, type FolderFile } from './files'
 import { FolderView } from '@/components/shell/folderView'
-import { ConversationHeader } from '@/components/conversation/header'
+import { GitChip } from '@/components/shell/gitChip'
+import type { RepoState } from '../../../../shared/types'
 import { PaneTabs } from '@/components/mission/parts'
 
 afterEach(cleanup)
@@ -51,20 +52,19 @@ describe('the tree shows what git ignores, as WebStorm', () => {
 })
 
 describe('« Fichiers » in the head', () => {
-  it("is an icon of a discussion's head that opens its folder's tree", () => {
+  it('is a chip beside the git chip, which still opens what moved', () => {
+    const onOpen = vi.fn()
     const onFiles = vi.fn()
-    const { getByRole } = render(<ConversationHeader project="/p" name="P" onFiles={onFiles} />)
-    fireEvent.click(getByRole('button', { name: 'Fichiers' }))
+    const s = { branch: 'main', changes: [], ahead: 0, behind: 0, upstream: 'origin/main' } as unknown as RepoState
+    const { getByTitle } = render(<GitChip cwd="/p" s={s} onOpen={onOpen} onFiles={onFiles} />)
+    fireEvent.click(getByTitle('Fichiers'))
     expect(onFiles).toHaveBeenCalledOnce()
+    expect(onOpen).not.toHaveBeenCalled()
   })
 
-  it("is one of a mission's head icons, the last", () => {
-    const onPick = vi.fn()
-    const { getAllByRole } = render(<PaneTabs current={null} onPick={onPick} tickets={0} waiting={0} />)
-    const tabs = getAllByRole('tab')
-    expect(tabs.at(-1)?.getAttribute('aria-label')).toBe('Fichiers')
-    fireEvent.click(tabs.at(-1)!)
-    expect(onPick).toHaveBeenCalledWith('files')
+  it("is never among a mission's view icons", () => {
+    const { getAllByRole } = render(<PaneTabs current={null} onPick={vi.fn()} tickets={0} waiting={0} />)
+    expect(getAllByRole('tab').map((x) => x.getAttribute('aria-label'))).not.toContain('Fichiers')
   })
 
   it('opens the folder view on its whole tree, ignored files included', async () => {

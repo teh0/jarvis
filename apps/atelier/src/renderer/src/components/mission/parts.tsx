@@ -7,7 +7,7 @@ import { MissionDashboard } from './dashboard'
 import type { Ctx } from '@/components/mission/types'
 import { missionId, missionState, StopAll } from '@/components/mission/header'
 import type { FeedMark } from '@/components/conversation/blocks'
-import { ChevronRight, Copy, FolderFill, FolderOpen, GitBranch, ImagesFill, InfoFill, NotebookFill, PulseFill, Rocket, RocketLaunchFill, TicketFill, X, type LucideIcon } from '@/components/ui/icons'
+import { ChevronRight, Copy, FolderOpen, GitBranch, ImagesFill, InfoFill, NotebookFill, PulseFill, Rocket, RocketLaunchFill, TicketFill, X, type LucideIcon } from '@/components/ui/icons'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Count, Pill } from '@/components/ui/pill'
 import { Button } from '@/components/ui/button'
@@ -55,6 +55,7 @@ export function MissionHead({
   onReleases,
   cwd = '',
   onFolder,
+  onFiles,
   right,
 }: {
   mission: MissionView
@@ -67,6 +68,8 @@ export function MissionHead({
   cwd?: string
   /** the chip clicked: its folder's view */
   onFolder?: () => void
+  /** its whole tree, from « Fichiers » beside the git chip */
+  onFiles?: () => void
   right?: React.ReactNode
 }): React.JSX.Element {
   const git = useRepoState(cwd)
@@ -84,7 +87,7 @@ export function MissionHead({
         {title}
       </h1>
       <Pill tone={tone} size="sm" dot>{state.word}</Pill>
-      <GitChip cwd={cwd} s={git} diff={diff} onOpen={onFolder} className="@max-2xl:hidden" />
+      <GitChip cwd={cwd} s={git} diff={diff} onOpen={onFolder} onFiles={onFiles} className="@max-2xl:hidden" />
       <span className="min-w-0 flex-1" />
       {right}
       {/* Only when something really runs — its brain at work, or an agent —: a ticket left « in progress » by a session that
@@ -157,9 +160,9 @@ function MissionDetails({ mission: m, projectName, diff, onReleases }: { mission
 
 /** The views the right panel opens: the tickets, the agents' journal, the files, the releases, the note, the gallery. */
 export type PaneView = 'tickets' | 'feed' | 'files' | 'releases' | 'note' | 'gallery'
-// Its folder's tree has its icon too, last so the others keep their digit (Theo, 2026-11-09: the branch chip then its
-// tab was two clicks); the git chip still opens the folder on what moved, as in a discussion.
-const PANE_VIEWS: [PaneView, LucideIcon][] = [['tickets', TicketFill], ['feed', PulseFill], ['releases', RocketLaunchFill], ['note', NotebookFill], ['gallery', ImagesFill], ['files', FolderFill]]
+// Its folder has no icon here: the head's git chip opens it, and « Fichiers » beside it its whole tree, as in a
+// discussion (Theo, 2026-11-06: « cohérence UX »; 2026-11-09: beside the chip, never among the views).
+const PANE_VIEWS: [Exclude<PaneView, 'files'>, LucideIcon][] = [['tickets', TicketFill], ['feed', PulseFill], ['releases', RocketLaunchFill], ['note', NotebookFill], ['gallery', ImagesFill]]
 /** The views in the head's order: ⌘1 opens the first, ⌃Tab steps to the next. */
 export const PANE_ORDER: PaneView[] = PANE_VIEWS.map(([id]) => id)
 
