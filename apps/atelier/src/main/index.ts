@@ -1893,11 +1893,13 @@ app.whenReady().then(() => {
     })
 
   // The Claude accounts, picked from the footer (main/claudeAccounts.ts): each with its plan's windows.
+  // How the last login Jarvis ran ended, and why it didn't give what was asked (main/claudeAccounts.ts, `LoginProblem`).
   let loginEnded: boolean | null = null
+  let loginProblem: accounts.LoginProblem | null = null
   ipcMain.handle('claude:accounts', async () => {
     const list = await accounts.listAccounts()
     const withPlans = await Promise.all(list.map(async (a) => ({ ...a, windows: a.loggedIn ? await planUsage(a.slug) : [] })))
-    return { accounts: withPlans, login: { link: accounts.loginLink(), ended: loginEnded }, lost: lostAccount() }
+    return { accounts: withPlans, login: { link: accounts.loginLink(), ended: loginEnded, problem: loginProblem }, lost: lostAccount() }
   })
   ipcMain.handle('claude:use', (_e, slug: string) => {
     accounts.useAccount(slug)
@@ -1908,7 +1910,11 @@ app.whenReady().then(() => {
   ipcMain.handle('plan:read', () => planReading())
   ipcMain.handle('claude:add', () => {
     loginEnded = null
-    accounts.addAccount((ok) => (loginEnded = ok))
+    loginProblem = null
+    accounts.addAccount((ok, problem) => {
+      loginEnded = ok
+      loginProblem = problem
+    })
   })
   // Claude refused the account (main/claudeLogin.ts): which one, and logging it back in where it is.
   onLoginChange(() => toAllWindows('claude:login'))
@@ -1921,8 +1927,10 @@ app.whenReady().then(() => {
     const slug = asked ?? lostAccount()
     if (slug === null) return
     loginEnded = null
-    accounts.reconnect(slug, (ok) => {
+    loginProblem = null
+    accounts.reconnect(slug, (ok, problem) => {
       loginEnded = ok
+      loginProblem = problem
       if (!ok) return
       if (lostAccount() === slug) markFound()
       void refreshPlan(slug).then(() => toAllWindows('plan:changed'))

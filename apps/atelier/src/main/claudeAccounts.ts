@@ -1,8 +1,10 @@
 import { execFile, execFileSync, spawn, type ChildProcess } from 'node:child_process'
-import { existsSync, lstatSync, mkdirSync, rmSync, symlinkSync, unlinkSync } from 'node:fs'
+import { existsSync, lstatSync, mkdirSync, readFileSync, rmSync, symlinkSync, unlinkSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
+import { forgetIdentity, identityOf, knownIdentity, sameLogin, type Identity } from './claudeIdentity.js'
 import { setting, setSetting } from './db.js'
+import type { AccountIdentity, LoginProblem } from '../shared/claudeAccount.js'
 
 /**
  * Several Claude subscriptions, one picked from the footer (2026-10-16: clicking Claude
@@ -16,9 +18,12 @@ import { setting, setSetting } from './db.js'
  * The account picked goes to every session started from then on; the ones running keep theirs.
  */
 
-export type ClaudeAccount = {
+export type { LoginProblem }
+
+export type ClaudeAccount = AccountIdentity & {
   /** '' for the Mac's own login */
   slug: string
+  /** The token's email (main/claudeIdentity.ts); the folder's cached one when the token can't be asked (`identity`). */
   email: string
   /** "max", "pro"… as `claude auth status` says it */
   plan: string
@@ -31,6 +36,8 @@ const ROOT = join(homedir(), '.claude-accounts')
 const SHARED = join(homedir(), '.claude', 'projects')
 
 const dirOf = (slug: string): string => join(ROOT, slug)
+/** The key of a login's identity: its config folder, '' for the Mac's own. */
+const keyOf = (slug: string): string => (slug ? dirOf(slug) : '')
 const slugs = (): string[] => {
   try {
     const list = JSON.parse(setting('claudeAccounts', '[]')) as unknown
@@ -108,19 +115,50 @@ function status(slug: string): Promise<Status> {
 export function knownStatus(slug: string): { label: string; plan: string } {
   const kept = statuses.get(slug)
   if (!kept) void status(slug)
-  return { label: kept?.s.email || slug, plan: kept?.s.plan ?? '' }
+  return { label: knownIdentity(keyOf(slug))?.email || kept?.s.email || slug, plan: kept?.s.plan ?? '' }
+}
+
+/** The email the folder's `.claude.json` keeps, read now ('' when none): what the CLI last wrote for this login. */
+function cachedEmail(slug: string): string {
+  try {
+    const file = slug ? join(dirOf(slug), '.claude.json') : join(homedir(), '.claude.json')
+    const o = (JSON.parse(readFileSync(file, 'utf8')) as { oauthAccount?: { emailAddress?: unknown } }).oauthAccount
+    return typeof o?.emailAddress === 'string' ? o.emailAddress : ''
+  } catch {
+    return ''
+  }
+}
+
+/** Rows found wrong after a login Jarvis ran (`startLogin`), until a login there gives the expected account. */
+const wrong = new Map<string, { expected: string; got: string }>()
+/** The rows found to share a login at the last listing: a reconnect there can't trust the token to say who it should be. */
+let shared = new Set<string>()
+
+/** Each row's identity, `sameAs` the first other row with the same login. */
+export function markSame<T extends { slug: string; email: string; accountId: string }>(rows: T[]): (T & { sameAs: string | null })[] {
+  return rows.map((r) => ({ ...r, sameAs: rows.find((o) => o.slug !== r.slug && o.email && sameLogin(o, r))?.slug ?? null }))
 }
 
 export async function listAccounts(): Promise<ClaudeAccount[]> {
   const active = activeAccount()
   const all = ['', ...slugs()]
-  return Promise.all(
-    all.map(async (slug) => ({
-      slug,
-      ...(await status(slug)),
-      active: slug === active,
-    })),
+  const rows = await Promise.all(
+    all.map(async (slug) => {
+      const [s, id] = await Promise.all([status(slug), identityOf(keyOf(slug))])
+      return {
+        slug,
+        ...s,
+        email: id?.email || s.email,
+        accountId: id?.accountId ?? '',
+        identity: id ? ('token' as const) : ('status' as const),
+        active: slug === active,
+        wrongAccount: wrong.get(slug) ?? null,
+      }
+    }),
   )
+  const marked = markSame(rows)
+  shared = new Set(marked.filter((r) => r.sameAs !== null).map((r) => r.slug))
+  return marked.map(({ accountId: _, ...r }) => r)
 }
 
 export function useAccount(slug: string): void {
@@ -134,9 +172,9 @@ let login: { slug: string; proc: ChildProcess; output: string; cancelled: boolea
 /**
  * `claude auth login` on an account's folder, which opens the browser. The CLI also prints a link and waits for a code:
  * `loginCode` hands it one when the browser couldn't send it back by itself. `onExit` hears whether it is logged in
- * after; not when the person cancelled.
+ * after, and who the new token is (null when it can't be asked); not when the person cancelled.
  */
-function startLogin(slug: string, onExit: (loggedIn: boolean, email: string) => void, onCancel: () => void): void {
+function startLogin(slug: string, onExit: (loggedIn: boolean, email: string, identity: Identity | null) => void, onCancel: () => void): void {
   cancelLogin()
   const proc = spawn(claude(), ['auth', 'login'], {
     env: cliEnv(slug),
@@ -150,13 +188,29 @@ function startLogin(slug: string, onExit: (loggedIn: boolean, email: string) => 
   proc.on('exit', () => {
     if (login === l) login = null
     statuses.delete(slug)
+    forgetIdentity(keyOf(slug))
     if (l.cancelled) return onCancel()
-    void status(slug).then((s) => onExit(s.loggedIn, s.email))
+    void Promise.all([status(slug), identityOf(keyOf(slug))]).then(([s, id]) => onExit(s.loggedIn, id?.email || s.email, id))
   })
 }
 
+/**
+ * The login a row should get back: the token's own before the login — unless the row shares its login with another
+ * (`sameAs`), where the token is known not to be the row's, and the folder's cache says better —, else the cache.
+ * '' when nothing says it: then nothing is checked.
+ */
+export function expectedLogin(token: string, cache: string, sharesLogin: boolean): string {
+  return (sharesLogin ? cache || token : token || cache).trim()
+}
+
+/** What a login Jarvis ran gave against what was expected: nothing to say, or the wrong account. */
+export function loginCheck(expected: string, got: string): LoginProblem | null {
+  if (!expected || !got || expected.toLowerCase() === got.toLowerCase()) return null
+  return { kind: 'wrongAccount', expected, got }
+}
+
 /** A new account: its folder, the shared transcripts linked in, then its login. */
-export function addAccount(onDone: (ok: boolean) => void): { slug: string } {
+export function addAccount(onDone: (ok: boolean, problem: LoginProblem | null) => void): { slug: string } {
   cancelLogin()
   let n = 1
   while (slugs().includes(`compte-${n}`) || existsSync(dirOf(`compte-${n}`))) n++
@@ -170,13 +224,15 @@ export function addAccount(onDone: (ok: boolean) => void): { slug: string } {
     (loggedIn, email) => {
       if (!loggedIn) {
         removeFolder(slug)
-        return onDone(false)
+        return onDone(false, null)
       }
       setSetting('claudeAccounts', JSON.stringify([...slugs().filter((x) => x !== slug), slug]))
-      // A second login of the same account adds nothing: it is dropped.
+      // A second login of the same account — its token's, not the folders' caches — adds nothing: it is dropped, and said.
       void listAccounts().then((all) => {
-        if (all.some((a) => a.slug !== slug && a.email && a.email === email)) removeAccount(slug)
-        onDone(true)
+        const same = all.find((a) => a.slug === slug)?.sameAs ?? null
+        if (same === null) return onDone(true, null)
+        removeAccount(slug)
+        onDone(false, { kind: 'duplicate', got: email, sameAs: same })
       })
     },
     // Cancelled by the person: nothing to report, only the folder to clear.
@@ -185,9 +241,25 @@ export function addAccount(onDone: (ok: boolean) => void): { slug: string } {
   return { slug }
 }
 
-/** An account whose login no longer holds (Claude refused it), logged in again where it is: its folder, its sessions, kept. */
-export function reconnect(slug: string, onDone: (ok: boolean) => void): void {
-  startLogin(slug, (loggedIn) => onDone(loggedIn), () => undefined)
+/**
+ * An account logged in again where it is — the Mac's own ('') too: its folder, its sessions, kept. The new token is
+ * checked against the account the row was: another one is kept (the person decides), but flagged and said.
+ */
+export function reconnect(slug: string, onDone: (ok: boolean, problem: LoginProblem | null) => void): void {
+  if (slug && !slugs().includes(slug)) return onDone(false, null)
+  // Read before the browser writes the new login; a row already flagged still expects the account it was.
+  const expected = wrong.get(slug)?.expected ?? expectedLogin(knownIdentity(keyOf(slug))?.email ?? '', cachedEmail(slug), shared.has(slug))
+  startLogin(
+    slug,
+    (loggedIn, email) => {
+      if (!loggedIn) return onDone(false, null)
+      const problem = loginCheck(expected, email)
+      if (problem?.kind === 'wrongAccount') wrong.set(slug, { expected: problem.expected, got: problem.got })
+      else wrong.delete(slug)
+      onDone(true, problem)
+    },
+    () => undefined,
+  )
 }
 
 /** Whether an account is logged in, asked of the CLI now (the kept answer dropped). */
@@ -239,4 +311,6 @@ export function removeAccount(slug: string): void {
   setSetting('claudeAccounts', JSON.stringify(slugs().filter((x) => x !== slug)))
   if (setting('claudeAccount', '') === slug) setSetting('claudeAccount', '')
   statuses.delete(slug)
+  forgetIdentity(keyOf(slug))
+  wrong.delete(slug)
 }
