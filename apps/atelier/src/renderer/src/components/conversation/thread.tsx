@@ -14,7 +14,7 @@ import QuestionCard from '../question/card'
 import { ComposerTools } from './composerTools'
 import { useRefs } from './refs'
 import { verbOf, targetOf } from '@/components/conversation/tools'
-import { readSeen, writeSeen, QuoteTo, COLUMN, type FeedMark, INDENT, type Ctx, useLinks } from '@/components/conversation/blocks'
+import { readSeen, writeSeen, QuoteTo, COLUMN, type FeedMark, INDENT, TEAM_INDENT, type Ctx, useLinks } from '@/components/conversation/blocks'
 import { TypingLine } from '@/components/conversation/agents'
 import { BackToPresent, Stream } from '@/components/conversation/stream'
 import { type Pasted, Composer, Wizz } from '@/components/conversation/composer'
@@ -315,14 +315,14 @@ export default function ChatThread({
                 <Stream s={s} known={known} ctx={ctx} streamed={streamed.current} unread={unread.current ?? ''} marks={marks} />
               )}
               {ask && (
-                <div className={INDENT}>
+                <div className={team ? TEAM_INDENT : INDENT}>
                   <QuestionCard key={ask.qid} ask={ask} folderId={folder} window={askWindow} />
                 </div>
               )}
               {/* A secret the session waits for: its form, answered here. */}
-              <SecretBlocks folder={folder} className={INDENT} />
+              <SecretBlocks folder={folder} className={team ? TEAM_INDENT : INDENT} />
               {/* A server of its MCP that Claude could not plug in, or that refused its token: said, with the way to fix it. */}
-              <McpAlerts chatKey={chatKey} project={project} className={INDENT} />
+              <McpAlerts chatKey={chatKey} project={project} className={team ? TEAM_INDENT : INDENT} />
             </div>
           </div>
           {cite && (
