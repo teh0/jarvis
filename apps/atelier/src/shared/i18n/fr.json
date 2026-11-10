@@ -1931,6 +1931,9 @@
       "narrow": "Revenir à la largeur d'avant",
       "resize": "Faire glisser pour changer la largeur",
       "popOut": "Ouvrir dans une fenêtre à part",
+      "popOutDown": "Le serveur ne répond pas",
+      "popOutRetrying": "je réessaie toutes les 2 secondes",
+      "popOutRetry": "Réessayer",
       "close": "Fermer le panneau"
     }
   },

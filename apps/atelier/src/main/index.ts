@@ -1254,7 +1254,17 @@ app.whenReady().then(() => {
     if (!/^https?:\/\//.test(url)) return
     const partition = `persist:apercu-${`discussion:${place}`.replace(/[^a-z0-9-]/gi, '-').slice(0, 80)}`
     const w = new BrowserWindow({ width: 1440, height: 900, title, webPreferences: { partition, sandbox: true, contextIsolation: true } })
-    void w.loadURL(url)
+    // A server that doesn't answer (stopped, restarting) left the window white (Theo, 2026-11-10): said, with the
+    // address, retried every 2 s until it answers, as the panel's page does — never a blank window.
+    let retry: ReturnType<typeof setTimeout> | undefined
+    w.webContents.on('did-fail-load', (_ev, code, desc, failed, mainFrame) => {
+      if (!mainFrame || code === -3 || failed.startsWith('data:')) return
+      void w.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(popOutWaiting(url, desc))}`)
+      clearTimeout(retry)
+      retry = setTimeout(() => !w.isDestroyed() && void w.loadURL(url), 2000)
+    })
+    w.on('closed', () => clearTimeout(retry))
+    void w.loadURL(url).catch(() => undefined)
   })
   /** The design tool on the project's design file: its address for the right-hand panel, or what is missing. */
   ipcMain.handle('design:open', (_e, project: string) => openDesign(project, app.getPath('userData')))
@@ -2235,3 +2245,9 @@ app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()
 })
 
+
+/** What a popped-out page shows while its server doesn't answer: the address, why, and that it retries (panel:popOut). */
+function popOutWaiting(url: string, why: string): string {
+  const esc = (x: string): string => x.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] as string)
+  return `<!doctype html><meta charset="utf-8"><title>${esc(url)}</title><body style="margin:0;height:100vh;display:grid;place-items:center;background:#1c1c1e;color:#e5e5e7;font:14px -apple-system,system-ui,sans-serif"><div style="text-align:center;max-width:520px;padding:24px"><p style="font-size:16px;font-weight:600;margin:0 0 8px">${esc(tr('shell.panel.popOutDown'))}</p><p style="color:#a1a1a6;margin:0 0 4px;font-family:ui-monospace,monospace">${esc(url)}</p><p style="color:#6e6e73;margin:0 0 16px">${esc(why)} · ${esc(tr('shell.panel.popOutRetrying'))}</p><a href="${esc(url)}" style="color:#e5e5e7;border:1px solid #3a3a3c;border-radius:6px;padding:6px 12px;text-decoration:none">${esc(tr('shell.panel.popOutRetry'))}</a></div></body>`
+}
