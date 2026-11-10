@@ -309,3 +309,21 @@ describe("a turn's facts from git", () => {
     expect(s.items).toHaveLength(2)
   })
 })
+
+describe('a turn cut short', () => {
+  const ended = (subtype: string, errors: string[]) => ({ type: 'result', subtype, errors })
+  const notes = (items: ChatItem[]) => items.filter((i) => i.kind === 'note').map((i) => (i as { text: string }).text)
+
+  it('says « interrupted » once, never Claude Code’s diagnostic', () => {
+    const s = chatOf([you('go'), you('[Request interrupted by user for tool use]'), ended('error_during_execution', ['[ede_diagnostic] result_type=user last_content_type=n/a stop_reason=tool_use'])])
+    expect(notes(s.items)).toEqual(['interrupted'])
+  })
+
+  it('hides a diagnostic even without the interruption line', () => {
+    expect(notes(chatOf([you('go'), ended('error_during_execution', ['[ede_diagnostic] result_type=user'])]).items)).toEqual([])
+  })
+
+  it('still says a real error', () => {
+    expect(notes(chatOf([you('go'), ended('error_max_turns', ['Reached max turns'])]).items)).toEqual(['Reached max turns'])
+  })
+})

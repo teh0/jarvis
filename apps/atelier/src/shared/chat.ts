@@ -462,9 +462,17 @@ export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
     case 'result': {
       s.busy = false
       s.streaming = ''
-      // A turn that ended without its answer: what stopped it.
-      if (r.subtype !== 'success' && r.subtype !== undefined)
-        put(s, s.items, { kind: 'note', id: nextId(s), text: String((r.errors as string[] | undefined)?.join(' ') || r.subtype), tone: 'error' })
+      // A turn that ended without its answer: what stopped it — never the interruption itself, already said
+      // (« Interrompu. »), nor Claude Code's internal diagnostics (`[ede_diagnostic] result_type=…`, sent when a turn is
+      // cut mid-tool: Theo, 2026-11-10, « c'est moche »).
+      if (r.subtype !== 'success' && r.subtype !== undefined) {
+        const why = ((r.errors as string[] | undefined) ?? []).filter((e) => !/^\s*\[ede_diagnostic\]/.test(String(e))).join(' ')
+        const last = s.items[s.items.length - 1]
+        const interrupted = last?.kind === 'note' && last.text === 'interrupted'
+        const internal = !why && ((r.errors as string[] | undefined) ?? []).length > 0
+        if (!(interrupted && r.subtype === 'error_during_execution') && !internal)
+          put(s, s.items, { kind: 'note', id: nextId(s), text: why || String(r.subtype), tone: 'error' })
+      }
       // Calls left running belong to a turn that is over.
       for (const c of s.calls.values())
         if (c.status === 'running' && !AGENT_TOOLS.includes(c.name) && !isAsk(c.name)) {
