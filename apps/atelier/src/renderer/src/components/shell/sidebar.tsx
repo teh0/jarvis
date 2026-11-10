@@ -1,25 +1,50 @@
+import { useEffect, useState } from 'react'
 import { cn } from 'cn'
 import type { Project } from '../../../../shared/types'
 import type { HomeData } from '../../../../shared/home'
 import { t } from '../../../../shared/i18n'
-import { ChevronRight, Globe, Home, MoreHorizontal, Plus, Search, Smartphone, GitBranch } from '@/components/ui/icons'
+import { ChevronRight, ChevronsLeft, ChevronsRight, Globe, Home, MoreHorizontal, Plus, Search, Smartphone, GitBranch } from '@/components/ui/icons'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Button } from '@/components/ui/button'
 import { Count } from '@/components/ui/pill'
 import { Pressable } from '@/components/ui/pressable'
 import { Shortcut } from '@/components/ui/kbd'
 import { ProjectSquare } from '@/components/project/projectSquare'
-import { Category, ChannelRow } from '@/components/shell/rows'
+import { Tooltip } from '@/components/ui/tooltip'
+import { Category, ChannelRow, RailItem } from '@/components/shell/rows'
 import { homeGroups, type Talk } from '@/components/shell/lists'
 import { pageName, type RecentPage } from '@/lib/recentPages'
-import type { Place } from '@/components/shell/place'
+import { RAIL, keep, read, type Place } from '@/components/shell/place'
 import type { SetupUnderway } from './setupsUnderway'
+
+/**
+ * Whether the sidebar is folded into its rail of icons, remembered across launches, and its switch; ⌘\ folds and
+ * unfolds it from anywhere, as Linear's and VS Code's.
+ */
+export function useRail(): [boolean, () => void] {
+  const [rail, setRail] = useState(() => read<boolean>(RAIL, false))
+  useEffect(() => keep(RAIL, rail), [rail])
+  const toggle = (): void => setRail((r) => !r)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent): void => {
+      // The backslash typed (⌥⇧/ on a French keyboard), or its key on a US one.
+      if (!(e.metaKey || e.ctrlKey) || !(e.key === '\\' || (e.code === 'Backslash' && !e.altKey && !e.shiftKey))) return
+      e.preventDefault()
+      setRail((r) => !r)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+  return [rail, toggle]
+}
 
 /**
  * The sidebar, as Linear's (proposal, 2026-11-03: « une refonte plus en lien avec Linear ») — one column in place of
  * Discord's two: the search at its head, then Home and what waits on you, then the projects,
  * each a row with its small square; each unfolds under its name into its overview, missions, discussions and design, several
  * at once, the one on screen always. The browser, the device and Git close it, as tools. The conversation itself stays Discord's.
+ * Folded (⌘\, its foot's button), it is a rail of icons (Theo, 2026-11-10: « rail d'icônes », to gain width beside the
+ * browser on a 16"): the same entries, the same clicks, each its name in a tooltip, what waits on you as its red count.
  */
 export function Sidebar({
   projects,
@@ -46,6 +71,8 @@ export function Sidebar({
   onDevice,
   git,
   onGit,
+  rail,
+  onRail,
 }: {
   projects: Project[]
   /** the project on screen, or being set up */
@@ -76,9 +103,111 @@ export function Sidebar({
   /** the Git tool on screen */
   git: boolean
   onGit: () => void
+  /** folded into a rail of icons */
+  rail: boolean
+  onRail: () => void
 }): React.JSX.Element {
   const waiting = homeGroups(home, talks).waiting
   const isHome = place.kind === 'home'
+  const waitingTitle = (s: (typeof waiting)[number]): string => `${s.title || t('shell.untitled')} · ${t(s.kind === 'mission' ? 'shell.kind.mission' : 'shell.kind.discussion', { project: s.projectName })}`
+  const projectTitle = (p: Project, setup: SetupUnderway | undefined): string => (setup ? (setup.ready ? t('shell.toApply', { name: p.name }) : t('shell.underway', { name: p.name, step: setup.step })) : p.name)
+  const projectClick = (p: Project): void => (underway.has(p.path) ? onSetUp(p.path) : onProject(p.path))
+  const browserMenu = (
+    <DropdownMenuContent side="right" align="start" sideOffset={6} className="w-menu">
+      {pages.length > 0 && <DropdownMenuLabel>{t('shell.recentPages')}</DropdownMenuLabel>}
+      {pages.map((pg) => {
+        const n = pageName(pg)
+        return (
+          <DropdownMenuItem key={pg.url} onSelect={() => onPage(pg)} title={pg.url} className="h-auto py-1.5">
+            <Globe />
+            <span className="flex min-w-0 flex-col">
+              <span className="truncate">{n.title}</span>
+              <span className="truncate text-xs font-normal text-muted">{n.site}</span>
+            </span>
+          </DropdownMenuItem>
+        )
+      })}
+      {pages.length > 0 && <DropdownMenuSeparator />}
+      <DropdownMenuItem onSelect={onNewPage}>
+        <Plus />
+        {t('shell.newPage')}
+      </DropdownMenuItem>
+    </DropdownMenuContent>
+  )
+  const fold = (
+    <Tooltip
+      side="right"
+      label={
+        <span className="flex items-center gap-2">
+          {t(rail ? 'shell.expandBar' : 'shell.collapseBar')}
+          <Shortcut keys={'⌘\\'} />
+        </span>
+      }
+    >
+      <Button variant="quiet" size="icon-sm" onClick={onRail} aria-label={t(rail ? 'shell.expandBar' : 'shell.collapseBar')} aria-keyshortcuts="Meta+Backslash">
+        {rail ? <ChevronsRight /> : <ChevronsLeft />}
+      </Button>
+    </Tooltip>
+  )
+
+  if (rail)
+    return (
+      <aside aria-label={t('shell.projects')} className="flex min-h-0 w-rail flex-1 flex-col items-center select-none">
+        <div className="pt-1 pb-1">
+          <RailItem mark={<Search className="size-4" />} label={t('shell.search')} shortcut="⌘K" onClick={onSearch} />
+        </div>
+        <div className="flex min-h-0 w-full flex-1 flex-col items-center gap-1 overflow-y-auto px-2 pt-1 pb-2 [scrollbar-width:none]">
+          <RailItem mark={<Home className="size-4" />} label={t('shell.home')} selected={isHome} onClick={onHome} />
+          {waiting.length > 0 && (
+            <>
+              <RailRule />
+              {waiting.map((s) => (
+                <RailItem
+                  key={s.key}
+                  mark={<ProjectSquare project={s.project} name={s.projectName} size={20} radius="5px" plain />}
+                  label={waitingTitle(s)}
+                  selected={place.kind === 'channel' && place.session === s.session}
+                  waiting={s.waiting}
+                  onClick={() => onOpen(s.project, s.session)}
+                />
+              ))}
+            </>
+          )}
+          <RailRule />
+          {projects.map((p) => {
+            const open = isOpen(p.path)
+            const items = open ? entries(p) : null
+            const setup = underway.get(p.path)
+            return (
+              // An unfolded project holds its places in one soft frame, so they read as its own.
+              <div key={p.path} className={cn('flex flex-col items-center gap-1', items && 'rounded-card border border-subtle p-0.5')}>
+                <RailItem
+                  mark={<ProjectSquare project={p.path} name={p.name} size={20} radius="5px" plain className={cn(setup && 'opacity-60')} />}
+                  label={projectTitle(p, setup)}
+                  aria-expanded={open}
+                  selected={here === p.path && !items}
+                  waiting={open || setup ? 0 : waitingIn(p.path)}
+                  onClick={() => projectClick(p)}
+                />
+                {items}
+              </div>
+            )
+          })}
+          <RailItem mark={<Plus className="size-4" />} label={t('shell.addProject')} onClick={onAdd} />
+          <RailRule />
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <RailItem mark={<Globe className="size-4" />} label={t('shell.browser')} selected={browsing} />
+            </DropdownMenuTrigger>
+            {browserMenu}
+          </DropdownMenu>
+          <RailItem mark={<Smartphone className="size-4" />} label={t('shell.device')} selected={device} onClick={onDevice} />
+          <RailItem mark={<GitBranch className="size-4" />} label={t('desktop.app.git')} selected={git} onClick={onGit} />
+        </div>
+        <div className="pb-2">{fold}</div>
+      </aside>
+    )
+
   return (
     <aside aria-label={t('shell.projects')} className="flex min-h-0 w-sidebar flex-1 flex-col select-none">
       {/* The search on top, where Jarvis's name stood: the mark went down to the taskbar, as a start button (Theo, 2026-11-06). */}
@@ -100,7 +229,7 @@ export function Sidebar({
                 key={s.key}
                 mark={<ProjectSquare project={s.project} name={s.projectName} size={16} radius="4px" plain />}
                 name={s.title || t('shell.untitled')}
-                title={`${s.title || t('shell.untitled')} · ${t(s.kind === 'mission' ? 'shell.kind.mission' : 'shell.kind.discussion', { project: s.projectName })}`}
+                title={waitingTitle(s)}
                 selected={place.kind === 'channel' && place.session === s.session}
                 waiting={s.waiting}
                 onClick={() => onOpen(s.project, s.session)}
@@ -118,8 +247,8 @@ export function Sidebar({
               <div key={p.path} className="flex flex-col">
                 <div className="group/project relative">
                   <Pressable
-                    onClick={() => (setup ? onSetUp(p.path) : onProject(p.path))}
-                    title={setup ? (setup.ready ? t('shell.toApply', { name: p.name }) : t('shell.underway', { name: p.name, step: setup.step })) : p.name}
+                    onClick={() => projectClick(p)}
+                    title={projectTitle(p, setup)}
                     aria-expanded={open}
                     className={cn(
                       'flex h-8 w-full min-w-0 items-center gap-2 rounded-control pr-8 pl-2 text-left text-sm transition-colors duration-120',
@@ -157,32 +286,19 @@ export function Sidebar({
                 {t('shell.browser')}
               </Pressable>
             </DropdownMenuTrigger>
-            <DropdownMenuContent side="right" align="start" sideOffset={6} className="w-menu">
-              {pages.length > 0 && <DropdownMenuLabel>{t('shell.recentPages')}</DropdownMenuLabel>}
-              {pages.map((pg) => {
-                const n = pageName(pg)
-                return (
-                  <DropdownMenuItem key={pg.url} onSelect={() => onPage(pg)} title={pg.url} className="h-auto py-1.5">
-                    <Globe />
-                    <span className="flex min-w-0 flex-col">
-                      <span className="truncate">{n.title}</span>
-                      <span className="truncate text-xs font-normal text-muted">{n.site}</span>
-                    </span>
-                  </DropdownMenuItem>
-                )
-              })}
-              {pages.length > 0 && <DropdownMenuSeparator />}
-              <DropdownMenuItem onSelect={onNewPage}>
-                <Plus />
-                {t('shell.newPage')}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
+            {browserMenu}
           </DropdownMenu>
           <ChannelRow mark={<Smartphone />} name={t('shell.device')} selected={device} onClick={onDevice} />
           {/* Git across the projects and their worktrees (Theo, 2026-11-06: « voir l'état git pour un projet »). */}
           <ChannelRow mark={<GitBranch />} name={t('desktop.app.git')} selected={git} onClick={onGit} />
         </Category>
       </div>
+      <div className="px-2 pb-2">{fold}</div>
     </aside>
   )
+}
+
+/** A thin rule between the rail's groups, where the full bar has its categories' words. */
+function RailRule(): React.JSX.Element {
+  return <div aria-hidden className="my-1 h-px w-6 shrink-0 bg-border-subtle" />
 }

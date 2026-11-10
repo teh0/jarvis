@@ -9,7 +9,7 @@ import { ProjectSquare } from '@/components/project/projectSquare'
 import { play } from '@/components/shell/sounds'
 import { Plus, X } from '@/components/ui/icons'
 import { Dialog, DialogClose, DialogSheet } from '@/components/ui/dialog'
-import { Sidebar } from '@/components/shell/sidebar'
+import { Sidebar, useRail } from '@/components/shell/sidebar'
 import { useSetupsUnderway } from '@/components/shell/setupsUnderway'
 import { waitingIn, waitingOn, type Talk } from '@/components/shell/lists'
 import { useUnfolded } from '@/components/shell/unfolded'
@@ -144,6 +144,7 @@ export default function Shell({
     })
   }, [panel])
   const [settings, setSettings] = useState(false)
+  const [rail, toggleRail] = useRail()
   const root = useRef<HTMLDivElement>(null)
   const [setup, setSetup] = useState<{ app: 'setup' | 'revise'; project: string } | null>(null)
 
@@ -252,12 +253,11 @@ export default function Shell({
   return (
     <Me.Provider value={{ account }}>
     <div ref={root} className="absolute inset-0 flex flex-col overflow-hidden">
-      {/* The Mac's three buttons sit on the sidebar's top, as Linear's: its first 40 px drag the window, no words — the
-          page's head says where you are. */}
-      <div aria-hidden className="absolute top-0 left-0 z-10 h-10 w-sidebar" style={{ WebkitAppRegion: 'drag' } as React.CSSProperties} />
+      {/* The Mac's three buttons sit on the sidebar's top, as Linear's: its first 40 px drag the window, no words — the page's head says where you are. */}
+      <div aria-hidden className={`absolute top-0 left-0 z-10 h-10 ${rail ? 'w-rail' : 'w-sidebar'}`} style={{ WebkitAppRegion: 'drag' } as React.CSSProperties} />
 
       <div className="relative flex min-h-0 flex-1 bg-base-lowest">
-        <div className="flex shrink-0 flex-col pt-10">
+        <div className={`flex shrink-0 flex-col overflow-hidden pt-10 transition-[width] duration-150 ease-out motion-reduce:transition-none ${rail ? 'w-rail' : 'w-sidebar'}`}>
           <Sidebar
             projects={projects}
             here={setup ? setup.project || null : here}
@@ -278,7 +278,7 @@ export default function Shell({
                   go={railGo}
                   shown={panes}
                   goBeside={openBeside}
-                  onStart={() => startDiscussion(p.path)}
+                  onStart={() => startDiscussion(p.path)} rail={rail}
                 />
               )
             }
@@ -295,8 +295,7 @@ export default function Shell({
               />
             )}
             onHome={() => go({ kind: 'home' })}
-            // A click on a project folds it or unfolds it, as Linear's teams, whatever is on screen (Theo, 2026-11-06: « ça
-            // ne ferme pas mais ça sélectionne un onglet »); its pages open from its entries.
+            // A click on a project folds it or unfolds it, as Linear's teams, whatever is on screen (Theo, 2026-11-06: « ça ne ferme pas mais ça sélectionne un onglet »); its pages open from its entries.
             onProject={(path) => (isOpen(path) ? fold(path) : unfold(path))}
             onSetUp={(path) => openApp('setup', path)}
             onAdd={() => openApp('setup')}
@@ -309,6 +308,7 @@ export default function Shell({
             device={panel?.kind === 'device'}
             onDevice={() => setPanel(panel?.kind === 'device' ? null : { kind: 'device', url: lastDevice.current })}
             git={place.kind === 'app' && place.app === 'git'} onGit={() => go({ kind: 'app', app: 'git' })}
+            rail={rail} onRail={toggleRail} // folded into a rail of icons: its width alone moves, briefly
           />
         </div>
 

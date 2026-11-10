@@ -38,6 +38,8 @@ export const LAST = 'jarvis.shell.last'
 export const BESIDE = 'jarvis.shell.beside'
 /** The views opened, one tab each in the bar at the bottom. */
 export const TABS = 'jarvis.shell.tabs'
+/** The sidebar folded into its rail of icons. */
+export const RAIL = 'jarvis.shell.rail'
 
 export const read = <T,>(key: string, fallback: T): T => {
   try {

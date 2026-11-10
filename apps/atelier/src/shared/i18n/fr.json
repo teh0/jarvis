@@ -1813,6 +1813,8 @@
     "setupUnderway": "en création",
     "addProject": "Ajouter un projet",
     "search": "Rechercher ou lancer…",
+    "collapseBar": "Réduire la barre",
+    "expandBar": "Agrandir la barre",
     "group": {
       "waiting": "T'attend",
       "discussions": "Discussions",

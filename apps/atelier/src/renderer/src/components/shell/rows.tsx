@@ -7,6 +7,8 @@ import { Count } from '@/components/ui/pill'
 import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'
 import { Row } from '@/components/ui/row'
+import { Tooltip } from '@/components/ui/tooltip'
+import { Shortcut } from '@/components/ui/kbd'
 
 /**
  * The pieces of the shell's columns (GLOSSARY.md, 'The screen'), at Discord's proportions in Linear's calm (2026-11-03):
@@ -133,3 +135,55 @@ export function ChannelRow({
   )
 }
 
+
+/**
+ * An entry of the sidebar folded into its rail of icons (sidebar.tsx): its icon or square alone on a 32 px button, its
+ * name in a tooltip at its right and for the screen reader, the lifted ground of the place on screen as the full row's,
+ * the red count in its top corner. It takes what a trigger gives it (a menu's), so it can open one as the full row does.
+ */
+export function RailItem({
+  mark,
+  label,
+  shortcut,
+  selected = false,
+  waiting = 0,
+  className,
+  ...props
+}: {
+  mark: React.ReactNode
+  label: string
+  /** the keys that do the same, shown in its tooltip */
+  shortcut?: string
+  selected?: boolean
+  waiting?: number
+} & React.ComponentProps<'button'>): React.JSX.Element {
+  return (
+    <Tooltip
+      side="right"
+      label={
+        shortcut ? (
+          <span className="flex items-center gap-2">
+            {label}
+            <Shortcut keys={shortcut} />
+          </span>
+        ) : (
+          label
+        )
+      }
+    >
+      <Pressable
+        aria-label={label}
+        aria-current={selected ? 'page' : undefined}
+        className={cn(
+          'relative grid size-8 shrink-0 place-items-center rounded-control transition-colors duration-120 outline-none focus-visible:ring-2 focus-visible:ring-focus',
+          selected ? 'bg-selected text-strong' : 'text-muted hover:bg-hover hover:text-default',
+          className,
+        )}
+        {...props}
+      >
+        {mark}
+        <Count n={waiting} tone="alert" className="absolute -top-1 -right-1" />
+      </Pressable>
+    </Tooltip>
+  )
+}

@@ -30,6 +30,8 @@ import {
   Copy as CCopy,
   Dashboard as CDashboard,
   Document as CDocument,
+  DoubleChevronLeft as CDoubleChevronLeft,
+  DoubleChevronRight as CDoubleChevronRight,
   Draw as CDraw,
   Earth as CEarth,
   Edit as CEdit,
@@ -187,6 +189,8 @@ export const CheckIcon = icon(CCheckmark)
 export const ChevronDown = icon(CChevronDown)
 export const ChevronDownIcon = icon(CChevronDown)
 export const ChevronLeft = icon(CChevronLeft)
+export const ChevronsLeft = icon(CDoubleChevronLeft)
+export const ChevronsRight = icon(CDoubleChevronRight)
 export const ChevronRight = icon(CChevronRight)
 export const ChevronRightIcon = icon(CChevronRight)
 export const ChevronUpIcon = icon(CChevronUp)

@@ -15,6 +15,7 @@ import type { Talk } from '@/components/shell/lists'
 import { GROUPS, groupOf, type Mission } from '@/lib/missions'
 import { ChannelMenu } from '@/components/shell/channelMenu'
 import { MISSION_MARK } from '@/components/shell/conversationList'
+import { RailItem } from '@/components/shell/rows'
 import { TONE_TEXT } from '@/components/mission/parts'
 import type { Place } from '@/components/shell/place'
 
@@ -23,7 +24,9 @@ import type { Place } from '@/components/shell/place'
  * strict », after « pas très clair le niveau de hiérarchie » then « très cafouilli »): three only — its overview, its
  * missions, its discussions —, each its icon, its word, how many discussions at its right (red when one waits on you) — a mission's own under it —,
  * its '+' under the pointer; under Missions, the missions under way with their state's glyph; under Discussions, the latest
- * five, the others unfolded on a click. Done missions are listed on its page (conversationList.tsx).
+ * five, the others unfolded on a click. Done missions are listed on its page (conversationList.tsx). In the rail (the
+ * sidebar folded, Theo 2026-11-10: gain width beside the browser), the same four places as icons alone, the missions'
+ * and discussions' rows gone and what waits on you in them carried by their place's count.
  */
 export function ProjectEntries({
   project,
@@ -35,6 +38,7 @@ export function ProjectEntries({
   shown,
   goBeside,
   onStart,
+  rail = false,
 }: {
   project: Project
   place: Place
@@ -47,6 +51,8 @@ export function ProjectEntries({
   /** ⌘-click: the place opens beside the main view instead (Theo, 2026-11-05: « pouvoir split plusieurs views ») */
   goBeside: (p: Place) => void
   onStart: () => void
+  /** the sidebar folded into its rail of icons */
+  rail?: boolean
 }): React.JSX.Element {
   const open = (p: Place) => (e: React.MouseEvent): void => (e.metaKey ? goBeside(p) : go(p))
   // The number of the view showing a place of this project, when several views are on screen; 0 otherwise.
@@ -60,7 +66,31 @@ export function ProjectEntries({
   // si on veut en voir plus on déplie »); the one on screen shows all the same.
   const [allTalks, setAllTalks] = useState(false)
   const recent = [...talks].sort((a, b) => b.updated_at.localeCompare(a.updated_at))
-  const listed = allTalks ? recent : recent.filter((d, i) => i < LATEST || isOpen(d.session))
+  const listed = rail ? [] : allTalks ? recent : recent.filter((d, i) => i < LATEST || isOpen(d.session))
+  const missionWaits = (m: Mission): number => Math.max(waitingOn(m.session), groupOf(m) === 'waiting' ? 1 : 0)
+  if (rail)
+    return (
+      <>
+        <PlaceEntry rail icon={LayoutDashboard} name={t('shell.overview')} selected={here && place.kind === 'overview'} onClick={open({ kind: 'overview', project: project.path })} />
+        <PlaceEntry
+          rail
+          icon={Rocket}
+          name={t('shell.group.missions')}
+          waiting={live.reduce((n, m) => n + missionWaits(m), 0)}
+          selected={here && ((place.kind === 'list' && place.of === 'missions') || place.kind === 'sample' || (place.kind === 'channel' && (missions ?? []).some((m) => m.session === place.session)))}
+          onClick={open({ kind: 'list', project: project.path, of: 'missions' })}
+        />
+        <PlaceEntry
+          rail
+          icon={Chat}
+          name={t('shell.group.discussions')}
+          waiting={talks.reduce((n, d) => n + waitingOn(d.session), 0)}
+          selected={here && ((place.kind === 'list' && place.of === 'discussions') || place.kind === 'new' || (place.kind === 'channel' && talks.some((d) => d.session === place.session)))}
+          onClick={open({ kind: 'list', project: project.path, of: 'discussions' })}
+        />
+        <PlaceEntry rail icon={Draw} name={t('shell.design')} selected={here && place.kind === 'design'} onClick={open({ kind: 'design', project: project.path })} />
+      </>
+    )
   return (
     <>
       <PlaceEntry icon={LayoutDashboard} name={t('shell.overview')} selected={here && place.kind === 'overview'} shownCount={shown.length} pane={paneOf((b) => b.kind === 'overview')} onClick={open({ kind: 'overview', project: project.path })} />
@@ -89,7 +119,7 @@ export function ProjectEntries({
                   <Icon className={cn('size-3.5 shrink-0', TONE_TEXT[tone])} aria-label={t(`missions.state.${group}`)} />
                   <span className="min-w-0 flex-1 truncate">{name}</span>
                   {paneOf((b) => b.kind === 'channel' && b.session === m.session) > 0 && <PaneMap n={paneOf((b) => b.kind === 'channel' && b.session === m.session)} of={shown.length} active={isOpen(m.session)} />}
-                  <Count n={Math.max(waitingOn(m.session), group === 'waiting' ? 1 : 0)} tone="alert" />
+                  <Count n={missionWaits(m)} tone="alert" />
                 </Pressable>
               </ChannelMenu>
             )
@@ -155,6 +185,7 @@ function PlaceEntry({
   onClick,
   onAdd,
   addLabel,
+  rail = false,
 }: {
   icon: LucideIcon
   name: string
@@ -167,7 +198,10 @@ function PlaceEntry({
   onClick: (e: React.MouseEvent) => void
   onAdd?: () => void
   addLabel?: string
+  /** in the sidebar's rail: its icon alone, its name in a tooltip */
+  rail?: boolean
 }): React.JSX.Element {
+  if (rail) return <RailItem mark={<Icon className="size-4" />} label={name} selected={selected} waiting={waiting} onClick={onClick} />
   return (
     <div className="group/entry relative">
       <Pressable
