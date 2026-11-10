@@ -482,9 +482,11 @@ async function saveDocument(mcp: string, file: string, session: string | undefin
 }
 
 /**
- * The MCP sessions already shown the panel. The editor switching files was the only cue: a session drawing in the file
- * the editor already had open drew unseen (aso-trendy, 2026-11-08: its structure map, the design tab never opened).
- * Now a session's first change shows it too — once, so later calls don't pull the panel back in front.
+ * The MCP sessions already shown the panel: the panel opens on a session's first call that changes the document, once,
+ * so later calls don't pull it back in front. Never on the editor starting or switching files: every session connects
+ * to this MCP at its start, drawing or not, and that first contact starts the editor — a session asked to restart the
+ * site opened the design tab (Theo, 2026-11-10); before that, a session drawing in the file the editor already had open
+ * drew unseen (2026-11-08).
  */
 const shown = new Set<string>()
 
@@ -494,7 +496,6 @@ export async function startDesignRelay(data: string, show: (url: string, project
     const m = /^\/d\/([A-Za-z0-9_-]+)(\/.*)?$/.exec(req.url ?? '')
     const project = m ? projectOf(m[1]) : null
     if (!m || !project) return void res.writeHead(404).end()
-    const before = running?.file
     // Read whole first: a call that changes the document is followed by its saving.
     const chunks: Buffer[] = []
     req.on('data', (c: Buffer) => chunks.push(c))
@@ -504,7 +505,7 @@ export async function startDesignRelay(data: string, show: (url: string, project
         if (!('url' in at)) return void res.writeHead(503).end('the design tool is not installed')
         const asked = req.headers['mcp-session-id'] as string | undefined
         const changes = req.method === 'POST' && changesDocument(body.toString('utf8'))
-        if (running?.file !== before || (changes && asked && !shown.has(asked))) show(at.url, project)
+        if (changes && asked && !shown.has(asked)) show(at.url, project)
         if (changes && asked) shown.add(asked)
         const file = running?.file
         const up = new URL(at.mcp)
