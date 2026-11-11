@@ -4,7 +4,7 @@ import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import { AskTile } from '@/components/question/window'
 import { QuestionFrame } from '@/components/question/frame'
-import { KeyRound, Locked } from '@/components/ui/icons'
+import { FileText, Folder, Globe, KeyRound, Locked } from '@/components/ui/icons'
 
 type Request = Awaited<ReturnType<typeof window.atelier.secrets.requests>>[number]
 
@@ -79,7 +79,7 @@ export function SecretForm({
   onAnswer: give,
   onFromEnv: take,
 }: {
-  request: Pick<Request, 'name' | 'why' | 'inEnv'> & { file?: string | null; scope?: 'project' | 'all' }
+  request: Pick<Request, 'name' | 'why' | 'inEnv'> & { file?: string | null; scope?: 'project' | 'all'; project?: string }
   /** the value, or null: refused; what it gave, to keep the card with its reason when it failed */
   onAnswer: (value: string | null) => Promise<{ ok: boolean; reason: string }> | void
   onFromEnv: (file: string) => Promise<{ ok: boolean; reason: string }> | void
@@ -89,6 +89,14 @@ export function SecretForm({
   const [failed, setFailed] = useState('')
   const answer = (v: string | null): void => void Promise.resolve(give(v)).then((out) => setFailed(out && !out.ok ? out.reason : ''))
   const fromEnv = (file: string): void => void Promise.resolve(take(file)).then((out) => setFailed(out && !out.ok ? out.reason : ''))
+  // Where it goes, said before it is pasted (Theo, 2026-11-11: « plus clair sur l'enregistrement : global à Jarvis,
+  // au projet, ou dans un .env du projet »): a file of the repo, Jarvis's store for every project, or this project's.
+  const project = r.project?.split('/').filter(Boolean).pop() ?? ''
+  const to = r.file
+    ? { icon: FileText, where: t('secretRequest.to.file', { file: r.file }), reach: t('secretRequest.to.fileReach') }
+    : r.scope === 'all'
+      ? { icon: Globe, where: t('secretRequest.to.all'), reach: t('secretRequest.to.allReach') }
+      : { icon: Folder, where: project ? t('secretRequest.to.project', { project }) : t('secretRequest.to.thisProject'), reach: t('secretRequest.to.projectReach') }
   return (
     <QuestionFrame waiting>
       <div className="flex min-w-0 items-start gap-3">
@@ -99,7 +107,14 @@ export function SecretForm({
         </div>
       </div>
       <label className="flex flex-col gap-1.5">
-        <code className="w-fit max-w-full truncate font-mono text-xs text-subtle">{r.name}</code>
+        <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
+          <code className="max-w-full truncate font-mono text-xs text-subtle">{r.name}</code>
+          <span className="flex min-w-0 items-center gap-1.5 text-xs" data-secret-to>
+            <to.icon className="size-3.5 shrink-0 self-center text-muted" />
+            <span className="text-default">{to.where}</span>
+            <span className="text-muted">· {to.reach}</span>
+          </span>
+        </span>
         <input
           type="password"
           value={value}
@@ -126,7 +141,7 @@ export function SecretForm({
       )}
       <div className="flex flex-wrap items-center gap-2">
         <p className={cn('min-w-0 flex-1 text-xs leading-snug', failed ? 'text-danger-text' : 'text-subtle')}>
-          {failed ? t('secretRequest.failed', { reason: t(`secretRequest.reason.${reasonOf(failed)}`) }) : r.file ? t('secretRequest.toFile', { file: r.file }) : r.scope === 'all' ? t('secretRequest.neverAll') : t('secretRequest.never')}
+          {failed ? t('secretRequest.failed', { reason: t(`secretRequest.reason.${reasonOf(failed)}`) }) : r.file ? t('secretRequest.toFile') : t('secretRequest.never')}
         </p>
         <Button variant="ghost" size="sm" className="text-subtle" onClick={() => answer(null)}>
           {t('secretRequest.refuse')}

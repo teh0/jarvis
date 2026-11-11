@@ -36,10 +36,23 @@ describe('SecretForm', () => {
   it('says the .env it writes to, and keeps the card with its reason when the write fails', async () => {
     const onAnswer = vi.fn().mockResolvedValue({ ok: false, reason: 'file' })
     const { getByPlaceholderText, getByRole, findByText, getByText } = render(<SecretForm request={{ ...request, file: 'apps/api/.env' }} onAnswer={onAnswer} onFromEnv={vi.fn()} />)
-    expect(getByText(t('secretRequest.toFile', { file: 'apps/api/.env' }))).not.toBeNull()
+    expect(getByText(t('secretRequest.to.file', { file: 'apps/api/.env' }))).not.toBeNull()
     fireEvent.change(getByPlaceholderText(t('secretRequest.paste')), { target: { value: 'x' } })
     fireEvent.click(getByRole('button', { name: t('secretRequest.store') }))
     expect(await findByText(t('secretRequest.failed', { reason: t('secretRequest.reason.file') }))).not.toBeNull()
+  })
+
+  it('says where the value goes before it is pasted: this project, every project, or a file', () => {
+    const where = (extra: object): string => {
+      const { container, unmount } = render(<SecretForm request={{ ...request, ...extra }} onAnswer={vi.fn()} onFromEnv={vi.fn()} />)
+      const text = container.querySelector('[data-secret-to]')?.textContent ?? ''
+      unmount()
+      return text
+    }
+    expect(where({ project: '/Users/x/Sites/aso-trendy' })).toContain(t('secretRequest.to.project', { project: 'aso-trendy' }))
+    expect(where({ project: '/Users/x/Sites/aso-trendy' })).toContain(t('secretRequest.to.projectReach'))
+    expect(where({ scope: 'all' })).toContain(t('secretRequest.to.allReach'))
+    expect(where({ file: 'apps/api/.env' })).toContain(t('secretRequest.to.file', { file: 'apps/api/.env' }))
   })
 
   it('is a card in the stream, never a window over the screen', () => {
