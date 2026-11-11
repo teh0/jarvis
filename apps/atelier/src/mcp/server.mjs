@@ -950,6 +950,12 @@ const TOOLS = [
       additionalProperties: false,
     },
   },
+  {
+    name: 'mcp_login',
+    description:
+      "Sign the person into an MCP server that logs in through the browser (OAuth), from Jarvis, and WAIT: use it when mcp_add or mcp_check returns needs_login, or a server of this session asks for a login. The person gets a card in the conversation with a « sign in » button; the provider's page opens in a Jarvis window; Claude Code keeps the login for later sessions. Returns {status: connected|cancelled|failed, tools, message}; connected: the server's tools are usable in this session now.",
+    inputSchema: { type: 'object', properties: { name: { type: 'string', description: 'the server, as mcp_list names it' } }, required: ['name'], additionalProperties: false },
+  },
 ]
 
 
@@ -966,7 +972,7 @@ const JARVIS_TOOLS = [
   'ticket_read', 'plan_write', 'plan_section', 'plan_check', 'preview', 'device',
   'demo_plan', 'demo_step', 'demo_summary', 'project_sketch', 'mission_read', 'mission_write', 'mission_ticket',
   'release_stages', 'release_record', 'gallery_keep',
-  'mcp_list', 'mcp_add', 'mcp_check', 'mcp_remove',
+  'mcp_list', 'mcp_add', 'mcp_check', 'mcp_remove', 'mcp_login',
 ]
 const TOOLS_BY_PHASE = {
   discussion: JARVIS_TOOLS,
@@ -1702,6 +1708,28 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         }
       }
       return textResult("Jarvis didn't answer within 150 s: is it running?", true)
+    }
+
+    case 'mcp_login': {
+      /* Jarvis shows a card in this conversation and, on the person's click, the provider's page in a window of its own
+         (main/mcpSignIn.ts); Claude Code does the OAuth. We wait for the person, as for a secret. */
+      if (!PROJECT) return textResult('No project for this session.', true)
+      const server = String(a.name ?? '').trim()
+      if (!server) return textResult('Refused: `name`, the server as mcp_list names it.', true)
+      const { lastInsertRowid: id } = screenRequest('mcp-login', JSON.stringify({ name: server, project: PROJECT, session: SESSION, folder: TICKET }))
+      const deadline = Date.now() + 20 * 60_000
+      while (Date.now() < deadline) {
+        await new Promise((r) => setTimeout(r, 1000))
+        const row = db.prepare('select verdict, note from verdict where id = ?').get(id)
+        if (row?.verdict !== 'answered') continue
+        try {
+          const out = JSON.parse(row.note)
+          return textResult(JSON.stringify(out, null, 2), out.status === 'failed')
+        } catch {
+          return textResult(row.note, true)
+        }
+      }
+      return textResult(JSON.stringify({ status: 'cancelled', tools: [], message: 'No answer from the person in 20 minutes: the card left the screen. Ask again when they are back.' }, null, 2))
     }
 
     case 'setup_open': {

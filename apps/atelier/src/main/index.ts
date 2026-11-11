@@ -797,6 +797,13 @@ app.whenReady().then(() => {
     },
   })
   ipcMain.handle('mcp:login', (_e, project: string, name: string, chatKey = '') => logins.signIn(project, name, chatKey))
+  ipcMain.handle('mcp:loginAsks', () => logins.asks())
+  ipcMain.handle('mcp:loginAnswer', async (_e, id: number, go: boolean) => {
+    const out = await logins.answer(id, go)
+    if (out) answerRequest(id, JSON.stringify(out))
+    toAllWindows('mcp:loginAsks')
+    return out
+  })
   // A session's MCP servers in trouble, as Claude tells it (main/chat.ts): read by its conversation, told as they change.
   chat.onMcpAlerts((key) => toAllWindows('mcp:alerts', key))
   ipcMain.handle('mcp:alerts', (_e, key: string) => chat.mcpAlertsOf(key))
@@ -1496,6 +1503,23 @@ app.whenReady().then(() => {
     for (const r of pendingScreenRequests('mcp')) {
       markVerdictHandled(r.id)
       void answerMcpTool(r.note).then((out) => answerRequest(r.id, JSON.stringify(out)))
+    }
+    // A session's mcp_login: a card in its conversation, answered when the person signs in or declines.
+    for (const r of pendingScreenRequests('mcp-login')) {
+      markVerdictHandled(r.id)
+      let q: { name?: string; project?: string; session?: string; folder?: string } = {}
+      try {
+        q = JSON.parse(r.note)
+      } catch {
+        /* answered below as unknown */
+      }
+      const name = String(q.name ?? '')
+      if (!logins.knows(q.project ?? '', name, chat.keyOfSession(q.session ?? ''))) {
+        answerRequest(r.id, JSON.stringify({ status: 'failed', tools: [], message: `No server ${name} for this session: mcp_list names them.` }))
+        continue
+      }
+      logins.ask({ id: r.id, project: q.project ?? '', folder: q.folder ?? '', session: q.session ?? '', name, created_at: new Date().toISOString() })
+      toAllWindows('mcp:loginAsks')
     }
     for (const r of pendingScreenRequests('notify')) {
       markVerdictHandled(r.id)

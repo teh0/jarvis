@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { navigation } from '@/lib/navigation'
 import ServiceMark from '@/components/project/serviceMark'
 import LoginButton from '@/components/project/loginButton'
+import { useLoginAsks } from '@/components/question/mcpLoginRequests'
 
 /**
  * A session's MCP servers in trouble (shared/mcpAlerts.ts), at the end of its conversation: one quiet line per server —
@@ -23,7 +24,9 @@ export function McpAlerts({ chatKey, project, className }: { chatKey: string; pr
     read()
     return window.atelier.onMcpAlerts((key) => key === chatKey && read())
   }, [chatKey])
-  const shown = alerts.filter((a) => !hidden.includes(`${a.server}:${a.cause}`))
+  // A server its session already asks to sign into has its card (mcp_login): never said twice.
+  const asked = useLoginAsks().filter((x) => x.project === project).map((x) => x.name)
+  const shown = alerts.filter((a) => !hidden.includes(`${a.server}:${a.cause}`) && !asked.includes(a.server))
   if (shown.length === 0) return null
   return (
     <div className={cn('flex flex-col gap-1.5', className)}>

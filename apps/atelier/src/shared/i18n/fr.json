@@ -206,6 +206,9 @@
     "window": "Connexion à {{server}}",
     "connect": "Se connecter",
     "connecting": "Connexion…",
+    "block": "{{server}} demande une connexion",
+    "how": "Une fenêtre s’ouvre sur la page de connexion de {{server}}. Claude garde la connexion pour les sessions suivantes.",
+    "later": "Pas maintenant",
     "failed": "La connexion n’a pas abouti : {{reason}}"
   },
   "secretRequest": {
@@ -1394,6 +1397,7 @@
       "mcp_add": "Installe un serveur MCP",
       "mcp_check": "Vérifie un serveur MCP",
       "mcp_remove": "Retire un serveur MCP",
+      "mcp_login": "Demande une connexion à un serveur MCP",
       "setup_open": "Ouvre la mise en place",
       "preview": "Ouvre l'aperçu",
       "device": "Parle à l'appareil",

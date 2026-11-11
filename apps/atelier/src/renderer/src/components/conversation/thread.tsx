@@ -9,6 +9,7 @@ import { clip } from '../../../../shared/format'
 import { Pressable } from '@/components/ui/pressable'
 import { chatText, exportName, saveText } from './chatExport'
 import { SecretBlocks } from '@/components/question/secretRequests'
+import { McpLoginBlocks } from '@/components/question/mcpLoginRequests'
 import { McpAlerts } from '@/components/conversation/mcpAlerts'
 import QuestionCard from '../question/card'
 import { ComposerTools } from './composerTools'
@@ -324,6 +325,8 @@ export default function ChatThread({
               )}
               {/* A secret the session waits for: its form, answered here. */}
               <SecretBlocks folder={folder} className={team ? TEAM_INDENT : INDENT} />
+              {/* A server it waits to be signed into (mcp_login): its card, signed in from here. */}
+              <McpLoginBlocks folder={folder} className={team ? TEAM_INDENT : INDENT} />
               {/* A server of its MCP that Claude could not plug in, or that refused its token: said, with the way to fix it. */}
               <McpAlerts chatKey={chatKey} project={project} className={team ? TEAM_INDENT : INDENT} />
             </div>

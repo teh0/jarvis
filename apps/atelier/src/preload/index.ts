@@ -229,6 +229,15 @@ const atelier = {
    * conversation's own session when `chatKey` names a running one.
    */
   mcpLogin: (project: string, name: string, chatKey = ''): Promise<import('../shared/mcpLogin').LoginResult> => ipcRenderer.invoke('mcp:login', project, name, chatKey),
+  /** The sessions waiting on a sign-in (`mcp_login`), a card each, and when they change. */
+  mcpLoginAsks: (): Promise<import('../shared/mcpLogin').LoginAsk[]> => ipcRenderer.invoke('mcp:loginAsks'),
+  onMcpLoginAsks: (f: () => void): (() => void) => {
+    const h = (): void => f()
+    ipcRenderer.on('mcp:loginAsks', h)
+    return () => ipcRenderer.off('mcp:loginAsks', h)
+  },
+  /** The person signs in from a card, or declines: the session gets the result. */
+  mcpLoginAnswer: (id: number, go: boolean): Promise<import('../shared/mcpLogin').LoginResult | null> => ipcRenderer.invoke('mcp:loginAnswer', id, go),
   secrets: {
     list: (project: string): Promise<{ name: string; scope: 'project' | 'studio'; linked: boolean; everywhere: boolean; updated_at: string; leaked_at: string | null }[]> =>
       ipcRenderer.invoke('secrets:list', project),

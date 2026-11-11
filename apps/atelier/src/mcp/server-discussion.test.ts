@@ -92,7 +92,7 @@ describe('project_sketch, the map a setup draws', () => {
 describe('a discussion, its tools', () => {
   it('offers every Jarvis tool, like any session', async () => {
     const names = (await client.listTools()).tools.map((t) => t.name).sort()
-    expect(names).toEqual(['ask', 'demo_plan', 'demo_step', 'demo_summary', 'device', 'gallery_keep', 'mcp_add', 'mcp_check', 'mcp_list', 'mcp_remove', 'mission_read', 'mission_ticket', 'mission_write', 'notify', 'plan_check', 'plan_section', 'plan_write', 'preview', 'project_list', 'project_sketch', 'release_record', 'release_stages', 'screen_open', 'secret_list', 'secret_request', 'secret_set', 'setup_open', 'ticket_pr', 'ticket_read'])
+    expect(names).toEqual(['ask', 'demo_plan', 'demo_step', 'demo_summary', 'device', 'gallery_keep', 'mcp_add', 'mcp_check', 'mcp_list', 'mcp_login', 'mcp_remove', 'mission_read', 'mission_ticket', 'mission_write', 'notify', 'plan_check', 'plan_section', 'plan_write', 'preview', 'project_list', 'project_sketch', 'release_record', 'release_stages', 'screen_open', 'secret_list', 'secret_request', 'secret_set', 'setup_open', 'ticket_pr', 'ticket_read'])
   })
 
   it('hands an mcp_* call to Jarvis on a row, and gives back its answer as it is', async () => {
@@ -105,6 +105,21 @@ describe('a discussion, its tools', () => {
     expect(JSON.parse(row!.note)).toMatchObject({ op: 'mcp_add', args: { name: 'ovh', scope: 'all' }, project: '/p/basta', session: 's1' })
     db.prepare("update verdict set verdict = 'answered', handled = 1, note = ? where id = ?").run(JSON.stringify({ text: '{"status":"ok"}', isError: false }), row!.id)
     expect(await asking).toEqual({ text: '{"status":"ok"}', isError: false })
+  })
+
+  it('mcp_login asks Jarvis for a card, waits for the person, and gives back the sign-in result', async () => {
+    const asking = callTool('mcp_login', { name: 'railway' })
+    let row: { id: number; note: string } | undefined
+    for (let i = 0; i < 20 && !row; i += 1) {
+      await new Promise((r) => setTimeout(r, 100))
+      row = db.prepare("select id, note from verdict where step = 'mcp-login' and handled = 0").get() as typeof row
+    }
+    expect(JSON.parse(row!.note)).toMatchObject({ name: 'railway', project: '/p/basta', session: 's1' })
+    const result = { status: 'connected', tools: [{ name: 'list_projects', description: 'Lists projects.' }], message: '' }
+    db.prepare("update verdict set verdict = 'answered', handled = 1, note = ? where id = ?").run(JSON.stringify(result), row!.id)
+    const r = await asking
+    expect(JSON.parse(r.text)).toEqual(result)
+    expect(r.isError).toBe(false)
   })
 
   it("refuses a mission ticket's tool to a discussion that carries no mission", async () => {
