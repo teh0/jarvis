@@ -184,6 +184,7 @@ import * as update from './update.js'
 import type { McpHealth } from '../shared/mcpHealth.js'
 import { probeServer } from './mcpProbe.js'
 import { runMcpTool } from './mcpTools.js'
+import { mcpLoginOf } from './claudeOauth.js'
 import * as accounts from './claudeAccounts.js'
 import { checkLogin, lostAccount, markFound, onLoginChange } from './claudeLogin.js'
 import { startDevice, stopDevices } from './devices.js'
@@ -777,7 +778,7 @@ app.whenReady().then(() => {
     const key = `${project}\u0000${name}\u0000${JSON.stringify(s)}`
     const had = mcpTried.get(key)
     if (force || !had || Date.now() - had.at > 15 * 60_000)
-      mcpTried.set(key, { at: Date.now(), health: probeServer(s, { ...process.env, ...projectSecrets(project) }, project && existsSync(project) ? project : homedir()) })
+      mcpTried.set(key, { at: Date.now(), health: probeServer(s, { ...process.env, ...projectSecrets(project) }, project && existsSync(project) ? project : homedir(), new Date(), (url) => mcpLoginOf(accounts.accountEnv().CLAUDE_CONFIG_DIR, name, url)) })
     return mcpTried.get(key)!.health
   }
   const healthOfAll = async (project: string, servers: Record<string, McpServer>, force: boolean): Promise<Record<string, McpHealth>> =>

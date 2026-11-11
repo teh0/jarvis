@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { probeStdio } from './mcpProbe'
+import { probeStdio, withLogin } from './mcpProbe'
 
 const FAKE = join(import.meta.dirname, 'fixtures', 'fakeMcpServer.mjs')
 const at = new Date('2026-11-11T10:00:00Z')
@@ -55,5 +55,29 @@ describe('a local server, started for real', () => {
     const pid = Number(readFileSync(file, 'utf8'))
     for (let i = 0; i < 30 && alive(pid); i += 1) await new Promise((r) => setTimeout(r, 100))
     expect(alive(pid)).toBe(false)
+  })
+})
+
+describe('withLogin: a server signed into by the browser is not « to sign into »', () => {
+  const server = { type: 'http' as const, url: 'https://mcp.railway.com' }
+  const asks = { state: 'needs_login' as const, message: 'Unauthorized', tools: null, missing: [], checkedAt: '2026-11-11T00:00:00.000Z' }
+  const ok = { ...asks, state: 'ok' as const, message: '', tools: [{ name: 'list_projects', description: '' }] }
+
+  it('tried again with the token Claude keeps: its tools', async () => {
+    const seen: unknown[] = []
+    const h = await withLogin(server, asks, async () => ({ accessToken: 'tok', renewable: true }), async (s) => (seen.push(s), ok))
+    expect(h).toEqual(ok)
+    expect(seen).toEqual([{ ...server, headers: { Authorization: 'Bearer tok' } }])
+  })
+
+  it('its token expired but renewable: signed in, without tools', async () => {
+    const h = await withLogin(server, asks, async () => ({ accessToken: 'old', renewable: true }), async () => ({ ...asks, state: 'refused' as const }))
+    expect(h.state).toBe('ok')
+    expect(h.tools).toBeNull()
+  })
+
+  it('never signed into, or expired for good: still to sign into', async () => {
+    expect(await withLogin(server, asks, async () => null, async () => ok)).toBe(asks)
+    expect((await withLogin(server, asks, async () => ({ accessToken: 'old', renewable: false }), async () => ({ ...asks, state: 'refused' as const }))).state).toBe('needs_login')
   })
 })

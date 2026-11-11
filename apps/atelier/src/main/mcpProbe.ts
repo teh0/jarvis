@@ -3,6 +3,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { SSEClientTransport, SseError } from '@modelcontextprotocol/sdk/client/sse.js'
 import type { McpServer } from '../shared/mcp.js'
 import { expand, healthAt, probe, toolsOf, type McpHealth } from '../shared/mcpHealth.js'
+import type { McpLogin } from './claudeOauth.js'
 
 /**
  * Whether a server really works, whatever its transport (shared/mcpHealth.ts for the states): an HTTP server by the
@@ -10,10 +11,35 @@ import { expand, healthAt, probe, toolsOf, type McpHealth } from '../shared/mcpH
  * the project's folder with the project's secrets, `initialize` then `tools/list`, then stopped with every process it
  * started (`npx` starts a second one). Each answers with its tools' names.
  */
-export async function probeServer(server: McpServer, env: Record<string, string | undefined>, cwd: string, at = new Date()): Promise<McpHealth> {
+export async function probeServer(
+  server: McpServer,
+  env: Record<string, string | undefined>,
+  cwd: string,
+  at = new Date(),
+  signedIn: (url: string) => Promise<McpLogin | null> = async () => null,
+): Promise<McpHealth> {
   if (!('url' in server)) return probeStdio(server, env, cwd, at)
-  if (server.type === 'sse') return probeSse(server, env, at)
-  return probe(server, env, at)
+  const once = (s: typeof server): Promise<McpHealth> => (s.type === 'sse' ? probeSse(s, env, at) : probe(s, env, at))
+  const h = await once(server)
+  return h.state === 'needs_login' ? withLogin(server, h, signedIn, once) : h
+}
+
+/**
+ * A server that asks for a sign-in, tried again with the one Claude Code keeps for it (main/claudeOauth.ts): it works
+ * signed in, or its token expired and Claude renews it at the next start — signed in either way; never the token shown.
+ */
+export async function withLogin<S extends Extract<McpServer, { url: string }>>(
+  server: S,
+  h: McpHealth,
+  signedIn: (url: string) => Promise<McpLogin | null>,
+  once: (s: S) => Promise<McpHealth>,
+): Promise<McpHealth> {
+  const login = await signedIn(server.url).catch(() => null)
+  if (!login) return h
+  const again = login.accessToken ? await once({ ...server, headers: { ...server.headers, Authorization: `Bearer ${login.accessToken}` } }) : null
+  if (again?.state === 'ok') return again
+  if (login.renewable) return { ...h, state: 'ok', message: 'signed in: Claude renews the token at the next start', tools: null }
+  return h
 }
 
 /** A local server's first answer may wait for `npx` to download it: a minute. */
