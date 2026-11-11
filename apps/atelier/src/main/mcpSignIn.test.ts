@@ -16,7 +16,7 @@ vi.mock('./chat.js', () => ({
   keys: () => Object.keys(state.servers),
   keyOfSession: (s: string) => (s === 'sess-1' ? 'chat-1' : ''),
   clearMcpAlert: (k: string, n: string) => void state.cleared.push(`${k}:${n}`),
-  bareQuery: (cwd: string, servers: unknown) => {
+  bareQuery: (_cwd: string, servers: unknown) => {
     state.bare.push(servers)
     return { close: () => undefined }
   },
