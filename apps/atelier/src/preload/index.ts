@@ -205,6 +205,18 @@ const atelier = {
   /** A project's secrets: names only on the screen; values go in, never come back. */
   /** Whether each MCP server of a repo really works for its sessions (shared/mcpHealth.ts); `force` tries them again now. */
   mcpHealth: (repo: string, force = false): Promise<Record<string, import('../shared/mcpHealth').McpHealth>> => ipcRenderer.invoke('mcp:health', repo, force),
+  /** Jarvis's MCP servers for every project, and those a project turned off for itself (main/mcp.ts globalFile). */
+  mcpGlobals: (project = ''): Promise<{ file: string; servers: Record<string, import('../shared/mcp').McpServer>; off: string[] }> => ipcRenderer.invoke('mcp:globals', project),
+  /** Whether each of them works, with a project's secrets (or those given to every project); `force` tries them now. */
+  mcpGlobalHealth: (project = '', force = false): Promise<Record<string, import('../shared/mcpHealth').McpHealth>> => ipcRenderer.invoke('mcp:globalHealth', project, force),
+  mcpSetOff: (project: string, name: string, off: boolean): Promise<void> => ipcRenderer.invoke('mcp:setOff', project, name, off),
+  mcpRemoveGlobal: (name: string): Promise<void> => ipcRenderer.invoke('mcp:removeGlobal', name),
+  /** A list of MCP servers changed (a session's mcp_add or mcp_remove, a global server removed): read them again. */
+  onMcpChanged: (f: () => void): (() => void) => {
+    const h = (): void => f()
+    ipcRenderer.on('mcp:changed', h)
+    return () => ipcRenderer.off('mcp:changed', h)
+  },
   /** A session's MCP servers in trouble, as Claude tells it (shared/mcpAlerts.ts), and when they change. */
   mcpAlerts: (key: string): Promise<import('../shared/mcpAlerts').McpAlert[]> => ipcRenderer.invoke('mcp:alerts', key),
   onMcpAlerts: (f: (key: string) => void): (() => void) => {
@@ -213,7 +225,7 @@ const atelier = {
     return () => ipcRenderer.off('mcp:alerts', h)
   },
   secrets: {
-    list: (project: string): Promise<{ name: string; scope: 'project' | 'studio'; linked: boolean; updated_at: string; leaked_at: string | null }[]> =>
+    list: (project: string): Promise<{ name: string; scope: 'project' | 'studio'; linked: boolean; everywhere: boolean; updated_at: string; leaked_at: string | null }[]> =>
       ipcRenderer.invoke('secrets:list', project),
     set: (scope: 'project' | 'studio', project: string, name: string, value: string): Promise<{ ok: boolean; reason: string }> =>
       ipcRenderer.invoke('secrets:set', scope, project, name, value),
@@ -221,7 +233,7 @@ const atelier = {
     /** onto the clipboard, decrypted in the main process: the value never reaches the screen */
     copy: (scope: 'project' | 'studio', project: string, name: string): Promise<boolean> => ipcRenderer.invoke('secrets:copy', scope, project, name),
     link: (project: string, name: string, on: boolean): Promise<void> => ipcRenderer.invoke('secrets:link', project, name, on),
-    requests: (): Promise<{ id: number; project: string; folder: string; session: string; name: string; why: string; file: string | null; created_at: string; inEnv: string[] }[]> =>
+    requests: (): Promise<{ id: number; project: string; folder: string; session: string; name: string; why: string; file: string | null; scope: 'project' | 'all'; created_at: string; inEnv: string[] }[]> =>
       ipcRenderer.invoke('secrets:requests'),
     answer: (id: number, value: string | null): Promise<{ ok: boolean; reason: string }> => ipcRenderer.invoke('secrets:answer', id, value),
     /** Answer with the value one of the project's `.env` files holds: read in the main process, never sent to the screen. */

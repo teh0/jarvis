@@ -3,10 +3,12 @@ import { FileJson, KeyRound, Plus, SquareArrowOutUpRight, Trash2 } from '@/compo
 import ServerHealth, { useMcpHealth } from './serverHealth'
 import ServiceMark from './serviceMark'
 import McpProposals, { useEnvHas } from './mcpProposals'
+import GlobalMcp from './globalMcp'
 import {
   CATALOGUE,
   catalogueOf,
   fieldOf,
+  isPresent,
   proposalsFor,
   secretKind,
   toVariables,
@@ -81,7 +83,9 @@ export default function McpSection({
     void window.atelier.mcpContext(repo).then(setContext)
     // The file is also edited in the editor: read it again on return.
     window.addEventListener('focus', reload)
-    return () => window.removeEventListener('focus', reload)
+    // …and when a session installs a server (mcp_add).
+    const off = window.atelier.onMcpChanged(reload)
+    return () => (window.removeEventListener('focus', reload), off())
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [repo])
 
@@ -95,7 +99,8 @@ export default function McpSection({
   const env = useEnvHas(vars, repo, tick)
   const risky = Object.entries(servers).filter(([, s]) => ['inline', 'argv'].includes(secretKind(s)))
   const changed = loaded && preview !== initial
-  const addable = CATALOGUE.filter((c) => !(c.id in servers))
+  // A service already there under another name (`supabase-prod`) isn't offered again: the proposals' own test.
+  const addable = CATALOGUE.filter((c) => !isPresent(c, servers))
 
   const proposals = useMemo(() => (context ? proposalsFor(context, onDisk) : []), [context, onDisk])
 
@@ -258,6 +263,8 @@ export default function McpSection({
           )}
         </SettingsRow>
       </RowGroup>
+
+      <GlobalMcp project={repo} repo={onDisk} />
 
       {proposals.length > 0 && (
         <SettingsSection title={t('mcpSection.proposed')} className="mt-5">

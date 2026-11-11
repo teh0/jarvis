@@ -155,7 +155,8 @@ function SecretRow({
       )}
       <span className="flex-1" />
       <RelativeTime date={s.updated_at} className="text-xs text-muted" />
-      {linkable && (
+      {linkable && s.everywhere && <span className="text-xs text-muted">{t('projectSecrets.everywhere')}</span>}
+      {linkable && !s.everywhere && (
         <label className="flex items-center gap-1.5 text-xs text-muted">
           <Checkbox checked={s.linked} onCheckedChange={(v) => onLink?.(v === true)} />
           {t('projectSecrets.linked')}

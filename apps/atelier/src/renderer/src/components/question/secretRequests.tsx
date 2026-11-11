@@ -79,7 +79,7 @@ export function SecretForm({
   onAnswer: give,
   onFromEnv: take,
 }: {
-  request: Pick<Request, 'name' | 'why' | 'inEnv'> & { file?: string | null }
+  request: Pick<Request, 'name' | 'why' | 'inEnv'> & { file?: string | null; scope?: 'project' | 'all' }
   /** the value, or null: refused; what it gave, to keep the card with its reason when it failed */
   onAnswer: (value: string | null) => Promise<{ ok: boolean; reason: string }> | void
   onFromEnv: (file: string) => Promise<{ ok: boolean; reason: string }> | void
@@ -126,7 +126,7 @@ export function SecretForm({
       )}
       <div className="flex flex-wrap items-center gap-2">
         <p className={cn('min-w-0 flex-1 text-xs leading-snug', failed ? 'text-danger-text' : 'text-subtle')}>
-          {failed ? t('secretRequest.failed', { reason: t(`secretRequest.reason.${reasonOf(failed)}`) }) : r.file ? t('secretRequest.toFile', { file: r.file }) : t('secretRequest.never')}
+          {failed ? t('secretRequest.failed', { reason: t(`secretRequest.reason.${reasonOf(failed)}`) }) : r.file ? t('secretRequest.toFile', { file: r.file }) : r.scope === 'all' ? t('secretRequest.neverAll') : t('secretRequest.never')}
         </p>
         <Button variant="ghost" size="sm" className="text-subtle" onClick={() => answer(null)}>
           {t('secretRequest.refuse')}

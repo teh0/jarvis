@@ -161,6 +161,7 @@
     "none": "Aucun secret pour ce projet.",
     "noneStudio": "Aucun secret du studio. Un secret du studio n’arrive dans un projet que si tu le coches.",
     "linked": "pour ce projet",
+    "everywhere": "pour tous les projets",
     "remove": "Retirer",
     "nameLabel": "Son nom",
     "namePlaceholder": "TEST_PASSWORD",
@@ -204,6 +205,7 @@
   "secretRequest": {
     "paste": "Colle la valeur",
     "never": "Elle va dans la réserve chiffrée du projet. La session ne la voit pas : elle apprend seulement qu’elle est rangée.",
+    "neverAll": "Elle va dans la réserve chiffrée, pour tous les projets. La session ne la voit pas : elle apprend seulement qu’elle est rangée.",
     "toFile": "Je l’écris dans {{file}}, que git ignore : ton app la lit là. La session ne la voit pas.",
     "failed": "Je n’ai pas pu la ranger : {{reason}}. Réessaie, ou dis-le dans la conversation.",
     "reason": {
@@ -518,6 +520,15 @@
       "unreachable": "Injoignable",
       "failed": "En panne",
       "local": "Lancé par chaque session"
+    },
+    "global": {
+      "title": "Pour tous les projets",
+      "lead": "Les serveurs que Jarvis donne à chaque projet. Pour en ajouter un, demande-le à Jarvis dans une discussion : « installe le MCP OVH ».",
+      "none": "Aucun serveur pour tous les projets.",
+      "here": "pour ce projet",
+      "shadowed": "Remplacé ici par celui du dépôt, du même nom",
+      "remove": "Retirer de tous les projets",
+      "removeNamed": "Retirer {{name}} de tous les projets"
     },
     "tokenTitle": "Ce que le serveur lit",
     "tokenHelp": "Rangé dans les secrets du projet, sous le nom que le fichier lit : chaque session le reçoit.",
@@ -1373,6 +1384,10 @@
       "secret_list": "Lit les secrets",
       "secret_request": "Demande un secret",
       "secret_set": "Range un secret",
+      "mcp_list": "Lit les serveurs MCP",
+      "mcp_add": "Installe un serveur MCP",
+      "mcp_check": "Vérifie un serveur MCP",
+      "mcp_remove": "Retire un serveur MCP",
       "setup_open": "Ouvre la mise en place",
       "preview": "Ouvre l'aperçu",
       "device": "Parle à l'appareil",

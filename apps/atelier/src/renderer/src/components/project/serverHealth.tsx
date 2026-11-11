@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react'
 import { cn } from 'cn'
 import { t } from '../../../../shared/i18n'
 import type { McpServer } from '../../../../shared/mcp'
-import type { McpHealth } from '../../../../shared/mcpHealth'
+import type { McpHealth, McpTool } from '../../../../shared/mcpHealth'
 import { Button } from '@/components/ui/button'
 import { StateLabel } from '@/components/ui/state'
 import { KeyRound, RotateCw } from '@/components/ui/icons'
 import { HOUR } from '@/components/conversation/blocks'
+import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
+import { Pressable } from '@/components/ui/pressable'
 
 /**
  * Whether each server of a repo really works (shared/mcpHealth.ts): read as the page opens and whenever the file as
@@ -68,11 +70,37 @@ export default function ServerHealth({ h, onToken }: { h: McpHealth; onToken: (n
         </Button>
       </>
     )
-  if (h.state === 'ok') return <StateLabel state="done" label={h.tools === null ? word : t('mcpSection.health.okTools', { count: h.tools })} />
+  if (h.state === 'ok') return h.tools === null ? <StateLabel state="done" label={word} /> : <ToolNames tools={h.tools} />
   if (h.state === 'local') return <StateLabel state="pending" label={word} muted />
   return (
     <span title={h.state === 'needs_login' ? t('mcpSection.health.loginHow') : said}>
       <StateLabel state={h.state === 'needs_login' ? 'waitingOnYou' : 'error'} label={word} />
     </span>
+  )
+}
+
+/**
+ * A server that answered: its tools' count, and on hover or focus their names — what a session will be able to call
+ * (`mcp__<server>__<tool>`), each with the first words of what it does.
+ */
+function ToolNames({ tools }: { tools: McpTool[] }): React.JSX.Element {
+  const label = <StateLabel state="done" label={t('mcpSection.health.okTools', { count: tools.length })} />
+  if (tools.length === 0) return label
+  return (
+    <HoverCard openDelay={200} closeDelay={80}>
+      <HoverCardTrigger asChild>
+        <Pressable aria-label={tools.map((x) => x.name).join(', ')} className="rounded-control outline-none focus-visible:ring-2 focus-visible:ring-focus/50">
+          {label}
+        </Pressable>
+      </HoverCardTrigger>
+      <HoverCardContent align="end" className="flex max-h-80 w-96 flex-col gap-1.5 overflow-y-auto">
+        {tools.map((x) => (
+          <span key={x.name} className="flex flex-col">
+            <span className="font-mono text-xs text-default">{x.name}</span>
+            {x.description && <span className="text-xs text-muted">{x.description}</span>}
+          </span>
+        ))}
+      </HoverCardContent>
+    </HoverCard>
   )
 }
