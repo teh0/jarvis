@@ -184,7 +184,9 @@ import * as update from './update.js'
 import type { McpHealth } from '../shared/mcpHealth.js'
 import { probeServer } from './mcpProbe.js'
 import { runMcpTool } from './mcpTools.js'
+import { signIns } from './mcpSignIn.js'
 import { mcpLoginOf } from './claudeOauth.js'
+import { loginWindowOpener } from './mcpLoginWindow.js'
 import * as accounts from './claudeAccounts.js'
 import { checkLogin, lostAccount, markFound, onLoginChange } from './claudeLogin.js'
 import { startDevice, stopDevices } from './devices.js'
@@ -783,6 +785,18 @@ app.whenReady().then(() => {
   }
   const healthOfAll = async (project: string, servers: Record<string, McpServer>, force: boolean): Promise<Record<string, McpHealth>> =>
     Object.fromEntries(await Promise.all(Object.entries(servers).map(async ([name, s]) => [name, await checkedServer(project, name, s, force)] as const)))
+  // Signing into a server that logs in by the browser, from Jarvis (main/mcpSignIn.ts): a button on the MCP pages and
+  // in a conversation's alert, or a session's `mcp_login` card. Signed in, its old state is forgotten and read again.
+  const logins = signIns({
+    dataDir: app.getPath('userData'),
+    secretsOf: projectSecrets,
+    window: (server) => loginWindowOpener(tr('mcpLogin.window', { server })),
+    changed: (name) => {
+      for (const k of mcpTried.keys()) if (k.split('\u0000')[1] === name) mcpTried.delete(k)
+      toAllWindows('mcp:changed')
+    },
+  })
+  ipcMain.handle('mcp:login', (_e, project: string, name: string, chatKey = '') => logins.signIn(project, name, chatKey))
   // A session's MCP servers in trouble, as Claude tells it (main/chat.ts): read by its conversation, told as they change.
   chat.onMcpAlerts((key) => toAllWindows('mcp:alerts', key))
   ipcMain.handle('mcp:alerts', (_e, key: string) => chat.mcpAlertsOf(key))

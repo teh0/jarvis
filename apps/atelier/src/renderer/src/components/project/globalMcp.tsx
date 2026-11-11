@@ -67,7 +67,7 @@ export default function GlobalMcp({ project, repo = {} }: { project?: string; re
                     <StateLabel state="error" label={t(`mcpSection.health.${health[name].state}`)} />
                   </span>
                 ) : (
-                  <ServerHealth h={health[name]} onToken={() => undefined} />
+                  <ServerHealth h={health[name]} login={{ project: project ?? '', name }} onToken={() => undefined} />
                 ))}
               {project ? (
                 <label className="flex items-center gap-1.5 text-xs text-muted">

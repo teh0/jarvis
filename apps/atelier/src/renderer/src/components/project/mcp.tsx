@@ -212,7 +212,7 @@ export default function McpSection({
             >
               {/* Whether it works, and what to do when it doesn't; before its first try, its tokens' state. */}
               {health?.[name] && name in onDisk ? (
-                <ServerHealth h={health[name]} onToken={(names) => setAsking(names.length ? names : v)} />
+                <ServerHealth h={health[name]} login={{ project: repo, name }} onToken={(names) => setAsking(names.length ? names : v)} />
               ) : (
                 v.length > 0 &&
                 (v.every((x) => env[x]) ? (

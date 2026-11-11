@@ -9,6 +9,7 @@ import { KeyRound, RotateCw } from '@/components/ui/icons'
 import { HOUR } from '@/components/conversation/blocks'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
 import { Pressable } from '@/components/ui/pressable'
+import LoginButton from './loginButton'
 
 /**
  * Whether each server of a repo really works (shared/mcpHealth.ts): read as the page opens and whenever the file as
@@ -45,10 +46,10 @@ export function useMcpHealth(repo: string, onDisk: Record<string, McpServer>, lo
 
 /**
  * A server's state, tried as a session would (shared/mcpHealth.ts), and the one gesture it calls for (Paperclip's
- * button by cause): a token to paste when one is missing, to replace when it was refused; the server's own words on
- * hover. A server signed into in the browser is signed into from a session (`/mcp`): Claude keeps that login.
+ * button by cause): a token to paste when one is missing, to replace when it was refused, « Se connecter » when it
+ * logs in by the browser (`login`: its project and name); the server's own words on hover. Claude keeps that login.
  */
-export default function ServerHealth({ h, onToken }: { h: McpHealth; onToken: (names: string[]) => void }): React.JSX.Element {
+export default function ServerHealth({ h, onToken, login }: { h: McpHealth; onToken: (names: string[]) => void; login?: { project: string; name: string } }): React.JSX.Element {
   const word = t(`mcpSection.health.${h.state}`)
   const said = h.message ? `${word} : ${h.message}` : undefined
   if (h.state === 'missing_token')
@@ -72,6 +73,13 @@ export default function ServerHealth({ h, onToken }: { h: McpHealth; onToken: (n
     )
   if (h.state === 'ok') return h.tools === null ? <StateLabel state="done" label={word} /> : <ToolNames tools={h.tools} />
   if (h.state === 'local') return <StateLabel state="pending" label={word} muted />
+  if (h.state === 'needs_login' && login)
+    return (
+      <>
+        <StateLabel state="waitingOnYou" label={word} />
+        <LoginButton project={login.project} name={login.name} />
+      </>
+    )
   return (
     <span title={h.state === 'needs_login' ? t('mcpSection.health.loginHow') : said}>
       <StateLabel state={h.state === 'needs_login' ? 'waitingOnYou' : 'error'} label={word} />

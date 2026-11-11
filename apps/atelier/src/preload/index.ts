@@ -224,6 +224,11 @@ const atelier = {
     ipcRenderer.on('mcp:alerts', h)
     return () => ipcRenderer.off('mcp:alerts', h)
   },
+  /**
+   * Sign into a server that logs in by the browser (main/mcpSignIn.ts): its page in a window of Jarvis, in the
+   * conversation's own session when `chatKey` names a running one.
+   */
+  mcpLogin: (project: string, name: string, chatKey = ''): Promise<import('../shared/mcpLogin').LoginResult> => ipcRenderer.invoke('mcp:login', project, name, chatKey),
   secrets: {
     list: (project: string): Promise<{ name: string; scope: 'project' | 'studio'; linked: boolean; everywhere: boolean; updated_at: string; leaked_at: string | null }[]> =>
       ipcRenderer.invoke('secrets:list', project),

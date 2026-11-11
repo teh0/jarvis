@@ -6,11 +6,13 @@ import type { McpAlert } from '../../../../shared/mcpAlerts'
 import { Button } from '@/components/ui/button'
 import { navigation } from '@/lib/navigation'
 import ServiceMark from '@/components/project/serviceMark'
+import LoginButton from '@/components/project/loginButton'
 
 /**
  * A session's MCP servers in trouble (shared/mcpAlerts.ts), at the end of its conversation: one quiet line per server —
- * its mark, that it is not plugged into this session and why —, « Réparer » opens the project's MCP page (each server
- * tried there, the token to paste or replace), « Ignorer » hides it here. Nobody works on without a server unseen.
+ * its mark, that it is not plugged into this session and why —, « Se connecter » signs in from this session when the
+ * server logs in by the browser (its tools arrive at once), else « Réparer » opens the project's MCP page (each server
+ * tried there, the token to paste or replace); « Ignorer » hides it here. Nobody works on without a server unseen.
  */
 export function McpAlerts({ chatKey, project, className }: { chatKey: string; project: string; className?: string }): React.JSX.Element | null {
   const [alerts, setAlerts] = useState<McpAlert[]>([])
@@ -37,9 +39,13 @@ export function McpAlerts({ chatKey, project, className }: { chatKey: string; pr
             <Button variant="ghost" size="sm" className="text-subtle" onClick={() => setHidden((h) => [...h, `${a.server}:${a.cause}`])}>
               {t('mcpAlerts.ignore')}
             </Button>
-            <Button variant="secondary" size="sm" onClick={() => navigation.current?.openApp('mcp', project)}>
-              {t('mcpAlerts.fix')}
-            </Button>
+            {a.cause === 'needs_login' ? (
+              <LoginButton project={project} name={a.server} chatKey={chatKey} />
+            ) : (
+              <Button variant="secondary" size="sm" onClick={() => navigation.current?.openApp('mcp', project)}>
+                {t('mcpAlerts.fix')}
+              </Button>
+            )}
           </div>
         )
       })}

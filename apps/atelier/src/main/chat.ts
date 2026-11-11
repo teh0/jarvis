@@ -402,6 +402,25 @@ export async function setMcpServers(key: string, servers: Record<string, unknown
   return r
 }
 
+/** A running chat's Claude Code process, for an MCP sign-in in it (main/mcpSignIn.ts); null when it doesn't run. */
+export const queryOf = (key: string): Query | null => live.get(key)?.q ?? null
+
+/** A server signed into: its alert leaves the conversation (its state is read again at the next start). */
+export const clearMcpAlert = (key: string, server: string): void => setMcpAlerts(key, mcpAlertsOf(key).filter((a) => a.server !== server))
+
+/**
+ * A Claude Code with no message and only the given MCP servers, for an MCP sign-in outside any session (the MCP
+ * pages): the caller closes it.
+ */
+export function bareQuery(cwd: string, mcpServers: Record<string, unknown>, env: Record<string, string>): Query {
+  const bin = claudePath()
+  const silent: AsyncIterable<SDKUserMessage> = { async *[Symbol.asyncIterator]() { await new Promise(() => {}) } }
+  return query({
+    prompt: silent,
+    options: { cwd, env, mcpServers: mcpServers as Options['mcpServers'], strictMcpConfig: true, settingSources: [], ...(bin ? { pathToClaudeCodeExecutable: bin } : {}) },
+  })
+}
+
 export async function interrupt(key: string): Promise<void> {
   const c = live.get(key)
   if (c?.q) await c.q.interrupt().catch(() => undefined)
