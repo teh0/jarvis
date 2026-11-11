@@ -29,7 +29,7 @@ const { signIns } = await import('./mcpSignIn')
 
 const ctx = () => {
   const changed: string[] = []
-  return { changed, s: signIns({ dataDir: '/tmp/x', secretsOf: () => ({}), window: () => () => ({ done: Promise.resolve(null), close: () => undefined }), changed: (n) => void changed.push(n) }) }
+  return { changed, s: signIns({ dataDir: '/tmp/x', secretsOf: () => ({}), open: () => ({ done: Promise.resolve(null), close: () => undefined }), changed: (n) => void changed.push(n) }) }
 }
 const rail = { type: 'http', url: 'https://mcp.railway.com' }
 

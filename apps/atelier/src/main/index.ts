@@ -186,7 +186,7 @@ import { probeServer } from './mcpProbe.js'
 import { runMcpTool } from './mcpTools.js'
 import { signIns } from './mcpSignIn.js'
 import { mcpLoginOf } from './claudeOauth.js'
-import { loginWindowOpener } from './mcpLoginWindow.js'
+import { loginInBrowser } from './mcpLoginWindow.js'
 import * as accounts from './claudeAccounts.js'
 import { checkLogin, lostAccount, markFound, onLoginChange } from './claudeLogin.js'
 import { startDevice, stopDevices } from './devices.js'
@@ -790,7 +790,7 @@ app.whenReady().then(() => {
   const logins = signIns({
     dataDir: app.getPath('userData'),
     secretsOf: projectSecrets,
-    window: (server) => loginWindowOpener(tr('mcpLogin.window', { server })),
+    open: loginInBrowser,
     changed: (name) => {
       for (const k of mcpTried.keys()) if (k.split('\u0000')[1] === name) mcpTried.delete(k)
       toAllWindows('mcp:changed')

@@ -203,11 +203,10 @@
     "fix": "Réparer"
   },
   "mcpLogin": {
-    "window": "Connexion à {{server}}",
     "connect": "Se connecter",
-    "connecting": "Connexion…",
+    "connecting": "Connexion dans ton navigateur…",
     "block": "{{server}} demande une connexion",
-    "how": "Une fenêtre s’ouvre sur la page de connexion de {{server}}. Claude garde la connexion pour les sessions suivantes.",
+    "how": "La page de connexion de {{server}} s’ouvre dans ton navigateur, avec tes comptes déjà connectés. Claude garde la connexion pour les sessions suivantes.",
     "later": "Pas maintenant",
     "failed": "La connexion n’a pas abouti : {{reason}}"
   },
@@ -614,7 +613,7 @@
     "optional": "Facultatif",
     "tokenPlaceholder": "ghp_…  jeton personnel classique",
     "token": "Jeton personnel",
-    "connecting": "Connexion…",
+    "connecting": "Connexion dans ton navigateur…",
     "connect": "Connecter",
     "tokenHelp": "Passé à gh sur son entrée standard, rangé dans le trousseau."
   },

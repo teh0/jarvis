@@ -3,6 +3,7 @@ import { homedir } from 'node:os'
 import { catalogueOf } from '../shared/mcp.js'
 import { sessionServers } from '../shared/mcpScopes.js'
 import { accountEnv } from './claudeAccounts.js'
+import { mcpLoginOf } from './claudeOauth.js'
 import * as chat from './chat.js'
 import * as mcp from './mcp.js'
 import type { LoginAsk, LoginResult } from '../shared/mcpLogin.js'
@@ -20,8 +21,8 @@ export type SignInContext = {
   dataDir: string
   /** a project's secrets, for the servers' `${VAR}`s */
   secretsOf: (project: string) => Record<string, string>
-  /** the sign-in page's window, titled */
-  window: (title: string) => LoginWindow
+  /** where the sign-in page opens: the person's browser */
+  open: LoginWindow
   /** a server signed into: the screens read their lists and states again */
   changed: (name: string) => void
 }
@@ -42,16 +43,25 @@ export function signIns(ctx: SignInContext) {
 
   async function run(project: string, name: string, chatKey: string): Promise<LoginResult> {
     const own = chatKey ? chat.queryOf(chatKey) : null
-    const page = ctx.window(label(name))
+    const page = ctx.open
+    const mine = own && name in chat.mcpServersNow(chatKey)
+    const server = mine ? chat.mcpServersNow(chatKey)[name] : serverOf(project, name)
+    if (!server) return { status: 'failed', tools: [], message: `No server ${name} for this project.` }
+    // Signed in in the person's browser, Claude Code's listener takes the token: a new one in the Keychain says it.
+    const dir = accountEnv().CLAUDE_CONFIG_DIR
+    const url = String((server as { url?: string }).url ?? '')
+    const before = (await mcpLoginOf(dir, name, url).catch(() => null))?.accessToken ?? ''
+    const signedIn = async (): Promise<boolean> => {
+      const now = (await mcpLoginOf(dir, name, url).catch(() => null))?.accessToken ?? ''
+      return !!now && now !== before
+    }
     let result: LoginResult
-    if (own && name in chat.mcpServersNow(chatKey)) result = await runLogin(name, driverOf(own), page)
+    if (mine && own) result = await runLogin(name, driverOf(own), page, { signedIn })
     else {
-      const server = serverOf(project, name)
-      if (!server) return { status: 'failed', tools: [], message: `No server ${name} for this project.` }
       const env = { ...(process.env as Record<string, string>), ...ctx.secretsOf(project), ...accountEnv() }
       const q = chat.bareQuery(project && existsSync(project) ? project : homedir(), { [name]: server }, env)
       try {
-        result = await runLogin(name, driverOf(q), page)
+        result = await runLogin(name, driverOf(q), page, { signedIn })
       } finally {
         q.close()
       }

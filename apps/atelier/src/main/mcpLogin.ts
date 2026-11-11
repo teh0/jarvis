@@ -70,10 +70,10 @@ export function isCallback(url: string, port: number | undefined): boolean {
 }
 
 /**
- * The sign-in page in a window of Jarvis: `caught` the callback address, kept from loading; `reached` when it loaded
- * anyway (the CLI's listener got it); null when the person closed the window.
+ * The sign-in page opened: `caught` the callback address, kept from loading; `reached` when the CLI's own listener got
+ * it (`signedIn` says when the token landed); null when the person closed the page.
  */
-export type LoginWindow = (authUrl: string, isCallback: (url: string) => boolean) => { done: Promise<{ caught: string } | 'reached' | null>; close: () => void }
+export type LoginWindow = (authUrl: string, isCallback: (url: string) => boolean, signedIn: () => Promise<boolean>) => { done: Promise<{ caught: string } | 'reached' | null>; close: () => void }
 
 /** Five minutes: the CLI's own limit on a sign-in. */
 const TIMEOUT_MS = 5 * 60_000
@@ -85,7 +85,7 @@ const said = (e: unknown): string => (e instanceof Error ? e.message : String(e)
  * One sign-in, start to end: the page opened, its callback handed to Claude Code, the server plugged in again, its
  * state read back. `pollMs`/`settleMs`: how often and how long its state is read until it settles.
  */
-export async function runLogin(name: string, driver: LoginDriver, open: LoginWindow, { timeoutMs = TIMEOUT_MS, pollMs = 500, settleMs = 15_000 } = {}): Promise<LoginResult> {
+export async function runLogin(name: string, driver: LoginDriver, open: LoginWindow, { timeoutMs = TIMEOUT_MS, pollMs = 500, settleMs = 15_000, signedIn = async () => false } = {}): Promise<LoginResult> {
   let start: LoginStart
   try {
     start = await driver.authenticate(name)
@@ -96,7 +96,7 @@ export async function runLogin(name: string, driver: LoginDriver, open: LoginWin
   if (!start.authUrl && start.requiresUserAction === false) return settle(name, driver, pollMs, settleMs)
   if (!start.authUrl) return failed('Claude Code gave no sign-in page for this server.')
 
-  const page = open(start.authUrl, start.callbackExpected === false ? () => false : (u) => isCallback(u, start.callbackPort))
+  const page = open(start.authUrl, start.callbackExpected === false ? () => false : (u) => isCallback(u, start.callbackPort), signedIn)
   let timer: NodeJS.Timeout | undefined
   const late = new Promise<'late'>((resolve) => (timer = setTimeout(() => resolve('late'), timeoutMs)))
   const end = await Promise.race([page.done, late])

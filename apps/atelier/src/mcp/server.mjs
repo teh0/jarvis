@@ -953,7 +953,7 @@ const TOOLS = [
   {
     name: 'mcp_login',
     description:
-      "Sign the person into an MCP server that logs in through the browser (OAuth), from Jarvis, and WAIT: use it when mcp_add or mcp_check returns needs_login, or a server of this session asks for a login. The person gets a card in the conversation with a « sign in » button; the provider's page opens in a Jarvis window; Claude Code keeps the login for later sessions. Returns {status: connected|cancelled|failed, tools, message}; connected: the server's tools are usable in this session now.",
+      "Sign the person into an MCP server that logs in through the browser (OAuth), from Jarvis, and WAIT: use it when mcp_add or mcp_check returns needs_login, or a server of this session asks for a login. The person gets a card in the conversation with a « sign in » button; the provider's page opens in the person's own browser; Claude Code keeps the login for later sessions. Returns {status: connected|cancelled|failed, tools, message}; connected: the server's tools are usable in this session now.",
     inputSchema: { type: 'object', properties: { name: { type: 'string', description: 'the server, as mcp_list names it' } }, required: ['name'], additionalProperties: false },
   },
 ]
