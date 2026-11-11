@@ -291,8 +291,8 @@ export function Composer({
           />
           {attached}
           {/* Its buttons on the first line of text, as Discord's: each side a box as tall as one line (the box's min-h-10),
-              so a growing text never takes them down with it. */}
-          <div className="flex min-w-0 items-start gap-1 px-2.5 py-2">
+              so a growing text never takes them down with it. Too narrow for both, the buttons go under it, right. */}
+          <div className="flex min-w-0 flex-wrap items-start gap-1 px-2.5 py-2">
             {/* The '+' at the left, as Discord's: join a file. */}
             <span className="flex h-10 shrink-0 items-center">
               <Button variant="link" size="icon-sm" type="button" title={t('conversation.attach')} aria-label={t('conversation.attach')} onClick={() => picker.current?.click()} className="group/plus">
@@ -340,9 +340,9 @@ export function Composer({
                 if (e.key === 'Escape' && busy) onStop()
               }}
               placeholder={asking ? t('chatView.placeholderAsk') : channel ? t('conversation.placeholder', { channel: clip(channel, 48) }) : t('chatView.placeholder')}
-              className="block max-h-60 min-h-10 flex-1 px-1.5 py-2 text-md text-default placeholder:truncate placeholder:text-muted"
+              className="block max-h-60 min-h-10 min-w-48 flex-1 basis-48 px-1.5 py-2 text-md text-default placeholder:truncate placeholder:text-muted"
             />
-            <span className="flex h-10 shrink-0 items-center gap-1">
+            <span className="ml-auto flex h-10 shrink-0 items-center gap-1">
               {extra}
               {tools}
               {busy && !ready ? (
