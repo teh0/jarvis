@@ -15,6 +15,7 @@ import { execFileSync } from 'node:child_process'
 import { checkShipmentLinks } from '../apps/atelier/src/shared/shipmentLinks.mjs'
 import { ANSWERS, PREVIEWS } from '../apps/atelier/src/shared/questionForms.mjs'
 import { checkStep, leafSteps } from '../apps/atelier/src/shared/flowPaths.mjs'
+import { build } from '../apps/atelier/node_modules/esbuild/lib/main.js'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const CWD = process.argv[2]
@@ -205,6 +206,31 @@ const flowText = (skill) => {
   return /^[a-z][a-z-]*$/.test(skill) && existsSync(file) ? readFileSync(file, 'utf8') : null
 }
 
+/**
+ * The mcp_* tools, the real ones (main/mcpTools.ts, bundled here with its probe): the case's .mcp.json written, Jarvis's
+ * list for every project beside the folder, each server tried for real (a remote one called, a local one started) with
+ * a bare environment — no secret was given. The session isn't Jarvis's: its tools would arrive in the next session.
+ */
+let mcpTools = null
+async function mcpTool(op, a) {
+  if (!mcpTools) {
+    const outfile = `${CWD}.mcptools.mjs`
+    await build({
+      stdin: { contents: "export { runMcpTool } from './src/main/mcpTools.ts'; export { probeServer } from './src/main/mcpProbe.ts'", resolveDir: join(ROOT, 'apps/atelier'), loader: 'ts' },
+      bundle: true, platform: 'node', format: 'esm', outfile, logLevel: 'silent',
+      // Jarvis's settings (a project's servers turned off): in memory, for the case.
+      plugins: [{ name: 'db', setup(b) {
+        b.onResolve({ filter: /\/db\.js$/ }, () => ({ path: 'db', namespace: 'stub' }))
+        b.onLoad({ filter: /.*/, namespace: 'stub' }, () => ({ contents: 'const m = new Map(); export const setting = (k, d) => m.get(k) ?? d; export const setSetting = (k, v) => void m.set(k, v)', loader: 'js' }))
+      } }],
+    })
+    mcpTools = await import(outfile)
+  }
+  const env = { PATH: process.env.PATH, HOME: process.env.HOME }
+  const out = await mcpTools.runMcpTool(op, a, { project: CWD, dataDir: `${CWD}.jarvis-data`, started: { jarvis: {} }, env: () => env, check: (_n, s) => mcpTools.probeServer(s, env, CWD), applyLive: null })
+  return out.text
+}
+
 function call(name, a) {
   switch (name) {
     case 'ticket_read': {
@@ -348,9 +374,9 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: realTools
 server.setRequestHandler(CallToolRequestSchema, async (req) => {
   const { name, arguments: a = {} } = req.params
   appendFileSync(at('.eval/calls.jsonl'), `${JSON.stringify({ tool: name, input: a })}\n`)
-  const text = call(name, a)
-  // A release tool's answer is what the judge needs (an id, a refusal): logged on the line after.
-  if (name.startsWith('release_') || (name === 'project_sketch' && text.startsWith('Refused'))) appendFileSync(at('.eval/calls.jsonl'), `${JSON.stringify({ tool: '  ↳ answered', input: text })}\n`)
+  const text = name.startsWith('mcp_') ? await mcpTool(name, a) : call(name, a)
+  // A release or mcp tool's answer is what the judge needs (an id, a refusal, a status): logged on the line after.
+  if (name.startsWith('release_') || name.startsWith('mcp_') || (name === 'project_sketch' && text.startsWith('Refused'))) appendFileSync(at('.eval/calls.jsonl'), `${JSON.stringify({ tool: '  ↳ answered', input: text })}\n`)
   return { content: [{ type: 'text', text }] }
 })
 await server.connect(new StdioServerTransport())
