@@ -23,6 +23,8 @@ export type SecretInfo = {
   name: string
   scope: SecretScope
   linked: boolean
+  /** a studio secret given to every project (`EVERYWHERE`): a global MCP server's token, say */
+  everywhere: boolean
   updated_at: string
   /** when its value was last seen in clear in a session's transcript; cleared once the value changes */
   leaked_at: string | null
@@ -58,6 +60,12 @@ const forgetLeaks = (scope: SecretScope, project: string, name: string): void =>
   db().prepare('delete from secret_leak where scope = ? and project = ? and name = ?').run(scope, scope === 'studio' ? '' : project, name)
 }
 
+/**
+ * The link that gives a studio secret to every project, the ones added later too: what a server of Jarvis's list for
+ * every project reads (main/mcp.ts globalFile).
+ */
+export const EVERYWHERE = '*'
+
 export function linkStudioSecret(project: string, name: string, on: boolean): void {
   if (on) db().prepare('insert or ignore into secret_link (project, name) values (?, ?)').run(project, name)
   else db().prepare('delete from secret_link where project = ? and name = ?').run(project, name)
@@ -65,7 +73,9 @@ export function linkStudioSecret(project: string, name: string, on: boolean): vo
 
 /** What the screen sees: names, scope, whether a studio secret is linked here. Never a value. */
 export function secretsOf(project: string): SecretInfo[] {
-  const links = new Set((db().prepare('select name from secret_link where project = ?').all(project) as { name: string }[]).map((r) => r.name))
+  const linkRows = db().prepare('select project, name from secret_link where project = ? or project = ?').all(project, EVERYWHERE) as { project: string; name: string }[]
+  const links = new Set(linkRows.map((r) => r.name))
+  const everywhere = new Set(linkRows.filter((r) => r.project === EVERYWHERE).map((r) => r.name))
   const rows = db()
     .prepare(
       `select s.scope, s.name, s.updated_at,
@@ -73,7 +83,7 @@ export function secretsOf(project: string): SecretInfo[] {
        from secret s where (s.scope = 'project' and s.project = ?) or s.scope = 'studio' order by s.scope, s.name`,
     )
     .all(project) as { scope: SecretScope; name: string; updated_at: string; leaked_at: string | null }[]
-  return rows.map((r) => ({ ...r, linked: r.scope === 'project' || links.has(r.name) }))
+  return rows.map((r) => ({ ...r, linked: r.scope === 'project' || links.has(r.name), everywhere: r.scope === 'studio' && everywhere.has(r.name) }))
 }
 
 /** One secret's clear value, for the clipboard on a click (never the screen); null when missing or unreadable here. */
@@ -90,17 +100,20 @@ export function secretValue(cipher: Cipher, scope: SecretScope, project: string,
   }
 }
 
-/** The environment a project's sessions and commands receive: the linked studio secrets, then the project's (which win). */
+/**
+ * The environment a project's sessions and commands receive: the linked studio secrets, then the project's (which
+ * win). No project: those given to every project only.
+ */
 export function envFor(cipher: Cipher, project: string): Record<string, string> {
-  if (!project || !cipher.available()) return {}
+  if (!cipher.available()) return {}
   const env: Record<string, string> = {}
   const rows = db()
     .prepare(
       `select scope, name, value from secret
-       where (scope = 'studio' and name in (select name from secret_link where project = ?)) or (scope = 'project' and project = ?)
+       where (scope = 'studio' and name in (select name from secret_link where project = ? or project = ?)) or (scope = 'project' and project = ?)
        order by case scope when 'studio' then 0 else 1 end`,
     )
-    .all(project, project) as { scope: string; name: string; value: Uint8Array }[]
+    .all(project, EVERYWHERE, project) as { scope: string; name: string; value: Uint8Array }[]
   for (const r of rows) {
     try {
       env[r.name] = cipher.decrypt(Buffer.from(r.value))
@@ -191,11 +204,13 @@ export type SecretRequest = {
   why: string
   /** an app variable: the repo's `.env` file it goes to, from the project; '' for a secret of Jarvis's (the store) */
   file: string
+  /** a secret of Jarvis's: `project` for this project only, `all` for every project (a global MCP server's token) */
+  scope: 'project' | 'all'
   created_at: string
 }
 
 export function pendingRequests(): SecretRequest[] {
-  return db().prepare('select id, project, folder, session, name, why, file, created_at from secret_request where answered_at is null order by id').all() as SecretRequest[]
+  return db().prepare('select id, project, folder, session, name, why, file, scope, created_at from secret_request where answered_at is null order by id').all() as SecretRequest[]
 }
 
 /**
@@ -214,8 +229,8 @@ export function dropOrphanRequests(folder?: string, keep?: string): void {
  * file the request names, and only there: the app and the person's own commands read it where it already belongs.
  */
 export function answerRequest(cipher: Cipher, id: number, value: string | null): { ok: boolean; reason: string } {
-  const r = db().prepare('select project, name, file from secret_request where id = ? and answered_at is null').get(id) as
-    | { project: string; name: string; file: string }
+  const r = db().prepare('select project, name, file, scope from secret_request where id = ? and answered_at is null').get(id) as
+    | { project: string; name: string; file: string; scope: string }
     | undefined
   if (!r) return { ok: false, reason: 'gone' }
   if (value !== null && r.file) {
@@ -224,6 +239,11 @@ export function answerRequest(cipher: Cipher, id: number, value: string | null):
     if (!target.ok) return { ok: false, reason: 'file' }
     const w = writeEnvValue(target.path, r.name, value)
     if (!w.ok) return w
+  } else if (value !== null && r.scope === 'all') {
+    // For every project: a studio secret, linked everywhere.
+    const s = setSecret(cipher, 'studio', '', r.name, value)
+    if (!s.ok) return s
+    linkStudioSecret(EVERYWHERE, r.name, true)
   } else if (value !== null) {
     const s = setSecret(cipher, 'project', r.project, r.name, value)
     if (!s.ok) return s

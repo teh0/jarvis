@@ -1,7 +1,8 @@
-import { readFileSync, writeFileSync, existsSync } from 'node:fs'
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { join } from 'node:path'
 import type { McpFile, McpServer } from '../shared/mcp.js'
+import { setting, setSetting } from './db.js'
 
 /**
  * A repo's `.mcp.json`. The atelier reads and writes it, but doesn't invent it:
@@ -11,8 +12,14 @@ import type { McpFile, McpServer } from '../shared/mcp.js'
  */
 const pathOf = (repo: string): string => join(repo, '.mcp.json')
 
-export function read(repo: string): { servers: Record<string, McpServer>; raw: string } {
-  const p = pathOf(repo)
+/**
+ * Jarvis's own list, the servers every project's sessions get (`<data folder>/mcp.json`: ~/.jarvis/data in Jarvis.app,
+ * ~/.jarvis-dev/data run from the repo, `ATELIER_DATA` when set). Same shape as a repo's `.mcp.json`; a repo's server
+ * of the same name wins in that project, and a project can turn one off for itself (`offIn`).
+ */
+export const globalFile = (dataDir: string): string => join(dataDir, 'mcp.json')
+
+function readAt(p: string): { servers: Record<string, McpServer>; raw: string } {
   if (!existsSync(p)) return { servers: {}, raw: '' }
   const raw = readFileSync(p, 'utf8')
   try {
@@ -24,6 +31,9 @@ export function read(repo: string): { servers: Record<string, McpServer>; raw: s
   }
 }
 
+export const read = (repo: string): { servers: Record<string, McpServer>; raw: string } => readAt(pathOf(repo))
+export const readGlobal = (dataDir: string): { servers: Record<string, McpServer>; raw: string } => readAt(globalFile(dataDir))
+
 /** What we would write, without writing it. The UI shows the diff before acting. */
 export const preview = (servers: Record<string, McpServer>): string =>
   JSON.stringify({ mcpServers: servers }, null, 2) + '\n'
@@ -33,8 +43,16 @@ export const preview = (servers: Record<string, McpServer>): string =>
  * doesn't parse is never overwritten — it is fixed by hand.
  */
 export function write(repo: string, servers: Record<string, McpServer>): string {
-  const text = textWith(repo, servers)
+  const text = textAt(pathOf(repo), servers)
   writeFileSync(pathOf(repo), text, 'utf8')
+  return text
+}
+
+/** Jarvis's own list written, the same way. */
+export function writeGlobal(dataDir: string, servers: Record<string, McpServer>): string {
+  const text = textAt(globalFile(dataDir), servers)
+  mkdirSync(dataDir, { recursive: true })
+  writeFileSync(globalFile(dataDir), text, 'utf8')
   return text
 }
 
@@ -42,8 +60,7 @@ export function write(repo: string, servers: Record<string, McpServer>): string 
  * The file's exact text with these servers, its other keys kept: what
  * `write` would write. Throws on a file that doesn't parse.
  */
-export function textWith(repo: string, servers: Record<string, McpServer>): string {
-  const p = pathOf(repo)
+function textAt(p: string, servers: Record<string, McpServer>): string {
   let rest: Record<string, unknown> = {}
   if (existsSync(p)) {
     const raw = readFileSync(p, 'utf8')
@@ -53,6 +70,21 @@ export function textWith(repo: string, servers: Record<string, McpServer>): stri
     }
   }
   return JSON.stringify({ ...rest, mcpServers: servers }, null, 2) + '\n'
+}
+
+/** The global servers a project turned off for itself: a personal choice, kept in Jarvis's settings, not in its repo. */
+const offKey = (project: string): string => `mcp.off:${project}`
+export function offIn(project: string): string[] {
+  try {
+    const l = JSON.parse(setting(offKey(project), '[]')) as unknown
+    return Array.isArray(l) ? l.filter((x): x is string => typeof x === 'string') : []
+  } catch {
+    return []
+  }
+}
+export function setOffIn(project: string, name: string, off: boolean): void {
+  const l = offIn(project).filter((x) => x !== name)
+  setSetting(offKey(project), JSON.stringify(off ? [...l, name] : l))
 }
 
 /**

@@ -91,6 +91,8 @@ export function jarvisRole(d: { projectName: string; job: JarvisJob; hasFoundati
     "  project_list    Jarvis's projects",
     "  secret_list, secret_request, secret_set   the project's or the studio's secrets; a request is a card asking the",
     "                  person. A secret's value never goes in a file, a ticket or a message: say where it lives.",
+    "  mcp_list, mcp_add, mcp_check, mcp_remove   the MCP servers: this project's, or Jarvis's list for every project;",
+    '                  an added server is tried for real and its tools named',
     '',
     d.hasFoundation ? "The project's rules are in AGENTS.md and in .jarvis/." : '',
     '',

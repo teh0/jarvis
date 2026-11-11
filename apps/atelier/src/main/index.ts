@@ -8,7 +8,7 @@ import { dropFromGallery, galleryImage, galleryOf, keepInGallery, missionFolders
 import { pictureAt } from './picture.js'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { survey, trackedByGit } from './inventory.js'
-import type { McpContext } from '../shared/mcp.js'
+import type { McpContext, McpServer } from '../shared/mcp.js'
 import { t as tr } from '../shared/i18n/index.js'
 import { missionTicketTag } from '../shared/missionNumber.js'
 import { asksOf, asksUser } from '../shared/asks.js'
@@ -181,7 +181,9 @@ import { setStudioGuardrails } from '../shared/demo.js'
 import { pluginDir, mcpServerPath, jarvisMap } from './plugin.js'
 import { adoptLoginPath } from './shellPath.js'
 import * as update from './update.js'
-import { probe, type McpHealth } from '../shared/mcpHealth.js'
+import type { McpHealth } from '../shared/mcpHealth.js'
+import { probeServer } from './mcpProbe.js'
+import { runMcpTool } from './mcpTools.js'
 import * as accounts from './claudeAccounts.js'
 import { checkLogin, lostAccount, markFound, onLoginChange } from './claudeLogin.js'
 import { startDevice, stopDevices } from './devices.js'
@@ -767,25 +769,63 @@ app.whenReady().then(() => {
     }
   })
   ipcMain.handle('mcp:detect', (_e, repo: string, kind: 'supabase-ref') => mcp.detect(repo, kind))
-  // Whether each server really works for the project's sessions (shared/mcpHealth.ts): tried as a session would, with
-  // the project's secrets; an answer kept 15 minutes (Paperclip's freshness), tried again at once when `force`d.
-  const mcpTried = new Map<string, Promise<McpHealth>>()
-  const mcpTriedAt = new Map<string, number>()
+  // Whether each server really works for the project's sessions (main/mcpProbe.ts): tried as a session would, with
+  // the project's secrets — a local one started in the project's folder; an answer kept 15 minutes (Paperclip's
+  // freshness), tried again at once when `force`d.
+  const mcpTried = new Map<string, { at: number; health: Promise<McpHealth> }>()
+  const checkedServer = (project: string, name: string, s: McpServer, force: boolean): Promise<McpHealth> => {
+    const key = `${project}\u0000${name}\u0000${JSON.stringify(s)}`
+    const had = mcpTried.get(key)
+    if (force || !had || Date.now() - had.at > 15 * 60_000)
+      mcpTried.set(key, { at: Date.now(), health: probeServer(s, { ...process.env, ...projectSecrets(project) }, project && existsSync(project) ? project : homedir()) })
+    return mcpTried.get(key)!.health
+  }
+  const healthOfAll = async (project: string, servers: Record<string, McpServer>, force: boolean): Promise<Record<string, McpHealth>> =>
+    Object.fromEntries(await Promise.all(Object.entries(servers).map(async ([name, s]) => [name, await checkedServer(project, name, s, force)] as const)))
   // A session's MCP servers in trouble, as Claude tells it (main/chat.ts): read by its conversation, told as they change.
   chat.onMcpAlerts((key) => toAllWindows('mcp:alerts', key))
   ipcMain.handle('mcp:alerts', (_e, key: string) => chat.mcpAlertsOf(key))
-  ipcMain.handle('mcp:health', async (_e, repo: string, force = false): Promise<Record<string, McpHealth>> => {
-    const env = { ...process.env, ...projectSecrets(repo) }
-    const entries = Object.entries(mcp.read(repo).servers).map(([name, s]) => {
-      const key = `${repo}\u0000${name}\u0000${JSON.stringify(s)}`
-      if (force || !mcpTried.has(key) || Date.now() - (mcpTriedAt.get(key) ?? 0) > 15 * 60_000) {
-        mcpTried.set(key, probe(s, env))
-        mcpTriedAt.set(key, Date.now())
-      }
-      return mcpTried.get(key)!.then((h) => [name, h] as const)
-    })
-    return Object.fromEntries(await Promise.all(entries))
+  ipcMain.handle('mcp:health', (_e, repo: string, force = false) => healthOfAll(repo, mcp.read(repo).servers, force))
+  // Jarvis's list for every project (main/mcp.ts globalFile): its servers, those a project turned off, and their state
+  // — tried with a project's secrets, or with those given to every project when no project is named (the settings).
+  ipcMain.handle('mcp:globals', (_e, project = '') => ({ file: mcp.globalFile(app.getPath('userData')), servers: mcp.readGlobal(app.getPath('userData')).servers, off: project ? mcp.offIn(project) : [] }))
+  ipcMain.handle('mcp:globalHealth', (_e, project = '', force = false) => healthOfAll(project, mcp.readGlobal(app.getPath('userData')).servers, force))
+  ipcMain.handle('mcp:setOff', (_e, project: string, name: string, off: boolean) => mcp.setOffIn(project, name, off))
+  ipcMain.handle('mcp:removeGlobal', (_e, name: string) => {
+    const all = mcp.readGlobal(app.getPath('userData')).servers
+    mcp.writeGlobal(app.getPath('userData'), Object.fromEntries(Object.entries(all).filter(([n]) => n !== name)))
+    toAllWindows('mcp:changed')
   })
+  /**
+   * A session's `mcp_*` tool (src/mcp/server.mjs), done here (main/mcpTools.ts): the files written, the server tried
+   * with the project's secrets, and the calling session given the change live when it runs in this Jarvis.
+   */
+  const answerMcpTool = async (note: string): Promise<{ text: string; isError: boolean }> => {
+    let q: { op?: string; args?: Record<string, unknown>; project?: string; session?: string; folder?: string } = {}
+    try {
+      q = JSON.parse(note)
+    } catch {
+      return { text: 'Malformed request.', isError: true }
+    }
+    const project = q.project ?? ''
+    const key = chat.keyOfSession(q.session ?? '')
+    let started: Record<string, unknown> = {}
+    try {
+      started = key ? chat.mcpServersNow(key) : (JSON.parse(readFileSync(join(draft.folderOf(q.folder ?? ''), 'mcp.json'), 'utf8')).mcpServers ?? {})
+    } catch {
+      /* no file: only the jarvis server is Jarvis's */
+    }
+    const out = await runMcpTool(String(q.op ?? ''), q.args ?? {}, {
+      project,
+      dataDir: app.getPath('userData'),
+      started,
+      env: () => ({ ...process.env, ...projectSecrets(project) }),
+      check: (name, s, force) => checkedServer(project, name, s, force),
+      applyLive: key ? (servers) => chat.setMcpServers(key, servers) : null,
+    })
+    if (q.op !== 'mcp_list' && q.op !== 'mcp_check') toAllWindows('mcp:changed')
+    return out
+  }
   // Whether a variable reaches the project's sessions — its secrets, or the machine's environment.
   // Never its value.
   ipcMain.handle('mcp:envHas', (_e, names: string[], project = '') => {
@@ -837,7 +877,11 @@ app.whenReady().then(() => {
       mcpConfigPath: draft.mcpConfig(
         d.folderId,
         d.cwd,
-        { phase: d.job.kind, session: d.session, server: mcpServerPath(), dbPath: process.env['ATELIER_BASE'] ?? '', project: d.project, worktrees: worktreesRoot() },
+        {
+          phase: d.job.kind, session: d.session, server: mcpServerPath(), dbPath: process.env['ATELIER_BASE'] ?? '', project: d.project, worktrees: worktreesRoot(),
+          // Jarvis's list for every project, minus those this project turned off (main/mcp.ts).
+          globals: mcp.readGlobal(app.getPath('userData')).servers, off: mcp.offIn(d.project),
+        },
         { ...figma.servers, ...browserServer(d.folderId, { project: d.project, session: d.session }), ...designServer(d.project) },
       ),
       // Our skills, loaded explicitly: the project's settings don't see them.
@@ -1433,6 +1477,11 @@ app.whenReady().then(() => {
       }
     }
     // A session tells the person, wherever they are (notify): a click brings Jarvis back on it.
+    // A session's mcp_list, mcp_add, mcp_check or mcp_remove: done here, answered on the row it waits on.
+    for (const r of pendingScreenRequests('mcp')) {
+      markVerdictHandled(r.id)
+      void answerMcpTool(r.note).then((out) => answerRequest(r.id, JSON.stringify(out)))
+    }
     for (const r of pendingScreenRequests('notify')) {
       markVerdictHandled(r.id)
       try {
@@ -1720,7 +1769,7 @@ app.whenReady().then(() => {
   ipcMain.handle('secrets:answer', (_e, id: number, value: string | null) => {
     const r = secrets.pendingRequests().find((x) => x.id === id)
     const out = secrets.answerRequest(electronCipher, id, value)
-    if (out.ok && r && value !== null) secretsFiles.refresh(r.project)
+    if (out.ok && r && value !== null) secretsFiles.refresh(r.scope === 'all' ? undefined : r.project)
     return out
   })
   ipcMain.handle('secrets:answerFromEnv', (_e, id: number, file: string) => {

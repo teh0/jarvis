@@ -426,6 +426,7 @@ const TOOLS = [
         name: { type: 'string', description: 'the variable name, in UPPER_CASE_WITH_UNDERSCORES' },
         why: { type: 'string', description: 'one sentence: what it is for, so they know what to paste' },
         file: { type: 'string', description: "an app variable only: its .env file, from the repo's root (apps/api/.env), ignored by git" },
+        scope: { type: 'string', enum: ['project', 'all'], description: "`all`: stored for every project — the token of an MCP server added with scope `all`. Default `project`." },
       },
       required: ['name', 'why'],
       additionalProperties: false,
@@ -909,6 +910,46 @@ const TOOLS = [
       additionalProperties: false,
     },
   },
+  {
+    name: 'mcp_list',
+    description:
+      "The MCP servers this project's sessions get, by scope: `all` (Jarvis's list for every project, each on or off here), `project` (the repo's .mcp.json), `jarvis` (Jarvis's own, not editable), with the variables each reads and those missing. Call it before installing a server.",
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+  },
+  {
+    name: 'mcp_add',
+    description:
+      "Install an MCP server, then try it for real: its status and its tools' names come back. `scope`: `all` for every project (a service the person uses everywhere: their host, their mail), `project` for this repo only. A secret is never a value: write `${VAR}` and ask for it with secret_request (same scope). Refused when the name exists, unless `replace`.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        name: { type: 'string', description: 'short, lowercase: ovh, sentry' },
+        scope: { type: 'string', enum: ['project', 'all'] },
+        server: {
+          type: 'object',
+          description: '{"type":"stdio","command":"npx","args":["-y","pkg"],"env":{"KEY":"${KEY}"}} or {"type":"http"|"sse","url":"https://…","headers":{"Authorization":"Bearer ${TOKEN}"}}',
+        },
+        replace: { type: 'boolean', description: 'overwrite a server of the same name in that scope' },
+      },
+      required: ['name', 'scope', 'server'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'mcp_check',
+    description: "Try an installed MCP server again, now (after a token was given, say): its status, its tools' names, the variables still missing.",
+    inputSchema: { type: 'object', properties: { name: { type: 'string' } }, required: ['name'], additionalProperties: false },
+  },
+  {
+    name: 'mcp_remove',
+    description: 'Uninstall an MCP server from a scope: `all` (every project) or `project` (the repo\'s .mcp.json).',
+    inputSchema: {
+      type: 'object',
+      properties: { name: { type: 'string' }, scope: { type: 'string', enum: ['project', 'all'] } },
+      required: ['name', 'scope'],
+      additionalProperties: false,
+    },
+  },
 ]
 
 
@@ -925,6 +966,7 @@ const JARVIS_TOOLS = [
   'ticket_read', 'plan_write', 'plan_section', 'plan_check', 'preview', 'device',
   'demo_plan', 'demo_step', 'demo_summary', 'project_sketch', 'mission_read', 'mission_write', 'mission_ticket',
   'release_stages', 'release_record', 'gallery_keep',
+  'mcp_list', 'mcp_add', 'mcp_check', 'mcp_remove',
 ]
 const TOOLS_BY_PHASE = {
   discussion: JARVIS_TOOLS,
@@ -1538,7 +1580,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     case 'secret_list': {
       const project = PROJECT
       if (!project) return textResult('No project for this session.', true)
-      const links = new Set(db.prepare('select name from secret_link where project = ?').all(project).map((r) => r.name))
+      // A studio secret reaches the project linked to it, or linked to every project ('*', main/secrets.ts EVERYWHERE).
+      const links = new Set(db.prepare("select name from secret_link where project = ? or project = '*'").all(project).map((r) => r.name))
       const rows = db
         .prepare("select scope, name from secret where (scope = 'project' and project = ?) or scope = 'studio' order by name")
         .all(project)
@@ -1560,9 +1603,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       // An app variable: the .env file it goes to, checked now (inside the repo, a .env name, ignored by git).
       const target = a.file === undefined || String(a.file).trim() === '' ? null : envFileTarget(project, String(a.file))
       if (target && !target.ok) return textResult(`Refused: ${target.reason}.`, true)
+      const scope = a.scope === 'all' ? 'all' : 'project'
+      if (target && scope === 'all') return textResult("Refused: an app variable goes to this repo's .env file, never to every project.", true)
       const id = db
-        .prepare('insert into secret_request (project, folder, session, name, why, file, created_at) values (?, ?, ?, ?, ?, ?, ?)')
-        .run(project, TICKET, SESSION, name, String(a.why ?? '').trim(), target?.rel ?? '', now()).lastInsertRowid
+        .prepare('insert into secret_request (project, folder, session, name, why, file, scope, created_at) values (?, ?, ?, ?, ?, ?, ?, ?)')
+        .run(project, TICKET, SESSION, name, String(a.why ?? '').trim(), target?.rel ?? '', scope, now()).lastInsertRowid
       // Wait for the person, like `ask`: the screen shows a card, the value goes to the store.
       const deadline = Date.now() + 55 * 60_000
       while (Date.now() < deadline) {
@@ -1575,7 +1620,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
                 '(sourced, never read). Never display the value, never write it to any other file, never commit it.',
             )
           return textResult(
-            `${name} is in the project's store, and in the file that holds all its secrets, always current. ` +
+            `${name} is in ${scope === 'all' ? "the store, for every project" : "the project's store"}, and in the file that holds all its secrets, always current. ` +
               `A command that needs it: ${SOURCE_SECRETS} (with $${name}; the file is sourced, never read). ` +
               'Never display the value, never write it to any file, never commit it.',
           )
@@ -1635,6 +1680,28 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       if (!title) return textResult('Refused: a title.', true)
       screenRequest('notify', JSON.stringify({ title, body, project: PROJECT, session: SESSION }))
       return textResult('Sent.')
+    }
+
+    case 'mcp_list':
+    case 'mcp_add':
+    case 'mcp_check':
+    case 'mcp_remove': {
+      /* Jarvis does it (main/mcpTools.ts): it holds the secrets a server is tried with, and the running session the
+         change is plugged into. We ask, then wait for its answer on the row — a local server may take a minute to start. */
+      if (!PROJECT) return textResult('No project for this session.', true)
+      const { lastInsertRowid: id } = screenRequest('mcp', JSON.stringify({ op: name, args: a, project: PROJECT, session: SESSION, folder: TICKET }))
+      for (let i = 0; i < 300; i += 1) {
+        await new Promise((r) => setTimeout(r, 500))
+        const row = db.prepare('select verdict, note from verdict where id = ?').get(id)
+        if (row?.verdict !== 'answered') continue
+        try {
+          const out = JSON.parse(row.note)
+          return textResult(String(out.text ?? ''), out.isError === true)
+        } catch {
+          return textResult(row.note, true)
+        }
+      }
+      return textResult("Jarvis didn't answer within 150 s: is it running?", true)
     }
 
     case 'setup_open': {

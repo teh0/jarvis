@@ -6,16 +6,35 @@ import type { McpServer } from './mcp'
  * `tools/list`) — not only « its token is stored ». After Paperclip's tool gateway (its own handshake, a named state
  * per cause), without its OAuth refreshing: a server signed into in the browser is Claude's to keep.
  *
- * - `ok`: it answered, with its tools' count;
+ * - `ok`: it answered, with its tools (their names, and the first words of what each does);
  * - `missing_token`: a variable it reads reaches no session (`missing`);
  * - `refused`: it refused the token it was given (401, 403): expired or revoked;
  * - `needs_login`: it asks to be signed into in the browser (401 with `WWW-Authenticate: Bearer`, no token given);
  * - `unreachable`: no answer (network, timeout);
  * - `failed`: it answered, but not as an MCP server should;
- * - `local`: a process each session starts, not tried from here.
+ * - `local`: a process each session starts, not tried by this function (main/mcpProbe.ts starts it).
  */
 export type McpHealthState = 'ok' | 'missing_token' | 'refused' | 'needs_login' | 'unreachable' | 'failed' | 'local'
-export type McpHealth = { state: McpHealthState; message: string; tools: number | null; missing: string[]; checkedAt: string }
+/** One tool a server offers: its name, and its description cut to its first sentence. */
+export type McpTool = { name: string; description: string }
+export type McpHealth = { state: McpHealthState; message: string; tools: McpTool[] | null; missing: string[]; checkedAt: string }
+
+/** A server's `tools/list` answer, as names and short descriptions; null when it isn't a list. */
+export function toolsOf(answer: unknown): McpTool[] | null {
+  const tools = (answer as { tools?: unknown } | null)?.tools
+  if (!Array.isArray(tools)) return null
+  return tools
+    .filter((x): x is { name: string; description?: unknown } => typeof (x as { name?: unknown })?.name === 'string')
+    .map((x) => {
+      const d = typeof x.description === 'string' ? x.description.trim().split(/(?<=[.!?])\s|\n/)[0] : ''
+      return { name: x.name, description: d.length > 140 ? `${d.slice(0, 139)}…` : d }
+    })
+}
+
+/** The result a probe gives, with its time. */
+export const healthAt =
+  (at: Date) =>
+  (state: McpHealthState, message = '', tools: McpTool[] | null = null, missing: string[] = []): McpHealth => ({ state, message, tools, missing, checkedAt: at.toISOString() })
 
 /** The states that ask the person something: one list, so a row, a count and a badge always agree. */
 export const ATTENTION: readonly McpHealthState[] = ['missing_token', 'refused', 'needs_login', 'unreachable', 'failed']
@@ -37,7 +56,7 @@ const PROTOCOL = '2025-06-18'
 const rpc = (id: number, method: string, params: object = {}): string => JSON.stringify({ jsonrpc: '2.0', id, method, params })
 
 /** A JSON-RPC answer, from a JSON body or the first `data:` of an event stream. */
-async function answerOf(res: Response): Promise<{ result?: { tools?: unknown[] }; error?: { message?: string } } | null> {
+async function answerOf(res: Response): Promise<{ result?: unknown; error?: { message?: string } } | null> {
   const text = await res.text()
   const body = (res.headers.get('content-type') ?? '').includes('text/event-stream')
     ? text.split('\n').filter((l) => l.startsWith('data:')).map((l) => l.slice(5).trim()).find((l) => l.startsWith('{')) ?? ''
@@ -67,7 +86,7 @@ async function why(res: Response): Promise<string> {
  * tests; `timeoutMs` per request.
  */
 export async function probe(server: McpServer, env: Record<string, string | undefined>, at = new Date(), fetchImpl: typeof fetch = fetch, timeoutMs = 10_000): Promise<McpHealth> {
-  const done = (state: McpHealthState, message = '', tools: number | null = null, missing: string[] = []): McpHealth => ({ state, message, tools, missing, checkedAt: at.toISOString() })
+  const done = healthAt(at)
   if (!('url' in server)) {
     const missing = [...new Set(Object.values(server.env ?? {}).concat(server.args ?? []).flatMap((x) => expand(x, env).missing))]
     return missing.length ? done('missing_token', '', null, missing) : done('local')
@@ -116,7 +135,7 @@ export async function probe(server: McpServer, env: Record<string, string | unde
     const list = await send(rpc(2, 'tools/list'), session)
     if (list.status === 401 || list.status === 403) return refusal(list)
     const tools = list.ok ? await answerOf(list) : null
-    return done('ok', '', Array.isArray(tools?.result?.tools) ? tools.result.tools.length : null)
+    return done('ok', '', toolsOf(tools?.result))
   } catch (e) {
     return done('unreachable', e instanceof Error && e.name === 'AbortError' ? `no answer in ${timeoutMs / 1000} s` : e instanceof Error ? e.message : String(e))
   }

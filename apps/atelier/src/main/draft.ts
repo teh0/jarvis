@@ -14,6 +14,8 @@ import { join } from 'node:path'
 import type { Ask } from '../shared/entities.js'
 import { TRAIL_MATCHER, foregroundHookFile, trailHookFile } from './trail.js'
 import { splitLiveAsks } from '../shared/questions.js'
+import type { McpServer } from '../shared/mcp.js'
+import { sessionServers } from '../shared/mcpScopes.js'
 
 
 /**
@@ -213,12 +215,23 @@ export function settingsFile(id: string, writes = false, suffix = '', memory = '
 export function mcpConfig(
   id: string,
   repo: string,
-  d: { phase: string; server: string; dbPath: string; session: string; project?: string; /** where a mission's working folder goes */ worktrees?: string },
+  d: {
+    phase: string
+    server: string
+    dbPath: string
+    session: string
+    project?: string
+    /** where a mission's working folder goes */
+    worktrees?: string
+    /** Jarvis's list for every project (main/mcp.ts readGlobal), and the names this project turned off */
+    globals?: Record<string, McpServer>
+    off?: string[]
+  },
   /** servers Jarvis adds itself (Framelink, one per Figma account): their secrets are `${VAR}` only */
   extra: Record<string, unknown> = {},
 ): string {
   // The repo's servers, as it declares them — the project stays the source of
-  // trust.
+  // trust; over Jarvis's list for every project, which a same name in the repo replaces.
   let servers: Record<string, unknown> = {}
   try {
     const own = join(repo, '.mcp.json')
@@ -233,8 +246,7 @@ export function mcpConfig(
   // original need.
   const merged = {
     mcpServers: {
-      ...servers,
-      ...extra,
+      ...sessionServers(d.globals ?? {}, d.off ?? [], servers, extra),
       jarvis: {
         command: process.execPath,
         args: [

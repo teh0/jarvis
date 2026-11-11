@@ -201,3 +201,18 @@ describe('an app variable asked for with its .env file', () => {
     s.answerRequest(cipher, tracked, null)
   })
 })
+
+describe('a secret for every project', () => {
+  it('is asked once, stored for the studio, and reaches every project — the ones added later too', () => {
+    const id = Number(
+      db.open(db.dbPath()).prepare("insert into secret_request (project, name, why, scope, created_at) values ('/p/one', 'OVH_TOKEN', 'the OVH server', 'all', '')").run().lastInsertRowid,
+    )
+    expect(s.pendingRequests().find((r) => r.id === id)?.scope).toBe('all')
+    expect(s.answerRequest(cipher, id, 'ovh-value').ok).toBe(true)
+    expect(s.envFor(cipher, '/p/one').OVH_TOKEN).toBe('ovh-value')
+    expect(s.envFor(cipher, '/p/added-later').OVH_TOKEN).toBe('ovh-value')
+    // No project (the settings trying a global server): those given to every project.
+    expect(s.envFor(cipher, '').OVH_TOKEN).toBe('ovh-value')
+    expect(s.secretsOf('/p/added-later').find((x) => x.name === 'OVH_TOKEN')).toMatchObject({ scope: 'studio', linked: true, everywhere: true })
+  })
+})

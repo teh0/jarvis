@@ -18,14 +18,14 @@ function server(answer: (req: { method: string; body: { method?: string } | null
 const json = (body: object, headers: Record<string, string> = {}): Response => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json', ...headers } })
 
 describe('trying an MCP server as a session would', () => {
-  it('fills its variables from the project, hand-shakes, keeps its session and counts its tools', async () => {
+  it('fills its variables from the project, hand-shakes, keeps its session and names its tools', async () => {
     const s = server((req) =>
       req.body?.method === 'initialize' ? json({ jsonrpc: '2.0', id: 1, result: { serverInfo: { name: 'supabase' } } }, { 'mcp-session-id': 'sess-1' })
-      : req.body?.method === 'tools/list' ? new Response(`event: message\ndata: ${JSON.stringify({ jsonrpc: '2.0', id: 2, result: { tools: [{}, {}, {}] } })}\n\n`, { headers: { 'content-type': 'text/event-stream' } })
+      : req.body?.method === 'tools/list' ? new Response(`event: message\ndata: ${JSON.stringify({ jsonrpc: '2.0', id: 2, result: { tools: [{ name: 'list_tables', description: 'Lists the tables. Paginated.' }, { name: 'execute_sql' }, {}] } })}\n\n`, { headers: { 'content-type': 'text/event-stream' } })
       : new Response(null, { status: 202 }),
     )
     const h = await probe(supabase, { SUPABASE_ACCESS_TOKEN: 'sbp_x' }, at, s.f)
-    expect(h).toEqual({ state: 'ok', message: '', tools: 3, missing: [], checkedAt: at.toISOString() })
+    expect(h).toEqual({ state: 'ok', message: '', tools: [{ name: 'list_tables', description: 'Lists the tables.' }, { name: 'execute_sql', description: '' }], missing: [], checkedAt: at.toISOString() })
     expect(s.seen[0].headers.Authorization).toBe('Bearer sbp_x')
     expect(s.seen.map((r) => r.body?.method)).toEqual(['initialize', 'notifications/initialized', 'tools/list'])
     expect(s.seen[2].headers['Mcp-Session-Id']).toBe('sess-1')

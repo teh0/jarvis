@@ -66,6 +66,8 @@ type Live = {
    * counted against that snapshot and said to the screen as a `jarvis` record `turn` (shared/chat.ts, `turns`).
    */
   turn: { uuid: string; at: string; snapshot: TreeSnapshot | null } | null
+  /** Its MCP servers as last replaced live (`setMcpServers`); null: those of its MCP file, as it started. */
+  mcpNow: Record<string, unknown> | null
   onRecord: (r: ChatRecord) => void
   onExit: () => void
 }
@@ -172,7 +174,7 @@ function setMcpAlerts(key: string, next: McpAlert[]): void {
 export function open(key: string, spec: ChatSpec, onRecord: (r: ChatRecord) => void, onExit: () => void): void {
   const was = live.get(key)
   if (was?.q) was.q.close()
-  live.set(key, { spec, q: null, push: null, busy: false, background: [], waitingOn: new Set(), taskCalls: new Map(), turn: null, onRecord, onExit })
+  live.set(key, { spec, q: null, push: null, busy: false, background: [], waitingOn: new Set(), taskCalls: new Map(), turn: null, mcpNow: null, onRecord, onExit })
 }
 
 function start(key: string, c: Live): void {
@@ -204,6 +206,7 @@ function start(key: string, c: Live): void {
   })
   c.q = q
   c.push = box.push
+  c.mcpNow = null
   // A session resumed in a new process: the agents its old process had running died with it.
   if (s.resuming) stopOrphanRuns(s.session, new Date().toISOString())
   // From now on the conversation is on disk: a restart of the process resumes it.
@@ -374,6 +377,29 @@ export async function setModel(key: string, model: string, effort: Effort | ''):
   if (!c.q) return
   await c.q.setModel(model).catch(() => undefined)
   await c.q.applyFlagSettings({ effortLevel: effort || null }).catch(() => undefined)
+}
+
+/** The key of the chat a Claude session runs in; '' when none runs here. */
+export const keyOfSession = (session: string): string => [...live.entries()].find(([, c]) => c.q && c.spec.session === session)?.[0] ?? ''
+
+/** The MCP servers a running chat has now: what was last applied live, else its MCP file. */
+export const mcpServersNow = (key: string): Record<string, unknown> => {
+  const c = live.get(key)
+  return c ? (c.mcpNow ?? (mcpServersOf(c.spec.mcpConfigPath) as Record<string, unknown>)) : {}
+}
+
+/**
+ * A running chat's MCP servers replaced, whole, while it runs (the SDK's `setMcpServers`: what isn't named is
+ * disconnected, what is unchanged stays connected). Kept in memory only: a server filled with a secret never goes to
+ * a file. Tried on 2026-11-11 against the SDK 0.3.296: the servers of `mcpServers` are `dynamic`, and a server passed
+ * again unchanged is not restarted.
+ */
+export async function setMcpServers(key: string, servers: Record<string, unknown>): Promise<{ added: string[]; removed: string[]; errors: Record<string, string> }> {
+  const c = live.get(key)
+  if (!c?.q) throw new Error('the session is not running')
+  const r = await c.q.setMcpServers(servers as Parameters<Query['setMcpServers']>[0])
+  c.mcpNow = servers
+  return r
 }
 
 export async function interrupt(key: string): Promise<void> {

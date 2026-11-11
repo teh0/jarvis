@@ -1296,6 +1296,11 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
     name: 'a secret request can name its .env file',
     run: (d) => addColumn(d, 'secret_request', 'file', "text not null default ''"),
   },
+  {
+    // A secret asked for a server of Jarvis's list for every project: stored for every project (main/secrets.ts EVERYWHERE).
+    name: 'a secret request can be for every project',
+    run: (d) => addColumn(d, 'secret_request', 'scope', "text not null default 'project'"),
+  },
 ]
 
 /** A folder's GitHub repo, `owner/name`, from its `origin`; '' when it has none. */
