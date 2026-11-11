@@ -212,8 +212,9 @@
   },
   "secretRequest": {
     "paste": "Colle la valeur",
-    "never": "Chiffrée dans Jarvis. La session ne la voit pas : elle apprend seulement qu’elle est rangée.",
-    "toFile": "Le fichier est ignoré par git : ton app la lit là. La session ne la voit pas.",
+    "eyebrow": "Secret demandé",
+    "never": "Chiffrée · la session ne la voit jamais",
+    "toFile": "Ignoré par git · la session ne la voit jamais",
     "to": {
       "project": "Réserve du projet {{project}}",
       "thisProject": "Réserve de ce projet",
@@ -234,7 +235,6 @@
       "other": "une erreur inattendue"
     },
     "refuse": "Ne pas donner",
-    "block": "J'attends un secret",
     "store": "Ranger",
     "inEnv": "{{name}} est déjà dans ton fichier {{file}}. Je peux la prendre là, sans que tu la colles.",
     "fromEnv": "Prendre celle de {{file}}",

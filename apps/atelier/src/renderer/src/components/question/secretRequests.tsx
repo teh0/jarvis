@@ -2,7 +2,9 @@ import { useMemo, useState, useSyncExternalStore } from 'react'
 import { cn } from 'cn'
 import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'
-import { AskTile } from '@/components/question/window'
+import { Prose } from '@/components/content/prose'
+import { Shortcut } from '@/components/ui/kbd'
+import { StateDot } from '@/components/ui/state-dot'
 import { QuestionFrame } from '@/components/question/frame'
 import { FileText, Folder, Globe, KeyRound, Locked } from '@/components/ui/icons'
 
@@ -99,22 +101,23 @@ export function SecretForm({
       : { icon: Folder, where: project ? t('secretRequest.to.project', { project }) : t('secretRequest.to.thisProject'), reach: t('secretRequest.to.projectReach') }
   return (
     <QuestionFrame waiting>
-      <div className="flex min-w-0 items-start gap-3">
-        <AskTile color="var(--warning)" icon={KeyRound} />
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className="heading-md text-default">{t('secretRequest.block')}</span>
-          {r.why && <p className="text-sm text-subtle">{r.why}</p>}
-        </div>
-      </div>
-      <label className="flex flex-col gap-1.5">
-        <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
-          <code className="max-w-full truncate font-mono text-xs text-subtle">{r.name}</code>
-          <span className="flex min-w-0 items-center gap-1.5 text-xs" data-secret-to>
-            <to.icon className="size-3.5 shrink-0 self-center text-muted" />
-            <span className="text-default">{to.where}</span>
-            <span className="text-muted">· {to.reach}</span>
-          </span>
+      {/* The head of a question card (question/card.tsx): an amber dot, what it is, and where the value goes — said
+          before anything is pasted. */}
+      <span className="-mb-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+        <StateDot state="attention" size="md" />
+        <span className="flex-1 truncate text-xs font-medium text-muted">{t('secretRequest.eyebrow')}</span>
+        <span className="flex min-w-0 items-center gap-1.5 text-xs" data-secret-to>
+          <to.icon className="size-3.5 shrink-0 text-muted" />
+          <span className="truncate text-default">{to.where}</span>
+          <span className="shrink-0 text-muted">· {to.reach}</span>
         </span>
+      </span>
+      <div className="flex min-w-0 flex-col gap-2">
+        <span className="heading-md truncate font-mono text-default">{r.name}</span>
+        {r.why && <Prose text={r.why} className="text-sm text-subtle" />}
+      </div>
+      <label className="flex h-10 min-w-0 items-center gap-2 rounded-control border border-muted bg-input px-3 transition-colors duration-120 focus-within:border-active">
+        <KeyRound className="size-4 shrink-0 text-muted" />
         <input
           type="password"
           value={value}
@@ -122,33 +125,36 @@ export function SecretForm({
           onKeyDown={(e) => e.key === 'Enter' && value && answer(value)}
           placeholder={t('secretRequest.paste')}
           aria-label={r.name}
-          className="h-10 w-full rounded-control border border-muted bg-input px-3 font-mono text-sm text-default outline-none transition-colors duration-120 placeholder:font-sans placeholder:text-muted focus:border-active"
+          className="h-full min-w-0 flex-1 bg-transparent font-mono text-sm text-default outline-none placeholder:font-sans placeholder:text-muted"
         />
       </label>
       {r.inEnv.length > 0 && (
         <div className="flex flex-col gap-2">
-          <p className="text-xs leading-snug text-default">
+          <p className="text-xs leading-snug text-subtle">
             {r.inEnv.length === 1 ? t('secretRequest.inEnv', { name: r.name, file: r.inEnv[0] }) : t('secretRequest.inEnvMany', { name: r.name })}
           </p>
           <div className="flex flex-wrap gap-2">
             {r.inEnv.map((file) => (
-              <Button key={file} variant="secondary" size="sm" onClick={() => fromEnv(file)}>
+              <Button key={file} variant="secondary" size="xs" onClick={() => fromEnv(file)}>
+                <FileText />
                 {t('secretRequest.fromEnv', { file })}
               </Button>
             ))}
           </div>
         </div>
       )}
-      <div className="flex flex-wrap items-center gap-2">
-        <p className={cn('min-w-0 flex-1 text-xs leading-snug', failed ? 'text-danger-text' : 'text-subtle')}>
-          {failed ? t('secretRequest.failed', { reason: t(`secretRequest.reason.${reasonOf(failed)}`) }) : r.file ? t('secretRequest.toFile') : t('secretRequest.never')}
-        </p>
-        <Button variant="ghost" size="sm" className="text-subtle" onClick={() => answer(null)}>
+      {failed && <p className="text-xs leading-snug text-danger-text">{t('secretRequest.failed', { reason: t(`secretRequest.reason.${reasonOf(failed)}`) })}</p>}
+      <div className="flex flex-wrap items-center gap-1">
+        <Button variant="quiet" size="xs" type="button" onClick={() => answer(null)} className="px-2 font-normal text-subtle">
           {t('secretRequest.refuse')}
         </Button>
-        <Button size="sm" className="min-w-24" disabled={!value} onClick={() => answer(value)}>
-          <Locked />
+        <span className="flex min-w-0 flex-1 items-center justify-end gap-1.5 truncate pr-2 text-xs text-muted">
+          <Locked className="size-3 shrink-0" />
+          {r.file ? t('secretRequest.toFile') : t('secretRequest.never')}
+        </span>
+        <Button size="xs" disabled={!value} onClick={() => answer(value)} aria-label={t('secretRequest.store')}>
           {t('secretRequest.store')}
+          <Shortcut keys="↵" />
         </Button>
       </div>
     </QuestionFrame>
