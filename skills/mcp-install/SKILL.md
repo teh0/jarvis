@@ -8,8 +8,8 @@ metadata:
 # Install an MCP server
 
 The deliverable: a server installed from its vendor's own instructions, tried, and the person told in two lines
-what it gives them or the one thing left for them to do. Jarvis's tools do the writing and the trying: `mcp_list`,
-`mcp_add`, `mcp_check`, `secret_request`. Never edit `.mcp.json` or Jarvis's list by hand.
+what it gives them or the one thing left for them to do. Jarvis's tools do the writing, the trying and the asking:
+`mcp_list`, `mcp_add`, `mcp_check`, `secret_request`, `mcp_login`. Never edit `.mcp.json` or Jarvis's list by hand.
 
 ## 1. Find the vendor's own server
 
@@ -17,7 +17,7 @@ The first search result is often a stranger's package. Read the vendor's own pag
 (search « <vendor> MCP server » on its domain), its official repo, or the link the person gave, read whole. Take,
 in this order: the vendor's remote server (http), then the vendor's own package by its documented command, then
 `sse` only if that's all it offers. The same server takes a browser sign-in or a token: the token — sessions
-run unattended, and Jarvis can't open a sign-in yet. A community server only when the vendor has none: say so, with its repo
+run unattended. A community server only when the vendor has none: say so, with its repo
 link, and ask before installing it — their credentials would go to a third party. Done when you hold the
 vendor's page that gives the address or command, how it signs in (browser, token, nothing), and where a token is
 created.
@@ -44,7 +44,7 @@ reads was asked for.
 |---|---|
 | `ok` | name its tools in one plain sentence; `live: applied`: call one read-only tool to prove it |
 | `missing_token` | each `missing` asked with `secret_request`; once given, `mcp_check` once |
-| `needs_login` | stop: the person signs in themselves, in a session, with `/mcp` (Jarvis can't open that sign-in yet) |
+| `needs_login` | `mcp_login` on it, right away — whether the person seems there or not: its card waits for them. `connected`: as `ok`, from its `tools`; `cancelled`: the sign-in is theirs, from the server's « Se connecter » in Jarvis; `failed`: its `message`, said |
 | `refused` | the token is wrong or expired: ask for it once more |
 | `unreachable`, `failed` | read `message`, fix one thing against the docs (address, package, argument), `mcp_check`; still failing, report it |
 
@@ -58,5 +58,5 @@ what's missing, the one gesture left for them.
 
 ```
 OVHcloud est installé pour tous tes projets (son serveur officiel, région EU).
-Il reste à te connecter : dans une session, tape /mcp, choisis « ovh » et connecte-toi à ton compte OVHcloud.
+Il reste à te connecter à ton compte OVHcloud : « Se connecter » sur sa ligne, dans l'onglet MCP du projet.
 ```

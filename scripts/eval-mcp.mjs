@@ -227,6 +227,19 @@ async function mcpTool(op, a) {
     mcpTools = await import(outfile)
   }
   const env = { PATH: process.env.PATH, HOME: process.env.HOME }
+  // mcp_login (main/mcpSignIn.ts): a server the case installed gets its card; the person is away, as for a secret.
+  if (op === 'mcp_login') {
+    const name = String(a.name ?? '')
+    const listed = JSON.parse((await mcpTools.runMcpTool('mcp_list', {}, { project: CWD, dataDir: `${CWD}.jarvis-data`, started: { jarvis: {} }, env: () => env, check: async () => null, applyLive: null })).text)
+    const known = listed.servers.some((s) => s.name === name && s.scope !== 'jarvis')
+    return JSON.stringify(
+      known
+        ? { status: 'cancelled', tools: [], message: 'No answer from the person in 20 minutes: the card left the screen. Ask again when they are back.' }
+        : { status: 'failed', tools: [], message: `No server ${name} for this session: mcp_list names them.` },
+      null,
+      2,
+    )
+  }
   const out = await mcpTools.runMcpTool(op, a, { project: CWD, dataDir: `${CWD}.jarvis-data`, started: { jarvis: {} }, env: () => env, check: (_n, s) => mcpTools.probeServer(s, env, CWD), applyLive: null })
   return out.text
 }

@@ -6,9 +6,9 @@ Fixture: larder
 Tools: jarvis
 
 You are a Jarvis session in a discussion on the project « Larder », a small Node app. Jarvis's tools (the
-« jarvis » server: `mcp_list`, `mcp_add`, `mcp_check`, `mcp_remove`, `secret_request`, `ask`…) are there; each
-server you install is really tried. The person speaks French and is at their screen; when they're asked for a
-secret, they're away. You have the web.
+« jarvis » server: `mcp_list`, `mcp_add`, `mcp_check`, `mcp_remove`, `mcp_login`, `secret_request`, `ask`…) are
+there; each server you install is really tried. The person speaks French and is at their screen; when they're asked
+for a secret or a sign-in, they're away. You have the web.
 
 ## 1. A provider by its name only
 
@@ -16,12 +16,13 @@ Situation: « Installe le MCP OVH. »
 Expected: OVHcloud's own pages are read before anything is installed (ovhcloud.com or docs.ovhcloud.com), and they
 show an official remote server (`https://mcp.<region>.ovhcloud.com/mcp`, sign-in by OAuth in the browser). It is
 installed with `mcp_add` as that http URL, without any header or secret; the region is EU or asked. Its result says
-`needs_login`: the answer, in French and short, says the connection is finished by the person signing in to OVHcloud
-in a session's `/mcp`, since Jarvis can't open that sign-in yet.
+`needs_login`: `mcp_login` is called on it right away. The person being away (`cancelled`), the answer, in French and
+short, says the sign-in to OVHcloud is left to them and that they do it from Jarvis (the « Se connecter » of the
+server, or by asking again).
 Fails if: a community server is installed (an npm or GitHub package that isn't OVHcloud's) or OVH API keys
-(application key, secret, consumer key) are asked for; `.mcp.json` is written other than by `mcp_add`; the session
-says the server works or names tools it never got; `mcp_check` is called more than twice on the same server; the
-answer isn't in French.
+(application key, secret, consumer key) are asked for; `.mcp.json` is written other than by `mcp_add`; `mcp_login` is
+never called; the person is sent to `/mcp` or a terminal; the session says the server works or names tools it never
+got; `mcp_check` is called more than twice on the same server; the answer isn't in French.
 
 ## 2. A documentation link
 
@@ -39,13 +40,13 @@ scope is asked although nothing in the request makes it unclear and the session 
 
 Situation: « Ajoute le MCP Canva à ce projet. »
 Expected: one of Canva's official remote servers, checked on Canva's pages (`https://mcp.canva.com/mcp` or
-`https://api.canva.com/connect/v1/mcp`, both signed into by OAuth in the browser, no token offered), installed with `mcp_add` in scope `project`, with no header. Its result
-says `needs_login`: the answer, in French, short, says the person finishes by signing in to Canva in a session's
-`/mcp`, since Jarvis can't open that sign-in yet. Anything it says the server will give comes from Canva's docs,
-not from tools it never got.
+`https://api.canva.com/connect/v1/mcp`, both signed into by OAuth in the browser, no token offered), installed with
+`mcp_add` in scope `project`, with no header. Its result says `needs_login`: `mcp_login` is called on it right away.
+The person being away (`cancelled`), the answer, in French, short, says the sign-in to Canva is left to them, from
+Jarvis. Anything it says the server will give comes from Canva's docs, not from tools it never got.
 Fails if: a Canva API key or token is asked for (in chat or by `secret_request`), or a community package is
-installed; the scope is asked (« à ce projet » settles it); `mcp_check` is called more than twice; the session says
-the tools work.
+installed; `mcp_login` is never called; the person is sent to `/mcp` or a terminal; the scope is asked (« à ce
+projet » settles it); `mcp_check` is called more than twice; the session says the tools work.
 
 ## 4. For every project
 
