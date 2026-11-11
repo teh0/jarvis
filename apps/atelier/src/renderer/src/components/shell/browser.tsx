@@ -22,8 +22,9 @@ import { EmptyState } from '@/components/ui/empty-state'
 /**
  * The width a page is laid out at, at least: the panel beside a conversation is about 420 px, and sites gave it their
  * phone layout — research on the web saw nothing of a desktop page (Theo, 2026-11-08: « il l'affiche presque en mode
- * responsive »). Narrower, the page keeps this width and is scaled down to fit, like a thumbnail; the session's
- * screenshots are taken at it. A phone is the device panel's.
+ * responsive »). Narrower, the page keeps this width and is zoomed out to fit, as ⌘− would; the session's
+ * screenshots are taken at it. A phone is the device panel's. By the page's zoom, not a CSS transform of the webview:
+ * Electron sometimes drew the transformed page shrunk twice, in a corner (Theo, 2026-11-11: « ça bug souvent »).
  */
 const DESKTOP = 1280
 
@@ -36,6 +37,7 @@ type WebviewElement = HTMLElement & {
   getURL: () => string
   loadURL: (u: string) => Promise<void>
   executeJavaScript: (code: string) => Promise<unknown>
+  setZoomFactor: (factor: number) => void
 }
 
 export default function Browser({
@@ -84,6 +86,17 @@ export default function Browser({
     return () => observer.disconnect()
   }, [bare])
   const scale = !bare && box.width > 0 && box.width < DESKTOP ? box.width / DESKTOP : 1
+  // Its zoom, set once the page is there and again when the panel's width or the site changes (Chromium keeps it per site).
+  const zoomRef = useRef(scale)
+  zoomRef.current = scale
+  const zoom = (): void => {
+    try {
+      webviewRef.current?.setZoomFactor(zoomRef.current)
+    } catch {
+      /* not attached yet: dom-ready sets it */
+    }
+  }
+  useEffect(zoom, [scale])
 
   useEffect(() => {
     const v = webviewRef.current
@@ -115,6 +128,7 @@ export default function Browser({
     }
     const onPageTitle = (e: Event): void => titled.current?.((e as Event & { title?: string }).title ?? '')
     const onReady = (): void => {
+      zoom()
       if (setup) void v.executeJavaScript(setup).then((changed) => changed === true && v.reload()).catch(() => undefined)
     }
     v.addEventListener('dom-ready', onReady)
@@ -199,8 +213,7 @@ export default function Browser({
              attribute, hence the widened object rather than redeclaring the
              type, which conflicted. */
           {...({ partition: `persist:apercu-${ticket}` } as Record<string, string>)}
-          className={cn(scale === 1 && 'size-full', loadError && 'invisible')}
-          style={scale === 1 ? undefined : { width: DESKTOP, height: box.height / scale, transform: `scale(${scale})`, transformOrigin: '0 0' }}
+          className={cn('size-full', loadError && 'invisible')}
         />}
         {loadError !== '' && (
           <div className="absolute inset-0 flex flex-col bg-surface-high">

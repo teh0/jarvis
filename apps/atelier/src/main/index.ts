@@ -1329,6 +1329,8 @@ app.whenReady().then(() => {
       clearTimeout(retry)
       retry = setTimeout(() => !w.isDestroyed() && void w.loadURL(url), 2000)
     })
+    // Its own size, at 100 %: the panel shrinks a site by its zoom (shell/browser.tsx), which Chromium keeps per site.
+    w.webContents.on('did-finish-load', () => w.webContents.setZoomFactor(1))
     w.on('closed', () => clearTimeout(retry))
     void w.loadURL(url).catch(() => undefined)
   })
