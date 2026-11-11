@@ -98,7 +98,8 @@ export default function McpSection({
   const vars = useMemo(() => [...new Set(Object.values(servers).flatMap(varsOf))].sort(), [servers])
   const env = useEnvHas(vars, repo, tick)
   const risky = Object.entries(servers).filter(([, s]) => ['inline', 'argv'].includes(secretKind(s)))
-  const changed = loaded && preview !== initial
+  // No file and no server: nothing to write, though the empty file's text differs from the empty string.
+  const changed = loaded && preview !== initial && !(initial === '' && Object.keys(servers).length === 0)
   // A service already there under another name (`supabase-prod`) isn't offered again: the proposals' own test.
   const addable = CATALOGUE.filter((c) => !isPresent(c, servers))
 
