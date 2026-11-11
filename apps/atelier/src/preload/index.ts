@@ -511,4 +511,15 @@ const atelier = {
 
 contextBridge.exposeInMainWorld('atelier', atelier)
 
+// A session typing in a page of the browser panel took the focus to it (main/jarvisBrowser.ts): once it is done, the
+// person's own field — their message being written — gets it back, caret and all, so what they type next stays theirs.
+let lastField: HTMLElement | null = null
+window.addEventListener('focusin', (e) => {
+  const el = e.target as HTMLElement | null
+  if (el && el.tagName !== 'WEBVIEW') lastField = el
+})
+ipcRenderer.on('browser:focusBack', () => {
+  if (lastField?.isConnected && document.activeElement?.tagName === 'WEBVIEW') lastField.focus()
+})
+
 export type Atelier = typeof atelier

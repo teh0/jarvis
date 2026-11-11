@@ -50,11 +50,35 @@ const pages = async (): Promise<Set<string>> => {
   return new Set((await Promise.all(views.map(targetOf))).filter((id): id is string => id !== null))
 }
 
+/**
+ * A session types in a page of the panel: the page takes the focus inside Jarvis (never raising Jarvis over another
+ * app), and once it has stopped typing for a moment, the focus goes back where the person had it — their message field
+ * keeps its caret.
+ */
+let gaveBack: { timer: NodeJS.Timeout; to: Electron.WebContents | null } | null = null
+const typing = async (targetId: string): Promise<void> => {
+  const guest = webContents.getAllWebContents().find((wc) => !wc.isDestroyed() && targetIds.get(wc.id) === targetId)
+  if (!guest) return
+  const before = gaveBack ? gaveBack.to : webContents.getFocusedWebContents()
+  if (gaveBack) clearTimeout(gaveBack.timer)
+  if (!guest.isFocused()) guest.focus()
+  gaveBack = {
+    to: before && before.id !== guest.id ? before : null,
+    timer: setTimeout(() => {
+      const to = gaveBack?.to
+      gaveBack = null
+      if (!to || to.isDestroyed() || guest.isDestroyed() || !guest.isFocused()) return
+      to.focus()
+      to.send('browser:focusBack')
+    }, 1500),
+  }
+}
+
 let port: number | null = null
 
 /** The relay, started once Electron is ready; `open` puts the browser panel in front of the person. */
 export async function startJarvisBrowser(open: (url: string, who: Who) => void): Promise<void> {
-  port = (await startBrowserRelay({ upstream, pages, open, log: (line) => console.log(line) })).port
+  port = (await startBrowserRelay({ upstream, pages, open, typing, log: (line) => console.log(line) })).port
 }
 
 /** Playwright MCP: bundled beside the app (build:browser), or the dev's node_modules. */

@@ -16,6 +16,7 @@ let relay: { port: number; close: () => void }
 const opened: { url: string; who: Who }[] = []
 const asked: string[] = []
 let panelOpen = true
+const typedIn: string[] = []
 
 beforeAll(async () => {
   upstream = http.createServer((req, res) => {
@@ -42,6 +43,7 @@ beforeAll(async () => {
     upstream: () => `http://127.0.0.1:${upPort}`,
     pages: async () => new Set(panelOpen ? ['panel'] : []),
     open: (url, who) => opened.push({ url, who }),
+    typing: async (page) => void typedIn.push(page),
   })
 })
 
@@ -82,6 +84,21 @@ describe("the relay to Jarvis's browser", () => {
     const infos = (c.got.find((m) => m.id === 2)?.result as { targetInfos: { targetId: string }[] }).targetInfos
     expect(infos.map((t) => t.targetId)).toEqual(['panel'])
     expect(asked.filter((m) => m === 'Target.detachFromTarget')).toHaveLength(2)
+    c.close()
+  })
+
+  it("gives the page the focus before a session's keys, so they never land in the person's own field", async () => {
+    const c = await connect()
+    c.send({ id: 1, method: 'Target.setAutoAttach', params: { autoAttach: true, flatten: true } })
+    await settle()
+    asked.length = 0
+    typedIn.length = 0
+    c.send({ id: 2, sessionId: 's-panel', method: 'Input.insertText', params: { text: 'x' } })
+    c.send({ id: 3, sessionId: 's-panel', method: 'Input.dispatchKeyEvent', params: { type: 'keyDown', key: 'Enter' } })
+    c.send({ id: 4, sessionId: 's-panel', method: 'Input.dispatchMouseEvent', params: { type: 'mousePressed', x: 1, y: 1 } })
+    await settle()
+    expect(typedIn).toEqual(['panel', 'panel'])
+    expect(asked).toEqual(['Input.insertText', 'Input.dispatchKeyEvent', 'Input.dispatchMouseEvent'])
     c.close()
   })
 

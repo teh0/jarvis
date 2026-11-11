@@ -23,6 +23,8 @@ export type RelayDeps = {
   pages: () => Promise<Set<string>>
   /** put the browser panel in front of the person, on this address, for this session's project */
   open: (url: string, who: Who) => void
+  /** a session types in this page: its keys must reach it, not what the person has focused in Jarvis */
+  typing?: (targetId: string) => Promise<void>
   log?: (line: string) => void
 }
 
@@ -108,6 +110,8 @@ function relaySocket(deps: RelayDeps, down: WebSocket, url: string): void {
   const hidden = new Set<string>()
   // The panel's pages the client was told it's attached to: a new tab is answered once it has been.
   const shown = new Set<string>()
+  // Which page each of the client's sessions drives: where its keys go.
+  const pageOf = new Map<string, string>()
   // What the relay asked upstream itself: its answers stay here.
   const mine = new Map<number, (m: Message) => void>()
   const ask = (method: string, params: Record<string, unknown> = {}, sessionId?: string): Promise<Message> =>
@@ -151,7 +155,10 @@ function relaySocket(deps: RelayDeps, down: WebSocket, url: string): void {
         return
       }
       p.targetInfo = asTab(p.targetInfo)
-      if (m.method === 'Target.attachedToTarget') shown.add(p.targetInfo.targetId)
+      if (m.method === 'Target.attachedToTarget') {
+        shown.add(p.targetInfo.targetId)
+        if (p.sessionId) pageOf.set(p.sessionId, p.targetInfo.targetId)
+      }
     }
     if (m.method === 'Target.targetDestroyed' && p?.targetId && hidden.has(p.targetId)) return
     if (m.method === 'Target.detachedFromTarget' && p?.sessionId && hidden.has(p.sessionId)) return
@@ -164,9 +171,13 @@ function relaySocket(deps: RelayDeps, down: WebSocket, url: string): void {
     toDown(m)
   }
 
+  // The input commands keep their order: a key waiting for its page's focus is never overtaken by the next click.
+  let inputs = Promise.resolve()
   down.on('message', (raw) => {
     const m = JSON.parse(raw.toString()) as Message
-    void fromDown(m).catch((e) => toDown({ id: m.id, error: { code: -32000, message: e instanceof Error ? e.message : String(e) } }))
+    const fail = (e: unknown): void => toDown({ id: m.id, error: { code: -32000, message: e instanceof Error ? e.message : String(e) } })
+    if (m.method?.startsWith('Input.')) inputs = inputs.then(() => fromDown(m)).catch(fail)
+    else void fromDown(m).catch(fail)
   })
   const fromDown = async (m: Message): Promise<void> => {
     switch (m.method) {
@@ -208,6 +219,17 @@ function relaySocket(deps: RelayDeps, down: WebSocket, url: string): void {
       case 'Emulation.setDeviceMetricsOverride':
         toDown({ id: m.id, sessionId: m.sessionId, result: {} })
         return
+      // Keys go to whatever has the focus in Jarvis — a page of the panel is a webview, not focused by a click sent
+      // to it: an email and a password typed by a session landed in the person's message field (Theo, 2026-11-11).
+      // The page takes the focus first.
+      case 'Input.dispatchKeyEvent':
+      case 'Input.insertText':
+      case 'Input.imeSetComposition': {
+        const page = m.sessionId ? pageOf.get(m.sessionId) : undefined
+        if (page && deps.typing) await deps.typing(page).catch(() => undefined)
+        toUp(m)
+        return
+      }
       default:
         toUp(m)
     }
