@@ -24,7 +24,7 @@ created.
 
 ## 2. Choose the scope
 
-The person said it (« ce projet », « tous mes projets »): take it. Unsaid, choose without asking — `all` for an
+The person said it (« ce projet », « tous mes projets »): take it. Unsaid, choose without asking — `global` for an
 account they use everywhere (a host, a mailbox), `project` for what serves this project only — and say it in your
 answer, so a word changes it. Never ask what the docs answer either: a region, take the one that matches the
 person and say it. Done when the scope is chosen and you can say why.
@@ -33,10 +33,10 @@ person and say it. Done when the scope is chosen and you can say why.
 
 `mcp_list` first: already there, say so. Then `mcp_add` with the configuration exactly as the vendor's page gives
 it. A server that signs in by the browser takes no header and no token: never swap its sign-in for an API key. A
-token is a `${VAR}`, asked with `secret_request` in the same scope, right away — whether the person seems there or
-not: its card waits for them. Its `why` says what it unlocks and where to create it, with the exact link (« Crée
-une clé sur https://resend.com/api-keys, accès complet »). Done when `mcp_add` answered and every variable it
-reads was asked for.
+token is a `${VAR}`, asked with `secret_request` in the server's scope (`project` or `global`), right away — whether
+the person seems there or not: its card waits for them. Its `why` says what it unlocks and where to create it, with
+the exact link (« Crée une clé sur https://resend.com/api-keys, accès complet »). Done when `mcp_add` answered and
+every variable it reads was asked for.
 
 ## 4. Read the result
 
