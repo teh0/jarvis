@@ -2,12 +2,12 @@
 import { useEffect, useState } from 'react'
 import { t } from '../../../../shared/i18n'
 import { cn } from 'cn'
-import { Chat, Draw, LayoutDashboard, Rocket, X, type LucideIcon } from '@/components/ui/icons'
-import { AppIcon } from '@/components/shell/appIcon'
+import { X } from '@/components/ui/icons'
+import { PlaceIcon } from '@/components/shell/placeIcon'
 import { Player } from '@/components/shell/player'
 import { Twin } from '@/components/shell/rows'
 import { ProjectSquare } from '@/components/project/projectSquare'
-import { placeTitle, samePlace, type Views } from '@/components/shell/placeView'
+import { placeParts, placeTitle, samePlace, type Views } from '@/components/shell/placeView'
 import { Pressable } from '@/components/ui/pressable'
 import { Button } from '@/components/ui/button'
 import { TABS, keep, read, settled, type Place } from '@/components/shell/place'
@@ -49,25 +49,9 @@ export function useTabs(): { list: Place[]; opened: (was: Place, p: Place) => vo
   }
 }
 
-/**
- * A view's mark on its tab (Theo, 2026-11-06: « l'image du projet, et par-dessus l'icône de l'objet de la page »): its
- * project's square, the page's icon on its corner — a conversation's bubble, a mission's rocket, the design's pen.
- */
-function TabMark({ place, v }: { place: Place; v: Views }): React.JSX.Element {
-  const project = 'project' in place ? v.projects.find((p) => p.path === place.project) : undefined
-  const mission = place.kind === 'channel' && (v.missionsOf(place.project) ?? []).some((m) => m.session === place.session)
-  const Icon: LucideIcon =
-    place.kind === 'overview' ? LayoutDashboard : place.kind === 'design' ? Draw : (place.kind === 'list' && place.of === 'missions') || mission ? Rocket : Chat
-  const badge = place.kind === 'tool' ? <AppIcon app={place.tool} className="size-2.5" /> : <Icon className="size-2.5" />
-  if (place.kind === 'app') return <AppIcon app={place.app} className="size-4 shrink-0" />
-  if (!project) return <Icon className="size-4 shrink-0" />
-  return (
-    <span className="relative shrink-0">
-      <ProjectSquare project={project.path} name={project.name} size={20} radius="5px" />
-      <span className="absolute -right-1.5 -bottom-1 grid size-3.5 place-items-center rounded-full bg-surface-higher text-default ring-2 ring-bg-column">{badge}</span>
-    </span>
-  )
-}
+/** Whether a conversation is a mission's: its project's missions when read, else Home's, every project's. */
+const isMission = (p: Place, v: Views): boolean =>
+  p.kind === 'channel' && ((v.missionsOf(p.project) ?? []).some((m) => m.session === p.session) || !!v.home?.missions.some((m) => m.session === p.session))
 
 /** The time, as an OS's tray says it: hours and minutes, read again each half minute. */
 function Clock(): React.JSX.Element {
@@ -161,33 +145,51 @@ export function Taskbar({
           const on = samePlace(p, place)
           // A thin rule before each tab but the first, none beside the lit one, as an OS's taskbar parts its buttons.
           const rule = i > 0 && !on && !samePlace(tabs[i - 1], place)
-          const title = placeTitle(p, v)
-          // A conversation by its name; a project's page by its project, its icon saying which page.
-          const [name, project] = title.split(' · ')
-          const label = p.kind === 'channel' || p.kind === 'new' || !project ? name : project
+          // What it shows: a project's page by the page and its project, a conversation by its title.
+          const parts = placeParts(p, v)
+          const label = placeTitle(p, v)
           const twin = p.kind === 'channel' ? v.talks.find((d) => d.session === p.session)?.twin : ''
+          const square = 'project' in p ? v.projects.find((x) => x.path === p.project) : undefined
+          const title = [label, twin, p.kind === 'channel' && square?.name].filter(Boolean).join(' · ')
           return (
             <div key={JSON.stringify(p)} className="group/tab relative flex h-9 min-w-20 max-w-48 flex-1 basis-0">
               {rule && <span aria-hidden className="pointer-events-none absolute top-1/2 -left-px h-5 w-px -translate-y-1/2 bg-border-normal" />}
               <Pressable
                 onClick={() => onShow(p)}
-                title={twin ? `${title} · ${twin}` : title}
+                title={title}
                 aria-current={on ? 'page' : undefined}
                 className={cn(
-                  'flex h-full w-full min-w-0 items-center gap-2.5 rounded-control pr-7 pl-2.5 text-left text-sm transition-colors duration-120',
+                  'flex h-full w-full min-w-0 items-center gap-2 rounded-control pr-2 pl-2.5 text-left text-sm transition-colors duration-120',
                   on ? 'bg-selected text-strong' : 'text-subtle hover:bg-hover hover:text-default',
                   // Waiting on you while you are elsewhere: it blinks (Theo, 2026-11-09: « fais clignoter l'onglet »).
                   !shown(p) && waiting(p) && 'anim-tab-calls text-default',
                 )}
               >
-                <span className={cn('relative', on ? 'text-default' : 'text-muted')}>
-                  <TabMark place={p} v={v} />
+                {/* What it is first, at the tab's head (Theo, 2026-11-12: « beaucoup de mal à savoir rapidement le type
+                    d'onglet »): its page's icon, the same as its entry in the sidebar; its project's square after its name. */}
+                <span className={cn('relative shrink-0', on ? 'text-default' : 'text-muted')}>
+                  <PlaceIcon place={p} mission={isMission(p, v)} className="size-4" />
                   {waiting(p) && <span className="absolute -top-1 -left-1 size-2 rounded-full bg-danger ring-2 ring-bg-column" aria-label={t('shell.tabs.waiting')} />}
                 </span>
-                <span className="min-w-0 flex-1 truncate">
-                  {label}
-                  <Twin of={twin} />
+                {/* The page or the conversation first, in the tab's ink; a page's project after it in the soft ink, the first
+                    to give way when the bar is full — its square says it all the same. */}
+                <span className="flex h-5 min-w-0 flex-1 flex-wrap items-baseline gap-x-1.5 overflow-hidden">
+                  <span className="min-w-0 truncate">
+                    {parts.what}
+                    <Twin of={twin} />
+                  </span>
+                  {/* Its basis nothing: it only takes the room the page's name leaves, and goes to the hidden second line
+                      when that room is too small for a few letters. */}
+                  {parts.project && <span className="min-w-12 flex-1 basis-0 truncate text-xs text-muted">{parts.project}</span>}
                 </span>
+                {/* Under the pointer its × takes the square's place: the tab keeps its width for its name. */}
+                {square ? (
+                  <span className="grid size-5 shrink-0 place-items-center group-hover/tab:invisible group-has-focus-visible/tab:invisible">
+                    <ProjectSquare project={square.path} name={square.name} size={14} radius="3px" />
+                  </span>
+                ) : (
+                  <span className="size-5 shrink-0" />
+                )}
               </Pressable>
               {/* The window on screen underlined, as Windows's taskbar marks it. */}
               {on && <span aria-hidden className="pointer-events-none absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-accent" />}
@@ -197,7 +199,7 @@ export function Taskbar({
                 onClick={() => onClose(p)}
                 title={t('shell.tabs.close')}
                 aria-label={t('shell.tabs.close')}
-                className="absolute top-1/2 right-1 -translate-y-1/2 opacity-0 group-hover/tab:opacity-100 focus-visible:opacity-100"
+                className="absolute top-1/2 right-1.5 -translate-y-1/2 opacity-0 group-hover/tab:opacity-100 focus-visible:opacity-100"
               >
                 <X />
               </Button>
