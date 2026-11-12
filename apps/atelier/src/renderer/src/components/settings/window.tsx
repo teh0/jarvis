@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Bot, Code, Folder, Idea, LogoFigma, LogoGithub, Palette, Plug, Search, Smartphone, UserAvatar, UserMultiple, type LucideIcon } from '@/components/ui/icons'
+import { Bot, Code, Folder, Idea, Locked, LogoFigma, LogoGithub, Palette, Plug, Search, Smartphone, UserAvatar, UserMultiple, type LucideIcon } from '@/components/ui/icons'
 import type { GhState, Survey } from '../../../../shared/types'
 import { t } from '../../../../shared/i18n'
 import GitHubAccount from './githubAccount'
@@ -20,6 +20,7 @@ import { FoldersSection, WorktreesSection } from '@/components/settings/folders'
 import { JarvisSection, useUpdateState } from '@/components/settings/jarvis'
 import { PhoneSection } from '@/components/settings/phone'
 import { EditorsSection } from '@/components/settings/editors'
+import { VaultSection } from '@/components/settings/vault'
 
 export type SectionId =
   | 'mcp'
@@ -33,6 +34,7 @@ export type SectionId =
   | 'jarvis'
   | 'phone'
   | 'agents'
+  | 'vault'
 
 /** Each section, its word and its icon (16 px before the word in the column), under its group's small title. */
 const SECTIONS: { id: SectionId; title: string; group: string; icon: LucideIcon }[] = [
@@ -45,6 +47,7 @@ const SECTIONS: { id: SectionId; title: string; group: string; icon: LucideIcon 
   { id: 'agents', title: t('settings.sections.agents'), group: t('settings.groups.agents'), icon: UserMultiple },
   { id: 'skills', title: t('settings.sections.skills'), group: t('settings.groups.agents'), icon: Idea },
   { id: 'mcp', title: t('settings.sections.mcp'), group: t('settings.groups.agents'), icon: Plug },
+  { id: 'vault', title: t('settings.sections.vault'), group: t('settings.groups.agents'), icon: Locked },
   { id: 'folders', title: t('settings.sections.folders'), group: t('settings.groups.machine'), icon: Folder },
   { id: 'editors', title: t('settings.sections.editors'), group: t('settings.groups.machine'), icon: Code },
 ]
@@ -229,6 +232,7 @@ export default function SettingsWindow({
                 {section === 'editors' && <EditorsSection />}
                 {section === 'jarvis' && <JarvisSection />}
                 {section === 'phone' && <PhoneSection />}
+                {section === 'vault' && <VaultSection />}
               </div>
             )}
           </div>

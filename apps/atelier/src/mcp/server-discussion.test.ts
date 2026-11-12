@@ -7,6 +7,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { migrate } from '../main/db.js'
 import { keptCardOf } from '../shared/keptAsk.js'
+import { sealKeys, unseal } from '../shared/sealed.mjs'
 
 /** The MCP server as a free discussion sees it: it asks, and creates tickets on the board. */
 const folder = mkdtempSync(join(tmpdir(), 'mcp-discussion-'))
@@ -96,13 +97,13 @@ describe('a discussion, its tools', () => {
   })
 
   it('hands an mcp_* call to Jarvis on a row, and gives back its answer as it is', async () => {
-    const asking = callTool('mcp_add', { name: 'ovh', scope: 'all', server: { type: 'http', url: 'https://mcp.ovh.test/mcp' } })
+    const asking = callTool('mcp_add', { name: 'ovh', scope: 'global', server: { type: 'http', url: 'https://mcp.ovh.test/mcp' } })
     let row: { id: number; note: string } | undefined
     for (let i = 0; i < 20 && !row; i += 1) {
       await new Promise((r) => setTimeout(r, 100))
       row = db.prepare("select id, note from verdict where step = 'mcp' and handled = 0").get() as typeof row
     }
-    expect(JSON.parse(row!.note)).toMatchObject({ op: 'mcp_add', args: { name: 'ovh', scope: 'all' }, project: '/p/basta', session: 's1' })
+    expect(JSON.parse(row!.note)).toMatchObject({ op: 'mcp_add', args: { name: 'ovh', scope: 'global' }, project: '/p/basta', session: 's1' })
     db.prepare("update verdict set verdict = 'answered', handled = 1, note = ? where id = ?").run(JSON.stringify({ text: '{"status":"ok"}', isError: false }), row!.id)
     expect(await asking).toEqual({ text: '{"status":"ok"}', isError: false })
   })
@@ -128,18 +129,36 @@ describe('a discussion, its tools', () => {
     expect(r.text).toContain('carries no mission')
   })
 
-  it('secret_list names the secrets, never a value, and says to source the file that is always current', async () => {
+  it('secret_list names the secrets with their scope, never a value, and says to source the file that is always current', async () => {
     expect((await callTool('secret_list')).text).toContain('No secret for this project')
     const add = db.prepare("insert into secret (scope, project, name, value, fingerprint, updated_at) values (?, ?, ?, ?, '', '')")
     add.run('project', '/p/basta', 'ADS_CLIENT_ID', Buffer.from('enc:fake-value'))
-    add.run('studio', '', 'UNLINKED_TOKEN', Buffer.from('enc:fake-value'))
+    add.run('global', '', 'GLOBAL_TOKEN', Buffer.from('enc:fake-value'))
+    add.run('global', '', 'OFF_HERE', Buffer.from('enc:fake-value'))
+    add.run('project', '/p/other', 'OTHER_PROJECT', Buffer.from('enc:fake-value'))
+    db.prepare("insert into secret_off (project, name) values ('/p/basta', 'OFF_HERE')").run()
     const r = await callTool('secret_list')
-    expect(r.text).toContain('$ADS_CLIENT_ID')
-    expect(r.text).not.toContain('UNLINKED_TOKEN')
+    expect(r.text).toContain('- global (every project): $GLOBAL_TOKEN')
+    expect(r.text).toContain('- project (this project only): $ADS_CLIENT_ID')
+    expect(r.text).not.toContain('OFF_HERE')
+    expect(r.text).not.toContain('OTHER_PROJECT')
     expect(r.text).not.toContain('fake-value')
     expect(r.text).toContain(`set -a; . '${join(folder, 'secrets.env')}'; set +a; <command>`)
-    expect(r.text).not.toContain('In your environment')
-    db.prepare("delete from secret where name in ('ADS_CLIENT_ID', 'UNLINKED_TOKEN')").run()
+    expect(r.text).toContain("Global first, then project: a name in both is the project's.")
+    db.prepare("delete from secret where name in ('ADS_CLIENT_ID', 'GLOBAL_TOKEN', 'OFF_HERE', 'OTHER_PROJECT')").run()
+    db.prepare('delete from secret_off').run()
+  })
+
+  it('secret_set seals the value with the key Jarvis published: never in clear in the base; `studio` still means global', async () => {
+    db.prepare("delete from setting where key = 'secret.sealKey'").run()
+    expect((await callTool('secret_set', { name: 'TEST_EMAIL', value: 'fake@test.dev', scope: 'project' })).isError).toBe(true)
+    const { publicKey, privateKey } = sealKeys()
+    db.prepare("insert into setting (key, value) values ('secret.sealKey', ?)").run(publicKey)
+    for (const scope of ['global', 'studio', 'project']) expect((await callTool('secret_set', { name: 'TEST_EMAIL', value: 'fake@test.dev', scope })).isError).toBe(false)
+    const rows = db.prepare('select scope, project, value from secret_pending order by id').all() as { scope: string; project: string; value: string }[]
+    expect(rows.map((r) => r.scope)).toEqual(['global', 'global', 'project'])
+    expect(rows.every((r) => r.project === '/p/basta' && !r.value.includes('fake@test.dev') && unseal(privateKey, r.value) === 'fake@test.dev')).toBe(true)
+    db.prepare('delete from secret_pending').run()
   })
 
   it('secret_request waits for the person, and never returns the value', async () => {
@@ -150,7 +169,7 @@ describe('a discussion, its tools', () => {
     db.prepare("update secret_request set answered_at = 'now', answer = 'stored' where id = ?").run(row.id)
     const r = await asking
     expect(r.isError).toBe(false)
-    expect(r.text).toContain("TEST_PASSWORD is in the project's store")
+    expect(r.text).toContain("TEST_PASSWORD is in Jarvis's vault, for this project")
     expect(r.text).toContain(`. '${join(folder, 'secrets.env')}'`)
     expect(r.text).not.toContain('next sessions')
     expect((await callTool('secret_request', { name: 'bad', why: 'x' })).isError).toBe(true)

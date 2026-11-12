@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process'
-import { chmodSync, existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
-import { basename, dirname, isAbsolute, relative, resolve } from 'node:path'
+import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
+import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { parse } from 'dotenv'
 
 /**
@@ -77,4 +77,58 @@ export function writeEnvValue(path, name, value) {
   writeFileSync(path, text, fresh ? { mode: 0o600 } : {})
   if (fresh) chmodSync(path, 0o600)
   return { ok: true, reason: '' }
+}
+
+/** The `.env` names that hold names only, made to be read and committed. */
+const EXAMPLES = ['.env.example', '.env.sample', '.env.template']
+
+/**
+ * Whether a file's name is one of a `.env`'s that may hold values: `.env` itself or any `.env.<something>` (`.env.test`,
+ * `.env.staging`, `.env.production.local`…), the examples aside. A session never reads one (main/envGuard.ts).
+ */
+export function isSecretEnvName(name) {
+  return (name === '.env' || name.startsWith('.env.')) && !EXAMPLES.includes(name)
+}
+
+/**
+ * The project's own `.env` files that may hold values, as paths from the project ("apps/api/.env.local"): its root and
+ * two folders down, `node_modules` and hidden folders aside, and only those git ignores — one git tracks is no place
+ * for a secret. Not a git repo: none.
+ */
+export function projectEnvFiles(project) {
+  const list = (d) => {
+    try {
+      return existsSync(d) ? readdirSync(d, { withFileTypes: true }) : []
+    } catch {
+      return []
+    }
+  }
+  const found = []
+  const walk = (rel, depth) => {
+    for (const e of list(join(project, rel))) {
+      const path = rel ? `${rel}/${e.name}` : e.name
+      if (e.isFile() && isSecretEnvName(e.name)) found.push(path)
+      else if (e.isDirectory() && depth < 2 && !e.name.startsWith('.') && e.name !== 'node_modules') walk(path, depth + 1)
+    }
+  }
+  walk('', 0)
+  if (found.length === 0) return []
+  let out = ''
+  try {
+    out = execFileSync('git', ['-C', project, 'check-ignore', '--', ...found], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
+  } catch (e) {
+    // 1: none of them ignored; 128: not a repo. What it printed before is still what it found.
+    out = String(e?.stdout ?? '')
+  }
+  const ignored = new Set(out.split('\n').filter(Boolean))
+  return found.filter((f) => ignored.has(f)).sort()
+}
+
+/** A `.env` file read as dotenv reads it (quotes, inline comments, `export`, multi-line values); {} when unreadable. */
+export function readEnvFile(path) {
+  try {
+    return parse(readFileSync(path, 'utf8'))
+  } catch {
+    return {}
+  }
 }

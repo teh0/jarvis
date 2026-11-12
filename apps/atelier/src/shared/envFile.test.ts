@@ -1,10 +1,10 @@
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { parse } from 'dotenv'
 import { describe, expect, it } from 'vitest'
-import { envFileTarget, envLine, writeEnvValue } from './envFile.mjs'
+import { envFileTarget, envLine, projectEnvFiles, writeEnvValue } from './envFile.mjs'
 
 /** A repo that ignores its `.env*` files, `.env.example` excepted, as projects do. */
 const repo = (): string => {
@@ -58,5 +58,19 @@ describe('a value written in a .env file', () => {
     expect(readFileSync(f, 'utf8')).toBe("# the API\nAPI_URL=https://x.test\nTOKEN='fake new'\nOTHER=\"b c\"\n")
     expect(writeEnvValue(f, 'ADDED', 'fake-2').ok).toBe(true)
     expect(readFileSync(f, 'utf8').endsWith('OTHER="b c"\nADDED=fake-2\n')).toBe(true)
+  })
+})
+
+describe("a project's own .env files", () => {
+  it('are those git ignores, at the root and two folders down, examples, node_modules and hidden folders aside', () => {
+    const r = repo()
+    for (const f of ['.env', '.env.test', 'apps/api/.env.production.local', 'apps/.env.staging', '.env.example', 'node_modules/x/.env', '.git-like/.env', 'a/b/c/.env'])
+      mkdirSync(join(r, f, '..'), { recursive: true }), writeFileSync(join(r, f), 'A=fake\n')
+    expect(projectEnvFiles(r)).toEqual(['.env', '.env.test', 'apps/.env.staging', 'apps/api/.env.production.local'])
+  })
+  it('are none outside a git repo', () => {
+    const r = mkdtempSync(join(tmpdir(), 'envfile-nogit-'))
+    writeFileSync(join(r, '.env'), 'A=fake\n')
+    expect(projectEnvFiles(r)).toEqual([])
   })
 })

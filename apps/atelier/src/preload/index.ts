@@ -231,7 +231,6 @@ const atelier = {
       return () => void ipcRenderer.removeListener('setup:step', h)
     },
   },
-  /** A project's secrets: names only on the screen; values go in, never come back. */
   /** Whether each MCP server of a repo really works for its sessions (shared/mcpHealth.ts); `force` tries them again now. */
   mcpHealth: (repo: string, force = false): Promise<Record<string, import('../shared/mcpHealth').McpHealth>> => ipcRenderer.invoke('mcp:health', repo, force),
   /** Jarvis's MCP servers for every project, and those a project turned off for itself (main/mcp.ts globalFile). */
@@ -269,19 +268,26 @@ const atelier = {
   },
   /** The person signs in from a card, or declines: the session gets the result. */
   mcpLoginAnswer: (id: number, go: boolean): Promise<import('../shared/mcpLogin').LoginResult | null> => ipcRenderer.invoke('mcp:loginAnswer', id, go),
+  /**
+   * Jarvis's vault (« Coffre de Jarvis »): names only on the screen; values go in, never come back. A secret is this
+   * project's (`project`) or every project's (`global`, project '').
+   */
   secrets: {
-    list: (project: string): Promise<{ name: string; scope: 'project' | 'studio'; linked: boolean; everywhere: boolean; updated_at: string; leaked_at: string | null }[]> =>
+    list: (project: string): Promise<{ name: string; scope: 'project' | 'global'; off: boolean; updated_at: string; leaked_at: string | null }[]> =>
       ipcRenderer.invoke('secrets:list', project),
-    set: (scope: 'project' | 'studio', project: string, name: string, value: string): Promise<{ ok: boolean; reason: string }> =>
+    /** the names each of the project's git-ignored `.env` files holds, never a value */
+    envNames: (project: string): Promise<{ file: string; names: { name: string; leaked_at: string | null }[] }[]> => ipcRenderer.invoke('secrets:envNames', project),
+    set: (scope: 'project' | 'global', project: string, name: string, value: string): Promise<{ ok: boolean; reason: string }> =>
       ipcRenderer.invoke('secrets:set', scope, project, name, value),
-    remove: (scope: 'project' | 'studio', project: string, name: string): Promise<void> => ipcRenderer.invoke('secrets:remove', scope, project, name),
+    remove: (scope: 'project' | 'global', project: string, name: string): Promise<void> => ipcRenderer.invoke('secrets:remove', scope, project, name),
     /** onto the clipboard, decrypted in the main process: the value never reaches the screen */
-    copy: (scope: 'project' | 'studio', project: string, name: string): Promise<boolean> => ipcRenderer.invoke('secrets:copy', scope, project, name),
-    link: (project: string, name: string, on: boolean): Promise<void> => ipcRenderer.invoke('secrets:link', project, name, on),
-    requests: (): Promise<{ id: number; project: string; folder: string; session: string; name: string; why: string; file: string | null; scope: 'project' | 'all'; created_at: string; inEnv: string[] }[]> =>
+    copy: (scope: 'project' | 'global', project: string, name: string): Promise<boolean> => ipcRenderer.invoke('secrets:copy', scope, project, name),
+    /** a global secret switched off for one project, or on again */
+    setOff: (project: string, name: string, off: boolean): Promise<void> => ipcRenderer.invoke('secrets:setOff', project, name, off),
+    requests: (): Promise<{ id: number; project: string; folder: string; session: string; name: string; why: string; file: string | null; scope: 'project' | 'global'; created_at: string; inEnv: string[] }[]> =>
       ipcRenderer.invoke('secrets:requests'),
     answer: (id: number, value: string | null): Promise<{ ok: boolean; reason: string }> => ipcRenderer.invoke('secrets:answer', id, value),
-    /** Answer with the value one of the project's `.env` files holds: read in the main process, never sent to the screen. */
+    /** Answer with one of the project's `.env` files that already holds it: nothing copied, the session loads that file. */
     answerFromEnv: (id: number, file: string): Promise<{ ok: boolean; reason: string }> => ipcRenderer.invoke('secrets:answerFromEnv', id, file),
   },
   /** A project's memory: what its sessions learnt, as Claude Code keeps it. */

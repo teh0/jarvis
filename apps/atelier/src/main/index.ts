@@ -19,7 +19,6 @@ import {
   figmaFiles, addFigmaFile, removeFigmaFile, setPrState,
   sessionFor,
   recordDiscussion, discussionsAll, markVerdictHandled, pendingScreenRequests, answerRequest,
-  takePendingSecrets,
 } from './db.js'
 import type { Ask, RunRow, TicketRow } from '../shared/entities.js'
 import { termTicket, TICKET } from '../shared/entities.js'
@@ -481,6 +480,8 @@ app.whenReady().then(() => {
   draft.sweepAsks()
   // The same for the secrets asked: the sessions that waited for them are gone.
   secrets.dropOrphanRequests()
+  // The values sessions create (secret_set) come sealed with this run's key (main/secrets.ts sealedInbox).
+  const sealedSecrets = secrets.sealedInbox()
 
   // The survey is read on demand: the truth is on disk, the database only
   // keeps its history.
@@ -1793,7 +1794,7 @@ app.whenReady().then(() => {
   const scanLeaks = makeScanner()
   setInterval(() => {
     for (const d of declaredProjects()) {
-      if (Object.keys(projectSecrets(d.path)).length === 0) continue
+      if (Object.keys(projectSecrets(d.path)).length === 0 && secrets.envFileValues(d.path).length === 0) continue
       const files = transcriptsUnder([d.path, join(worktreesRoot(), folderSlug(d.slug))])
       scanLeaks(files, (session, text) => {
         try {
@@ -1815,31 +1816,32 @@ app.whenReady().then(() => {
     setTimeout(() => clipboard.readText() === value && clipboard.clear(), 60_000)
     return true
   }
-  ipcMain.handle('secrets:copy', (_e, scope: secrets.SecretScope, project: string, name: string) => copySecret(secrets.secretValue(electronCipher, scope, project, name)))
+  const scopeFrom = (scope: unknown): secrets.SecretScope => (scope === 'global' ? 'global' : 'project')
+  ipcMain.handle('secrets:copy', (_e, scope: unknown, project: string, name: string) => copySecret(secrets.secretValue(electronCipher, scopeFrom(scope), project, name)))
   ipcMain.handle('figma:copyToken', (_e, id: number) => copySecret(decryptedFigmaToken(Number(id), electronCipher)))
-  ipcMain.handle('secrets:list', (_e, project: string) => secrets.secretsOf(project))
-  // Every change reaches the live sessions' `secrets.env` at once: a studio secret, every project's.
-  const refreshed = <T,>(scope: secrets.SecretScope, project: string, out: T): T => (secretsFiles.refresh(scope === 'studio' ? undefined : project), out)
-  ipcMain.handle('secrets:set', (_e, scope: secrets.SecretScope, project: string, name: string, value: string) =>
-    refreshed(scope, project, secrets.setSecret(electronCipher, scope, project, String(name ?? '').trim(), String(value ?? ''))),
+  /** The vault's names for a project, its own and the global ones ('' : the global ones only, the Coffre); never a value. */
+  ipcMain.handle('secrets:list', (_e, project: string) => secrets.secretsOf(String(project ?? '')))
+  /** The names of the project's git-ignored `.env` files, by file: where the app's variables are, never what. */
+  ipcMain.handle('secrets:envNames', (_e, project: string) => secrets.envSecretsOf(project))
+  // Every change reaches the live sessions' `secrets.env` at once: a global secret, every live session's.
+  const refreshed = <T,>(scope: secrets.SecretScope, project: string, out: T): T => (secretsFiles.refresh(scope, project), out)
+  ipcMain.handle('secrets:set', (_e, scope: unknown, project: string, name: string, value: string) =>
+    refreshed(scopeFrom(scope), project, secrets.setSecret(electronCipher, scopeFrom(scope), project, String(name ?? '').trim(), String(value ?? ''))),
   )
-  ipcMain.handle('secrets:remove', (_e, scope: secrets.SecretScope, project: string, name: string) => refreshed(scope, project, secrets.removeSecret(scope, project, name)))
-  ipcMain.handle('secrets:link', (_e, project: string, name: string, on: boolean) => refreshed('project', project, secrets.linkStudioSecret(project, name, on)))
+  ipcMain.handle('secrets:remove', (_e, scope: unknown, project: string, name: string) => refreshed(scopeFrom(scope), project, secrets.removeSecret(scopeFrom(scope), project, name)))
+  /** A global secret switched off (or on again) for one project: that project's live sessions only. */
+  ipcMain.handle('secrets:setOff', (_e, project: string, name: string, off: boolean) => refreshed('project', project, secrets.setGlobalOff(project, name, off === true)))
   // Each request says whether the project's own `.env` already holds the name (where, not what).
   ipcMain.handle('secrets:requests', () => secrets.pendingRequests().map((r) => ({ ...r, inEnv: secrets.envFilesHolding(r.project, r.name) })))
-  /** Answer a session's request. Stored: the value goes to the project's store, and to its live sessions' `secrets.env`. */
+  /** Answer a session's request. Stored: the value goes to the vault, and to the live sessions' `secrets.env` it reaches. */
   ipcMain.handle('secrets:answer', (_e, id: number, value: string | null) => {
     const r = secrets.pendingRequests().find((x) => x.id === id)
     const out = secrets.answerRequest(electronCipher, id, value)
-    if (out.ok && r && value !== null) secretsFiles.refresh(r.scope === 'all' ? undefined : r.project)
+    if (out.ok && r && value !== null && !r.file) secretsFiles.refresh(r.scope, r.project)
     return out
   })
-  ipcMain.handle('secrets:answerFromEnv', (_e, id: number, file: string) => {
-    const r = secrets.pendingRequests().find((x) => x.id === id)
-    const out = secrets.answerFromEnv(electronCipher, id, file)
-    if (out.ok && r) secretsFiles.refresh(r.project)
-    return out
-  })
+  /** Answered by a `.env` that already holds it: nothing copied, the session loads that file. */
+  ipcMain.handle('secrets:answerFromEnv', (_e, id: number, file: string) => secrets.answerFromEnv(id, file))
 
   // ── The demo (decision 015) ─────────────────────────────────────────────
 
@@ -1899,11 +1901,10 @@ app.whenReady().then(() => {
 
   setInterval(() => {
     closeDeadDemo()
-    // A value a session created (secret_set): encrypted now, its plain copy already deleted.
-    for (const x of takePendingSecrets()) {
+    // A value a session created (secret_set): it waited sealed, it is encrypted for the vault now.
+    for (const x of sealedSecrets.take()) {
       secrets.setSecret(electronCipher, x.scope, x.project, x.name, x.value)
-      if (x.scope === 'studio') secrets.linkStudioSecret(x.project, x.name, true)
-      secretsFiles.refresh(x.scope === 'studio' ? undefined : x.project)
+      secretsFiles.refresh(x.scope, x.project)
     }
   }, 1500)
 
