@@ -38,7 +38,16 @@ export function Composer({
   quote = '',
   onQuote,
   attach,
+  placeholder,
+  files: joins = true,
+  autoFocus = true,
 }: {
+  /** what the empty box says, in place of the channel's */
+  placeholder?: string
+  /** whether files and images can be joined: not when the words alone go on (a message that starts a discussion) */
+  files?: boolean
+  /** the box takes the focus as it appears */
+  autoFocus?: boolean
   /** filled with how it joins files, for a drop anywhere on its pane (`DropOverlay`) */
   attach?: React.RefObject<((files: File[]) => void) | null>
   /** the channel's name, in the placeholder */
@@ -108,7 +117,10 @@ export function Composer({
     setImages((x) => x.filter((_, n) => n !== k))
     setText((t0) => withoutImage(t0, k + 1))
   }
-  useEffect(() => box.current?.focus(), [])
+  useEffect(() => {
+    if (autoFocus) box.current?.focus()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   // The box grows with what you write, up to a third of the screen — measured again when its width changes: measured
   // while its panel was still opening, narrow, it kept a wrapped placeholder's height (Theo, 2026-10-22: the chat box
   // had grown huge).
@@ -262,7 +274,7 @@ export function Composer({
               so a growing text never takes them down with it. Too narrow for both, the buttons go under it, right. */}
           <div className="flex min-w-0 flex-wrap items-start gap-1 px-2.5 py-2">
             {/* The '+' at the left, as Discord's: join a file. */}
-            <span className="flex h-10 shrink-0 items-center">
+            <span className={cn('flex h-10 shrink-0 items-center', !joins && 'hidden')}>
               <Button variant="link" size="icon-sm" type="button" title={t('conversation.attach')} aria-label={t('conversation.attach')} onClick={() => picker.current?.click()} className="group/plus">
                 <span className="grid size-6 place-items-center rounded-full bg-text-muted text-bg-frame transition-colors duration-120 group-hover/plus:bg-text-default">
                   <Plus className="size-5" />
@@ -278,7 +290,7 @@ export function Composer({
               onChange={(e) => setText(e.target.value)}
               onPaste={(e) => {
                 const files = [...e.clipboardData.files]
-                if (files.some((f) => f.type.startsWith('image/'))) {
+                if (joins && files.some((f) => f.type.startsWith('image/'))) {
                   e.preventDefault()
                   addFiles(files)
                   // Pasted by hand: the offer of the same image has no more reason to be.
@@ -307,7 +319,7 @@ export function Composer({
                 }
                 if (e.key === 'Escape' && busy) onStop()
               }}
-              placeholder={asking ? t('chatView.placeholderAsk') : channel ? t('conversation.placeholder', { channel: clip(channel, 48) }) : t('chatView.placeholder')}
+              placeholder={placeholder ?? (asking ? t('chatView.placeholderAsk') : channel ? t('conversation.placeholder', { channel: clip(channel, 48) }) : t('chatView.placeholder'))}
               className="block max-h-60 min-h-10 min-w-48 flex-1 basis-48 px-1.5 py-2 text-md text-default placeholder:truncate placeholder:text-muted"
             />
             <span className="ml-auto flex h-10 shrink-0 items-center gap-1">

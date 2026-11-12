@@ -104,8 +104,9 @@ export default function Shell({
   const shownAt = (p: Place): number => panes.findIndex((x) => samePlace(x, p))
   // A click in the sidebar: a view already on screen becomes the active one, never opened twice; else the active one goes there.
   const railGo = (p: Place): void => (shownAt(p) >= 0 ? setActive(shownAt(p)) : setPane(focus, p))
-  const openBeside = (p: Place): void => {
-    if (shownAt(p) >= 0) return setActive(shownAt(p))
+  const openBeside = (p: Place, /** a view beside that this one takes the place of */ replacing?: (b: Place) => boolean): void => {
+    const at = beside.findIndex((b) => !!replacing?.(b))
+    if (shownAt(p) >= 0 || at >= 0) return shownAt(p) >= 0 ? setActive(shownAt(p)) : (setPane(at + 1, p), setActive(at + 1))
     setBeside([...beside, p])
     setActive(panes.length)
   }
@@ -158,7 +159,6 @@ export default function Shell({
   // The projects unfolded in the sidebar, and the missions of each, the one on screen's among them.
   const { isOpen, fold, unfold, missionsOf } = useUnfolded(here)
   const talksOf = (path: string): Talk[] => talks.filter((d) => d.project === path && !(missionsOf(path) ?? []).some((m) => m.session === d.session))
-
   const openProject = (path: string): void => go(last.current[path] && projects.some((p) => p.path === path) ? last.current[path] : { kind: 'overview', project: path })
   const openChannel = (path: string, session: string): void => go({ kind: 'channel', project: path, session })
   const startDiscussion = (path: string, draft?: string): void => go({ kind: 'new', project: path, n: Date.now(), ...(draft ? { draft } : {}) })
@@ -192,7 +192,7 @@ export default function Shell({
           .then((r) => (r.source === 'repo' && r.foundation ? surface.current.openProject(project) : surface.current.openApp('setup', project)))
           .catch(() => surface.current.openProject(project)),
       openMission: (project, session) => surface.current.openChannel(project, session),
-      startDiscussion: (project, draft) => surface.current.startDiscussion(project, draft),
+      startDiscussion: (project, draft) => surface.current.startDiscussion(project, draft), askBeside: (project, message) => surface.current.openBeside({ kind: 'new', project, n: Date.now(), send: message }, (b) => (b.kind === 'new' || b.kind === 'channel') && b.project === project),
       openApp: (app, project) => surface.current.openApp(app, project),
       openAgent: (a) => surface.current.setPanel({ kind: 'agent', ...a }),
       openChanges: (c) => surface.current.setPanel({ kind: 'changes', ...c }), openFolder: (f) => surface.current.setPanel({ kind: 'folder', ...f }),
@@ -246,7 +246,7 @@ export default function Shell({
 
   // At a launch, once what waits on you and what works is known, the tabs not seen for a day close (tabs.ts).
   useTidyAtLaunch(home !== null, () => tabs.tidy((p) => samePlace(p, place) || (p.kind === 'channel' && (busyIn(home, talks, p.session) || secretsFor.has(p.session)))))
-  const views: Views = { projects, home, talks, you, missionsOf, talksOf, setPanel, renderApp, keep: tabs.keep }
+  const views: Views = { projects, home, talks, you, missionsOf, talksOf, setPanel, renderApp, keep: tabs.keep, shown: panes }
   const nameOf = (path: string): string => projects.find((p) => p.path === path)?.name ?? ''
   const setupProject = setup ? projects.find((p) => p.path === setup.project) : undefined
 

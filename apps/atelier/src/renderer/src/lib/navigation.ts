@@ -22,6 +22,8 @@ export const navigation: {
     openMission: (project: string, session: string) => void
     /** a fresh discussion: a mission is born from one, by @mission, never made directly; `draft`, its first words written in its box */
     startDiscussion: (project: string, draft?: string) => void
+    /** a fresh discussion that starts on this message, beside what is on screen (a page that asks me for something stays in view) */
+    askBeside?: (project: string, message: string) => void
     openApp: (app: AppId, project?: string) => void
     /** a subagent's thread, in the right panel (GLOSSARY.md, 'Thread') */
     openAgent?: (a: { chatKey: string; project: string; cwd: string; callId: string; type?: string; task?: string; at?: string }) => void

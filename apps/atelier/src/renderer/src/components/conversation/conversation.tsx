@@ -18,7 +18,7 @@ import { useTeamView } from './teamNow'
 type SessionState = { key: string; folder: string; session: string; alive: boolean; cwd: string }
 
 /** What the window shows: a project's current discussion, a past one, or a fresh one. `n` makes a repeat count. */
-export type DiscussionTarget = { project: string; session: string | null; fresh: boolean; n: number; /** a fresh one's first words, written in its box */ draft?: string }
+export type DiscussionTarget = { project: string; session: string | null; fresh: boolean; n: number; /** a fresh one's first words, written in its box */ draft?: string; /** a fresh one's first message, sent as it starts */ send?: string }
 
 /**
  * The 'new discussion' already started, by its request's number: coming back to the page
@@ -26,6 +26,11 @@ export type DiscussionTarget = { project: string; session: string | null; fresh:
  * another (Theo, 2026-10-15: changing page must not cut the conversation).
  */
 let freshStarted = -1
+/**
+ * A fresh discussion's first message (`send`), by its session once known: the view of the fresh one gives way to its
+ * channel's at once, and the channel's sends it, as if typed in its box — the thread there shows it, and keeps it.
+ */
+const firstMessage = new Map<string, string>()
 
 /**
  * A discussion or a mission, in its desktop window (langage.md, 'The desktop'): the discussion's session, its
@@ -73,7 +78,16 @@ export default function Conversation({
     return () => clearInterval(timer)
   }, [project?.path, target?.n])
 
+  // A discussion that starts on a message (asked from a page): sent by the channel's view, once its session runs.
   useEffect(() => {
+    const text = d?.session ? firstMessage.get(d.session) : undefined
+    if (!text || target?.fresh || !d?.alive || !d.key) return
+    firstMessage.delete(d.session)
+    void window.atelier.chat.send(d.key, text)
+  }, [d?.alive, d?.key, d?.session])
+
+  useEffect(() => {
+    if (target?.fresh && target.send && d?.session && !firstMessage.has(d.session)) firstMessage.set(d.session, target.send)
     // A fresh discussion's first words, in its box before the channel takes its place: written under its session's keys.
     if (target?.fresh && target.draft && d?.key && d.session) seedDraft([`${d.key}:`, `${d.key}:${d.session}`], target.draft)
     onSession(d?.session || null)
