@@ -321,3 +321,15 @@ describe("a ticket's PRs in their own table", () => {
     expect(columns.filter((c) => /^pr(_|$)/.test(c))).toEqual([])
   })
 })
+
+describe("a discussion's given title", () => {
+  it('joins the discussions already there, empty: their transcript still names them', () => {
+    const d = new DatabaseSync(':memory:')
+    migrate(d, STEP_NAMES.indexOf('a discussion keeps the title it was given'))
+    d.prepare("insert into discussion (session, project, created_at) values ('s1', '/p', '2026-11-03')").run()
+    migrate(d)
+    expect(d.prepare('select session, title from discussion').all()).toEqual([{ session: 's1', title: '' }])
+    d.prepare("update discussion set title = 'Coupon en centimes' where session = 's1'").run()
+    expect(d.prepare('select title from discussion').get()).toEqual({ title: 'Coupon en centimes' })
+  })
+})

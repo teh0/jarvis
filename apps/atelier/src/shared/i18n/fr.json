@@ -213,7 +213,16 @@
       "body": "Je l'arrête et elle sort de la liste. Sa conversation reste dans l'historique de Claude.",
       "confirm": "Supprimer la discussion"
     },
-    "failed": "Je n'ai pas pu la supprimer : {{reason}}"
+    "failed": "Je n'ai pas pu la supprimer : {{reason}}",
+    "rename": {
+      "action": "Renommer…",
+      "heading": "Renommer la discussion",
+      "label": "Son nom dans la liste",
+      "confirm": "Renommer",
+      "empty": "Le nom est vide.",
+      "long": "Trop long pour la liste : 60 caractères au plus.",
+      "taken": "Une autre discussion du projet s'appelle déjà « {{name}} »."
+    }
   },
   "mcpAlerts": {
     "line": "{{server}} n'est pas branché dans cette session",

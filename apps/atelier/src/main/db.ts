@@ -1301,6 +1301,12 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
     name: 'a secret request can be for every project',
     run: (d) => addColumn(d, 'secret_request', 'scope', "text not null default 'project'"),
   },
+  {
+    // A discussion's title said by Jarvis (2026-11-12, « plusieurs conversations portent le même nom »): named by its
+    // session (the conversation_title tool) or renamed by the person; '' reads the transcript's, as before.
+    name: 'a discussion keeps the title it was given',
+    run: (d) => addColumn(d, 'discussion', 'title', "text not null default ''"),
+  },
 ]
 
 /** A folder's GitHub repo, `owner/name`, from its `origin`; '' when it has none. */
@@ -1849,13 +1855,19 @@ export function recordDiscussion(session: string, project: string): void {
   open(dbPath()).prepare('insert or ignore into discussion (session, project, created_at) values (?, ?, ?)').run(session, project, new Date().toISOString())
 }
 
-/** Every discussion, newest first. */
-export function discussionsAll(): { session: string; project: string; created_at: string }[] {
-  return open(dbPath()).prepare('select session, project, created_at from discussion order by created_at desc').all() as {
+/** Every discussion, newest first; `title` the one it was given, '' when its transcript's is shown. */
+export function discussionsAll(): { session: string; project: string; created_at: string; title: string }[] {
+  return open(dbPath()).prepare('select session, project, created_at, title from discussion order by created_at desc').all() as {
     session: string
     project: string
     created_at: string
+    title: string
   }[]
+}
+
+/** A discussion renamed by the person (its row's title, as the conversation_title tool writes it). */
+export function setDiscussionTitle(session: string, title: string): void {
+  open(dbPath()).prepare('update discussion set title = ? where session = ?').run(title, session)
 }
 
 /** Requests a session left for Jarvis (a discussion asking to start a ticket, or to open the setup), not yet acted on. */

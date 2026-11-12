@@ -386,10 +386,11 @@ const atelier = {
     ipcRenderer.on('plan:changed', h)
     return () => ipcRenderer.off('plan:changed', h)
   },
-  /** A mission or a discussion deleted from a right click: what its folder would lose, then the deletion itself. */
+  /** A mission or a discussion deleted from a right click: what its folder would lose, then the deletion itself; a discussion renamed. */
   channel: {
     risk: (project: string, session: string): Promise<{ folder: string; uncommitted: number; localCommits: number }> => ipcRenderer.invoke('channel:risk', project, session),
     delete: (project: string, session: string, force = false): Promise<{ ok: boolean; reason: string }> => ipcRenderer.invoke('channel:delete', project, session, force),
+    rename: (project: string, session: string, title: string): Promise<{ ok: boolean; reason: string }> => ipcRenderer.invoke('channel:rename', project, session, title),
   },
   /** The Claude accounts, one picked in Settings (main/claudeAccounts.ts). */
   claude: {

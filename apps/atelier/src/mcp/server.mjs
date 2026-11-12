@@ -21,6 +21,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { execFileSync } from 'node:child_process'
 import { writeFileSync, readFileSync, existsSync, rmSync, mkdirSync, readdirSync } from 'node:fs'
 import { join, dirname, resolve } from 'node:path'
+import { homedir } from 'node:os'
 // The one rule for a shipment's links, shared with the screen (bundled with this file by build:mcp).
 import { checkShipmentLinks, shipmentLinksOf } from '../shared/shipmentLinks.mjs'
 import { ANSWERS, PREVIEWS } from '../shared/questionForms.mjs'
@@ -31,6 +32,7 @@ import { linkEnvs } from '../shared/envLinks.mjs'
 import { envFileTarget } from '../shared/envFile.mjs'
 import { committedAfterCode, tickBox } from '../shared/planBoxes.mjs'
 import { checkGalleryItem, insertGalleryItem, MAX_GALLERY_BYTES } from '../shared/gallery.mjs'
+import { checkDiscussionTitle, discussionTitle, MAX_DISCUSSION_TITLE } from '../shared/discussionTitle.mjs'
 
 const arg = (name) => {
   const i = process.argv.indexOf(`--${name}`)
@@ -124,6 +126,37 @@ const screenRequest = (step, note) =>
   db.prepare('insert into verdict (ticket, session, step, verdict, note, at) values (?, ?, ?, ?, ?, ?)').run(
     TICKET, SESSION, step, 'requested', note, now(),
   )
+
+/** Where Claude Code keeps a session's transcript, as main/transcript.ts finds it; null before it's written. */
+const transcriptOf = (session) => {
+  for (const home of [process.env.CLAUDE_CONFIG_DIR, join(homedir(), '.claude')].filter(Boolean)) {
+    try {
+      for (const d of readdirSync(join(home, 'projects'))) {
+        const p = join(home, 'projects', d, `${session}.jsonl`)
+        if (existsSync(p)) return p
+      }
+    } catch {
+      /* no projects folder */
+    }
+  }
+  return null
+}
+
+/** The titles the project's other discussions show (missions aside): the one each was given, else its transcript's. */
+const otherTitles = () =>
+  db
+    .prepare('select session, title from discussion where project = ? and session != ? and session not in (select session from mission) order by created_at')
+    .all(PROJECT, SESSION)
+    .map((r) => {
+      if (r.title) return r.title
+      const path = transcriptOf(r.session)
+      try {
+        return path ? discussionTitle(readFileSync(path, 'utf8').split('\n')) : ''
+      } catch {
+        return ''
+      }
+    })
+    .filter(Boolean)
 
 /** "BAS-12": same derivation as shared/format.ts (shortId). */
 const displayIdOf = (t) => {
@@ -461,6 +494,17 @@ const TOOLS = [
     name: 'project_list',
     description: "Jarvis's projects: name, folder, and how many tickets each has on its board. To answer about another project, or to name the right one.",
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+  },
+  {
+    name: 'conversation_title',
+    description:
+      "Name this conversation in the person's list. Its concrete subject — what, and which part —, 3 to 6 words in the person's language; never a generic label (« Project design », « Various questions »). Refused when another conversation of the project already has it; the answer lists the others' titles.",
+    inputSchema: {
+      type: 'object',
+      properties: { title: { type: 'string', description: `${MAX_DISCUSSION_TITLE} characters at most` } },
+      required: ['title'],
+      additionalProperties: false,
+    },
   },
   {
     name: 'screen_open',
@@ -967,7 +1011,7 @@ const server = new Server(
 /* One Jarvis, whatever it's asked (Theo, 2026-10-13): a discussion — a mission's brain among them — and the
    setup get the same tools; the skill it follows makes the job. */
 const JARVIS_TOOLS = [
-  'ask', 'ticket_pr', 'project_list', 'screen_open', 'notify',
+  'ask', 'ticket_pr', 'project_list', 'screen_open', 'notify', 'conversation_title',
   'setup_open', 'secret_request', 'secret_list', 'secret_set',
   'ticket_read', 'plan_write', 'plan_section', 'plan_check', 'preview', 'device',
   'demo_plan', 'demo_step', 'demo_summary', 'project_sketch', 'mission_read', 'mission_write', 'mission_ticket',
@@ -1666,6 +1710,20 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       if (rows.length === 0) return textResult('Jarvis has no project.')
       const home = PROJECT
       return textResult(rows.map((r) => `${r.name} — ${r.path} — ${r.tickets} ticket(s)${r.path === home ? ' (this session)' : ''}`).join('\n'))
+    }
+
+    case 'conversation_title': {
+      if (!SESSION || !PROJECT) return textResult('No conversation for this session.', true)
+      if (db.prepare('select 1 from mission where session = ?').get(SESSION))
+        return textResult("This conversation is a mission: its title is the mission's (mission_write).", true)
+      const others = otherTitles()
+      const listed = others.length ? `\nThe project's other conversations: ${others.map((x) => `« ${x} »`).join(', ')}.` : ''
+      const r = checkDiscussionTitle(a.title, others)
+      if (r.error) return textResult(`Refused: ${r.message}.${listed}`, true)
+      db.prepare('insert into discussion (session, project, created_at, title) values (?, ?, ?, ?) on conflict(session) do update set title = excluded.title').run(
+        SESSION, PROJECT, now(), r.title,
+      )
+      return textResult(`Named « ${r.title} ».${listed}`)
     }
 
     case 'screen_open': {

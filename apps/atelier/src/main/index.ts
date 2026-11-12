@@ -18,7 +18,7 @@ import {
   localTicket,
   figmaFiles, addFigmaFile, removeFigmaFile, setPrState,
   sessionFor,
-  recordDiscussion, discussionsAll, markVerdictHandled, pendingScreenRequests, answerRequest,
+  recordDiscussion, discussionsAll, setDiscussionTitle, markVerdictHandled, pendingScreenRequests, answerRequest,
   takePendingSecrets,
 } from './db.js'
 import type { Ask, RunRow, TicketRow } from '../shared/entities.js'
@@ -181,7 +181,7 @@ import type { BoardState, HomeData, HomeMission, HomeTicket } from '../shared/ho
 import { watchClipboardImages } from './clipboardImages.js'
 import { maskable } from '../shared/redact.js'
 import { makeScanner, transcriptsUnder } from './leaks.js'
-import { discussionTitle } from '../shared/discussionTitle.js'
+import { checkDiscussionTitle, discussionTitle } from '../shared/discussionTitle.mjs'
 import { setStudioGuardrails } from '../shared/demo.js'
 import { pluginDir, mcpServerPath, jarvisMap } from './plugin.js'
 import { adoptLoginPath } from './shellPath.js'
@@ -226,7 +226,8 @@ const savedConversation = (folderId: string): string => {
   }
 }
 
-/** A discussion's title from its transcript — Claude Code's own, or its first words —, kept while the file stays the same. */
+/** A discussion's title from its transcript — Claude Code's own, or its first words —, kept while the file stays the same;
+ *  the one it was given (its row's `title`) comes before. */
 const discussionTitleOf = (path: string): string =>
   transcript.remembered(`title:${transcript.fileKey(path)}`, () => discussionTitle(readFileSync(path, 'utf8').split('\n')))
 
@@ -1140,7 +1141,7 @@ app.whenReady().then(() => {
       let updated = r.created_at
       try {
         // Kept while its transcript stays the same: the home asks every four seconds.
-        title = discussionTitleOf(path)
+        title = r.title || discussionTitleOf(path)
         updated = statSync(path).mtime.toISOString()
       } catch {
         /* being written: next read */
@@ -1579,16 +1580,16 @@ app.whenReady().then(() => {
         const key = DISCUSSION_KEY(p.slug, m.session)
         out.set(key, { key, session: m.session, project: p.path, projectName: p.name, title: m.title, mission: { number: m.number, status: m.status }, live: chat.isOpen(key) })
       }
-    const recorded = new Map(discussionsAll().map((r) => [r.session, r.project]))
+    const recorded = new Map(discussionsAll().map((r) => [r.session, r]))
     for (const key of chat.keys()) {
       if (out.has(key) || !key.endsWith(':discussion')) continue
       const session = chat.sessionOf(key)
-      const p = projects.find((x) => x.path === recorded.get(session))
+      const p = projects.find((x) => x.path === recorded.get(session)?.project)
       if (!p || DISCUSSION_KEY(p.slug, session) !== key) continue
       const path = transcript.transcriptPath(session)
       let title = ''
       try {
-        title = path ? discussionTitleOf(path) : ''
+        title = recorded.get(session)?.title || (path ? discussionTitleOf(path) : '')
       } catch {
         /* not written yet */
       }
@@ -2150,6 +2151,24 @@ app.whenReady().then(() => {
     } else deleteDiscussion(session)
     return { ok: true, reason: '' }
   })
+  /** A discussion renamed by the person (its right click): the same rule as its session's conversation_title. */
+  ipcMain.handle('channel:rename', (_e, project: string, session: string, title: string): { ok: boolean; reason: string } => {
+    const others = discussionsAll()
+      .filter((r) => r.project === project && r.session !== session && !missionOfSession(r.session))
+      .map((r) => {
+        const path = transcript.transcriptPath(r.session)
+        try {
+          return r.title || (path ? discussionTitleOf(path) : '')
+        } catch {
+          return ''
+        }
+      })
+      .filter(Boolean)
+    const r = checkDiscussionTitle(title, others)
+    if (r.error) return { ok: false, reason: tr(`channelMenu.rename.${r.error}`, { name: r.twin ?? '' }) }
+    setDiscussionTitle(session, r.title)
+    return { ok: true, reason: '' }
+  })
   /** End a conversation's task: its session stops (its transcript stays; it resumes when reopened). */
   ipcMain.handle('tasks:end', (_e, key: string) => {
     if (key && sessions.alive().includes(key)) sessions.close(key)
@@ -2256,7 +2275,7 @@ app.whenReady().then(() => {
       let updated = r.created_at
       try {
         // Kept while its transcript stays the same: the home asks every four seconds.
-        title = discussionTitleOf(path)
+        title = r.title || discussionTitleOf(path)
         updated = statSync(path).mtime.toISOString()
       } catch {
         /* unreadable: its first date */

@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'
-import { Trash2 } from '@/components/ui/icons'
+import { Pencil, Trash2 } from '@/components/ui/icons'
+import { Input } from '@/components/ui/input'
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 
@@ -12,6 +13,7 @@ type Risk = { folder: string; uncommitted: number; localCommits: number }
  * propose rien… il faudrait pouvoir supprimer une mission avec le worktree »): « Supprimer… », confirmed in a dialog
  * that says what goes — a mission's folder, its tickets not shipped, the conversation out of the list — and what stays:
  * its branch and commits, its transcript. Changes never committed in the folder are said, and lost only once ticked.
+ * A discussion also « Renommer… » (2026-11-12, « plusieurs conversations portent le même nom »): the name it shows.
  */
 export function ChannelMenu({ project, session, kind, name, onDeleted, children }: { project: string; session: string; kind: 'mission' | 'discussion'; name: string; onDeleted: () => void; children: React.ReactNode }): React.JSX.Element {
   const [asking, setAsking] = useState(false)
@@ -19,6 +21,7 @@ export function ChannelMenu({ project, session, kind, name, onDeleted, children 
   const [lose, setLose] = useState(false)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState('')
+  const [renaming, setRenaming] = useState(false)
   const ask = (): void => {
     setAsking(true)
     setLose(false)
@@ -48,12 +51,19 @@ export function ChannelMenu({ project, session, kind, name, onDeleted, children 
           <div>{children}</div>
         </ContextMenuTrigger>
         <ContextMenuContent>
+          {kind === 'discussion' && (
+            <ContextMenuItem onSelect={() => setRenaming(true)}>
+              <Pencil />
+              {t('channelMenu.rename.action')}
+            </ContextMenuItem>
+          )}
           <ContextMenuItem variant="destructive" onSelect={ask}>
             <Trash2 />
             {words.delete}
           </ContextMenuItem>
         </ContextMenuContent>
       </ContextMenu>
+      {renaming && <RenameDialog project={project} session={session} name={name} onClose={() => setRenaming(false)} />}
       <Dialog open={asking} onOpenChange={(o) => !busy && setAsking(o)}>
         <DialogContent heading={words.delete} className="w-dialog" bodyClassName="gap-3">
           <div className="flex min-w-0 flex-col gap-1.5">
@@ -84,5 +94,52 @@ export function ChannelMenu({ project, session, kind, name, onDeleted, children 
         </DialogContent>
       </Dialog>
     </>
+  )
+}
+
+/** A discussion's new name, typed where its old one stood, checked by Jarvis as its session's own (main: channel:rename). */
+function RenameDialog({ project, session, name, onClose }: { project: string; session: string; name: string; onClose: () => void }): React.JSX.Element {
+  const [value, setValue] = useState(name)
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState('')
+  const save = (e: React.FormEvent): void => {
+    e.preventDefault()
+    if (value.trim() === name) return onClose()
+    setBusy(true)
+    void window.atelier.channel.rename(project, session, value).then((r) => {
+      setBusy(false)
+      if (!r.ok) return setFailed(r.reason)
+      onClose()
+    })
+  }
+  return (
+    <Dialog open onOpenChange={(o) => !o && !busy && onClose()}>
+      <DialogContent heading={t('channelMenu.rename.heading')} className="w-dialog" bodyClassName="gap-3">
+        <form onSubmit={save} className="flex flex-col gap-3">
+          <DialogTitle className="text-sm font-medium text-default">{t('channelMenu.rename.label')}</DialogTitle>
+          <DialogDescription className="sr-only">{name}</DialogDescription>
+          <Input
+            autoFocus
+            value={value}
+            maxLength={60}
+            aria-invalid={!!failed}
+            onFocus={(e) => e.currentTarget.select()}
+            onChange={(e) => {
+              setValue(e.target.value)
+              setFailed('')
+            }}
+          />
+          {failed && <p className="text-xs text-danger-text">{failed}</p>}
+          <div className="flex justify-end gap-2 pt-1">
+            <Button type="button" variant="secondary" size="xs" disabled={busy} onClick={onClose}>
+              {t('common.cancel')}
+            </Button>
+            <Button type="submit" size="xs" disabled={busy || !value.trim()}>
+              {t('channelMenu.rename.confirm')}
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
   )
 }
