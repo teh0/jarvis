@@ -66,6 +66,11 @@ type Live = {
    * counted against that snapshot and said to the screen as a `jarvis` record `turn` (shared/chat.ts, `turns`).
    */
   turn: { uuid: string; at: string; snapshot: TreeSnapshot | null } | null
+  /**
+   * What you sent while it worked and it hasn't read yet, by uuid: the records the screen got. A reading of the
+   * conversation gives them again — the transcript has nothing of them until they're read (shared/chat.ts, `landWaiting`).
+   */
+  waiting: Map<string, ChatRecord>
   /** Its MCP servers as last replaced live (`setMcpServers`); null: those of its MCP file, as it started. */
   mcpNow: Record<string, unknown> | null
   onRecord: (r: ChatRecord) => void
@@ -170,7 +175,7 @@ function setMcpAlerts(key: string, next: McpAlert[]): void {
 export function open(key: string, spec: ChatSpec, onRecord: (r: ChatRecord) => void, onExit: () => void): void {
   const was = live.get(key)
   if (was?.q) was.q.close()
-  live.set(key, { spec, q: null, push: null, busy: false, background: [], waitingOn: new Set(), taskCalls: new Map(), turn: null, mcpNow: null, onRecord, onExit })
+  live.set(key, { spec, q: null, push: null, busy: false, background: [], waitingOn: new Set(), taskCalls: new Map(), turn: null, waiting: new Map(), mcpNow: null, onRecord, onExit })
 }
 
 function start(key: string, c: Live): void {
@@ -223,8 +228,13 @@ function start(key: string, c: Live): void {
             const server = b.type === 'tool_result' && b.is_error && b.tool_use_id ? mcpCalls.get(b.tool_use_id) : undefined
             if (server && refusedToken(typeof b.content === 'string' ? b.content : JSON.stringify(b.content ?? ''))) setMcpAlerts(key, alertsAfterRefusal(mcpAlertsOf(key), server))
           }
+        // A message it took from its queue: read, it waits no more (shared/chat.ts, `landWaiting`, says how it's known).
+        const life = m as { type: string; command_uuid?: string; state?: string }
+        if (life.type === 'command_lifecycle' && life.command_uuid && life.state !== 'queued') c.waiting.delete(life.command_uuid)
         if (m.type === 'result') {
           c.busy = false
+          // The screen puts what still waits in the thread at the turn's end: so does a reading.
+          c.waiting.clear()
           // The turn ends: what it changed, by git's count.
           const turn = c.turn
           c.turn = null
@@ -279,6 +289,7 @@ function start(key: string, c: Live): void {
         c.waitingOn.clear()
         c.taskCalls.clear()
         c.turn = null
+        c.waiting.clear()
         c.onRecord({ type: 'jarvis', event: 'idle' })
       }
     }
@@ -323,7 +334,7 @@ export function send(key: string, text: string, images: { mediaType: string; dat
   // the AI reads the screen where the person points to it.
   const image = (i: { mediaType: string; data: string }) => ({ type: 'image' as const, source: { type: 'base64' as const, media_type: i.mediaType as 'image/png', data: i.data } })
   const content = interleave(text, images.length).map((p) => ('image' in p ? image(images[p.image]) : { type: 'text' as const, text: p.text }))
-  // Sent while it works: queued by the session, read later — the screen says it waits.
+  // Sent while it works: queued by the session, read at its next step — the screen shows it waiting above the box.
   const queued = c.busy
   const uuid = randomUUID()
   const at = new Date().toISOString()
@@ -343,7 +354,9 @@ export function send(key: string, text: string, images: { mediaType: string; dat
   c.busy = true
   // The SDK doesn't echo what it's sent: the screen gets the message from here, under the uuid
   // the transcript will keep.
-  c.onRecord({ type: 'user', uuid, timestamp: at, message: { role: 'user', content }, ...(queued ? { queued: true } : {}) })
+  const said: ChatRecord = { type: 'user', uuid, timestamp: at, message: { role: 'user', content }, ...(queued ? { queued: true } : {}) }
+  if (queued) c.waiting.set(uuid, said)
+  c.onRecord(said)
   c.onRecord({ type: 'jarvis', event: 'busy' })
   c.push?.({ type: 'user', uuid, message: { role: 'user', content }, parent_tool_use_id: null, origin: { kind: 'human' } } as SDKUserMessage)
   return true
@@ -449,6 +462,7 @@ export function halt(key: string): void {
   c.background = []
   c.waitingOn.clear()
   c.turn = null
+  c.waiting.clear()
   stoppedOnScreen(c)
   q.close()
   stopOrphanRuns(c.spec.session, new Date().toISOString())
@@ -480,7 +494,11 @@ export const isBusy = (key: string): boolean => {
   return !!c && (c.busy || c.background.length > 0)
 }
 export const sessionOf = (key: string): string => live.get(key)?.spec.session ?? ''
+/** What you sent while it worked and it hasn't read yet, as the screen got it: given again with a reading. */
+export const waitingOf = (key: string): ChatRecord[] => [...(live.get(key)?.waiting.values() ?? [])]
 export const keys = (): string[] => [...live.keys()]
+
+const isQueuedCommand = (r: ChatRecord): boolean => r.type === 'attachment' && (r.attachment as { type?: string } | undefined)?.type === 'queued_command'
 
 /** A transcript line, light enough for the screen: the message, a tool's answer cut to its start. */
 const RESULT_CHARS = 4000
@@ -504,6 +522,8 @@ function slim(r: ChatRecord): ChatRecord {
     isCompactSummary: r.isCompactSummary,
     timestamp: r.timestamp,
     message: message ? { ...message, content } : undefined,
+    // A message you sent while I worked, read mid-turn: the transcript keeps it so, where it was read.
+    ...(isQueuedCommand(r) ? { attachment: r.attachment } : {}),
   }
 }
 
@@ -554,7 +574,7 @@ export function history(session: string, mask: string[] = []): ChatRecord[] {
           }
         })
         .filter((r): r is ChatRecord => r !== null)
-        .filter((r) => r.type === 'user' || r.type === 'assistant' || r.type === 'system')
+        .filter((r) => r.type === 'user' || r.type === 'assistant' || r.type === 'system' || isQueuedCommand(r))
         .map(slim),
       mask,
     )

@@ -34,7 +34,8 @@ export type Todo = { content: string; status: 'pending' | 'in_progress' | 'compl
 export type ChatItem =
   /** `images`: what you sent, as data URLs, shown in your message; `at`: when it was said (ISO) */
   /** `uuid`: the record's, by which a turn's facts (`turns`) find the message that began it */
-  | { kind: 'you'; id: string; text: string; images: string[]; pending?: boolean; at?: string; uuid?: string }
+  /** `joined`: sent while I worked and read between two of my actions: it joined my turn, it began none */
+  | { kind: 'you'; id: string; text: string; images: string[]; joined?: boolean; at?: string; uuid?: string }
   | { kind: 'ai'; id: string; text: string; at?: string }
   /** `seconds`: how long it took, when the records say it (`thinkingSince`); none when they don't */
   | { kind: 'thinking'; id: string; text: string; seconds?: number }
@@ -63,6 +64,11 @@ export type ChatState = {
   streaming: string
   /** a turn is running */
   busy: boolean
+  /**
+   * What you sent while I worked and I haven't read yet, in the order sent: shown above the box, not in the thread,
+   * until I read it — then it takes its place in the thread, where I read it (`landWaiting`).
+   */
+  waiting: Extract<ChatItem, { kind: 'you' }>[]
   /** records already read, by uuid: a message never shows twice */
   seen: Set<string>
   /** Claude Code's task list (TaskCreate, TaskUpdate), shown as one card that updates */
@@ -105,6 +111,7 @@ export const newChat = (): ChatState => ({
   agents: new Map(),
   streaming: '',
   busy: false,
+  waiting: [],
   seen: new Set(),
   tasks: [],
   taskCard: null,
@@ -177,6 +184,48 @@ const textOf = (content: unknown): string => {
     .map((c) => (c && typeof c === 'object' && (c as Json).type === 'text' ? String((c as Json).text ?? '') : ''))
     .filter(Boolean)
     .join('\n')
+}
+
+/**
+ * What a message says: its words and its images (data URLs). The line Claude Code adds to name an image it kept
+ * (`[Image: source: …]`) is the thumbnail's, not words. Words cut by images placed in them (shared/inlineImages.ts:
+ * each image right after its `[Image N]`) join again as they were written; other text blocks, a line apart.
+ */
+function wordsOf(content: unknown): { said: string; images: string[] } {
+  const blocks = Array.isArray(content) ? (content as Json[]) : null
+  const said = (blocks
+    ? blocks.reduce((acc: { text: string; cut: boolean }, b) => (b.type === 'image' ? { ...acc, cut: true } : b.type === 'text' ? { text: acc.text ? `${acc.text}${acc.cut ? '' : '\n'}${String(b.text ?? '')}` : String(b.text ?? ''), cut: false } : acc), { text: '', cut: false }).text
+    : textOf(content))
+    .replace(/^\[Image(: source: [^\n]*| #\d+)\]\s*$/gm, '')
+    .trim()
+  const images = blocks
+    ? blocks
+        .filter((b) => b.type === 'image')
+        .map((b) => (b.source ?? {}) as Json)
+        .filter((x) => x.type === 'base64' && x.data)
+        .map((x) => `data:${String(x.media_type ?? 'image/png')};base64,${String(x.data)}`)
+    : []
+  return { said, images }
+}
+
+/**
+ * A message that waited above the box was read: it leaves the waiting ones and takes its place at the end of the
+ * thread — after what I did before reading it. `joined`: read mid-turn, so it began no turn of its own.
+ *
+ * How I know it was read (tried on 2026-11-12, Claude Code 2.1.287, SDK 0.3.296): a message pushed while a turn runs
+ * is queued by the session, which says so on the SDK's stream as a `command_lifecycle` record (`command_uuid`: the uuid
+ * Jarvis gave it, `state: 'queued'`), then — when it takes it, right after the answer of the tool under way, or at the
+ * next turn's start — the same record with `state: 'started'`; `completed` at the turn's end. (The record isn't in the
+ * SDK's types yet.) The transcript keeps no `user` line for a message read mid-turn: an `attachment` of type
+ * `queued_command`, at the point it was read, whose `source_uuid` is that uuid. Both are read here; the turn's end
+ * (`idle`) lands whatever still waits, should neither come.
+ */
+function landWaiting(s: ChatState, uuid: string, joined: boolean): void {
+  const item = uuid ? s.waiting.find((w) => w.uuid === uuid) : undefined
+  if (!item) return
+  s.waiting = s.waiting.filter((w) => w !== item)
+  if (joined) item.joined = true
+  put(s, s.items, item)
 }
 
 /** An item's id, counted per conversation: the same transcript read again gives the same ids, so a
@@ -321,18 +370,15 @@ export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
   const at = typeof r.timestamp === 'string' && r.timestamp ? { at: r.timestamp } : {}
   const ts = at.at ? Date.parse(at.at) : NaN
   // Whatever isn't a thought ends the thinking that may follow: it begins now.
-  if (Number.isFinite(ts) && !r.parent_tool_use_id && r.type !== 'assistant' && r.type !== 'stream_event') s.thinkingSince = ts
+  if (Number.isFinite(ts) && !r.parent_tool_use_id && r.type !== 'assistant' && r.type !== 'stream_event' && r.queued !== true) s.thinkingSince = ts
   switch (r.type) {
     case 'jarvis': {
       if (r.event === 'busy') s.busy = true
       if (r.event === 'idle') {
         s.busy = false
         s.streaming = ''
-        for (const i of s.items)
-          if (i.kind === 'you' && i.pending) {
-            i.pending = false
-            touch(s, i)
-          }
+        // The turn is over: what still waits is read next, as the next turn's first words — in the thread now.
+        for (const w of s.waiting) landWaiting(s, String(w.uuid ?? ''), false)
       }
       if (r.event === 'error') put(s, s.items, { kind: 'note', id: nextId(s), text: String(r.text ?? ''), tone: 'error' })
       if (r.event === 'note') put(s, s.items, { kind: 'note', id: nextId(s), text: String(r.text ?? ''), tone: 'info' })
@@ -397,21 +443,7 @@ export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
           if (agent && !/^Async agent launched/i.test(call.result)) landUsage(agent, textOf(b.content), ts)
           touch(s, call)
         }
-      // The line Claude Code adds to name the image it kept (`[Image: source: …]`) is the thumbnail's, not words.
-      // Words cut by images placed in them (shared/inlineImages.ts: each image right after its `[Image N]`) join again
-      // as they were written; other text blocks, a line apart.
-      const said = (Array.isArray(content)
-        ? (content as Json[]).reduce((acc: { text: string; cut: boolean }, b) => (b.type === 'image' ? { ...acc, cut: true } : b.type === 'text' ? { text: acc.text ? `${acc.text}${acc.cut ? '' : '\n'}${String(b.text ?? '')}` : String(b.text ?? ''), cut: false } : acc), { text: '', cut: false }).text
-        : textOf(content))
-        .replace(/^\[Image(: source: [^\n]*| #\d+)\]\s*$/gm, '')
-        .trim()
-      const images = Array.isArray(content)
-        ? (content as Json[])
-            .filter((b) => b.type === 'image')
-            .map((b) => (b.source ?? {}) as Json)
-            .filter((x) => x.type === 'base64' && x.data)
-            .map((x) => `data:${String(x.media_type ?? 'image/png')};base64,${String(x.data)}`)
-        : []
+      const { said, images } = wordsOf(content)
       if (r.parent_tool_use_id) return s
       // A subagent that worked in the background came back: the session gets its report as this message. Its block
       // takes it — the same on a reading of the transcript as live, where the SDK's task_notification said it first.
@@ -425,12 +457,34 @@ export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
         for (const a of keptAnswersIn(said)) answerKept(s, a.qid, a.answer)
         put(s, s.items, { kind: 'note', id: nextId(s), text: `jarvis:${said.trim().slice(FROM_JARVIS.trim().length).trim()}`, tone: 'info' })
       }
-      else if ((said.trim() && !NOT_SAID.test(said) && !KICKOFF.test(said)) || images.length > 0)
-        // Sent while Jarvis works: it waits in the session's queue, read between two of its actions or at
-        // its turn's end — said so, not shown as read (Theo, 2026-10-19).
-        put(s, s.items, { kind: 'you', id: nextId(s), text: said.trim(), images, pending: r.queued === true, ...at, ...(uuid ? { uuid } : {}) })
+      else if ((said.trim() && !NOT_SAID.test(said) && !KICKOFF.test(said)) || images.length > 0) {
+        const item: ChatItem = { kind: 'you', id: nextId(s), text: said.trim(), images, ...(r.joined === true ? { joined: true } : {}), ...at, ...(uuid ? { uuid } : {}) }
+        // Sent while I work: it waits in the session's queue, above the box, until I read it (Theo, 2026-11-12: not in
+        // the thread at the wrong place, as if read).
+        if (r.queued === true) {
+          s.waiting = [...s.waiting, item]
+          touch(s, item)
+        } else put(s, s.items, item)
+      }
       if (/^\s*\[Request interrupted/.test(said)) put(s, s.items, { kind: 'note', id: nextId(s), text: 'interrupted', tone: 'info' })
       return s
+    }
+    case 'command_lifecycle': {
+      // The session took a message you sent from its queue: I read it now (see `landWaiting`).
+      if (r.state === 'started' || r.state === 'completed') landWaiting(s, String(r.command_uuid ?? ''), s.busy)
+      return s
+    }
+    case 'attachment': {
+      // The transcript's trace of a message read mid-turn, where it was read: the waiting one lands, or, on a reading,
+      // it's said here as any message — under the uuid it was sent with, so never twice.
+      const a = (r.attachment as Json | undefined) ?? {}
+      if (a.type !== 'queued_command') return s
+      const sent = typeof a.source_uuid === 'string' ? a.source_uuid : ''
+      if (sent && s.waiting.some((w) => w.uuid === sent)) {
+        landWaiting(s, sent, true)
+        return s
+      }
+      return reduceChat(s, { type: 'user', uuid: sent || undefined, timestamp: r.timestamp, message: { role: 'user', content: a.prompt }, joined: true })
     }
     case 'system': {
       // A subagent's progress while it works: its last tool, its tools, its tokens, its time.

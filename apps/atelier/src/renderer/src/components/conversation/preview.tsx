@@ -9,6 +9,7 @@ import { COLUMN, type FeedMark, INDENT, type Ctx, useLinks } from '@/components/
 import { TypingLine } from '@/components/conversation/agents'
 import { BackToPresent, Stream } from '@/components/conversation/stream'
 import { Composer, Wizz } from '@/components/conversation/composer'
+import { Waiting } from '@/components/conversation/waiting'
 
 /**
  * The conversation on a state given to it, nothing live behind: a sample mission shows it. Its
@@ -75,6 +76,7 @@ export function ConversationPreview({
       </div>
       {unseen && <BackToPresent fresh onClick={() => scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: 'smooth' })} />}
       <TypingLine s={s} hidden={!!ask} />
+      <Waiting s={s} />
       <Composer
         draftKey="preview:"
         busy={s.busy}

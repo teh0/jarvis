@@ -53,11 +53,94 @@ describe('the chat, from transcript or live records', () => {
     expect(chatOf(records).items.map((i) => i.id)).toEqual(chatOf(records).items.map((i) => i.id))
   })
 
-  it('shows a message sent while Jarvis works as waiting, until its turn ends and it is read (Theo, 2026-10-19: it did not seem read)', () => {
-    const s = chatOf([{ type: 'jarvis', event: 'busy' }, { type: 'user', uuid: 'q', queued: true, message: { role: 'user', content: 'stop at the lint' } }])
-    expect(s.items).toEqual([expect.objectContaining({ kind: 'you', text: 'stop at the lint', pending: true })])
-    reduceChat(s, { type: 'jarvis', event: 'idle' })
-    expect(s.items).toEqual([expect.objectContaining({ kind: 'you', pending: false })])
+  describe('a message sent while I work (Theo, 2026-11-12: above the box until read, then in the thread where it was read)', () => {
+    // As the SDK streamed it on 2026-11-12 (Claude Code 2.1.287): sent during a command, taken right after its answer.
+    const sent = { type: 'user', uuid: 'q1', timestamp: '2026-11-12T10:00:09.000Z', queued: true, message: { role: 'user', content: [{ type: 'text', text: 'Also: tell me BANANA.' }, { type: 'image', source: { type: 'base64', media_type: 'image/png', data: 'AAAA' } }] } }
+    const live = [
+      { type: 'jarvis', event: 'busy' },
+      { type: 'command_lifecycle', command_uuid: 'u0', state: 'started' },
+      ai([{ type: 'text', text: 'I run them one at a time.' }]),
+      ai([{ type: 'tool_use', id: 'one', name: 'Bash', input: { command: 'sleep 6 && echo one' } }]),
+      sent,
+      { type: 'command_lifecycle', command_uuid: 'q1', state: 'queued' },
+      result('one', 'one'),
+      { type: 'command_lifecycle', command_uuid: 'q1', state: 'started' },
+      ai([{ type: 'tool_use', id: 'two', name: 'Bash', input: { command: 'sleep 6 && echo two' } }]),
+      result('two', 'two'),
+      ai([{ type: 'text', text: 'Done. BANANA.' }]),
+      { type: 'command_lifecycle', command_uuid: 'q1', state: 'completed' },
+      { type: 'result', subtype: 'success' },
+      { type: 'jarvis', event: 'idle' },
+    ]
+    const kinds = (s: { items: ChatItem[] }) => s.items.map((i) => i.kind)
+
+    it('waits apart, with its images, while it is not read', () => {
+      const s = chatOf(live.slice(0, 7))
+      expect(kinds(s)).toEqual(['ai', 'tools'])
+      expect(s.waiting).toEqual([expect.objectContaining({ kind: 'you', text: 'Also: tell me BANANA.', images: ['data:image/png;base64,AAAA'], uuid: 'q1' })])
+    })
+
+    it('lands in the thread when the session takes it, after what I did before, joined to my turn', () => {
+      const s = chatOf(live.slice(0, 8))
+      expect(s.waiting).toEqual([])
+      expect(kinds(s)).toEqual(['ai', 'tools', 'you'])
+      expect(s.items[2]).toEqual(expect.objectContaining({ uuid: 'q1', joined: true }))
+      reduceChat(s, live[8])
+      expect(kinds(s)).toEqual(['ai', 'tools', 'you', 'tools'])
+      for (const r of live.slice(9)) reduceChat(s, r)
+      expect(kinds(s)).toEqual(['ai', 'tools', 'you', 'tools', 'ai'])
+    })
+
+    it('stacks several in the order sent, each landing on its own signal', () => {
+      const s = chatOf([{ type: 'jarvis', event: 'busy' }, { ...sent, uuid: 'a' }, { ...sent, uuid: 'b' }])
+      expect(s.waiting.map((w) => w.uuid)).toEqual(['a', 'b'])
+      reduceChat(s, { type: 'command_lifecycle', command_uuid: 'a', state: 'started' })
+      expect(s.waiting.map((w) => w.uuid)).toEqual(['b'])
+      expect(s.items.map((i) => i.kind === 'you' && i.uuid)).toEqual(['a'])
+    })
+
+    it('lands at the turn\'s end if no signal came, as the next turn\'s first words', () => {
+      const s = chatOf([{ type: 'jarvis', event: 'busy' }, sent, { type: 'result', subtype: 'success' }, { type: 'jarvis', event: 'idle' }])
+      expect(s.waiting).toEqual([])
+      expect(s.items).toEqual([expect.objectContaining({ kind: 'you', uuid: 'q1' })])
+      expect(s.items[0]).not.toHaveProperty('joined')
+      // Its signal after that changes nothing.
+      reduceChat(s, { type: 'command_lifecycle', command_uuid: 'q1', state: 'started' })
+      expect(s.items).toHaveLength(1)
+    })
+
+    // The transcript keeps no `user` line for it: an attachment `queued_command`, where it was read.
+    const read = {
+      type: 'attachment',
+      uuid: 'att',
+      timestamp: '2026-11-12T10:00:09.000Z',
+      attachment: { type: 'queued_command', prompt: sent.message.content, source_uuid: 'q1', commandMode: 'prompt', origin: { kind: 'human' }, humanTurn: true },
+    }
+    const transcript = [you('Run them', 'u0'), ai([{ type: 'tool_use', id: 'one', name: 'Bash', input: { command: 'sleep 6' } }]), result('one', 'one'), read, ai([{ type: 'text', text: 'Done. BANANA.' }])]
+
+    it('reads back from the transcript at the point it was read, once', () => {
+      const s = chatOf(transcript)
+      expect(kinds(s)).toEqual(['you', 'tools', 'you', 'ai'])
+      expect(s.items[2]).toEqual(expect.objectContaining({ text: 'Also: tell me BANANA.', images: ['data:image/png;base64,AAAA'], uuid: 'q1', joined: true }))
+      // Read again with the live record that sent it (a reopening while it worked): never twice.
+      const again = chatOf([...transcript, sent])
+      expect(kinds(again)).toEqual(['you', 'tools', 'you', 'ai'])
+      expect(again.waiting).toEqual([])
+    })
+
+    it('opened while it still waits: the transcript has nothing of it yet, the waiting record says it, then its trace lands it', () => {
+      const s = chatOf([...transcript.slice(0, 2), { type: 'jarvis', event: 'busy' }, sent])
+      expect(s.waiting).toHaveLength(1)
+      reduceChat(s, result('one', 'one'))
+      reduceChat(s, read)
+      expect(s.waiting).toEqual([])
+      expect(kinds(s)).toEqual(['you', 'tools', 'you'])
+    })
+
+    it('keeps a background agent\'s return read mid-turn as its block\'s, not as your words', () => {
+      const s = chatOf([ai([{ type: 'tool_use', id: 'ag', name: 'Agent', input: { description: 'Relecture' } }]), result('ag', 'Async agent launched successfully.'), { type: 'attachment', uuid: 'n', attachment: { type: 'queued_command', prompt: '<task-notification>\n<tool-use-id>ag</tool-use-id>\n<status>completed</status>\n<result>All good.</result>\n</task-notification>' } }])
+      expect(kinds(s)).toEqual(['agent', 'agentDone'])
+    })
   })
 
   it("hides what nobody typed, and never shows a record twice", () => {

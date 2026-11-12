@@ -1,0 +1,9 @@
+/* A message read while it waited above the box: its row folds up and fades as it goes to the thread, where it comes
+   in as any new line. Nothing moves when the Mac asks for less motion. */
+@keyframes waiting-leave {
+  from { grid-template-rows: 1fr; opacity: 1; }
+  to   { grid-template-rows: 0fr; opacity: 0; transform: translateY(-6px); }
+}
+.waiting-leave { display: grid; animation: waiting-leave 220ms ease-in both; }
+.waiting-leave > * { min-height: 0; overflow: hidden; }
+@media (prefers-reduced-motion: reduce) { .waiting-leave { animation: none; } }

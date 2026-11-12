@@ -146,9 +146,10 @@ export function blocksOf(s: ChatState, cwd: string): Block[] {
   }
   for (const item of s.items) {
     if (item.kind === 'agentDone') continue
-    if (item.kind === 'you') {
+    // Words read mid-turn (`joined`) began no run: the one under way goes on through them.
+    if (item.kind === 'you' && !item.joined) {
       close(`fin-${item.id}`)
-      if (!item.pending && item.at) run = { at: Date.parse(item.at), lastAt: 0, tools: 0, files: new Map(), uuid: item.uuid ?? '' }
+      if (item.at) run = { at: Date.parse(item.at), lastAt: 0, tools: 0, files: new Map(), uuid: item.uuid ?? '' }
     }
     if (item.kind === 'ai' && item.at && run) run.lastAt = Date.parse(item.at)
     if (item.kind === 'tools') {
