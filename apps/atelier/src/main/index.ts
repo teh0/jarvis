@@ -297,9 +297,16 @@ function createWindow(): void {
     },
   })
 
-  // A test instance started behind the owner's back (ATELIER_BACKGROUND) shows without taking the focus: each restart
-  // of its dev build would otherwise pull it in front of whatever the owner is doing.
-  mainWindow.on('ready-to-show', () => (process.env.ATELIER_BACKGROUND ? mainWindow.showInactive() : mainWindow.show()))
+  // A test instance started behind the owner's back (ATELIER_BACKGROUND) goes straight to the Dock, never over the owner's
+  // work — it still paints, for its captures —, and each restart of its dev build does the same. macOS minimizes only a
+  // window on screen: shown without the focus and fully transparent first, its opacity back once in the Dock.
+  mainWindow.on('ready-to-show', () => {
+    if (!process.env.ATELIER_BACKGROUND) return mainWindow.show()
+    mainWindow.setOpacity(0)
+    mainWindow.once('minimize', () => mainWindow.setOpacity(1))
+    mainWindow.showInactive()
+    mainWindow.minimize()
+  })
   // The whole screen's size, as a browser's (2026-10-22: the type was a bit small overall):
   // ⌘+ / ⌘− a step, ⌘0 back to 100 %, kept for the next launch. By the key's character, so an AZERTY's + and − work.
   const zoomSteps = [0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4, 1.5]
