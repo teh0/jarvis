@@ -3,19 +3,16 @@ import type { Ask } from '../../../../shared/entities'
 import type { ProjectSketch } from '../../../../shared/sketch'
 import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'
-import { Check, CheckFilled } from '@/components/ui/icons'
 import { navigation } from '@/lib/navigation'
-import { FactRows, InstallerButtons, InstallerFrame } from '@/components/setup/installer'
+import { InstallerButtons, InstallerFrame } from '@/components/setup/installer'
 import ChatThread from '../conversation/thread'
-import { Kbd } from '@/components/ui/kbd'
 import { StateDot } from '@/components/ui/state-dot'
-import { Inline } from '../question/ask'
-import { nowOf, useApply, useSetup } from './useSetup'
+import { nowOf, useSetup } from './useSetup'
 import { useChat } from '../conversation/useChat'
-import { SectionHeader } from '@/components/ui/section-header'
-import { SetupFiles, Apply } from '@/components/setup/apply'
-import { BlankColumn, FlowColumn, shownPhases, useFlow } from '@/components/setup/flowColumn'
-import { flowPaths, stateAt } from '../../../../shared/flowAt'
+import { SetupFiles } from '@/components/setup/apply'
+import { SetupArrival } from '@/components/setup/arrival'
+import { BlankColumn, FlowColumn, useFlow } from '@/components/setup/flowColumn'
+import { flowPaths } from '../../../../shared/flowAt'
 
 /**
  * Bringing a project into Jarvis (langage.md, 'Jarvis OS', slice 4 of the redesign): the structure of a setup
@@ -121,62 +118,10 @@ function Journey({
   const finishing = sketch.done && !ask
   // Stopped at the last step without the session saying it was over: the person ends it.
   const atEnd = !!flow && !sketch.done && sketch.step === flowPaths(flow).at(-1) && !working && !ask
-  const apply = useApply(project.path, onApplied)
-  const unapplied = changed > 0 && applied === null
-  const toProject = (): void => {
-    navigation.current?.openProject(project.path)
-    onClose()
-  }
 
-  // ── The end: what is written, what remains, applying it, opening the project ──
+  // ── The end: the project ready, applying what is written, what remains, the first discussion ──
   if (finishing)
-    return (
-      <InstallerFrame
-        title={title}
-        column={flow ? <FlowColumn flow={flow} at={sketch.step} each={sketch.each} waiting={false} over passed={sketch.passed} /> : <BlankColumn />}
-        // No footer (Theo, 2026-11-03: « je ne t'avais pas demandé de virer ce bloc ? »): the page holds its one way to
-        // finish — applying what the setup wrote, then opening the project —; one leaves by going elsewhere.
-        onEscape={onClose}
-        onEnter={unapplied ? undefined : toProject}
-        buttons={undefined}
-      >
-        <div className="flex max-w-[64ch] flex-col gap-6 pt-2">
-          {/* The 48 px check on the success ground: the one piece of colour on the page. */}
-          <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-success/15" aria-hidden>
-            <Check className="size-6 text-success" />
-          </span>
-          <div className="flex flex-col gap-1.5">
-            <h2 className="heading-lg text-default">{t('assistant.end.title')}</h2>
-            <p className="text-sm text-muted">{t('setupView.readyTitle', { name: project.name })}</p>
-          </div>
-          {/* The one thing left to do, first: applying what is written (then « Ouvrir le projet » below). */}
-          {(changed > 0 || applied !== null) && <Apply apply={apply} changed={changed} applied={applied} />}
-          {!unapplied && (
-            <Button className="self-start pr-2" onClick={toProject}>
-              {t('setupView.toProject')}
-              <Kbd aria-hidden className="ml-1">↩</Kbd>
-            </Button>
-          )}
-          {flow && (
-            <section className="flex flex-col">
-              <SectionHeader className="flex h-7 items-center px-0">{t('assistant.end.written')}</SectionHeader>
-              <FactRows rows={shownPhases(flow, sketch.passed).filter((p) => stateAt(flow, p.id, sketch.step, sketch.done) === 'done').map((p) => [p.title, t('assistant.done'), CheckFilled])} />
-            </section>
-          )}
-          {sketch.todo.length > 0 && (
-            <section className="flex flex-col">
-              <SectionHeader className="flex h-7 items-center px-0" count={sketch.todo.length}>{t('assistant.understood.todo')}</SectionHeader>
-              {sketch.todo.map((x) => (
-                <span key={x} className="flex min-h-6 items-center gap-2 text-sm text-default">
-                  <StateDot state="todo" />
-                  <Inline text={x} />
-                </span>
-              ))}
-            </section>
-          )}
-        </div>
-      </InstallerFrame>
-    )
+    return <SetupArrival project={project} title={title} flow={flow} sketch={sketch} changed={changed} applied={applied} onApplied={onApplied} onClose={onClose} />
 
   // ── The inquiry: the conversation, what it has established beside it ──
   return (

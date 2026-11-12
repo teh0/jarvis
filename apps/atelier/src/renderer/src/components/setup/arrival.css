@@ -1,0 +1,21 @@
+/* The end of a setup's motion (arrival.tsx), the welcome's own (onboarding.css on feat/accueil, to share once both
+   are in): rows arrive one after the other (`--i`), a check draws its stroke (`--d` its delay), a step at work turns,
+   a button gives under the finger. Short, ease-out, and nothing under reduced motion. */
+@keyframes arrival-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes arrival-draw { to { stroke-dashoffset: 0; } }
+@keyframes arrival-turn { to { transform: rotate(360deg); } }
+
+.arrival-rise { animation: arrival-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 60ms + 80ms); }
+.arrival-tick path { stroke-dasharray: 16; stroke-dashoffset: 16; animation: arrival-draw 0.34s ease-out forwards; animation-delay: var(--d, 0ms); }
+.arrival-spin { animation: arrival-turn 0.9s linear infinite; transform-origin: center; }
+
+.arrival-press { transition: transform 0.12s ease-out; }
+.arrival-press:active:not(:disabled) { transform: scale(0.97); }
+
+@media (prefers-reduced-motion: reduce) {
+  .arrival-rise { animation: none; }
+  .arrival-tick path { animation: none; stroke-dashoffset: 0; }
+  .arrival-spin { animation: none; }
+  .arrival-press { transition: none; }
+  .arrival-press:active:not(:disabled) { transform: none; }
+}

@@ -4,7 +4,7 @@ import { t } from '../../../../shared/i18n'
 import { rowStates } from '@/components/ui/row'
 import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'
-import { Check, type LucideIcon } from '@/components/ui/icons'
+import { Check } from '@/components/ui/icons'
 import { Count } from '@/components/ui/pill'
 import { StateDot } from '@/components/ui/state-dot'
 import { Kbd } from '@/components/ui/kbd'
@@ -207,29 +207,3 @@ export function InstallerButtons({
     </>
   )
 }
-
-/** One fact read: its label, its value, and the icon of its kind (a folder, a branch, the code, a terminal, a link). */
-export type FactRow = [string, string | null | undefined | false, LucideIcon?]
-
-/**
- * What Jarvis read, as facts: a row of 36 px per fact — the icon of its kind at 16 px in the soft ink, its label in
- * grey sans, its value in mono in the reading ink. Empty values are skipped.
- */
-export function FactRows({ rows, className }: { rows: FactRow[]; className?: string }): React.JSX.Element | null {
-  const kept = rows.filter((r): r is [string, string, LucideIcon?] => typeof r[1] === 'string' && r[1] !== '')
-  if (kept.length === 0) return null
-  return (
-    <dl className={cn('flex flex-col', className)}>
-      {kept.map(([label, value, Icon]) => (
-        <div key={label} className="flex h-9 min-w-0 items-center gap-3">
-          {Icon ? <Icon className="size-4 shrink-0 text-muted" aria-hidden /> : <span className="size-4 shrink-0" aria-hidden />}
-          <dt className="w-27 shrink-0 truncate text-sm text-muted">{label}</dt>
-          <dd className="min-w-0 flex-1 truncate font-mono text-xs text-default" title={value}>
-            {value}
-          </dd>
-        </div>
-      ))}
-    </dl>
-  )
-}
-
