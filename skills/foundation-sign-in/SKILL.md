@@ -17,11 +17,12 @@ scope, a profile row), and which environment it signs into (`guardrails.md` says
 
 ## 2. The account comes from the person
 
-An account is never made up, nor a secret's name. Look first: `secret_list` (the project's and the
-studio's secrets), then the repo (`README`, `.env.example`, seeds, test fixtures). Then ask, per
-part: which test account, on which environment, with which rights. A password the person gives goes
-through `secret_request`, and the piece names the secret as it is stored. No test account exists:
-say so, recommend creating one (on which environment, with which rights), and the part stays
+An account is never made up, nor a secret's name. Look first: `secret_list` (Jarvis's vault, this
+project's and every project's, and the names in the project's `.env` files), then the repo (`README`,
+`.env.example`, seeds, test fixtures). Then ask, per part: which test account, on which environment,
+with which rights. A password the person gives goes through `secret_request`, and the piece names the
+secret and where it lives (the vault, `project` or `global`, or its `.env` file). No test account
+exists: say so, recommend creating one (on which environment, with which rights), and the part stays
 « À compléter ».
 
 ## 3. Prove it once
