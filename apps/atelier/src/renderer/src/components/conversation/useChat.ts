@@ -13,11 +13,10 @@ const KEEP = 8
  * A conversation as it is kept to be drawn again: what it said, without what was under way when it was left — a turn
  * running, text being written, a message waiting to be sent. Those are the reading's to say again (`busy`): drawn from
  * here, they would show me writing in a conversation that has long stopped. Nothing reduces into a left conversation,
- * so its items and maps are shared, the few waiting messages copied.
+ * so its items and maps are shared; what waited to be read comes again with the reading.
  */
 function settled(s: ChatState): ChatState {
-  const items = s.items.map((i) => (i.kind === 'you' && i.pending ? { ...i, pending: false } : i))
-  return { ...s, items, busy: false, streaming: '', thinkingSince: 0 }
+  return { ...s, waiting: [], busy: false, streaming: '', thinkingSince: 0 }
 }
 
 function remember(chatKey: string, s: ChatState): void {

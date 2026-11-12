@@ -19,6 +19,7 @@ import { readSeen, writeSeen, QuoteTo, COLUMN, type FeedMark, INDENT, TEAM_INDEN
 import { TypingLine } from '@/components/conversation/agents'
 import { BackToPresent, Stream } from '@/components/conversation/stream'
 import { type Pasted, Composer, Wizz } from '@/components/conversation/composer'
+import { Waiting } from '@/components/conversation/waiting'
 import { DropOverlay } from '@/components/ui/drop-overlay'
 import { TeamStream, useTeamJump } from './teamView'
 import { TeamNow, TeamToggle } from './teamNow'
@@ -349,6 +350,8 @@ export default function ChatThread({
           {(unseen || far) && <BackToPresent onClick={toEnd} fresh={unseen} />}
           {/* Who works right now, above the box as Discord's '… is typing' (GLOSSARY.md): nothing when nobody does. */}
           <TypingLine s={s} hidden={!!ask} />
+          {/* What you sent while I work, not read yet: above the box until I read it, then in the thread. */}
+          <Waiting s={s} onInterrupt={() => void window.atelier.chat.stop(chatKey)} />
           <Composer
             draftKey={`${chatKey}:${session}`}
             busy={s.busy}

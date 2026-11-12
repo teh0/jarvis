@@ -10,7 +10,6 @@ import { ChevronRight, Quotes } from '@/components/ui/icons'
 import type { ChatItem } from '../../../../shared/chat'
 import { formatDuration } from '../../../../shared/format'
 import { t } from '../../../../shared/i18n'
-import { Button } from '@/components/ui/button'
 import { attachedFiles } from './attachments'
 import { FileCard } from './attachmentCards'
 import { MediaViewer } from '@/components/ui/media-viewer'
@@ -52,7 +51,7 @@ export function YourWords({ item, ctx, jarvis = false }: { item: Extract<ChatIte
   const quoted = lines.slice(0, n).map((l) => l.replace(/^> ?/, '')).join('\n')
   const { text: rest, files } = attachedFiles(lines.slice(n).join('\n').trim())
   return (
-    <div className={cn('flex min-w-0 flex-col gap-1', item.pending && 'opacity-60')}>
+    <div className="flex min-w-0 flex-col gap-1">
       {quoted && (
         <blockquote className="my-0.5 flex w-fit max-w-full items-start gap-2 rounded-control bg-input px-3 py-1.5 text-sm whitespace-pre-wrap text-muted">
           <Quotes className="mt-0.5 size-3.5 shrink-0" aria-hidden />
@@ -66,14 +65,6 @@ export function YourWords({ item, ctx, jarvis = false }: { item: Extract<ChatIte
             <FileCard key={f} path={f} />
           ))}
         </div>
-      )}
-      {item.pending && (
-        <span className="flex items-center gap-2 text-xs text-muted">
-          {t('chatView.pending')}
-          <Button variant="link" size="inline" type="button" onClick={() => void window.atelier.chat.stop(ctx.chatKey)} className="text-default hover:underline">
-            {t('chatView.interruptToSay')}
-          </Button>
-        </span>
       )}
     </div>
   )
