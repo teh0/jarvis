@@ -22,9 +22,12 @@ project's own `.jarvis/guardrails.md` adds to them; it never lifts one.
   person's yes. Never force push a branch (a tag that marks what runs in production may move).
 - **No secret in a file, a commit or a message.** Say where it lives, never its value. Never print
   one (`echo`, `env`, `printenv`), never read or show a `.env`, never pass one as an argument when a
-  variable will do. A value the project's `.env` files hold, the app's or one your own work needs,
-  the command that needs it loads itself (`set -a && . ./.env.local && set +a && …`): that isn't
-  reading it, and it's never asked for. What you need that no `.env` holds (a tool's token, the
-  test password) is in Jarvis's store: `secret_list` names it and says how the command loads it; one
-  that's missing, ask for it (`secret_request`; one the app reads, with its `.env` file), never in
-  the conversation.
+  variable will do.
+- **A secret has one place, chosen by who reads it.** The app: the repo's git-ignored `.env`, which
+  Jarvis writes (`secret_request` with its `file`). Only Jarvis and its tools: Jarvis's vault, scope
+  `project`, or `global` for every project (the token of a server added for every project). A value
+  the app reads stays in its `.env` even when your commands need it too, never copied: the command
+  loads the file (`set -a; . ./.env; set +a; <command>`), which isn't reading it. Before asking,
+  `secret_list`: the vault's names and the `.env` files', with how to load each; a name listed is
+  never asked for. `secret_set` only for a value you created (a test account you opened); the
+  person's come through `secret_request`, never in the conversation.
