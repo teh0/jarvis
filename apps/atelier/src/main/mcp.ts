@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { join } from 'node:path'
-import type { McpFile, McpServer } from '../shared/mcp.js'
+import { CATALOGUE, presentAs, type McpFile, type McpServer } from '../shared/mcp.js'
 import { setting, setSetting } from './db.js'
 
 /**
@@ -54,6 +54,21 @@ export function writeGlobal(dataDir: string, servers: Record<string, McpServer>)
   mkdirSync(dataDir, { recursive: true })
   writeFileSync(globalFile(dataDir), text, 'utf8')
   return text
+}
+
+/**
+ * A catalogue's server put in Jarvis's list for every project, as the catalogue writes it (the welcome's MCP step):
+ * only one that needs no value — one with a token is a session's to install, which asks for it (`secret_request`).
+ * Already there under any name, the list is left as it is. Its name in the list; null for an id it can't add.
+ */
+export function addGlobalFromCatalogue(dataDir: string, id: string): string | null {
+  const c = CATALOGUE.find((x) => x.id === id)
+  if (!c || c.vars.length > 0) return null
+  const { servers } = readGlobal(dataDir)
+  const had = presentAs(c, servers)
+  if (had) return had
+  writeGlobal(dataDir, { ...servers, [c.id]: c.template })
+  return c.id
 }
 
 /**

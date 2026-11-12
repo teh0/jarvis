@@ -5,6 +5,7 @@ import { ROLES } from '../../../../shared/roles'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
+import { Switch } from '@/components/ui/switch'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Input, InputFrame } from '@/components/ui/input'
 import { JarvisMark } from '@/components/ui/jarvis-mark'
@@ -100,6 +101,7 @@ function Column({ theme }: { theme: (typeof THEMES)[number] }): React.JSX.Elemen
         <Textarea placeholder={t('kit.sample.field')} />
         <div className="flex items-center gap-4">
           <Checkbox defaultChecked aria-label={t('kit.sample.check')} />
+          <Switch defaultChecked aria-label={t('kit.sample.check')} />
           <RadioGroup defaultValue="a" className="flex gap-2" aria-label={t('kit.sample.check')}>
             <RadioGroupItem value="a" />
             <RadioGroupItem value="b" />

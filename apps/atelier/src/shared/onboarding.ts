@@ -44,3 +44,9 @@ export const stepBefore = (id: OnboardingStepId): OnboardingStepId => ONBOARDING
 export const figmaReady = (accounts: Pick<FigmaAccount, 'token'>[], now = new Date()): boolean =>
   accounts.some((a) => a.token?.state === 'ok' && daysLeft(a.token.expiresAt, now) !== 0)
 
+/**
+ * The MCP server the welcome recommends for every project, on by default: a catalogue entry (shared/mcp.ts) a developer
+ * wants whatever the project, that needs no value. What ties to a stack or a product (Sentry, Supabase, Expo…) is each
+ * project's setup; Figma has its own step (Framelink per account), the browser is Jarvis's own.
+ */
+export const RECOMMENDED_MCP = 'context7'

@@ -822,6 +822,11 @@ app.whenReady().then(() => {
   ipcMain.handle('mcp:globals', (_e, project = '') => ({ file: mcp.globalFile(app.getPath('userData')), servers: mcp.readGlobal(app.getPath('userData')).servers, off: project ? mcp.offIn(project) : [] }))
   ipcMain.handle('mcp:globalHealth', (_e, project = '', force = false) => healthOfAll(project, mcp.readGlobal(app.getPath('userData')).servers, force))
   ipcMain.handle('mcp:setOff', (_e, project: string, name: string, off: boolean) => mcp.setOffIn(project, name, off))
+  ipcMain.handle('mcp:addGlobal', (_e, id: string) => {
+    const name = mcp.addGlobalFromCatalogue(app.getPath('userData'), String(id ?? ''))
+    if (name) toAllWindows('mcp:changed')
+    return name
+  })
   ipcMain.handle('mcp:removeGlobal', (_e, name: string) => {
     const all = mcp.readGlobal(app.getPath('userData')).servers
     mcp.writeGlobal(app.getPath('userData'), Object.fromEntries(Object.entries(all).filter(([n]) => n !== name)))

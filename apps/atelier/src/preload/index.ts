@@ -233,6 +233,8 @@ const atelier = {
   mcpGlobalHealth: (project = '', force = false): Promise<Record<string, import('../shared/mcpHealth').McpHealth>> => ipcRenderer.invoke('mcp:globalHealth', project, force),
   mcpSetOff: (project: string, name: string, off: boolean): Promise<void> => ipcRenderer.invoke('mcp:setOff', project, name, off),
   mcpRemoveGlobal: (name: string): Promise<void> => ipcRenderer.invoke('mcp:removeGlobal', name),
+  /** A catalogue's server that needs no value, added to Jarvis's list for every project: its name there, null if refused. */
+  mcpAddGlobal: (id: string): Promise<string | null> => ipcRenderer.invoke('mcp:addGlobal', id),
   /** A list of MCP servers changed (a session's mcp_add or mcp_remove, a global server removed): read them again. */
   onMcpChanged: (f: () => void): (() => void) => {
     const h = (): void => f()

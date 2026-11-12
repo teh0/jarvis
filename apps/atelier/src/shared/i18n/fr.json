@@ -2141,10 +2141,13 @@
       "shown": "Tes maquettes s’ouvrent aussi dans Jarvis"
     },
     "mcp": {
-      "title": "Outils MCP",
-      "lead": "Les outils que je donne à tous tes projets : un navigateur, une base de données…",
-      "none": "Rien à régler pour l’instant",
-      "soon": "Bientôt, je te proposerai ici les outils à brancher partout."
+      "title": "Les outils de tes sessions",
+      "lead": "Des serveurs MCP que toutes tes sessions auront, dans chaque projet.",
+      "checking": "Je regarde tes serveurs MCP…",
+      "added": "Ajouté",
+      "ask": "Pour un autre, demande-le-moi dans une conversation : je l’installe.",
+      "recommended": "Recommandé",
+      "context7": "La doc à jour de tes bibliothèques, au moment où j’écris le code."
     },
     "projects": {
       "title": "Tes projets",

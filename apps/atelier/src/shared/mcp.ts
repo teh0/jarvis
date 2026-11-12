@@ -237,11 +237,13 @@ export const catalogueOf = (name: string): Catalogue | null =>
 /** What a server launches or calls, as one line: what a signature is looked for in. */
 const lineOf = (s: McpServer): string => ('url' in s ? s.url : `${s.command} ${(s.args ?? []).join(' ')}`)
 
-/** The catalogue's server is in the file already, under its name or another. */
-export const isPresent = (c: Catalogue, servers: Record<string, McpServer>): boolean =>
-  Object.entries(servers).some(
+/** The name the catalogue's server has in the file, under its own or another; null when it isn't there. */
+export const presentAs = (c: Catalogue, servers: Record<string, McpServer>): string | null =>
+  Object.entries(servers).find(
     ([name, s]) => catalogueOf(name)?.id === c.id || (c.signatures ?? []).some((sig) => lineOf(s).includes(sig)),
-  )
+  )?.[0] ?? null
+
+export const isPresent = (c: Catalogue, servers: Record<string, McpServer>): boolean => presentAs(c, servers) !== null
 
 /** What the proposals are made from, read on disk by the main process. */
 export type McpContext = {

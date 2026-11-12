@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { ONBOARDING_STEPS, canSkip, figmaReady, shouldShowOnboarding, stepAfter, stepBefore } from './onboarding'
+import { ONBOARDING_STEPS, RECOMMENDED_MCP, canSkip, figmaReady, shouldShowOnboarding, stepAfter, stepBefore } from './onboarding'
+import { CATALOGUE } from './mcp'
 
 describe('the welcome', () => {
   it('shows on its own only with no project and never gone through', () => {
@@ -37,3 +38,8 @@ describe('the Figma step', () => {
   })
 })
 
+describe('the MCP step', () => {
+  it('recommends a catalogue server that needs no value', () => {
+    expect(CATALOGUE.find((c) => c.id === RECOMMENDED_MCP)?.vars).toEqual([])
+  })
+})
