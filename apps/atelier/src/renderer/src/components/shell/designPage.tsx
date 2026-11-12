@@ -2,7 +2,8 @@
 import { useEffect, useState } from 'react'
 import type { Project } from '../../../../shared/types'
 import { t } from '../../../../shared/i18n'
-import { Draw, Loader2, PopOut } from '@/components/ui/icons'
+import { Loader2, PopOut } from '@/components/ui/icons'
+import { PAGE_ICON } from '@/components/shell/placeIcon'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { PageHeader } from '@/components/ui/section-header'
@@ -64,7 +65,7 @@ export function DesignPage({ project, onOpen }: { project: Project; onOpen: (p: 
     <>
       <PageHeader
         size="shell"
-        mark={<Draw />}
+        mark={<PAGE_ICON.design />}
         title={t('shell.design')}
         sub={project.name}
         right={
@@ -92,7 +93,7 @@ export function DesignPage({ project, onOpen }: { project: Project; onOpen: (p: 
         {url ? (
           <Browser url={url} bare setup={SETUP} ticket="discussion-design" />
         ) : (
-          <EmptyState icon={at ? Draw : Loader2}>{!at ? t('shell.panel.designStarting') : 'failed' in at ? t('shell.panel.designFailed') : t('shell.panel.designMissing')}</EmptyState>
+          <EmptyState icon={at ? PAGE_ICON.design : Loader2}>{!at ? t('shell.panel.designStarting') : 'failed' in at ? t('shell.panel.designFailed') : t('shell.panel.designMissing')}</EmptyState>
         )}
       </div>
     </>

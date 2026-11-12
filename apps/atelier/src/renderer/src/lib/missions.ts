@@ -3,6 +3,7 @@ import type { DiscussionState } from '../../../shared/discussion'
 import { missionTicketTag } from '../../../shared/missionNumber'
 import { ticketsAsking } from '../../../shared/asks'
 import { t } from '../../../shared/i18n'
+import { plainText } from '../../../shared/format'
 import { missionLead } from '@/components/mission/notes'
 
 export type Mission = MissionView & { state: DiscussionState }
@@ -35,4 +36,25 @@ export function nowOf(m: Mission, group: Group): string {
   }
   if (group === 'done') return t('missions.now.done', { count: m.tickets.filter((x) => x.status === 'shipped').length })
   return missionLead(m)
+}
+
+/** A mission's tickets shipped out of those it holds, the dropped ones aside: its ring's share. */
+export function shippedOf(m: Mission): { shipped: number; total: number } {
+  const kept = m.tickets.filter((x) => x.status !== 'dropped')
+  return { shipped: kept.filter((x) => x.status === 'shipped').length, total: kept.length }
+}
+
+/**
+ * A mission's line in its list, after its title: the ticket it is on — the one waiting on you, else the one at work —
+ * by its tag and title and the step it is at, then its tickets shipped out of all; done, what shipped; a mission
+ * without tickets yet, its brief.
+ */
+export function missionDetail(m: Mission, group: Group): string {
+  const { shipped, total } = shippedOf(m)
+  if (group === 'done') return t('lists.mission.shipped', { shipped, total })
+  const run = m.runs.filter((r) => !r.ended_at && !r.parent).at(-1)
+  const ticket = group === 'waiting' ? ticketsAsking(m)[0] : group === 'working' ? (run ? m.tickets.find((y) => y.id === run.ticket) : m.tickets.find((y) => y.status === 'running')) : undefined
+  const on = ticket ? [`${missionTicketTag(m, ticket.id)} ${ticket.title}`.trim(), ticket.step ? t(`mission.step.${ticket.step}` as Parameters<typeof t>[0]) : ''].filter(Boolean).join(' · ') : ''
+  if (total === 0) return on || plainText(missionLead(m))
+  return [on, t('lists.mission.tickets', { shipped, total })].filter(Boolean).join(' · ')
 }
