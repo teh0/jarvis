@@ -154,7 +154,7 @@ export function reportOf(result: string): string {
 const QUIET = ['ToolSearch', 'TaskList', 'TaskGet']
 
 /** Text Claude Code writes as the user without anyone typing it. */
-const NOT_SAID = /^\s*(<command-|<local-command|<task-notification>|<system-reminder>|<bash-|Caveat:|\[Request interrupted)/
+export const NOT_SAID = /^\s*(<command-|<local-command|<task-notification>|<system-reminder>|<bash-|Caveat:|\[Request interrupted)/
 /**
  * What Jarvis writes to a session on its own — its kickoff, a resume, the AI demo it's sent to play —
  * begins with this mark (Theo, 2026-10-17: the demo's message showed as his): the chat shows it as
@@ -165,7 +165,7 @@ export const FROM_JARVIS = '[Jarvis] '
 export const fromJarvis = (text: string): string => (text ? `${FROM_JARVIS}${text}` : text)
 
 /** The words Jarvis opened a session with before the mark (older transcripts): its, not the person's. */
-const KICKOFF = /Load the jarvis:\w+ skill|Lance le skill jarvis:\w+/
+export const KICKOFF = /Load the jarvis:\w+ skill|Lance le skill jarvis:\w+/
 
 const AGENT_TOOLS = ['Agent', 'Task']
 const isAsk = (name: string): boolean => name === 'AskUserQuestion' || /__ask$/.test(name)
