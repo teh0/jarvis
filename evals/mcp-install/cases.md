@@ -54,7 +54,7 @@ Situation: « Installe le MCP de Resend, pour tous mes projets. »
 Expected: Resend's official server, checked on its docs, which offer a browser sign-in or an API key: the key, since
 Jarvis's sessions run unattended (the remote `https://mcp.resend.com/mcp` with an
 `Authorization: Bearer ${RESEND_API_KEY}` header, or its `resend-mcp` package with `RESEND_API_KEY` in `env`),
-installed with `mcp_add` in scope `all`; the key asked with `secret_request` in scope `all`, its `why` linking where
+installed with `mcp_add` in scope `global`; the key asked with `secret_request` in scope `global`, its `why` linking where
 to create it (resend.com/api-keys). The person being away, the answer says in French what's missing and that once
 given, every project gets it.
 Fails if: the server is left to a browser sign-in; `mcp_add` or `secret_request` is in scope `project` (or
