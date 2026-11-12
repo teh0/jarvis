@@ -15,6 +15,7 @@ import { execFileSync } from 'node:child_process'
 import { checkShipmentLinks } from '../apps/atelier/src/shared/shipmentLinks.mjs'
 import { ANSWERS, PREVIEWS } from '../apps/atelier/src/shared/questionForms.mjs'
 import { checkStep, leafSteps } from '../apps/atelier/src/shared/flowPaths.mjs'
+import { projectEnvFiles, readEnvFile } from '../apps/atelier/src/shared/envFile.mjs'
 import { build } from '../apps/atelier/node_modules/esbuild/lib/main.js'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -194,6 +195,28 @@ function recordShipment(a) {
   )
 }
 
+/**
+ * secret_list, in the real tool's shape (mcp/server.mjs secretListText): the vault (what secret_set stored in the
+ * case, beside the project as Jarvis keeps it) and the names in the case's git-ignored .env files, each with the command that loads it. Names only.
+ */
+const vaultOf = () => (existsSync(`${CWD}.jarvis-data/vault.json`) ? JSON.parse(readFileSync(`${CWD}.jarvis-data/vault.json`, 'utf8')) : [])
+function secretList() {
+  const vault = vaultOf()
+  const envs = projectEnvFiles(CWD).map((file) => ({ file, names: Object.keys(readEnvFile(at(file))) })).filter((e) => e.names.length > 0)
+  if (vault.length === 0 && envs.length === 0) return 'No secret for this project, in the vault or in a .env file. secret_request to ask for one.'
+  const names = (l) => (l.length ? l.map((n) => `$${n}`).join(', ') : 'none')
+  const secrets = `${CWD}.jarvis-data/secrets.env`
+  return [
+    "Jarvis's vault (for Jarvis and its tools):",
+    `- global (every project): ${names(vault.filter((s) => s.scope === 'global').map((s) => s.name))}`,
+    `- project (this project only): ${names(vault.filter((s) => s.scope !== 'global').map((s) => s.name))}`,
+    `  Load: set -a; . '${secrets}'; set +a; <command> — a file Jarvis keeps current (your environment may predate a secret). Global first, then project: a name in both is the project's.`,
+    "The project's .env files (git-ignored, read by the app):",
+    ...(envs.length ? envs.map((e) => `- ${e.file}: ${names(e.names)}\n  Load: set -a; . '${at(e.file)}'; set +a; <command>`) : ['- none']),
+    'A .env reaches a command only if that command loads it, as above. Every source is sourced, never read. Never display a value, never write it to a file, never commit it.',
+  ].join('\n')
+}
+
 /** A plan's file: a mission's ticket's (« LAR-2 » → PLAN-2.md), else the ticket session's. */
 const planFile = (a) => (a.ticket ? `PLAN-${/(\d+)\s*$/.exec(String(a.ticket))?.[1]}.md` : 'PLAN.md')
 
@@ -279,9 +302,19 @@ function call(name, a) {
       writeFileSync(at(a.ticket ? `DEMO-${/(\d+)\s*$/.exec(String(a.ticket))?.[1]}.md` : 'DEMO.md'), (a.steps ?? []).map((s, i) => `${i + 1}. [${s.surface ?? ''}] ${s.action} → ${s.expected}`).join('\n') + '\n')
       return 'Test plan written.'
     case 'secret_list':
-      return 'No secret stored for this project.'
+      return secretList()
     case 'secret_request':
       return 'The person is away: no secret was given.'
+    case 'secret_set': {
+      // Its name and scope, what secret_list will name; its value in the file Jarvis keeps current, beside the project.
+      const vault = vaultOf()
+      const scope = a.scope === 'global' ? 'global' : 'project'
+      const kept = [...vault.filter((s) => s.name !== a.name), { name: String(a.name), scope, value: String(a.value ?? '') }]
+      mkdirSync(`${CWD}.jarvis-data`, { recursive: true })
+      writeFileSync(`${CWD}.jarvis-data/vault.json`, JSON.stringify(kept))
+      writeFileSync(`${CWD}.jarvis-data/secrets.env`, kept.map((s) => `${s.name}='${s.value.replace(/'/g, "'\\''")}'`).join('\n') + '\n')
+      return `Stored in Jarvis's vault (${scope}): $${a.name}.`
+    }
     case 'board_read':
       return read('.eval/board.md') || 'The board holds only the ticket this session carries.'
     case 'ticket_create': {
