@@ -331,7 +331,7 @@ export default function McpSection({ repo, onCount }: { repo: string; onCount?: 
         ]
         return (
           <McpDetail
-            name={c?.name ?? name} icon={c?.icon} tint={c?.tint} address={urlOf(s)} about={c?.about} note={t('mcpSection.global.lead')} state={state} stateAction={gesture(need, name, [])}
+            name={c?.name ?? name} icon={c?.icon} tint={c?.tint} address={urlOf(s)} about={c?.about} state={state} stateAction={gesture(need, name, [])}
             facts={facts} tools={h?.state === 'ok' ? (h.tools ?? undefined) : undefined} docs={c?.docs} onClose={() => setOpen(null)}
           />
         )

@@ -93,7 +93,7 @@ export function McpDetail({
         {(docs || actions) && (
           <div className="flex items-center gap-2 pt-1">
             {docs && (
-              <Button variant="link" size="inline" type="button" onClick={() => window.open(docs)} className="gap-1.5 text-sm">
+              <Button variant="link" size="inline" type="button" onClick={() => window.open(docs)} className="inline-flex items-center gap-1.5 text-sm whitespace-nowrap">
                 <ExternalLink className="size-3.5" />
                 {t('mcpProposals.docs')}
               </Button>
