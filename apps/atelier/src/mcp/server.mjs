@@ -30,7 +30,7 @@ import { fileURLToPath } from 'node:url'
 import { baseBranchOf } from '../shared/foundationBase.mjs'
 import { linkEnvs } from '../shared/envLinks.mjs'
 import { envFileTarget, projectEnvFiles, readEnvFile } from '../shared/envFile.mjs'
-import { GLOBAL, scopeOf } from '../shared/vault.mjs'
+import { GLOBAL, scopeOf, VALUE_KINDS, valueKindOf } from '../shared/vault.mjs'
 import { seal, SEAL_KEY_SETTING } from '../shared/sealed.mjs'
 import { committedAfterCode, tickBox } from '../shared/planBoxes.mjs'
 import { checkGalleryItem, insertGalleryItem, MAX_GALLERY_BYTES } from '../shared/gallery.mjs'
@@ -483,7 +483,7 @@ const TOOLS = [
   {
     name: 'secret_request',
     description:
-      "Ask the person for a secret and WAIT for the answer; you NEVER see the value. Where it goes depends on who reads it: Jarvis and its tools (a tool's token: Figma, Supabase, Sentry…; the test account's password) → Jarvis's vault, `scope` `project` (this project) or `global` (every project); the APP (DATABASE_URL) → pass `file`, the repo's git-ignored .env file the app reads it from, Jarvis writes it there. Give a name in UPPER CASE (TEST_PASSWORD) and, in one sentence, why. First check secret_list: it names what the vault and the project's .env files already hold, and how to load each. If a .env of the project already holds the name, the person may point you to it: then you load that file, nothing is copied.",
+      "Ask the person for a secret and WAIT for the answer; you NEVER see the value. Where it goes depends on who reads it: Jarvis and its tools (a tool's token: Figma, Supabase, Sentry…; the test account's password) → Jarvis's vault, `scope` `project` (this project) or `global` (every project); the APP (DATABASE_URL) → pass `file`, the repo's git-ignored .env file the app reads it from, Jarvis writes it there. Give a name in UPPER CASE (TEST_PASSWORD) and, in one sentence, why. First check secret_list: it names what the vault and the project's .env files already hold, and how to load each. If a .env of the project already holds the name, the person may point you to it: then you load that file, nothing is copied. When the secret is a file or a path to one (a .p8 key, a service account JSON), say so with `value` so the person picks the file instead of typing a path; it stays where it is.",
     inputSchema: {
       type: 'object',
       properties: {
@@ -491,6 +491,11 @@ const TOOLS = [
         why: { type: 'string', description: 'one sentence: what it is for, so they know what to paste' },
         file: { type: 'string', description: "an app variable only: its .env file, from the repo's root (apps/api/.env), ignored by git" },
         scope: { type: 'string', enum: ['project', 'global'], description: "`global`: in Jarvis's vault for every project — the token of an MCP server added with scope `global`. Default `project`." },
+        value: {
+          type: 'string',
+          enum: VALUE_KINDS,
+          description: "what the value is: `text` (default), pasted; `file-path`, the absolute path of a file the person picks; `file-contents`, that file's text (a PEM key read from a variable)",
+        },
       },
       required: ['name', 'why'],
       additionalProperties: false,
@@ -1677,15 +1682,19 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       if (target && !target.ok) return textResult(`Refused: ${target.reason}.`, true)
       const scope = scopeOf(a.scope)
       if (target && scope === GLOBAL) return textResult("Refused: an app variable goes to this repo's .env file, never to every project.", true)
+      if (a.value !== undefined && !VALUE_KINDS.includes(a.value)) return textResult(`Refused: \`value\` is one of ${VALUE_KINDS.join(', ')}.`, true)
+      // Asked again while the first still waits: this one replaces it, one card on the screen — its wait ends as `replaced`.
+      db.prepare("update secret_request set answered_at = ?, answer = 'replaced' where session = ? and name = ? and answered_at is null").run(now(), SESSION, name)
       const id = db
-        .prepare('insert into secret_request (project, folder, session, name, why, file, scope, created_at) values (?, ?, ?, ?, ?, ?, ?, ?)')
-        .run(project, TICKET, SESSION, name, String(a.why ?? '').trim(), target?.rel ?? '', scope, now()).lastInsertRowid
+        .prepare('insert into secret_request (project, folder, session, name, why, file, scope, kind, created_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .run(project, TICKET, SESSION, name, String(a.why ?? '').trim(), target?.rel ?? '', scope, valueKindOf(a.value), now()).lastInsertRowid
       // Wait for the person, like `ask`: the screen shows a card, the value goes to the store.
       const deadline = Date.now() + 55 * 60_000
       while (Date.now() < deadline) {
         const r = db.prepare('select answer, file from secret_request where id = ? and answered_at is not null').get(id)
         if (r) {
           if (r.answer === 'refused') return textResult(`The person didn't give ${name}. Do without it, or say so in your verdict.`)
+          if (r.answer === 'replaced') return textResult(`This request for ${name} was replaced by your newer one: its answer comes there.`, true)
           // Already in one of the project's .env files: one value, one place — the command loads that file.
           if (r.answer === 'in-env')
             return textResult(

@@ -35,6 +35,7 @@ import { sessionAgentsOf, type Effort, type SessionAgents } from '../shared/mode
 import { appearanceOf, mergeAppearance, type Appearance } from '../shared/appearance.js'
 import { foundationOf } from './foundation.js'
 import * as secrets from './secrets.js'
+import { answerWithFile, checkRequestFile } from './secretFile.js'
 import {
   DISCUSSION_FOLDER_ID,
   DISCUSSION_KEY,
@@ -1846,6 +1847,14 @@ app.whenReady().then(() => {
   })
   /** Answered by a `.env` that already holds it: nothing copied, the session loads that file. */
   ipcMain.handle('secrets:answerFromEnv', (_e, id: number, file: string) => secrets.answerFromEnv(id, file))
+  /** A secret that is a file: whether this one fits (the card says why not before « Ranger »), then its path or its text stored. */
+  ipcMain.handle('secrets:checkFile', (_e, id: number, path: string) => checkRequestFile(id, String(path ?? '')))
+  ipcMain.handle('secrets:answerFile', (_e, id: number, path: string) => {
+    const r = secrets.pendingRequests().find((x) => x.id === id)
+    const out = answerWithFile(electronCipher, id, String(path ?? ''))
+    if (out.ok && r && !r.file) secretsFiles.refresh(r.scope, r.project)
+    return out
+  })
 
   // ── The demo (decision 015) ─────────────────────────────────────────────
 

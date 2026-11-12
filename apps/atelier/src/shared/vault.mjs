@@ -20,3 +20,13 @@ export const GLOBAL = 'global'
 export function scopeOf(s) {
   return s === GLOBAL || s === 'studio' || s === 'all' ? GLOBAL : PROJECT
 }
+
+/**
+ * What the value is, said by the session, never guessed from the name: `text` (pasted), `file-path` (a file the
+ * person picks; its absolute path is the value) or `file-contents` (a file the person picks; its text is the value,
+ * read by the main process — a PEM key an app reads from a variable).
+ */
+export const VALUE_KINDS = ['text', 'file-path', 'file-contents']
+export function valueKindOf(s) {
+  return VALUE_KINDS.includes(s) ? s : 'text'
+}

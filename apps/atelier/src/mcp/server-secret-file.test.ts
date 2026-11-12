@@ -88,3 +88,24 @@ describe('a name the project\'s .env files already hold', () => {
     expect(db.prepare('select scope from secret_request where id = ?').get(row.id)).toEqual({ scope: 'global' })
   }, 15_000)
 })
+
+describe('a secret asked for again while the first still waits', () => {
+  it('replaces it — one card — and keeps what the value is (a file the person picks)', async () => {
+    const first = callTool('secret_request', { name: 'ASC_KEY_PATH', why: 'the .p8 key', file: 'apps/api/.env' })
+    await new Promise((r) => setTimeout(r, 300))
+    const second = callTool('secret_request', { name: 'ASC_KEY_PATH', why: 'the .p8 key, its path', file: 'apps/api/.env', value: 'file-path' })
+    const r1 = await first
+    expect(r1.isError).toBe(true)
+    expect(r1.text).toContain('replaced by your newer one')
+    const waiting = db.prepare("select id, why, kind from secret_request where name = 'ASC_KEY_PATH' and answered_at is null").all() as { id: number; why: string; kind: string }[]
+    expect(waiting).toEqual([{ id: expect.any(Number), why: 'the .p8 key, its path', kind: 'file-path' }])
+    db.prepare("update secret_request set answered_at = 'now', answer = 'written' where id = ?").run(waiting[0].id)
+    expect((await second).text).toContain('ASC_KEY_PATH is written in apps/api/.env')
+  }, 15_000)
+
+  it('refuses a kind of value it does not know', async () => {
+    const r = await callTool('secret_request', { name: 'X_KEY', why: 'x', value: 'image' })
+    expect(r.isError).toBe(true)
+    expect(r.text).toContain('text, file-path, file-contents')
+  })
+})

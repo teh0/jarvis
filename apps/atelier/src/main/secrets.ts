@@ -5,7 +5,7 @@ import { open, dbPath, setSetting } from './db.js'
 import type { Cipher } from './figmaAccounts.js'
 import { leaksIn, MIN_SECRET_LENGTH } from '../shared/redact.js'
 import { envFileTarget, projectEnvFiles, readEnvFile, writeEnvValue } from '../shared/envFile.mjs'
-import { GLOBAL, PROJECT, scopeOf, type VaultScope } from '../shared/vault.mjs'
+import { GLOBAL, PROJECT, scopeOf, valueKindOf, type ValueKind, type VaultScope } from '../shared/vault.mjs'
 import { SEAL_KEY_SETTING, sealKeys, unseal } from '../shared/sealed.mjs'
 
 /**
@@ -293,12 +293,14 @@ export type SecretRequest = {
   file: string
   /** a secret of Jarvis's: `project` for this project only, `global` for every project (a global MCP server's token) */
   scope: SecretScope
+  /** what the value is, as the session said: pasted text, or a file the person picks (its path, or its text) */
+  kind: ValueKind
   created_at: string
 }
 
 export function pendingRequests(): SecretRequest[] {
-  return (db().prepare('select id, project, folder, session, name, why, file, scope, created_at from secret_request where answered_at is null order by id').all() as SecretRequest[]).map(
-    (r) => ({ ...r, scope: scopeOf(r.scope) }),
+  return (db().prepare('select id, project, folder, session, name, why, file, scope, kind, created_at from secret_request where answered_at is null order by id').all() as SecretRequest[]).map(
+    (r) => ({ ...r, scope: scopeOf(r.scope), kind: valueKindOf(r.kind) }),
   )
 }
 

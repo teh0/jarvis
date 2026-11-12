@@ -4,6 +4,7 @@ import type { RepoState, Survey, Project, Editor, GhState, RepoLink, BranchDiff,
 import type { TicketRow } from '../shared/entities.js'
 import type { GhLoginView } from '../shared/githubLogin.js'
 import type { McpContext, McpServer } from '../shared/mcp.js'
+import type { ValueKind } from '../shared/vault.mjs'
 import type { Ask } from '../shared/entities.js'
 import type { ChatRecord } from '../shared/chat.js'
 import type { ApplyEvent } from '../shared/applySteps.js'
@@ -284,11 +285,17 @@ const atelier = {
     copy: (scope: 'project' | 'global', project: string, name: string): Promise<boolean> => ipcRenderer.invoke('secrets:copy', scope, project, name),
     /** a global secret switched off for one project, or on again */
     setOff: (project: string, name: string, off: boolean): Promise<void> => ipcRenderer.invoke('secrets:setOff', project, name, off),
-    requests: (): Promise<{ id: number; project: string; folder: string; session: string; name: string; why: string; file: string | null; scope: 'project' | 'global'; created_at: string; inEnv: string[] }[]> =>
+    requests: (): Promise<
+      { id: number; project: string; folder: string; session: string; name: string; why: string; file: string | null; scope: 'project' | 'global'; kind: ValueKind; created_at: string; inEnv: string[] }[]
+    > =>
       ipcRenderer.invoke('secrets:requests'),
     answer: (id: number, value: string | null): Promise<{ ok: boolean; reason: string }> => ipcRenderer.invoke('secrets:answer', id, value),
     /** Answer with one of the project's `.env` files that already holds it: nothing copied, the session loads that file. */
     answerFromEnv: (id: number, file: string): Promise<{ ok: boolean; reason: string }> => ipcRenderer.invoke('secrets:answerFromEnv', id, file),
+    /** A secret that is a file: whether this one fits the request — the path it keeps, never its text. */
+    checkFile: (id: number, path: string): Promise<{ ok: boolean; reason: string; path: string }> => ipcRenderer.invoke('secrets:checkFile', id, path),
+    /** Answer with a file: its path or its text, read and stored by the main process, never sent back. */
+    answerFile: (id: number, path: string): Promise<{ ok: boolean; reason: string }> => ipcRenderer.invoke('secrets:answerFile', id, path),
   },
   /** A project's memory: what its sessions learnt, as Claude Code keeps it. */
   memories: (project: string): Promise<Memory[]> => ipcRenderer.invoke('memory:list', project),

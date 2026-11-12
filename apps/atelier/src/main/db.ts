@@ -1339,6 +1339,12 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
       d.exec('delete from secret_pending')
     },
   },
+  {
+    // A secret that is a file (2026-11-12, « importer un fichier plutôt que de devoir coller le path »): the session says
+    // so, the person picks the file. `text`, `file-path` (its path is the value) or `file-contents` (its text is).
+    name: 'a secret request says whether its value is a file',
+    run: (d) => addColumn(d, 'secret_request', 'kind', "text not null default 'text'"),
+  },
 ]
 
 /** A folder's GitHub repo, `owner/name`, from its `origin`; '' when it has none. */
