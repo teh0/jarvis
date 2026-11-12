@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import { spotifyCommand, spotifyOpen, spotifyState } from './spotify.js'
-import { app, shell, BrowserWindow, clipboard, dialog, ipcMain, protocol, Notification, net } from 'electron'
+import { app, shell, BrowserWindow, clipboard, dialog, ipcMain, protocol, Notification, net, type WebContents } from 'electron'
 import { join, extname, basename, dirname } from 'node:path'
 import { readFileSync, writeFileSync, existsSync, readdirSync, rmSync, statSync, appendFileSync, mkdirSync } from 'node:fs'
 import { trustFolder } from './trust.js'
@@ -47,6 +47,7 @@ import {
 } from '../shared/discussion.js'
 import * as demos from './demo.js'
 import { sketchOf } from '../shared/sketch.js'
+import type { ApplyEvent } from '../shared/applySteps.js'
 import { parseFlow, type Workflows } from '../shared/flow.js'
 import { checkDone } from '../shared/flowPaths.mjs'
 import { ensureRepo, localRepos, reposIn, type LocalRepo } from './localRepos.js'
@@ -1161,9 +1162,13 @@ app.whenReady().then(() => {
       ? repo.applyPreview(setupDirOf(project), sketchOf(projectSketch(project)).apply.base)
       : { commits: 0, folders: [], dirty: false, base: '', remote: false },
   )
-  ipcMain.handle('setup:apply', (_e, project: string) =>
+  /** Each step of applying, told to the screen that asked as it goes (shared/applySteps.ts). */
+  const stepsTo = (sender: WebContents, project: string) => (step: ApplyEvent): void => {
+    if (!sender.isDestroyed()) sender.send('setup:step', project, step)
+  }
+  ipcMain.handle('setup:apply', (e, project: string) =>
     existsSync(setupDirOf(project))
-      ? repo.applyBranch(setupDirOf(project), project, SETUP_BRANCH, tr('main.setupPrTitle'), sketchOf(projectSketch(project)).apply.base)
+      ? repo.applyBranch(setupDirOf(project), project, SETUP_BRANCH, tr('main.setupPrTitle'), sketchOf(projectSketch(project)).apply.base, stepsTo(e.sender, project))
       : { ok: false, reason: tr('main.unknownProject'), url: '' },
   )
 
@@ -2273,9 +2278,9 @@ app.whenReady().then(() => {
 
   ipcMain.handle('github:state', () => ghState())
   ipcMain.handle('github:owners', () => repo.githubOwners())
-  ipcMain.handle('setup:publish', (_e, project: string, owner: string, name: string, visibility: 'private' | 'public') =>
+  ipcMain.handle('setup:publish', (e, project: string, owner: string, name: string, visibility: 'private' | 'public') =>
     existsSync(setupDirOf(project))
-      ? repo.publishProject(setupDirOf(project), project, SETUP_BRANCH, owner, name, visibility)
+      ? repo.publishProject(setupDirOf(project), project, SETUP_BRANCH, owner, name, visibility, stepsTo(e.sender, project))
       : { ok: false, reason: tr('main.unknownProject'), url: '' },
   )
   ipcMain.handle('github:scopes', () => SCOPES)

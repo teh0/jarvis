@@ -72,54 +72,5 @@ export function nowOf(items: ChatItem[], cwd: string): { said: string; doing: st
   return { said: said?.kind === 'ai' ? said.text : '', doing, helpers }
 }
 
-/**
- * Applying the setup's changes, as both its screens offer it: a look at what goes, then the pull request — or, a
- * project with no remote, a new GitHub repository under an owner the person picks, or kept on the Mac.
- */
 /** Said on the window when a setup was applied. */
 export const SETUP_APPLIED = 'jarvis:setup-applied'
-
-export function useApply(project: string, onApplied: (url: string) => void) {
-  const [step, setStep] = useState<'idle' | 'confirm' | 'applying'>('idle')
-  const [preview, setPreview] = useState<{ commits: number; folders: string[]; dirty: boolean; base: string; remote: boolean } | null>(null)
-  // A project with no remote: published to a new GitHub repository, under an owner the person picks.
-  const [owners, setOwners] = useState<string[]>([])
-  const [owner, setOwner] = useState('')
-  const [visibility, setVisibility] = useState<'private' | 'public'>('private')
-  const name = project.split('/').filter(Boolean).pop() ?? 'projet'
-  const [failure, setFailure] = useState('')
-  const confirm = (): void => {
-    setFailure('')
-    void window.atelier.setupView.applyPreview(project).then((p) => {
-      setPreview(p)
-      setStep('confirm')
-      if (!p.remote && typeof window.atelier.setupView.owners === 'function')
-        void window.atelier.setupView.owners().then((l) => {
-          setOwners(l)
-          setOwner((o) => o || l[0] || '')
-        })
-    })
-  }
-  // Applied: the project leaves the column's « en création » at once, not at its next reading.
-  const applied = (url: string): void => {
-    onApplied(url)
-    window.dispatchEvent(new Event(SETUP_APPLIED))
-  }
-  const publish = (): void => {
-    setStep('applying')
-    void window.atelier.setupView.publish(project, owner, name, visibility).then((r) => {
-      setStep('idle')
-      if (r.ok) applied(r.url)
-      else setFailure(r.reason)
-    })
-  }
-  const apply = (): void => {
-    setStep('applying')
-    void window.atelier.setupView.apply(project).then((r) => {
-      setStep('idle')
-      if (r.ok) applied(r.url)
-      else setFailure(r.reason)
-    })
-  }
-  return { step, setStep, preview, owners, owner, setOwner, visibility, setVisibility, name, failure, confirm, publish, apply }
-}

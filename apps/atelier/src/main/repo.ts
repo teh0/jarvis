@@ -6,6 +6,7 @@ import type { Commit, BranchDiff, ChangedFile, DiffRange, FolderEntry } from '..
 import { t } from '../shared/i18n/index.js'
 import { foundationOf } from './foundation.js'
 import { linkEnvs as linkEnvFiles } from '../shared/envLinks.mjs'
+import type { ApplyEvent, ApplyStepId } from '../shared/applySteps.js'
 
 export type { BranchDiff }
 
@@ -587,11 +588,34 @@ export async function githubOwners(): Promise<string[]> {
   return [me, ...orgs].filter(Boolean)
 }
 
+/** Said by applying a setup as each of its steps starts, ends or fails (shared/applySteps.ts); quiet by default. */
+type OnStep = (e: ApplyEvent) => void
+const quiet: OnStep = () => undefined
+const sayOf = (e: unknown): string => (e as { stderr?: string }).stderr?.trim() || (e instanceof Error ? e.message : String(e))
+
+/** One step of applying, said as it starts and as it ends; a failure is said on it, as git or GitHub said it, and stops there. */
+async function stepOf<T>(onStep: OnStep, step: ApplyStepId, work: () => Promise<T>): Promise<T> {
+  onStep({ step, state: 'running' })
+  try {
+    const out = await work()
+    onStep({ step, state: 'done' })
+    return out
+  } catch (e) {
+    onStep({ step, state: 'failed', reason: sayOf(e) })
+    throw e
+  }
+}
+
+/** A refusal of ours, said on its step like git's own. */
+class Refusal extends Error {}
+
 /**
  * A project with no remote, published on the person's click (2026-10-17: Jarvis may
  * push the project to GitHub): the setup's branch merged into their main branch on their Mac,
  * then a repository made under the owner they chose, private unless they said otherwise, set as
- * `origin`, and everything pushed. Nothing is forced; a refusal is said as git or GitHub said it.
+ * `origin`, and their main branch pushed — each step said as it goes (2026-11-12). Tried again after a failure, a
+ * repository already made under that name and set as `origin` is kept. Nothing is forced; a refusal is said as git or
+ * GitHub said it.
  */
 export async function publishProject(
   path: string,
@@ -600,17 +624,29 @@ export async function publishProject(
   owner: string,
   name: string,
   visibility: 'private' | 'public',
+  onStep: OnStep = quiet,
 ): Promise<{ ok: boolean; reason: string; url: string }> {
-  const say = (e: unknown): string => (e as { stderr?: string }).stderr?.trim() || (e instanceof Error ? e.message : String(e))
+  const url = `https://github.com/${owner}/${name}`
   try {
-    if ((await git(path, ['status', '--porcelain'])).trim()) return { ok: false, reason: t('main.applyDirty'), url: '' }
-    if ((await git(personFolder, ['remote'])).trim()) return { ok: false, reason: t('main.publishHasRemote'), url: '' }
-    const merged = await applyBranch(path, personFolder, branch, '')
-    if (!merged.ok) return merged
-    await run('gh', ['repo', 'create', `${owner}/${name}`, `--${visibility}`, '--source', personFolder, '--remote', 'origin', '--push'], { cwd: personFolder })
-    return { ok: true, reason: '', url: `https://github.com/${owner}/${name}` }
+    const origin = (await git(personFolder, ['remote', 'get-url', 'origin']).catch(() => '')).trim()
+    const ours = origin !== '' && origin.replace(/\.git$/, '').endsWith(`${owner}/${name}`)
+    await stepOf(onStep, 'merge', async () => {
+      if ((await git(path, ['status', '--porcelain'])).trim()) throw new Refusal(t('main.applyDirty'))
+      if (origin && !ours) throw new Refusal(t('main.publishHasRemote'))
+      if (ours) return
+      const merged = await applyBranch(path, personFolder, branch, '')
+      if (!merged.ok) throw new Refusal(merged.reason)
+    })
+    await stepOf(onStep, 'repo', async () => {
+      if (!ours) await run('gh', ['repo', 'create', `${owner}/${name}`, `--${visibility}`, '--source', personFolder, '--remote', 'origin'], { cwd: personFolder })
+    })
+    await stepOf(onStep, 'push', async () => {
+      const main = (await git(personFolder, ['rev-parse', '--abbrev-ref', 'HEAD'])).trim()
+      await git(personFolder, ['push', '-u', 'origin', main])
+    })
+    return { ok: true, reason: '', url }
   } catch (e) {
-    return { ok: false, reason: say(e), url: '' }
+    return { ok: false, reason: sayOf(e), url: '' }
   }
 }
 
@@ -625,8 +661,8 @@ async function targetRef(path: string, target: string): Promise<string> {
  * A branch applied, on the person's click: pushed, and its pull request opened toward the branch the
  * session declared (the project's working branch, `dev` for one whose `main` is production), never
  * merged by Jarvis — the person reads it and merges it (Theo, 2026-10-16). A project with no remote
- * yet is merged into the person's main branch on their Mac. Nothing is forced: a refusal is said, as
- * git or GitHub said it.
+ * yet is merged into the person's main branch on their Mac. Each step is said as it goes (2026-11-12). Nothing is
+ * forced: a refusal is said, as git or GitHub said it.
  */
 export async function applyBranch(
   path: string,
@@ -634,29 +670,36 @@ export async function applyBranch(
   branch: string,
   title: string,
   target = '',
+  onStep: OnStep = quiet,
 ): Promise<{ ok: boolean; reason: string; url: string }> {
-  const say = (e: unknown): string => (e as { stderr?: string }).stderr?.trim() || (e instanceof Error ? e.message : String(e))
   try {
-    if ((await git(path, ['status', '--porcelain'])).trim()) return { ok: false, reason: t('main.applyDirty'), url: '' }
     const base = await targetRef(path, target)
     const main = base.replace(/^origin\//, '')
     // A project with no remote yet (a new one): applied by merging into the person's main, on their Mac.
     if (!(await git(path, ['remote'])).trim()) {
-      const here = (await git(personFolder, ['rev-parse', '--abbrev-ref', 'HEAD'])).trim()
-      // Untracked files (a tool's cache, `.turbo/`) don't block: git refuses the merge itself if one
-      // would be overwritten.
-      const clean = (await git(personFolder, ['status', '--porcelain', '--untracked-files=no'])).trim() === ''
-      if (here !== main || !clean) return { ok: false, reason: t('main.applyLocalBlocked', { main }), url: '' }
-      await git(personFolder, ['merge', '--ff-only', '--quiet', branch])
+      await stepOf(onStep, 'merge', async () => {
+        if ((await git(path, ['status', '--porcelain'])).trim()) throw new Refusal(t('main.applyDirty'))
+        const here = (await git(personFolder, ['rev-parse', '--abbrev-ref', 'HEAD'])).trim()
+        // Untracked files (a tool's cache, `.turbo/`) don't block: git refuses the merge itself if one
+        // would be overwritten.
+        const clean = (await git(personFolder, ['status', '--porcelain', '--untracked-files=no'])).trim() === ''
+        if (here !== main || !clean) throw new Refusal(t('main.applyLocalBlocked', { main }))
+        await git(personFolder, ['merge', '--ff-only', '--quiet', branch])
+      })
       return { ok: true, reason: '', url: '' }
     }
-    const body = (await git(path, ['log', '--reverse', '--format=- %s', `${base}..HEAD`])).trim()
-    await git(path, ['push', '-u', 'origin', branch])
-    const open = JSON.parse((await run('gh', ['pr', 'list', '--head', branch, '--state', 'open', '--json', 'url'], { cwd: path })).stdout) as { url: string }[]
-    const url = open[0]?.url ?? (await run('gh', ['pr', 'create', '--base', main, '--head', branch, '--title', title, '--body', body || title], { cwd: path })).stdout.trim()
+    const body = await stepOf(onStep, 'branch', async () => {
+      if ((await git(path, ['status', '--porcelain'])).trim()) throw new Refusal(t('main.applyDirty'))
+      return (await git(path, ['log', '--reverse', '--format=- %s', `${base}..HEAD`])).trim()
+    })
+    await stepOf(onStep, 'push', () => git(path, ['push', '-u', 'origin', branch]))
+    const url = await stepOf(onStep, 'pr', async () => {
+      const open = JSON.parse((await run('gh', ['pr', 'list', '--head', branch, '--state', 'open', '--json', 'url'], { cwd: path })).stdout) as { url: string }[]
+      return open[0]?.url ?? (await run('gh', ['pr', 'create', '--base', main, '--head', branch, '--title', title, '--body', body || title], { cwd: path })).stdout.trim()
+    })
     return { ok: true, reason: '', url }
   } catch (e) {
-    return { ok: false, reason: say(e), url: '' }
+    return { ok: false, reason: sayOf(e), url: '' }
   }
 }
 

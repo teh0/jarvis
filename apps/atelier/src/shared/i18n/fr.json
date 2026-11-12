@@ -37,13 +37,7 @@
     "understood": {
       "todo": "À compléter plus tard"
     },
-    "end": {
-      "title": "Le projet est prêt",
-      "written": "Ce qui est écrit"
-    },
-    "applying": "J’applique…",
-    "closeWhy": "Fermer la fenêtre : la mise en place garde où elle en est.",
-    "applyTitle": "Appliquer les changements"
+    "closeWhy": "Fermer la fenêtre : la mise en place garde où elle en est."
   },
 
   "common": {
@@ -66,28 +60,53 @@
     "toCommit_one": "{{count}} à commiter",
     "toCommit_other": "{{count}} à commiter",
     "emptyFolder": "Le dossier est encore vide : les fichiers apparaîtront ici au fur et à mesure.",
-    "changedCount_one": "La mise en place a changé le dépôt : {{count}} modification, sur sa branche, pas encore en prod.",
-    "changedCount_other": "La mise en place a changé le dépôt : {{count}} modifications, sur sa branche, pas encore en prod.",
-    "applyChanges": "Appliquer ces changements",
-    "applyConfirm_one": "Une pull request de {{count}} commit s'ouvre vers {{base}} ({{folders}}). Rien n'est fusionné : tu la relis et la fusionnes sur GitHub.",
-    "applyConfirm_other": "Une pull request de {{count}} commits s'ouvre vers {{base}} ({{folders}}). Rien n'est fusionné : tu la relis et la fusionnes sur GitHub.",
-    "repoPath": "github.com/{{owner}}/{{name}}",
-    "applyDirty": "La session n’a pas fini : des changements ne sont pas encore commités. Attends qu’elle ait fini, ou demande-lui de commiter.",
-    "apply": "Ouvrir la pull request",
-    "applying": "Ouverture de la pull request…",
-    "applied": "Pull request ouverte : relis-la et fusionne-la sur GitHub.",
-    "appliedLocal": "Appliqué : la mise en place est fusionnée dans ton dossier, sur ta branche principale. Rien n'est parti sur GitHub.",
-    "openPr": "Voir la PR",
-    "reading": "Je lis le dépôt avant la première question…",
-    "toProject": "Ouvrir le projet",
-    "publishTitle": "Pas encore de dépôt GitHub. Jarvis le crée et y pousse le projet :",
-    "publishOwner": "Sous",
-    "publishPrivate": "Privé",
-    "publishPublic": "Public",
-    "publish": "Créer le dépôt et pousser",
-    "publishing": "Création du dépôt et envoi…",
-    "localOnly": "Garder en local",
-    "readyTitle": "{{name}} est prêt pour Jarvis."
+    "reading": "Je lis le dépôt avant la première question…"
+  },
+  "setupEnd": {
+    "title": "{{name}} est prêt",
+    "reading": "Je regarde ce qui part…",
+    "details": "Détails",
+    "retry": "Réessayer",
+    "edit": "Modifier",
+    "talk": "En parler",
+    "talkAbout": "Dans la mise en place, ce point est resté à compléter plus tard : {{item}}. On en parle ?",
+    "firstDiscussion": "Ouvrir une première discussion",
+    "github": {
+      "title": "Mettre {{name}} sur GitHub",
+      "owner": "Compte GitHub",
+      "name": "Nom du dépôt",
+      "visibility": "Visibilité du dépôt",
+      "private": "Privé",
+      "public": "Public",
+      "create": "Créer le dépôt et pousser",
+      "local": "Garder en local",
+      "open": "Ouvrir sur GitHub",
+      "details": "Je fusionne la mise en place dans ta branche {{base}} sur ton Mac, je crée le dépôt sous ce compte et j’y envoie le code. « Garder en local » s’arrête à la fusion : rien ne part sur GitHub.",
+      "noAccount": "Je ne vois aucun compte GitHub connecté : je garde le projet sur ton Mac pour l’instant.",
+      "problem": { "empty": "Donne un nom au dépôt.", "chars": "Lettres, chiffres, « - », « _ » et « . » seulement.", "dots": "GitHub refuse ce nom.", "long": "100 caractères au plus." }
+    },
+    "pr": {
+      "title": "Ouvrir la PR",
+      "what_one": "{{count}} commit vers {{base}}",
+      "what_other": "{{count}} commits vers {{base}}",
+      "create": "Ouvrir la PR",
+      "open": "Ouvrir la PR",
+      "details": "J’envoie la branche {{branch}} et j’ouvre une pull request vers {{base}}. Rien n’est fusionné : tu la relis et tu la fusionnes sur GitHub."
+    },
+    "dirty": {
+      "title": "La mise en place n’a pas fini",
+      "text": "Des changements ne sont pas encore commités : je ne peux rien envoyer tant qu’ils ne le sont pas. Attends que la session ait fini, ou demande-lui de commiter, puis revérifie.",
+      "check": "Revérifier"
+    },
+    "step": {
+      "merge": { "running": "J’intègre la mise en place à {{base}}…", "done": "Mise en place intégrée à {{base}}", "failed": "Je n’ai pas pu intégrer la mise en place à {{base}}" },
+      "repo": { "running": "Je crée le dépôt {{repo}}…", "done": "Dépôt {{repo}} créé", "failed": "Je n’ai pas pu créer le dépôt {{repo}}" },
+      "push": { "running": "J’envoie le code…", "done": "Code envoyé", "failed": "Je n’ai pas pu envoyer le code" },
+      "branch": { "running": "Je vérifie la branche {{branch}}…", "done": "Branche {{branch}} prête", "failed": "La branche {{branch}} n’est pas prête" },
+      "pushBranch": { "running": "J’envoie la branche {{branch}}…", "done": "Branche {{branch}} envoyée", "failed": "Je n’ai pas pu envoyer la branche {{branch}}" },
+      "pr": { "running": "J’ouvre la pull request…", "done": "Pull request ouverte vers {{base}}", "failed": "Je n’ai pas pu ouvrir la pull request" }
+    },
+    "done": { "publish": "En ligne", "pr": "Prête à relire sur GitHub", "local": "Gardé sur ton Mac : rien n’est parti sur GitHub." }
   },
   "projectPiece": {
     "name": { "guardrails": "Garde-fous", "product": "Produit", "glossary": "Glossaire", "architecture": "Architecture", "signin": "Connexion", "release": "Livrer", "tidy": "Ménage" },

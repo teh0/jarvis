@@ -5,6 +5,7 @@ import type { TicketRow } from '../shared/entities.js'
 import type { McpContext, McpServer } from '../shared/mcp.js'
 import type { Ask } from '../shared/entities.js'
 import type { ChatRecord } from '../shared/chat.js'
+import type { ApplyEvent } from '../shared/applySteps.js'
 import type { DiscussionState } from '../shared/discussion.js'
 import type { Effort, ModelChoice, SessionAgents } from '../shared/models.js'
 import type { Appearance } from '../shared/appearance.js'
@@ -195,12 +196,18 @@ const atelier = {
     files: (project: string): Promise<FolderEntry[]> => ipcRenderer.invoke('setupView:files', project),
     /** what applying the setup's changes would send to main */
     applyPreview: (project: string): Promise<{ commits: number; folders: string[]; dirty: boolean; base: string; remote: boolean }> => ipcRenderer.invoke('setup:applyPreview', project),
-    /** the person's click: the setup's branch pushed, its PR merged */
+    /** the person's click: the setup's branch pushed, its PR opened (or, no remote, merged here) */
     apply: (project: string): Promise<{ ok: boolean; reason: string; url: string }> => ipcRenderer.invoke('setup:apply', project),
     /** a project with no remote: merged here, then pushed to a new GitHub repository */
     publish: (project: string, owner: string, name: string, visibility: 'private' | 'public'): Promise<{ ok: boolean; reason: string; url: string }> =>
       ipcRenderer.invoke('setup:publish', project, owner, name, visibility),
     owners: (): Promise<string[]> => ipcRenderer.invoke('github:owners'),
+    /** each step of applying or publishing, as it starts, ends or fails */
+    onStep: (f: (project: string, step: ApplyEvent) => void): (() => void) => {
+      const h = (_e: unknown, project: string, step: ApplyEvent): void => f(project, step)
+      ipcRenderer.on('setup:step', h)
+      return () => void ipcRenderer.removeListener('setup:step', h)
+    },
   },
   /** A project's secrets: names only on the screen; values go in, never come back. */
   /** Whether each MCP server of a repo really works for its sessions (shared/mcpHealth.ts); `force` tries them again now. */
