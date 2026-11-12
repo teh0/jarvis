@@ -226,7 +226,7 @@ export const CATALOGUE: Catalogue[] = [
     name: 'Linear',
     icon: 'siLinear',
     tint: '#5E6AD2',
-    template: { type: 'sse', url: 'https://mcp.linear.app/sse' },
+    template: { type: 'http', url: 'https://mcp.linear.app/mcp' },
     vars: [],
   },
 ]
