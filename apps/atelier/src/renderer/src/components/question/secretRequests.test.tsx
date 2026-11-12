@@ -62,3 +62,51 @@ describe('SecretForm', () => {
     expect(document.body.textContent).toContain('STRIPE_SECRET_KEY')
   })
 })
+
+describe('SecretForm for a file', () => {
+  const key = '/Users/x/Downloads/AuthKey_ABC123.p8'
+  const files = (check = vi.fn().mockResolvedValue({ ok: true, reason: '', path: key })) => ({ pathOf: () => key, check, give: vi.fn().mockResolvedValue({ ok: true, reason: '' }) })
+  const choose = (container: HTMLElement): void => {
+    const input = container.querySelector('[data-secret-picker]') as HTMLInputElement
+    fireEvent.change(input, { target: { files: [new File(['k'], 'AuthKey_ABC123.p8')] } })
+  }
+
+  it('offers the file, not a field to paste into; the file chosen shows as a chip, stored by its path', async () => {
+    const f = files()
+    const { container, getByRole, getByText, findByText, queryByPlaceholderText } = render(
+      <SecretForm request={{ ...request, inEnv: [], kind: 'file-path' }} onAnswer={vi.fn()} onFromEnv={vi.fn()} files={f} />,
+    )
+    expect(queryByPlaceholderText(t('secretRequest.paste'))).toBeNull()
+    expect(getByText(t('secretRequest.file.choose'))).not.toBeNull()
+    expect((getByRole('button', { name: t('secretRequest.store') }) as HTMLButtonElement).disabled).toBe(true)
+    choose(container)
+    expect(await findByText('AuthKey_ABC123.p8')).not.toBeNull()
+    expect(container.querySelector('[data-secret-file]')?.textContent).toContain('~/Downloads')
+    expect(container.querySelector('[data-secret-file]')?.textContent).not.toContain('/Users/x')
+    fireEvent.click(getByRole('button', { name: t('secretRequest.store') }))
+    expect(f.give).toHaveBeenCalledWith(key)
+  })
+
+  it('takes a file dropped on the card, and a path pasted when one prefers', async () => {
+    const f = files()
+    const { container, getByRole, getByPlaceholderText, findByText } = render(
+      <SecretForm request={{ ...request, inEnv: [], kind: 'file-path' }} onAnswer={vi.fn()} onFromEnv={vi.fn()} files={f} />,
+    )
+    fireEvent.click(getByRole('button', { name: t('secretRequest.file.pastePath') }))
+    fireEvent.change(getByPlaceholderText(t('secretRequest.file.pathPlaceholder')), { target: { value: '/tmp/k.p8' } })
+    fireEvent.click(getByRole('button', { name: t('secretRequest.store') }))
+    expect(f.give).toHaveBeenLastCalledWith('/tmp/k.p8')
+    fireEvent.drop(container.firstElementChild!, { dataTransfer: { types: ['Files'], files: [new File(['k'], 'AuthKey_ABC123.p8')] } })
+    expect(await findByText('AuthKey_ABC123.p8')).not.toBeNull()
+  })
+
+  it('says why a file is refused, and keeps « Ranger » off', async () => {
+    const f = files(vi.fn().mockResolvedValue({ ok: false, reason: 'binary', path: '' }))
+    const { container, getByRole, findByText } = render(
+      <SecretForm request={{ ...request, inEnv: [], kind: 'file-contents' }} onAnswer={vi.fn()} onFromEnv={vi.fn()} files={f} />,
+    )
+    choose(container)
+    expect(await findByText(t('secretRequest.failed', { reason: t('secretRequest.reason.binary') }))).not.toBeNull()
+    expect((getByRole('button', { name: t('secretRequest.store') }) as HTMLButtonElement).disabled).toBe(true)
+  })
+})

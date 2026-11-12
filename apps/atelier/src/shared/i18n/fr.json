@@ -266,7 +266,20 @@
       "empty": "la valeur est vide",
       "encryption": "le trousseau du Mac n’est pas disponible",
       "gone": "la session ne l’attend plus",
+      "not-file": "je ne trouve pas de fichier à cet endroit",
+      "too-big": "ce fichier dépasse 64 Ko, ce n’est pas une clé",
+      "binary": "ce fichier n’est pas du texte",
       "other": "une erreur inattendue"
+    },
+    "file": {
+      "choose": "Choisir un fichier…",
+      "drop": "ou dépose-le ici",
+      "keepsPath": "Je range son chemin, le fichier reste où il est",
+      "keepsText": "Je range son contenu : un fichier texte, 64 Ko au plus",
+      "change": "Changer",
+      "pastePath": "ou colle un chemin",
+      "pasteText": "ou colle la valeur",
+      "pathPlaceholder": "Colle le chemin du fichier"
     },
     "refuse": "Ne pas donner",
     "store": "Ranger",

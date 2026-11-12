@@ -6,6 +6,7 @@ import { Prose } from '@/components/content/prose'
 import { Shortcut } from '@/components/ui/kbd'
 import { StateDot } from '@/components/ui/state-dot'
 import { QuestionFrame } from '@/components/question/frame'
+import { carriesFiles, SecretFilePick } from '@/components/question/secretFile'
 import { FileText, Folder, Globe, KeyRound, Locked } from '@/components/ui/icons'
 
 type Request = Awaited<ReturnType<typeof window.atelier.secrets.requests>>[number]
@@ -59,6 +60,11 @@ export function SecretBlocks({ folder, className }: { folder: string; className?
           request={r}
           onAnswer={(v) => window.atelier.secrets.answer(r.id, v).then((out) => (out.ok ? answered(r.id) : undefined, out))}
           onFromEnv={(file) => window.atelier.secrets.answerFromEnv(r.id, file).then((out) => (out.ok ? answered(r.id) : undefined, out))}
+          files={{
+            pathOf: (f) => window.atelier.pathForFile(f),
+            check: (path) => window.atelier.secrets.checkFile(r.id, path),
+            give: (path) => window.atelier.secrets.answerFile(r.id, path).then((out) => (out.ok ? answered(r.id) : undefined, out)),
+          }}
         />
       ))}
     </div>
@@ -66,7 +72,7 @@ export function SecretBlocks({ folder, className }: { folder: string; className?
 }
 
 /** The reasons a stored value can fail with (main/secrets.ts, shared/envFile.mjs), said in words. */
-const REASONS = ['file', 'quoting', 'unsafe', 'empty', 'encryption', 'gone'] as const
+const REASONS = ['file', 'quoting', 'unsafe', 'empty', 'encryption', 'gone', 'not-file', 'too-big', 'binary'] as const
 type Reason = (typeof REASONS)[number] | 'other'
 const reasonOf = (r: string): Reason => ((REASONS as readonly string[]).includes(r) ? (r as Reason) : 'other')
 
@@ -80,17 +86,42 @@ export function SecretForm({
   request: r,
   onAnswer: give,
   onFromEnv: take,
+  files,
 }: {
-  request: Pick<Request, 'name' | 'why' | 'inEnv'> & { file?: string | null; scope?: 'project' | 'global'; project?: string }
+  request: Pick<Request, 'name' | 'why' | 'inEnv'> & { file?: string | null; scope?: 'project' | 'global'; project?: string; kind?: Request['kind'] }
   /** the value, or null: refused; what it gave, to keep the card with its reason when it failed */
   onAnswer: (value: string | null) => Promise<{ ok: boolean; reason: string }> | void
   onFromEnv: (file: string) => Promise<{ ok: boolean; reason: string }> | void
+  /** a secret that is a file: its path on the Mac, checked, then given — read by the main process, never here */
+  files?: SecretFiles
 }): React.JSX.Element {
   const [value, setValue] = useState('')
   // A failed write (the .env no longer ignored by git, a value it can't hold) keeps the card, said, never a silent drop.
   const [failed, setFailed] = useState('')
-  const answer = (v: string | null): void => void Promise.resolve(give(v)).then((out) => setFailed(out && !out.ok ? out.reason : ''))
-  const fromEnv = (file: string): void => void Promise.resolve(take(file)).then((out) => setFailed(out && !out.ok ? out.reason : ''))
+  const said = (out: { ok: boolean; reason: string } | void): void => setFailed(out && !out.ok ? out.reason : '')
+  const answer = (v: string | null): void => void Promise.resolve(give(v)).then(said)
+  const fromEnv = (file: string): void => void Promise.resolve(take(file)).then(said)
+  // A secret that is a file (the session said so, `value`): picked or dropped, never a path typed out of the Finder.
+  const kind = r.kind && r.kind !== 'text' && files ? r.kind : null
+  const [picked, setPicked] = useState<string | null>(null)
+  const [over, setOver] = useState(false)
+  const [pasting, setPasting] = useState(!kind)
+  const pick = (f: File): void => {
+    const path = files?.pathOf(f) ?? ''
+    if (path) void files?.check(path).then((out) => (out.ok && setPicked(out.path), setFailed(out.ok ? '' : out.reason)))
+  }
+  const ready = !!picked || !!value
+  const store = (): void => {
+    if (picked && files) void files.give(picked).then(said)
+    else if (kind === 'file-path' && files && value) void files.give(value).then(said)
+    else if (value) answer(value)
+  }
+  const drop = (e: React.DragEvent, enter: boolean | null): void => {
+    if (!kind || !carriesFiles(e)) return
+    e.preventDefault()
+    e.stopPropagation()
+    if (enter !== null) setOver(enter)
+  }
   // Where it goes, said before it is pasted (Theo, 2026-11-11: « plus clair sur l'enregistrement : global à Jarvis,
   // au projet, ou dans un .env du projet »): a file of the repo, or Jarvis's vault for every project or this one.
   const project = r.project?.split('/').filter(Boolean).pop() ?? ''
@@ -100,63 +131,90 @@ export function SecretForm({
       ? { icon: Globe, where: t('secretRequest.to.vault'), reach: t('secretRequest.to.globalReach') }
       : { icon: Folder, where: t('secretRequest.to.vault'), reach: project ? t('secretRequest.to.projectReach', { project }) : t('secretRequest.to.thisProject') }
   return (
-    <QuestionFrame waiting>
-      {/* The head of a question card (question/card.tsx): an amber dot, what it is, and where the value goes — said
-          before anything is pasted. */}
-      <span className="-mb-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-        <StateDot state="attention" size="md" />
-        <span className="flex-1 truncate text-xs font-medium text-muted">{t('secretRequest.eyebrow')}</span>
-        <span className="flex min-w-0 items-center gap-1.5 text-xs" data-secret-to>
-          <to.icon className="size-3.5 shrink-0 text-muted" />
-          <span className="truncate text-default">{to.where}</span>
-          <span className="shrink-0 text-muted">· {to.reach}</span>
+    <div
+      onDragEnter={(e) => drop(e, true)}
+      onDragOver={(e) => drop(e, null)}
+      onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && drop(e, false)}
+      onDrop={(e) => {
+        drop(e, false)
+        const f = kind && carriesFiles(e) ? e.dataTransfer.files[0] : undefined
+        if (f) pick(f)
+      }}
+    >
+      <QuestionFrame waiting>
+        {/* The head of a question card (question/card.tsx): an amber dot, what it is, and where the value goes — said
+            before anything is pasted. */}
+        <span className="-mb-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+          <StateDot state="attention" size="md" />
+          <span className="flex-1 truncate text-xs font-medium text-muted">{t('secretRequest.eyebrow')}</span>
+          <span className="flex min-w-0 items-center gap-1.5 text-xs" data-secret-to>
+            <to.icon className="size-3.5 shrink-0 text-muted" />
+            <span className="truncate text-default">{to.where}</span>
+            <span className="shrink-0 text-muted">· {to.reach}</span>
+          </span>
         </span>
-      </span>
-      <div className="flex min-w-0 flex-col gap-2">
-        <span className="heading-md truncate font-mono text-default">{r.name}</span>
-        {r.why && <Prose text={r.why} className="text-sm text-subtle" />}
-      </div>
-      <label className="flex h-10 min-w-0 items-center gap-2 rounded-control border border-muted bg-input px-3 transition-colors duration-120 focus-within:border-active">
-        <KeyRound className="size-4 shrink-0 text-muted" />
-        <input
-          type="password"
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && value && answer(value)}
-          placeholder={t('secretRequest.paste')}
-          aria-label={r.name}
-          className="h-full min-w-0 flex-1 bg-transparent font-mono text-sm text-default outline-none placeholder:font-sans placeholder:text-muted"
-        />
-      </label>
-      {r.inEnv.length > 0 && (
-        <div className="flex flex-col gap-2">
-          <p className="text-xs leading-snug text-subtle">
-            {r.inEnv.length === 1 ? t('secretRequest.inEnv', { name: r.name, file: r.inEnv[0] }) : t('secretRequest.inEnvMany', { name: r.name })}
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {r.inEnv.map((file) => (
-              <Button key={file} variant="secondary" size="xs" onClick={() => fromEnv(file)}>
-                <FileText />
-                {t('secretRequest.fromEnv', { file })}
-              </Button>
-            ))}
-          </div>
+        <div className="flex min-w-0 flex-col gap-2">
+          <span className="heading-md truncate font-mono text-default">{r.name}</span>
+          {r.why && <Prose text={r.why} className="text-sm text-subtle" />}
         </div>
-      )}
-      {failed && <p className="text-xs leading-snug text-danger-text">{t('secretRequest.failed', { reason: t(`secretRequest.reason.${reasonOf(failed)}`) })}</p>}
-      <div className="flex flex-wrap items-center gap-1">
-        <Button variant="quiet" size="xs" type="button" onClick={() => answer(null)} className="px-2 font-normal text-subtle">
-          {t('secretRequest.refuse')}
-        </Button>
-        <span className="flex min-w-0 flex-1 items-center justify-end gap-1.5 truncate pr-2 text-xs text-muted">
-          <Locked className="size-3 shrink-0" />
-          {r.file ? t('secretRequest.toFile') : t('secretRequest.never')}
-        </span>
-        <Button size="xs" disabled={!value} onClick={() => answer(value)} aria-label={t('secretRequest.store')}>
-          {t('secretRequest.store')}
-          <Shortcut keys="↵" />
-        </Button>
-      </div>
-    </QuestionFrame>
+        {kind && <SecretFilePick kind={kind} picked={picked} over={over} onFile={pick} />}
+        {kind && !pasting && !picked && (
+          <Button variant="link" size="inline" type="button" onClick={() => setPasting(true)} className="-mt-2 w-fit text-xs">
+            {t(kind === 'file-path' ? 'secretRequest.file.pastePath' : 'secretRequest.file.pasteText')}
+          </Button>
+        )}
+        {pasting && !picked && (
+          <label className="flex h-10 min-w-0 items-center gap-2 rounded-control border border-muted bg-input px-3 transition-colors duration-120 focus-within:border-active">
+            <KeyRound className="size-4 shrink-0 text-muted" />
+            <input
+              type={kind === 'file-path' ? 'text' : 'password'}
+              value={value}
+              autoFocus={!!kind}
+              onChange={(e) => setValue(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && ready && store()}
+              placeholder={t(kind === 'file-path' ? 'secretRequest.file.pathPlaceholder' : 'secretRequest.paste')}
+              aria-label={r.name}
+              className="h-full min-w-0 flex-1 bg-transparent font-mono text-sm text-default outline-none placeholder:font-sans placeholder:text-muted"
+            />
+          </label>
+        )}
+        {r.inEnv.length > 0 && (
+          <div className="flex flex-col gap-2">
+            <p className="text-xs leading-snug text-subtle">
+              {r.inEnv.length === 1 ? t('secretRequest.inEnv', { name: r.name, file: r.inEnv[0] }) : t('secretRequest.inEnvMany', { name: r.name })}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {r.inEnv.map((file) => (
+                <Button key={file} variant="secondary" size="xs" onClick={() => fromEnv(file)}>
+                  <FileText />
+                  {t('secretRequest.fromEnv', { file })}
+                </Button>
+              ))}
+            </div>
+          </div>
+        )}
+        {failed && <p className="text-xs leading-snug text-danger-text">{t('secretRequest.failed', { reason: t(`secretRequest.reason.${reasonOf(failed)}`) })}</p>}
+        <div className="flex flex-wrap items-center gap-1">
+          <Button variant="quiet" size="xs" type="button" onClick={() => answer(null)} className="px-2 font-normal text-subtle">
+            {t('secretRequest.refuse')}
+          </Button>
+          <span className="flex min-w-0 flex-1 items-center justify-end gap-1.5 truncate pr-2 text-xs text-muted">
+            <Locked className="size-3 shrink-0" />
+            {r.file ? t('secretRequest.toFile') : t('secretRequest.never')}
+          </span>
+          <Button size="xs" disabled={!ready} onClick={store} aria-label={t('secretRequest.store')}>
+            {t('secretRequest.store')}
+            <Shortcut keys="↵" />
+          </Button>
+        </div>
+      </QuestionFrame>
+    </div>
   )
+}
+
+/** What a card needs for a secret that is a file: its path from a dropped or chosen file, the main process's check, the answer. */
+type SecretFiles = {
+  pathOf: (f: File) => string
+  check: (path: string) => Promise<{ ok: boolean; reason: string; path: string }>
+  give: (path: string) => Promise<{ ok: boolean; reason: string } | void>
 }
