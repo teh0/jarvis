@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { byPeriod, matchesFilter, periodOf } from './lists'
+import { busyIn, byPeriod, matchesFilter, periodOf, type Talk } from './lists'
+import type { HomeData } from '../../../../shared/home'
 
 const now = new Date(2026, 10, 12, 18)
 const at = (day: number, h = 10): string => new Date(2026, 10, day, h).toISOString()
@@ -32,5 +33,14 @@ describe('a list’s filter', () => {
 
   it('keeps everything while empty', () => {
     expect(matchesFilter('  ', 'Design')).toBe(true)
+  })
+})
+
+describe('what keeps a tab at a launch', () => {
+  const talks = [{ session: 'w', state: 'working' }, { session: 'q', state: 'asks' }, { session: 'r', state: '' }] as unknown as Talk[]
+  const home = { waiting: [{ session: 'm1' }], missions: [{ session: 'm2', state: '', status: 'running' }, { session: 'm3', state: '', status: 'paused' }] } as unknown as HomeData
+
+  it('is a session that waits on you or works', () => {
+    expect(['w', 'q', 'r', 'm1', 'm2', 'm3'].map((s) => busyIn(home, talks, s))).toEqual([true, true, false, true, true, false])
   })
 })

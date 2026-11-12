@@ -4,6 +4,9 @@ import { cleanup, render } from '@testing-library/react'
 import { Taskbar } from './taskbar'
 import type { Views } from './placeView'
 import type { Place } from './place'
+import type { Tab } from './tabs'
+
+const kept = (place: Place): Tab => ({ place, kept: true, pinned: false, seen: 0 })
 
 vi.mock('../../lib/plan', () => ({ usePlan: () => null, planName: () => '' }))
 vi.mock('@/components/shell/player', () => ({ Player: () => null }))
@@ -18,7 +21,7 @@ const b: Place = { kind: 'channel', project: '/p', session: 's2' }
 
 const bar = (shown: Place[]): HTMLElement[] => {
   render(
-    <Taskbar tabs={[a, b]} place={shown[0] ?? { kind: 'home' }} v={v} waiting={() => true} shown={(p) => shown.includes(p)} onShow={vi.fn()} onClose={vi.fn()} account={null} onSettings={vi.fn()} />,
+    <Taskbar tabs={[a, b].map(kept)} place={shown[0] ?? { kind: 'home' }} v={v} waiting={() => true} shown={(p) => shown.includes(p)} onShow={vi.fn()} onClose={vi.fn()} onKeep={vi.fn()} onPin={vi.fn()} account={null} onSettings={vi.fn()} />,
   )
   return ['Design', 'Paiement'].map((title) => document.querySelector<HTMLElement>(`nav [title="${title}"]`)!)
 }
@@ -51,7 +54,7 @@ describe('what each tab says', () => {
   ]
 
   it('names a project’s page by the page and its project, a conversation by its title, never « Sans titre »', () => {
-    render(<Taskbar tabs={tabs} place={{ kind: 'home' }} v={views} waiting={() => false} shown={() => false} onShow={vi.fn()} onClose={vi.fn()} account={null} onSettings={vi.fn()} />)
+    render(<Taskbar tabs={tabs.map(kept)} place={{ kind: 'home' }} v={views} waiting={() => false} shown={() => false} onShow={vi.fn()} onClose={vi.fn()} onKeep={vi.fn()} onPin={vi.fn()} account={null} onSettings={vi.fn()} />)
     const named = [...document.querySelectorAll('nav button[title]')].filter((b) => b.getAttribute('title') !== 'Fermer')
     expect(named.map((b) => b.getAttribute('title'))).toEqual([
       'Discussions · aso-trendy',

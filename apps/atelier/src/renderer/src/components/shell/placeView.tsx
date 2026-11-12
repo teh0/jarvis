@@ -2,6 +2,7 @@
 // whether it is the main one or one of those open beside it.
 import { useState } from 'react'
 import { PaneHost } from '@/components/shell/paneHost'
+import { Acted } from '@/lib/acted'
 import type { HomeData } from '../../../../shared/home'
 import type { Project } from '../../../../shared/types'
 import type { Mission } from '../../lib/missions'
@@ -9,7 +10,8 @@ import { t } from '../../../../shared/i18n'
 import type { AppId } from '@/lib/navigation'
 import { AppIcon } from '@/components/shell/appIcon'
 import { cn } from 'cn'
-import { Home, Swap, X } from '@/components/ui/icons'
+import { Swap, X } from '@/components/ui/icons'
+import { JarvisMark } from '@/components/ui/jarvis-mark'
 import { PAGE_ICON } from '@/components/shell/placeIcon'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/ui/section-header'
@@ -33,6 +35,8 @@ export type Views = {
   talksOf: (project: string) => Talk[]
   setPanel: (p: Panel) => void
   renderApp: (app: AppId, project: Project | undefined, close: () => void) => React.ReactNode
+  /** the person acted in a view: its preview tab is kept (tabs.ts) */
+  keep: (p: Place) => void
 }
 
 /** A view, its own navigation going through `go`: a list's click opens the conversation in the same view. */
@@ -45,7 +49,7 @@ export function PlaceView({ place, go, v }: { place: Place; go: (p: Place) => vo
       <AppScreen app={place.app} />
     ) : (
       <>
-        <PageHeader size="shell" mark={<Home />} title={t('shell.home')} />
+        <PageHeader size="shell" mark={<JarvisMark size={16} />} title={t('shell.home')} />
         <HomeRecap home={v.home} talks={v.talks} projects={v.projects} you={v.you} onOpen={openChannel} onProject={(path) => go({ kind: 'overview', project: path })} />
       </>
     )
@@ -89,16 +93,18 @@ export function PlaceView({ place, go, v }: { place: Place; go: (p: Place) => vo
     case 'new':
       return (
         <div className="flex min-h-0 flex-1 flex-col">
-          <Conversation
-            key={place.kind === 'channel' ? `${project.path}:${place.session}` : `${project.path}:new:${place.n}`}
-            projects={v.projects}
-            title={place.kind === 'channel' ? channelTitle(project.path, place.session, v) : t('shell.starting')}
-            target={place.kind === 'channel' ? { project: project.path, session: place.session, fresh: false, n: 0 } : { project: project.path, session: null, fresh: true, n: place.n, draft: place.draft }}
-            // A fresh discussion becomes its channel once its session exists.
-            onSession={(session) => {
-              if (place.kind === 'new' && session) go({ kind: 'channel', project: project.path, session })
-            }}
-          />
+          <Acted.Provider value={() => v.keep(place)}>
+            <Conversation
+              key={place.kind === 'channel' ? `${project.path}:${place.session}` : `${project.path}:new:${place.n}`}
+              projects={v.projects}
+              title={place.kind === 'channel' ? channelTitle(project.path, place.session, v) : t('shell.starting')}
+              target={place.kind === 'channel' ? { project: project.path, session: place.session, fresh: false, n: 0 } : { project: project.path, session: null, fresh: true, n: place.n, draft: place.draft }}
+              // A fresh discussion becomes its channel once its session exists.
+              onSession={(session) => {
+                if (place.kind === 'new' && session) go({ kind: 'channel', project: project.path, session })
+              }}
+            />
+          </Acted.Provider>
         </div>
       )
     default:

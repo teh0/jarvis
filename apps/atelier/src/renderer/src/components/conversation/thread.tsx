@@ -3,6 +3,7 @@ import { ArrowUp, Quotes } from '@/components/ui/icons'
 import type { Ask, MissionView } from '../../../../shared/entities'
 import type { ChatItem } from '../../../../shared/chat'
 import { useChat } from './useChat'
+import { useActed } from '@/lib/acted'
 import { wroteInstead } from '../../../../shared/reply'
 import { t } from '../../../../shared/i18n'
 import { clip } from '../../../../shared/format'
@@ -108,6 +109,7 @@ export default function ChatThread({
   // straight to its end — or to the 'New' line, when there is one.
   const scroller = useRef<HTMLDivElement>(null)
   const stuck = useRef(true)
+  const acted = useActed()
   const jumped = useRef(false)
   // A fresh reading opens at its end; so does switching between the thread and its team view (another drawing of it).
   useEffect(() => {
@@ -222,6 +224,8 @@ export default function ChatThread({
     })
 
   const send = (text: string, images: Pasted[]): void => {
+    // Writing is acting in the view: its preview tab is kept (shell/tabs.ts).
+    acted()
     stuck.current = true
     setUnseen(false)
     // A question waits: the session hears nothing else until it's answered — a message would wait

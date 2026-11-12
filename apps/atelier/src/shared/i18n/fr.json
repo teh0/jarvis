@@ -1933,7 +1933,11 @@
     "tabs": {
       "label": "Fenêtres ouvertes",
       "close": "Fermer",
-      "waiting": "T'attend"
+      "waiting": "T'attend",
+      "preview": "aperçu, remplacé par le prochain ouvert : double-clic pour le garder",
+      "keep": "Garder l'onglet",
+      "pin": "Épingler",
+      "unpin": "Détacher"
     },
     "moreTalks_one": "Voir l'autre discussion",
     "moreTalks_other": "Voir les {{count}} autres",

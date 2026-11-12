@@ -6,6 +6,8 @@
 
 /* Figtree, the text face (Theo, 2026-10-28: warmer than Geist, near Discord's gg sans), bundled: no network needed. */
 @import '@fontsource-variable/figtree/index.css';
+/* Its true italics (a preview tab's name, an emphasis): the face synthesizes none (font-synthesis below). */
+@import '@fontsource-variable/figtree/wght-italic.css';
 @import '@fontsource-variable/geist-mono/index.css';
 
 /* The interface's own measures; its colours are roles (tokens.css). */

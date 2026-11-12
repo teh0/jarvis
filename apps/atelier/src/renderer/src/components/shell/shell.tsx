@@ -11,7 +11,7 @@ import { Plus, X } from '@/components/ui/icons'
 import { Dialog, DialogClose, DialogSheet } from '@/components/ui/dialog'
 import { Sidebar, useRail } from '@/components/shell/sidebar'
 import { useSetupsUnderway } from '@/components/shell/setupsUnderway'
-import { listedTalks, waitingIn, waitingOn, type Talk } from '@/components/shell/lists'
+import { busyIn, listedTalks, waitingIn, waitingOn, type Talk } from '@/components/shell/lists'
 import { useUnfolded } from '@/components/shell/unfolded'
 import { Me } from '@/components/conversation/members'
 import { Button } from '@/components/ui/button'
@@ -20,7 +20,8 @@ import { type Place, type Panel, PLACE, LAST, BESIDE, read, readLast, keep, sett
 import { Pane, PlaceView, samePlace, type Views } from '@/components/shell/placeView'
 import { ProjectEntries, ProjectMenuItems } from '@/components/shell/columns'
 import { SidePanel } from '@/components/shell/sidePanel'
-import { Taskbar, useTabs } from '@/components/shell/taskbar'
+import { Taskbar } from '@/components/shell/taskbar'
+import { useTabs, useTidyAtLaunch } from '@/components/shell/tabs'
 import { useSecretSessions } from '@/components/question/secretRequests'
 import { KeptViews } from '@/components/shell/keptViews'
 import { keepPages, readPages, remember, type RecentPage } from '@/lib/recentPages'
@@ -243,7 +244,9 @@ export default function Shell({
     }
   })
 
-  const views: Views = { projects, home, talks, you, missionsOf, talksOf, setPanel, renderApp }
+  // At a launch, once what waits on you and what works is known, the tabs not seen for a day close (tabs.ts).
+  useTidyAtLaunch(home !== null, () => tabs.tidy((p) => samePlace(p, place) || (p.kind === 'channel' && (busyIn(home, talks, p.session) || secretsFor.has(p.session)))))
+  const views: Views = { projects, home, talks, you, missionsOf, talksOf, setPanel, renderApp, keep: tabs.keep }
   const nameOf = (path: string): string => projects.find((p) => p.path === path)?.name ?? ''
   const setupProject = setup ? projects.find((p) => p.path === setup.project) : undefined
 
@@ -323,7 +326,7 @@ export default function Shell({
           <div className={`${rail ? 'mt-10 mb-2' : 'my-2'} mr-2 flex min-h-0 min-w-0 flex-1 overflow-hidden rounded-card border border-region bg-pane`}>
           {panes.length === 1 ? (
             <main className="relative flex min-w-0 flex-1 flex-col">
-              <KeptViews place={place} tabs={tabs.list} render={(p) => <PlaceView place={p} go={go} v={views} />} />
+              <KeptViews place={place} tabs={tabs.list.map((x) => x.place)} render={(p) => <PlaceView place={p} go={go} v={views} />} />
             </main>
           ) : (
             // Several views side by side (⌘-click in the sidebar), as many as the person wants; the active one is lit.
@@ -367,6 +370,7 @@ export default function Shell({
         shown={(p) => shownAt(p) >= 0}
         onShow={go}
         onClose={(p) => (samePlace(p, place) ? go(tabs.close(p)) : tabs.close(p))}
+        onKeep={tabs.keep} onPin={tabs.pin}
         account={account}
         onSettings={() => setSettings(true)}
       />
@@ -390,7 +394,6 @@ export default function Shell({
           </DialogClose>
         </DialogSheet>
       </Dialog>
-
     </div>
     </Me.Provider>
   )

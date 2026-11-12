@@ -24,6 +24,12 @@ export type HomeChannel = { key: string; kind: 'mission' | 'discussion'; project
 export const waitingOn = (home: HomeData | null, talks: Talk[], session: string): number =>
   (home?.waiting ?? []).filter((w) => w.session === session).length + (talks.some((d) => d.session === session && d.state === 'asks') ? 1 : 0)
 
+/** Whether a session waits on you or works — its mission's brain or agents, or the discussion's turn: what keeps its tab at a launch. */
+export const busyIn = (home: HomeData | null, talks: Talk[], session: string): boolean =>
+  waitingOn(home, talks, session) > 0 ||
+  talks.some((d) => d.session === session && d.state === 'working') ||
+  !!home?.missions.some((m) => m.session === session && (m.state === 'working' || m.state === 'asks' || m.status === 'running'))
+
 /** How many things wait on you in a project: the red count on its square. */
 export const waitingIn = (home: HomeData | null, talks: Talk[], project: string): number =>
   (home?.waiting ?? []).filter((w) => w.project === project).length + talks.filter((d) => d.project === project && d.state === 'asks').length
