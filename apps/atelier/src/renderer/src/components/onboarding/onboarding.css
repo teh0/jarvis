@@ -1,0 +1,26 @@
+/* The welcome's motion (onboarding.tsx): a step leaves upwards and fades, the next rises a few pixels into place; rows
+   arrive one after the other (`--i`); a check draws its stroke (`--d` its delay); the progress fills segment by
+   segment; a button gives under the finger. Short, ease-out, and nothing under reduced motion. */
+@keyframes onboarding-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes onboarding-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-6px); } }
+@keyframes onboarding-draw { to { stroke-dashoffset: 0; } }
+
+.onboarding-step { animation: onboarding-in 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.onboarding-leaving { animation: onboarding-out 0.16s ease-in both; }
+.onboarding-rise { animation: onboarding-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 60ms + 80ms); }
+
+.onboarding-tick path { stroke-dasharray: 16; stroke-dashoffset: 16; animation: onboarding-draw 0.34s ease-out forwards; animation-delay: var(--d, 0ms); }
+
+.onboarding-segment { position: relative; display: block; height: 2px; overflow: hidden; border-radius: 1px; background: var(--border-normal); }
+.onboarding-segment > span { position: absolute; inset: 0; background: var(--text-strong); transform: scaleX(0); transform-origin: left; transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.onboarding-segment[data-on] > span { transform: scaleX(1); }
+
+.onboarding-press { transition: transform 0.12s ease-out; }
+.onboarding-press:active:not(:disabled) { transform: scale(0.97); }
+
+@media (prefers-reduced-motion: reduce) {
+  .onboarding-step, .onboarding-leaving, .onboarding-rise { animation: none; }
+  .onboarding-tick path { animation: none; stroke-dashoffset: 0; }
+  .onboarding-segment > span, .onboarding-press { transition: none; }
+  .onboarding-press:active:not(:disabled) { transform: none; }
+}

@@ -34,14 +34,3 @@ export const stepAfter = (id: OnboardingStepId): OnboardingStepId => ONBOARDING_
 
 /** The step before `id`; the first one stays where it is. */
 export const stepBefore = (id: OnboardingStepId): OnboardingStepId => ONBOARDING_STEPS[Math.max(ONBOARDING_STEPS.indexOf(id) - 1, 0)]
-
-/**
- * How each step looks in the column: the current one lit, a satisfied one ticked wherever it stands (the person just
- * goes on), the welcome ticked once passed, any other still to come.
- */
-export function stepLooks(at: OnboardingStepId, done: Partial<Record<OnboardingStepId, boolean>>): Record<OnboardingStepId, 'done' | 'current' | 'later'> {
-  const k = ONBOARDING_STEPS.indexOf(at)
-  return Object.fromEntries(
-    ONBOARDING_STEPS.map((id, i) => [id, id === at ? 'current' : done[id] || (id === 'welcome' && i < k) ? 'done' : 'later']),
-  ) as Record<OnboardingStepId, 'done' | 'current' | 'later'>
-}

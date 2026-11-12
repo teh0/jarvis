@@ -2,12 +2,12 @@ import { useEffect } from 'react'
 import type { ClaudeAccountView } from '../../../../shared/types'
 import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'
-import { StateLabel } from '@/components/ui/state'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Login } from '@/components/ui/icons'
 import { AccountSquare, RowGroup, SettingsRow } from '@/components/settings/section'
 import { LoginWaiting, loginEndedText, useClaudeAccounts } from '@/components/settings/claudeAccounts'
 import type { StepBodyProps, StepDef } from '@/components/onboarding/step'
+import { OnboardingStatus } from '@/components/onboarding/marks'
 
 /** Signed in: an account logged in that Claude didn't refuse. */
 const signedIn = (list: ClaudeAccountView[], lost: string | null): boolean => list.some((x) => x.loggedIn && x.slug !== lost)
@@ -41,9 +41,9 @@ function ClaudeBody({ report }: StepBodyProps): React.JSX.Element {
           {shown.map((x) => (
             <SettingsRow key={x.slug || 'mac'} before={<AccountSquare name={x.email || '?'} />} label={x.email || t('footer.accounts.unknown')} description={x.plan ? x.plan[0].toUpperCase() + x.plan.slice(1) : undefined}>
               {x.loggedIn && x.slug !== a.lost ? (
-                <StateLabel state="done" label={t('gitHubAccount.connected')} />
+                <OnboardingStatus state="done" label={t('gitHubAccount.connected')} />
               ) : (
-                <StateLabel state="waitingOnYou" label={t('gitHubAccount.disconnected')} />
+                <OnboardingStatus state="waiting" label={t('gitHubAccount.disconnected')} />
               )}
             </SettingsRow>
           ))}

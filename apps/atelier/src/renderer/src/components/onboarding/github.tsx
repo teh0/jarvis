@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import type { GhState } from '../../../../shared/types'
 import { t } from '../../../../shared/i18n'
-import { StateLabel } from '@/components/ui/state'
 import { EmptyState } from '@/components/ui/empty-state'
 import { LogoGithub } from '@/components/ui/icons'
 import { AccountSquare, RowGroup, SettingsRow } from '@/components/settings/section'
 import type { StepBodyProps, StepDef } from '@/components/onboarding/step'
+import { OnboardingStatus } from '@/components/onboarding/marks'
 
 /**
  * GitHub, for now (tranche 2 replaces this file with a sign-in through the browser): connected, its account ticked;
@@ -28,15 +28,13 @@ function GitHubBody({ report }: StepBodyProps): React.JSX.Element {
   if (!gh.connected)
     return (
       <RowGroup>
-        <SettingsRow icon={LogoGithub} label={t('onboarding.github.none')} description={gh.installed ? t('onboarding.github.soon') : t('onboarding.github.noCli')}>
-          <StateLabel state="pending" label={t('onboarding.later')} />
-        </SettingsRow>
+        <SettingsRow icon={LogoGithub} label={t('onboarding.github.none')} description={gh.installed ? t('onboarding.github.soon') : t('onboarding.github.noCli')} />
       </RowGroup>
     )
   return (
     <RowGroup>
       <SettingsRow before={<AccountSquare name={gh.account ?? ''} />} label={<span className="font-mono">{gh.account}</span>} description={gh.name || undefined}>
-        <StateLabel state="done" label={t('gitHubAccount.connected')} />
+        <OnboardingStatus state="done" label={t('gitHubAccount.connected')} />
       </SettingsRow>
     </RowGroup>
   )

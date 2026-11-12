@@ -1,5 +1,4 @@
 import { t } from '../../../../shared/i18n'
-import { StateLabel } from '@/components/ui/state'
 import { Plug } from '@/components/ui/icons'
 import { RowGroup, SettingsRow } from '@/components/settings/section'
 import type { StepDef } from '@/components/onboarding/step'
@@ -8,9 +7,7 @@ import type { StepDef } from '@/components/onboarding/step'
 function McpBody(): React.JSX.Element {
   return (
     <RowGroup>
-      <SettingsRow icon={Plug} label={t('onboarding.mcp.none')} description={t('onboarding.mcp.soon')}>
-        <StateLabel state="pending" label={t('onboarding.later')} />
-      </SettingsRow>
+      <SettingsRow icon={Plug} label={t('onboarding.mcp.none')} description={t('onboarding.mcp.soon')} />
     </RowGroup>
   )
 }

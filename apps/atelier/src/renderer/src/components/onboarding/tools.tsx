@@ -2,15 +2,15 @@ import { useEffect, useState } from 'react'
 import type { ToolCheck, ToolName } from '../../../../shared/onboarding'
 import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'
-import { StateLabel } from '@/components/ui/state'
-import { EmptyState } from '@/components/ui/empty-state'
 import { RowGroup, SettingsRow } from '@/components/settings/section'
 import { Check, Copy, RotateCw, Terminal } from '@/components/ui/icons'
 import { home, type StepDef, type StepBodyProps } from '@/components/onboarding/step'
+import { OnboardingStatus } from '@/components/onboarding/marks'
 
 /** Their names, as their makers write them. */
 const NAMES: Record<ToolName, string> = { claude: 'Claude Code', gh: 'GitHub CLI', git: 'git', node: 'Node.js' }
 
+const ORDER: ToolName[] = ['claude', 'gh', 'git', 'node']
 const allThere = (l: ToolCheck[]): boolean => l.every((x) => x.path)
 
 /** A missing tool's command, copied for the terminal; ticked a moment once copied. */
@@ -47,34 +47,31 @@ function ToolsBody({ report }: StepBodyProps): React.JSX.Element {
   }
   useEffect(check, [])
 
-  if (!tools)
-    return (
-      <RowGroup>
-        <EmptyState inline>{t('onboarding.tools.checking')}</EmptyState>
-      </RowGroup>
-    )
+  // The four rows come one after the other while I look, each filled once its answer is in.
   return (
     <div className="flex flex-col gap-3">
       <RowGroup>
-        {tools.map((x) => (
-          <SettingsRow
-            key={x.name}
-            icon={Terminal}
-            label={NAMES[x.name]}
-            description={<span className="font-mono">{x.path ? home(x.path) : x.install}</span>}
-          >
-            {x.path ? (
-              <StateLabel state="done" label={x.version ?? t('onboarding.tools.found')} />
-            ) : (
-              <>
-                <StateLabel state="waitingOnYou" label={t('settings.absent')} />
-                <CopyCommand command={x.install} />
-              </>
-            )}
-          </SettingsRow>
-        ))}
+        {ORDER.map((name, i) => {
+          const x = tools?.find((y) => y.name === name)
+          return (
+            <div key={name} className="onboarding-rise" style={{ '--i': i } as React.CSSProperties}>
+            <SettingsRow icon={Terminal} label={NAMES[name]} description={<span className="font-mono">{!x ? '…' : x.path ? home(x.path) : x.install}</span>}>
+              {!x ? (
+                <OnboardingStatus state="checking" />
+              ) : x.path ? (
+                <OnboardingStatus state="done" label={x.version ?? t('onboarding.tools.found')} mono={!!x.version} delay={i * 90} />
+              ) : (
+                <>
+                  <CopyCommand command={x.install} />
+                  <OnboardingStatus state="waiting" label={t('settings.absent')} />
+                </>
+              )}
+            </SettingsRow>
+            </div>
+          )
+        })}
       </RowGroup>
-      {!allThere(tools) && (
+      {tools && !allThere(tools) && (
         <span className="flex items-center gap-3">
           <Button variant="secondary" size="sm" disabled={checking} onClick={check}>
             <RotateCw />

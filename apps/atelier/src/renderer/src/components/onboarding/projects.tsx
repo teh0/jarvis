@@ -65,13 +65,13 @@ function ProjectsBody({ report }: StepBodyProps): React.JSX.Element {
           </Button>
         </span>
       </section>
-      <section className="flex flex-col">
+      <section className="flex flex-col gap-1">
         <SectionHeader className="flex h-7 items-center px-0">
           {repos ? t('onboarding.projects.found', { count: repos.length }) : t('onboarding.projects.looking')}
         </SectionHeader>
         {repos?.length === 0 && <p className="text-sm text-muted">{t('onboarding.projects.none')}</p>}
-        {repos?.slice(0, SHOWN).map((r) => (
-          <div key={r.path} className="flex h-8 min-w-0 items-center gap-3">
+        {repos?.slice(0, SHOWN).map((r, i) => (
+          <div key={r.path} className="onboarding-rise flex h-8 min-w-0 items-center gap-3" style={{ '--i': i } as React.CSSProperties}>
             <span className="w-45 shrink-0 truncate text-sm text-default">{r.name}</span>
             <span className="min-w-0 flex-1 truncate font-mono text-xs text-muted" title={r.path}>
               {parentOf(r.path)}

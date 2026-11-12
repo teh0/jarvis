@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ONBOARDING_STEPS, canSkip, shouldShowOnboarding, stepAfter, stepBefore, stepLooks } from './onboarding'
+import { ONBOARDING_STEPS, canSkip, shouldShowOnboarding, stepAfter, stepBefore } from './onboarding'
 
 describe('the welcome', () => {
   it('shows on its own only with no project and never gone through', () => {
@@ -20,19 +20,5 @@ describe('the welcome', () => {
   it('lets every step but the welcome wait for later', () => {
     expect(canSkip('welcome')).toBe(false)
     expect(ONBOARDING_STEPS.filter(canSkip)).toHaveLength(ONBOARDING_STEPS.length - 1)
-  })
-
-  it('ticks a satisfied step wherever it stands, lights the current one', () => {
-    const looks = stepLooks('claude', { tools: true, projects: true, claude: true })
-    expect(looks.welcome).toBe('done')
-    expect(looks.tools).toBe('done')
-    expect(looks.claude).toBe('current')
-    expect(looks.github).toBe('later')
-    expect(looks.projects).toBe('done')
-    expect(stepLooks('welcome', {}).welcome).toBe('current')
-  })
-
-  it('leaves a step passed for later unticked', () => {
-    expect(stepLooks('figma', { github: false }).github).toBe('later')
   })
 })
