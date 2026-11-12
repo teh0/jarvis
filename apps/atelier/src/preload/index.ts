@@ -238,6 +238,8 @@ const atelier = {
   /** Whether each of them works, with a project's secrets (or those given to every project); `force` tries them now. */
   mcpGlobalHealth: (project = '', force = false): Promise<Record<string, import('../shared/mcpHealth').McpHealth>> => ipcRenderer.invoke('mcp:globalHealth', project, force),
   mcpSetOff: (project: string, name: string, off: boolean): Promise<void> => ipcRenderer.invoke('mcp:setOff', project, name, off),
+  /** An http server's icon (its site's favicon), as a data URL; null when it has none. */
+  mcpIcon: (address: string): Promise<string | null> => ipcRenderer.invoke('mcp:icon', address),
   mcpRemoveGlobal: (name: string): Promise<void> => ipcRenderer.invoke('mcp:removeGlobal', name),
   /** A catalogue's server that needs no value, added to Jarvis's list for every project: its name there, null if refused. */
   mcpAddGlobal: (id: string): Promise<string | null> => ipcRenderer.invoke('mcp:addGlobal', id),

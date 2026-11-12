@@ -156,6 +156,7 @@ import {
 import { subProjectsRole } from '../shared/setup.js'
 import type { DiffRange, Project, Scope } from '../shared/types.js'
 import * as projectIcons from './projectIcon.js'
+import { serverIcon } from './serverIcon.js'
 import { editors, reveal, openWith, openAtLine, copy } from './opener.js'
 import { ghState, repoLinks, loginWithToken, SCOPES } from './github.js'
 import { cancelGhLogin, ghLoginView, startGhLogin } from './githubLogin.js'
@@ -834,6 +835,8 @@ app.whenReady().then(() => {
   ipcMain.handle('mcp:globals', (_e, project = '') => ({ file: mcp.globalFile(app.getPath('userData')), servers: mcp.readGlobal(app.getPath('userData')).servers, off: project ? mcp.offIn(project) : [] }))
   ipcMain.handle('mcp:globalHealth', (_e, project = '', force = false) => healthOfAll(project, mcp.readGlobal(app.getPath('userData')).servers, force))
   ipcMain.handle('mcp:setOff', (_e, project: string, name: string, off: boolean) => mcp.setOffIn(project, name, off))
+  // A server's icon for its card (main/serverIcon.ts): its site's favicon, kept per host in the data folder.
+  ipcMain.handle('mcp:icon', (_e, address: string) => serverIcon(join(app.getPath('userData'), 'server-icons'), String(address ?? '')))
   ipcMain.handle('mcp:addGlobal', (_e, id: string) => {
     const name = mcp.addGlobalFromCatalogue(app.getPath('userData'), String(id ?? ''))
     if (name) toAllWindows('mcp:changed')
