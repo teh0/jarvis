@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button'
 import { Count } from '@/components/ui/pill'
 import { Pressable } from '@/components/ui/pressable'
 import type { Talk } from '@/components/shell/lists'
-import { GROUPS, groupOf, type Mission } from '@/lib/missions'
+import { GROUPS, groupOf, missionWaits, type Mission } from '@/lib/missions'
 import { ChannelMenu } from '@/components/shell/channelMenu'
 import { MISSION_MARK } from '@/components/shell/conversationList'
 import { RailItem, Twin } from '@/components/shell/rows'
@@ -68,7 +68,7 @@ export function ProjectEntries({
   const [allTalks, setAllTalks] = useState(false)
   const recent = [...talks].sort((a, b) => b.updated_at.localeCompare(a.updated_at))
   const listed = rail ? [] : allTalks ? recent : recent.filter((d, i) => i < LATEST || isOpen(d.session))
-  const missionWaits = (m: Mission): number => Math.max(waitingOn(m.session), groupOf(m) === 'waiting' ? 1 : 0)
+  const waitsIn = (m: Mission): number => missionWaits(m, waitingOn)
   if (rail)
     return (
       <>
@@ -77,7 +77,7 @@ export function ProjectEntries({
           rail
           icon={PAGE_ICON.missions}
           name={t('shell.group.missions')}
-          waiting={live.reduce((n, m) => n + missionWaits(m), 0)}
+          waiting={live.reduce((n, m) => n + waitsIn(m), 0)}
           selected={here && ((place.kind === 'list' && place.of === 'missions') || place.kind === 'sample' || (place.kind === 'channel' && (missions ?? []).some((m) => m.session === place.session)))}
           onClick={open({ kind: 'list', project: project.path, of: 'missions' })}
         />
@@ -120,7 +120,7 @@ export function ProjectEntries({
                   <Icon className={cn('size-3.5 shrink-0', TONE_TEXT[tone])} aria-label={t(`missions.state.${group}`)} />
                   <span className="min-w-0 flex-1 truncate">{name}</span>
                   {paneOf((b) => b.kind === 'channel' && b.session === m.session) > 0 && <PaneMap n={paneOf((b) => b.kind === 'channel' && b.session === m.session)} of={shown.length} active={isOpen(m.session)} />}
-                  <Count n={missionWaits(m)} tone="alert" />
+                  <Count n={waitsIn(m)} tone="alert" />
                 </Pressable>
               </ChannelMenu>
             )

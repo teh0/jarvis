@@ -16,7 +16,7 @@ import { ListGroup, ListPage, ListRow } from '@/components/shell/listPage'
 import { byPeriod, matchesFilter, type Talk } from '@/components/shell/lists'
 import type { Place } from '@/components/shell/place'
 import type { Project } from '../../../../shared/types'
-import { GROUPS, groupOf, missionDetail, shippedOf, type Group, type Mission } from '@/lib/missions'
+import { GROUPS, groupOf, missionDetail, missionWaits, shippedOf, type Group, type Mission } from '@/lib/missions'
 import type { Tone } from '@/components/mission/parts'
 import { SHOW_SAMPLE } from '@/components/mission/channel'
 
@@ -142,7 +142,7 @@ function MissionList({ project: { path: project, name }, missions, waitingOn, go
           <ListGroup key={g.key} label={t(`lists.missions.${g.key}`)} count={g.items.length}>
             {g.items.map((m) => (
               <ChannelMenu key={m.id} project={project} session={m.session} kind="mission" name={m.title || t('shell.untitled')} onDeleted={() => undefined}>
-                <MissionLine mission={m} waiting={waitingOn(m.session) > 0} onClick={() => go({ kind: 'channel', project, session: m.session })} />
+                <MissionLine mission={m} waiting={missionWaits(m, waitingOn) > 0} onClick={() => go({ kind: 'channel', project, session: m.session })} />
               </ChannelMenu>
             ))}
           </ListGroup>

@@ -14,12 +14,17 @@ export const GROUPS: Group[] = ['waiting', 'working', 'discussion', 'paused', 'd
 
 /** Where a mission sits on the page: what it asks of you first, then what moves, then what is still talked, then what rests, then what is done. */
 export function groupOf(m: Mission): Group {
+  // Paused, the person said stop: nothing of it waits on them until they say go again (main/index.ts, home:read).
+  if (m.status === 'paused') return 'paused'
   if (m.state === 'asks' || ticketsAsking(m).length > 0) return 'waiting'
   if (m.status === 'done') return 'done'
   if (m.state === 'working' || m.status === 'running') return 'working'
-  if (m.status === 'paused') return 'paused'
   return 'discussion'
 }
+
+/** How many things a mission asks of you, as its row counts them: what Home says waits, its own ask at least; a paused one, nothing. */
+export const missionWaits = (m: Mission, waitingOn: (session: string) => number): number =>
+  m.status === 'paused' ? 0 : Math.max(waitingOn(m.session), groupOf(m) === 'waiting' ? 1 : 0)
 
 /** What happens now, in one line: the question, the agent at work and its ticket, the brief while talked or at rest, or what shipped. */
 export function nowOf(m: Mission, group: Group): string {
