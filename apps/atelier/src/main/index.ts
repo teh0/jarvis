@@ -158,6 +158,8 @@ import type { DiffRange, Project, Scope } from '../shared/types.js'
 import * as projectIcons from './projectIcon.js'
 import { editors, reveal, openWith, openAtLine, copy } from './opener.js'
 import { ghState, repoLinks, loginWithToken, SCOPES } from './github.js'
+import { cancelGhLogin, ghLoginView, startGhLogin } from './githubLogin.js'
+import type { GhLoginView } from '../shared/githubLogin.js'
 import { checkTools } from './tools.js'
 import { ONBOARDED } from '../shared/onboarding.js'
 import * as draft from './draft.js'
@@ -2287,6 +2289,19 @@ app.whenReady().then(() => {
   )
   ipcMain.handle('github:scopes', () => SCOPES)
   ipcMain.handle('github:login', (_e, token: string) => loginWithToken(token))
+  // Signing in through the browser (main/githubLogin.ts). ATELIER_HANDS_OFF: a test Jarvis touches neither your browser
+  // nor your clipboard.
+  const handsOff = !!process.env['ATELIER_HANDS_OFF']
+  const ghLoginHooks = {
+    send: (v: GhLoginView): void => toAllWindows('github:webLogin', v),
+    open: (url: string): void => void (handsOff || shell.openExternal(url)),
+    copy: (code: string): void => void (handsOff || clipboard.writeText(code)),
+  }
+  ipcMain.handle('github:webLogin:start', () => startGhLogin(ghLoginHooks))
+  ipcMain.handle('github:webLogin:cancel', () => cancelGhLogin(ghLoginHooks.send))
+  ipcMain.handle('github:webLogin:state', () => ghLoginView())
+  ipcMain.handle('github:webLogin:open', () => ghLoginHooks.open(ghLoginView().url))
+  app.on('before-quit', () => cancelGhLogin(() => undefined))
   ipcMain.handle('github:repoLinks', (_e, slugs: string[]) => repoLinks(slugs))
 
   ipcMain.handle('open:editors', () => editors())

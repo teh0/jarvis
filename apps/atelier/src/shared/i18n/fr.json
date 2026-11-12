@@ -601,6 +601,21 @@
     "saving": "Test…",
     "tokenHelp": "Testé auprès de Figma, puis chiffré dans le trousseau de macOS ; jamais écrit en clair. Un siège View ou Collab n’a que 20 lectures par mois."
   },
+  "gitHubLogin": {
+    "signIn": "Se connecter avec GitHub",
+    "asking": "Je demande un code à GitHub…",
+    "code": "Code à usage unique",
+    "copy": "Copier le code",
+    "copied": "Je l’ai déjà copié : il est dans ton presse-papiers.",
+    "paste": "J’ai ouvert github.com dans ton navigateur : colle ce code.",
+    "waiting": "J’attends que tu valides sur GitHub…",
+    "reopen": "Rouvrir la page",
+    "cancel": "Annuler",
+    "expired": "Le code a expiré. Recommence : je t’en demande un neuf.",
+    "denied": "Tu as refusé l’accès sur GitHub.",
+    "timeout": "Dix minutes sans réponse : j’ai arrêté. Recommence quand tu veux.",
+    "failedBecause": "La connexion a échoué : {{detail}}"
+  },
   "gitHubAccount": {
     "failed": "La connexion a échoué.",
     "checking": "Vérification de GitHub…",
@@ -615,7 +630,7 @@
     "missingRights": "Droits manquants",
     "disconnected": "Déconnecté",
     "change": "Changer…",
-    "connectMore": "Connecter…",
+    "pasteToken": "Coller un token",
     "granted": "Accordé",
     "missing": "Manquant",
     "optional": "Facultatif",
@@ -2099,11 +2114,14 @@
     },
     "github": {
       "title": "GitHub",
-      "lead": "Je lis tes dépôts et j’ouvre les pull requests avec ton compte GitHub.",
+      "lead": "Je crée tes dépôts, ouvre les PR et lis les tickets en ton nom.",
       "checking": "Je regarde ton compte GitHub…",
-      "none": "Pas encore de compte GitHub",
-      "soon": "Bientôt, je t’y connecterai depuis ton navigateur. En attendant : Réglages › Comptes.",
-      "noCli": "Installe d’abord GitHub CLI, à l’étape Les outils."
+      "noCli": "GitHub CLI n’est pas installé",
+      "installFirst": "Installe GitHub CLI à l’étape Les outils, puis reviens ici.",
+      "how": "J’ouvre github.com dans ton navigateur : tu valides, je garde la connexion dans le trousseau de ton Mac.",
+      "hello": "Content de te voir, {{name}}. Je travaille sur GitHub avec ce compte.",
+      "rights": "Il me manque des droits sur ce compte : {{scopes}}.",
+      "grant": "Donner les droits"
     },
     "figma": {
       "title": "Figma",

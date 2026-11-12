@@ -7,6 +7,7 @@ import { StateLabel } from '@/components/ui/state'
 import { AccountSquare, RowGroup, SettingsRow } from '@/components/settings/section'
 import { Login, Locked, LogoGithub } from '@/components/ui/icons'
 import { EmptyState } from '@/components/ui/empty-state'
+import { GhLoginCode, useGhWebLogin } from '@/components/settings/githubWebLogin'
 
 type Scope = { name: string; reason: string; required: boolean }
 
@@ -22,6 +23,11 @@ export default function GitHubAccount({
   const [input, setInput] = useState(false)
   const [busy, setBusy] = useState(false)
   const [reason, setReason] = useState<string | null>(null)
+  // Through the browser first; the token pasted stays, second, for a Mac without one.
+  const login = useGhWebLogin(() => {
+    setInput(false)
+    reload()
+  })
 
   useEffect(() => {
     window.atelier.ghScopes().then(setScopes)
@@ -73,11 +79,24 @@ export default function GitHubAccount({
         }
       >
         <StateLabel state={state} label={state === 'done' ? t('gitHubAccount.connected') : state === 'waitingOnYou' ? t('gitHubAccount.missingRights') : t('gitHubAccount.disconnected')} />
-        <Button variant={gh.connected ? 'secondary' : 'primary'} size="sm" onClick={() => setInput((v) => !v)}>
+        {!login.live && state !== 'done' && (
+          <Button size="sm" onClick={login.start}>
+            <LogoGithub />
+            {gh.connected ? t('onboarding.github.grant') : t('gitHubLogin.signIn')}
+          </Button>
+        )}
+        <Button variant={gh.connected ? 'secondary' : 'quiet'} size="sm" disabled={login.live} onClick={() => setInput((v) => !v)}>
           <Login />
-          {gh.connected ? t('gitHubAccount.change') : t('gitHubAccount.connectMore')}
+          {gh.connected ? t('gitHubAccount.change') : t('gitHubAccount.pasteToken')}
         </Button>
       </SettingsRow>
+
+      {login.live && (
+        <div className="px-3 py-4">
+          <GhLoginCode login={login} />
+        </div>
+      )}
+      {!login.live && login.failure && <span className="block px-3 pt-2 text-xs text-danger-text">{login.failure}</span>}
 
       {scopes.map((x) => {
         const a = gh.scopes.includes(x.name)

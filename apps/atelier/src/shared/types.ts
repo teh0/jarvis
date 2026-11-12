@@ -77,6 +77,8 @@ export type GhState = {
   account: string | null
   /** the account's name on GitHub ('' when it has none); absent from a main process older than it */
   name?: string
+  /** the account's picture on GitHub ('' when unread) */
+  avatar?: string
   /** the granted scopes, implied ones included */
   scopes: string[]
   /** the required scopes that are missing — these are what will make an agent fail */

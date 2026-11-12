@@ -39,6 +39,16 @@ function withImpliedScopes(raw: string[]): Set<string> {
   return all
 }
 
+/** `gh api user`'s name and picture, '' for what it didn't give. */
+function userOf(out: string): { name: string; avatar: string } {
+  try {
+    const u = JSON.parse(out) as { name?: string | null; avatar?: string | null }
+    return { name: u.name ?? '', avatar: u.avatar ?? '' }
+  } catch {
+    return { name: '', avatar: '' }
+  }
+}
+
 export async function ghState(): Promise<GhState> {
   const v = await gh(['--version'], 4000)
   if (!v.ok)
@@ -53,10 +63,10 @@ export async function ghState(): Promise<GhState> {
   const all = withImpliedScopes(rawScopes)
   const missing = SCOPES.filter((x) => x.required && !all.has(x.name)).map((x) => x.name)
 
-  // The name you gave GitHub, for Home's greeting: '' when unset or unread.
-  const name = s.ok ? (await gh(['api', 'user', '--jq', '.name'], 6000)).out.trim() : ''
+  // The name you gave GitHub, for Home's greeting ('' when unset or unread), and your picture.
+  const user = s.ok ? userOf((await gh(['api', 'user', '--jq', '{name, avatar: .avatar_url}'], 6000)).out) : { name: '', avatar: '' }
 
-  return { installed: true, connected: s.ok, account, name, scopes: [...all].sort(), missing, storage }
+  return { installed: true, connected: s.ok, account, ...user, scopes: [...all].sort(), missing, storage }
 }
 
 /**

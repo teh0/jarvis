@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { UpdateState } from '../shared/update.js'
 import type { RepoState, Survey, Project, Editor, GhState, RepoLink, BranchDiff, DiffRange, FolderEntry, Memory, Usage, ScreenRequest, ProjectOverviewData } from '../shared/types.js'
 import type { TicketRow } from '../shared/entities.js'
+import type { GhLoginView } from '../shared/githubLogin.js'
 import type { McpContext, McpServer } from '../shared/mcp.js'
 import type { Ask } from '../shared/entities.js'
 import type { ChatRecord } from '../shared/chat.js'
@@ -43,6 +44,19 @@ const atelier = {
     ipcRenderer.invoke('github:scopes'),
   ghLogin: (token: string): Promise<{ ok: boolean; reason: string | null }> =>
     ipcRenderer.invoke('github:login', token),
+  /** Signing in to GitHub through the browser (main/githubLogin.ts): its state pushed on every change. */
+  ghWebLogin: {
+    start: (): Promise<void> => ipcRenderer.invoke('github:webLogin:start'),
+    cancel: (): Promise<void> => ipcRenderer.invoke('github:webLogin:cancel'),
+    state: (): Promise<GhLoginView> => ipcRenderer.invoke('github:webLogin:state'),
+    /** the page where the code goes, opened again */
+    open: (): Promise<void> => ipcRenderer.invoke('github:webLogin:open'),
+    onChange: (f: (v: GhLoginView) => void): (() => void) => {
+      const h = (_e: unknown, v: GhLoginView): void => f(v)
+      ipcRenderer.on('github:webLogin', h)
+      return () => ipcRenderer.off('github:webLogin', h)
+    },
+  },
   repoLinks: (slugs: string[]): Promise<RepoLink[]> => ipcRenderer.invoke('github:repoLinks', slugs),
   // A ticket's draft, and the session writing it with you.
   openDraft: (id: string): Promise<{ path: string; asks: Ask[] }> =>
