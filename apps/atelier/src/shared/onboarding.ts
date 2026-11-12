@@ -1,3 +1,5 @@
+import { daysLeft, type FigmaAccount } from './figma'
+
 /**
  * Jarvis's first launch, 'the welcome' (onboarding): one step a screen, from what Jarvis is to the first project. Shown
  * when there is no project yet and the welcome was never finished nor left; ⌘K 'See the welcome again' brings it back.
@@ -16,7 +18,7 @@ export type ToolCheck = {
   install: string
 }
 
-/** The steps, in order. GitHub, Figma and the global MCP tools are filled by tranches 2 and 3. */
+/** The steps, in order. */
 export const ONBOARDING_STEPS = ['welcome', 'tools', 'claude', 'github', 'figma', 'mcp', 'projects', 'ready'] as const
 export type OnboardingStepId = (typeof ONBOARDING_STEPS)[number]
 
@@ -34,3 +36,11 @@ export const stepAfter = (id: OnboardingStepId): OnboardingStepId => ONBOARDING_
 
 /** The step before `id`; the first one stays where it is. */
 export const stepBefore = (id: OnboardingStepId): OnboardingStepId => ONBOARDING_STEPS[Math.max(ONBOARDING_STEPS.indexOf(id) - 1, 0)]
+
+/**
+ * Figma is in place once I can read designs: an account whose token Figma took and that hasn't run out. A web sign-in
+ * alone only shows them in a tab (docs: two mechanisms, display and MCP access).
+ */
+export const figmaReady = (accounts: Pick<FigmaAccount, 'token'>[], now = new Date()): boolean =>
+  accounts.some((a) => a.token?.state === 'ok' && daysLeft(a.token.expiresAt, now) !== 0)
+

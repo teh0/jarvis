@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ONBOARDING_STEPS, canSkip, shouldShowOnboarding, stepAfter, stepBefore } from './onboarding'
+import { ONBOARDING_STEPS, canSkip, figmaReady, shouldShowOnboarding, stepAfter, stepBefore } from './onboarding'
 
 describe('the welcome', () => {
   it('shows on its own only with no project and never gone through', () => {
@@ -22,3 +22,18 @@ describe('the welcome', () => {
     expect(ONBOARDING_STEPS.filter(canSkip)).toHaveLength(ONBOARDING_STEPS.length - 1)
   })
 })
+
+describe('the Figma step', () => {
+  const now = new Date('2026-11-12T10:00:00Z')
+  const token = (expiresAt: string, state: 'ok' | 'redo' = 'ok') => ({ token: { handle: 'theo', addedAt: '', expiresAt, state } })
+  it('is in place once an account has a token Figma took, not run out', () => {
+    expect(figmaReady([], now)).toBe(false)
+    expect(figmaReady([{ token: null }], now)).toBe(false)
+    expect(figmaReady([{ token: null }, token('2027-01-01T00:00:00Z')], now)).toBe(true)
+  })
+  it('is not with a token to redo or expired', () => {
+    expect(figmaReady([token('2027-01-01T00:00:00Z', 'redo')], now)).toBe(false)
+    expect(figmaReady([token('2026-11-01T00:00:00Z')], now)).toBe(false)
+  })
+})
+

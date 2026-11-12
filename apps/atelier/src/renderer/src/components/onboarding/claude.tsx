@@ -8,6 +8,7 @@ import { AccountSquare, RowGroup, SettingsRow } from '@/components/settings/sect
 import { LoginWaiting, loginEndedText, useClaudeAccounts } from '@/components/settings/claudeAccounts'
 import type { StepBodyProps, StepDef } from '@/components/onboarding/step'
 import { OnboardingStatus } from '@/components/onboarding/marks'
+import ServiceMark from '@/components/project/serviceMark'
 
 /** Signed in: an account logged in that Claude didn't refuse. */
 const signedIn = (list: ClaudeAccountView[], lost: string | null): boolean => list.some((x) => x.loggedIn && x.slug !== lost)
@@ -66,6 +67,7 @@ function ClaudeBody({ report }: StepBodyProps): React.JSX.Element {
 }
 
 export const claudeStep: StepDef = {
+  brand: <ServiceMark icon="siClaude" />,
   probe: () => window.atelier.claude.accounts().then((r) => signedIn(r.accounts, r.lost)),
   Body: ClaudeBody,
 }

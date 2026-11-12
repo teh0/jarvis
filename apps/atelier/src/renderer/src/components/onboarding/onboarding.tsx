@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Kbd } from '@/components/ui/kbd'
 import { Pressable } from '@/components/ui/pressable'
 import { JarvisMark } from '@/components/ui/jarvis-mark'
-import { OnboardingTick } from '@/components/onboarding/marks'
+import { OnboardingLink, OnboardingTick } from '@/components/onboarding/marks'
 import type { StepDef } from '@/components/onboarding/step'
 import { toolsStep } from '@/components/onboarding/tools'
 import { claudeStep } from '@/components/onboarding/claude'
@@ -150,13 +150,17 @@ export function Onboarding({ onClose, onAddProject }: { onClose: () => void; onA
       </div>
     )
   else {
-    const { Body } = STEPS[at]
+    const { Body, brand } = STEPS[at]
     const ok = !!done[at]
     page = (
       <div className="flex flex-col gap-8 pt-[10vh]">
+        {brand && <OnboardingLink brand={brand} on={ok} />}
         <div className="flex flex-col gap-2">
           <span className="text-xs text-faint tabular-nums">{t('onboarding.position', { n: ONBOARDING_STEPS.indexOf(at) + 1, of: ONBOARDING_STEPS.length })}</span>
-          <h1 className="heading-xl text-strong">{t(`onboarding.${at}.title`)}</h1>
+          <h1 className="flex items-center gap-2.5 heading-xl text-strong">
+            {brand && <span className="flex [&>img]:h-5 [&>svg]:h-5">{brand}</span>}
+            {t(`onboarding.${at}.title`)}
+          </h1>
           <p className="text-md text-muted">{t(`onboarding.${at}.lead`)}</p>
         </div>
         <Body key={at} report={report(at)} />

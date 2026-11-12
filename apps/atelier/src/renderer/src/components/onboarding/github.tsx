@@ -9,6 +9,7 @@ import { RowGroup, SettingsRow } from '@/components/settings/section'
 import { GhLoginCode, useGhWebLogin } from '@/components/settings/githubWebLogin'
 import type { StepBodyProps, StepDef } from '@/components/onboarding/step'
 import { OnboardingStatus, OnboardingTick } from '@/components/onboarding/marks'
+import ServiceMark from '@/components/project/serviceMark'
 
 /** Done: an account, with the rights the chain needs. */
 const ready = (g: GhState): boolean => g.connected && g.missing.length === 0
@@ -93,6 +94,7 @@ function GitHubBody({ report }: StepBodyProps): React.JSX.Element {
 }
 
 export const githubStep: StepDef = {
+  brand: <ServiceMark icon="siGithub" tint="var(--text-strong)" />,
   probe: () => window.atelier.gh().then(ready),
   Body: GitHubBody,
 }

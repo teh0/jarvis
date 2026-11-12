@@ -2125,10 +2125,20 @@
     },
     "figma": {
       "title": "Figma",
-      "lead": "Je lis tes maquettes Figma pour construire tes écrans.",
+      "lead": "Je lis tes maquettes pour construire les écrans comme tu les as dessinés.",
       "checking": "Je regarde tes comptes Figma…",
-      "none": "Pas encore de compte Figma",
-      "soon": "Bientôt, je t’y connecterai d’ici. En attendant : Réglages › Comptes."
+      "step1": "Ouvre les réglages de Figma.",
+      "open": "Ouvrir Figma",
+      "step2": "Dans Sécurité, crée un jeton personnel en lecture seule, pour {{days}} jours.",
+      "step3": "Colle-le ici : je l’essaie tout de suite.",
+      "placeholder": "figd_…",
+      "testing": "Je l’essaie auprès de Figma…",
+      "safe": "Chiffré dans le trousseau de ton Mac.",
+      "details": "Détails",
+      "reads": "Un siège View ou Collab n’a que 20 lectures de maquette par mois.",
+      "accountName": "Mon compte",
+      "showToo": "Pour ouvrir aussi tes maquettes dans un onglet de Jarvis, connecte-toi à Figma ici.",
+      "shown": "Tes maquettes s’ouvrent aussi dans Jarvis"
     },
     "mcp": {
       "title": "Outils MCP",

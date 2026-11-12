@@ -8,6 +8,8 @@ export type StepBodyProps = {
 }
 
 export type StepDef = {
+  /** a service's mark: the step's picture joins it to my face, and it stands beside the title */
+  brand?: React.ReactNode
   probe?: () => Promise<boolean>
   Body: (p: StepBodyProps) => React.JSX.Element
 }

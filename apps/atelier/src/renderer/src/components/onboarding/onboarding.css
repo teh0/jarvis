@@ -18,7 +18,17 @@
 .onboarding-press { transition: transform 0.12s ease-out; }
 .onboarding-press:active:not(:disabled) { transform: scale(0.97); }
 
+/* A service step's picture (marks.tsx OnboardingLink): the dots drift towards the service while it waits; connected,
+   they stop and a line draws over them, left to right. */
+@keyframes onboarding-drift { to { stroke-dashoffset: -8; } }
+.onboarding-link-dots { animation: onboarding-drift 1.2s linear infinite; }
+.onboarding-link-fill { stroke-dasharray: 80; stroke-dashoffset: 80; transition: stroke-dashoffset 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) 0.1s; }
+.onboarding-link[data-on] .onboarding-link-dots { animation: none; opacity: 0; transition: opacity 0.3s; }
+.onboarding-link[data-on] .onboarding-link-fill { stroke-dashoffset: 0; }
+
 @media (prefers-reduced-motion: reduce) {
+  .onboarding-link-dots { animation: none; }
+  .onboarding-link-fill { transition: none; }
   .onboarding-step, .onboarding-leaving, .onboarding-rise { animation: none; }
   .onboarding-tick path { animation: none; stroke-dashoffset: 0; }
   .onboarding-segment > span, .onboarding-press { transition: none; }
