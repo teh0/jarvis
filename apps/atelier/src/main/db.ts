@@ -1307,6 +1307,38 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
     name: 'a discussion keeps the title it was given',
     run: (d) => addColumn(d, 'discussion', 'title', "text not null default ''"),
   },
+  {
+    // One vault, one word (2026-11-12): a secret of Jarvis's is for this project or `global`, and a global one reaches
+    // every project — the ones added later too — but those that switched it off (`secret_off`). The studio's secrets
+    // linked to a few projects only keep exactly that reach: switched off in every other known project.
+    name: "one vault: the studio's secrets become global, switched off where they didn't reach",
+    run: (d) => {
+      d.exec(`
+        create table if not exists secret_off (
+          project text not null,
+          name    text not null,
+          primary key (project, name)
+        );
+      `)
+      const links = d.prepare('select project, name from secret_link').all() as { project: string; name: string }[]
+      const everywhere = new Set(links.filter((l) => l.project === '*').map((l) => l.name))
+      const projects = (d.prepare('select path from project').all() as { path: string }[]).map((p) => p.path)
+      const off = d.prepare('insert or ignore into secret_off (project, name) values (?, ?)')
+      for (const { name } of d.prepare("select name from secret where scope = 'studio'").all() as { name: string }[]) {
+        if (everywhere.has(name)) continue
+        const linked = new Set(links.filter((l) => l.name === name).map((l) => l.project))
+        for (const p of projects) if (!linked.has(p)) off.run(p, name)
+      }
+      d.exec(`
+        update secret set scope = 'global' where scope = 'studio';
+        update secret_leak set scope = 'global' where scope = 'studio';
+        update secret_request set scope = 'global' where scope = 'all';
+        drop table secret_link;
+      `)
+      // A session's value waited here in clear; from now on it waits sealed (shared/sealed.mjs).
+      d.exec('delete from secret_pending')
+    },
+  },
 ]
 
 /** A folder's GitHub repo, `owner/name`, from its `origin`; '' when it has none. */
@@ -2057,20 +2089,6 @@ export function setFigmaTokenState(id: number, state: 'ok' | 'redo'): void {
 
 export function removeFigmaFile(id: number): void {
   open(dbPath()).prepare('delete from figma_file where id = ?').run(id)
-}
-
-/** The values the sessions created, waiting to be encrypted; each one is read once and deleted. */
-export function takePendingSecrets(): { scope: 'project' | 'studio'; project: string; name: string; value: string }[] {
-  const d = open(dbPath())
-  const l = d.prepare('select id, scope, project, name, value from secret_pending order by id').all() as {
-    id: number
-    scope: 'project' | 'studio'
-    project: string
-    name: string
-    value: string
-  }[]
-  for (const r of l) d.prepare('delete from secret_pending where id = ?').run(r.id)
-  return l
 }
 
 /** A PR's state read from GitHub — open, merged, closed — and its CI's. */

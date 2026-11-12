@@ -72,16 +72,16 @@ const reasonOf = (r: string): Reason => ((REASONS as readonly string[]).includes
 
 /**
  * One request's form: the key, the name, why, the field, « Ranger » and « Ne pas donner ». The value pasted here goes
- * straight to the project's store; the session only learns that it's stored. When the project's own `.env` files already
- * hold the name, one click takes it from the one you pick (never guessed when there are several): read by the main
- * process, never shown.
+ * straight where it belongs — Jarvis's vault, or the app's `.env` file —; the session only learns that it's there. When
+ * the project's own `.env` files already hold the name, one click confirms the one you pick (never guessed when there
+ * are several): one value, one place — nothing is copied, the session is told to load that file.
  */
 export function SecretForm({
   request: r,
   onAnswer: give,
   onFromEnv: take,
 }: {
-  request: Pick<Request, 'name' | 'why' | 'inEnv'> & { file?: string | null; scope?: 'project' | 'all'; project?: string }
+  request: Pick<Request, 'name' | 'why' | 'inEnv'> & { file?: string | null; scope?: 'project' | 'global'; project?: string }
   /** the value, or null: refused; what it gave, to keep the card with its reason when it failed */
   onAnswer: (value: string | null) => Promise<{ ok: boolean; reason: string }> | void
   onFromEnv: (file: string) => Promise<{ ok: boolean; reason: string }> | void
@@ -92,13 +92,13 @@ export function SecretForm({
   const answer = (v: string | null): void => void Promise.resolve(give(v)).then((out) => setFailed(out && !out.ok ? out.reason : ''))
   const fromEnv = (file: string): void => void Promise.resolve(take(file)).then((out) => setFailed(out && !out.ok ? out.reason : ''))
   // Where it goes, said before it is pasted (Theo, 2026-11-11: « plus clair sur l'enregistrement : global à Jarvis,
-  // au projet, ou dans un .env du projet »): a file of the repo, Jarvis's store for every project, or this project's.
+  // au projet, ou dans un .env du projet »): a file of the repo, or Jarvis's vault for every project or this one.
   const project = r.project?.split('/').filter(Boolean).pop() ?? ''
   const to = r.file
     ? { icon: FileText, where: t('secretRequest.to.file', { file: r.file }), reach: t('secretRequest.to.fileReach') }
-    : r.scope === 'all'
-      ? { icon: Globe, where: t('secretRequest.to.all'), reach: t('secretRequest.to.allReach') }
-      : { icon: Folder, where: project ? t('secretRequest.to.project', { project }) : t('secretRequest.to.thisProject'), reach: t('secretRequest.to.projectReach') }
+    : r.scope === 'global'
+      ? { icon: Globe, where: t('secretRequest.to.vault'), reach: t('secretRequest.to.globalReach') }
+      : { icon: Folder, where: t('secretRequest.to.vault'), reach: project ? t('secretRequest.to.projectReach', { project }) : t('secretRequest.to.thisProject') }
   return (
     <QuestionFrame waiting>
       {/* The head of a question card (question/card.tsx): an amber dot, what it is, and where the value goes — said

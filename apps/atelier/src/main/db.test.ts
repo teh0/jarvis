@@ -333,3 +333,42 @@ describe("a discussion's given title", () => {
     expect(d.prepare('select title from discussion').get()).toEqual({ title: 'Coupon en centimes' })
   })
 })
+
+describe('one vault', () => {
+  const STEP = "one vault: the studio's secrets become global, switched off where they didn't reach"
+
+  it("makes the studio's secrets global, each keeping the projects it reached, and drops the values waiting in clear", () => {
+    const d = new DatabaseSync(':memory:')
+    migrate(d, STEP_NAMES.indexOf(STEP))
+    for (const p of ['/a', '/b', '/c']) d.prepare("insert into project (path, slug, name, added_at) values (?, ?, ?, '')").run(p, p, p)
+    const add = d.prepare("insert into secret (scope, project, name, value, updated_at) values (?, ?, ?, x'00', '')")
+    add.run('studio', '', 'EVERYWHERE_TOKEN')
+    add.run('studio', '', 'ONLY_A')
+    add.run('studio', '', 'NOWHERE')
+    add.run('project', '/a', 'OWN')
+    d.exec(`
+      insert into secret_link (project, name) values ('*', 'EVERYWHERE_TOKEN'), ('/a', 'ONLY_A');
+      insert into secret_leak (scope, project, name, session, found_at) values ('studio', '', 'ONLY_A', 's', '');
+      insert into secret_request (project, name, scope, created_at) values ('/a', 'X', 'all', '');
+      insert into secret_pending (scope, project, name, value, at) values ('studio', '/a', 'Y', 'fake-clear', '');
+    `)
+    migrate(d)
+    expect(d.prepare('select scope, name from secret order by name').all()).toEqual([
+      { scope: 'global', name: 'EVERYWHERE_TOKEN' },
+      { scope: 'global', name: 'NOWHERE' },
+      { scope: 'global', name: 'ONLY_A' },
+      { scope: 'project', name: 'OWN' },
+    ])
+    expect(d.prepare('select project, name from secret_off order by name, project').all()).toEqual([
+      { project: '/a', name: 'NOWHERE' },
+      { project: '/b', name: 'NOWHERE' },
+      { project: '/c', name: 'NOWHERE' },
+      { project: '/b', name: 'ONLY_A' },
+      { project: '/c', name: 'ONLY_A' },
+    ])
+    expect(d.prepare('select scope from secret_leak').get()).toEqual({ scope: 'global' })
+    expect(d.prepare('select scope from secret_request').get()).toEqual({ scope: 'global' })
+    expect(d.prepare('select count(*) as n from secret_pending').get()).toEqual({ n: 0 })
+    expect(d.prepare("select count(*) as n from sqlite_master where name = 'secret_link'").get()).toEqual({ n: 0 })
+  })
+})

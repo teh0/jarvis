@@ -49,9 +49,9 @@ describe('SecretForm', () => {
       unmount()
       return text
     }
-    expect(where({ project: '/Users/x/Sites/aso-trendy' })).toContain(t('secretRequest.to.project', { project: 'aso-trendy' }))
-    expect(where({ project: '/Users/x/Sites/aso-trendy' })).toContain(t('secretRequest.to.projectReach'))
-    expect(where({ scope: 'all' })).toContain(t('secretRequest.to.allReach'))
+    expect(where({ project: '/Users/x/Sites/aso-trendy' })).toContain(t('secretRequest.to.projectReach', { project: 'aso-trendy' }))
+    expect(where({ project: '/Users/x/Sites/aso-trendy' })).toContain(t('secretRequest.to.vault'))
+    expect(where({ scope: 'global' })).toContain(t('secretRequest.to.globalReach'))
     expect(where({ file: 'apps/api/.env' })).toContain(t('secretRequest.to.file', { file: 'apps/api/.env' }))
   })
 

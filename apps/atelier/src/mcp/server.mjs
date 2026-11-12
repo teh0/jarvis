@@ -29,7 +29,9 @@ import { checkDone, checkStep, leafSteps } from '../shared/flowPaths.mjs'
 import { fileURLToPath } from 'node:url'
 import { baseBranchOf } from '../shared/foundationBase.mjs'
 import { linkEnvs } from '../shared/envLinks.mjs'
-import { envFileTarget } from '../shared/envFile.mjs'
+import { envFileTarget, projectEnvFiles, readEnvFile } from '../shared/envFile.mjs'
+import { GLOBAL, scopeOf } from '../shared/vault.mjs'
+import { seal, SEAL_KEY_SETTING } from '../shared/sealed.mjs'
 import { committedAfterCode, tickBox } from '../shared/planBoxes.mjs'
 import { checkGalleryItem, insertGalleryItem, MAX_GALLERY_BYTES } from '../shared/gallery.mjs'
 import { checkDiscussionTitle, discussionTitle, MAX_DISCUSSION_TITLE } from '../shared/discussionTitle.mjs'
@@ -205,6 +207,35 @@ const FOLDER = arg('folder')
  */
 const SECRETS_FILE = join(FOLDER, 'secrets.env')
 const SOURCE_SECRETS = `set -a; . '${SECRETS_FILE}'; set +a; <command>`
+/** The command that loads one of the project's .env files: the app's variables reach a command only this way. */
+const loadEnv = (project, file) => `set -a; . '${join(project, file)}'; set +a; <command>`
+
+/**
+ * What secret_list says: every name this project's commands can use, never a value — Jarvis's vault (what reaches
+ * this project: the global secrets it didn't switch off, its own), then its git-ignored .env files, each source with
+ * the command that loads it, and the precedence (main/secrets.ts envFor).
+ */
+function secretListText(project) {
+  const vault = db
+    .prepare("select scope, name from secret where (scope = 'project' and project = ?) or (scope = 'global' and name not in (select name from secret_off where project = ?)) order by name")
+    .all(project, project)
+  const envs = projectEnvFiles(project)
+    .map((file) => ({ file, names: Object.keys(readEnvFile(join(project, file))) }))
+    .filter((e) => e.names.length > 0)
+  if (vault.length === 0 && envs.length === 0) return 'No secret for this project, in the vault or in a .env file. secret_request to ask for one.'
+  const names = (l) => l.map((n) => `$${n}`).join(', ')
+  const global = vault.filter((r) => r.scope === GLOBAL).map((r) => r.name)
+  const own = vault.filter((r) => r.scope !== GLOBAL).map((r) => r.name)
+  return [
+    "Jarvis's vault (for Jarvis and its tools):",
+    `- global (every project): ${global.length ? names(global) : 'none'}`,
+    `- project (this project only): ${own.length ? names(own) : 'none'}`,
+    `  Load: ${SOURCE_SECRETS} — a file Jarvis keeps current (your environment may predate a secret). Global first, then project: a name in both is the project's.`,
+    "The project's .env files (git-ignored, read by the app):",
+    ...(envs.length ? envs.map((e) => `- ${e.file}: ${names(e.names)}\n  Load: ${loadEnv(project, e.file)}`) : ['- none']),
+    'A .env reaches a command only if that command loads it, as above. Every source is sourced, never read. Never display a value, never write it to a file, never commit it.',
+  ].join('\n')
+}
 
 const waitForAnswer = async (qid) => {
   const q = join(FOLDER, `ask-${qid}.json`)
@@ -452,14 +483,14 @@ const TOOLS = [
   {
     name: 'secret_request',
     description:
-      "Ask the person for a secret YOUR work needs (a tool's token: Figma, Supabase, Sentry…; the test account's password) and WAIT for the answer. They paste it into Jarvis: the value goes into the project's encrypted store, you NEVER see it. Give a name in UPPER CASE (TEST_PASSWORD) and, in one sentence, why. First check secret_list: it may already be there, or in the project's .env files (secret_list says how to use it). A variable the APP needs (DATABASE_URL): pass `file`, the repo's .env file the app reads it from; Jarvis writes it there.",
+      "Ask the person for a secret and WAIT for the answer; you NEVER see the value. Where it goes depends on who reads it: Jarvis and its tools (a tool's token: Figma, Supabase, Sentry…; the test account's password) → Jarvis's vault, `scope` `project` (this project) or `global` (every project); the APP (DATABASE_URL) → pass `file`, the repo's git-ignored .env file the app reads it from, Jarvis writes it there. Give a name in UPPER CASE (TEST_PASSWORD) and, in one sentence, why. First check secret_list: it names what the vault and the project's .env files already hold, and how to load each. If a .env of the project already holds the name, the person may point you to it: then you load that file, nothing is copied.",
     inputSchema: {
       type: 'object',
       properties: {
         name: { type: 'string', description: 'the variable name, in UPPER_CASE_WITH_UNDERSCORES' },
         why: { type: 'string', description: 'one sentence: what it is for, so they know what to paste' },
         file: { type: 'string', description: "an app variable only: its .env file, from the repo's root (apps/api/.env), ignored by git" },
-        scope: { type: 'string', enum: ['project', 'all'], description: "`all`: stored for every project — the token of an MCP server added with scope `all`. Default `project`." },
+        scope: { type: 'string', enum: ['project', 'global'], description: "`global`: in Jarvis's vault for every project — the token of an MCP server added with scope `global`. Default `project`." },
       },
       required: ['name', 'why'],
       additionalProperties: false,
@@ -467,7 +498,7 @@ const TOOLS = [
   },
   {
     name: 'secret_list',
-    description: "The project's secrets: the NAMES only, never the values, and how a command loads them (a file always current; your environment may predate a secret). Never display one, never write it to a file, never commit it. A value the project's .env files hold is used the same way, never asked for: the command loads that file (`set -a; . ./.env; set +a; <command>`); that isn't reading it, which stays denied.",
+    description: "Every secret this project's commands can use, NAMES only, never a value: Jarvis's vault (each with its scope, `global` or `project`) and the names in the project's git-ignored .env files (each with its file), with the exact command that loads each source. Never display a value, never write it to a file, never commit it. A name already listed is never asked for again.",
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
   {
@@ -537,13 +568,13 @@ const TOOLS = [
   {
     name: 'secret_set',
     description:
-      "Store a value YOU created: the login or password of a test account you just opened. It goes encrypted into the store, and from there to the file secret_list names. Never a real person's account, never a production token: for those, secret_request. project: this project only; studio: every project (also linked to this one).",
+      "Store a value YOU created: the login or password of a test account you just opened. It goes encrypted into Jarvis's vault, and from there to the file secret_list names. Never a real person's account, never a production token: for those, secret_request. `project`: this project only; `global`: every project.",
     inputSchema: {
       type: 'object',
       properties: {
         name: { type: 'string', description: 'UPPER_CASE_WITH_UNDERSCORES, e.g. TEST_EMAIL' },
         value: { type: 'string' },
-        scope: { type: 'string', enum: ['project', 'studio'] },
+        scope: { type: 'string', enum: ['project', 'global'] },
       },
       required: ['name', 'value', 'scope'],
       additionalProperties: false,
@@ -957,18 +988,18 @@ const TOOLS = [
   {
     name: 'mcp_list',
     description:
-      "The MCP servers this project's sessions get, by scope: `all` (Jarvis's list for every project, each on or off here), `project` (the repo's .mcp.json), `jarvis` (Jarvis's own, not editable), with the variables each reads and those missing. Call it before installing a server.",
+      "The MCP servers this project's sessions get, by scope: `global` (Jarvis's list for every project, each on or off here), `project` (the repo's .mcp.json), `jarvis` (Jarvis's own, not editable), with the variables each reads and those missing. Call it before installing a server.",
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
   {
     name: 'mcp_add',
     description:
-      "Install an MCP server, then try it for real: its status and its tools' names come back. `scope`: `all` for every project (a service the person uses everywhere: their host, their mail), `project` for this repo only. A secret is never a value: write `${VAR}` and ask for it with secret_request (same scope). Refused when the name exists, unless `replace`.",
+      "Install an MCP server, then try it for real: its status and its tools' names come back. `scope`: `global` for every project (a service the person uses everywhere: their host, their mail), `project` for this repo only. A secret is never a value: write `${VAR}` and ask for it with secret_request (same scope: `global` or `project`). Refused when the name exists, unless `replace`.",
     inputSchema: {
       type: 'object',
       properties: {
         name: { type: 'string', description: 'short, lowercase: ovh, sentry' },
-        scope: { type: 'string', enum: ['project', 'all'] },
+        scope: { type: 'string', enum: ['project', 'global'] },
         server: {
           type: 'object',
           description: '{"type":"stdio","command":"npx","args":["-y","pkg"],"env":{"KEY":"${KEY}"}} or {"type":"http"|"sse","url":"https://…","headers":{"Authorization":"Bearer ${TOKEN}"}}',
@@ -986,10 +1017,10 @@ const TOOLS = [
   },
   {
     name: 'mcp_remove',
-    description: 'Uninstall an MCP server from a scope: `all` (every project) or `project` (the repo\'s .mcp.json).',
+    description: 'Uninstall an MCP server from a scope: `global` (every project) or `project` (the repo\'s .mcp.json).',
     inputSchema: {
       type: 'object',
-      properties: { name: { type: 'string' }, scope: { type: 'string', enum: ['project', 'all'] } },
+      properties: { name: { type: 'string' }, scope: { type: 'string', enum: ['project', 'global'] } },
       required: ['name', 'scope'],
       additionalProperties: false,
     },
@@ -1510,10 +1541,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       if (!/^[A-Z][A-Z0-9_]{1,63}$/.test(name)) return textResult('Refused: a name in UPPER_CASE_WITH_UNDERSCORES (TEST_EMAIL).', true)
       const value = String(a.value ?? '')
       if (!value) return textResult('Refused: the value is empty.', true)
-      const scope = a.scope === 'studio' ? 'studio' : 'project'
-      db.prepare('insert into secret_pending (scope, project, name, value, at) values (?, ?, ?, ?, ?)').run(scope, project, name, value, now())
+      const scope = scopeOf(a.scope)
+      // Never at rest in clear: sealed with the key this run of Jarvis published, opened by its main process only.
+      const key = db.prepare('select value from setting where key = ?').get(SEAL_KEY_SETTING)?.value
+      if (!key) return textResult("Jarvis isn't ready to receive a value: nothing stored. Try again in a moment.", true)
+      db.prepare('insert into secret_pending (scope, project, name, value, at) values (?, ?, ?, ?, ?)').run(scope, project, name, seal(key, value), now())
       return textResult(
-        `${name} goes into the ${scope === 'studio' ? "studio's store, linked to this project" : "project's store"}, and within seconds into the project's secrets file. ` +
+        `${name} goes into Jarvis's vault, ${scope === GLOBAL ? 'global (every project)' : 'for this project'}, and within seconds into the file that holds this session's secrets. ` +
           `A command that needs it: ${SOURCE_SECRETS} (with $${name}). Don't write the value anywhere else.`,
       )
     }
@@ -1630,19 +1664,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     case 'secret_list': {
       const project = PROJECT
       if (!project) return textResult('No project for this session.', true)
-      // A studio secret reaches the project linked to it, or linked to every project ('*', main/secrets.ts EVERYWHERE).
-      const links = new Set(db.prepare("select name from secret_link where project = ? or project = '*'").all(project).map((r) => r.name))
-      const rows = db
-        .prepare("select scope, name from secret where (scope = 'project' and project = ?) or scope = 'studio' order by name")
-        .all(project)
-        .filter((r) => r.scope === 'project' || links.has(r.name))
-      return textResult(
-        rows.length === 0
-          ? 'No secret for this project. secret_request to ask for one.'
-          : `The project's secrets: ${rows.map((r) => `$${r.name}`).join(', ')}. ` +
-            `A command that needs them loads them first, from a file Jarvis keeps current (your environment may predate a secret): ${SOURCE_SECRETS}. ` +
-            'The file is sourced, never read. Never display a value, never write it to a file, never commit it.',
-      )
+      return textResult(secretListText(project))
     }
 
     case 'secret_request': {
@@ -1653,24 +1675,30 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       // An app variable: the .env file it goes to, checked now (inside the repo, a .env name, ignored by git).
       const target = a.file === undefined || String(a.file).trim() === '' ? null : envFileTarget(project, String(a.file))
       if (target && !target.ok) return textResult(`Refused: ${target.reason}.`, true)
-      const scope = a.scope === 'all' ? 'all' : 'project'
-      if (target && scope === 'all') return textResult("Refused: an app variable goes to this repo's .env file, never to every project.", true)
+      const scope = scopeOf(a.scope)
+      if (target && scope === GLOBAL) return textResult("Refused: an app variable goes to this repo's .env file, never to every project.", true)
       const id = db
         .prepare('insert into secret_request (project, folder, session, name, why, file, scope, created_at) values (?, ?, ?, ?, ?, ?, ?, ?)')
         .run(project, TICKET, SESSION, name, String(a.why ?? '').trim(), target?.rel ?? '', scope, now()).lastInsertRowid
       // Wait for the person, like `ask`: the screen shows a card, the value goes to the store.
       const deadline = Date.now() + 55 * 60_000
       while (Date.now() < deadline) {
-        const r = db.prepare('select answer from secret_request where id = ? and answered_at is not null').get(id)
+        const r = db.prepare('select answer, file from secret_request where id = ? and answered_at is not null').get(id)
         if (r) {
           if (r.answer === 'refused') return textResult(`The person didn't give ${name}. Do without it, or say so in your verdict.`)
+          // Already in one of the project's .env files: one value, one place — the command loads that file.
+          if (r.answer === 'in-env')
+            return textResult(
+              `${name} is already in ${r.file}, nothing was copied. A command that needs it loads that file: ${loadEnv(project, r.file)} ` +
+                '(sourced, never read). Never display the value, never write it to any other file, never commit it.',
+            )
           if (target)
             return textResult(
               `${name} is written in ${target.rel}, where the app reads it. A command that needs it loads that file: set -a; . '${target.path}'; set +a; <command> ` +
                 '(sourced, never read). Never display the value, never write it to any other file, never commit it.',
             )
           return textResult(
-            `${name} is in ${scope === 'all' ? "the store, for every project" : "the project's store"}, and in the file that holds all its secrets, always current. ` +
+            `${name} is in Jarvis's vault, ${scope === GLOBAL ? 'global (every project)' : 'for this project'}, and in the file that holds this session's secrets, always current. ` +
               `A command that needs it: ${SOURCE_SECRETS} (with $${name}; the file is sourced, never read). ` +
               'Never display the value, never write it to any file, never commit it.',
           )

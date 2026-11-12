@@ -59,4 +59,32 @@ describe('secret_request with a file', () => {
     expect(r.text).toContain('APPLE_ADS_CLIENT_ID is written in apps/api/.env')
     expect(r.text).toContain(`set -a; . '${join(project, 'apps/api/.env')}'; set +a; <command>`)
   }, 15_000)
+
+  it('refuses an app variable for every project, with the old word too', async () => {
+    for (const scope of ['global', 'all']) expect((await callTool('secret_request', { name: 'DATABASE_URL', why: 'x', file: '.env', scope })).isError).toBe(true)
+  })
+})
+
+describe('a name the project\'s .env files already hold', () => {
+  it('is listed by secret_list with its file and the command that loads it — never its value; an example file is not', async () => {
+    writeFileSync(join(project, '.env.test'), 'STRIPE_KEY=fake-stripe-123\nDB_PASS="fake pw"\n')
+    writeFileSync(join(project, '.env.example'), 'EXAMPLE_ONLY=x\n')
+    const r = await callTool('secret_list')
+    expect(r.text).toContain('- .env.test: $STRIPE_KEY, $DB_PASS')
+    expect(r.text).toContain(`Load: set -a; . '${join(project, '.env.test')}'; set +a; <command>`)
+    expect(r.text).not.toContain('fake-stripe-123')
+    expect(r.text).not.toContain('EXAMPLE_ONLY')
+  })
+
+  it('answered « already in » that file: the session is told to load it, nothing copied', async () => {
+    const asking = callTool('secret_request', { name: 'STRIPE_KEY', why: 'the demo pays', scope: 'global' })
+    await new Promise((r) => setTimeout(r, 300))
+    const row = db.prepare("select id from secret_request where name = 'STRIPE_KEY'").get() as { id: number }
+    db.prepare("update secret_request set answered_at = 'now', answer = 'in-env', file = '.env.test' where id = ?").run(row.id)
+    const r = await asking
+    expect(r.isError).toBe(false)
+    expect(r.text).toContain('STRIPE_KEY is already in .env.test, nothing was copied')
+    expect(r.text).toContain(`set -a; . '${join(project, '.env.test')}'; set +a; <command>`)
+    expect(db.prepare('select scope from secret_request where id = ?').get(row.id)).toEqual({ scope: 'global' })
+  }, 15_000)
 })

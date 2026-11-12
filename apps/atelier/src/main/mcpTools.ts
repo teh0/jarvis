@@ -97,6 +97,8 @@ const LIVE: Record<string, string> = {
   next_session: 'This session is not running in Jarvis: the tools arrive in the next session.',
   unchanged: 'Nothing changes for this session.',
 }
+/** A server's scope as a session gives it: `project` or `global`, and `all`, the word for global before 2026-11-12. */
+const scopeWord = (s: unknown): 'project' | 'global' | null => (s === 'project' ? 'project' : s === 'global' || s === 'all' ? 'global' : null)
 const liveNote = (live: string): string => LIVE[live] ?? `Not applied to this session (${live.replace(/^failed: /, '')}): the tools arrive in the next session.`
 
 /** One tool call, answered. */
@@ -109,20 +111,21 @@ export async function runMcpTool(op: string, a: Record<string, unknown>, ctx: Mc
   if (op === 'mcp_list') {
     const rows = scopedServers(now.globals, now.off, now.repo, now.jarvis).map((r) => ({
       name: r.name,
-      scope: r.scope,
+      // `global`, the word the tools say (shared/vault.mjs); the screen's lists say `all`.
+      scope: r.scope === 'all' ? 'global' : r.scope,
       editable: r.scope !== 'jarvis',
       ...(r.scope === 'all' ? { on: r.on, ...(r.off && { off_in_this_project: true }), ...(r.shadowed && { replaced_by_project: true }) } : {}),
       ...(r.server ? { transport: 'url' in r.server ? r.server.type : 'stdio', target: targetOf(r.server), variables: varsOf(r.server), missing: missingOf(r.server, env) } : {}),
     }))
-    return json({ project: ctx.project, files: { all: mcp.globalFile(ctx.dataDir), project: `${ctx.project}/.mcp.json` }, servers: rows })
+    return json({ project: ctx.project, files: { global: mcp.globalFile(ctx.dataDir), project: `${ctx.project}/.mcp.json` }, servers: rows })
   }
 
   if (!NAME.test(name)) return refused('`name` is letters, digits, - and _, 48 at most, starting with a letter or digit.')
   if (now.jarvis.includes(name)) return refused(`${name} is Jarvis's own server: it can't be changed from here.`)
 
   if (op === 'mcp_add') {
-    const scope = a.scope
-    if (scope !== 'project' && scope !== 'all') return refused('`scope` is `project` (this repo\'s .mcp.json) or `all` (every project).')
+    const scope = scopeWord(a.scope)
+    if (!scope) return refused('`scope` is `project` (this repo\'s .mcp.json) or `global` (every project).')
     const server = serverFrom(a.server)
     if (typeof server === 'string') return refused(server)
     const kind = secretKind(server)
@@ -131,14 +134,14 @@ export async function runMcpTool(op: string, a: Record<string, unknown>, ctx: Mc
       return refused(
         `the server holds a secret in plain text (${kind === 'argv' ? 'in an argument' : 'in a value'}). A value never goes in a file. ` +
           `Write it as a variable: ${JSON.stringify(fixed.server)}, ask the person for ${fixed.vars.join(', ')} with secret_request ` +
-          `(scope: ${scope === 'all' ? "'all'" : "'project'"}), then call mcp_add again.`,
+          `(scope: '${scope}'), then call mcp_add again.`,
       )
     }
-    const list = scope === 'all' ? now.globals : now.repo
+    const list = scope === 'global' ? now.globals : now.repo
     if (name in list && a.replace !== true)
-      return refused(`${name} already exists in ${scope === 'all' ? 'the list for every project' : "the repo's .mcp.json"}: ${JSON.stringify(list[name])}. Pass replace: true to overwrite it.`)
+      return refused(`${name} already exists in ${scope === 'global' ? 'the list for every project' : "the repo's .mcp.json"}: ${JSON.stringify(list[name])}. Pass replace: true to overwrite it.`)
     try {
-      if (scope === 'all') {
+      if (scope === 'global') {
         mcp.writeGlobal(ctx.dataDir, { ...now.globals, [name]: server })
         // Asked from this project: it's on here.
         mcp.setOffIn(ctx.project, name, false)
@@ -146,13 +149,13 @@ export async function runMcpTool(op: string, a: Record<string, unknown>, ctx: Mc
     } catch (e) {
       return { text: `The file doesn't parse, nothing was written: ${e instanceof Error ? e.message : String(e)}. It is fixed by hand.`, isError: true }
     }
-    const shadowed = scope === 'all' && name in now.repo
+    const shadowed = scope === 'global' && name in now.repo
     const h = await ctx.check(name, server, true)
     const live = shadowed ? 'not_in_this_project' : await goLive(ctx, now, name)
     return json({
       name,
       scope,
-      file: scope === 'all' ? mcp.globalFile(ctx.dataDir) : `${ctx.project}/.mcp.json`,
+      file: scope === 'global' ? mcp.globalFile(ctx.dataDir) : `${ctx.project}/.mcp.json`,
       status: h.state,
       message: h.message,
       tools: h.tools ?? [],
@@ -166,21 +169,21 @@ export async function runMcpTool(op: string, a: Record<string, unknown>, ctx: Mc
   }
 
   if (op === 'mcp_check') {
-    const scope = name in now.repo ? 'project' : name in now.globals ? 'all' : null
+    const scope = name in now.repo ? 'project' : name in now.globals ? 'global' : null
     if (!scope) return refused(`no server ${name} for this project. mcp_list names them.`)
     const server = scope === 'project' ? now.repo[name] : now.globals[name]
     const h = await ctx.check(name, server, true)
-    return json({ name, scope, status: h.state, message: h.message, tools: h.tools ?? [], missing: h.missing, ...(scope === 'all' && now.off.includes(name) && { off_in_this_project: true }) })
+    return json({ name, scope, status: h.state, message: h.message, tools: h.tools ?? [], missing: h.missing, ...(scope === 'global' && now.off.includes(name) && { off_in_this_project: true }) })
   }
 
   if (op === 'mcp_remove') {
-    const scope = a.scope
-    if (scope !== 'project' && scope !== 'all') return refused('`scope` is `project` or `all`.')
-    const list = scope === 'all' ? now.globals : now.repo
-    if (!(name in list)) return refused(`no server ${name} in ${scope === 'all' ? 'the list for every project' : "the repo's .mcp.json"}.`)
+    const scope = scopeWord(a.scope)
+    if (!scope) return refused('`scope` is `project` or `global`.')
+    const list = scope === 'global' ? now.globals : now.repo
+    if (!(name in list)) return refused(`no server ${name} in ${scope === 'global' ? 'the list for every project' : "the repo's .mcp.json"}.`)
     const rest = Object.fromEntries(Object.entries(list).filter(([n]) => n !== name))
     try {
-      if (scope === 'all') mcp.writeGlobal(ctx.dataDir, rest)
+      if (scope === 'global') mcp.writeGlobal(ctx.dataDir, rest)
       else mcp.write(ctx.project, rest)
     } catch (e) {
       return { text: `The file doesn't parse, nothing was written: ${e instanceof Error ? e.message : String(e)}.`, isError: true }

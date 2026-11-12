@@ -173,14 +173,21 @@
   },
   "projectSecrets": {
     "tab": "Secrets",
-    "project": "Du projet",
-    "studio": "Du studio",
+    "project": "Ce projet",
+    "projectLead": "Ce dont Jarvis et ses outils ont besoin ici seulement : un jeton de service, le mot de passe du compte de test.",
+    "global": "Reçus de tous tes projets",
+    "globalLead": "Le Coffre de Jarvis les donne à chaque projet ; ils se gèrent dans les réglages. Un même nom ici et là : celui de ce projet l’emporte.",
+    "openVault": "Ouvrir le Coffre",
+    "noneGlobal": "Aucun secret pour tous tes projets.",
+    "here": "dans ce projet",
+    "env": "Fichiers .env du projet",
+    "envLead": "Les variables de ton app, ignorées par git, là où elle les lit. Je n’en montre que les noms, je n’en recopie aucune : une commande qui en a besoin charge son fichier.",
+    "noneEnv": "Aucun fichier .env ignoré par git dans ce projet.",
+    "envEmpty": "aucune variable",
     "add": "Ajouter un secret",
-    "addStudio": "Ajouter un secret du studio",
     "none": "Aucun secret pour ce projet.",
-    "noneStudio": "Aucun secret du studio. Un secret du studio n’arrive dans un projet que si tu le coches.",
-    "linked": "pour ce projet",
-    "everywhere": "pour tous les projets",
+    "replace": "Remplacer",
+    "replaceTitle": "Remplacer {{name}}",
     "remove": "Retirer",
     "nameLabel": "Son nom",
     "namePlaceholder": "TEST_PASSWORD",
@@ -244,11 +251,10 @@
     "never": "Chiffrée · la session ne la voit jamais",
     "toFile": "Ignoré par git · la session ne la voit jamais",
     "to": {
-      "project": "Réserve du projet {{project}}",
-      "thisProject": "Réserve de ce projet",
-      "projectReach": "ce projet seulement",
-      "all": "Réserve de Jarvis",
-      "allReach": "tous tes projets",
+      "vault": "Coffre de Jarvis",
+      "projectReach": "ce projet ({{project}})",
+      "thisProject": "ce projet",
+      "globalReach": "tous tes projets",
       "file": "Fichier {{file}}",
       "fileReach": "lu par ton app"
     },
@@ -264,9 +270,9 @@
     },
     "refuse": "Ne pas donner",
     "store": "Ranger",
-    "inEnv": "{{name}} est déjà dans ton fichier {{file}}. Je peux la prendre là, sans que tu la colles.",
-    "fromEnv": "Prendre celle de {{file}}",
-    "inEnvMany": "{{name}} est dans plusieurs fichiers du projet. Choisis celui dont je prends la valeur :"
+    "inEnv": "{{name}} est déjà dans {{file}}. Je dis à la session de charger ce fichier : la valeur reste là, rien n’est recopié.",
+    "fromEnv": "Utiliser {{file}}",
+    "inEnvMany": "{{name}} est dans plusieurs fichiers du projet. Choisis celui que la session charge, rien n’est recopié :"
   },
   "projectDocs": {
     "decisionsTab": "Décisions",
@@ -317,7 +323,13 @@
       "mcp": "MCP",
       "jarvis": "Jarvis",
       "phone": "Téléphone",
-      "agents": "Agents"
+      "agents": "Agents",
+      "vault": "Coffre de Jarvis"
+    },
+    "vault": {
+      "title": "Pour tous tes projets",
+      "lead": "Le jeton d’un service, un compte de test : ce dont Jarvis et ses outils ont besoin partout. Chiffré par le trousseau du Mac, jamais affiché. Un projet peut en couper un pour lui seul ; les variables de ton app restent dans les .env de chaque projet.",
+      "none": "Le coffre est vide."
     },
     "github": { "lead": "Le compte GitHub des agents : ce qu'ils lisent et ce qu'ils poussent passe par lui." },
     "figma": { "lead": "Les comptes Figma du studio et de ses clients : une connexion pour afficher, un jeton pour lire." },
@@ -575,7 +587,7 @@
       "removeNamed": "Retirer {{name}} de tous les projets"
     },
     "tokenTitle": "Ce que le serveur lit",
-    "tokenHelp": "Rangé dans les secrets du projet, sous le nom que le fichier lit : chaque session le reçoit.",
+    "tokenHelp": "Rangé dans le Coffre de Jarvis, pour ce projet, sous le nom que le fichier lit : chaque session le reçoit.",
     "tokenFailed": "Le secret n'a pas pu être enregistré.",
     "later": "Plus tard",
     "createIt": "Le créer",
@@ -1791,7 +1803,7 @@
       "foundation": "Ce que Jarvis sait du projet et qui ne change pas d'une mission à l'autre : ses parties, ses garde-fous, son produit, son glossaire, ses décisions.",
       "memory": "Ce que les sessions ont retenu en travaillant sur ce projet, et ses décisions d'architecture.",
       "figma": "Les maquettes Figma que Jarvis peut lire pour ce projet.",
-      "secrets": "Ce dont Jarvis a besoin pour travailler ici — le jeton d'un outil, le compte de test — : des noms, jamais les valeurs ; chaque session les reçoit par $NOM. Les variables de l'app restent dans ses .env.",
+      "secrets": "Ce dont Jarvis et ses outils ont besoin ici — le jeton d'un outil, le compte de test — et ce que ton app lit dans ses .env : des noms, jamais les valeurs.",
       "mcp": "Les serveurs MCP que les sessions de ce projet peuvent appeler.",
       "missions": "Ce que Jarvis construit pour ce projet, une mission à la fois : ce qui t'attend d'abord, puis ce qui avance.",
       "discussions": "Tes conversations avec Jarvis sur ce projet, sans mission : une question, une demande spontanée. Une discussion devient une mission si tu le décides."

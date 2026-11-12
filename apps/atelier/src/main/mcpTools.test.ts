@@ -62,10 +62,10 @@ describe('what a session gets', () => {
 describe('mcp_add', () => {
   it('writes the list for every project, keeps its other keys, tries it and plugs it in live', async () => {
     writeFileSync(mcp.globalFile(dataDir), JSON.stringify({ note: 'kept', mcpServers: {} }))
-    const r = await run('mcp_add', { name: 'ovh', scope: 'all', server: ovh })
+    const r = await run('mcp_add', { name: 'ovh', scope: 'global', server: ovh })
     expect(r.isError).toBe(false)
     expect(JSON.parse(readFileSync(mcp.globalFile(dataDir), 'utf8'))).toEqual({ note: 'kept', mcpServers: { ovh } })
-    expect(r.json).toMatchObject({ name: 'ovh', scope: 'all', status: 'ok', tools: [{ name: 'list_domains', description: '' }], missing: [], live: 'applied' })
+    expect(r.json).toMatchObject({ name: 'ovh', scope: 'global', status: 'ok', tools: [{ name: 'list_domains', description: '' }], missing: [], live: 'applied' })
     // The whole set, Jarvis's own kept as they were, the new one filled from the secrets in memory only.
     expect(applied[0]).toEqual({ ...started, ovh: { ...ovh, headers: { Authorization: 'Bearer secret-value-1234' } } })
     expect(readFileSync(mcp.globalFile(dataDir), 'utf8')).not.toContain('secret-value')
@@ -82,7 +82,7 @@ describe('mcp_add', () => {
   })
 
   it('refuses a secret in plain text, writes nothing, and says how instead — without the value', async () => {
-    const r = await run('mcp_add', { name: 'ovh', scope: 'all', server: { ...ovh, headers: { Authorization: 'Bearer sk_live_abcdefghijklmnop' } } })
+    const r = await run('mcp_add', { name: 'ovh', scope: 'global', server: { ...ovh, headers: { Authorization: 'Bearer sk_live_abcdefghijklmnop' } } })
     expect(r.isError).toBe(true)
     expect(r.text).toContain('${OVH_TOKEN}')
     expect(r.text).toContain('secret_request')
@@ -95,26 +95,31 @@ describe('mcp_add', () => {
   })
 
   it('checks the name, the scope and the shape, and never touches Jarvis\'s own', async () => {
-    expect((await run('mcp_add', { name: 'bad name', scope: 'all', server: ovh })).isError).toBe(true)
+    expect((await run('mcp_add', { name: 'bad name', scope: 'global', server: ovh })).isError).toBe(true)
     expect((await run('mcp_add', { name: 'ovh', scope: 'everywhere', server: ovh })).isError).toBe(true)
-    expect((await run('mcp_add', { name: 'ovh', scope: 'all', server: { type: 'http', url: 'ftp://x' } })).isError).toBe(true)
-    expect((await run('mcp_add', { name: 'ovh', scope: 'all', server: { command: 'x', cwd: '/' } })).text).toContain('not cwd')
-    expect((await run('mcp_add', { name: 'jarvis-browser', scope: 'all', server: ovh })).text).toContain("Jarvis's own")
+    expect((await run('mcp_add', { name: 'ovh', scope: 'global', server: { type: 'http', url: 'ftp://x' } })).isError).toBe(true)
+    expect((await run('mcp_add', { name: 'ovh', scope: 'global', server: { command: 'x', cwd: '/' } })).text).toContain('not cwd')
+    expect((await run('mcp_add', { name: 'jarvis-browser', scope: 'global', server: ovh })).text).toContain("Jarvis's own")
   })
 
   it('says the repo wins when it has a server of the same name, and the missing variables', async () => {
     mcp.write(project, { ovh: { command: 'repo-ovh' } })
     started = { ...started, ovh: { command: 'repo-ovh' } }
     const missing: McpHealth = { state: 'missing_token', message: '', tools: null, missing: ['OVH_TOKEN'], checkedAt: 'now' }
-    const r = await run('mcp_add', { name: 'ovh', scope: 'all', server: ovh }, { check: async () => missing })
+    const r = await run('mcp_add', { name: 'ovh', scope: 'global', server: ovh }, { check: async () => missing })
     expect(r.json).toMatchObject({ status: 'missing_token', missing: ['OVH_TOKEN'], tools: [], live: 'not_in_this_project' })
     expect(r.json.note).toContain("the repo's wins")
     expect(applied).toEqual([])
   })
 
   it('says the tools arrive next session when the session is not running here', async () => {
-    const r = await run('mcp_add', { name: 'ovh', scope: 'all', server: ovh }, { applyLive: null })
+    const r = await run('mcp_add', { name: 'ovh', scope: 'global', server: ovh }, { applyLive: null })
     expect(r.json.live).toBe('next_session')
+  })
+
+  it('takes `all`, the word a session started before 2026-11-12 says, as global', async () => {
+    const r = await run('mcp_add', { name: 'ovh', scope: 'all', server: ovh, replace: true })
+    expect(r.json).toMatchObject({ name: 'ovh', scope: 'global', file: mcp.globalFile(dataDir) })
   })
 })
 
@@ -125,8 +130,8 @@ describe('mcp_list, mcp_check, mcp_remove', () => {
     mcp.write(project, { sentry: { type: 'http', url: 'https://mcp.sentry.dev/mcp' } })
     const r = await run('mcp_list')
     expect(r.json.servers).toEqual([
-      { name: 'ovh', scope: 'all', editable: true, on: true, transport: 'http', target: 'https://mcp.ovh.test/mcp', variables: ['OVH_TOKEN'], missing: [] },
-      { name: 'mail', scope: 'all', editable: true, on: false, off_in_this_project: true, transport: 'stdio', target: 'mail-mcp', variables: ['MAIL_KEY'], missing: ['MAIL_KEY'] },
+      { name: 'ovh', scope: 'global', editable: true, on: true, transport: 'http', target: 'https://mcp.ovh.test/mcp', variables: ['OVH_TOKEN'], missing: [] },
+      { name: 'mail', scope: 'global', editable: true, on: false, off_in_this_project: true, transport: 'stdio', target: 'mail-mcp', variables: ['MAIL_KEY'], missing: ['MAIL_KEY'] },
       { name: 'sentry', scope: 'project', editable: true, transport: 'http', target: 'https://mcp.sentry.dev/mcp', variables: [], missing: [] },
       { name: 'jarvis', scope: 'jarvis', editable: false },
       { name: 'jarvis-browser', scope: 'jarvis', editable: false },
@@ -139,11 +144,11 @@ describe('mcp_list, mcp_check, mcp_remove', () => {
     let forced = false
     const c = await run('mcp_check', { name: 'ovh' }, { check: async (_n: string, _s: unknown, force: boolean) => ((forced = force), ok(['a', 'b'])) })
     expect(forced).toBe(true)
-    expect(c.json).toEqual({ name: 'ovh', scope: 'all', status: 'ok', message: '', tools: [{ name: 'a', description: '' }, { name: 'b', description: '' }], missing: [] })
+    expect(c.json).toEqual({ name: 'ovh', scope: 'global', status: 'ok', message: '', tools: [{ name: 'a', description: '' }, { name: 'b', description: '' }], missing: [] })
     expect((await run('mcp_check', { name: 'nope' })).isError).toBe(true)
     expect((await run('mcp_remove', { name: 'ovh', scope: 'project' })).isError).toBe(true)
-    const r = await run('mcp_remove', { name: 'ovh', scope: 'all' })
-    expect(r.json).toMatchObject({ name: 'ovh', scope: 'all', removed: true, live: 'applied' })
+    const r = await run('mcp_remove', { name: 'ovh', scope: 'global' })
+    expect(r.json).toMatchObject({ name: 'ovh', scope: 'global', removed: true, live: 'applied' })
     expect(mcp.readGlobal(dataDir).servers).toEqual({})
     expect(applied[0]).toEqual({ jarvis: { command: 'node' }, 'jarvis-browser': { command: 'b' } })
   })
