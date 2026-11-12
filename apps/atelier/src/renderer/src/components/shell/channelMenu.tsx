@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import { Pencil, Trash2 } from '@/components/ui/icons'
@@ -100,6 +100,7 @@ export function ChannelMenu({ project, session, kind, name, onDeleted, children 
 /** A discussion's new name, typed where its old one stood, checked by Jarvis as its session's own (main: channel:rename). */
 function RenameDialog({ project, session, name, onClose }: { project: string; session: string; name: string; onClose: () => void }): React.JSX.Element {
   const [value, setValue] = useState(name)
+  const field = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState('')
   const save = (e: React.FormEvent): void => {
@@ -114,16 +115,21 @@ function RenameDialog({ project, session, name, onClose }: { project: string; se
   }
   return (
     <Dialog open onOpenChange={(o) => !o && !busy && onClose()}>
-      <DialogContent heading={t('channelMenu.rename.heading')} className="w-dialog" bodyClassName="gap-3">
+      <DialogContent
+        heading={t('channelMenu.rename.heading')}
+        className="w-dialog"
+        bodyClassName="gap-3"
+        // The name selected, ready to be typed over.
+        onOpenAutoFocus={(e) => (e.preventDefault(), field.current?.select())}
+      >
         <form onSubmit={save} className="flex flex-col gap-3">
           <DialogTitle className="text-sm font-medium text-default">{t('channelMenu.rename.label')}</DialogTitle>
           <DialogDescription className="sr-only">{name}</DialogDescription>
           <Input
-            autoFocus
+            ref={field}
             value={value}
             maxLength={60}
             aria-invalid={!!failed}
-            onFocus={(e) => e.currentTarget.select()}
             onChange={(e) => {
               setValue(e.target.value)
               setFailed('')
