@@ -158,6 +158,8 @@ import type { DiffRange, Project, Scope } from '../shared/types.js'
 import * as projectIcons from './projectIcon.js'
 import { editors, reveal, openWith, openAtLine, copy } from './opener.js'
 import { ghState, repoLinks, loginWithToken, SCOPES } from './github.js'
+import { checkTools } from './tools.js'
+import { ONBOARDED } from '../shared/onboarding.js'
 import * as draft from './draft.js'
 import { listWorktrees, removeWorktree } from './worktrees.js'
 import { deletable, type WorktreeUse } from '../shared/worktrees.js'
@@ -569,8 +571,13 @@ app.whenReady().then(() => {
   ipcMain.handle('settings:roots', () => roots())
   ipcMain.handle('settings:setRoots', (_e, list: string[]) => {
     setSetting('roots', JSON.stringify(list.filter(Boolean)))
+    reposCache = null
     return roots()
   })
+  // The welcome (shared/onboarding.ts): the tools a session needs, and whether it was gone through.
+  ipcMain.handle('onboarding:tools', () => checkTools())
+  ipcMain.handle('onboarding:state', () => setting(ONBOARDED, '') !== '')
+  ipcMain.handle('onboarding:finish', () => setSetting(ONBOARDED, new Date().toISOString()))
   /** One of Jarvis's skills, whole: what the organigram opens on a click. */
   ipcMain.handle('settings:skillText', (_e, name: string) => {
     const dir = pluginDir()

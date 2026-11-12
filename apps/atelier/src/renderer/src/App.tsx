@@ -20,6 +20,8 @@ import { newer } from '../../shared/update'
 import CommandPalette from './components/shell/commandPalette'
 import { nameToGreet } from './components/shell/homeSay'
 import { t } from '../../shared/i18n'
+import { shouldShowOnboarding } from '../../shared/onboarding'
+import { Onboarding } from '@/components/onboarding/onboarding'
 
 /** 'Later' on the version balloon, remembered per project for the version it was said for. */
 const LATER = 'jarvis.foundationVersion.later'
@@ -276,6 +278,15 @@ export default function App(): React.JSX.Element {
 
   useEffect(reload, [])
 
+  // The welcome, at first launch: no project yet and never gone through (shared/onboarding.ts); ⌘K brings it back.
+  const [welcome, setWelcome] = useState(false)
+  const welcomeChecked = useRef(false)
+  useEffect(() => {
+    if (projects === null || welcomeChecked.current) return
+    welcomeChecked.current = true
+    void window.atelier.onboarding.done().then((done) => setWelcome(shouldShowOnboarding(projects.length, done)))
+  }, [projects])
+
   // The keys are listened to once: they read the project of the moment here, not the one of the first render.
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
@@ -344,7 +355,9 @@ export default function App(): React.JSX.Element {
 
       <Toaster offset={{ bottom: 16, right: 16 }} />
 
-      <CommandPalette open={palette} onClose={() => setPalette(false)} onNewProject={newProject} projects={projects ?? []} />
+      <CommandPalette open={palette} onClose={() => setPalette(false)} onNewProject={newProject} onWelcome={() => setWelcome(true)} projects={projects ?? []} />
+
+      {welcome && <Onboarding onClose={() => (setWelcome(false), reload())} onAddProject={newProject} />}
     </div>
   )
 }

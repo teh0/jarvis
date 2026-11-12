@@ -26,6 +26,14 @@ const atelier = {
   remove: (path: string): Promise<void> => ipcRenderer.invoke('projects:remove', path),
   roots: (): Promise<string[]> => ipcRenderer.invoke('settings:roots'),
   setRoots: (l: string[]): Promise<string[]> => ipcRenderer.invoke('settings:setRoots', l),
+  /** The welcome, at first launch (shared/onboarding.ts). */
+  onboarding: {
+    /** Claude Code, GitHub's CLI, git and Node on this Mac: where, which version, how to install the missing. */
+    tools: (): Promise<import('../shared/onboarding').ToolCheck[]> => ipcRenderer.invoke('onboarding:tools'),
+    /** whether the welcome was finished or left */
+    done: (): Promise<boolean> => ipcRenderer.invoke('onboarding:state'),
+    finish: (): Promise<void> => ipcRenderer.invoke('onboarding:finish'),
+  },
   /** Jarvis's workflows from brain, its agents and its skills (Réglages › Skills). */
   workflows: (): Promise<import('../shared/flow').Workflows | null> => ipcRenderer.invoke('settings:workflows'),
   skillText: (name: string): Promise<string | null> => ipcRenderer.invoke('settings:skillText', name),

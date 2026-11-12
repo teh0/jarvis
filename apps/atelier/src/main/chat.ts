@@ -3,7 +3,6 @@ import { interleave } from '../shared/inlineImages.js'
 import { accountEnv } from './claudeAccounts.js'
 import { markLost } from './claudeLogin.js'
 import { alertsAfterRefusal, alertsAtStart, refusedToken, serverOfTool, type McpAlert } from '../shared/mcpAlerts.js'
-import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -14,6 +13,7 @@ import { transcriptPath } from './transcript.js'
 import { agentTranscriptOf } from './handBack.js'
 import { closeRunTree, keepTurnFacts, stopOrphanRuns, turnFactsOf } from './db.js'
 import { runEndOf } from './runEnds.js'
+import { which } from './tools.js'
 import { treeSnapshot, turnChanges, type TreeSnapshot } from './repo.js'
 
 /**
@@ -78,11 +78,7 @@ const live = new Map<string, Live>()
 let claudeBin = ''
 function claudePath(): string {
   if (claudeBin) return claudeBin
-  try {
-    claudeBin = execFileSync('/usr/bin/which', ['claude'], { encoding: 'utf8', env: process.env }).trim()
-  } catch {
-    claudeBin = ''
-  }
+  claudeBin = which('claude')
   return claudeBin
 }
 

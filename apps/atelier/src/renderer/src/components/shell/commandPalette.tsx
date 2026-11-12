@@ -10,6 +10,7 @@ import { navigation, type AppId } from '@/lib/navigation'
 import { AppIcon, type AppIconId } from '@/components/shell/appIcon'
 import { ProjectSquare } from '@/components/project/projectSquare'
 import { StateDot } from '@/components/ui/state-dot'
+import { JarvisMark } from '@/components/ui/jarvis-mark'
 
 /**
  * The search, ⌘K (langage.md, 'Shortcuts'; menu.tsx for the look): a 560 px panel, a 44 px search field at its head
@@ -28,12 +29,15 @@ export default function CommandPalette({
   open,
   onClose,
   onNewProject,
+  onWelcome,
   projects,
 }: {
   open: boolean
   onClose: () => void
   /** create a project from scratch with the AI */
   onNewProject: () => void
+  /** the welcome of the first launch, again */
+  onWelcome: () => void
   projects: Project[]
 }): React.JSX.Element {
   const [search, setSearch] = useState('')
@@ -110,6 +114,11 @@ export default function CommandPalette({
               <CommandItem value={tr('creation.open')} onSelect={run(onNewProject)}>
                 <AppIcon app="setup" />
                 <span className="min-w-0 flex-1 truncate">{tr('creation.open')}</span>
+                <Kind>{tr('palette.kind.command')}</Kind>
+              </CommandItem>
+              <CommandItem value={tr('onboarding.again')} onSelect={run(onWelcome)}>
+                <JarvisMark size={16} />
+                <span className="min-w-0 flex-1 truncate">{tr('onboarding.again')}</span>
                 <Kind>{tr('palette.kind.command')}</Kind>
               </CommandItem>
               {import.meta.env.DEV && (

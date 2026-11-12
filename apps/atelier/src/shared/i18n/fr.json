@@ -2060,5 +2060,79 @@
       "go": "Feu vert : je lance la mission",
       "done": "J'ai terminé la mission"
     }
+  },
+  "onboarding": {
+    "title": "Accueil",
+    "position": "Étape {{n}} / {{of}}",
+    "start": "Commencer",
+    "later": "Plus tard",
+    "again": "Revoir l’accueil",
+    "step": {
+      "welcome": "Bienvenue",
+      "tools": "Les outils",
+      "claude": "Claude",
+      "github": "GitHub",
+      "figma": "Figma",
+      "mcp": "Outils MCP",
+      "projects": "Tes projets",
+      "ready": "C’est prêt"
+    },
+    "welcome": {
+      "title": "Bienvenue dans Jarvis",
+      "lead": "Je travaille sur tes projets avec Claude Code : tu dis ce que tu veux, je le construis et je te montre où j’en suis."
+    },
+    "tools": {
+      "title": "Les outils",
+      "lead": "Je vérifie que ton Mac a ce dont mes sessions ont besoin.",
+      "checking": "Je vérifie tes outils…",
+      "found": "Installé",
+      "copy": "Copier la commande",
+      "copied": "Copiée",
+      "again": "Revérifier",
+      "how": "Colle la commande dans ton terminal, puis revérifie."
+    },
+    "claude": {
+      "title": "Claude",
+      "lead": "Mes sessions tournent sur ton compte Claude.",
+      "checking": "Je regarde ton compte Claude…",
+      "signIn": "Se connecter"
+    },
+    "github": {
+      "title": "GitHub",
+      "lead": "Je lis tes dépôts et j’ouvre les pull requests avec ton compte GitHub.",
+      "checking": "Je regarde ton compte GitHub…",
+      "none": "Pas encore de compte GitHub",
+      "soon": "Bientôt, je t’y connecterai depuis ton navigateur. Tu peux déjà le faire dans Réglages › Comptes.",
+      "noCli": "Installe d’abord GitHub CLI, à l’étape Les outils."
+    },
+    "figma": {
+      "title": "Figma",
+      "lead": "Je lis tes maquettes Figma pour construire tes écrans.",
+      "checking": "Je regarde tes comptes Figma…",
+      "none": "Pas encore de compte Figma",
+      "soon": "Bientôt, je t’y connecterai d’ici. Tu peux déjà en ajouter un dans Réglages › Comptes."
+    },
+    "mcp": {
+      "title": "Outils MCP",
+      "lead": "Les outils que je donne à tous tes projets : un navigateur, une base de données…",
+      "none": "Rien à régler pour l’instant",
+      "soon": "Bientôt, je te proposerai ici les outils à brancher partout."
+    },
+    "projects": {
+      "title": "Tes projets",
+      "lead": "Je cherche ton code dans ces dossiers.",
+      "add": "Ajouter un dossier…",
+      "looking": "Je cherche tes dépôts…",
+      "found_one": "{{count}} dépôt trouvé",
+      "found_other": "{{count}} dépôts trouvés",
+      "none": "Je n’ai trouvé aucun dépôt ici. Ajoute le dossier où tu ranges ton code.",
+      "more_one": "et {{count}} autre",
+      "more_other": "et {{count}} autres"
+    },
+    "ready": {
+      "title": "C’est prêt",
+      "lead": "Ajoute ton premier projet : je lis son code et je te pose les questions qu’il ne dit pas.",
+      "add": "Ajouter ton premier projet"
+    }
   }
 }
