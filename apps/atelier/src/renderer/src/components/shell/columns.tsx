@@ -11,6 +11,7 @@ import { PAGE_ICON } from '@/components/shell/placeIcon'
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
 import { Button } from '@/components/ui/button'
 import { Count } from '@/components/ui/pill'
+import { StateDot } from '@/components/ui/state-dot'
 import { Pressable } from '@/components/ui/pressable'
 import type { Talk } from '@/components/shell/lists'
 import { GROUPS, groupOf, missionWaits, type Mission } from '@/lib/missions'
@@ -144,11 +145,15 @@ export function ProjectEntries({
           {listed.map((d) => {
             const name = d.title || t('shell.untitled')
             const n = paneOf((b) => b.kind === 'channel' && b.session === d.session)
+            const waits = waitingOn(d.session)
+            // At work, the blue dot that lives, as on Home and the list's page (Theo, 2026-11-12: « un point qui montre
+            // si la conversation est en cours de réflexion »); what waits on you takes its place.
+            const working = waits === 0 && d.state === 'working'
             return (
               <ChannelMenu key={d.session} project={project.path} session={d.session} kind="discussion" name={name} onDeleted={() => go({ kind: 'list', project: project.path, of: 'discussions' })}>
                 <Pressable
                   onClick={open({ kind: 'channel', project: project.path, session: d.session })}
-                  title={d.twin ? `${name} · ${d.twin}` : name}
+                  title={[working && t('missionChannel.members.working'), name, d.twin].filter(Boolean).join(' · ')}
                   className={cn('flex h-7 w-full min-w-0 items-center gap-2 rounded-control px-2 text-left text-sm transition-colors duration-120', isOpen(d.session) ? 'bg-selected text-strong' : 'text-subtle hover:bg-hover hover:text-default')}
                 >
                   <span className="min-w-0 flex-1 truncate">
@@ -156,7 +161,8 @@ export function ProjectEntries({
                     <Twin of={d.twin} />
                   </span>
                   {n > 0 && <PaneMap n={n} of={shown.length} active={isOpen(d.session)} />}
-                  <Count n={waitingOn(d.session)} tone="alert" />
+                  <Count n={waits} tone="alert" />
+                  {working && <StateDot state="active" size="md" pulse="ping" className="mr-1" />}
                 </Pressable>
               </ChannelMenu>
             )
