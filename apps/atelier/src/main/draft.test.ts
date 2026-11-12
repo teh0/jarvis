@@ -8,6 +8,8 @@ import {
   ATELIER_SERVER_TIMEOUT_MS,
   answeredKeptAsks,
   clearAsks,
+  dismissAsk,
+  DISMISSED,
   dropAsk,
   replyAsk,
   sweepAsks,
@@ -147,5 +149,32 @@ describe('a kept question (`ask` with `wait: false`)', () => {
     dropAsk('t5', 'a')
     expect(answeredKeptAsks('t5')).toEqual([])
     expect(existsSync(join(folderOf('t5'), 'ask-a.json'))).toBe(false)
+  })
+})
+
+describe('a question closed unanswered', () => {
+  beforeEach(() => {
+    init(mkdtempSync(join(tmpdir(), 'atelier-draft-')))
+    create('t6')
+  })
+  const writeAsk = (qid: string, later: boolean): void =>
+    writeFileSync(
+      join(folderOf('t6'), `ask-${qid}.json`),
+      JSON.stringify({ session_id: 's', tool_name: 'ask', tool_input: { questions: [{ question: 'Lequel ?' }] }, ...(later ? { later: true } : {}) }),
+    )
+
+  it('a session that waits is told, and the card goes', () => {
+    writeAsk('a', false)
+    dismissAsk('t6', 'a')
+    expect(pendingAsks('t6')).toEqual([])
+    expect(readFileSync(join(folderOf('t6'), 'ask-a.reply'), 'utf8')).toContain(DISMISSED)
+  })
+
+  it('a kept one just goes: no answer brought back to its session', () => {
+    writeAsk('b', true)
+    dismissAsk('t6', 'b')
+    expect(pendingAsks('t6')).toEqual([])
+    expect(answeredKeptAsks('t6')).toEqual([])
+    expect(existsSync(join(folderOf('t6'), 'ask-b.json'))).toBe(false)
   })
 })

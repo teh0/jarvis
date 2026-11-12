@@ -717,6 +717,8 @@ app.whenReady().then(() => {
   ipcMain.handle('ask:reply', (_e, id: string, qid: string, answer: string) =>
     draft.replyAsk(id, qid, answer),
   )
+  // Close it unanswered: the badge goes, the session stops waiting on it.
+  ipcMain.handle('ask:dismiss', (_e, id: string, qid: string) => draft.dismissAsk(id, qid))
 
   // The list is reread every 1.5 s: that's where the state of PRs to ship and
   // their CI gets refreshed (at most once a minute per ticket), not only when

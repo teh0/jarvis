@@ -384,6 +384,18 @@ export function replyAsk(id: string, qid: string, answer: string): void {
   )
 }
 
+/** What a session that waits reads when the person closes its question unanswered. */
+export const DISMISSED = 'The user closed this question without answering. Do not ask it again; wait for their next message.'
+
+/**
+ * The person closes a question without answering it: a kept one (`later`) just goes, nobody waits on it; a session
+ * that waits is told, so it stops waiting instead of holding the card up.
+ */
+export function dismissAsk(id: string, qid: string): void {
+  if (isKept(askPath(id, qid))) dropAsk(id, qid)
+  else replyAsk(id, qid, DISMISSED)
+}
+
 /** A kept question the person answered: the session that asked it, its questions, and the answer as the screen wrote it. */
 export type KeptAnswer = { qid: string; session: string; questions: string[]; answer: string }
 

@@ -498,6 +498,8 @@ const atelier = {
   /** Answer an agent's question, from the interface. */
   replyAsk: (id: string, qid: string, answer: string): Promise<void> =>
     ipcRenderer.invoke('ask:reply', id, qid, answer),
+  /** Close an agent's question unanswered: its badge goes, the session stops waiting. */
+  dismissAsk: (id: string, qid: string): Promise<void> => ipcRenderer.invoke('ask:dismiss', id, qid),
 
   readMcp: (repo: string): Promise<{ servers: Record<string, McpServer>; raw: string }> =>
     ipcRenderer.invoke('mcp:read', repo),

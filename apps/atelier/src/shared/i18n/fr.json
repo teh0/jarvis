@@ -1825,6 +1825,7 @@
   },
   "questionCard": {
     "eyebrow": "Question",
+    "dismiss": "Ignorer la question",
     "link": "Colle le lien",
     "addLink": "Ajouter un lien",
     "file": "Dépose un fichier ici, ou clique pour le choisir",

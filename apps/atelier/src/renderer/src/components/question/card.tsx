@@ -9,6 +9,8 @@ import { QuestionFrame } from '@/components/question/frame'
 import { QuestionView } from '@/components/question/view'
 import { Stage, SLIDE_MS, type Way } from '@/components/question/stage'
 import { onReopenQuestion } from '@/components/question/reopen'
+import { Button } from '@/components/ui/button'
+import { X } from '@/components/ui/icons'
 
 /**
  * A question I ask you (GLOSSARY.md; 'Jarvis's powers'): a card in the message where I ask, set apart from the
@@ -95,6 +97,12 @@ export default function QuestionCard({
             {round && <span className="pl-2 font-normal text-muted normal-case">{t('questionCard.ofRound', { n: open + 1, count: qs.length })}</span>}
           </span>
           {round && <RoundSteps at={open} count={qs.length} done={(k) => !!answers[k]} bare />}
+          {/* Closed unanswered (Theo, 2026-11-12: « l'enlever sans poursuivre la conversation »): a live one only. */}
+          {!onReply && (
+            <Button variant="quiet" size="icon-xs" onClick={() => void window.atelier.dismissAsk(folderId, ask.qid)} aria-label={t('questionCard.dismiss')} title={t('questionCard.dismiss')}>
+              <X />
+            </Button>
+          )}
         </span>
         <Stage way={way} current={slot(open)} leaving={leaving === null ? null : slot(leaving)} />
       </QuestionFrame>
