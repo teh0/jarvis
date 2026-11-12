@@ -28,10 +28,11 @@ export default function ClaudeOffline(): React.JSX.Element | null {
     read()
     return window.atelier.claude.onLost(read)
   }, [])
-  // The app behind goes grey while Claude is out of reach.
+  // The app behind goes grey while Claude is out of reach — and comes back in colour when this goes (the welcome hides it).
   useEffect(() => {
     if (lost) document.documentElement.dataset.claudeLost = ''
     else delete document.documentElement.dataset.claudeLost
+    return () => void delete document.documentElement.dataset.claudeLost
   }, [lost])
   if (!lost) return null
   // Out of the app's tree, so the grey over it leaves this way back in colour.

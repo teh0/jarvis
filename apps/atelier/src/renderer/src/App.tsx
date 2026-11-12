@@ -351,7 +351,8 @@ export default function App(): React.JSX.Element {
       {/* Projects that couldn't be read: XP's error box over the desktop, the machine's words in it, 'Retry'. */}
       <ErrorDialog open={error !== null} title={t('app.readFailed')} line={t('app.readFailedLine')} detail={error ?? undefined} onRetry={reload} onClose={() => setError(null)} />
 
-      <ClaudeOffline />
+      {/* During the welcome, its Claude step says it: no second word over it. */}
+      {!welcome && <ClaudeOffline />}
 
       <Toaster offset={{ bottom: 16, right: 16 }} />
 
