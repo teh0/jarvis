@@ -2220,6 +2220,8 @@ app.whenReady().then(() => {
           tokens: transcript.consumption(m.session)?.total ?? 0,
           cost: transcript.contextUsage(m.session)?.cost ?? 0,
         })
+        // Paused, the person said stop: nothing of it waits on them until they say go again (2026-11-12: a demo kept a badge).
+        if (m.status === 'paused') continue
         const base = { mission: m.id, project: p.path, session: m.session, label: m.title, projectName: p.name }
         // Its brain asks you, or one of its tickets waits on you: what for, as the brain said it.
         if (state === 'asks') waiting.push({ ...base, kind: 'question', detail: '' })
