@@ -253,8 +253,8 @@ export default function Shell({
   return (
     <Me.Provider value={{ account }}>
     <div ref={root} className="absolute inset-0 flex flex-col overflow-hidden">
-      {/* The Mac's three buttons sit on the sidebar's top, as Linear's: its first 40 px drag the window, no words — the page's head says where you are. */}
-      <div aria-hidden className={`absolute top-0 left-0 z-10 h-10 ${rail ? 'w-rail' : 'w-sidebar'}`} style={{ WebkitAppRegion: 'drag' } as React.CSSProperties} />
+      {/* The Mac's three buttons sit on the sidebar's top, as Linear's: its first 40 px drag the window, no words — the page's head says where you are. Folded into the rail, too narrow for them, the strip runs over the whole window and the page starts under it. */}
+      <div aria-hidden className={`absolute top-0 left-0 z-10 h-10 ${rail ? 'w-full' : 'w-sidebar'}`} style={{ WebkitAppRegion: 'drag' } as React.CSSProperties} />
 
       <div className="relative flex min-h-0 flex-1 bg-base-lowest">
         <div className={`flex shrink-0 flex-col overflow-hidden pt-10 transition-[width] duration-150 ease-out motion-reduce:transition-none ${rail ? 'w-rail' : 'w-sidebar'}`}>
@@ -315,7 +315,7 @@ export default function Shell({
         {/* Adding a project, or its setup, as a page of its own (Theo, 2026-11-03: « hors de la popup, dans une page ») — it
             lasts tens of minutes; any other place left in the rail takes it away, the session going on. */}
         {setup ? (
-          <div className="my-2 mr-2 flex min-w-0 flex-1 flex-col overflow-hidden rounded-card border border-region bg-pane">
+          <div className={`${rail ? 'mt-10 mb-2' : 'my-2'} mr-2 flex min-w-0 flex-1 flex-col overflow-hidden rounded-card border border-region bg-pane`}>
             <PageHeader size="shell" mark={<Plus />} title={setupProject ? `${t(`desktop.app.${setup.app}`)} - ${setupProject.name}` : t('desktop.app.setup')} />
             <div className="flex min-h-0 flex-1 flex-col">{renderApp(setup.app, setupProject, () => setSetup(null))}</div>
           </div>
@@ -323,7 +323,7 @@ export default function Shell({
         // The column sits on the window's ground, dimmed; what is at work lies in one rounded panel beside it, the side
         // panel within (Theo, 2026-11-03: « moderne, à la Linear » — .scratch/linear-veille/veille.md).
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-          <div className="my-2 mr-2 flex min-h-0 min-w-0 flex-1 overflow-hidden rounded-card border border-region bg-pane">
+          <div className={`${rail ? 'mt-10 mb-2' : 'my-2'} mr-2 flex min-h-0 min-w-0 flex-1 overflow-hidden rounded-card border border-region bg-pane`}>
           {panes.length === 1 ? (
             <main className="relative flex min-w-0 flex-1 flex-col">
               <KeptViews place={place} tabs={tabs.list} render={(p) => <PlaceView place={p} go={go} v={views} />} />

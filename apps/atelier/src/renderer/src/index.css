@@ -70,7 +70,7 @@
    *   size-4.5 18 (a bar's button) · size-5 20 (a mark).
    *   The density's spacings and row heights (density.css: `p-space-*`, `h-row-*`), wherever the density must act.
    *   The widths a layout is cut into, named here once by what they hold (`w-column`, `max-w-reading`…): */
-  --container-rail: 96px;          /* the sidebar folded into a rail of icons: 32 px buttons, and wide enough for the Mac's three buttons above it, larger since macOS 26 (x 20 → 82), with air before the page */
+  --container-rail: 56px;          /* the sidebar folded into a rail of icons: 32 px buttons and 12 px of air; the Mac's three buttons (x 20 → 82) sit in a 40 px strip over the page, which starts under it */
   --container-column: 248px;       /* a column: the channels, the settings' sections */
   --container-sidebar: 304px;      /* the one sidebar, Linear's (the proposal): the rail and the column's width together */
   --container-menu: 240px;         /* a menu that lists places */
