@@ -11,7 +11,7 @@ import { Plus, X } from '@/components/ui/icons'
 import { Dialog, DialogClose, DialogSheet } from '@/components/ui/dialog'
 import { Sidebar, useRail } from '@/components/shell/sidebar'
 import { useSetupsUnderway } from '@/components/shell/setupsUnderway'
-import { waitingIn, waitingOn, type Talk } from '@/components/shell/lists'
+import { listedTalks, waitingIn, waitingOn, type Talk } from '@/components/shell/lists'
 import { useUnfolded } from '@/components/shell/unfolded'
 import { Me } from '@/components/conversation/members'
 import { Button } from '@/components/ui/button'
@@ -68,10 +68,7 @@ export default function Shell({
     }
   }, [])
   const ofMission = new Set((home?.missions ?? []).map((m) => m.session))
-  const talks: Talk[] = discussions.flatMap((d) => {
-    const p = projects.find((x) => x.path === d.project)
-    return p && !ofMission.has(d.session) ? [{ ...d, projectName: p.name }] : []
-  })
+  const talks = listedTalks(discussions, projects, ofMission)
 
   const [place, setPlace] = useState<Place>(() => settled(read<Place>(PLACE, { kind: 'home' })))
   const last = useRef<Record<string, Place>>(readLast()) // where each project was left: coming back to it goes there

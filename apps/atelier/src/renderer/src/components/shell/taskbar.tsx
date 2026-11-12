@@ -5,6 +5,7 @@ import { cn } from 'cn'
 import { Chat, Draw, LayoutDashboard, Rocket, X, type LucideIcon } from '@/components/ui/icons'
 import { AppIcon } from '@/components/shell/appIcon'
 import { Player } from '@/components/shell/player'
+import { Twin } from '@/components/shell/rows'
 import { ProjectSquare } from '@/components/project/projectSquare'
 import { placeTitle, samePlace, type Views } from '@/components/shell/placeView'
 import { Pressable } from '@/components/ui/pressable'
@@ -164,12 +165,13 @@ export function Taskbar({
           // A conversation by its name; a project's page by its project, its icon saying which page.
           const [name, project] = title.split(' · ')
           const label = p.kind === 'channel' || p.kind === 'new' || !project ? name : project
+          const twin = p.kind === 'channel' ? v.talks.find((d) => d.session === p.session)?.twin : ''
           return (
             <div key={JSON.stringify(p)} className="group/tab relative flex h-9 min-w-20 max-w-48 flex-1 basis-0">
               {rule && <span aria-hidden className="pointer-events-none absolute top-1/2 -left-px h-5 w-px -translate-y-1/2 bg-border-normal" />}
               <Pressable
                 onClick={() => onShow(p)}
-                title={title}
+                title={twin ? `${title} · ${twin}` : title}
                 aria-current={on ? 'page' : undefined}
                 className={cn(
                   'flex h-full w-full min-w-0 items-center gap-2.5 rounded-control pr-7 pl-2.5 text-left text-sm transition-colors duration-120',
@@ -182,7 +184,10 @@ export function Taskbar({
                   <TabMark place={p} v={v} />
                   {waiting(p) && <span className="absolute -top-1 -left-1 size-2 rounded-full bg-danger ring-2 ring-bg-column" aria-label={t('shell.tabs.waiting')} />}
                 </span>
-                <span className="min-w-0 flex-1 truncate">{label}</span>
+                <span className="min-w-0 flex-1 truncate">
+                  {label}
+                  <Twin of={twin} />
+                </span>
               </Pressable>
               {/* The window on screen underlined, as Windows's taskbar marks it. */}
               {on && <span aria-hidden className="pointer-events-none absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-accent" />}

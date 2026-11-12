@@ -15,7 +15,7 @@ import type { Talk } from '@/components/shell/lists'
 import { GROUPS, groupOf, type Mission } from '@/lib/missions'
 import { ChannelMenu } from '@/components/shell/channelMenu'
 import { MISSION_MARK } from '@/components/shell/conversationList'
-import { RailItem } from '@/components/shell/rows'
+import { RailItem, Twin } from '@/components/shell/rows'
 import { TONE_TEXT } from '@/components/mission/parts'
 import type { Place } from '@/components/shell/place'
 
@@ -147,10 +147,13 @@ export function ProjectEntries({
               <ChannelMenu key={d.session} project={project.path} session={d.session} kind="discussion" name={name} onDeleted={() => go({ kind: 'list', project: project.path, of: 'discussions' })}>
                 <Pressable
                   onClick={open({ kind: 'channel', project: project.path, session: d.session })}
-                  title={name}
+                  title={d.twin ? `${name} · ${d.twin}` : name}
                   className={cn('flex h-7 w-full min-w-0 items-center gap-2 rounded-control px-2 text-left text-sm transition-colors duration-120', isOpen(d.session) ? 'bg-selected text-strong' : 'text-subtle hover:bg-hover hover:text-default')}
                 >
-                  <span className="min-w-0 flex-1 truncate">{name}</span>
+                  <span className="min-w-0 flex-1 truncate">
+                    {name}
+                    <Twin of={d.twin} />
+                  </span>
                   {n > 0 && <PaneMap n={n} of={shown.length} active={isOpen(d.session)} />}
                   <Count n={waitingOn(d.session)} tone="alert" />
                 </Pressable>

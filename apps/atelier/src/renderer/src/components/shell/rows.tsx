@@ -104,10 +104,13 @@ export function ChannelRow({
   working = false,
   muted = false,
   title,
+  twin,
   onClick,
 }: {
   mark?: React.ReactNode
   name: string
+  /** what tells it apart from a discussion of the same title (« 3 nov. ») */
+  twin?: string
   /** a second line, small and muted: what kind of channel it is and where */
   sub?: React.ReactNode
   selected?: boolean
@@ -131,8 +134,17 @@ export function ChannelRow({
       className={cn('text-sm', !sub && 'gap-2', selected ? 'text-strong' : 'text-subtle', waiting > 0 && !selected && 'font-semibold text-strong', muted && !selected && waiting === 0 && 'text-faint')}
     >
       {name}
+      <Twin of={twin} />
     </Row>
   )
+}
+
+/**
+ * What tells apart two discussions of a project showing the same title — when each began (shared/discussionTwins.ts) —,
+ * after the name, in the faint ink: the name stays what is read.
+ */
+export function Twin({ of }: { of?: string }): React.JSX.Element | null {
+  return of ? <span className="font-normal text-faint"> · {of}</span> : null
 }
 
 

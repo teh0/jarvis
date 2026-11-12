@@ -1129,7 +1129,7 @@ app.whenReady().then(() => {
   })
   ipcMain.handle('discussion:list', () => {
     const live = new Set(sessions.alive())
-    const out: { session: string; project: string; title: string; updated_at: string; state: DiscussionState }[] = []
+    const out: { session: string; project: string; title: string; created_at: string; updated_at: string; state: DiscussionState }[] = []
     for (const r of discussionsAll()) {
       const p = declaredProjects().find((x) => x.path === r.project)
       if (!p) continue
@@ -1150,7 +1150,7 @@ app.whenReady().then(() => {
       // Each discussion its own state: its session alive, a turn under way or a subagent in the background; a
       // question it left waits on you.
       const state = discussionState(p.slug, r.session, live)
-      out.push({ session: r.session, project: r.project, title, updated_at: updated, state })
+      out.push({ session: r.session, project: r.project, title, created_at: r.created_at, updated_at: updated, state })
     }
     return out.sort((x, y) => y.updated_at.localeCompare(x.updated_at))
   })

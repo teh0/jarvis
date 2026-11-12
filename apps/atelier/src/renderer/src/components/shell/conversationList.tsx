@@ -11,6 +11,7 @@ import { Pressable } from '@/components/ui/pressable'
 import { EmptyState } from '@/components/ui/empty-state'
 import { PageHeader } from '@/components/ui/section-header'
 import { ChannelMenu } from '@/components/shell/channelMenu'
+import { Twin } from '@/components/shell/rows'
 import type { Talk } from '@/components/shell/lists'
 import type { Place } from '@/components/shell/place'
 import type { Project } from '../../../../shared/types'
@@ -95,7 +96,7 @@ export function ConversationList({
         ) : (
           talks.map((d) => (
             <ChannelMenu key={d.session} project={project} session={d.session} kind="discussion" name={d.title || t('shell.untitled')} onDeleted={() => undefined}>
-              <ConversationLine name={d.title || t('shell.untitled')} date={d.updated_at} waiting={waitingOn(d.session)} working={d.state === 'working'} onClick={() => onOpen(d.session)} />
+              <ConversationLine name={d.title || t('shell.untitled')} twin={d.twin} date={d.updated_at} waiting={waitingOn(d.session)} working={d.state === 'working'} onClick={() => onOpen(d.session)} />
             </ChannelMenu>
           ))
         )}
@@ -105,11 +106,14 @@ export function ConversationList({
 }
 
 /** One conversation: one line of 40 px on a hairline, a mission's state glyph, its name, at its right what waits on you or the dot while I work, its age. */
-function ConversationLine({ mark, name, date, waiting, working = false, muted = false, onClick }: { mark?: React.ReactNode; name: string; date: string; waiting: number; working?: boolean; muted?: boolean; onClick: () => void }): React.JSX.Element {
+function ConversationLine({ mark, name, twin, date, waiting, working = false, muted = false, onClick }: { mark?: React.ReactNode; name: string; twin?: string; date: string; waiting: number; working?: boolean; muted?: boolean; onClick: () => void }): React.JSX.Element {
   return (
     <Pressable onClick={onClick} title={name} className="flex h-10 w-full min-w-0 items-center gap-3 border-b border-subtle px-4 text-left transition-colors duration-120 hover:bg-hover">
       {mark}
-      <span className={cn('min-w-0 flex-1 truncate text-sm', muted ? 'text-muted' : 'text-strong')}>{name}</span>
+      <span className={cn('min-w-0 flex-1 truncate text-sm', muted ? 'text-muted' : 'text-strong')}>
+        {name}
+        <Twin of={twin} />
+      </span>
       {waiting > 0 ? <Count n={waiting} tone="alert" /> : working && <StateDot state="active" size="md" />}
       {date && <RelativeTime date={date} className="w-16 shrink-0 text-right text-xs whitespace-nowrap text-faint" />}
     </Pressable>

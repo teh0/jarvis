@@ -229,6 +229,7 @@ export function Sidebar({
                 key={s.key}
                 mark={<ProjectSquare project={s.project} name={s.projectName} size={16} radius="4px" plain />}
                 name={s.title || t('shell.untitled')}
+                twin={s.twin}
                 title={waitingTitle(s)}
                 selected={place.kind === 'channel' && place.session === s.session}
                 waiting={s.waiting}

@@ -1,11 +1,23 @@
 import type { HomeData } from '../../../../shared/home'
 import type { DiscussionState } from '../../../../shared/discussion'
+import { twinSuffixes } from '../../../../shared/discussionTwins'
 
-/** A discussion as the shell lists it: one that never became a mission, with its project's name. */
-export type Talk = { session: string; project: string; projectName: string; title: string; updated_at: string; state: DiscussionState }
+/** A discussion as the shell lists it: one that never became a mission, with its project's name; `twin` what tells it
+ *  apart from another of its project showing the same title (« 3 nov. »), '' when its title is its own. */
+export type Talk = { session: string; project: string; projectName: string; title: string; created_at: string; updated_at: string; state: DiscussionState; twin: string }
+
+/** The discussions as main lists them, those of a known project that never became missions, each with its twin mark. */
+export function listedTalks(discussions: Omit<Talk, 'projectName' | 'twin'>[], projects: { path: string; name: string }[], missionSessions: Set<string>): Talk[] {
+  const kept = discussions.flatMap((d) => {
+    const p = projects.find((x) => x.path === d.project)
+    return p && !missionSessions.has(d.session) ? [{ ...d, projectName: p.name }] : []
+  })
+  const twins = twinSuffixes(kept)
+  return kept.map((d) => ({ ...d, twin: twins.get(d.session) ?? '' }))
+}
 
 /** A channel on Home's column: a mission or a discussion of any project. */
-export type HomeChannel = { key: string; kind: 'mission' | 'discussion'; project: string; projectName: string; session: string; title: string; waiting: number; working: boolean }
+export type HomeChannel = { key: string; kind: 'mission' | 'discussion'; project: string; projectName: string; session: string; title: string; twin?: string; waiting: number; working: boolean }
 
 /** How many things wait on you in one session: its mission's waits, or the discussion's question. */
 export const waitingOn = (home: HomeData | null, talks: Talk[], session: string): number =>
@@ -25,7 +37,7 @@ export function homeGroups(home: HomeData | null, talks: Talk[]): { waiting: Hom
     .map((m) => ({ key: m.id, kind: 'mission', project: m.project, projectName: m.projectName, session: m.session, title: m.title, waiting: waitingOn(home, talks, m.session) + (m.state === 'asks' && !(home?.waiting ?? []).some((w) => w.session === m.session) ? 1 : 0), working: m.state === 'working' || m.status === 'running' }))
   const discussions: HomeChannel[] = [...talks]
     .sort((a, b) => b.updated_at.localeCompare(a.updated_at))
-    .map((d) => ({ key: d.session, kind: 'discussion', project: d.project, projectName: d.projectName, session: d.session, title: d.title, waiting: d.state === 'asks' ? 1 : 0, working: d.state === 'working' }))
+    .map((d) => ({ key: d.session, kind: 'discussion', project: d.project, projectName: d.projectName, session: d.session, title: d.title, twin: d.twin, waiting: d.state === 'asks' ? 1 : 0, working: d.state === 'working' }))
   const all = [...missions, ...discussions]
   return {
     waiting: all.filter((s) => s.waiting > 0),

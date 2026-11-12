@@ -106,7 +106,7 @@ const atelier = {
     return () => ipcRenderer.removeListener('update:state', h)
   },
   /** The discussions' history (the "start a discussion" list): every project's, newest first. */
-  discussions: (): Promise<{ session: string; project: string; title: string; updated_at: string; state: DiscussionState }[]> =>
+  discussions: (): Promise<{ session: string; project: string; title: string; created_at: string; updated_at: string; state: DiscussionState }[]> =>
     ipcRenderer.invoke('discussion:list'),
   /** Resume a past discussion in its project's terminal. */
   openDiscussion: (project: string, session: string): Promise<{ ok: boolean; reason: string; key: string }> =>
