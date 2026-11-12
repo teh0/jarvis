@@ -6,6 +6,7 @@ import type { Project } from '../../../../shared/types'
 import { t } from '../../../../shared/i18n'
 import { StateDot } from '@/components/ui/state-dot'
 import ChatThread from './thread'
+import { seedDraft } from './drafts'
 import { ConversationHeader } from '@/components/conversation/header'
 import type { FeedMark } from '@/components/conversation/blocks'
 import { navigation } from '@/lib/navigation'
@@ -17,7 +18,7 @@ import { useTeamView } from './teamNow'
 type SessionState = { key: string; folder: string; session: string; alive: boolean; cwd: string }
 
 /** What the window shows: a project's current discussion, a past one, or a fresh one. `n` makes a repeat count. */
-export type DiscussionTarget = { project: string; session: string | null; fresh: boolean; n: number }
+export type DiscussionTarget = { project: string; session: string | null; fresh: boolean; n: number; /** a fresh one's first words, written in its box */ draft?: string }
 
 /**
  * The 'new discussion' already started, by its request's number: coming back to the page
@@ -72,7 +73,11 @@ export default function Conversation({
     return () => clearInterval(timer)
   }, [project?.path, target?.n])
 
-  useEffect(() => onSession(d?.session || null), [d?.session])
+  useEffect(() => {
+    // A fresh discussion's first words, in its box before the channel takes its place: written under its session's keys.
+    if (target?.fresh && target.draft && d?.key && d.session) seedDraft([`${d.key}:`, `${d.key}:${d.session}`], target.draft)
+    onSession(d?.session || null)
+  }, [d?.session])
 
   // The links it gives open in a browser window of the desktop.
   const openInside = (u: string): void => navigation.current?.openUrl(u, target?.project)
