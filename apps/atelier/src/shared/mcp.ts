@@ -33,6 +33,8 @@ export type Catalogue = {
   /** the simple-icons key, for the logo */
   icon: string
   tint: string
+  /** what it lets a session do, in one line */
+  about: string
   /** what gets written to the file; `${VAR}`s are never values */
   template: McpServer
   /** the variables the session will need to find in its environment */
@@ -71,6 +73,7 @@ export const CATALOGUE: Catalogue[] = [
     name: 'Supabase',
     icon: 'siSupabase',
     tint: '#3FCF8E',
+    about: t('mcp.about.supabase'),
     template: {
       type: 'http',
       url: 'https://mcp.supabase.com/mcp?project_ref=${SUPABASE_PROJECT_REF}',
@@ -94,6 +97,7 @@ export const CATALOGUE: Catalogue[] = [
     name: 'Firebase',
     icon: 'siFirebase',
     tint: '#DD2C00',
+    about: t('mcp.about.firebase'),
     template: { command: 'npx', args: ['-y', 'firebase-tools@latest', 'mcp'] },
     vars: [],
     note: t('mcp.notes.firebase'),
@@ -109,6 +113,7 @@ export const CATALOGUE: Catalogue[] = [
     name: 'Figma',
     icon: 'siFigma',
     tint: '#F24E1E',
+    about: t('mcp.about.figma'),
     template: { type: 'http', url: 'https://mcp.figma.com/mcp' },
     vars: [],
     note: t('mcp.notes.figma'),
@@ -124,6 +129,7 @@ export const CATALOGUE: Catalogue[] = [
     name: 'PostHog',
     icon: 'siPosthog',
     tint: '#000000',
+    about: t('mcp.about.posthog'),
     template: {
       type: 'http',
       url: 'https://mcp.posthog.com/mcp',
@@ -145,6 +151,7 @@ export const CATALOGUE: Catalogue[] = [
     name: 'Dart et Flutter',
     icon: 'siDart',
     tint: '#0175C2',
+    about: t('mcp.about.dart'),
     template: { command: 'dart', args: ['mcp-server'] },
     vars: [],
     note: t('mcp.notes.dart'),
@@ -159,6 +166,7 @@ export const CATALOGUE: Catalogue[] = [
     name: 'Next.js',
     icon: 'siNextdotjs',
     tint: '#000000',
+    about: t('mcp.about.nextDevtools'),
     template: { command: 'npx', args: ['-y', 'next-devtools-mcp@latest'] },
     vars: [],
     note: t('mcp.notes.nextDevtools'),
@@ -173,6 +181,7 @@ export const CATALOGUE: Catalogue[] = [
     name: 'Expo',
     icon: 'siExpo',
     tint: '#1C2024',
+    about: t('mcp.about.expo'),
     template: { type: 'http', url: 'https://mcp.expo.dev/mcp' },
     vars: [],
     note: t('mcp.notes.expo'),
@@ -186,6 +195,7 @@ export const CATALOGUE: Catalogue[] = [
     name: 'Stripe',
     icon: 'siStripe',
     tint: '#635BFF',
+    about: t('mcp.about.stripe'),
     template: {
       command: 'npx',
       args: ['-y', '@stripe/mcp', '--tools=all'],
@@ -201,6 +211,7 @@ export const CATALOGUE: Catalogue[] = [
     name: 'Context7',
     icon: 'siReadthedocs',
     tint: '#8CA1AF',
+    about: t('mcp.about.context7'),
     template: { type: 'http', url: 'https://mcp.context7.com/mcp' },
     vars: [],
     note: t('mcp.notes.context7'),
@@ -210,6 +221,7 @@ export const CATALOGUE: Catalogue[] = [
     name: 'Playwright',
     icon: 'siPlaywright',
     tint: '#2EAD33',
+    about: t('mcp.about.playwright'),
     template: { command: 'npx', args: ['-y', '@playwright/mcp@latest'] },
     vars: [],
   },
@@ -218,6 +230,7 @@ export const CATALOGUE: Catalogue[] = [
     name: 'Sentry',
     icon: 'siSentry',
     tint: '#362D59',
+    about: t('mcp.about.sentry'),
     template: { type: 'http', url: 'https://mcp.sentry.dev/mcp' },
     vars: [],
   },
@@ -226,6 +239,7 @@ export const CATALOGUE: Catalogue[] = [
     name: 'Linear',
     icon: 'siLinear',
     tint: '#5E6AD2',
+    about: t('mcp.about.linear'),
     template: { type: 'http', url: 'https://mcp.linear.app/mcp' },
     vars: [],
   },

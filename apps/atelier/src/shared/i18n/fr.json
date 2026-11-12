@@ -540,28 +540,48 @@
     "toVariable": "Passer en variable"
   },
   "mcpProposals": {
-    "none": "Rien à proposer pour cette stack.",
-    "for": "pour {{what}}",
-    "inVariable": "jeton dans",
-    "valueIn": "valeur dans",
     "set": "Posée",
     "toSet": "À poser",
     "docs": "Documentation officielle",
-    "docsOf": "Documentation de {{name}}",
     "inHistory": "Le fichier est commité : l’ancien jeton reste dans l’historique git, régénère-le."
   },
   "mcpSection": {
+    "lead": "Les serveurs MCP donnent des outils à mes sessions sur ce projet.",
+    "here": "Sur ce projet",
     "proposed": "Proposés pour sa stack",
-    "plainIds_one": "{{count}} identifiant en clair",
-    "plainIds_other": "{{count}} identifiants en clair",
-    "addServer": "Ajouter un serveur…",
-    "knownServices": "Services connus",
-    "none": "Aucun serveur déclaré.",
-    "variables": "Variables : {{names}}",
-    "remove": "Retirer de ce dépôt",
-    "removeNamed": "Retirer {{name}} de ce dépôt",
+    "others": "Autres services",
+    "install": "Installer",
+    "none": "Aucun serveur sur ce projet pour l'instant : choisis-en un ci-dessous, ou demande-le-moi.",
+    "remove": "Retirer de ce projet",
     "tokenReady": "Prêt",
     "pasteToken": "Coller le jeton",
+    "state": {
+      "unchecked": "Pas encore vérifié",
+      "off": "Coupé sur ce projet",
+      "shadowed": "Remplacé par celui du projet",
+      "proposed": "Proposé pour {{what}}",
+      "available": "Pas installé",
+      "asked": "Je l'installe…"
+    },
+    "ask": {
+      "placeholder": "Demande-moi d'installer un MCP pour ce projet…",
+      "install": "Installe le MCP {{name}} pour ce projet.",
+      "installDocs": "Installe le MCP {{name}} pour ce projet ({{docs}})."
+    },
+    "detail": {
+      "state": "État",
+      "health": "Connexion",
+      "tools": "Outils",
+      "transport": "Transport",
+      "url": "Adresse",
+      "command": "Commande",
+      "variables": "Variables",
+      "file": "Déclaré dans",
+      "said": "Sa réponse",
+      "reads": "Ce qu'il demande",
+      "write": "Écrire dans le fichier",
+      "writeHint": "Sans discussion : je l'ajoute au .mcp.json et je te demande ses jetons ici."
+    },
     "health": {
       "checkedAt": "Vérifié à {{time}}",
       "recheck": "Revérifier",
@@ -578,13 +598,13 @@
       "local": "Lancé par chaque session"
     },
     "global": {
-      "title": "Pour tous les projets",
-      "lead": "Les serveurs que Jarvis donne à chaque projet. Pour en ajouter un, demande-le à Jarvis dans une discussion : « installe le MCP OVH ».",
-      "none": "Aucun serveur pour tous les projets.",
-      "here": "pour ce projet",
-      "shadowed": "Remplacé ici par celui du dépôt, du même nom",
-      "remove": "Retirer de tous les projets",
-      "removeNamed": "Retirer {{name}} de tous les projets"
+      "title": "Pour tous tes projets",
+      "lead": "Je les donne à chaque projet ; coupe-en un ici s'il ne sert pas à celui-ci.",
+      "here": "Sur ce projet",
+      "shadowed": "Remplacé ici par celui du projet, du même nom",
+      "turnOn": "Activer ici",
+      "isOn": "Activé",
+      "isOff": "Coupé"
     },
     "tokenTitle": "Ce que le serveur lit",
     "tokenHelp": "Rangé dans le Coffre de Jarvis, pour ce projet, sous le nom que le fichier lit : chaque session le reçoit.",
@@ -1152,6 +1172,20 @@
       "nextDevtools": "Next.js 16 ou plus : il lit le serveur de dev lancé.",
       "expo": "Connexion à ton compte Expo au premier usage, depuis Jarvis.",
       "context7": "La documentation à jour des bibliothèques."
+    },
+    "about": {
+      "supabase": "Lit et modifie ta base Supabase : tables, requêtes, migrations.",
+      "firebase": "Gère ton projet Firebase : base, authentification, règles.",
+      "figma": "Lit tes maquettes Figma pour coder les écrans au plus près.",
+      "posthog": "Interroge tes analytics PostHog : événements, flags, tendances.",
+      "dart": "Analyse, teste et lance ton app Dart et Flutter.",
+      "nextDevtools": "Lit ton app Next.js en marche : routes, erreurs, journaux.",
+      "expo": "Construit et publie ton app Expo avec EAS.",
+      "stripe": "Consulte et gère tes paiements Stripe : clients, produits, abonnements.",
+      "context7": "La documentation à jour des bibliothèques que tu utilises.",
+      "playwright": "Pilote un navigateur pour essayer tes pages.",
+      "sentry": "Lit les erreurs remontées par Sentry pour les corriger.",
+      "linear": "Lit et met à jour tes tickets Linear."
     }
   },
   "main": {

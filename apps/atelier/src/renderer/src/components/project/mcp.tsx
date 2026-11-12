@@ -1,9 +1,12 @@
-import { useEffect, useMemo, useState } from 'react'
-import { FileJson, KeyRound, Plus, SquareArrowOutUpRight, Trash2 } from '@/components/ui/icons'
-import ServerHealth, { useMcpHealth } from './serverHealth'
-import ServiceMark from './serviceMark'
-import McpProposals, { useEnvHas } from './mcpProposals'
-import GlobalMcp from './globalMcp'
+import { useContext, useEffect, useMemo, useState } from 'react'
+import { KeyRound, RotateCw, Trash2 } from '@/components/ui/icons'
+import { useMcpHealth } from './serverHealth'
+import LoginButton from './loginButton'
+import { McpCard, StateWord } from './mcpCard'
+import { McpDetail, reachFacts, varsFact, type Fact } from './mcpDetail'
+import { askJarvis, useEnvHas, useGlobalMcp } from './mcpData'
+import { globalState, healthState, offerState, repoState, type Need } from './mcpState'
+import { TokenDialog } from './mcpToken'
 import {
   CATALOGUE,
   catalogueOf,
@@ -16,45 +19,48 @@ import {
   type Catalogue,
   type McpContext,
   type McpServer,
-  type SecretKind,
 } from '../../../../shared/mcp'
 import { t } from '../../../../shared/i18n'
-import { Button } from '@/components/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
-import { StateLabel } from '@/components/ui/state'
-import { RowGroup, SettingsRow, SettingsSection } from '@/components/settings/section'
-import { openAtLine } from '../../lib/editors'
 import { cn } from 'cn'
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
-import { EmptyState } from '@/components/ui/empty-state'
+import { Button } from '@/components/ui/button'
+import { Switch } from '@/components/ui/switch'
+import { SectionHeader } from '@/components/ui/section-header'
+import { Composer } from '@/components/conversation/composer'
+import { HOUR } from '@/components/conversation/blocks'
+import { openAtLine } from '../../lib/editors'
+import { ShownViews } from '@/components/shell/paneHost'
+import { keepDraft } from '@/components/conversation/drafts'
+
+/** What a card's detail shows: a server of the project's file, one for every project, or a service not installed. */
+type Open = { kind: 'repo'; name: string } | { kind: 'global'; name: string } | { kind: 'offer'; id: string }
+
+/** What a card says of a server Jarvis doesn't know: the host it calls, or the command it launches. */
+const lineOf = (s: McpServer): string => {
+  if (!('url' in s)) return `${s.command} ${(s.args ?? []).join(' ')}`
+  try {
+    return new URL(s.url).host
+  } catch {
+    return s.url
+  }
+}
+/** Where a server is reached over http, for its site's icon. */
+const urlOf = (s: McpServer): string | undefined => ('url' in s ? s.url : undefined)
+/** The services I was asked to install from a project's page, while Jarvis stays open: kept when the page is drawn anew as its discussion opens beside it. */
+const askedIn = new Map<string, string[]>()
+/** A path under the home folder, as the person reads it. */
+const short = (path: string): string => path.replace(/^\/(Users|home)\/[^/]+/, '~')
 
 /**
- * A repo's MCP servers, as settings rows: name, command or URL in mono,
- * credentials state. The file is the last row; 'Edit the file' opens it
- * in the default editor, and it is read again on return.
+ * A project's MCP servers as a library of cards (Theo, 2026-11-12: « une sorte de lib en grid de card avec les mcp et une
+ * barre de chat où on demande à Jarvis d'installer tel MCP ») — those of its repo, those Jarvis gives every project,
+ * those proposed for its stack, the other services Jarvis knows —, and at the bottom the bar that asks me to install
+ * one: a fresh discussion opens beside the page, which reads its file again when the server lands.
  *
- * The atelier has no format of its own — it writes the same `.mcp.json` as
- * `claude mcp add --scope project`, readable and editable by hand.
- *
- * One gesture per service: adding it writes the file at once and asks for its token, which goes
- * into the project's secrets under the name the file reads (`${VAR}`) — the sessions get it from
- * there. No variable to name, no shell profile, no restart.
+ * The atelier has no format of its own — it writes the same `.mcp.json` as `claude mcp add --scope project`, readable
+ * and editable by hand: the detail of a card opens it in the default editor, and it is read again on return. A token
+ * pasted goes into the project's secrets under the name the file reads (`${VAR}`); the sessions get it from there.
  */
-export default function McpSection({
-  repo,
-  onCount,
-}: {
-  repo: string
-  onCount?: (n: number) => void
-}): React.JSX.Element {
+export default function McpSection({ repo, onCount }: { repo: string; onCount?: (n: number) => void }): React.JSX.Element {
   const [servers, setServers] = useState<Record<string, McpServer>>({})
   const [initial, setInitial] = useState('')
   const [preview, setPreview] = useState('')
@@ -68,6 +74,9 @@ export default function McpSection({
   // A token moved out of a committed file: the old one stays in git's history.
   const [leaked, setLeaked] = useState(false)
   const [tick, setTick] = useState(0)
+  const [open, setOpen] = useState<Open | null>(null)
+  // The services I was asked to install, from this page: « Je l'installe… » on their card until they land.
+  const [asked, setAsked] = useState<string[]>(() => askedIn.get(repo) ?? [])
 
   useEffect(() => {
     const reload = (): void => {
@@ -93,25 +102,34 @@ export default function McpSection({
     if (loaded) void window.atelier.previewMcp(servers).then(setPreview)
   }, [servers, loaded])
 
-  const { health, recheck } = useMcpHealth(repo, onDisk, loaded, tick)
+  // A discussion of this project open beside the page: the conversation goes on in its own box, this one steps aside.
+  const talking = useContext(ShownViews).some((p) => (p.kind === 'new' || p.kind === 'channel') && p.project === repo)
+  const draftKey = `mcp:${repo}`
+  const ask = (text: string): void => {
+    // Sent, the box is empty — even when the page is drawn anew as the discussion opens beside it.
+    keepDraft(draftKey, { text: '', images: [], files: [] })
+    askJarvis(repo, text)
+  }
 
-  const vars = useMemo(() => [...new Set(Object.values(servers).flatMap(varsOf))].sort(), [servers])
+  const { health, checking, checkedAt, check } = useMcpHealth(repo, onDisk, loaded, tick)
+  const { globals, health: globalHealth, setOff } = useGlobalMcp(repo)
+
+  // A service already there under another name (`supabase-prod`), here or for every project, isn't offered again.
+  const taken = useMemo(() => ({ ...(globals?.servers ?? {}), ...onDisk }), [globals, onDisk])
+  const proposals = useMemo(() => (context ? proposalsFor(context, taken) : []), [context, taken])
+  const others = CATALOGUE.filter((c) => !isPresent(c, taken) && !proposals.some((p) => p.entry.id === c.id))
+  const vars = useMemo(() => [...new Set([...Object.values(servers).flatMap(varsOf), ...CATALOGUE.flatMap((c) => c.vars)])].sort(), [servers])
   const env = useEnvHas(vars, repo, tick)
-  const risky = Object.entries(servers).filter(([, s]) => ['inline', 'argv'].includes(secretKind(s)))
   // No file and no server: nothing to write, though the empty file's text differs from the empty string.
   const changed = loaded && preview !== initial && !(initial === '' && Object.keys(servers).length === 0)
-  // A service already there under another name (`supabase-prod`) isn't offered again: the proposals' own test.
-  const addable = CATALOGUE.filter((c) => !isPresent(c, servers))
-
-  const proposals = useMemo(() => (context ? proposalsFor(context, onDisk) : []), [context, onDisk])
-
   const mcpFile = `${repo}/.mcp.json`
   const fileExists = initial !== ''
+
   // Every change is written at once: the file is the truth, and git shows what moved.
   const save = (next: Record<string, McpServer>): Promise<void> =>
-    window.atelier.writeMcp(repo, next).then((t) => {
+    window.atelier.writeMcp(repo, next).then((text) => {
       setServers(next)
-      setInitial(t)
+      setInitial(text)
       setOnDisk(next)
       onCount?.(Object.keys(next).length)
     })
@@ -123,14 +141,12 @@ export default function McpSection({
       if (missing.length > 0) setAsking(missing)
     })
   }
-
   const toVariable = (name: string, s: McpServer): void => {
     const r = toVariables(name, s)
     void save({ ...servers, [name]: r.server }).then(() => askMissing(r.vars, true))
   }
-
-  // What the repo already says and isn't a secret (the Supabase project's ref) goes straight into
-  // the file: only the tokens are left to paste.
+  // Written straight into the file, without a discussion: what the repo already says and isn't a secret (the Supabase
+  // project's ref) goes in as it is; only the tokens are left to paste.
   const add = async (c: Catalogue): Promise<void> => {
     let text = JSON.stringify(c.template)
     const left: string[] = []
@@ -143,141 +159,206 @@ export default function McpSection({
     await save({ ...servers, [c.id]: JSON.parse(text) as McpServer })
     askMissing(left)
   }
-
   const drop = (name: string): void => void save(Object.fromEntries(Object.entries(servers).filter(([k]) => k !== name)))
+  // Asked to me: a discussion beside the page, on the mcp-install skill's own ground; the card says I'm on it.
+  const install = (c: Catalogue): void => {
+    askedIn.set(repo, [...(askedIn.get(repo) ?? []), c.id])
+    setAsked(askedIn.get(repo) ?? [])
+    setOpen(null)
+    ask(c.docs ? t('mcpSection.ask.installDocs', { name: c.name, docs: c.docs }) : t('mcpSection.ask.install', { name: c.name }))
+  }
 
-  const writeFile = (): void => void save(servers)
+  /** The one gesture a state calls for, on its card and beside the state in its detail. */
+  const gesture = (need: Need, name: string, v: string[]): React.ReactNode => {
+    const h = health?.[name]
+    if (need === 'toVariable')
+      return (
+        <Button variant="secondary" size="sm" onClick={() => toVariable(name, servers[name])}>
+          {t('mcpStep.toVariable')}
+        </Button>
+      )
+    if (need === 'token')
+      return (
+        <Button variant="secondary" size="sm" onClick={() => setAsking(h?.state === 'missing_token' && h.missing.length ? h.missing : v.filter((x) => !env[x]))}>
+          <KeyRound />
+          {t('mcpSection.pasteToken')}
+        </Button>
+      )
+    if (need === 'replace')
+      return (
+        <Button variant="secondary" size="sm" onClick={() => setAsking(v)}>
+          <KeyRound />
+          {t('mcpSection.health.replace')}
+        </Button>
+      )
+    if (need === 'login') return <LoginButton project={repo} name={name} />
+    if (need === 'turnOn')
+      return (
+        <Button variant="secondary" size="sm" onClick={() => setOff(name, false)}>
+          {t('mcpSection.global.turnOn')}
+        </Button>
+      )
+    return null
+  }
+  const offerGesture = (c: Catalogue): React.ReactNode =>
+    !asked.includes(c.id) && (
+      <Button variant="secondary" size="sm" onClick={() => install(c)}>
+        {t('mcpSection.install')}
+      </Button>
+    )
+
+  const repoCards = Object.entries(servers).map(([name, s]) => {
+    const c = catalogueOf(name)
+    const v = varsOf(s)
+    const { state, need } = repoState({ secret: secretKind(s), health: name in onDisk ? health?.[name] : undefined, vars: v, env })
+    return <McpCard key={name} name={c?.name ?? name} icon={c?.icon} tint={c?.tint} address={urlOf(s)} about={c?.about ?? lineOf(s)} mono={!c} state={state} action={gesture(need, name, v)} onOpen={() => setOpen({ kind: 'repo', name })} />
+  })
+  const globalCards = Object.entries(globals?.servers ?? {}).map(([name, s]) => {
+    const c = catalogueOf(name)
+    const { state, need } = globalState({ shadowed: name in onDisk, off: !!globals?.off.includes(name), health: globalHealth[name] })
+    return <McpCard key={name} name={c?.name ?? name} icon={c?.icon} tint={c?.tint} address={urlOf(s)} about={c?.about ?? lineOf(s)} mono={!c} state={state} action={gesture(need, name, [])} onOpen={() => setOpen({ kind: 'global', name })} />
+  })
+  const offerCard = (c: Catalogue, because?: string): React.JSX.Element => (
+    <McpCard key={c.id} name={c.name} icon={c.icon} tint={c.tint} about={c.about} state={offerState({ because, asked: asked.includes(c.id) })} action={offerGesture(c)} quiet={!because} onOpen={() => setOpen({ kind: 'offer', id: c.id })} />
+  )
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex h-8 items-center gap-2">
-        <span className="flex-1">
-          {risky.length > 0 && (
-            <StateLabel
-              state="error"
-              label={t('mcpSection.plainIds', { count: risky.length })}
-            />
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="@container mx-auto flex w-full max-w-page flex-col gap-8 px-8 pt-7 pb-6">
+          <header className="flex min-h-7 items-center gap-3">
+            <p className="min-w-0 flex-1 text-sm text-muted">{t('mcpSection.lead')}</p>
+            {Object.keys(onDisk).length > 0 && (
+              <>
+                {checkedAt && <span className="shrink-0 text-xs text-muted">{t('mcpSection.health.checkedAt', { time: HOUR.format(new Date(checkedAt)) })}</span>}
+                <Button variant="ghost" size="sm" disabled={checking} onClick={() => check(true)}>
+                  <RotateCw className={cn(checking && 'animate-spin motion-reduce:animate-none')} />
+                  {t('mcpSection.health.recheck')}
+                </Button>
+              </>
+            )}
+          </header>
+
+          <Group title={t('mcpSection.here')} count={repoCards.length}>
+            {loaded && repoCards.length === 0 ? (
+              <p className="col-span-full flex min-h-24 items-center justify-center rounded-card border border-dashed border-subtle px-6 text-center text-sm text-muted">{t('mcpSection.none')}</p>
+            ) : (
+              repoCards
+            )}
+          </Group>
+          {globalCards.length > 0 && (
+            <Group title={t('mcpSection.global.title')} count={globalCards.length} lead={t('mcpSection.global.lead')}>
+              {globalCards}
+            </Group>
           )}
-        </span>
-        {Object.keys(onDisk).length > 0 && recheck}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button size="sm" disabled={addable.length === 0}>
-              <Plus />
-              {t('mcpSection.addServer')}
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-72">
-            <DropdownMenuLabel className="text-xs text-muted">{t('mcpSection.knownServices')}</DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            {addable.map((c) => (
-              <DropdownMenuItem key={c.id} onSelect={() => void add(c)} className="items-start gap-2.5 text-sm">
-                <ServiceMark icon={c.icon} tint={c.tint} size={14} />
-                <span className="flex flex-col gap-0.5">
-                  <span>{c.name}</span>
-                  {c.note && <span className="text-xs text-muted">{c.note}</span>}
-                </span>
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
+          {proposals.length > 0 && (
+            <Group title={t('mcpSection.proposed')} count={proposals.length}>
+              {proposals.map((p) => offerCard(p.entry, p.because))}
+            </Group>
+          )}
+          {others.length > 0 && (
+            <Group title={t('mcpSection.others')} count={others.length}>
+              {others.map((c) => offerCard(c))}
+            </Group>
+          )}
+        </div>
       </div>
 
-      {/* One server = one settings row: the name, what it launches or calls
-          in mono, its credentials state. The file itself is one more row, at
-          the bottom, which opens in the editor. */}
-      <RowGroup>
-        {loaded && Object.keys(servers).length === 0 && <EmptyState inline>{t('mcpSection.none')}</EmptyState>}
-        {!loaded && <EmptyState inline>{t('settings.reading')}</EmptyState>}
-        {Object.entries(servers).map(([name, s]) => {
-          const c = catalogueOf(name)
-          const v = varsOf(s)
-          return (
-            <SettingsRow
-              key={name}
-              label={
-                <span className="flex items-center gap-2">
-                  <ServiceMark icon={c?.icon} tint={c?.tint} size={14} />
-                  {c?.name ?? name}
-                  <span className="font-mono text-xs font-normal text-muted">
-                    {'type' in s && s.type ? s.type : 'stdio'}
-                  </span>
-                </span>
-              }
-              description={
-                <span className="block truncate font-mono" title={v.length ? t('mcpSection.variables', { names: v.join(', ') }) : undefined}>
-                  {'url' in s ? s.url : `${s.command} ${(s.args ?? []).join(' ')}`}
-                </span>
-              }
-            >
-              {/* Whether it works, and what to do when it doesn't; before its first try, its tokens' state. */}
-              {health?.[name] && name in onDisk ? (
-                <ServerHealth h={health[name]} login={{ project: repo, name }} onToken={(names) => setAsking(names.length ? names : v)} />
-              ) : (
-                v.length > 0 &&
-                (v.every((x) => env[x]) ? (
-                  <StateLabel state="done" label={t('mcpSection.tokenReady')} muted />
-                ) : (
-                  <Button variant="secondary" size="sm" onClick={() => setAsking(v.filter((x) => !env[x]))}>
-                    <KeyRound />
-                    {t('mcpSection.pasteToken')}
-                  </Button>
-                ))
-              )}
-              {['inline', 'argv'].includes(secretKind(s)) && (
-                <Button variant="secondary" size="sm" onClick={() => toVariable(name, s)}>
-                  {t('mcpStep.toVariable')}
-                </Button>
-              )}
-              {['inline', 'argv'].includes(secretKind(s)) && <SecretRisk k={secretKind(s)} />}
-              <Button
-        variant="quiet"
-        size="icon-sm"
-        onClick={() => drop(name)}
-        title={t('mcpSection.remove')}
-        aria-label={t('mcpSection.removeNamed', { name: c?.name ?? name })}
-       >
-                <Trash2 />
-              </Button>
-            </SettingsRow>
-          )
-        })}
-        <SettingsRow
-          label={
-            <span className="flex items-center gap-2">
-              <FileJson className="size-3.5 shrink-0 text-faint" aria-hidden />
-              {mcpFile.replace(/^\/Users\/[^/]+/, '~')}
-            </span>
-          }
-          mono
-          description={changed ? t('mcpSection.unwritten') : undefined}
-        >
-          {fileExists && (
-            <Button variant="ghost" size="sm" onClick={() => void openAtLine(mcpFile, 1)}>
-              {t('mcpSection.editFile')}
-            </Button>
-          )}
-          {changed && (
-            <Button size="sm" onClick={writeFile}>
-              {t('mcpSection.writeFile')}
-            </Button>
-          )}
-        </SettingsRow>
-      </RowGroup>
-
-      <GlobalMcp project={repo} repo={onDisk} />
-
-      {proposals.length > 0 && (
-        <SettingsSection title={t('mcpSection.proposed')} className="mt-5">
-          <McpProposals
-            proposals={proposals}
-            checked={(id) => id in servers}
-            onToggle={(p, on) => (on ? void add(p.entry) : drop(p.entry.id))}
-            project={repo}
-            tick={tick}
-          />
-        </SettingsSection>
+      {/* The bar that asks me: the discussion's own composer, its words alone — they start a fresh discussion beside the
+          page. While one is open there, the talk goes on in its box: one bar on screen, never two. */}
+      {!talking && (
+        <div className="mx-auto w-full max-w-page shrink-0 px-4 pt-1">
+          <Composer draftKey={draftKey} busy={false} onSend={ask} onStop={() => undefined} placeholder={t('mcpSection.ask.placeholder')} files={false} autoFocus={false} />
+        </div>
       )}
+
+      {open?.kind === 'repo' && servers[open.name] && (() => {
+        const name = open.name
+        const s = servers[name]
+        const c = catalogueOf(name)
+        const v = varsOf(s)
+        const h = name in onDisk ? health?.[name] : undefined
+        const { state, need } = repoState({ secret: secretKind(s), health: h, vars: v, env })
+        // How it answered, when its card says something more urgent; and its own words when it failed.
+        const answered = h && need === 'toVariable' ? healthState(h).state : null
+        const facts: Fact[] = [
+          ...(answered ? [{ label: t('mcpSection.detail.health'), value: <StateWord state={answered} /> }] : []),
+          ...(h?.message && h.state !== 'ok' ? [{ label: t('mcpSection.detail.said'), value: <span className="text-xs text-muted">{h.message}</span> }] : []),
+          ...(v.length ? [varsFact(v, env)] : []),
+          ...reachFacts(s),
+          {
+            label: t('mcpSection.detail.file'),
+            value: (
+              <>
+                <span className="min-w-0 truncate font-mono text-xs" title={short(mcpFile)}>{mcpFile.split('/').pop()}</span>
+                <span className="flex shrink-0 gap-1">
+                  {changed && <Button variant="ghost" size="sm" title={t('mcpSection.unwritten')} onClick={() => void save(servers)}>{t('mcpSection.writeFile')}</Button>}
+                  {fileExists && <Button variant="secondary" size="sm" onClick={() => void openAtLine(mcpFile, 1)}>{t('mcpSection.editFile')}</Button>}
+                </span>
+              </>
+            ),
+          },
+        ]
+        return (
+          <McpDetail
+            name={c?.name ?? name} icon={c?.icon} tint={c?.tint} address={urlOf(s)} about={c?.about} state={state} stateAction={gesture(need, name, v)} facts={facts}
+            tools={h?.state === 'ok' ? (h.tools ?? undefined) : undefined} docs={c?.docs} onClose={() => setOpen(null)}
+            actions={<Button variant="danger" size="sm" onClick={() => (drop(name), setOpen(null))}><Trash2 />{t('mcpSection.remove')}</Button>}
+          />
+        )
+      })()}
+
+      {open?.kind === 'global' && globals?.servers[open.name] && (() => {
+        const name = open.name
+        const s = globals.servers[name]
+        const c = catalogueOf(name)
+        const shadowed = name in onDisk
+        const off = globals.off.includes(name)
+        const h = globalHealth[name]
+        const { state, need } = globalState({ shadowed, off, health: h })
+        const facts: Fact[] = [
+          {
+            label: t('mcpSection.global.here'),
+            value: (
+              <>
+                <span className="text-sm text-muted">{shadowed ? t('mcpSection.global.shadowed') : t(off ? 'mcpSection.global.isOff' : 'mcpSection.global.isOn')}</span>
+                <Switch checked={!off && !shadowed} disabled={shadowed} onCheckedChange={(on) => setOff(name, on !== true)} aria-label={t('mcpSection.global.here')} />
+              </>
+            ),
+          },
+          ...reachFacts(s),
+          { label: t('mcpSection.detail.file'), value: <span className="min-w-0 truncate font-mono text-xs" title={globals.file}>{short(globals.file)}</span> },
+        ]
+        return (
+          <McpDetail
+            name={c?.name ?? name} icon={c?.icon} tint={c?.tint} address={urlOf(s)} about={c?.about} note={t('mcpSection.global.lead')} state={state} stateAction={gesture(need, name, [])}
+            facts={facts} tools={h?.state === 'ok' ? (h.tools ?? undefined) : undefined} docs={c?.docs} onClose={() => setOpen(null)}
+          />
+        )
+      })()}
+
+      {open?.kind === 'offer' && (() => {
+        const c = CATALOGUE.find((x) => x.id === open.id)
+        if (!c) return null
+        const because = proposals.find((p) => p.entry.id === c.id)?.because
+        const facts: Fact[] = [
+          ...(c.vars.length
+            ? [{ label: t('mcpSection.detail.reads'), value: <span className="flex min-w-0 flex-col gap-1">{c.vars.map((v) => <span key={v} className="truncate">{fieldOf(v)?.label ?? <code className="font-mono text-xs">{v}</code>}</span>)}</span> }]
+            : []),
+          ...reachFacts(c.template),
+        ]
+        return (
+          <McpDetail
+            name={c.name} icon={c.icon} tint={c.tint} about={c.about} note={c.note} state={offerState({ because, asked: asked.includes(c.id) })} facts={facts} docs={c.docs} onClose={() => setOpen(null)}
+            actions={
+              <>
+                <Button variant="ghost" size="sm" title={t('mcpSection.detail.writeHint')} onClick={() => (void add(c), setOpen(null))}>{t('mcpSection.detail.write')}</Button>
+                {!asked.includes(c.id) && <Button size="sm" onClick={() => install(c)}>{t('mcpSection.install')}</Button>}
+              </>
+            }
+          />
+        )
+      })()}
 
       {asking && (
         <TokenDialog
@@ -294,105 +375,15 @@ export default function McpSection({
   )
 }
 
-/**
- * The tokens a server reads, pasted once: each goes into the project's secrets under the name the
- * file reads, and never comes back to the screen (as in ProjectSecrets).
- */
-function TokenDialog({
-  project,
-  names,
-  leaked,
-  onDone,
-}: {
-  project: string
-  names: string[]
-  leaked: boolean
-  onDone: () => void
-}): React.JSX.Element {
-  const [values, setValues] = useState<Record<string, string>>({})
-  const [error, setError] = useState('')
-  // What can be read in the repo (the Supabase project's ref) comes already filled in.
-  useEffect(() => {
-    for (const n of names) {
-      const kind = fieldOf(n)?.detect
-      // A Jarvis not restarted since the update has no detectMcp yet: the field stays empty.
-      if (kind && typeof window.atelier.detectMcp === 'function')
-        void window.atelier.detectMcp(project, kind).then((v) => v && setValues((x) => (x[n] ? x : { ...x, [n]: v })))
-    }
-  }, [names, project])
-  const save = (): void => {
-    const filled = names.filter((n) => (values[n] ?? '').trim() !== '')
-    void Promise.all(filled.map((n) => window.atelier.secrets.set('project', project, n, values[n].trim()))).then((r) => {
-      if (r.some((x) => !x.ok)) return setError(t('mcpSection.tokenFailed'))
-      onDone()
-    })
-  }
+/** A section of the library: its title and how many, one grey line when it needs saying, its cards in a grid. */
+function Group({ title, count, lead, children }: { title: string; count: number; lead?: string; children: React.ReactNode }): React.JSX.Element {
   return (
-    <Dialog open onOpenChange={(open) => !open && onDone()}>
-      <DialogContent showCloseButton={false} className="w-dialog gap-0">
-        <DialogTitle className="mb-1 flex items-center gap-2.5 heading-md">
-          <KeyRound className="size-5 text-muted" aria-hidden />
-          {t('mcpSection.tokenTitle')}
-        </DialogTitle>
-        <DialogDescription className="mb-4 text-sm text-muted">{t('mcpSection.tokenHelp')}</DialogDescription>
-        {leaked && <p className="mb-3 text-xs text-danger-text">{t('mcpProposals.inHistory')}</p>}
-        {names.map((n, i) => {
-          const f = fieldOf(n)
-          return (
-          <label key={n} className="mb-4 flex flex-col gap-1.5">
-            <span className="flex items-center gap-2 text-sm font-medium text-default">
-              <span className="min-w-0 flex-1 truncate" title={n}>
-                {f?.label ?? <span className="font-mono text-muted">{n}</span>}
-              </span>
-              {f?.link && (
-                <Button
-                  variant="link"
-                  size="inline"
-                  type="button"
-                  onClick={() => window.open(f.link)}
-                  className="flex items-center gap-1"
-                >
-                  {t('mcpSection.createIt')}
-                  <SquareArrowOutUpRight className="size-3" />
-                </Button>
-              )}
-            </span>
-            <Input
-              autoFocus={i === 0}
-              type={f?.detect ? 'text' : 'password'}
-              value={values[n] ?? ''}
-              onChange={(e) => setValues((v) => ({ ...v, [n]: e.target.value }))}
-              onKeyDown={(e) => e.key === 'Enter' && save()}
-              className={cn(
-                'h-9',
-                f?.detect && 'font-mono',
-              )}
-            />
-          </label>
-          )
-        })}
-        {error && <p className="mt-1 text-xs text-danger-text">{error}</p>}
-        <p className="mt-1 text-xs text-muted">{t('projectSecrets.never')}</p>
-        <div className="mt-5 flex justify-end gap-2">
-          <Button size="sm" variant="ghost" onClick={onDone}>
-            {t('mcpSection.later')}
-          </Button>
-          <Button size="sm" onClick={save}>
-            {t('projectSecrets.save')}
-          </Button>
-        </div>
-      </DialogContent>
-    </Dialog>
+    <section className="flex flex-col gap-3">
+      <div className="flex flex-col gap-1">
+        <SectionHeader count={count}>{title}</SectionHeader>
+        {lead && <p className="px-1 text-xs text-muted">{lead}</p>}
+      </div>
+      <div className="grid grid-cols-1 gap-3 @min-lg:grid-cols-2 @min-3xl:grid-cols-3 @min-6xl:grid-cols-4">{children}</div>
+    </section>
   )
-}
-
-/**
- * A declaration's risk, in the state vocabulary: a secret in plaintext or in an
- * argument is an error to fix; a variable is fine.
- */
-export function SecretRisk({ k }: { k: SecretKind }): React.JSX.Element {
-  if (k === 'inline') return <StateLabel state="error" label={t('mcpSection.risk.inline')} />
-  if (k === 'argv') return <StateLabel state="error" label={t('mcpSection.risk.argv')} />
-  if (k === 'variable') return <StateLabel state="done" label={t('mcpSection.risk.variable')} />
-  return <StateLabel state="pending" label={t('mcpSection.risk.none')} />
 }

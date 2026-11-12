@@ -76,6 +76,9 @@ export default function ProjectPage({
   const sectionTabs: Tab[] =
     section === 'foundation' ? foundationTabs : section === 'memory' ? ['memory', 'decisions'] : [section]
 
+  // The MCP library holds its own page — its sections, its bar to ask me at the bottom —, under the shell's head alone.
+  if (section === 'mcp') return <McpSection repo={project.path} onCount={setServers} />
+
   return (
     <div className="flex min-h-full flex-col">
       {/* The pane's head: the tool's icon and name, one grey line of what it holds; 'Revise' when the foundation can be. */}
@@ -170,8 +173,6 @@ export default function ProjectPage({
 
       {tab === 'decisions' && <ProjectDecisions project={project} />}
       {tab === 'memory' && <ProjectMemory project={project} onCount={setMemories} />}
-
-      {tab === 'mcp' && <McpSection repo={project.path} onCount={setServers} />}
 
 
       {tab === 'figma' && <ProjectFigmaFiles project={project.path} onCount={setFigmas} />}
