@@ -1,22 +1,23 @@
 // A project's missions or discussions as a page, as Linear's issue list (Theo, 2026-11-04, the sidebar « Linear
-// strict »: under a project, three places only; the conversations themselves listed here, not in the sidebar).
-import { cn } from 'cn'
+// strict »: under a project, three places only; the conversations themselves listed here, not in the sidebar), drawn
+// by one template (listPage.tsx, 2026-11-12): grouped, filtered, each row saying where it stands and what it is about.
+import { useState } from 'react'
 import { t } from '../../../../shared/i18n'
-import { BellFill, Chat, CheckCircleFill, CircleDashedFill, PauseFill, PlayCircleFill, Plus, Rocket, type LucideIcon } from '@/components/ui/icons'
+import { BellFill, CheckCircleFill, CircleDashedFill, PauseFill, Pencil, PlayCircleFill, Plus, type LucideIcon } from '@/components/ui/icons'
+import { PAGE_ICON } from '@/components/shell/placeIcon'
 import { Button } from '@/components/ui/button'
-import { Count } from '@/components/ui/pill'
-import { RelativeTime } from '@/components/ui/misc'
-import { StateDot } from '@/components/ui/state-dot'
-import { Pressable } from '@/components/ui/pressable'
+import { Pill } from '@/components/ui/pill'
+import { StateLabel, type StateName } from '@/components/ui/state'
+import { ProgressRing } from '@/components/ui/progress'
 import { EmptyState } from '@/components/ui/empty-state'
-import { PageHeader } from '@/components/ui/section-header'
-import { ChannelMenu } from '@/components/shell/channelMenu'
-import { Twin } from '@/components/shell/rows'
-import type { Talk } from '@/components/shell/lists'
+import { JarvisMark } from '@/components/ui/jarvis-mark'
+import { ChannelMenu, RenameDialog } from '@/components/shell/channelMenu'
+import { ListGroup, ListPage, ListRow } from '@/components/shell/listPage'
+import { byPeriod, matchesFilter, type Talk } from '@/components/shell/lists'
 import type { Place } from '@/components/shell/place'
 import type { Project } from '../../../../shared/types'
-import { GROUPS, groupOf, type Group, type Mission } from '@/lib/missions'
-import { TONE_TEXT, type Tone } from '@/components/mission/parts'
+import { GROUPS, groupOf, missionDetail, missionWaits, shippedOf, type Group, type Mission } from '@/lib/missions'
+import type { Tone } from '@/components/mission/parts'
 import { SHOW_SAMPLE } from '@/components/mission/channel'
 
 /**
@@ -31,91 +32,146 @@ export const MISSION_MARK: Record<Group, [LucideIcon, Tone]> = {
   done: [CheckCircleFill, 'success'],
 }
 
-/** The page: its breadcrumb and its '+', then the missions in their state's groups (a band each, as the tickets'), or the discussions, the latest first. */
-export function ConversationList({
-  of,
-  project: { path: project, name: projectName },
-  missions,
-  talks,
-  waitingOn,
-  go,
-}: {
+type Props = {
   of: 'missions' | 'discussions'
   project: Project
   missions: Mission[] | null
   talks: Talk[]
   waitingOn: (session: string) => number
   go: (p: Place) => void
-}): React.JSX.Element {
-  const onOpen = (session: string): void => go({ kind: 'channel', project, session })
-  const onStart = (): void => go({ kind: 'new', project, n: Date.now() })
-  const onSample = (): void => go({ kind: 'sample', project })
-  const isMissions = of === 'missions'
-  const empty = isMissions ? (missions ?? []).length === 0 : talks.length === 0
+}
+
+/** The page: the missions under way then those done, or the discussions by when they last moved. */
+export function ConversationList(props: Props): React.JSX.Element {
+  return props.of === 'missions' ? <MissionList {...props} /> : <TalkList {...props} />
+}
+
+/** « Nouvelle discussion », the one gesture of either page: a mission too is born of a discussion. */
+function NewDiscussion({ onStart, primary = false }: { onStart: () => void; primary?: boolean }): React.JSX.Element {
   return (
-    <>
-      <PageHeader
-        size="shell"
-        mark={isMissions ? <Rocket /> : <Chat />}
-        title={t(`shell.group.${of}`)}
-        sub={projectName}
-        // A mission is never made from here (Theo, 2026-11-05: « on part toujours d'une conversation et c'est le
-        // @mission qui la transforme en mission »): only a discussion starts.
-        right={
-          isMissions ? undefined : (
-            <Button size="sm" variant="secondary" onClick={onStart}>
-              <Plus />
-              {t('shell.newDiscussion')}
-            </Button>
-          )
-        }
-      />
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-space-md">
-        {empty && missions !== null ? (
-          <EmptyState className="pt-10">{isMissions ? t('shell.emptyMissions') : t('shell.empty')}</EmptyState>
-        ) : isMissions ? (
-          GROUPS.map((g) => {
-            const list = (missions ?? []).filter((m) => groupOf(m) === g).sort((a, b) => b.updated_at.localeCompare(a.updated_at))
-            if (list.length === 0) return null
-            const [Icon, tone] = MISSION_MARK[g]
-            return (
-              <section key={g} aria-label={t(`missions.state.${g}`)} className="flex flex-col">
-                <h3 className="flex h-9 items-center gap-2 bg-surface-high px-4 text-sm font-medium text-default">
-                  <Icon className={cn('size-3.5 shrink-0', TONE_TEXT[tone])} aria-hidden />
-                  {t(`missions.state.${g}`)}
-                  <span className="font-normal text-muted tabular-nums">{list.length}</span>
-                </h3>
-                {list.map((m) => (
-                  <ChannelMenu key={m.id} project={project} session={m.session} kind="mission" name={m.title || t('shell.untitled')} onDeleted={() => undefined}>
-                    <ConversationLine mark={<Icon className={cn('size-4', TONE_TEXT[tone])} aria-label={t(`missions.state.${g}`)} />} name={m.title || t('shell.untitled')} date={m.updated_at} waiting={Math.max(waitingOn(m.session), g === 'waiting' ? 1 : 0)} muted={g === 'done'} onClick={() => onOpen(m.session)} />
-                  </ChannelMenu>
-                ))}
-              </section>
-            )
-          }).concat(SHOW_SAMPLE ? [<ConversationLine key="sample" name={t('missionChannel.sampleRow')} date="" waiting={0} muted onClick={onSample} />] : [])
-        ) : (
-          talks.map((d) => (
-            <ChannelMenu key={d.session} project={project} session={d.session} kind="discussion" name={d.title || t('shell.untitled')} onDeleted={() => undefined}>
-              <ConversationLine name={d.title || t('shell.untitled')} twin={d.twin} date={d.updated_at} waiting={waitingOn(d.session)} working={d.state === 'working'} onClick={() => onOpen(d.session)} />
-            </ChannelMenu>
-          ))
-        )}
-      </div>
-    </>
+    <Button size="sm" variant={primary ? 'primary' : 'secondary'} onClick={onStart}>
+      <Plus />
+      {t('shell.newDiscussion')}
+    </Button>
   )
 }
 
-/** One conversation: one line of 40 px on a hairline, a mission's state glyph, its name, at its right what waits on you or the dot while I work, its age. */
-function ConversationLine({ mark, name, twin, date, waiting, working = false, muted = false, onClick }: { mark?: React.ReactNode; name: string; twin?: string; date: string; waiting: number; working?: boolean; muted?: boolean; onClick: () => void }): React.JSX.Element {
+/** A discussion's state at its row's head: at work the one mark that lives, waiting on you in amber, else quiet. */
+const talkState = (d: Talk, waiting: boolean): StateName => (waiting ? 'waitingOnYou' : d.state === 'working' ? 'active' : 'pending')
+
+function TalkList({ project: { path: project, name }, talks, waitingOn, go }: Props): React.JSX.Element {
+  const [filter, setFilter] = useState('')
+  const [renaming, setRenaming] = useState<Talk | null>(null)
+  const onStart = (): void => go({ kind: 'new', project, n: Date.now() })
+  const shown = talks.filter((d) => matchesFilter(filter, d.title, d.excerpt))
   return (
-    <Pressable onClick={onClick} title={name} className="flex h-10 w-full min-w-0 items-center gap-3 border-b border-subtle px-4 text-left transition-colors duration-120 hover:bg-hover">
-      {mark}
-      <span className={cn('min-w-0 flex-1 truncate text-sm', muted ? 'text-muted' : 'text-strong')}>
-        {name}
-        <Twin of={twin} />
-      </span>
-      {waiting > 0 ? <Count n={waiting} tone="alert" /> : working && <StateDot state="active" size="md" />}
-      {date && <RelativeTime date={date} className="w-16 shrink-0 text-right text-xs whitespace-nowrap text-faint" />}
-    </Pressable>
+    <ListPage
+      mark={<PAGE_ICON.discussions />}
+      title={t('shell.group.discussions')}
+      project={name}
+      count={talks.length}
+      filter={filter}
+      onFilter={setFilter}
+      action={talks.length > 0 && <NewDiscussion onStart={onStart} />}
+    >
+      {talks.length === 0 ? (
+        <EmptyState mark={<JarvisMark size={48} />} action={<NewDiscussion onStart={onStart} primary />}>
+          {t('lists.emptyDiscussions')}
+        </EmptyState>
+      ) : shown.length === 0 ? (
+        <EmptyState inline className="mt-space-sm">
+          {t('lists.noMatch', { query: filter.trim() })}
+        </EmptyState>
+      ) : (
+        byPeriod(shown, (d) => d.updated_at).map((g) => (
+          <ListGroup key={g.period} label={t(`lists.period.${g.period}`)} count={g.items.length}>
+            {g.items.map((d) => {
+              const waiting = waitingOn(d.session) > 0
+              return (
+                <ChannelMenu key={d.session} project={project} session={d.session} kind="discussion" name={d.title} onDeleted={() => undefined}>
+                  <ListRow
+                    mark={<StateLabel state={talkState(d, waiting)} showWord={false} />}
+                    title={d.title}
+                    twin={d.twin}
+                    sub={d.excerpt}
+                    trailing={waiting && <Pill tone="attention" size="sm">{t('shell.group.waiting')}</Pill>}
+                    date={d.updated_at}
+                    actions={
+                      <Button variant="quiet" size="icon-md" type="button" onClick={() => setRenaming(d)} title={t('channelMenu.rename.action')} aria-label={t('channelMenu.rename.action')}>
+                        <Pencil />
+                      </Button>
+                    }
+                    onClick={() => go({ kind: 'channel', project, session: d.session })}
+                  />
+                </ChannelMenu>
+              )
+            })}
+          </ListGroup>
+        ))
+      )}
+      {renaming && <RenameDialog project={project} session={renaming.session} name={renaming.title} onClose={() => setRenaming(null)} />}
+    </ListPage>
+  )
+}
+
+/** Under way, what asks of you first, then what moves, what is talked, what rests; each the latest first. */
+const byState = (a: Mission, b: Mission): number => GROUPS.indexOf(groupOf(a)) - GROUPS.indexOf(groupOf(b)) || b.updated_at.localeCompare(a.updated_at)
+
+function MissionList({ project: { path: project, name }, missions, waitingOn, go }: Props): React.JSX.Element {
+  const [filter, setFilter] = useState('')
+  const all = missions ?? []
+  const shown = all.filter((m) => matchesFilter(filter, m.title, missionDetail(m, groupOf(m))))
+  const groups = [
+    { key: 'running' as const, items: shown.filter((m) => groupOf(m) !== 'done').sort(byState) },
+    { key: 'done' as const, items: shown.filter((m) => groupOf(m) === 'done').sort(byState) },
+  ].filter((g) => g.items.length > 0)
+  return (
+    <ListPage mark={<PAGE_ICON.missions />} title={t('shell.group.missions')} project={name} count={all.length} filter={filter} onFilter={setFilter}>
+      {missions === null ? null : all.length === 0 ? (
+        // A mission is never made from here (Theo, 2026-11-05: « on part toujours d'une conversation et c'est le
+        // @mission qui la transforme en mission »): only a discussion starts.
+        <EmptyState mark={<JarvisMark size={48} />} action={<NewDiscussion onStart={() => go({ kind: 'new', project, n: Date.now() })} primary />}>
+          {t('shell.emptyMissions')}
+        </EmptyState>
+      ) : shown.length === 0 ? (
+        <EmptyState inline className="mt-space-sm">
+          {t('lists.noMatch', { query: filter.trim() })}
+        </EmptyState>
+      ) : (
+        groups.map((g) => (
+          <ListGroup key={g.key} label={t(`lists.missions.${g.key}`)} count={g.items.length}>
+            {g.items.map((m) => (
+              <ChannelMenu key={m.id} project={project} session={m.session} kind="mission" name={m.title || t('shell.untitled')} onDeleted={() => undefined}>
+                <MissionLine mission={m} waiting={missionWaits(m, waitingOn) > 0} onClick={() => go({ kind: 'channel', project, session: m.session })} />
+              </ChannelMenu>
+            ))}
+          </ListGroup>
+        ))
+      )}
+      {SHOW_SAMPLE && missions !== null && !filter && <ListRow mark={<ProgressRing value={0} total={5} />} title={t('missionChannel.sampleRow')} muted onClick={() => go({ kind: 'sample', project })} />}
+    </ListPage>
+  )
+}
+
+/** A mission: its tickets shipped in a ring, its title, what it is on, its state in a word — amber when it waits on you —, its age. */
+function MissionLine({ mission: m, waiting, onClick }: { mission: Mission; waiting: boolean; onClick: () => void }): React.JSX.Element {
+  const group: Group = waiting ? 'waiting' : groupOf(m)
+  const { shipped, total } = shippedOf(m)
+  return (
+    <ListRow
+      mark={<ProgressRing value={shipped} total={total} tone={group === 'working' ? 'active' : 'default'} label={t('shell.recap.mission.progress', { shipped, total })} />}
+      title={m.title || t('shell.untitled')}
+      detail={missionDetail(m, group)}
+      trailing={
+        group !== 'done' && (
+          <Pill tone={group === 'waiting' ? 'attention' : 'neutral'} size="sm">
+            {t(`missions.state.${group}`)}
+          </Pill>
+        )
+      }
+      date={m.updated_at}
+      muted={group === 'done'}
+      onClick={onClick}
+    />
   )
 }

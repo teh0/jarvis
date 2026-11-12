@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useActed } from '@/lib/acted'
 import type { Ask } from '../../../../shared/entities'
 import { formatReply } from '../../../../shared/reply'
 import { t } from '../../../../shared/i18n'
@@ -34,7 +35,13 @@ export default function QuestionCard({
   /** a live question, brought into view when asked for from elsewhere (not a sample's) */
   window?: boolean
 }): React.JSX.Element {
-  const reply = onReply ?? ((text: string) => void window.atelier.replyAsk(folderId, ask.qid, text))
+  const acted = useActed()
+  const send = onReply ?? ((text: string) => void window.atelier.replyAsk(folderId, ask.qid, text))
+  // Answering is acting in the view: its preview tab is kept (shell/tabs.ts).
+  const reply = (text: string): void => {
+    acted()
+    send(text)
+  }
   const qs = ask.questions.map((q) => withOptions(q as AskQuestion))
   const [answers, setAnswers] = useState<Record<number, string>>(given ?? {})
   const firstOpen = (all: Record<number, string>): number => qs.findIndex((_, k) => !all[k])

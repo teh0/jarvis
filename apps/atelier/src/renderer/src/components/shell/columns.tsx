@@ -6,13 +6,14 @@ import { PROJECT_TOOLS } from '@/lib/navigation'
 import { AppIcon } from '@/components/shell/appIcon'
 import { PaneMap } from '@/components/shell/placeView'
 import { cn } from 'cn'
-import { Chat, Draw, FolderOpen, LayoutDashboard, Plus, Rocket, Trash2, type LucideIcon } from '@/components/ui/icons'
+import { FolderOpen, Plus, Trash2, type LucideIcon } from '@/components/ui/icons'
+import { PAGE_ICON } from '@/components/shell/placeIcon'
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
 import { Button } from '@/components/ui/button'
 import { Count } from '@/components/ui/pill'
 import { Pressable } from '@/components/ui/pressable'
 import type { Talk } from '@/components/shell/lists'
-import { GROUPS, groupOf, type Mission } from '@/lib/missions'
+import { GROUPS, groupOf, missionWaits, type Mission } from '@/lib/missions'
 import { ChannelMenu } from '@/components/shell/channelMenu'
 import { MISSION_MARK } from '@/components/shell/conversationList'
 import { RailItem, Twin } from '@/components/shell/rows'
@@ -67,35 +68,35 @@ export function ProjectEntries({
   const [allTalks, setAllTalks] = useState(false)
   const recent = [...talks].sort((a, b) => b.updated_at.localeCompare(a.updated_at))
   const listed = rail ? [] : allTalks ? recent : recent.filter((d, i) => i < LATEST || isOpen(d.session))
-  const missionWaits = (m: Mission): number => Math.max(waitingOn(m.session), groupOf(m) === 'waiting' ? 1 : 0)
+  const waitsIn = (m: Mission): number => missionWaits(m, waitingOn)
   if (rail)
     return (
       <>
-        <PlaceEntry rail icon={LayoutDashboard} name={t('shell.overview')} selected={here && place.kind === 'overview'} onClick={open({ kind: 'overview', project: project.path })} />
+        <PlaceEntry rail icon={PAGE_ICON.overview} name={t('shell.overview')} selected={here && place.kind === 'overview'} onClick={open({ kind: 'overview', project: project.path })} />
         <PlaceEntry
           rail
-          icon={Rocket}
+          icon={PAGE_ICON.missions}
           name={t('shell.group.missions')}
-          waiting={live.reduce((n, m) => n + missionWaits(m), 0)}
+          waiting={live.reduce((n, m) => n + waitsIn(m), 0)}
           selected={here && ((place.kind === 'list' && place.of === 'missions') || place.kind === 'sample' || (place.kind === 'channel' && (missions ?? []).some((m) => m.session === place.session)))}
           onClick={open({ kind: 'list', project: project.path, of: 'missions' })}
         />
         <PlaceEntry
           rail
-          icon={Chat}
+          icon={PAGE_ICON.discussions}
           name={t('shell.group.discussions')}
           waiting={talks.reduce((n, d) => n + waitingOn(d.session), 0)}
           selected={here && ((place.kind === 'list' && place.of === 'discussions') || place.kind === 'new' || (place.kind === 'channel' && talks.some((d) => d.session === place.session)))}
           onClick={open({ kind: 'list', project: project.path, of: 'discussions' })}
         />
-        <PlaceEntry rail icon={Draw} name={t('shell.design')} selected={here && place.kind === 'design'} onClick={open({ kind: 'design', project: project.path })} />
+        <PlaceEntry rail icon={PAGE_ICON.design} name={t('shell.design')} selected={here && place.kind === 'design'} onClick={open({ kind: 'design', project: project.path })} />
       </>
     )
   return (
     <>
-      <PlaceEntry icon={LayoutDashboard} name={t('shell.overview')} selected={here && place.kind === 'overview'} shownCount={shown.length} pane={paneOf((b) => b.kind === 'overview')} onClick={open({ kind: 'overview', project: project.path })} />
+      <PlaceEntry icon={PAGE_ICON.overview} name={t('shell.overview')} selected={here && place.kind === 'overview'} shownCount={shown.length} pane={paneOf((b) => b.kind === 'overview')} onClick={open({ kind: 'overview', project: project.path })} />
       <PlaceEntry
-        icon={Rocket}
+        icon={PAGE_ICON.missions}
         name={t('shell.group.missions')}
         selected={here && ((place.kind === 'list' && place.of === 'missions') || place.kind === 'sample')}
         shownCount={shown.length} pane={paneOf((b) => b.kind === 'list' && b.of === 'missions')}
@@ -119,7 +120,7 @@ export function ProjectEntries({
                   <Icon className={cn('size-3.5 shrink-0', TONE_TEXT[tone])} aria-label={t(`missions.state.${group}`)} />
                   <span className="min-w-0 flex-1 truncate">{name}</span>
                   {paneOf((b) => b.kind === 'channel' && b.session === m.session) > 0 && <PaneMap n={paneOf((b) => b.kind === 'channel' && b.session === m.session)} of={shown.length} active={isOpen(m.session)} />}
-                  <Count n={missionWaits(m)} tone="alert" />
+                  <Count n={waitsIn(m)} tone="alert" />
                 </Pressable>
               </ChannelMenu>
             )
@@ -127,7 +128,7 @@ export function ProjectEntries({
         </div>
       )}
       <PlaceEntry
-        icon={Chat}
+        icon={PAGE_ICON.discussions}
         name={t('shell.group.discussions')}
         count={talks.length}
         // Only for those not listed under it: one shown there carries its own (Theo, 2026-11-06: not twice).
@@ -168,7 +169,7 @@ export function ProjectEntries({
         </div>
       )}
       {/* Its design (Theo, 2026-11-05: « un Design dans le scope du projet »): the design tool on its file. */}
-      <PlaceEntry icon={Draw} name={t('shell.design')} selected={here && place.kind === 'design'} shownCount={shown.length} pane={paneOf((b) => b.kind === 'design')} onClick={open({ kind: 'design', project: project.path })} />
+      <PlaceEntry icon={PAGE_ICON.design} name={t('shell.design')} selected={here && place.kind === 'design'} shownCount={shown.length} pane={paneOf((b) => b.kind === 'design')} onClick={open({ kind: 'design', project: project.path })} />
     </>
   )
 }

@@ -1890,6 +1890,15 @@
       "page": "regarder la page {{url}}"
     }
   },
+  "lists": {
+    "filter": "Filtrer",
+    "clearFilter": "Effacer le filtre",
+    "noMatch": "Rien ne correspond à « {{query}} ».",
+    "emptyDiscussions": "Aucune discussion ici pour l'instant. Dis-moi ce que tu as en tête.",
+    "period": { "today": "Aujourd'hui", "yesterday": "Hier", "week": "Cette semaine", "older": "Plus ancien" },
+    "missions": { "running": "En cours", "done": "Terminées" },
+    "mission": { "tickets": "{{shipped}}/{{total}} tickets", "shipped": "{{shipped}}/{{total}} tickets livrés" }
+  },
   "shell": {
     "home": "Accueil",
     "projects": "Projets",
@@ -1924,15 +1933,21 @@
     "tabs": {
       "label": "Fenêtres ouvertes",
       "close": "Fermer",
-      "waiting": "T'attend"
+      "waiting": "T'attend",
+      "preview": "aperçu, remplacé par le prochain ouvert : double-clic pour le garder",
+      "closeAll": "Fermer tous les onglets",
+      "closeOthers": "Fermer les autres onglets",
+      "closeRight": "Fermer les onglets à droite",
+      "keep": "Garder l'onglet",
+      "pin": "Épingler",
+      "unpin": "Détacher"
     },
     "moreTalks_one": "Voir l'autre discussion",
     "moreTalks_other": "Voir les {{count}} autres",
     "lessTalks": "Replier",
     "starting": "Nouvelle discussion",
     "untitled": "Sans titre",
-    "empty": "Rien ici pour l'instant.",
-    "emptyMissions": "Aucune mission pour l'instant. Une mission naît d'une discussion : écris @mission dedans quand tu sais quoi faire.",
+    "emptyMissions": "Aucune mission ici pour l'instant. Écris @mission dans une discussion, je la lance.",
     "kind": {
       "mission": "Mission · {{project}}",
       "discussion": "Discussion · {{project}}"

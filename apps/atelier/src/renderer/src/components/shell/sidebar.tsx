@@ -3,7 +3,8 @@ import { cn } from 'cn'
 import type { Project } from '../../../../shared/types'
 import type { HomeData } from '../../../../shared/home'
 import { t } from '../../../../shared/i18n'
-import { ChevronRight, ChevronsLeft, ChevronsRight, Globe, Home, MoreHorizontal, Plus, Search, Smartphone, GitBranch } from '@/components/ui/icons'
+import { JarvisMark } from '@/components/ui/jarvis-mark'
+import { ChevronRight, ChevronsLeft, ChevronsRight, Globe, MoreHorizontal, Plus, Search, Smartphone, GitBranch } from '@/components/ui/icons'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Button } from '@/components/ui/button'
 import { Count } from '@/components/ui/pill'
@@ -157,7 +158,7 @@ export function Sidebar({
           <RailItem mark={<Search className="size-4" />} label={t('shell.search')} shortcut="⌘K" onClick={onSearch} />
         </div>
         <div className="flex min-h-0 w-full flex-1 flex-col items-center gap-1 overflow-y-auto px-2 pt-1 pb-2 [scrollbar-width:none]">
-          <RailItem mark={<Home className="size-4" />} label={t('shell.home')} selected={isHome} onClick={onHome} />
+          <RailItem mark={<JarvisMark size={16} />} label={t('shell.home')} selected={isHome} onClick={onHome} />
           {waiting.length > 0 && (
             <>
               <RailRule />
@@ -220,7 +221,7 @@ export function Sidebar({
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-2 [scrollbar-width:none]">
         <div className="flex flex-col gap-0.5 pt-1">
-          <ChannelRow mark={<Home />} name={t('shell.home')} selected={isHome} onClick={onHome} />
+          <ChannelRow mark={<JarvisMark size={16} />} name={t('shell.home')} selected={isHome} onClick={onHome} />
         </div>
         {waiting.length > 0 && (
           <Category id="sidebar.waiting" name={t('shell.group.waiting')}>

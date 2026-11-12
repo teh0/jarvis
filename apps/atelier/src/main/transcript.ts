@@ -1,7 +1,9 @@
-import { readdirSync, readFileSync, existsSync, statSync } from 'node:fs'
+import { readdirSync, readFileSync, existsSync, statSync, openSync, readSync, closeSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import type { Usage } from '../shared/types.js'
+import { lastSaid } from '../shared/lastSaid.js'
+import { redact } from '../shared/redact.js'
 
 /**
  * What a session consumed, read from its transcript.
@@ -404,4 +406,41 @@ export function lastActivity(session: string): number {
     }
   }
   return last
+}
+
+/** How much of a file's end is read for its last words: past it, the whole file. */
+const TAIL = 512 * 1024
+
+/** A file's last words: from its end first — a long session's file runs to megabytes —, the whole of it if they lie further back. */
+function readLastSaid(p: string): string {
+  try {
+    const size = statSync(p).size
+    if (size <= TAIL) return lastSaid(readFileSync(p, 'utf8').split('\n'))
+    const buf = Buffer.alloc(TAIL)
+    const fd = openSync(p, 'r')
+    try {
+      readSync(fd, buf, 0, TAIL, size - TAIL)
+    } finally {
+      closeSync(fd)
+    }
+    // The first line is cut in its middle: left out.
+    return lastSaid(buf.toString('utf8').split('\n').slice(1)) || lastSaid(readFileSync(p, 'utf8').split('\n'))
+  } catch {
+    return ''
+  }
+}
+
+/**
+ * A session's last words, as a list shows them under its title (shared/lastSaid.ts): from its last file back, kept
+ * while each file stays the same; what `mask` gives (its project's secrets) never comes out of it.
+ */
+export function lastWords(session: string, mask: () => string[] = () => []): string {
+  for (const p of sessionChain(session).reverse()) {
+    const said = remembered(`said:${fileKey(p)}`, () => {
+      const words = readLastSaid(p)
+      return words ? redact(words, mask()) : ''
+    })
+    if (said) return said
+  }
+  return ''
 }

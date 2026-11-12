@@ -98,7 +98,7 @@ export function ChannelMenu({ project, session, kind, name, onDeleted, children 
 }
 
 /** A discussion's new name, typed where its old one stood, checked by Jarvis as its session's own (main: channel:rename). */
-function RenameDialog({ project, session, name, onClose }: { project: string; session: string; name: string; onClose: () => void }): React.JSX.Element {
+export function RenameDialog({ project, session, name, onClose }: { project: string; session: string; name: string; onClose: () => void }): React.JSX.Element {
   const [value, setValue] = useState(name)
   const field = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)

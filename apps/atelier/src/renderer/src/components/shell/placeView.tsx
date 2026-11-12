@@ -2,6 +2,7 @@
 // whether it is the main one or one of those open beside it.
 import { useState } from 'react'
 import { PaneHost } from '@/components/shell/paneHost'
+import { Acted } from '@/lib/acted'
 import type { HomeData } from '../../../../shared/home'
 import type { Project } from '../../../../shared/types'
 import type { Mission } from '../../lib/missions'
@@ -9,7 +10,9 @@ import { t } from '../../../../shared/i18n'
 import type { AppId } from '@/lib/navigation'
 import { AppIcon } from '@/components/shell/appIcon'
 import { cn } from 'cn'
-import { Home, LayoutDashboard, Swap, X } from '@/components/ui/icons'
+import { Swap, X } from '@/components/ui/icons'
+import { JarvisMark } from '@/components/ui/jarvis-mark'
+import { PAGE_ICON } from '@/components/shell/placeIcon'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/ui/section-header'
 import { HomeRecap } from '@/components/shell/homeRecap'
@@ -32,6 +35,8 @@ export type Views = {
   talksOf: (project: string) => Talk[]
   setPanel: (p: Panel) => void
   renderApp: (app: AppId, project: Project | undefined, close: () => void) => React.ReactNode
+  /** the person acted in a view: its preview tab is kept (tabs.ts) */
+  keep: (p: Place) => void
 }
 
 /** A view, its own navigation going through `go`: a list's click opens the conversation in the same view. */
@@ -44,7 +49,7 @@ export function PlaceView({ place, go, v }: { place: Place; go: (p: Place) => vo
       <AppScreen app={place.app} />
     ) : (
       <>
-        <PageHeader size="shell" mark={<Home />} title={t('shell.home')} />
+        <PageHeader size="shell" mark={<JarvisMark size={16} />} title={t('shell.home')} />
         <HomeRecap home={v.home} talks={v.talks} projects={v.projects} you={v.you} onOpen={openChannel} onProject={(path) => go({ kind: 'overview', project: path })} />
       </>
     )
@@ -52,7 +57,7 @@ export function PlaceView({ place, go, v }: { place: Place; go: (p: Place) => vo
     case 'overview':
       return (
         <>
-          <PageHeader size="shell" mark={<LayoutDashboard />} title={t('shell.overview')} sub={project.name} />
+          <PageHeader size="shell" mark={<PAGE_ICON.overview />} title={t('shell.overview')} sub={project.name} />
           <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
             <div className="mx-auto flex min-h-full w-full max-w-page flex-col">
               <ProjectOverview
@@ -68,7 +73,7 @@ export function PlaceView({ place, go, v }: { place: Place; go: (p: Place) => vo
         </>
       )
     case 'list':
-      return <ConversationList of={place.of} project={project} missions={missions} talks={v.talksOf(project.path)} waitingOn={(session) => waitingOn(v.home, v.talks, session)} go={go} />
+      return <ConversationList key={`${project.path}:${place.of}`} of={place.of} project={project} missions={missions} talks={v.talksOf(project.path)} waitingOn={(session) => waitingOn(v.home, v.talks, session)} go={go} />
     case 'design':
       return <DesignPage key={project.path} project={project} onOpen={v.setPanel} />
     case 'tool':
@@ -88,16 +93,18 @@ export function PlaceView({ place, go, v }: { place: Place; go: (p: Place) => vo
     case 'new':
       return (
         <div className="flex min-h-0 flex-1 flex-col">
-          <Conversation
-            key={place.kind === 'channel' ? `${project.path}:${place.session}` : `${project.path}:new:${place.n}`}
-            projects={v.projects}
-            title={place.kind === 'channel' ? ((missions ?? []).find((m) => m.session === place.session)?.title ?? v.talks.find((d) => d.session === place.session)?.title ?? '') : t('shell.starting')}
-            target={place.kind === 'channel' ? { project: project.path, session: place.session, fresh: false, n: 0 } : { project: project.path, session: null, fresh: true, n: place.n, draft: place.draft }}
-            // A fresh discussion becomes its channel once its session exists.
-            onSession={(session) => {
-              if (place.kind === 'new' && session) go({ kind: 'channel', project: project.path, session })
-            }}
-          />
+          <Acted.Provider value={() => v.keep(place)}>
+            <Conversation
+              key={place.kind === 'channel' ? `${project.path}:${place.session}` : `${project.path}:new:${place.n}`}
+              projects={v.projects}
+              title={place.kind === 'channel' ? channelTitle(project.path, place.session, v) : t('shell.starting')}
+              target={place.kind === 'channel' ? { project: project.path, session: place.session, fresh: false, n: 0 } : { project: project.path, session: null, fresh: true, n: place.n, draft: place.draft }}
+              // A fresh discussion becomes its channel once its session exists.
+              onSession={(session) => {
+                if (place.kind === 'new' && session) go({ kind: 'channel', project: project.path, session })
+              }}
+            />
+          </Acted.Provider>
         </div>
       )
     default:
@@ -183,29 +190,55 @@ export function Pane({
   )
 }
 
-/** What a view shows, in a few words, for the head of a pane beside: its page, and its project. */
+/**
+ * What a view shows, in a few words, for its tab in the bar and the head of a pane beside (Theo, 2026-11-12: « appwin-v2 »
+ * three times said nothing): a project's page by the page then its project (« Discussions · aso-trendy »), a
+ * conversation by its title alone.
+ */
 export function placeTitle(place: Place, v: Views): string {
-  const project = 'project' in place ? v.projects.find((p) => p.path === place.project) : undefined
-  const of = (what: string): string => (project ? `${what} · ${project.name}` : what)
+  const { project, what } = placeParts(place, v)
+  return project ? `${what} · ${project}` : what
+}
+
+/** The same in its two parts: the project a page belongs to, when it is a project's page, and the page or the conversation. */
+export function placeParts(place: Place, v: Views): { project?: string; what: string } {
+  const project = place.kind === 'channel' || place.kind === 'new' || place.kind === 'sample' || !('project' in place) ? undefined : v.projects.find((p) => p.path === place.project)?.name
+  return { project, what: pageName(place, v) }
+}
+
+function pageName(place: Place, v: Views): string {
   switch (place.kind) {
     case 'home':
       return t('shell.home')
     case 'app':
       return t(`desktop.app.${place.app}`)
     case 'overview':
-      return of(t('shell.overview'))
+      return t('shell.overview')
     case 'list':
-      return of(t(place.of === 'missions' ? 'shell.group.missions' : 'shell.group.discussions'))
+      return t(place.of === 'missions' ? 'shell.group.missions' : 'shell.group.discussions')
     case 'design':
-      return of(t('shell.design'))
+      return t('shell.design')
     case 'tool':
-      return of(t(`desktop.app.${place.tool}`))
+      return t(`desktop.app.${place.tool}`)
     case 'new':
-      return of(t('shell.starting'))
+      return t('shell.starting')
     case 'sample':
-    case 'channel': {
-      const session = place.kind === 'channel' ? place.session : ''
-      return of((v.missionsOf(place.project) ?? []).find((m) => m.session === session)?.title || v.talks.find((d) => d.session === session)?.title || t('shell.untitled'))
-    }
+      return t('missionChannel.sampleRow')
+    case 'channel':
+      // Not known yet while Home is read the first time; known nowhere after, a discussion not named yet.
+      return channelTitle(place.project, place.session, v) || (v.home ? t('shell.starting') : t('common.loading'))
   }
+}
+
+/**
+ * A conversation's title, wherever it is known: its project's missions when they are read (the sidebar unfolds it), every
+ * project's missions as Home reads them, the discussions; '' while none knows it — a discussion not named yet.
+ */
+export function channelTitle(project: string, session: string, v: Pick<Views, 'missionsOf' | 'home' | 'talks'>): string {
+  return (
+    (v.missionsOf(project) ?? []).find((m) => m.session === session)?.title ||
+    v.home?.missions.find((m) => m.session === session)?.title ||
+    v.talks.find((d) => d.session === session)?.title ||
+    ''
+  )
 }

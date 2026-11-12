@@ -638,20 +638,17 @@ mesure : 1 200 px au plus, alignée à gauche, ses actions près de son titre.
 
 - **Sa colonne** (`column.tsx`) : « Missions » avec son compte sur une touche (ce qui n'est pas terminé),
   « Discussions », un blanc, puis Fondation, Mémoire, Figma, Secrets, MCP.
-- **Le volet des discussions** (Theo, 2026-10-26 : « lancer une conversation pour un projet spécifique en plus de
-  la mission […] une demande spontanée, mais il faut pouvoir retrouver l'historique depuis le projet ») : une barre
-  de 40 px — « Discussions », leur compte, « Nouvelle discussion » au verre —, puis une ligne de 44 px par
-  discussion, la plus récente d'abord : son icône, son titre, ce qu'elle fait (au travail en bleu, t'attend en
-  ambre), son âge en mono. Une discussion devenue mission est dans Missions, jamais ici aussi. Sans discussion : la
-  composition centrée (`EmptyState`).
-- **Le volet des missions**, comme le 22 : une barre de 40 px — « Missions » à 600 et leur compte en mono, la
-  recherche sur un creux de 28 px à droite —, puis **une grille de cartes** (220 px au moins) : en tête
-  « Mission 3 » en mono gris et son état en cases et en un mot minuscule (« t'attend » en ambre, « en cours »,
-  « en discussion », « terminée »), son titre à 600 en 17 px, en trois lignes grises ce pour quoi elle est ou ce
-  qu'elle fait maintenant, au pied la réglette de ses tickets et son âge en mono ; le filet ambre sur celle qui
-  t'attend ; dans l'ordre T'attend, Au travail, En discussion, En pause, Terminées, la plus récente d'abord. Une
-  carte pointillée « + Nouvelle mission » ferme la grille. Sans mission : la composition centrée (`EmptyState`).
-  Un clic ouvre la fenêtre de la mission.
+- **Les pages Discussions et Missions** (`shell/listPage.tsx`, un seul gabarit ; Theo, 2026-11-12 : « façon
+  Linear ») : la tête du shell — le projet, la page et son compte —, un filtre à droite (titre et dernière phrase,
+  `⌘F`, Échap le vide) et « Nouvelle discussion » au verre ; puis les lignes sous de petits mots gris avec leur
+  compte. Les discussions par période (Aujourd'hui, Hier, Cette semaine, Plus ancien), une ligne de 44 px chacune :
+  son état en tête (le planeur vivant au travail, ambre quand elle t'attend, la graine au repos), son titre à 500,
+  dessous la dernière phrase échangée en gris (`shared/lastSaid.ts` : jamais un outil), à droite « T'attend » en
+  ambre et son âge ; au survol, « Renommer » à la place de l'âge. Les missions en deux groupes, En cours puis
+  Terminées : l'anneau de ses tickets livrés, son titre, sur la même ligne ce qu'elle fait (`#4 La démo · démo ·
+  3/5 tickets`), son état en un mot (ambre seulement pour « T'attend »), son âge. Sans rien : ma mascotte, une
+  phrase, « Nouvelle discussion ». Une icône par page (`PAGE_ICON`, `shell/placeIcon.tsx`), la même dans la barre
+  latérale, la tête de la page et l'onglet.
 - **Un outil** s'ouvre dans le volet de droite sous **une barre de 40 px** (`PaneHead` : son icône et son nom à
   600, « Réviser la fondation » à droite, l'amorce au survol), ses onglets texte de 36 px avec leur compte sur une touche, ses listes en lignes `Row variant="pane"` de 40 px avec
   l'icône de leur sorte (une clé pour un secret, le glyphe Figma pour un fichier, un livre pour une décision, un

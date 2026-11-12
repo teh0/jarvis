@@ -8,6 +8,7 @@ import {
   ArrowUp as CArrowUp,
   ArrowDown as CArrowDown,
   Attachment as CAttachment,
+  Pin as CPin,
   Book as CBook,
   Bookmark as CBookmark,
   BookmarkFilled as CBookmarkFilled,
@@ -170,6 +171,8 @@ export const LogoFigma = icon(CLogoFigma)
 export const LogoGithub = icon(CLogoGithub)
 export const Notebook = icon(CNotebook)
 export const Chat = icon(CChat)
+/** A tab pinned to the bar's head (shell/taskbar.tsx). */
+export const Pin = icon(CPin)
 export const Home = icon(CHome)
 export const Plug = icon(CPlug)
 export const Rocket = icon(CRocket)
