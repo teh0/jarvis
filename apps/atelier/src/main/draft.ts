@@ -13,6 +13,7 @@ import { join } from 'node:path'
 
 import type { Ask } from '../shared/entities.js'
 import { TRAIL_MATCHER, foregroundHookFile, trailHookFile } from './trail.js'
+import { ENV_GUARD_MATCHER, envGuardHookFile } from './envGuard.js'
 import { splitLiveAsks } from '../shared/questions.js'
 import type { McpServer } from '../shared/mcp.js'
 import { sessionServers } from '../shared/mcpScopes.js'
@@ -118,6 +119,8 @@ export const ATELIER_SERVER_TIMEOUT_MS = 65 * 60 * 1000
  * permissions skipped (checked on 2026-10-12). A determined command gets
  * around them; they stop the ordinary slip, and the transcripts are scanned
  * for what gets through. `.env.example` stays readable: names, no values.
+ * The fixed names below are the common ones; every other `.env.*` (`.env.test`, `.env.staging`…) is refused by a
+ * hook, the examples aside (main/envGuard.ts): a deny rule can't make that exception.
  */
 export const SECRET_DENY: readonly string[] = [
   'Read(**/.env)',
@@ -161,6 +164,8 @@ export function settingsFile(id: string, writes = false, suffix = '', memory = '
       hooks: {
         PreToolUse: [
           { matcher: 'Bash', hooks: [{ type: 'command', command: `"${trailHookFile(folderOf(id))}"`, timeout: 5 }] },
+          // A .env that may hold values is never read, whatever its name (main/envGuard.ts).
+          { matcher: ENV_GUARD_MATCHER, hooks: [{ type: 'command', command: `"${envGuardHookFile(folderOf(id))}"`, timeout: 5 }] },
           // An agent starts: a mission's run opens (main/trail.ts, db.ts openRun).
           { matcher: 'Agent|Task', hooks: [{ type: 'command', command: `"${trailHookFile(folderOf(id))}"`, timeout: 5 }] },
           // An agent written to again: its run opens again (main/trail.ts, db.ts reopenRun).
