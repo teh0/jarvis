@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import { spotifyCommand, spotifyOpen, spotifyState } from './spotify.js'
-import { app, shell, BrowserWindow, clipboard, dialog, ipcMain, protocol, Notification, net, type WebContents } from 'electron'
+import { app, shell, BrowserWindow, clipboard, dialog, ipcMain, protocol, Notification, net, screen, type WebContents } from 'electron'
 import { join, extname, basename, dirname } from 'node:path'
 import { readFileSync, writeFileSync, existsSync, readdirSync, rmSync, statSync, appendFileSync, mkdirSync } from 'node:fs'
 import { trustFolder } from './trust.js'
@@ -298,15 +298,23 @@ function createWindow(): void {
     },
   })
 
-  // A test instance started behind the owner's back (ATELIER_BACKGROUND) goes straight to the Dock, never over the owner's
-  // work — it still paints, for its captures —, and each restart of its dev build does the same. macOS minimizes only a
-  // window on screen: shown without the focus and fully transparent first, its opacity back once in the Dock.
+  // A test instance started behind the owner's back (ATELIER_BACKGROUND) never shows on the owner's screens, whatever
+  // brings it forward later (a secret asked, a page resized by its captures): beyond the right edge of every display,
+  // fully transparent, letting clicks through and never taking the keys. It still paints, for its captures.
   mainWindow.on('ready-to-show', () => {
     if (!process.env.ATELIER_BACKGROUND) return mainWindow.show()
     mainWindow.setOpacity(0)
-    mainWindow.once('minimize', () => mainWindow.setOpacity(1))
+    mainWindow.setIgnoreMouseEvents(true)
+    mainWindow.setFocusable(false)
+    const away = (): void => {
+      const all = screen.getAllDisplays().map((d) => d.bounds)
+      const b = mainWindow.getBounds()
+      const seen = all.some((d) => b.x < d.x + d.width && b.x + b.width > d.x && b.y < d.y + d.height && b.y + b.height > d.y)
+      if (seen) mainWindow.setBounds({ ...b, x: Math.max(...all.map((d) => d.x + d.width)) + 400, y: Math.min(...all.map((d) => d.y)) })
+    }
+    away()
+    for (const e of ['show', 'restore', 'move', 'resize'] as const) mainWindow.on(e as 'show', away)
     mainWindow.showInactive()
-    mainWindow.minimize()
   })
   // The whole screen's size, as a browser's (2026-10-22: the type was a bit small overall):
   // ⌘+ / ⌘− a step, ⌘0 back to 100 %, kept for the next launch. By the key's character, so an AZERTY's + and − work.
