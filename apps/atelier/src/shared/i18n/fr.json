@@ -1935,6 +1935,9 @@
       "close": "Fermer",
       "waiting": "T'attend",
       "preview": "aperçu, remplacé par le prochain ouvert : double-clic pour le garder",
+      "closeAll": "Fermer tous les onglets",
+      "closeOthers": "Fermer les autres onglets",
+      "closeRight": "Fermer les onglets à droite",
       "keep": "Garder l'onglet",
       "pin": "Épingler",
       "unpin": "Détacher"

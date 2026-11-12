@@ -54,6 +54,16 @@ export const tidied = (tabs: Tab[], busy: (p: Place) => boolean, now = Date.now(
 /** In the bar's order: the pinned first, each group as opened. */
 export const ordered = (tabs: Tab[]): Tab[] => [...tabs.filter((x) => x.pinned), ...tabs.filter((x) => !x.pinned)]
 
+/** A sweep from one tab's menu, as a code editor's: the others, those after it in the bar, or all. */
+export type Sweep = 'others' | 'right' | 'all'
+
+/** What a sweep from `p` closes, in the bar's order: never a pinned tab, as an editor keeps its pinned ones. */
+export function swept(tabs: Tab[], p: Place, how: Sweep): Place[] {
+  const list = ordered(tabs)
+  const at = list.findIndex((x) => samePlace(x.place, p))
+  return list.filter((x, i) => !x.pinned && (how === 'all' || (how === 'others' ? i !== at : i > at))).map((x) => x.place)
+}
+
 /** The tabs, remembered across launches. */
 export function useTabs(): {
   list: Tab[]
@@ -62,6 +72,7 @@ export function useTabs(): {
   pin: (p: Place, pin: boolean) => void
   tidy: (busy: (p: Place) => boolean) => void
   close: (p: Place) => Place
+  sweep: (p: Place, how: Sweep, on: Place, go: (p: Place) => void) => void
 } {
   const [list, setList] = useState<Tab[]>(() => readTabs(read<unknown>(TABS, [])))
   const save = (f: (l: Tab[]) => Tab[]): void =>
@@ -87,6 +98,13 @@ export function useTabs(): {
       const next = shown.filter((_, j) => j !== i)
       save((l) => l.filter((x) => !samePlace(x.place, p)))
       return next[Math.min(i, next.length - 1)]?.place ?? { kind: 'home' }
+    },
+    // Swept: if the one on screen `on` went, `go` to the tab swept from, or after « all » to the first left, Home without one.
+    sweep: (p, how, on, go) => {
+      const gone = swept(list, p, how)
+      const left = ordered(list).filter((x) => !gone.some((g) => samePlace(g, x.place)))
+      save((l) => (gone.length ? l.filter((x) => !gone.some((g) => samePlace(g, x.place))) : l))
+      if (gone.some((g) => samePlace(g, on))) go(left.some((x) => samePlace(x.place, p)) ? p : (left[0]?.place ?? { kind: 'home' }))
     },
   }
 }

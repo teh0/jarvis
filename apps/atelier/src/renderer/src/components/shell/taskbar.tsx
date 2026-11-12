@@ -11,8 +11,8 @@ import { placeParts, placeTitle, samePlace, type Views } from '@/components/shel
 import { Pressable } from '@/components/ui/pressable'
 import { Button } from '@/components/ui/button'
 import type { Place } from '@/components/shell/place'
-import { ordered, type Tab } from '@/components/shell/tabs'
-import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu'
+import { ordered, swept, type Sweep, type Tab } from '@/components/shell/tabs'
+import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { Avatar, githubPicture } from '@/components/ui/avatar'
 import { StateDot } from '@/components/ui/state-dot'
 import { AiGauge } from '@/components/shell/aiGauge'
@@ -48,7 +48,7 @@ function Me({ account, reading, onSettings }: { account: string | null; reading:
  * The bar at the window's foot, as an OS's taskbar (Theo, 2026-11-06: « un système d'onglets comme sur les OS en bas »,
  * then « plus l'air d'une tab bar d'OS, comme Windows »): across the whole window; at its left you, the settings a click
  * away; then the tabs of the things opened (tabs.ts) — the pinned first, their icon alone; a click shows one, its × closes
- * it, a double click keeps the preview one (its name in italics), a right click pins it; the one on screen lit and
+ * it, a double click keeps the preview one (its name in italics), a right click pins it or closes the others, those to its right, all — the pinned stay —; the one on screen lit and
  * underlined, a red dot when its conversation waits on you, blinking while you are elsewhere —; at its right, as a tray:
  * what plays, the AI's consumption, the time.
  */
@@ -62,6 +62,7 @@ export function Taskbar({
   onClose,
   onKeep,
   onPin,
+  onSweep,
   account,
   onSettings,
 }: {
@@ -76,11 +77,17 @@ export function Taskbar({
   /** the preview tab kept */
   onKeep: (p: Place) => void
   onPin: (p: Place, pin: boolean) => void
+  onSweep: (p: Place, how: Sweep) => void
   account: string | null
   onSettings: () => void
 }): React.JSX.Element | null {
   const reading = usePlan()
   const list = ordered(tabs)
+  const sweeps = (p: Place): Record<Sweep, boolean> => ({
+    others: swept(tabs, p, 'others').length > 0,
+    right: swept(tabs, p, 'right').length > 0,
+    all: swept(tabs, p, 'all').length > 0,
+  })
   // ⌘⇧← and ⌘⇧→ go to the tab before or after (Theo, 2026-11-06), from the last to the first and back; ⌘⇧[ and ⌘⇧] as
   // well, as a browser's tabs. In a field holding text the arrows keep their own job, selecting to the line's end.
   useEffect(() => {
@@ -119,6 +126,8 @@ export function Taskbar({
             onClose={() => onClose(tab.place)}
             onKeep={() => onKeep(tab.place)}
             onPin={(pin) => onPin(tab.place, pin)}
+            sweeps={sweeps(tab.place)}
+            onSweep={(how) => onSweep(tab.place, how)}
           />
         ))}
       </nav>
@@ -147,6 +156,8 @@ function TabButton({
   onClose,
   onKeep,
   onPin,
+  sweeps,
+  onSweep,
 }: {
   tab: Tab
   v: Views
@@ -159,6 +170,9 @@ function TabButton({
   onClose: () => void
   onKeep: () => void
   onPin: (pin: boolean) => void
+  /** which sweeps would close something: the others are greyed out */
+  sweeps: Record<Sweep, boolean>
+  onSweep: (how: Sweep) => void
 }): React.JSX.Element {
   // What it shows: a project's page by the page and its project, a conversation by its title.
   const parts = placeParts(p, v)
@@ -234,6 +248,10 @@ function TabButton({
           <X />
           {t('shell.tabs.close')}
         </ContextMenuItem>
+        <ContextMenuItem disabled={!sweeps.others} onSelect={() => onSweep('others')}>{t('shell.tabs.closeOthers')}</ContextMenuItem>
+        <ContextMenuItem disabled={!sweeps.right} onSelect={() => onSweep('right')}>{t('shell.tabs.closeRight')}</ContextMenuItem>
+        <ContextMenuSeparator />
+        <ContextMenuItem disabled={!sweeps.all} onSelect={() => onSweep('all')}>{t('shell.tabs.closeAll')}</ContextMenuItem>
       </ContextMenuContent>
     </ContextMenu>
   )

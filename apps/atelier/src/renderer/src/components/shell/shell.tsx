@@ -370,7 +370,7 @@ export default function Shell({
         shown={(p) => shownAt(p) >= 0}
         onShow={go}
         onClose={(p) => (samePlace(p, place) ? go(tabs.close(p)) : tabs.close(p))}
-        onKeep={tabs.keep} onPin={tabs.pin}
+        onKeep={tabs.keep} onPin={tabs.pin} onSweep={(p, how) => tabs.sweep(p, how, place, go)}
         account={account}
         onSettings={() => setSettings(true)}
       />

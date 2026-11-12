@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { FORGOTTEN_MS, kept, opened, ordered, pinned, readTabs, tidied, type Tab } from './tabs'
+import { FORGOTTEN_MS, kept, opened, ordered, pinned, readTabs, swept, tidied, type Tab } from './tabs'
 import type { Place } from './place'
 
 const P = '/p'
@@ -57,5 +57,16 @@ describe('the tabs of the bar', () => {
     expect(readTabs([talk('a'), { kind: 'overview', project: P }], 5)).toEqual([tab(talk('a'), { seen: 5 }), tab({ kind: 'overview', project: P }, { seen: 5 })])
     expect(readTabs([tab(talk('a'), { kept: false, seen: 2 })], 5)).toEqual([tab(talk('a'), { kept: false, seen: 2 })])
     expect(readTabs('nonsense')).toEqual([])
+  })
+
+  it('sweeps from a tab the others, those to its right, or all, and never a pinned one', () => {
+    const tabs = [tab(talk('a')), tab(talk('pin'), { pinned: true }), tab(talk('b')), tab(talk('c'), { kept: false })]
+    const names = (ps: Place[]): string[] => ps.map((p) => ('session' in p ? p.session : p.kind))
+    expect(names(swept(tabs, talk('a'), 'others'))).toEqual(['b', 'c'])
+    expect(names(swept(tabs, talk('a'), 'right'))).toEqual(['b', 'c'])
+    expect(names(swept(tabs, talk('b'), 'right'))).toEqual(['c'])
+    expect(names(swept(tabs, talk('c'), 'right'))).toEqual([])
+    expect(names(swept(tabs, talk('pin'), 'right'))).toEqual(['a', 'b', 'c'])
+    expect(names(swept(tabs, talk('b'), 'all'))).toEqual(['a', 'b', 'c'])
   })
 })
