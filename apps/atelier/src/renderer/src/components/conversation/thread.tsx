@@ -18,7 +18,8 @@ import { useRefs } from './refs'
 import { verbOf, targetOf } from '@/components/conversation/tools'
 import { readSeen, writeSeen, QuoteTo, COLUMN, type FeedMark, INDENT, TEAM_INDENT, type Ctx, useLinks } from '@/components/conversation/blocks'
 import { TypingLine } from '@/components/conversation/agents'
-import { BackToPresent, Stream } from '@/components/conversation/stream'
+import { Stream } from '@/components/conversation/stream'
+import { BackToPresent, PAGE } from '@/components/conversation/older'
 import { type Pasted, Composer, Wizz } from '@/components/conversation/composer'
 import { Waiting } from '@/components/conversation/waiting'
 import { DropOverlay } from '@/components/ui/drop-overlay'
@@ -116,7 +117,22 @@ export default function ChatThread({
   useEffect(() => {
     jumped.current = false
     stuck.current = true
+    setLimit(PAGE)
   }, [loads, team])
+  // The last groups only, the older ones as you scroll up to them (older.tsx): what you read stays where it was.
+  const [limit, setLimit] = useState(PAGE)
+  const before = useRef<{ height: number; top: number } | null>(null)
+  const older = (): void => {
+    const z = scroller.current
+    if (!z || before.current) return
+    before.current = { height: z.scrollHeight, top: z.scrollTop }
+    setLimit((l) => l + PAGE)
+  }
+  useLayoutEffect(() => {
+    const z = scroller.current
+    if (z && before.current) z.scrollTop = before.current.top + z.scrollHeight - before.current.height
+    before.current = null
+  }, [limit])
   // Just opened, the thread settles: groups drawn late take their real height (stream.css, `content-visibility`), and
   // the end moves under the eye. Until then it is held at its end at once, never glided to (Theo, 2026-10-29: opening
   // or switching view, the thread went up, bits of charts passing, then came back down).
@@ -256,6 +272,7 @@ export default function ChatThread({
   const onScroll = (e: React.UIEvent<HTMLDivElement>): void => {
     setCite(null)
     const z = e.currentTarget
+    if (z.scrollTop < z.clientHeight && z.querySelector('[data-older]')) older()
     setFar(z.scrollHeight - z.scrollTop - z.clientHeight > z.clientHeight * 1.5)
     // Our own glide down isn't the person scrolling: only a move away from the end unsticks.
     if (following.current) return
@@ -321,7 +338,7 @@ export default function ChatThread({
               {team ? (
                 <TeamStream s={s} mission={mission} ctx={ctx} jump={jump} />
               ) : (
-                <Stream s={s} known={known} ctx={ctx} streamed={streamed.current} unread={unread.current ?? ''} marks={marks} />
+                <Stream s={s} known={known} ctx={ctx} streamed={streamed.current} unread={unread.current ?? ''} marks={marks} limit={limit} onOlder={older} />
               )}
               {ask && (
                 <div className={team ? TEAM_INDENT : INDENT}>

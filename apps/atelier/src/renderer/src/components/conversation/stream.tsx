@@ -1,7 +1,7 @@
 // The thread's stream: its days, its groups of lines, each line and its actions, a subagent's work opened under it.
 import { memo, useContext, useState } from 'react'
 import { cn } from 'cn'
-import { ArrowDown, Check, ChevronRight, Copy, Reply } from '@/components/ui/icons'
+import { Check, ChevronRight, Copy, Reply } from '@/components/ui/icons'
 import type { ChatItem, ChatState } from '../../../../shared/chat'
 import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'
@@ -17,22 +17,8 @@ import { Writing } from '@/components/conversation/writing'
 import { useCopied } from '@/lib/useCopied'
 import { sameLine, sigOf, type LineProps } from '@/components/conversation/sameLine'
 import { openAgentThread, useAgentLog, AgentLine } from '@/components/conversation/agents'
+import { firstDrawn, Older } from '@/components/conversation/older'
 import './stream.css'
-
-/** '↓ New messages' or 'Back to the present', over the box: you're up reading; a click goes back down. */
-export function BackToPresent({ onClick, fresh }: { onClick: () => void; fresh: boolean }): React.JSX.Element {
-  return (
-    <div className="pointer-events-none relative z-30 flex justify-center">
-      <Pressable
-        onClick={onClick}
-        className="stream-in pointer-events-auto absolute -top-11 flex h-8 items-center gap-1.5 rounded-full bg-surface-higher px-3.5 text-sm font-medium text-default shadow-low transition-colors duration-120 hover:bg-[color-mix(in_oklab,var(--bg-surface-higher),var(--text-strong)_6%)]"
-      >
-        {t(fresh ? 'conversation.newMessages' : 'conversation.toPresent')}
-        <ArrowDown className="size-3.5" />
-      </Pressable>
-    </div>
-  )
-}
 
 /**
  * The conversation as Discord draws it: a line between two days, 'New' where you stopped reading, then each
@@ -46,6 +32,8 @@ export function Stream({
   unread = '',
   voice = null,
   marks = [],
+  limit,
+  onOlder,
 }: {
   s: ChatState
   known: Set<string>
@@ -58,18 +46,23 @@ export function Stream({
   voice?: Author | null
   /** what happened beside the words, by time (FeedMark) */
   marks?: FeedMark[]
+  /** only the last groups (older.tsx, `PAGE`), the older ones on `onOlder` */
+  limit?: number
+  onOlder?: () => void
 }): React.JSX.Element {
   const blocks = blocksOf(s, ctx.cwd)
   if (s.streaming) blocks.push({ kind: 'writing', id: 'writing', text: s.streaming })
-  const groups = groupsOf(blocks, voice, unread)
+  const all = groupsOf(blocks, voice, unread)
+  const cut = firstDrawn(all, limit)
+  const groups = all.slice(cut)
   const lastId = s.items.at(-1)?.id ?? ''
   const lastBlock = blocks.at(-1)
   // A mission's ticket is carded once, when first written; later rewrites aren't news.
   const tickets = new Set<number>()
   let day = ''
-  const out: React.JSX.Element[] = []
+  const out: React.JSX.Element[] = cut > 0 ? [<Older key="older" onClick={onOlder} />] : []
   // The marks in their time's order, each before the first group said after it; the rest at the end.
-  const pending = [...marks].sort((a, b) => a.at.localeCompare(b.at))
+  const pending = marks.filter((m) => cut === 0 || m.at >= (groups[0]?.at ?? '')).sort((a, b) => a.at.localeCompare(b.at))
   // Marks that follow each other read as one block: tight between them, a group's gap around them.
   let afterMark = false
   const markUntil = (at: string | null): void => {
