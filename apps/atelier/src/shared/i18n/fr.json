@@ -1472,6 +1472,7 @@
     },
     "agentStarting": "Démarre…",
     "agentBrief": "Sa consigne",
+    "waitingLabel": "En attente",
     "waiting_one": "Je le lis à ma prochaine étape",
     "waiting_other": "Je les lis à ma prochaine étape",
     "interruptToSay_one": "M'interrompre pour me le dire maintenant",

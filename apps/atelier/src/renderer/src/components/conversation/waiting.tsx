@@ -18,27 +18,30 @@ export function Waiting({ s, onInterrupt }: { s: ChatState; onInterrupt?: () => 
   const leaving = useLeaving(s.waiting)
   if (s.waiting.length === 0 && leaving.length === 0) return null
   return (
-    <div className="flex shrink-0 flex-col gap-1 px-4 pb-1" role="status">
-      {leaving.map((w) => (
-        <div key={w.id} className="waiting-leave" aria-hidden>
-          <WaitingRow item={w} />
-        </div>
-      ))}
-      {s.waiting.map((w) => (
-        <div key={w.id} className="stream-in">
-          <WaitingRow item={w} />
-        </div>
-      ))}
-      {s.waiting.length > 0 && (
-        <p className="flex min-w-0 flex-wrap items-center gap-x-2 px-1 text-xs text-muted">
-          <span>{t('chatView.waiting', { count: s.waiting.length })}</span>
-          {onInterrupt && (
-            <Button variant="link" size="inline" type="button" onClick={onInterrupt} className="text-default hover:underline">
-              {t('chatView.interruptToSay', { count: s.waiting.length })}
-            </Button>
-          )}
-        </p>
-      )}
+    <div className="shrink-0 px-4 pb-1.5" role="status">
+      <div className="flex flex-col gap-1 rounded-control border border-strong bg-surface-high p-1.5">
+        {s.waiting.length > 0 && (
+          <p className="flex min-w-0 flex-wrap items-center gap-x-2 px-1.5 pt-0.5 text-xs">
+            <span className="font-medium text-strong">{t('chatView.waitingLabel')}</span>
+            <span className="text-muted">{t('chatView.waiting', { count: s.waiting.length })}</span>
+            {onInterrupt && (
+              <Button variant="link" size="inline" type="button" onClick={onInterrupt} className="ml-auto text-default hover:underline">
+                {t('chatView.interruptToSay', { count: s.waiting.length })}
+              </Button>
+            )}
+          </p>
+        )}
+        {leaving.map((w) => (
+          <div key={w.id} className="waiting-leave" aria-hidden>
+            <WaitingRow item={w} />
+          </div>
+        ))}
+        {s.waiting.map((w) => (
+          <div key={w.id} className="stream-in">
+            <WaitingRow item={w} />
+          </div>
+        ))}
+      </div>
     </div>
   )
 }
@@ -47,12 +50,12 @@ export function Waiting({ s, onInterrupt }: { s: ChatState; onInterrupt?: () => 
 function WaitingRow({ item }: { item: Said }): React.JSX.Element {
   const words = item.text.replace(/\s+/g, ' ').trim()
   return (
-    <div className="flex min-w-0 items-center gap-2 rounded-control bg-input px-2.5 py-1.5">
+    <div className="flex min-w-0 items-center gap-2 rounded-control bg-surface-higher px-2.5 py-1.5">
       {item.images.slice(0, 3).map((src) => (
         <img key={src.slice(-32)} src={src} alt="" draggable={false} className="size-6 shrink-0 rounded-sm border border-muted object-cover" />
       ))}
       {item.images.length > 3 && <span className="shrink-0 text-xs text-muted">+{item.images.length - 3}</span>}
-      <span className="min-w-0 flex-1 truncate text-sm text-muted">{words || t('chatView.anImage')}</span>
+      <span className="min-w-0 flex-1 truncate text-sm text-default">{words || t('chatView.anImage')}</span>
     </div>
   )
 }
