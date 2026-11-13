@@ -1,0 +1,117 @@
+# A BPMN-like process written in YAML (docs/manifeste-des-workflows.md).
+# step = task · steps = subprocess · next with choices = exclusive gateway
+# each = multi-instance · by = lane (human, jarvis, or an agent) · uses = the skills the task applies
+copycat:
+  title: Refaire une app
+  by: jarvis
+  steps:
+    access:
+      title: Les accès
+      by: human
+      next: apps
+    apps:
+      title: Les apps visées
+      each: app
+      by: jarvis
+      uses: [copycat]
+      next: market
+    market:
+      title: Le marché
+      by: jarvis
+      uses: [copycat, research]
+      next: capture
+    capture:
+      title: La capture
+      each: app
+      by: jarvis
+      steps:
+        install:
+          title: Sur ton iPhone
+          when: the app isn't installed on the phone yet
+          by: human
+          next: walk
+        walk:
+          title: Le parcours
+          each: flow
+          by: jarvis
+          uses: [copycat]
+          next: { bloqué: unblock }
+        unblock:
+          title: Ce qui me bloque
+          when: the app asks for what the given access can't answer — a code, a payment, a permission only the person gives
+          by: human
+          next: { repris: walk }
+      next: board
+    board:
+      title: Le tableau des écrans
+      by: jarvis
+      uses: [copycat, design]
+      next: angle
+    angle:
+      title: Notre angle
+      by: jarvis
+      steps:
+        write:
+          title: L'angle
+          by: jarvis
+          uses: [copycat, grilling]
+          next: check
+        check:
+          title: Ta validation
+          by: human
+          next: { à revoir: write }
+      next: project
+    project:
+      title: Le projet
+      steps: foundation
+      next: design
+    design:
+      title: Le design
+      by: jarvis
+      steps:
+        research:
+          title: La veille
+          by: jarvis
+          uses: [design, research]
+          next: directions
+        directions:
+          title: Les directions
+          by: jarvis
+          uses: [design, ui]
+          next: choice
+        choice:
+          title: Ton choix
+          by: human
+          next: { un mélange: directions, aucune: research, celle-ci: system }
+        system:
+          title: La charte et les composants
+          by: jarvis
+          uses: [design, ui]
+      next: build
+    build:
+      title: La construction rapide
+      by: jarvis
+      steps:
+        cut:
+          title: Découper en tickets
+          by: jarvis
+          uses: [copycat]
+          next: ticket
+        ticket:
+          title: Un ticket
+          each: ticket
+          by: jarvis
+          uses: [implement]
+          next: batch
+        batch:
+          title: Le lot vérifié
+          when: a batch of tickets is done
+          by: jarvis
+          uses: [simulator]
+          next: { à corriger: ticket, ticket suivant: ticket }
+      next: compare
+    compare:
+      title: Côte à côte
+      by: jarvis
+      uses: [copycat, simulator]
+      next: { il manque: build }

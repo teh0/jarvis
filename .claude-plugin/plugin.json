@@ -15,6 +15,7 @@
   ],
   "skills": [
     "./skills/mission",
+    "./skills/copycat",
     "./skills/step",
     "./skills/plan",
     "./skills/implement",
