@@ -1,22 +1,23 @@
 import { describe, expect, it } from 'vitest'
 import { entitlementsFor, parseIdentities, pickPhone, pickProfile, serverUrlIn, signingPlan, streamOf, trouble, type Profile } from './iphoneSigning'
 
-const device = (over: { udid?: string; tunnel?: string; paired?: string; dev?: string; type?: string; reality?: string } = {}) => ({
-  connectionProperties: { pairingState: over.paired ?? 'paired', tunnelState: over.tunnel ?? 'connected' },
+const device = (over: { udid?: string; tunnel?: string; transport?: string; paired?: string; dev?: string; type?: string; reality?: string } = {}) => ({
+  connectionProperties: { pairingState: over.paired ?? 'paired', tunnelState: over.tunnel ?? 'disconnected', ...(over.transport !== '' && { transportType: over.transport ?? 'localNetwork' }) },
   deviceProperties: { name: 'iPhone de Théo', developerModeStatus: over.dev ?? 'enabled', osVersionNumber: '26.6.1' },
   hardwareProperties: { udid: over.udid ?? '00008120-AAA', deviceType: over.type ?? 'iPhone', marketingName: 'iPhone 14 Pro Max', reality: over.reality ?? 'physical' },
 })
 
 describe('pickPhone: the iPhone to drive', () => {
   it('takes a real iPhone, paired, reachable, in developer mode', () => {
-    const list = { result: { devices: [device({ udid: 'OLD', tunnel: 'disconnected' }), device()] } }
+    // devicectl lists an iPhone seen on the Wi-Fi with its tunnel down: xcodebuild brings it up.
+    const list = { result: { devices: [device({ udid: 'OLD', tunnel: 'unavailable', transport: '' }), device()] } }
     expect(pickPhone(list)).toEqual({ udid: '00008120-AAA', name: 'iPhone de Théo', model: 'iPhone 14 Pro Max', os: '26.6.1' })
   })
 
   it('says what is missing otherwise', () => {
     expect(pickPhone({ result: { devices: [device({ reality: 'virtual' })] } })).toEqual({ reason: 'no-phone' })
     expect(pickPhone({ result: { devices: [device({ paired: 'unpaired' })] } })).toEqual({ reason: 'not-paired' })
-    expect(pickPhone({ result: { devices: [device({ tunnel: 'disconnected' })] } })).toEqual({ reason: 'unreachable' })
+    expect(pickPhone({ result: { devices: [device({ tunnel: 'unavailable', transport: '' })] } })).toEqual({ reason: 'unreachable' })
     expect(pickPhone({ result: { devices: [device({ dev: 'disabled' })] } })).toEqual({ reason: 'developer-mode' })
   })
 })

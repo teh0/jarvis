@@ -12,7 +12,7 @@ export type Phone = { udid: string; name: string; model: string; os: string }
 type DeviceList = {
   result?: {
     devices?: {
-      connectionProperties?: { pairingState?: string; tunnelState?: string }
+      connectionProperties?: { pairingState?: string; tunnelState?: string; transportType?: string }
       deviceProperties?: { name?: string; developerModeStatus?: string; osVersionNumber?: string; bootState?: string }
       hardwareProperties?: { udid?: string; deviceType?: string; marketingName?: string; reality?: string }
     }[]
@@ -21,14 +21,14 @@ type DeviceList = {
 
 /**
  * The iPhone to drive, from `xcrun devicectl list devices --json-output`: a real one, paired, in developer mode and
- * reachable now (its tunnel up or booted); null when none is.
+ * reachable now — over the Wi-Fi or a cable (its tunnel comes up when xcodebuild uses it); a reason when none is.
  */
 export function pickPhone(list: DeviceList): Phone | { reason: string } {
   const phones = (list.result?.devices ?? []).filter((d) => d.hardwareProperties?.deviceType === 'iPhone' && d.hardwareProperties.reality === 'physical')
   if (!phones.length) return { reason: 'no-phone' }
   const paired = phones.filter((d) => d.connectionProperties?.pairingState === 'paired')
   if (!paired.length) return { reason: 'not-paired' }
-  const reachable = paired.filter((d) => d.connectionProperties?.tunnelState === 'connected' || d.deviceProperties?.bootState === 'booted')
+  const reachable = paired.filter((d) => d.connectionProperties?.tunnelState === 'connected' || !!d.connectionProperties?.transportType)
   if (!reachable.length) return { reason: 'unreachable' }
   const d = reachable.find((x) => x.deviceProperties?.developerModeStatus === 'enabled')
   if (!d) return { reason: 'developer-mode' }
