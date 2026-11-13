@@ -15,7 +15,7 @@ import { RunEnd } from '@/components/conversation/changes'
 import { navigation } from '@/lib/navigation'
 import { Writing } from '@/components/conversation/writing'
 import { useCopied } from '@/lib/useCopied'
-import { sameLine, sigOf } from '@/components/conversation/sameLine'
+import { sameLine, sigOf, type LineProps } from '@/components/conversation/sameLine'
 import { openAgentThread, useAgentLog, AgentLine } from '@/components/conversation/agents'
 import './stream.css'
 
@@ -97,35 +97,45 @@ export function Stream({
     if (g.unread) out.push(<UnreadLine key={`unread-${g.id}`} />)
     // The conversation's own words speak with its model — mine, or an agent's in its thread: the frame round the face.
     const author = g.author.kind === 'you' || g.author.model ? g.author : { ...g.author, model: s.model }
-    out.push(
-      <section key={g.id} className="stream-group mt-space-message flex flex-col first:mt-0">
-        {g.blocks.map((b, k) => {
-          const live = b.kind === 'item' && b.item.kind === 'ai' && streamed !== '' && b.item.text.trim().startsWith(streamed.trim().slice(0, 200))
-          const fresh = b.kind === 'run' ? !known.has(b.id === 'fin' ? lastId : b.id.slice(4)) : b.kind !== 'writing' && !known.has(b.id) && !live
-          // A reply seen being written is known once landed: it doesn't fade in again when its writing ends.
-          if (live) known.add(b.id)
-          return (
-            <BlockLine
-              key={b.id}
-              block={b}
-              sig={sigOf(s, b)}
-              author={author}
-              head={k === 0 ? g.at || '' : null}
-              working={k === 0 && s.busy && g === groups.at(-1)}
-              fresh={fresh}
-              live={s.busy && b === lastBlock}
-              settling={live}
-              results={b.kind === 'burst' ? resultsOf(b.calls, tickets) : []}
-              ctx={ctx}
-            />
-          )
-        })}
-      </section>,
-    )
+    const lines = g.blocks.map((b, k): Line => {
+      const live = b.kind === 'item' && b.item.kind === 'ai' && streamed !== '' && b.item.text.trim().startsWith(streamed.trim().slice(0, 200))
+      const fresh = b.kind === 'run' ? !known.has(b.id === 'fin' ? lastId : b.id.slice(4)) : b.kind !== 'writing' && !known.has(b.id) && !live
+      // A reply seen being written is known once landed: it doesn't fade in again when its writing ends.
+      if (live) known.add(b.id)
+      return {
+        block: b,
+        sig: sigOf(s, b),
+        author,
+        head: k === 0 ? g.at || '' : null,
+        working: k === 0 && s.busy && g === groups.at(-1),
+        fresh,
+        live: s.busy && b === lastBlock,
+        settling: live,
+        results: b.kind === 'burst' ? resultsOf(b.calls, tickets) : [],
+        ctx,
+      }
+    })
+    out.push(<Group key={g.id} lines={lines} />)
   }
   markUntil(null)
   return <>{out}</>
 }
+
+// A group skipped whole while none of its lines changed: walking each of 278 groups' lines on every event I write still
+// took a third of the window's time (2026-11-13). The group I write in is the one drawn again.
+type Line = LineProps & { results: ReturnType<typeof resultsOf> }
+const Group = memo(
+  function Group({ lines }: { lines: Line[] }): React.JSX.Element {
+    return (
+      <section className="stream-group mt-space-message flex flex-col first:mt-0">
+        {lines.map((l) => (
+          <BlockLine key={l.block.id} {...l} />
+        ))}
+      </section>
+    )
+  },
+  (a, b) => a.lines.length === b.lines.length && a.lines.every((l, k) => sameLine(l, b.lines[k])),
+)
 
 /** '26 octobre 2026', between two days: a hairline, the date in its middle. */
 export function DayLine({ iso }: { iso: string }): React.JSX.Element {
