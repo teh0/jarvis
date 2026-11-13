@@ -338,7 +338,9 @@ export default function App(): React.JSX.Element {
                 // Added as it is (a repo already set up): its window; a pass again: the revision; a remake: its
                 // discussion, its first message sent; else the setup.
                 if (then === 'project') navigation.current?.openProject(made.path)
-                else if (then === 'discussion') navigation.current?.startDiscussion(made.path, first, true)
+                // The discussion once the project is in the list: a place whose project isn't known yet goes back Home.
+                else if (then === 'discussion')
+                  void window.atelier.projects().then((l) => (setProjects(l), navigation.current?.startDiscussion(made.path, first, true)))
                 else navigation.current?.openApp(then === 'revise' ? 'revise' : 'setup', made.path)
               }}
             />

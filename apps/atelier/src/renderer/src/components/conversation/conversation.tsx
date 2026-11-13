@@ -28,6 +28,12 @@ export type DiscussionTarget = { project: string; session: string | null; fresh:
 let freshStarted = -1
 
 /**
+ * A fresh discussion's first words to send (a remake's `@copycat`), with the key of the session they go to: kept out of
+ * the screen, which is mounted again as its channel once the session exists, and sent once its thread is drawn.
+ */
+let firstWords: { key: string; text: string } | null = null
+
+/**
  * A discussion or a mission, in its desktop window (langage.md, 'The desktop'): the discussion's session, its
  * conversation, and once it is a mission, the mission's explorer beside it. The window's title bar names it.
  */
@@ -60,9 +66,12 @@ export default function Conversation({
     const path = project.path
     if (target?.fresh && target.n !== freshStarted) {
       freshStarted = target.n
-      // Its first message sent at once (a remake's `@copycat`): given to the session as it starts, never typed again.
-      const first = target.send ? (target.draft ?? '') : ''
-      void window.atelier.newDiscussion(path).then(() => window.atelier.startProjectSession(path, 'discussion', false, first).then(done))
+      void window.atelier.newDiscussion(path).then(() =>
+        window.atelier.startProjectSession(path, 'discussion').then((r) => {
+          done(r)
+          if (r.ok && target.send && target.draft) firstWords = { key: r.key, text: target.draft }
+        }),
+      )
     }
     else if (target?.session) void window.atelier.openDiscussion(path, target.session).then(done)
     else void window.atelier.startProjectSession(path, 'discussion').then(done)
@@ -80,6 +89,14 @@ export default function Conversation({
     if (target?.fresh && target.draft && !target.send && d?.key && d.session) seedDraft([`${d.key}:`, `${d.key}:${d.session}`], target.draft)
     onSession(d?.session || null)
   }, [d?.session])
+
+  useEffect(() => {
+    // Sent once its thread is drawn, as if typed: the thread shows it as the person's, from the first instant.
+    if (!firstWords || !d?.alive || d.key !== firstWords.key) return
+    const { text } = firstWords
+    firstWords = null
+    void window.atelier.chat.send(d.key, text)
+  }, [d])
 
   // The links it gives open in a browser window of the desktop.
   const openInside = (u: string): void => navigation.current?.openUrl(u, target?.project)

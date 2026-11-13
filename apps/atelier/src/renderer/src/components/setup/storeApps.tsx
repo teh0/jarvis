@@ -12,6 +12,16 @@ import { SectionHeader } from '@/components/ui/section-header'
 /** An app pasted: its link, and what the store says of it — read, still being read (undefined), or unknown (null). */
 export type PastedApp = StoreLink & { app?: { name: string; seller: string; icon: string } | null }
 
+/** A link as one reads it: no scheme, its accents decoded. */
+const readable = (url: string): string => {
+  const bare = url.replace(/^https?:\/\//, '')
+  try {
+    return decodeURI(bare)
+  } catch {
+    return bare
+  }
+}
+
 /** The apps are all known to the store: the remake can go on to its folder. */
 export const appsReady = (apps: PastedApp[]): boolean => apps.length > 0 && apps.every((a) => a.app)
 
@@ -81,7 +91,7 @@ export function StoreApps({ apps, onChange, onNext }: { apps: PastedApp[]; onCha
                 <span className={cn('shrink-0 text-sm', a.app === null ? 'text-danger-text' : 'text-muted')}>{a.app === null ? t('tunnel.apps.unknown') : t('tunnel.apps.reading')}</span>
               )}
               <span className="min-w-0 flex-1 truncate text-right font-mono text-xs text-faint" title={a.url}>
-                {a.url.replace(/^https?:\/\//, '')}
+                {readable(a.url)}
               </span>
               <Button variant="quiet" size="icon-xs" aria-label={t('tunnel.code.remove')} title={t('tunnel.code.remove')} onClick={() => onChange((l) => l.filter((x) => x.id !== a.id))}>
                 <X />
