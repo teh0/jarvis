@@ -1,4 +1,4 @@
-// The installer's pages before the project exists: welcome, kind, source, other repos, a prepared repo, a new project's name.
+// The installer's pages before the project exists: welcome, kind, source, other repos, a prepared repo, the apps to remake, a new project's name.
 import { useEffect, useMemo, useState } from 'react'
 import { cn } from 'cn'
 import type { Project } from '../../../../shared/types'
@@ -7,12 +7,14 @@ import { rowStates } from '@/components/ui/row'
 import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'
 import { Input } from '@/components/ui/input'
-import { Book, Folder, FolderOpen, Idea, X } from '@/components/ui/icons'
+import { Book, Folder, FolderOpen, Idea, Smartphone, X } from '@/components/ui/icons'
 import { RelativeTime } from '@/components/ui/misc'
 import { CheckBox, CheckList, CheckRow } from '@/components/ui/check-list'
 import { InstallerButtons, InstallerFrame, type InstallerStep, type StepLook } from '@/components/setup/installer'
 import { JarvisMark } from '@/components/ui/jarvis-mark'
 import { SectionHeader } from '@/components/ui/section-header'
+import { copycatMessage } from '../../../../shared/storeLinks'
+import { appsReady, StoreApps, type PastedApp } from '@/components/setup/storeApps'
 
 type Repo = { path: string; name: string; touchedAt: number; inJarvis: string | null }
 type Chosen = { path: string; name: string; stacks: string[] }
@@ -20,8 +22,10 @@ const home = (p: string): string => p.replace(/^\/Users\/[^/]+/, '~')
 const parentOf = (p: string): string => home(p.slice(0, p.lastIndexOf('/') + 1))
 
 /** Where the installer stands before the project exists: welcome, the kind, then the import's or the creation's pages. */
-type Start = 'welcome' | 'type' | 'source' | 'others' | 'prepared' | 'name'
-type Kind = 'import' | 'create'
+type Start = 'welcome' | 'type' | 'source' | 'others' | 'prepared' | 'apps' | 'name'
+type Kind = 'import' | 'create' | 'copycat'
+/** Each kind's first page after the kind. */
+const FIRST: Record<Kind, Start> = { import: 'source', create: 'name', copycat: 'apps' }
 
 /**
  * The installer's column before the project exists, by kind (Theo, 2026-10-26: go step by step, the three
@@ -32,7 +36,9 @@ function startSteps(kind: Kind | null, at: Start, go: Partial<Record<Start, () =
   const ids: string[] =
     kind === 'create'
       ? ['welcome', 'type', 'name', 'setup', 'end']
-      : prepared
+      : kind === 'copycat'
+        ? ['welcome', 'type', 'apps', 'name', 'end']
+        : prepared
         ? ['welcome', 'type', 'source', 'others', 'prepared', 'end']
         : ['welcome', 'type', 'source', 'others', 'setup', 'end']
   const k = ids.indexOf(at)
@@ -52,13 +58,21 @@ function startSteps(kind: Kind | null, at: Start, go: Partial<Record<Start, () =
  * reading; to create, the project's name and where its folder goes, then the interview. The project made, the same
  * window goes on (`onDone` says to what: the setup, the revision, or the project's window).
  */
-export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (p: Project, then: 'setup' | 'revise' | 'project') => void }): React.JSX.Element {
+export function SetupStart({
+  onClose,
+  onDone,
+}: {
+  onClose: () => void
+  /** the project made, and what comes next; a remake's discussion, with its first message (`@copycat` and the links) */
+  onDone: (p: Project, then: 'setup' | 'revise' | 'project' | 'discussion', first?: string) => void
+}): React.JSX.Element {
   const [page, setPage] = useState<Start>('welcome')
   const [kind, setKind] = useState<Kind | null>(null)
   const [repos, setRepos] = useState<Repo[] | null>(null)
   const [chosen, setChosen] = useState<Chosen[]>([])
   const [prepared, setPrepared] = useState<string[] | null>(null)
   const [place, setPlace] = useState<{ path: string; empty: boolean } | null>(null)
+  const [apps, setApps] = useState<PastedApp[]>([])
   const [error, setError] = useState('')
   const [making, setMaking] = useState(false)
 
@@ -109,12 +123,14 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
     await window.atelier.tunnel.makeRepo(place.path)
     const p = await window.atelier.tunnel.create(place.path, [])
     setMaking(false)
-    if (p) onDone(p, 'setup')
+    // A remake goes on in a discussion, its workflow started by its first message; a creation, in the setup.
+    if (p && kind === 'copycat') onDone(p, 'discussion', copycatMessage(apps))
+    else if (p) onDone(p, 'setup')
     else setError(t('tunnel.failed'))
   }
   // Neutral until the kind is chosen; then 'New project' or 'Import a project'.
   const title = kind === 'create' ? t('assistant.title.new') : kind === 'import' ? t('assistant.title.import') : t('desktop.addProject')
-  const go: Partial<Record<Start, () => void>> = { welcome: () => setPage('welcome'), type: () => setPage('type'), source: () => setPage('source'), others: () => setPage('others') }
+  const go: Partial<Record<Start, () => void>> = { welcome: () => setPage('welcome'), type: () => setPage('type'), source: () => setPage('source'), others: () => setPage('others'), apps: () => setPage('apps') }
   const steps = startSteps(kind, page, go, page === 'prepared')
   // No column before the project exists (Theo, 2026-11-03: steps shown before the folder is even chosen felt odd):
   // these pages take the whole width; the workflow's column comes with the conversation.
@@ -146,18 +162,18 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
 
   if (page === 'type') {
     const next = (): void => {
-      if (kind) setPage(kind === 'create' ? 'name' : 'source')
+      if (kind) setPage(FIRST[kind])
     }
     return (
       <InstallerFrame title={title} steps={steps} column={column} heading={t('tunnel.type.title')} lead={t('tunnel.type.lead')} onEnter={next} onEscape={onClose} buttons={<InstallerButtons onClose={onClose} onBack={() => setPage('welcome')} onNext={next} nextDisabled={!kind} />}>
-        <div role="radiogroup" className="grid grid-cols-2 gap-3">
-          {([['import', FolderOpen], ['create', Idea]] as const).map(([k, Icon]) => (
+        <div role="radiogroup" className="grid grid-cols-3 gap-3">
+          {([['import', FolderOpen], ['create', Idea], ['copycat', Smartphone]] as const).map(([k, Icon]) => (
             <Pressable
               key={k}
               role="radio"
               aria-checked={kind === k}
               onClick={() => setKind(k)}
-              onDoubleClick={() => (setKind(k), setPage(k === 'create' ? 'name' : 'source'))}
+              onDoubleClick={() => (setKind(k), setPage(FIRST[k]))}
               className={cn('flex min-h-45 flex-col gap-3 rounded-card border p-5 text-left transition-colors duration-120', kind === k ? 'border-active bg-surface-highest' : 'border-subtle hover:border-strong')}
             >
               <span className="flex items-center justify-between">
@@ -175,9 +191,18 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
     )
   }
 
+  if (page === 'apps') {
+    const next = (): void => void (appsReady(apps) && setPage('name'))
+    return (
+      <InstallerFrame title={title} steps={steps} column={column} heading={t('tunnel.apps.title')} lead={t('tunnel.apps.lead')} onEnter={next} onEscape={onClose} buttons={<InstallerButtons onClose={onClose} onBack={() => setPage('type')} onNext={next} nextDisabled={!appsReady(apps)} />}>
+        <StoreApps apps={apps} onChange={setApps} onNext={next} />
+      </InstallerFrame>
+    )
+  }
+
   if (page === 'name')
     return (
-      <InstallerFrame title={title} steps={steps} column={column} heading={t('tunnel.name.title')} lead={t('tunnel.name.lead')} onEnter={() => void createHere()} onEscape={onClose} buttons={<InstallerButtons onClose={onClose} onBack={() => setPage('type')} onNext={() => void createHere()} nextDisabled={!place?.empty || making} nextLabel={making ? t('assistant.making') : t('assistant.next')} />}>
+      <InstallerFrame title={title} steps={steps} column={column} heading={t('tunnel.name.title')} lead={t(kind === 'copycat' ? 'tunnel.name.copycatLead' : 'tunnel.name.lead')} onEnter={() => void createHere()} onEscape={onClose} buttons={<InstallerButtons onClose={onClose} onBack={() => setPage(kind === 'copycat' ? 'apps' : 'type')} onNext={() => void createHere()} nextDisabled={!place?.empty || making} nextLabel={making ? t('assistant.making') : t('assistant.next')} />}>
         <div className="flex max-w-[60ch] flex-col gap-3">
           {place && (
             <span className={cn('flex h-11 items-center gap-3 rounded-control border px-3', place.empty ? 'border-active bg-surface-highest' : 'border-danger')}>

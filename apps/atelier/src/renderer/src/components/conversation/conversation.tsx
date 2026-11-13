@@ -18,7 +18,7 @@ import { useTeamView } from './teamNow'
 type SessionState = { key: string; folder: string; session: string; alive: boolean; cwd: string }
 
 /** What the window shows: a project's current discussion, a past one, or a fresh one. `n` makes a repeat count. */
-export type DiscussionTarget = { project: string; session: string | null; fresh: boolean; n: number; /** a fresh one's first words, written in its box */ draft?: string }
+export type DiscussionTarget = { project: string; session: string | null; fresh: boolean; n: number; /** a fresh one's first words, written in its box */ draft?: string; /** those words sent as its first message instead */ send?: boolean }
 
 /**
  * The 'new discussion' already started, by its request's number: coming back to the page
@@ -60,7 +60,9 @@ export default function Conversation({
     const path = project.path
     if (target?.fresh && target.n !== freshStarted) {
       freshStarted = target.n
-      void window.atelier.newDiscussion(path).then(() => window.atelier.startProjectSession(path, 'discussion').then(done))
+      // Its first message sent at once (a remake's `@copycat`): given to the session as it starts, never typed again.
+      const first = target.send ? (target.draft ?? '') : ''
+      void window.atelier.newDiscussion(path).then(() => window.atelier.startProjectSession(path, 'discussion', false, first).then(done))
     }
     else if (target?.session) void window.atelier.openDiscussion(path, target.session).then(done)
     else void window.atelier.startProjectSession(path, 'discussion').then(done)
@@ -75,7 +77,7 @@ export default function Conversation({
 
   useEffect(() => {
     // A fresh discussion's first words, in its box before the channel takes its place: written under its session's keys.
-    if (target?.fresh && target.draft && d?.key && d.session) seedDraft([`${d.key}:`, `${d.key}:${d.session}`], target.draft)
+    if (target?.fresh && target.draft && !target.send && d?.key && d.session) seedDraft([`${d.key}:`, `${d.key}:${d.session}`], target.draft)
     onSession(d?.session || null)
   }, [d?.session])
 

@@ -181,6 +181,8 @@ const atelier = {
     pickEmpty: (): Promise<{ path: string; empty: boolean } | null> => ipcRenderer.invoke('tunnel:pickEmpty'),
     /** Whether a repo was already set up for Jarvis: its `.jarvis/` and the pieces in it. */
     prepared: (path: string): Promise<{ prepared: boolean; pieces: string[] }> => ipcRenderer.invoke('tunnel:prepared', path),
+    /** 'Remake an app': an App Store app by its id — its name, seller and icon (a data address) — or null if unknown. */
+    storeApp: (id: string): Promise<{ id: string; name: string; seller: string; icon: string } | null> => ipcRenderer.invoke('tunnel:storeApp', id),
   },
   /** The setup screen: the setup's state, the map its session draws (project_sketch), a word to it. */
   mission: {
