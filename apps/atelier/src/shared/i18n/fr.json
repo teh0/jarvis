@@ -1475,6 +1475,7 @@
     "waitingLabel": "En attente",
     "waiting_one": "Je le lis à ma prochaine étape",
     "waiting_other": "Je les lis à ma prochaine étape",
+    "interrupt": "Interrompre",
     "interruptToSay_one": "M'interrompre pour me le dire maintenant",
     "interruptToSay_other": "M'interrompre pour me les dire maintenant",
     "remembered": "Mémorisé :",

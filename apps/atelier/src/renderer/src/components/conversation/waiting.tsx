@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { ChatItem, ChatState } from '../../../../shared/chat'
 import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'
+import { StateDot } from '@/components/ui/state-dot'
 import './waiting.css'
 
 type Said = Extract<ChatItem, { kind: 'you' }>
@@ -17,45 +18,45 @@ const LEAVE_MS = 220
 export function Waiting({ s, onInterrupt }: { s: ChatState; onInterrupt?: () => void }): React.JSX.Element | null {
   const leaving = useLeaving(s.waiting)
   if (s.waiting.length === 0 && leaving.length === 0) return null
+  const last = s.waiting.at(-1)
   return (
-    <div className="shrink-0 px-4 pb-1.5" role="status">
-      <div className="flex flex-col gap-1 rounded-control border border-strong bg-surface-high p-1.5">
-        {s.waiting.length > 0 && (
-          <p className="flex min-w-0 flex-wrap items-center gap-x-2 px-1.5 pt-0.5 text-xs">
-            <span className="font-medium text-strong">{t('chatView.waitingLabel')}</span>
-            <span className="text-muted">{t('chatView.waiting', { count: s.waiting.length })}</span>
-            {onInterrupt && (
-              <Button variant="link" size="inline" type="button" onClick={onInterrupt} className="ml-auto text-default hover:underline">
-                {t('chatView.interruptToSay', { count: s.waiting.length })}
-              </Button>
-            )}
-          </p>
-        )}
-        {leaving.map((w) => (
-          <div key={w.id} className="waiting-leave" aria-hidden>
-            <WaitingRow item={w} />
-          </div>
-        ))}
-        {s.waiting.map((w) => (
-          <div key={w.id} className="stream-in">
-            <WaitingRow item={w} />
-          </div>
-        ))}
-      </div>
+    <div className="flex shrink-0 flex-col gap-1 px-4 pb-1.5" role="status">
+      {leaving.map((w) => (
+        <div key={w.id} className="waiting-leave" aria-hidden>
+          <WaitingRow item={w} />
+        </div>
+      ))}
+      {s.waiting.map((w) => (
+        <div key={w.id} className="stream-in">
+          <WaitingRow item={w} count={s.waiting.length} onInterrupt={w === last ? onInterrupt : undefined} />
+        </div>
+      ))}
     </div>
   )
 }
 
-/** One message waiting: its images small, then its words on one line. */
-function WaitingRow({ item }: { item: Said }): React.JSX.Element {
+/**
+ * One message waiting, on one line whatever the width: a quiet dot, its images small, its words, then « En attente »
+ * (why, on hover) and, on the last one, « Interrompre ».
+ */
+function WaitingRow({ item, count = 1, onInterrupt }: { item: Said; count?: number; onInterrupt?: () => void }): React.JSX.Element {
   const words = item.text.replace(/\s+/g, ' ').trim()
   return (
-    <div className="flex min-w-0 items-center gap-2 rounded-control bg-surface-higher px-2.5 py-1.5">
+    <div className="flex h-9 min-w-0 items-center gap-2 rounded-control border border-subtle bg-surface-high pr-1.5 pl-3">
+      <StateDot state="neutral" size="md" pulse />
       {item.images.slice(0, 3).map((src) => (
         <img key={src.slice(-32)} src={src} alt="" draggable={false} className="size-6 shrink-0 rounded-sm border border-muted object-cover" />
       ))}
       {item.images.length > 3 && <span className="shrink-0 text-xs text-muted">+{item.images.length - 3}</span>}
       <span className="min-w-0 flex-1 truncate text-sm text-default">{words || t('chatView.anImage')}</span>
+      <span className="shrink-0 text-xs text-muted" title={t('chatView.waiting', { count })}>
+        {t('chatView.waitingLabel')}
+      </span>
+      {onInterrupt && (
+        <Button variant="ghost" size="sm" type="button" onClick={onInterrupt} title={t('chatView.interruptToSay', { count })} className="shrink-0">
+          {t('chatView.interrupt')}
+        </Button>
+      )}
     </div>
   )
 }

@@ -24,15 +24,15 @@ describe('what waits above the box', () => {
     const { container } = render(<Waiting s={s} onInterrupt={() => undefined} />)
     expect([...container.querySelectorAll('.truncate')].map((x) => x.textContent)).toEqual(['first', 'second'])
     expect(container.querySelectorAll('img')).toHaveLength(1)
-    expect(container.textContent).toContain('Je les lis à ma prochaine étape')
+    expect(container.querySelector('[title="Je les lis à ma prochaine étape"]')).not.toBeNull()
   })
 
   it('lets a read one go', () => {
     const s = chatOf([{ type: 'jarvis', event: 'busy' }, sent('a', 'first')])
     const { container, rerender } = render(<Waiting s={s} />)
-    expect(container.textContent).toContain('Je le lis à ma prochaine étape')
+    expect(container.textContent).toContain('En attente')
     reduceChat(s, { type: 'command_lifecycle', command_uuid: 'a', state: 'started' })
     rerender(<Waiting s={{ ...s }} />)
-    expect(container.textContent).not.toContain('prochaine étape')
+    expect(container.querySelectorAll('.stream-in')).toHaveLength(0)
   })
 })
