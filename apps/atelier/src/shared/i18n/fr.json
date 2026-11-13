@@ -1241,7 +1241,8 @@
     }
   },
   "conversation": {
-    "commands": { "title": "Lancer un workflow" },
+    "older": "Messages précédents",
+    "commands": { "title": "Lancer un workflow", "write": "Écrire @{{name}} dans la zone de saisie" },
     "jarvis": "Jarvis",
     "placeholder": "Envoyer un message dans #{{channel}}",
     "drop": {

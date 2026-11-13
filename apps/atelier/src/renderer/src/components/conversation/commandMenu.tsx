@@ -4,6 +4,7 @@ import { t } from '../../../../shared/i18n'
 import { flowCommands, type FlowCommand } from '../../../../shared/flow'
 import { Rocket } from '@/components/ui/icons'
 import { MENU_LABEL, MENU_PANEL, MENU_ROW } from '@/components/ui/menu'
+import { Pressable } from '@/components/ui/pressable'
 
 /** The workflows one launches from the chat, read once from the files (shared/flow.ts, `flowCommands`). */
 let known: Promise<FlowCommand[]> | null = null
@@ -56,5 +57,25 @@ export function CommandMenu({ commands, lit, onPick, onLight }: { commands: Flow
         </div>
       ))}
     </div>
+  )
+}
+
+/** What a command clicked in a message asks its thread's box (composer.tsx): the command's name, as `detail`. */
+export const COMPOSE = 'jarvis-compose'
+
+/**
+ * A command a message names (`@mission`), as the box offers it: a chip in the accent, its rocket, never mistaken for
+ * code (Theo, 2026-11-13: « mettre plus en valeur la mention de commande quand Jarvis propose de passer en @mission »).
+ * A click writes it at the head of the box, to send with what you add.
+ */
+export function CommandLink({ name }: { name: string }): React.JSX.Element {
+  return (
+    <Pressable
+      onClick={(e) => e.currentTarget.dispatchEvent(new CustomEvent(COMPOSE, { bubbles: true, detail: name }))}
+      title={t('conversation.commands.write', { name })}
+      className="mx-px inline-flex items-center gap-1 rounded-xs bg-accent/18 px-1 align-baseline font-medium whitespace-nowrap text-accent-text transition-colors duration-120 hover:bg-accent/30 [&_svg]:size-3.5"
+    >
+      <Rocket />@{name}
+    </Pressable>
   )
 }

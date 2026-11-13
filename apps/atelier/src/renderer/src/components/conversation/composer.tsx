@@ -13,7 +13,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { draftOf, keepDraft } from './drafts'
 import { InputFrame } from '@/components/ui/input'
 import { Pill } from '@/components/ui/pill'
-import { CommandMenu, commandsFor, useFlowCommands } from './commandMenu'
+import { COMPOSE, CommandMenu, commandsFor, useFlowCommands } from './commandMenu'
 import { imageTag, withoutImage } from '../../../../shared/inlineImages'
 import { Attached } from './composerAttachments'
 
@@ -167,6 +167,17 @@ export function Composer({
     setText(`@${name} `)
     box.current?.focus()
   }
+  // A command clicked in a message of this thread (commandMenu.tsx, `CommandLink`): at the head of what you write.
+  useEffect(() => {
+    const thread = box.current?.closest('[data-thread]')
+    const take = (e: Event): void => {
+      const name = (e as CustomEvent<string>).detail
+      setText((t0) => (t0.startsWith(`@${name}`) ? t0 : `@${name} ${t0}`))
+      box.current?.focus()
+    }
+    thread?.addEventListener(COMPOSE, take)
+    return () => thread?.removeEventListener(COMPOSE, take)
+  }, [])
 
   const ready = text.trim() !== '' || images.length > 0 || files.length > 0
   // A quote chosen: the box takes the focus, to write what goes with it.

@@ -27,4 +27,22 @@ describe('what a conversation names of the board', () => {
   it('leaves what the board has not, and what is part of a word', () => {
     expect(run('APP-99, #3, APP-140 et XAPP-14')).toEqual([{ type: 'text', value: 'APP-99, #3, APP-140 et XAPP-14' }])
   })
+
+  it('makes a workflow command a chip, in the text or as code, and nothing it is not', () => {
+    const commands = buildRefs([], '', ['mission'])
+    const tree = { type: 'root', children: [{ type: 'paragraph', children: [
+      { type: 'text', value: 'Tape @mission ou @missions, pas a@mission. ' },
+      { type: 'inlineCode', value: '@mission' },
+      { type: 'inlineCode', value: '@autre' },
+    ] }] }
+    refsPlugin({ refs: commands })(tree)
+    const chip = { type: 'link', url: 'jarvis://command/mission', children: [{ type: 'text', value: '@mission' }] }
+    expect(tree.children[0].children).toEqual([
+      { type: 'text', value: 'Tape ' },
+      chip,
+      { type: 'text', value: ' ou @missions, pas a@mission. ' },
+      chip,
+      { type: 'inlineCode', value: '@autre' },
+    ])
+  })
 })

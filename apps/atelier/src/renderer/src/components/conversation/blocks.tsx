@@ -5,6 +5,7 @@ import type { ChatItem, ChatState, ToolCall } from '../../../../shared/chat'
 import { t } from '../../../../shared/i18n'
 import type { Refs } from '@/components/conversation/refs'
 import { PrHover, TicketHover } from '@/components/mission/peek'
+import { CommandLink } from '@/components/conversation/commandMenu'
 import { PR_URL } from '@/components/content/webLink'
 import type { Author } from '@/components/conversation/members'
 import { targetOf, editDiff, countLines } from '@/components/conversation/tools'
@@ -90,6 +91,7 @@ export function useLinks(onOpenInside: (url: string) => void): Components {
           {children}
         </a>
       )
+      if (href?.startsWith('jarvis://command/')) return <CommandLink name={href.slice(17)} />
       // A ticket or a PR: what it is, on hover (mission/peek.tsx).
       if (href?.startsWith('jarvis://ticket/')) return <TicketHover id={href.slice(16)}>{link}</TicketHover>
       if (href && PR_URL.test(href)) return <PrHover url={href}>{link}</PrHover>

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { TicketRow } from '../../../../shared/entities'
 import { shortId } from '../../../../shared/format'
+import { useFlowCommands } from './commandMenu'
 
 /**
  * What a conversation names of the board, made links (Theo, 2026-10-21: hovering a ticket's name in
@@ -12,8 +13,10 @@ export type Refs = { re: RegExp; href: Map<string, string> } | null
 
 const escape = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
-export function buildRefs(tickets: readonly TicketRow[], projectName: string): Refs {
+export function buildRefs(tickets: readonly TicketRow[], projectName: string, commands: readonly string[] = []): Refs {
   const href = new Map<string, string>()
+  // A workflow's command (`@mission`), in the text or as code: a chip that writes it in the box (commandMenu.tsx).
+  for (const c of commands) href.set(`@${c}`, `jarvis://command/${c}`)
   for (const t of tickets) {
     const ident = shortId(projectName, t.number)
     if (ident) href.set(ident, `jarvis://ticket/${t.id}`)
@@ -22,7 +25,7 @@ export function buildRefs(tickets: readonly TicketRow[], projectName: string): R
   if (href.size === 0) return null
   // The longest first: 'appwin-infra#46' before a '#46' of the project's own.
   const keys = [...href.keys()].sort((a, b) => b.length - a.length).map(escape)
-  return { re: new RegExp(`(?<![\\w#/-])(${keys.join('|')})(?![\\w-])`, 'g'), href }
+  return { re: new RegExp(`(?<![\\w#/@-])(${keys.join('|')})(?![\\w-])`, 'g'), href }
 }
 
 type Node = { type: string; value?: string; url?: string; children?: Node[] }
@@ -34,6 +37,8 @@ export function refsPlugin({ refs }: { refs: Refs }) {
     const walk = (n: Node): void => {
       if (!n.children || n.type === 'link' || n.type === 'linkReference') return
       n.children = n.children.flatMap((c): Node[] => {
+        const command = c.type === 'inlineCode' && c.value?.startsWith('@') ? refs.href.get(c.value) : undefined
+        if (command) return [{ type: 'link', url: command, children: [{ type: 'text', value: c.value ?? '' }] }]
         if (c.type !== 'text') {
           walk(c)
           return [c]
@@ -55,8 +60,9 @@ export function refsPlugin({ refs }: { refs: Refs }) {
   }
 }
 
-/** A project's refs, read again every few seconds: a ticket created, a PR opened, while you talk. */
+/** A project's refs, read again every few seconds: a ticket created, a PR opened, while you talk; and the commands. */
 export function useRefs(project: string): Refs {
+  const commands = useFlowCommands().map((c) => c.name)
   const [tickets, setTickets] = useState<TicketRow[]>([])
   const [name, setName] = useState('')
   useEffect(() => {
@@ -72,7 +78,7 @@ export function useRefs(project: string): Refs {
     }
   }, [project])
   // The same object while nothing it names changes: the messages already said aren't drawn again.
-  const sig = `${name}|${tickets.map((t) => `${t.id}:${t.number}:${t.prs.map((p) => p.url).join(',')}`).join(';')}`
+  const sig = `${commands.join(',')}|${name}|${tickets.map((t) => `${t.id}:${t.number}:${t.prs.map((p) => p.url).join(',')}`).join(';')}`
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  return useMemo(() => (name ? buildRefs(tickets, name) : null), [sig])
+  return useMemo(() => buildRefs(name ? tickets : [], name, commands), [sig])
 }
