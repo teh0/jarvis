@@ -21,7 +21,8 @@ export type Place =
 /** What the right-hand panel holds, one at a time: a web page, the device, a mission's ticket, a subagent's thread. */
 export type Panel =
   | { kind: 'page'; url: string; project: string; title?: string }
-  | { kind: 'device'; url: string }
+  /** a simulator's stream, or the person's real iPhone (`phone`) */
+  | { kind: 'device'; url: string; phone?: boolean }
   /** a text of the project's foundation (its design's `.md`), read as the conversation reads Markdown */
   | { kind: 'doc'; project: string; file: string; title: string }
   | { kind: 'ticket'; project: string; session: string; ticket: string; label: string }

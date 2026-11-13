@@ -194,6 +194,7 @@ import { loginInBrowser } from './mcpLoginWindow.js'
 import * as accounts from './claudeAccounts.js'
 import { checkLogin, lostAccount, markFound, onLoginChange } from './claudeLogin.js'
 import { startDevice, stopDevices } from './devices.js'
+import { startIphone, stopIphone } from './iphone.js'
 import { gitWatch } from './gitWatch.js'
 
 /** A declared project's sub-projects, as the detection sees them now. */
@@ -1514,6 +1515,25 @@ app.whenReady().then(() => {
         if (d.ok && !q.ticket) toAllWindows('screen:open', { what: 'device', url: d.url, device: d.device, project: q.project, session: q.session })
       })
     }
+    // A session drives the person's iPhone (phone_start, phone_stop): Jarvis starts WDA on it and shows it live.
+    for (const r of pendingScreenRequests('phone')) {
+      markVerdictHandled(r.id)
+      let q: { project?: string; session?: string } = {}
+      try {
+        q = JSON.parse(r.note)
+      } catch {
+        /* the defaults */
+      }
+      void startIphone(join(app.getPath('userData'), 'iphone'), setSetting).then((d) => {
+        answerRequest(r.id, JSON.stringify(d))
+        if (d.ok) toAllWindows('screen:open', { what: 'phone', url: d.viewer, project: q.project, session: q.session })
+      })
+    }
+    for (const r of pendingScreenRequests('phone-stop')) {
+      markVerdictHandled(r.id)
+      stopIphone(setSetting)
+      answerRequest(r.id, JSON.stringify({ ok: true }))
+    }
     // A session puts something in front of the person (screen_open, preview outside a ticket).
     for (const r of pendingScreenRequests('open-screen')) {
       markVerdictHandled(r.id)
@@ -2386,6 +2406,7 @@ app.on('before-quit', () => {
   stopScreenshots()
   stopPhone()
   stopDevices()
+  stopIphone(setSetting)
   // The chats' Claude Code processes go with Jarvis; their conversations stay on disk.
   for (const key of chat.keys()) chat.close(key)
 })

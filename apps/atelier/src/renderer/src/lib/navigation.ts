@@ -13,7 +13,7 @@ export const isProjectTool = (app: string): app is ProjectTool => (PROJECT_TOOLS
 export const navigation: {
   current: null | {
     openUrl: (url: string, project?: string) => void
-    showDevice: (url: string, project?: string) => void
+    showDevice: (url: string, project?: string, phone?: boolean) => void
     /** the design tool, on the project's design file, at its editor's address */
     showDesign?: (url: string, project: string) => void
     /** a mission's ticket */

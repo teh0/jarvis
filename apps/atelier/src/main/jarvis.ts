@@ -89,6 +89,7 @@ export function jarvisRole(d: { projectName: string; job: JarvisJob; hasFoundati
     '  ticket_pr       links a PR to it: Jarvis follows its state and CI',
     'Other screens:',
     "  preview         a web page in Jarvis's browser, beside the conversation;  device   a live simulator or emulator",
+    "  phone_start … phone_stop   the person's real iPhone, live beside the conversation: open an App Store app, read, tap, swipe",
     "  screen_open     a web page you point the person at, in Jarvis's browser",
     "  setup_open      opens the project's setup;  project_sketch   the project's panel beside the setup interview",
     "  project_list    Jarvis's projects",

@@ -124,7 +124,7 @@ export default function Shell({
   // The web pages shown in the panel, to open again from the rail once closed (lib/recentPages.ts); the device's last
   // address, the same way.
   const [pages, setPages] = useState<RecentPage[]>(readPages)
-  const lastDevice = useRef('')
+  const lastDevice = useRef<Panel>({ kind: 'device', url: '' })
   const shown = useRef<Panel | null>(null)
   // A link followed inside the panel (its own change), not a page opened anew: the same entry moves on.
   const followed = useRef(false)
@@ -133,7 +133,7 @@ export default function Shell({
     const inside = followed.current
     shown.current = panel
     followed.current = false
-    if (panel?.kind === 'device' && panel.url) lastDevice.current = panel.url
+    if (panel?.kind === 'device' && panel.url) lastDevice.current = panel
     if (panel?.kind !== 'page') return
     setPages((list) => {
       const next = remember(list, { url: panel.url, title: panel.title ?? '', project: panel.project }, inside && was?.kind === 'page' ? was.url : '')
@@ -178,7 +178,7 @@ export default function Shell({
   useEffect(() => {
     navigation.current = {
       openUrl: (url, project = '') => surface.current.setPanel({ kind: 'page', url, project }),
-      showDevice: (url) => surface.current.setPanel({ kind: 'device', url }),
+      showDevice: (url, _project, phone) => surface.current.setPanel({ kind: 'device', url, ...(phone && { phone }) }),
       // A session that starts drawing: the design opens beside what is on screen (its conversation), never in its place.
       showDesign: (_url, project) => surface.current.openBeside({ kind: 'design', project }),
       openTicket: (project, session, ticket, label) => {
@@ -306,7 +306,7 @@ export default function Shell({
             onPage={(p) => setPanel({ kind: 'page', url: p.url, project: p.project, title: p.title })}
             onNewPage={() => setPanel({ kind: 'page', url: '', project: here ?? '' })}
             device={panel?.kind === 'device'}
-            onDevice={() => setPanel(panel?.kind === 'device' ? null : { kind: 'device', url: lastDevice.current })}
+            onDevice={() => setPanel(panel?.kind === 'device' ? null : lastDevice.current)}
             git={place.kind === 'app' && place.app === 'git'} onGit={() => go({ kind: 'app', app: 'git' })}
             rail={rail} onRail={toggleRail} // folded into a rail of icons: its width alone moves, briefly
           />

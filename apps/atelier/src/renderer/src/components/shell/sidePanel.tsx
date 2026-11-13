@@ -94,7 +94,7 @@ export function SidePanel({ panel, projectName, projects, onChange, onClose }: {
     panel.kind === 'page'
       ? panel.title || (panel.url ? host(panel.url) : t('shell.panel.browser'))
       : panel.kind === 'device'
-        ? t('shell.panel.device')
+        ? t(panel.phone ? 'shell.panel.phone' : 'shell.panel.device')
         : panel.kind === 'doc'
           ? panel.title
           : panel.kind === 'folder'

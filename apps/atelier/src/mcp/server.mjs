@@ -35,6 +35,7 @@ import { seal, SEAL_KEY_SETTING } from '../shared/sealed.mjs'
 import { committedAfterCode, tickBox } from '../shared/planBoxes.mjs'
 import { checkGalleryItem, insertGalleryItem, MAX_GALLERY_BYTES } from '../shared/gallery.mjs'
 import { checkDiscussionTitle, discussionTitle, MAX_DISCUSSION_TITLE } from '../shared/discussionTitle.mjs'
+import { PHONE_TOOL_NAMES, PHONE_TOOLS, phoneTools } from './phone.mjs'
 
 const arg = (name) => {
   const i = process.argv.indexOf(`--${name}`)
@@ -1031,6 +1032,7 @@ const TOOLS = [
       "Sign the person into an MCP server that logs in through the browser (OAuth), from Jarvis, and WAIT: use it when mcp_add or mcp_check returns needs_login, or a server of this session asks for a login. The person gets a card in the conversation with a « sign in » button; the provider's page opens in the person's own browser; Claude Code keeps the login for later sessions. Returns {status: connected|cancelled|failed, tools, message}; connected: the server's tools are usable in this session now.",
     inputSchema: { type: 'object', properties: { name: { type: 'string', description: 'the server, as mcp_list names it' } }, required: ['name'], additionalProperties: false },
   },
+  ...PHONE_TOOLS,
 ]
 
 
@@ -1048,6 +1050,7 @@ const JARVIS_TOOLS = [
   'demo_plan', 'demo_step', 'demo_summary', 'project_sketch', 'mission_read', 'mission_write', 'mission_ticket',
   'release_stages', 'release_record', 'gallery_keep',
   'mcp_list', 'mcp_add', 'mcp_check', 'mcp_remove', 'mcp_login',
+  ...PHONE_TOOL_NAMES,
 ]
 const TOOLS_BY_PHASE = {
   discussion: JARVIS_TOOLS,
@@ -1059,6 +1062,27 @@ const SESSION_TOOLS = TOOLS.filter((o) => ALLOWED.has(o.name))
 
 /** The tools that work on a ticket of this session's mission, named by `ticket`: its steps run in subagents of the brain. */
 const MISSION_TICKET_TOOLS = ['ticket_read', 'plan_write', 'plan_section', 'plan_check', 'demo_plan', 'demo_step', 'demo_summary']
+
+/* The person's iPhone: Jarvis starts its driver (main/iphone.ts) on request, and its address waits in the settings. */
+const phone = phoneTools({
+  setting: (key) => db.prepare('select value from setting where key = ?').get(key)?.value ?? '',
+  request: async (step) => {
+    const { lastInsertRowid: id } = screenRequest(step, JSON.stringify({ project: PROJECT, session: SESSION }))
+    // A first start builds the driver: minutes, not seconds.
+    for (let i = 0; i < 1200; i += 1) {
+      await new Promise((r) => setTimeout(r, 500))
+      const row = db.prepare('select verdict, note from verdict where id = ?').get(id)
+      if (row?.verdict === 'answered') {
+        try {
+          return JSON.parse(row.note)
+        } catch {
+          return { ok: false, reason: row.note }
+        }
+      }
+    }
+    return null
+  },
+})
 
 server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: SESSION_TOOLS }))
 
@@ -1073,6 +1097,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         : `${name} works on a ticket of this session's mission, and this session carries no mission.`,
       true,
     )
+  if (PHONE_TOOL_NAMES.includes(name)) return phone(name, a)
   switch (name) {
     case 'ticket_read': {
       // A mission's ticket: its text and its plan, as its brain and its steps wrote them.

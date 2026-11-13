@@ -147,7 +147,8 @@ export type Usage = {
 export type ScreenRequest = {
   /** 'mission': a ticket's notification, clicked — its mission's page (`project`, `session`) */
   /** 'design': the design tool, started by a session's first call, on the project's file */
-  what: 'url' | 'device' | 'mission' | 'design'
+  /** 'phone': the person's real iPhone, live (main/iphoneViewer.ts) */
+  what: 'url' | 'device' | 'phone' | 'mission' | 'design'
   url?: string
   /** a device's identifier (`device` outside a ticket), for Jarvis to stop it when it quits */
   device?: string
