@@ -15,7 +15,8 @@ exit offer in fitness », and the angle of a new app starts from what works else
 1. **Read every capture of the paywall**: each of its pages, scrolled whole, at 0, 5 and 10 s for its close button,
    and what opened when it was closed — `screens.json` and the images.
 2. **Fill each field of [grid.md](grid.md)** with one of its values. A field you can't see is `unknown`, never `no`.
-   The selected plan is read from the element's state, not guessed from its colour. Prices are copied exactly, with
+   The selected plan is read from the element's state, not guessed from its colour; a close button is often an
+   unlabelled image — look for it on the capture. Prices are copied exactly, with
    their currency.
 3. **Every value points to its screens.** An interpreted value says `"confidence": "inferred"`.
 4. **One paywall, one object**: an app with a paywall at the end of onboarding and another at a locked feature

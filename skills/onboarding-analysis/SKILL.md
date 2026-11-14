@@ -13,7 +13,8 @@ apps compare and the catalogue answers « long onboardings with a quiz in medita
 ## The method
 
 1. **Read every captured screen of the first launch, in order**, up to the paywall or the product's first screen —
-   `screens.json` and the images.
+   `screens.json` and the images. Look at the images: a progress bar, an illustration, a close button often have no
+   element of their own.
 2. **Fill each field of [grid.md](grid.md)** with one of its values. A field you can't see is `unknown`, never `no`.
    A value you interpret (the promise, the commitment devices) says so: `"confidence": "inferred"`.
 3. **Every value points to its screens** (`"screens": ["onboarding/03-goal.png"]`).
