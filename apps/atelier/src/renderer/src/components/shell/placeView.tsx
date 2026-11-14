@@ -98,7 +98,7 @@ export function PlaceView({ place, go, v }: { place: Place; go: (p: Place) => vo
               key={place.kind === 'channel' ? `${project.path}:${place.session}` : `${project.path}:new:${place.n}`}
               projects={v.projects}
               title={place.kind === 'channel' ? channelTitle(project.path, place.session, v) : t('shell.starting')}
-              target={place.kind === 'channel' ? { project: project.path, session: place.session, fresh: false, n: 0 } : { project: project.path, session: null, fresh: true, n: place.n, draft: place.draft }}
+              target={place.kind === 'channel' ? { project: project.path, session: place.session, fresh: false, n: 0 } : { project: project.path, session: null, fresh: true, n: place.n, draft: place.draft, send: place.send }}
               // A fresh discussion becomes its channel once its session exists.
               onSession={(session) => {
                 if (place.kind === 'new' && session) go({ kind: 'channel', project: project.path, session })

@@ -161,7 +161,7 @@ export default function Shell({
 
   const openProject = (path: string): void => go(last.current[path] && projects.some((p) => p.path === path) ? last.current[path] : { kind: 'overview', project: path })
   const openChannel = (path: string, session: string): void => go({ kind: 'channel', project: path, session })
-  const startDiscussion = (path: string, draft?: string): void => go({ kind: 'new', project: path, n: Date.now(), ...(draft ? { draft } : {}) })
+  const startDiscussion = (path: string, draft?: string, send = false): void => go({ kind: 'new', project: path, n: Date.now(), ...(draft ? { draft, send } : {}) })
   const openApp = (app: AppId, path = ''): void => {
     if (app === 'settings') return setSettings(true)
     if (app === 'setup' || app === 'revise') return setSetup({ app, project: path })
@@ -192,7 +192,7 @@ export default function Shell({
           .then((r) => (r.source === 'repo' && r.foundation ? surface.current.openProject(project) : surface.current.openApp('setup', project)))
           .catch(() => surface.current.openProject(project)),
       openMission: (project, session) => surface.current.openChannel(project, session),
-      startDiscussion: (project, draft) => surface.current.startDiscussion(project, draft),
+      startDiscussion: (project, draft, send) => surface.current.startDiscussion(project, draft, send),
       openApp: (app, project) => surface.current.openApp(app, project),
       openAgent: (a) => surface.current.setPanel({ kind: 'agent', ...a }),
       openChanges: (c) => surface.current.setPanel({ kind: 'changes', ...c }), openFolder: (f) => surface.current.setPanel({ kind: 'folder', ...f }),

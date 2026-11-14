@@ -1593,14 +1593,25 @@
       "none": "Aucun dépôt ici. Choisis un autre dossier, ou pars d’un dossier neuf.",
       "inJarvis": "déjà dans Jarvis : {{name}}"
     },
-    "step": { "type": "Type", "source": "Source", "others": "Autres dépôts", "prepared": "Projet déjà préparé", "name": "Emplacement" },
+    "step": { "type": "Type", "source": "Source", "others": "Autres dépôts", "prepared": "Projet déjà préparé", "apps": "Apps", "name": "Emplacement" },
     "type": {
       "title": "Que veux-tu faire ?",
-      "lead": "Jarvis peut prendre en main un projet qui existe déjà sur ton Mac, ou en créer un avec toi depuis zéro.",
+      "lead": "Jarvis peut prendre en main un projet qui existe déjà sur ton Mac, en créer un avec toi depuis zéro, ou refaire une app de l'App Store en mieux.",
       "import": "Importer un projet",
       "importLead": "Un projet déjà commencé, dans un dossier de ton Mac. Je le lis, je te dis ce que j'en comprends, puis on fait l'entretien.",
       "create": "Créer un projet",
-      "createLead": "Un projet neuf. On en parle ensemble, et je pose la première pierre : le dossier, la stack, le squelette."
+      "createLead": "Un projet neuf. On en parle ensemble, et je pose la première pierre : le dossier, la stack, le squelette.",
+      "copycat": "Refaire une app",
+      "copycatLead": "Une ou plusieurs apps existantes, par leurs liens App Store. Je les parcours sur ton iPhone, je trouve ce qu'on peut faire mieux, et je construis la nôtre."
+    },
+    "apps": {
+      "title": "Quelles apps refaire ?",
+      "lead": "Colle le lien App Store de chaque app, une ou plusieurs. Je lis leur fiche pour être sûr qu'on parle des mêmes.",
+      "placeholder": "https://apps.apple.com/fr/app/…/id…",
+      "notLink": "Je ne reconnais pas ce lien : il me faut la page d'une app sur apps.apple.com, qui finit par id et des chiffres.",
+      "chosen": "Les apps",
+      "reading": "Je lis sa fiche…",
+      "unknown": "Je ne trouve pas cette app sur l'App Store."
     },
     "source": {
       "title": "Où est le projet ?",
@@ -1624,6 +1635,7 @@
     "name": {
       "title": "Où créer le projet ?",
       "lead": "Choisis un dossier vide pour le projet, ou crée-le depuis la fenêtre du Mac avec « Nouveau dossier ». Son nom sera celui du projet. La stack, le squelette et tout le reste, on les décide ensemble dans l'entretien.",
+      "copycatLead": "Choisis un dossier vide pour notre app, ou crée-le depuis la fenêtre du Mac avec « Nouveau dossier ». Son nom sera celui du projet. Ensuite, la discussion s'ouvre et je pars sur les apps : leur fiche, leur marché, puis ton iPhone.",
       "pick": "Choisir un dossier vide…",
       "other": "Choisir un autre dossier…",
       "notEmpty": "Ce dossier n'est pas vide. Pour un projet qui existe déjà, reviens en arrière et choisis « Importer un projet »."

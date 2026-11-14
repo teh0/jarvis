@@ -196,6 +196,7 @@ import { checkLogin, lostAccount, markFound, onLoginChange } from './claudeLogin
 import { startDevice, stopDevices } from './devices.js'
 import { startIphone, stopIphone } from './iphone.js'
 import { gitWatch } from './gitWatch.js'
+import { storeApp } from './storeApp.js'
 
 /** A declared project's sub-projects, as the detection sees them now. */
 const scopesOf = (path: string): Scope[] => {
@@ -569,6 +570,8 @@ app.whenReady().then(() => {
     reposCache = null
     return projectOf(primary, slug)
   })
+  /** 'Remake an app': an App Store app by its id, its name and icon read here, not in the window. */
+  ipcMain.handle('tunnel:storeApp', (_e, id: string) => storeApp(id))
 
   ipcMain.handle('projects:remove', (_e, path: string) => {
     forgetProject(path)

@@ -13,7 +13,7 @@ export type Place =
   /** its design: the design tool on the project's file (designPage.tsx) */
   | { kind: 'design'; project: string }
   | { kind: 'channel'; project: string; session: string }
-  | { kind: 'new'; project: string; n: number; /** its first words, written in its box */ draft?: string }
+  | { kind: 'new'; project: string; n: number; /** its first words, written in its box */ draft?: string; /** those words sent at once, not left in the box */ send?: boolean }
   /** in development only: a sample mission in the channel, with its five tickets */
   | { kind: 'sample'; project: string }
   | { kind: 'app'; app: 'consumption' | 'kit' | 'git' }
