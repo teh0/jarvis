@@ -16,6 +16,9 @@
   "skills": [
     "./skills/mission",
     "./skills/copycat",
+    "./skills/app-analysis",
+    "./skills/onboarding-analysis",
+    "./skills/paywall-analysis",
     "./skills/step",
     "./skills/plan",
     "./skills/implement",

@@ -1,0 +1,54 @@
+# A BPMN-like process written in YAML (docs/manifeste-des-workflows.md).
+# step = task · steps = subprocess · next with choices = exclusive gateway
+# each = multi-instance · by = lane (human, jarvis, or an agent) · uses = the skills the task applies
+app-analysis:
+  title: Analyser une app
+  by: jarvis
+  command: true
+  steps:
+    store:
+      title: La fiche du store
+      by: jarvis
+      uses: [app-analysis]
+      next: market
+    market:
+      title: Le marché
+      by: jarvis
+      uses: [app-analysis, research]
+      next: capture
+    capture:
+      title: La capture
+      by: jarvis
+      steps:
+        install:
+          title: Sur ton iPhone
+          when: the app isn't installed on the phone yet
+          by: human
+          next: walk
+        walk:
+          title: Le parcours
+          each: flow
+          by: jarvis
+          uses: [app-analysis]
+          next: { bloqué: unblock }
+        unblock:
+          title: Ce qui me bloque
+          when: the app asks for what the given access can't answer — a code, a payment, a permission only the person gives
+          by: human
+          next: { repris: walk }
+      next: onboarding
+    onboarding:
+      title: L'onboarding
+      by: jarvis
+      uses: [onboarding-analysis]
+      next: paywall
+    paywall:
+      title: Le paywall
+      when: the app shows one
+      by: jarvis
+      uses: [paywall-analysis]
+      next: board
+    board:
+      title: Le tableau des écrans
+      by: jarvis
+      uses: [app-analysis, design]

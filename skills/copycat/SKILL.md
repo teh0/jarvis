@@ -16,11 +16,8 @@ stops the flow four times only: the access, the angle, the stack (in `foundation
 | Step | What it does |
 |---|---|
 | `access` | Asks once for the email and password used to sign up or in on the apps, kept as secrets, never written. |
-| `apps` | Each link's store facts, from Apple's lookup, never scraped. |
-| `market` | Reviews, promises, store pages, prices: what people want, what annoys them, what is missing. |
-| `capture` | The phone walks each app, flow by flow (first launch, sign-up, paywall, core, settings): a capture and the screen's elements each. |
-| `board` | The design tool: a page per app, its screens by flow, in order, annotated. |
-| `angle` | What every app has (the expected minimum), what we leave, what we do better, our promise, price and store page. |
+| `analysis` | Each app analysed (`jarvis:app-analysis`): its store page, its market, walked on the phone, its onboarding and paywall described for the catalogue, its screens on the design tool's board. |
+| `angle` | What every app has (the expected minimum), what we leave, what we do better, our promise, price, onboarding, paywall and store page — the catalogue's other apps of the same kind read too. |
 | `project` | The project's foundation, its brief filled from the angle; the stack asked as for any new project. |
 | `design` | Our own look from real references (`jarvis:design`): never the original's name, logo, images or words. |
 | `build` | Tickets cut, then built one after the other with no gate between them; each batch seen on the simulator. |

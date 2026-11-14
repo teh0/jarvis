@@ -29,6 +29,7 @@ in their language (« Compter les fichiers .js »).
 | `@mission` | something to build that needs a plan, a review or a test the person will run, or that should go on without them; once launched, this session is its brain on every wake and every word of the person, a stop included |
 | `@design` | how the project looks — its direction, brand, tokens and components — worked out with the person, from nothing, a mockup or what the code shows; a redesign too |
 | `@copycat` | existing apps, given by their store links, to remake as a new app that tests their market — from walking them on the phone to the app built |
+| `@app-analysis` | an existing app, given by its store link, walked on the phone and its onboarding and paywall described for the studio's catalogue, with no remake |
 
 **Do it here, or suggest a mission?** Here, when it's small, the person is there, and nothing needs
 fresh eyes: a fix of a few lines, a question, a file to read, a command to run. Otherwise suggest

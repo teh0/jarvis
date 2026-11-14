@@ -41,6 +41,8 @@ describe("Jarvis's workflows", () => {
     expect(names).toContain('mission')
     expect(names).not.toContain('foundation')
     expect(names).not.toContain('foundation-product')
+    // Plugged into @copycat, and launched alone too: it says so.
+    expect(names).toContain('app-analysis')
   })
 })
 

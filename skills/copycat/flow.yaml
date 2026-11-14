@@ -8,44 +8,11 @@ copycat:
     access:
       title: Les accès
       by: human
-      next: apps
-    apps:
-      title: Les apps visées
+      next: analysis
+    analysis:
+      title: L'analyse de chaque app
       each: app
-      by: jarvis
-      uses: [copycat]
-      next: market
-    market:
-      title: Le marché
-      by: jarvis
-      uses: [copycat, research]
-      next: capture
-    capture:
-      title: La capture
-      each: app
-      by: jarvis
-      steps:
-        install:
-          title: Sur ton iPhone
-          when: the app isn't installed on the phone yet
-          by: human
-          next: walk
-        walk:
-          title: Le parcours
-          each: flow
-          by: jarvis
-          uses: [copycat]
-          next: { bloqué: unblock }
-        unblock:
-          title: Ce qui me bloque
-          when: the app asks for what the given access can't answer — a code, a payment, a permission only the person gives
-          by: human
-          next: { repris: walk }
-      next: board
-    board:
-      title: Le tableau des écrans
-      by: jarvis
-      uses: [copycat, design]
+      steps: app-analysis
       next: angle
     angle:
       title: Notre angle

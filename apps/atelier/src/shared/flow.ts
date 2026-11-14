@@ -6,7 +6,7 @@
 import { parse } from 'yaml'
 
 /** The seven keys, and no more: a new one must explain itself in one sentence and answer a real case. */
-export const FLOW_KEYS = ['title', 'steps', 'by', 'uses', 'next', 'each', 'when'] as const
+export const FLOW_KEYS = ['title', 'steps', 'by', 'uses', 'next', 'each', 'when', 'command'] as const
 /** Who does a step when it isn't an agent. */
 export const ACTORS = ['human', 'jarvis'] as const
 
@@ -21,6 +21,8 @@ export type Step = {
   when?: string
   /** Its own steps, in the file's order: a composed step. */
   steps: Step[]
+  /** A top step only: its workflow is launched by its command even where another plugs it in (`command: true`). */
+  command?: boolean
   /** The workflow its steps come from, when `steps` names another skill's `flow.yaml`. */
   flow?: string
 }
@@ -42,6 +44,7 @@ function step(id: string, raw: Record<string, unknown>, load: (skill: string) =>
     next: nextOf(raw.next),
     each: typeof raw.each === 'string' ? raw.each : undefined,
     when: typeof raw.when === 'string' ? raw.when : undefined,
+    ...(raw.command === true && { command: true }),
     steps: [],
   }
   if (typeof raw.steps === 'string') {
@@ -136,12 +139,13 @@ export type FlowCommand = { name: string; title: string; description: string }
 
 /**
  * The workflows one launches by a command (Theo, 2026-11-04: brain suggests them, the person types them): every
- * workflow at the top — written as a skill, plugged into no other —, read from the files, never a list kept by hand.
+ * workflow at the top — written as a skill, plugged into no other, or saying `command: true` (an app's analysis: alone,
+ * or inside @copycat) —, read from the files, never a list kept by hand.
  */
 export function flowCommands(w: Workflows): FlowCommand[] {
   const plugged = new Set(w.flows.flatMap((f) => walkSteps(f).map(({ step }) => step.flow).filter((x): x is string => !!x)))
   return w.flows
-    .filter((f) => !plugged.has(f.id))
+    .filter((f) => !plugged.has(f.id) || f.command)
     .flatMap((f) => {
       const skill = w.skills.find((s) => s.name === f.id)
       return skill ? [{ name: f.id, title: f.title, description: skill.description }] : []
