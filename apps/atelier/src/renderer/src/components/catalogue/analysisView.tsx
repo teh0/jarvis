@@ -1,15 +1,15 @@
-// One app of the catalogue: its analysis whole — who it is, its market, its grids, its screenshots.
-import { useCallback, useEffect, useMemo, useState } from 'react'
+// One app of the catalogue, as the App Store's product page: who it is, its captures by flow, its grids, its market.
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { t, type MessageKey } from '../../../../shared/i18n'
-import { dayOf, ratingText, screensByFlow, withoutTitle, type CatalogueAnalysis, type CatalogueReply, type CatalogueScreen } from '../../../../shared/catalogue'
+import { dayOf, screensByFlow, withoutTitle, type CatalogueAnalysis } from '../../../../shared/catalogue'
+import { leadScreen } from '../../../../shared/catalogueBrowse'
 import { Prose } from '@/components/content/prose'
 import { AppIcon } from '@/components/shell/appIcon'
-import { CatalogueTrouble, StoreIcon } from '@/components/catalogue/catalogueParts'
+import { PhoneShot, StoreIcon } from '@/components/catalogue/catalogueParts'
 import { GridSection } from '@/components/catalogue/gridSection'
 import { Button } from '@/components/ui/button'
 import { ExternalLink } from '@/components/ui/icons'
 import { MediaViewer, type Media } from '@/components/ui/media-viewer'
-import { Facts } from '@/components/ui/misc'
 import { Pressable } from '@/components/ui/pressable'
 import { PageHeader, SectionHeader } from '@/components/ui/section-header'
 import { navigation } from '@/lib/navigation'
@@ -19,32 +19,27 @@ const FLOWS: Record<string, MessageKey> = { 'sign-up': 'catalogue.flow.signUp', 
 const flowName = (flow: string): string => (FLOWS[flow] ? t(FLOWS[flow]) : flow)
 
 /**
- * An analysis as a page one reads, as a project's overview (overview.tsx): its head — the store's icon, the name, its
- * facts —, its market in prose, each grid with its three summary lines and its fields, then its screenshots by flow,
- * phone-shaped; a screenshot, or a field's « 2 captures », opens them in the app's one viewer, from where ← → walks
- * through all of them. Read on opening: the screenshots' links are signed for an hour.
+ * An analysis as a product page (veille 2026-11-15, the Mac App Store's): its head — the store's icon at 80, the name,
+ * the seller, the store's link — over a strip of facts, each a value over its small word; then its captures, a strip per
+ * flow that scrolls sideways; each grid beside its leading capture; its market in prose. Opened on a grid (`focus`, a
+ * paywall's card), it scrolls to it. A capture opens them all in the app's one viewer.
  */
-export function AnalysisView({ id, onBack }: { id: number; onBack: () => void }): React.JSX.Element {
-  const [reply, setReply] = useState<CatalogueReply<CatalogueAnalysis> | null>(null)
+export function AnalysisView({ a, focus, onBack }: { a: CatalogueAnalysis; focus?: number; onBack: () => void }): React.JSX.Element {
   const [shown, setShown] = useState<number | null>(null)
-  const read = useCallback(() => {
-    setReply(null)
-    void window.atelier.catalogue.analysis(id).then(setReply).catch(() => setReply({ ok: false, reason: 'network' }))
-  }, [id])
-  useEffect(read, [read])
-
-  const a = reply?.ok ? reply.data : null
-  const flows = useMemo(() => screensByFlow(a?.screens ?? []), [a])
-  // Every screenshot in the order of the page, for the viewer's ← →.
+  const page = useRef<HTMLDivElement>(null)
+  const flows = useMemo(() => screensByFlow(a.screens), [a])
   const order = flows.flatMap((f) => f.screens)
   const media: Media[] = order.map((s) => {
-    const alt = t('catalogue.screenAlt', { app: a?.name ?? '', flow: flowName(s.flow), n: s.position })
+    const alt = t('catalogue.screenAlt', { app: a.name, flow: flowName(s.flow), n: s.position })
     return { kind: 'image', src: s.url, alt, title: alt, caption: s.file }
   })
   const openFile = (file: string): void => {
     const k = order.findIndex((s) => s.file === file)
     if (k >= 0) setShown(k)
   }
+  useEffect(() => {
+    if (focus !== undefined) page.current?.querySelector(`[data-grid="${focus}"]`)?.scrollIntoView({ block: 'start' })
+  }, [focus])
 
   return (
     <>
@@ -56,33 +51,40 @@ export function AnalysisView({ id, onBack }: { id: number; onBack: () => void })
             {t('desktop.app.catalogue')}
           </Pressable>
         }
-        title={a?.name ?? ''}
+        title={a.name}
       />
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-        {reply === null && <p className="px-8 py-6 text-sm text-muted">{t('catalogue.reading')}</p>}
-        {reply && !reply.ok && <CatalogueTrouble reason={reply.reason} onRetry={read} />}
-        {a && (
-          <div className="mx-auto flex w-full max-w-5xl flex-col gap-8 px-8 pt-8 pb-24">
-            <AnalysisHead a={a} />
-            {a.market && (
-              <section className="flex flex-col gap-3">
-                <SectionHeader>{t('catalogue.market')}</SectionHeader>
-                <Prose text={withoutTitle(a.market)} wrapped className="max-w-[78ch] px-1" />
-              </section>
-            )}
-            {a.grids.map((g, k) => (
-              <GridSection key={k} grid={g} title={gridTitle(a, k)} onScreen={openFile} />
+      <div ref={page} className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+        <div className="mx-auto flex w-full max-w-5xl min-w-0 flex-col gap-10 px-8 pt-8 pb-24">
+          <ProductHead a={a} />
+          <section className="flex min-w-0 flex-col gap-5">
+            {flows.map((f) => (
+              <div key={f.flow} className="flex min-w-0 flex-col gap-2">
+                <h3 className="flex items-baseline gap-2 px-1 heading-sm text-default">
+                  {flowName(f.flow)}
+                  <span className="font-mono text-xs font-normal text-muted tabular-nums">{f.screens.length}</span>
+                </h3>
+                <div className="-mx-8 flex gap-2 overflow-x-auto px-8 pb-2 [scrollbar-width:thin]">
+                  {f.screens.map((s) => (
+                    <Pressable key={s.file} onClick={() => openFile(s.file)} title={s.file} aria-label={t('catalogue.openScreen', { n: s.position })} className="group shrink-0 cursor-zoom-in outline-none">
+                      <PhoneShot screen={s} className="w-32 transition-colors duration-120 group-hover:border-strong group-focus-visible:border-strong" />
+                    </Pressable>
+                  ))}
+                </div>
+              </div>
             ))}
-            {flows.length > 0 && (
-              <section className="flex flex-col gap-3">
-                <SectionHeader count={order.length}>{t('catalogue.screens')}</SectionHeader>
-                {flows.map((f) => (
-                  <FlowScreens key={f.flow} name={flowName(f.flow)} screens={f.screens} onOpen={openFile} />
-                ))}
-              </section>
-            )}
-          </div>
-        )}
+          </section>
+          {a.grids.map((g, k) => (
+            <div key={k} data-grid={k} className="scroll-mt-6">
+              <GridSection grid={g} title={gridTitle(a, k)} lead={leadScreen(g, a.screens)} onScreen={openFile} />
+            </div>
+          ))}
+          {a.market && (
+            <section className="flex flex-col gap-3">
+              <SectionHeader>{t('catalogue.market')}</SectionHeader>
+              <Prose text={withoutTitle(a.market)} wrapped className="max-w-[78ch] px-1" />
+            </section>
+          )}
+        </div>
       </div>
       <MediaViewer items={media} index={shown} onIndex={setShown} />
     </>
@@ -97,51 +99,42 @@ function gridTitle(a: CatalogueAnalysis, k: number): string {
   return paywalls.length > 1 ? t('catalogue.grid.paywallN', { n: paywalls.indexOf(g) + 1 }) : t('catalogue.grid.paywall')
 }
 
-/** Who the app is, as a project's head: its store icon at 48, its name, its facts in mono, its store page at its right. */
-function AnalysisHead({ a }: { a: CatalogueAnalysis }): React.JSX.Element {
+/**
+ * The product page's head: the icon at 80, the name, the seller and category in grey, the store's page at the right;
+ * under them the facts as the App Store's strip — each a value over its small grey word, a hairline between two.
+ */
+function ProductHead({ a }: { a: CatalogueAnalysis }): React.JSX.Element {
+  const r = Number(a.rating)
+  const facts = [
+    a.rating !== null && !Number.isNaN(r) && { value: r.toLocaleString('fr-FR', { maximumFractionDigits: 1 }), word: t('catalogue.fact.rating', { n: (a.ratings ?? 0).toLocaleString('fr-FR') }) },
+    a.category && { value: a.category, word: t('catalogue.fact.category') },
+    a.version && { value: a.version, word: t('catalogue.fact.version') },
+    a.captured_at && { value: dayOf(a.captured_at), word: a.by_login ? t('catalogue.fact.analysed', { login: a.by_login }) : '' },
+    a.country && { value: a.country, word: a.device ?? '' },
+  ].filter((f): f is { value: string; word: string } => !!f)
   return (
-    <header className="flex items-start gap-4">
-      <StoreIcon url={a.icon_url} size="lg" />
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <h1 className="heading-lg text-strong">{a.name}</h1>
-        <p className="truncate text-sm text-muted">{[a.seller, a.category, ratingText(a.rating, a.ratings)].filter(Boolean).join(' · ')}</p>
-        <Facts
-          className="mt-1 flex-wrap"
-          items={[a.version && t('catalogue.version', { version: a.version }), a.country, a.device, dayOf(a.captured_at), a.by_login && t('catalogue.by', { login: a.by_login })]}
-        />
+    <header className="flex flex-col gap-6">
+      <div className="flex items-start gap-5">
+        <StoreIcon url={a.icon_url} size="lg" />
+        <div className="flex min-w-0 flex-1 flex-col gap-1 pt-1">
+          <h1 className="heading-xl text-strong">{a.name}</h1>
+          <p className="truncate text-sm text-muted">{a.seller}</p>
+        </div>
+        {a.url && (
+          <Button variant="secondary" size="sm" onClick={() => a.url && navigation.current?.openUrl(a.url)}>
+            <ExternalLink />
+            {t('catalogue.store')}
+          </Button>
+        )}
       </div>
-      {a.url && (
-        <Button variant="secondary" size="sm" onClick={() => a.url && navigation.current?.openUrl(a.url)}>
-          <ExternalLink />
-          {t('catalogue.store')}
-        </Button>
-      )}
-    </header>
-  )
-}
-
-/** A flow's screenshots: its name and how many, then a thumbnail each, phone-shaped, in their order. */
-function FlowScreens({ name, screens, onOpen }: { name: string; screens: CatalogueScreen[]; onOpen: (file: string) => void }): React.JSX.Element {
-  return (
-    <div className="flex flex-col gap-2 pt-1">
-      <h4 className="flex items-baseline gap-2 px-1 text-xs font-medium text-muted">
-        {name}
-        <span className="font-mono font-normal text-faint tabular-nums">{screens.length}</span>
-      </h4>
-      <ul className="flex flex-wrap gap-2 px-1">
-        {screens.map((s) => (
-          <li key={s.file}>
-            <Pressable
-              onClick={() => onOpen(s.file)}
-              aria-label={t('catalogue.openScreen', { n: s.position })}
-              title={s.file}
-              className="block w-24 cursor-zoom-in overflow-hidden rounded-control border border-muted bg-input outline-none transition-colors duration-120 hover:border-strong focus-visible:ring-2 focus-visible:ring-focus"
-            >
-              <img src={s.url} alt="" loading="lazy" draggable={false} className="aspect-[9/19.5] w-full object-cover object-top" />
-            </Pressable>
-          </li>
+      <dl className="flex min-w-0 divide-x divide-subtle overflow-x-auto border-y border-subtle py-3">
+        {facts.map((f, k) => (
+          <div key={k} className="flex min-w-32 flex-col-reverse items-center gap-0.5 px-4 text-center">
+            <dt className="truncate text-xs text-muted">{f.word}</dt>
+            <dd className="truncate heading-md text-default">{f.value}</dd>
+          </div>
         ))}
-      </ul>
-    </div>
+      </dl>
+    </header>
   )
 }
