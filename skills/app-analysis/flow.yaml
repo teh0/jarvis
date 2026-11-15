@@ -47,6 +47,11 @@ app-analysis:
       when: the app shows one
       by: jarvis
       uses: [paywall-analysis]
+      next: publish
+    publish:
+      title: Dans le catalogue
+      by: jarvis
+      uses: [app-analysis]
       next: board
     board:
       title: Le tableau des écrans

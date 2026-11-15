@@ -19,6 +19,7 @@ never guessed from its store page.
 | `capture` | On the iPhone (`phone_*` tools), from a fresh first launch: first launch and sign-up, onboarding, paywall, core, settings. [walk.md](walk.md) says how. |
 | `onboarding` | `jarvis:onboarding-analysis` on the captured onboarding. |
 | `paywall` | `jarvis:paywall-analysis` on each paywall met. |
+| `publish` | `catalogue_publish` with the app's folder: the studio's catalogue, shared by every Jarvis, gets the analysis and its screens. |
 | `board` | The design tool: a page per app, its screens by flow, in order, each named by what it does. |
 
 ## Where it goes
@@ -30,7 +31,7 @@ screens elsewhere, later, or to another test group.
 
 ## Done when
 
-Every step done or passed with why; the files above written; one paragraph to the person: who the app is for, how
+Every step done or passed with why; the files above written and published; one paragraph to the person: who the app is for, how
 it turns a launch into money, the three things people complain about most.
 
 ## What doesn't bend

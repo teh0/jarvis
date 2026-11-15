@@ -93,7 +93,7 @@ describe('project_sketch, the map a setup draws', () => {
 describe('a discussion, its tools', () => {
   it('offers every Jarvis tool, like any session', async () => {
     const names = (await client.listTools()).tools.map((t) => t.name).sort()
-    expect(names).toEqual(['ask', 'conversation_title', 'demo_plan', 'demo_step', 'demo_summary', 'device', 'gallery_keep', 'mcp_add', 'mcp_check', 'mcp_list', 'mcp_login', 'mcp_remove', 'mission_read', 'mission_ticket', 'mission_write', 'notify', 'phone_alert', 'phone_home', 'phone_open', 'phone_screen', 'phone_start', 'phone_stop', 'phone_swipe', 'phone_tap', 'phone_type', 'plan_check', 'plan_section', 'plan_write', 'preview', 'project_list', 'project_sketch', 'release_record', 'release_stages', 'screen_open', 'secret_list', 'secret_request', 'secret_set', 'setup_open', 'ticket_pr', 'ticket_read'])
+    expect(names).toEqual(['ask', 'catalogue_analysis', 'catalogue_publish', 'catalogue_search', 'conversation_title', 'demo_plan', 'demo_step', 'demo_summary', 'device', 'gallery_keep', 'mcp_add', 'mcp_check', 'mcp_list', 'mcp_login', 'mcp_remove', 'mission_read', 'mission_ticket', 'mission_write', 'notify', 'phone_alert', 'phone_home', 'phone_open', 'phone_screen', 'phone_start', 'phone_stop', 'phone_swipe', 'phone_tap', 'phone_type', 'plan_check', 'plan_section', 'plan_write', 'preview', 'project_list', 'project_sketch', 'release_record', 'release_stages', 'screen_open', 'secret_list', 'secret_request', 'secret_set', 'setup_open', 'ticket_pr', 'ticket_read'])
   })
 
   it('hands an mcp_* call to Jarvis on a row, and gives back its answer as it is', async () => {

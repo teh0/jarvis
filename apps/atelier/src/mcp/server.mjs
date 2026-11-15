@@ -36,6 +36,7 @@ import { committedAfterCode, tickBox } from '../shared/planBoxes.mjs'
 import { checkGalleryItem, insertGalleryItem, MAX_GALLERY_BYTES } from '../shared/gallery.mjs'
 import { checkDiscussionTitle, discussionTitle, MAX_DISCUSSION_TITLE } from '../shared/discussionTitle.mjs'
 import { PHONE_TOOL_NAMES, PHONE_TOOLS, phoneTools } from './phone.mjs'
+import { CATALOGUE_TOOL_NAMES, CATALOGUE_TOOLS, catalogueTools } from './catalogue.mjs'
 
 const arg = (name) => {
   const i = process.argv.indexOf(`--${name}`)
@@ -1033,6 +1034,7 @@ const TOOLS = [
     inputSchema: { type: 'object', properties: { name: { type: 'string', description: 'the server, as mcp_list names it' } }, required: ['name'], additionalProperties: false },
   },
   ...PHONE_TOOLS,
+  ...CATALOGUE_TOOLS,
 ]
 
 
@@ -1051,6 +1053,7 @@ const JARVIS_TOOLS = [
   'release_stages', 'release_record', 'gallery_keep',
   'mcp_list', 'mcp_add', 'mcp_check', 'mcp_remove', 'mcp_login',
   ...PHONE_TOOL_NAMES,
+  ...CATALOGUE_TOOL_NAMES,
 ]
 const TOOLS_BY_PHASE = {
   discussion: JARVIS_TOOLS,
@@ -1084,6 +1087,9 @@ const phone = phoneTools({
   },
 })
 
+/* The studio's catalogue of analysed apps, hosted (apps/catalogue): relative folders are the project's. */
+const catalogue = catalogueTools({ root: () => PROJECT || process.cwd() })
+
 server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: SESSION_TOOLS }))
 
 server.setRequestHandler(CallToolRequestSchema, async (request) => {
@@ -1098,6 +1104,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       true,
     )
   if (PHONE_TOOL_NAMES.includes(name)) return phone(name, a)
+  if (CATALOGUE_TOOL_NAMES.includes(name)) return catalogue(name, a)
   switch (name) {
     case 'ticket_read': {
       // A mission's ticket: its text and its plan, as its brain and its steps wrote them.
