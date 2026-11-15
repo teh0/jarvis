@@ -167,7 +167,7 @@ export default function Shell({
     if (app === 'setup' || app === 'revise') return setSetup({ app, project: path })
     if (path && isProjectTool(app)) return go({ kind: 'tool', project: path, tool: app })
     if (app === 'device') return setPanel({ kind: 'device', url: '' })
-    if (app === 'consumption' || app === 'kit' || app === 'git') return go({ kind: 'app', app })
+    if (app === 'consumption' || app === 'kit' || app === 'git' || app === 'catalogue') return go({ kind: 'app', app })
     // The task manager is gone with the desktop (GLOSSARY.md): Home says what runs.
     go({ kind: 'home' })
   }
@@ -307,7 +307,7 @@ export default function Shell({
             onNewPage={() => setPanel({ kind: 'page', url: '', project: here ?? '' })}
             device={panel?.kind === 'device'}
             onDevice={() => setPanel(panel?.kind === 'device' ? null : lastDevice.current)}
-            git={place.kind === 'app' && place.app === 'git'} onGit={() => go({ kind: 'app', app: 'git' })}
+            onApp={(app) => go({ kind: 'app', app })}
             rail={rail} onRail={toggleRail} // folded into a rail of icons: its width alone moves, briefly
           />
         </div>

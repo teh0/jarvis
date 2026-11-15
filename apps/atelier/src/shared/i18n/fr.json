@@ -1818,7 +1818,7 @@
     "verb": { "question": "Répondre", "demo": "Tester", "release": "Dire oui à la prod" },
     "tokens": { "soon": "La consommation détaillée arrive : par projet, par mission et par agent, jour après jour." },
     "ticket": "Ticket",
-    "app": { "settings": "Réglages", "system": "Système", "tasks": "Gestionnaire des tâches", "foundation": "Fondation", "memory": "Mémoire", "figma": "Figma", "secrets": "Secrets", "mcp": "MCP", "browser": "Navigateur", "device": "Simulateur", "setup": "Ajout d’un projet", "revise": "Révision de la fondation", "trash": "Corbeille", "consumption": "Consommation", "kit": "Kit (développement)", "git": "Git" },
+    "app": { "settings": "Réglages", "system": "Système", "tasks": "Gestionnaire des tâches", "foundation": "Fondation", "memory": "Mémoire", "figma": "Figma", "secrets": "Secrets", "mcp": "MCP", "browser": "Navigateur", "device": "Simulateur", "setup": "Ajout d’un projet", "revise": "Révision de la fondation", "trash": "Corbeille", "consumption": "Consommation", "kit": "Kit (développement)", "git": "Git", "catalogue": "Catalogue" },
     "trashBalloon": "La Corbeille est pleine",
     "trashBalloonLine_one": "{{count}} dossier de travail fini occupe {{size}} : son code est dans main, rien n'y est perdu. Clique ici pour ouvrir la Corbeille.",
     "trashBalloonLine_other": "{{count}} dossiers de travail finis occupent {{size}} : leur code est dans main, rien n'y est perdu. Clique ici pour ouvrir la Corbeille."
@@ -1846,6 +1846,37 @@
       "done_one": "{{count}} ticket livré.",
       "done_other": "{{count}} tickets livrés."
     }
+  },
+  "catalogue": {
+    "yes": "oui",
+    "no": "non",
+    "rating_one": "{{mark}} · {{n}} note",
+    "rating_other": "{{mark}} · {{n}} notes",
+    "reading": "Je lis le catalogue…",
+    "empty": "Le catalogue est vide pour l'instant : une analyse publiée par @app-analysis arrive ici.",
+    "noMatch": "Aucune app ne correspond à ce filtre.",
+    "noCategory": "Sans catégorie",
+    "trouble": {
+      "gh": "GitHub n'est pas connecté sur ce Mac : lance gh auth login dans un terminal, puis réessaie.",
+      "member": "Le catalogue est réservé aux membres de l'organisation Les-Ignobles sur GitHub, et ton compte n'en fait pas partie.",
+      "network": "Je n'arrive pas à joindre le catalogue. Vérifie ta connexion, puis réessaie."
+    },
+    "retry": "Réessayer",
+    "by": "par {{login}}",
+    "version": "version {{version}}",
+    "store": "App Store",
+    "market": "Le marché",
+    "grid": { "onboarding": "Onboarding", "paywall": "Paywall", "paywallN": "Paywall {{n}}" },
+    "summary": { "good": "Ce qui marche", "bad": "Ce qui pêche", "take": "À reprendre" },
+    "none": "aucun",
+    "quote": "« {{quote}} »",
+    "captures_one": "{{count}} capture",
+    "captures_other": "{{count}} captures",
+    "seeCaptures": "Voir les captures de {{field}}",
+    "screens": "Captures",
+    "flow": { "signUp": "Inscription", "onboarding": "Onboarding", "paywall": "Paywall", "core": "Dans l'app" },
+    "screenAlt": "{{app}} · {{flow}} · capture {{n}}",
+    "openScreen": "Voir la capture {{n}} en grand"
   },
   "gitView": {
     "empty": "Aucun projet n'a encore de dépôt git.",

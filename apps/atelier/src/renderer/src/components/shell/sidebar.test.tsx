@@ -18,7 +18,7 @@ const project = { path: '/basta', name: 'Basta' } as Project
 const home = { waiting: [], missions: [] } as unknown as HomeData
 
 const bar = (rail: boolean, over: Partial<React.ComponentProps<typeof Sidebar>> = {}): Record<string, ReturnType<typeof vi.fn>> => {
-  const fns = { onHome: vi.fn(), onProject: vi.fn(), onSearch: vi.fn(), onRail: vi.fn(), go: vi.fn(), onAdd: vi.fn(), onGit: vi.fn() }
+  const fns = { onHome: vi.fn(), onProject: vi.fn(), onSearch: vi.fn(), onRail: vi.fn(), go: vi.fn(), onAdd: vi.fn(), onApp: vi.fn() }
   const place: Place = { kind: 'overview', project: project.path }
   render(
     <Sidebar
@@ -44,8 +44,7 @@ const bar = (rail: boolean, over: Partial<React.ComponentProps<typeof Sidebar>> 
       onNewPage={vi.fn()}
       device={false}
       onDevice={vi.fn()}
-      git={false}
-      onGit={fns.onGit}
+      onApp={fns.onApp}
       rail={rail}
       onRail={fns.onRail}
       {...over}
@@ -74,7 +73,7 @@ describe('useRail', () => {
 describe('Sidebar in its rail', () => {
   it('names every icon for the screen reader and the tooltip, and its button unfolds it', () => {
     const fns = bar(true)
-    for (const name of [t('shell.search'), t('shell.home'), 'Basta', t('shell.overview'), t('shell.group.missions'), t('shell.group.discussions'), t('shell.design'), t('shell.addProject'), t('shell.browser'), t('shell.device'), t('desktop.app.git')])
+    for (const name of [t('shell.search'), t('shell.home'), 'Basta', t('shell.overview'), t('shell.group.missions'), t('shell.group.discussions'), t('shell.design'), t('shell.addProject'), t('shell.browser'), t('shell.device'), t('desktop.app.git'), t('desktop.app.catalogue')])
       expect(screen.getByRole('button', { name })).toBeTruthy()
     // No full rows: the project's name is no text of its own.
     expect(screen.queryByText('Basta')).toBeNull()
@@ -88,6 +87,8 @@ describe('Sidebar in its rail', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Basta' }))
     fireEvent.click(screen.getByRole('button', { name: t('shell.group.missions') }))
     fireEvent.click(screen.getByRole('button', { name: t('shell.search') }))
+    fireEvent.click(screen.getByRole('button', { name: t('desktop.app.catalogue') }))
+    expect(fns.onApp).toHaveBeenCalledWith('catalogue')
     expect(fns.onHome).toHaveBeenCalledOnce()
     expect(fns.onProject).toHaveBeenCalledWith('/basta')
     expect(fns.go).toHaveBeenCalledWith({ kind: 'list', project: '/basta', of: 'missions' })
@@ -96,6 +97,8 @@ describe('Sidebar in its rail', () => {
     cleanup()
     const full = bar(false)
     fireEvent.click(screen.getByRole('button', { name: t('shell.group.missions') }))
+    fireEvent.click(screen.getByRole('button', { name: t('desktop.app.git') }))
+    expect(full.onApp).toHaveBeenCalledWith('git')
     expect(full.go).toHaveBeenCalledWith({ kind: 'list', project: '/basta', of: 'missions' })
     fireEvent.click(screen.getByRole('button', { name: t('shell.collapseBar') }))
     expect(full.onRail).toHaveBeenCalledOnce()

@@ -1,4 +1,4 @@
-import { Activity, Brain, ChartBar, FileText, GitBranch, Globe, Grid, ImageIcon, KeyRound, Palette, Plus, RotateCw, Server, Settings, Smartphone, Tag, type LucideIcon } from '@/components/ui/icons'
+import { Activity, Brain, Catalog, ChartBar, FileText, GitBranch, Globe, Grid, ImageIcon, KeyRound, Palette, Plus, RotateCw, Server, Settings, Smartphone, Tag, type LucideIcon } from '@/components/ui/icons'
 import type { AppId } from '@/lib/navigation'
 
 /** What a screen shows before its name when it belongs to no project: a Carbon icon per screen of Jarvis, a globe for a web page, a tag for a ticket, a palette for the skin. */
@@ -19,6 +19,7 @@ const ICONS: Record<AppIconId, LucideIcon> = {
   consumption: ChartBar,
   kit: Grid,
   git: GitBranch,
+  catalogue: Catalog,
   browser: Globe,
   ticket: Tag,
 }

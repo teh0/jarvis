@@ -14,6 +14,7 @@ import type { DemoRow, DemoStepRow } from '../shared/demo.js'
 import type { HomeData } from '../shared/home.js'
 import type { FigmaAccount, FigmaDisplayState, FigmaFile } from '../shared/figma.js'
 import type { TelegramStatus } from '../shared/telegram.js'
+import type { CatalogueAnalysis, CatalogueApp, CatalogueReply } from '../shared/catalogue.js'
 
 /** A demo attempt, with its steps and each one's duration. */
 export type DemoAttempt = DemoRow & { steps: (DemoStepRow & { duration: number | null })[] }
@@ -535,6 +536,13 @@ const atelier = {
   defaultEditor: (): Promise<string> => ipcRenderer.invoke('open:defaultEditor'),
   setDefaultEditor: (id: string): Promise<void> => ipcRenderer.invoke('open:setDefaultEditor', id),
   copyToClipboard: (text: string): void => ipcRenderer.send('open:copyToClipboard', text),
+
+  /** The studio's catalogue of analysed apps (main/catalogue.ts): the person's GitHub token stays in the main process. */
+  catalogue: {
+    apps: (): Promise<CatalogueReply<CatalogueApp[]>> => ipcRenderer.invoke('catalogue:apps'),
+    /** one analysis whole, its screenshots' links signed for an hour */
+    analysis: (id: number): Promise<CatalogueReply<CatalogueAnalysis>> => ipcRenderer.invoke('catalogue:analysis', id),
+  },
 
   /** Jarvis on the phone (main/telegram.ts): the bot's token (stored encrypted, never read back), on/off, the group. */
   telegram: {
