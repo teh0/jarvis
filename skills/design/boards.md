@@ -8,7 +8,7 @@ designers' boards on Behance and studio case studies (veille of 2026-11-07).
 ## Contents
 
 - The pages · `canvas.json` · Made with care · The moodboard · The screens of its kind · The structure map · A
-  direction
+  direction · The system sheet
 
 ## The pages
 
@@ -62,21 +62,19 @@ What the person judges is the page, at its real size: build it as a designer wou
 
 ## The moodboard: the world
 
-The product's universe, never its screens. One page, 1440 wide, sized to hold it all.
+The product's universe, never its screens. One page, filled from `templates/moodboard.html` (tight bento, the
+default) or `templates/moodboard-aere.html` (photos uncropped, for a calm world); `templates/README.md` says how.
 
 - **8 to 12 images, of the world**: 2–3 places, 2 materials or textures, 2–3 objects, 1–2 people seen
   in their gesture, 1 found piece of print or type. No app screen; the references of screens have
   their own section.
 - **One light, one temperature**: an image that breaks it goes.
-- **One composition**: a tight grid (8–12 px gutters) or an edge-to-edge mosaic in a margin; one
-  hero image on a quarter to a third of the board, two or three medium, the rest small; portrait,
-  landscape and square mixed, every edge on the grid (`object-fit: cover`).
-- **Beside it, at most a fifth of the width**: 3 to 5 flat swatches drawn from the images, each with
-  its hex; at most 2 type specimens (« Aa 012 » and the name).
-- **Words**: the feel's adjectives, a few, set large in the specimen's type; a short title. No
-  paragraph, no caption, no label on an image; sources stay in `moodboard.md`.
-- Ground: off-white, cream or the palette's darkest. Straight edges, no card, border or shadow.
-- Done when images fill at least 85 % of it and it reads as one place, not a gallery.
+- **Scale does the hierarchy**: one hero image on a quarter to a third of the board, two or three medium, the rest
+  small; portrait, landscape and square mixed.
+- **Palette eyedropped from the images**, 3 to 5 swatches with their hex; at most 2 type specimens; the feel's
+  adjectives, a few, set large. A caption is a few words on why the image is here, never what it shows; sources
+  stay in `moodboard.md`.
+- Done when images fill most of it and it reads as one place, not a gallery.
 
 ## The screens of its kind
 
@@ -98,11 +96,14 @@ never the mood.
 ## A direction
 
 - **Its key screen**, a page at the device's width with the direction's tokens, light and dark, each a frame.
-- **Its board, one template filled once per direction**: no slot moves between them. Its name, big, and its
-  number; a strip of 4–8 mood images; 4–5 swatches with hex; the type (title, subtitle, two lines of body, names in
-  small grey); a primary and a secondary button; its adjectives in its own type; what it risks, one or two lines in
-  a corner, apart from the visuals.
+- **Its board**: `templates/direction.html`, filled once per direction, no slot moved between them. Its mood lives
+  in the moodboard, not repeated here.
 - A section per direction holding both; then one section with the key screens side by side, each titled by its
   direction.
 - Done when the directions differ in palette, type and imagery, never in layout, and each can be
   named at a glance.
+
+## The system sheet
+
+`templates/system.html` beside the validated `tokens.json`: it prints its roles, palette, type, measures and
+motion from `tokens.css`; fill only its type samples and components' words. Its dark mode is a second frame.

@@ -14,9 +14,8 @@ mountain-hut booking app, `tokens.json` / `tokens.css`) shows the level expected
 ## Filling
 
 - Link `tokens.css` relative to where the page lands (`../tokens.css` from a sub-folder).
-- **Images**: real photographs of the world, found in the research (direct image URLs, e.g.
-  `images.unsplash.com/photo-…?w=1200&q=80&auto=format`, or files beside the page). Look at each before
-  placing it; crop with `object-position` on what matters. Never an app screen on a moodboard.
+- **Images**: real photographs of the world, found in the research, downloaded beside the page as
+  `../boards.md` says. Look at each before placing it; crop with `object-position` on what matters.
 - **Palette on a moodboard**: eyedropped from the photos shown, each colour saying which photo it comes
   from. The tokens may refine them later; the moodboard stays honest.
 - **Words**: in the person's language, the product's real names, numbers and prices. Captions say why an

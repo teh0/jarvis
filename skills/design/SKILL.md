@@ -15,7 +15,7 @@ How a project looks, settled with the person, so agents can't stray.
 |---|---|
 | `existing` | [existing.md](existing.md) |
 | `structure` | [structure.md](structure.md) |
-| anything shown | [boards.md](boards.md), before the first page |
+| before showing anything | [boards.md](boards.md), `templates/` |
 | `direction/research`, `direction/moodboard` | [research.md](research.md) |
 | `direction/directions`, `choice` | [directions.md](directions.md) |
 | `brand`, `foundations` | [tokens.md](tokens.md) |
