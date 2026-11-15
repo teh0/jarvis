@@ -1,4 +1,4 @@
-// A project's Design page: the design tool on its file, under what `.jarvis/design/` already holds.
+// A project's Design page: the canvas of what `.jarvis/design/` holds, or the design tool on its file.
 import { useEffect, useState } from 'react'
 import type { Project } from '../../../../shared/types'
 import { t } from '../../../../shared/i18n'
@@ -9,6 +9,8 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { PageHeader } from '@/components/ui/section-header'
 import Browser from '@/components/shell/browser'
 import type { Panel } from '@/components/shell/place'
+import { Tabs } from '@/components/ui/tabs'
+import { CanvasPane } from '@/components/canvas/canvasPane'
 
 /**
  * The design tool in the person's language: its own settings (OpenPencil keeps them in the page's storage) get
@@ -36,12 +38,47 @@ const PIECES: ['decisions' | 'moodboard' | 'directions' | 'brand' | 'tokens' | '
   ['components', ['components.md']],
 ]
 
+type View = 'canvas' | 'editor'
+/** The view each project's Design page was left on, for this launch; a session drawing in the tool asks for it. */
+const views = new Map<string, View>()
+const asked = new Set<() => void>()
+/** The project's Design page on the design tool: a session draws there (main/designEditor.ts's relay). */
+export function showDesignEditor(project: string): void {
+  views.set(project, 'editor')
+  for (const f of asked) f()
+}
+
 /**
- * The Design page (Theo, 2026-11-05: « avoir un Design dans le scope du projet »): the design tool — OpenPencil, on
- * `.jarvis/design/design.op` — over the whole page, a canvas needing the room; above it, what the design already
- * holds, each piece opened beside; its own window from the head. A session that draws opens this page.
+ * The Design page (Theo, 2026-11-05: « avoir un Design dans le scope du projet »), on two views: the canvas
+ * (components/canvas/, docs/design/canvas.md) — the pages, images and tokens a session put in `.jarvis/design/`, side by
+ * side —, the default; the design tool — OpenPencil on `.jarvis/design/design.op` — while the design skill still draws
+ * there (Theo, 2026-11-15: « la toile doit rester ultra flexible en fonction de ce que Jarvis crée »).
  */
 export function DesignPage({ project, onOpen }: { project: Project; onOpen: (p: Panel) => void }): React.JSX.Element {
+  const [view, setView] = useState<View>(views.get(project.path) ?? 'canvas')
+  useEffect(() => {
+    const f = (): void => setView(views.get(project.path) ?? 'canvas')
+    asked.add(f)
+    return () => void asked.delete(f)
+  }, [project.path])
+  const choose = (v: View): void => {
+    views.set(project.path, v)
+    setView(v)
+  }
+  const tabs = (
+    <Tabs<View> label={t('canvas.views')} role="radio" value={view} onChange={choose} tabs={[{ id: 'canvas', name: t('canvas.view.canvas') }, { id: 'editor', name: t('canvas.view.editor') }]} />
+  )
+  if (view === 'editor') return <DesignEditor project={project} onOpen={onOpen} tabs={tabs} />
+  return (
+    <>
+      <PageHeader size="shell" mark={<PAGE_ICON.design />} title={t('shell.design')} sub={project.name} right={tabs} />
+      <CanvasPane project={project} onOpen={onOpen} />
+    </>
+  )
+}
+
+/** The design tool over the whole page, a canvas needing the room; above it, what the design already holds, each piece opened beside. */
+function DesignEditor({ project, onOpen, tabs }: { project: Project; onOpen: (p: Panel) => void; tabs: React.ReactNode }): React.JSX.Element {
   const [at, setAt] = useState<{ url: string } | { missing: true } | { failed: true } | null>(null)
   const [files, setFiles] = useState<string[]>([])
   useEffect(() => {
@@ -69,11 +106,14 @@ export function DesignPage({ project, onOpen }: { project: Project; onOpen: (p: 
         title={t('shell.design')}
         sub={project.name}
         right={
-          url && (
-            <Button variant="quiet" size="icon-sm" type="button" onClick={() => void window.atelier.popOut(url, `${t('shell.design')} · ${project.name}`, 'design')} title={t('shell.panel.popOut')} aria-label={t('shell.panel.popOut')}>
-              <PopOut className="size-4" />
-            </Button>
-          )
+          <div className="flex items-center gap-2">
+            {tabs}
+            {url && (
+              <Button variant="quiet" size="icon-sm" type="button" onClick={() => void window.atelier.popOut(url, `${t('shell.design')} · ${project.name}`, 'design')} title={t('shell.panel.popOut')} aria-label={t('shell.panel.popOut')}>
+                <PopOut className="size-4" />
+              </Button>
+            )}
+          </div>
         }
       />
       {pieces.length > 0 && (

@@ -1,0 +1,17 @@
+/* The design canvas (canvasView.tsx). One element moves: the world, by a CSS transform the camera writes directly; its
+   zoom is `--z` and its inverse `--inv`, so labels keep their size on screen as Figma's do. */
+.canvas-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+/* While it moves: one layer for the GPU, pictures in place of live pages. At rest the layer goes, so text redraws sharp. */
+.canvas-moving .canvas-world { will-change: transform; }
+.canvas-moving .canvas-live { visibility: hidden; }
+.canvas-moving, .canvas-grab { cursor: grab; }
+.canvas-dragging { cursor: grabbing; }
+/* A frame's title and note, above and under it, at their size on screen. */
+.canvas-label { position: absolute; left: 0; bottom: 100%; transform-origin: 0 100%; transform: scale(var(--inv)); padding-bottom: 6px; }
+.canvas-note { position: absolute; left: 0; top: 100%; transform-origin: 0 0; transform: scale(var(--inv)); padding-top: 8px; }
+/* A section's title, its foot 28 px above its frames' titles.
+   Very far, it shrinks with the world rather than outgrow the room left above its section (GAP.title). */
+.canvas-section { position: absolute; left: 0; bottom: 0; transform-origin: 0 100%; transform: scale(min(var(--inv), 16)) translateY(-28px); }
+/* From afar, frames' titles and notes would only crowd: the sections' names stay. */
+.canvas-far .canvas-label, .canvas-far .canvas-note, .canvas-far .canvas-section p { display: none; }
+.canvas-live { position: absolute; left: 0; top: 0; border: 0; pointer-events: none; }
