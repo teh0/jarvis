@@ -6,13 +6,18 @@ import { t } from './i18n/index.js'
 import { codeWord, fieldName, screensByFlow, type CatalogueAnalysis, type CatalogueGrid, type CatalogueScreen } from './catalogue.js'
 
 /**
- * The capture that stands for a grid: the first of its own flow its fields point to (a paywall's first capture, the
- * onboarding's first screen), or else its flow's first; null when the analysis has none.
+ * The capture that stands for a grid: one of its own flow its fields point to, or else its flow's first; null when the
+ * analysis has none. An onboarding's is its first screen. A paywall's is its fullest: the walk times its close — a
+ * capture at once, after 5 s, after 10 s (skills/app-analysis/walk.md) —, and the one at once is often caught as the
+ * page fades in, half drawn; the heaviest of the captures its fields point to (the exit offer's aside) is the page
+ * complete. Without weights, its first.
  */
 export function leadScreen(grid: CatalogueGrid, screens: CatalogueScreen[]): CatalogueScreen | null {
   const own = screensByFlow(screens).find((f) => f.flow === grid.kind)?.screens ?? []
-  const named = new Set(Object.values(grid.fields).flatMap((f) => f.screens ?? []))
-  return own.find((s) => named.has(s.file)) ?? own[0] ?? null
+  const named = new Set(Object.entries(grid.fields).flatMap(([k, f]) => (k === 'exit_offer' ? [] : (f.screens ?? []))))
+  const pointed = own.filter((s) => named.has(s.file))
+  if (grid.kind === 'paywall' && pointed.some((s) => s.bytes)) return pointed.reduce((a, b) => ((b.bytes ?? 0) > (a.bytes ?? 0) ? b : a))
+  return pointed[0] ?? own[0] ?? null
 }
 
 /** A tag (`trial:none`) as a chip says it: « Essai : aucun ». */
@@ -74,7 +79,7 @@ export function onboardingFacts(g: CatalogueGrid): string {
   const account = valueOf(g, 'account')
   return [
     typeof length === 'number' && t('catalogue.screensCount', { count: length }),
-    typeof account === 'string' && account !== 'unknown' && t('catalogue.accountWhen', { when: codeWord(account) }),
+    account === 'none' ? t('catalogue.noAccount') : typeof account === 'string' && account !== 'unknown' && t('catalogue.accountWhen', { when: codeWord(account) }),
   ]
     .filter(Boolean)
     .join(' · ')

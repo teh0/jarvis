@@ -31,8 +31,8 @@ export type CatalogueGrid = {
   tags: string[]
 }
 
-/** A screenshot, its link signed for an hour. */
-export type CatalogueScreen = { flow: string; position: number; file: string; url: string }
+/** A screenshot, its link signed for an hour; a paywall's with its weight in bytes when Jarvis could read it (main/catalogue.ts). */
+export type CatalogueScreen = { flow: string; position: number; file: string; url: string; bytes?: number | null }
 
 /** One analysis whole (`GET /analyses/:id`). */
 export type CatalogueAnalysis = Omit<CatalogueApp, 'analysis_id'> & {

@@ -62,6 +62,8 @@ export function CatalogueView(): React.JSX.Element {
   const toggle = (tag: string): void => setTags(tags.includes(tag) ? tags.filter((x) => x !== tag) : [...tags, tag])
   const grids = (k: 'paywall' | 'onboarding'): { a: CatalogueAnalysis; i: number }[] => kept.flatMap((a) => a.grids.flatMap((g, i) => (g.kind === k ? [{ a, i }] : [])))
   const filtered = !!(words.trim() || category || tags.length)
+  // How many each segment holds under the filter: its tab says it, as the App Store's « Voir tout » leads to them.
+  const counts: Record<Segment, number | undefined> = { all: undefined, paywalls: grids('paywall').length, onboardings: grids('onboarding').length, apps: kept.length }
 
   return (
     <ListPage mark={<AppIcon app="catalogue" />} title={t('desktop.app.catalogue')} project="" count={all.length} filter={words} onFilter={setWords}>
@@ -71,7 +73,7 @@ export function CatalogueView(): React.JSX.Element {
       {all.length > 0 && (
         <div className="mx-auto flex w-full max-w-page min-w-0 flex-col gap-8 px-5 pt-4 pb-24">
           <div className="flex min-w-0 flex-col gap-3">
-            <Tabs tabs={SEGMENTS.map((id) => ({ id, name: t(`catalogue.segment.${id}`) }))} value={segment} onChange={setSegment} label={t('catalogue.segment.label')} />
+            <Tabs tabs={SEGMENTS.map((id) => ({ id, name: t(`catalogue.segment.${id}`), count: counts[id] }))} value={segment} onChange={setSegment} label={t('catalogue.segment.label')} />
             <div role="group" aria-label={t('catalogue.filters')} className="flex flex-wrap items-center gap-1.5">
               {categories.map((c) => (
                 <FilterChip key={c} on={category === c} onClick={() => setCategory(category === c ? null : c)}>

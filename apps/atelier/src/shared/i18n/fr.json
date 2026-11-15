@@ -1878,6 +1878,7 @@
     "screensCount_one": "{{count}} écran",
     "screensCount_other": "{{count}} écrans",
     "accountWhen": "compte {{when}}",
+    "noAccount": "sans compte",
     "segment": { "label": "Ce que montre le catalogue", "all": "Tout", "paywalls": "Paywalls", "onboardings": "Onboardings", "apps": "Apps" },
     "seeAll": "Voir tout",
     "filters": "Filtres",

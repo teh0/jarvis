@@ -12,6 +12,16 @@ describe('the capture that stands for a grid', () => {
   it('is the first of its flow its fields point to', () => {
     expect(leadScreen(grid('paywall', { close: { screens: ['paywall/02.png', 'onboarding/01.png'] } }), screens)?.file).toBe('paywall/02.png')
   })
+  it('is a paywall’s heaviest capture its fields point to — the page complete, not caught as it fades in —, the exit offer aside', () => {
+    const timed = [
+      { ...screen('paywall/a.png', 1), bytes: 31_000 },
+      { ...screen('paywall/b.png', 2), bytes: 63_000 },
+      { ...screen('paywall/c.png', 3), bytes: 90_000 },
+    ]
+    const fields = { close: { screens: ['paywall/a.png'] }, trial: { screens: ['paywall/b.png'] }, exit_offer: { screens: ['paywall/c.png'] } }
+    expect(leadScreen(grid('paywall', fields), timed)?.file).toBe('paywall/b.png')
+    expect(leadScreen(grid('paywall', fields), timed.map((s) => ({ ...s, bytes: null })))?.file).toBe('paywall/a.png')
+  })
   it('is its flow’s first otherwise, none without a capture of its flow', () => {
     expect(leadScreen(grid('paywall', {}), screens)?.file).toBe('paywall/01.png')
     expect(leadScreen(grid('onboarding', {}), [screen('core/01.png', 1)])).toBeNull()
@@ -52,6 +62,7 @@ describe('the facts of a card', () => {
   })
   it('say how long an onboarding is and when it asks for the account', () => {
     expect(onboardingFacts(grid('onboarding', { length: { value: 30 }, account: { value: 'before-value' } }))).toBe('30 écrans · compte avant la valeur')
+    expect(onboardingFacts(grid('onboarding', { length: { value: 5 }, account: { value: 'none' } }))).toBe('5 écrans · sans compte')
     expect(onboardingFacts(grid('onboarding', { account: { value: 'unknown' } }))).toBe('')
   })
 })

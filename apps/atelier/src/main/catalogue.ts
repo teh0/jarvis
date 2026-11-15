@@ -31,5 +31,24 @@ async function read<T>(path: string): Promise<CatalogueReply<T>> {
 /** Every app of the catalogue, with its latest analysis. */
 export const catalogueApps = (): Promise<CatalogueReply<CatalogueApp[]>> => read('/apps')
 
-/** One analysis whole, its screenshots' links signed for an hour. */
-export const catalogueAnalysis = (id: number): Promise<CatalogueReply<CatalogueAnalysis>> => read(`/analyses/${Math.trunc(Number(id))}`)
+/** A capture's weight in bytes, read from the bucket's answer to its first byte (the link is signed for a GET); null when unknown. */
+async function weightOf(url: string): Promise<number | null> {
+  try {
+    const res = await fetch(url, { headers: { range: 'bytes=0-0' }, signal: AbortSignal.timeout(5000) })
+    const total = Number(res.headers.get('content-range')?.split('/')[1])
+    await res.body?.cancel()
+    return Number.isFinite(total) && total > 0 ? total : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * One analysis whole, its screenshots' links signed for an hour; each paywall capture with its weight, which tells the
+ * page complete from one caught as it fades in (shared/catalogueBrowse.ts, `leadScreen`).
+ */
+export async function catalogueAnalysis(id: number): Promise<CatalogueReply<CatalogueAnalysis>> {
+  const r = await read<CatalogueAnalysis>(`/analyses/${Math.trunc(Number(id))}`)
+  if (r.ok) await Promise.all(r.data.screens.filter((s) => s.flow === 'paywall').map(async (s) => void (s.bytes = await weightOf(s.url))))
+  return r
+}
