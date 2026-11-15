@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<!-- Board size: 1600 × 1000. Every direction uses this same file: only the slots change, never the layout. -->
+<meta name="viewport" content="width=1600, height=1000">
+<title>Direction — Balisage</title>
+<!-- SLOT fonts: the direction's faces, from Google Fonts. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500;600;700&family=Archivo:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="tokens.css">
+<style>
+/* SLOT direction values: this direction's palette, fonts and radius, as the token roles. Copy them from
+   directions/<name>.tokens.json; write only what differs from tokens.css, or everything when tokens.css
+   does not exist yet. The mock and the details below read ONLY these variables. */
+:root {
+  --color-background: #ffffff;
+  --color-foreground: #0d0e10;
+  --color-card: #f4f5f6;
+  --color-muted-foreground: #50565e;
+  --color-border: #d3d6da;
+  --color-primary: #ffd400;
+  --color-primary-foreground: #0d0e10;
+  --color-secondary: #0d0e10;
+  --color-secondary-foreground: #ffffff;
+  --color-accent: #2a6cb8;
+  --color-success: #1d8a4e;
+  --color-warning: #ecbf00;
+  --font-display: "Archivo Narrow", "Arial Narrow", sans-serif;
+  --font-body: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --radius-md: 4px;
+}
+
+/* ---------- Board chrome: neutral on purpose. Do not restyle it per direction. ---------- */
+:root {
+  --board-ground: #ffffff;
+  --board-ink: #0b0b0b;
+  --board-grey: #6e6e6e;
+  --board-rule: #e3e3e3;
+  --board-sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --board-mono: ui-monospace, "SF Mono", Menlo, monospace;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1600px; height: 1000px; overflow: hidden; }
+body {
+  background: var(--board-ground); color: var(--board-ink);
+  font: 400 12px/1.35 var(--board-sans); -webkit-font-smoothing: antialiased;
+  padding: 36px 40px 40px; display: grid; grid-template-rows: auto 1fr; row-gap: 22px;
+}
+.num { font-family: var(--board-mono); font-size: 11px; }
+.label { color: var(--board-grey); margin-bottom: 10px; display: flex; justify-content: space-between; }
+
+header {
+  display: grid; grid-template-columns: 4fr 5fr 3fr 3fr; column-gap: 10px;
+  padding-bottom: 12px; border-bottom: 1px solid var(--board-rule); align-items: baseline;
+}
+header b { font-weight: 600; font-size: 13px; }
+header span { color: var(--board-grey); }
+header .r { text-align: right; }
+
+main { display: grid; grid-template-columns: 820px 1fr; column-gap: 48px; min-height: 0; }
+
+/* The stage: the key screen on a field of the direction's own colour. */
+.stage { position: relative; background: var(--stage, var(--color-primary)); display: grid; place-items: center; overflow: hidden; }
+.stage .cap { position: absolute; left: 16px; bottom: 14px; color: var(--stage-ink, var(--color-primary-foreground)); opacity: .75; display: flex; gap: 8px; }
+
+/* The phone: a plain body, no gloss, no notch theatre. */
+.phone { width: 390px; height: 844px; transform: scale(.95); border-radius: 54px; background: #0b0b0b; padding: 11px; box-shadow: 0 30px 60px -30px rgba(0,0,0,.45); }
+.screen { width: 100%; height: 100%; border-radius: 44px; overflow: hidden; background: var(--color-background); color: var(--color-foreground); font-family: var(--font-body); position: relative; display: flex; flex-direction: column; }
+
+/* ---------- The mock: reads only the direction's variables. ---------- */
+.status { position: absolute; top: 0; left: 0; right: 0; height: 50px; display: flex; justify-content: space-between; align-items: center; padding: 6px 30px 0 34px; font: 600 16px/1 var(--font-body); color: #fff; z-index: 2; }
+.status .ico { display: flex; gap: 6px; align-items: center; }
+.hero { height: 300px; position: relative; flex: none; }
+.hero img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.hero .back { position: absolute; top: 58px; left: 16px; width: 40px; height: 40px; border-radius: var(--radius-md); background: var(--color-background); display: grid; place-items: center; }
+.hero .save { left: auto; right: 16px; }
+.body { padding: 18px 20px 0; flex: 1; display: flex; flex-direction: column; }
+.over { font: 500 13px/1.2 var(--font-body); color: var(--color-muted-foreground); }
+.name { font: 700 40px/0.95 var(--font-display); letter-spacing: -0.01em; margin-top: 6px; }
+.facts { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
+.alt { font: 700 26px/1 var(--font-display); }
+.alt small { font: 500 14px var(--font-body); color: var(--color-muted-foreground); margin-left: 2px; }
+.tag { display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 22px 0 10px; background: var(--color-primary); color: var(--color-primary-foreground); font: 700 15px/1 var(--font-display); clip-path: polygon(0 0, calc(100% - 13px) 0, 100% 50%, calc(100% - 13px) 100%, 0 100%); }
+.tag span { font: 500 13px var(--font-body); }
+.rows { margin-top: 16px; border-top: 1px solid var(--color-border); }
+.row { display: flex; justify-content: space-between; align-items: baseline; padding: 11px 0; border-bottom: 1px solid var(--color-border); font: 400 15px/1.3 var(--font-body); }
+.row b { font-weight: 600; }
+.row .ok { color: var(--color-success); font-weight: 600; }
+.warn { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; font: 400 13px/1.35 var(--font-body); color: var(--color-muted-foreground); }
+.warn i { flex: none; width: 10px; height: 10px; margin-top: 4px; background: var(--color-warning); }
+.access { margin-top: 18px; }
+.access .h { font: 600 13px/1 var(--font-body); color: var(--color-muted-foreground); margin-bottom: 8px; }
+.way { display: flex; align-items: center; gap: 10px; font: 400 14px/1.2 var(--font-body); margin-top: 7px; }
+.way .tag { flex: none; width: 74px; }
+.cta { margin-top: auto; padding: 12px 20px 30px; }
+.btn { height: 54px; border-radius: var(--radius-md); background: var(--color-primary); color: var(--color-primary-foreground); font: 700 17px/1 var(--font-body); display: flex; align-items: center; justify-content: space-between; padding: 0 18px; }
+.btn.alt2 { background: var(--color-secondary); color: var(--color-secondary-foreground); }
+.cta p { font: 400 12px/1.3 var(--font-body); color: var(--color-muted-foreground); text-align: center; margin-top: 9px; }
+
+/* ---------- The pitch column ---------- */
+.pitch { display: grid; grid-template-rows: auto auto auto 1fr auto; row-gap: 22px; min-height: 0; }
+.title .dn { font: 700 132px/0.82 var(--font-display); letter-spacing: -0.02em; color: var(--color-foreground); margin-top: 6px; }
+.title .idea { font: 400 22px/1.3 var(--font-body); margin-top: 18px; max-width: 600px; color: var(--color-foreground); }
+
+.specs { display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; border-top: 1px solid var(--board-rule); padding-top: 14px; }
+.face { display: flex; align-items: baseline; gap: 14px; }
+.face .aa { font: 700 64px/0.9 var(--font-display); color: var(--board-ink); }
+.face .aa.t { font: 500 64px/0.9 var(--font-body); letter-spacing: -0.02em; }
+.face + .face { margin-top: 10px; }
+.face > span:last-child { color: var(--board-grey); }
+.face span b { display: block; color: var(--board-ink); font-weight: 500; }
+.strip { display: flex; height: 72px; }
+.strip i { flex: var(--f) 1 0; background: var(--c); }
+.keys { display: grid; row-gap: 4px; margin-top: 10px; }
+.keys > span { display: grid; grid-template-columns: 10px 1fr 70px 36px; column-gap: 8px; align-items: center; color: var(--board-grey); }
+.keys i { width: 10px; height: 10px; background: var(--c); box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
+.keys b { color: var(--board-ink); font-weight: 500; }
+.keys .num { color: var(--board-grey); text-align: right; white-space: nowrap; }
+
+.details { display: grid; grid-template-columns: repeat(3, 1fr); column-gap: 12px; border-top: 1px solid var(--board-rule); padding-top: 14px; }
+.d { display: grid; grid-template-rows: 150px auto; row-gap: 8px; }
+.d .pane { background: var(--color-card); display: grid; place-items: center; overflow: hidden; position: relative; }
+.d figcaption { display: flex; gap: 8px; color: var(--board-grey); }
+.d figcaption .num { color: var(--board-ink); }
+.d .tag.big { height: 40px; font-size: 22px; padding: 0 28px 0 14px; clip-path: polygon(0 0, calc(100% - 17px) 0, 100% 50%, calc(100% - 17px) 100%, 0 100%); }
+.d .tag.big span { font-size: 15px; }
+.d .pair { display: grid; gap: 8px; width: 78%; }
+.d .pair .btn { height: 44px; font-size: 15px; justify-content: center; }
+.d .map img { width: 100%; height: 100%; object-fit: cover; display: block; filter: grayscale(1) contrast(1.05) brightness(1.05); opacity: .9; }
+.d .map svg { position: absolute; inset: 0; }
+
+.why { border-top: 1px solid var(--board-rule); padding-top: 14px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; align-self: end; }
+.why p { font: 400 14px/1.45 var(--board-sans); color: var(--board-ink); }
+.why .risk p { color: var(--board-grey); }
+</style>
+</head>
+<body>
+
+<!-- SLOT header: product, « Direction N / total », the direction's name, the date. -->
+<header>
+  <div><b>Halte</b> <span>réserver une nuit en refuge</span></div>
+  <div><span>Direction 02 / 03</span></div>
+  <div><span>Balisage</span></div>
+  <div class="r"><span class="num">15.11.2026</span></div>
+</header>
+
+<main>
+  <!-- SLOT stage: the product's KEY screen (the one that sells it), built in HTML with the variables
+       above, real content of the product (names, numbers, prices), never lorem or « Titre ».
+       Stage ground: the direction's dominant or primary colour (--stage / --stage-ink to override),
+       or a real photo of the world when the direction is about imagery. One screen, one device.
+       For a web product, replace .phone by a 1280-wide browser-less frame scaled to fit. -->
+  <section class="stage">
+    <div class="phone"><div class="screen">
+      <div class="status"><span>9:41</span><span class="ico">
+        <svg width="18" height="12" viewBox="0 0 18 12" fill="#fff"><rect x="0" y="8" width="3" height="4"/><rect x="5" y="5" width="3" height="7"/><rect x="10" y="2" width="3" height="10"/><rect x="15" y="0" width="3" height="12" opacity=".4"/></svg>
+        <svg width="26" height="12" viewBox="0 0 26 12"><rect x=".5" y=".5" width="22" height="11" rx="3" fill="none" stroke="#fff" opacity=".6"/><rect x="2" y="2" width="15" height="8" rx="1.5" fill="#fff"/><rect x="24" y="4" width="2" height="4" fill="#fff" opacity=".6"/></svg>
+      </span></div>
+      <div class="hero">
+        <img src="https://images.unsplash.com/photo-1767556313435-425c24ad6f67?w=800&q=80&auto=format&fit=crop" style="object-position: 30% 62%" alt="">
+        <span class="back"><svg width="10" height="16" viewBox="0 0 10 16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M8 2 2 8l6 6"/></svg></span>
+        <span class="back save"><svg width="14" height="17" viewBox="0 0 14 17" fill="none" stroke="currentColor" stroke-width="2"><path d="M1.5 1.5h11v14L7 11.5l-5.5 4z"/></svg></span>
+      </div>
+      <div class="body">
+        <div class="over">Écrins · refuge gardé · ouvert jusqu'au 20 sept.</div>
+        <div class="name">Refuge de l'Alpe</div>
+        <div class="facts">
+          <span class="alt">2 104<small>m</small></span>
+          <span class="tag">3 h 10 <span>depuis Villar-d'Arène</span></span>
+        </div>
+        <div class="rows">
+          <div class="row"><span>Samedi 21 juin</span><span class="ok">12 places sur 64</span></div>
+          <div class="row"><span>Demi-pension</span><b>58 € / pers.</b></div>
+          <div class="row"><span>Dortoir ou chambre de 4</span><b>2 personnes</b></div>
+        </div>
+        <div class="warn"><i></i>Beau le matin, orages probables après 15 h : partez avant 9 h.</div>
+        <div class="access">
+          <div class="h">Accès</div>
+          <div class="way"><span class="tag">3 h 10</span><span>Villar-d'Arène, parking du Pied du Col</span></div>
+          <div class="way"><span class="tag">1 h 50</span><span>Col d'Arsine, depuis le Casset</span></div>
+        </div>
+      </div>
+      <div class="cta">
+        <div class="btn"><span>Réserver la nuit</span><span>116 €</span></div>
+        <p>Annulation gratuite jusqu'à 3 jours avant</p>
+      </div>
+    </div></div>
+    <div class="cap"><span class="num">A</span>Écran clé — la fiche d'un refuge</div>
+  </section>
+
+  <section class="pitch">
+    <!-- SLOT name and idea: the direction's name (one or two words, in its display face) and its idea in
+         ONE sentence (≤ 16 words) that says what the product feels like, not what it looks like. -->
+    <div class="title">
+      <div class="label"><span class="num">Direction 02</span></div>
+      <div class="dn">Balisage</div>
+      <p class="idea">L'appli se lit comme un panneau jaune au bord du sentier : une heure, une altitude, la suite.</p>
+    </div>
+
+    <!-- SLOT type and colour: the two faces set in themselves with name and job; the palette as one strip
+         whose widths (--f) are each colour's share of a screen — dominant wide, accent narrow. -->
+    <div class="specs">
+      <div>
+        <div class="label"><span>Typographie</span></div>
+        <div class="face"><span class="aa">Aa</span><span><b>Archivo Narrow 700</b>noms, heures, altitudes</span></div>
+        <div class="face"><span class="aa t">Aa</span><span><b>Archivo 400 / 600</b>texte et interface</span></div>
+      </div>
+      <div>
+        <div class="label"><span>Couleur, en proportion</span></div>
+        <div class="strip"><i style="--c:#ffffff; --f:46; box-shadow: inset 0 0 0 1px #e3e3e3"></i><i style="--c:#0d0e10; --f:26"></i><i style="--c:#ffd400; --f:14"></i><i style="--c:#2a6cb8; --f:8"></i><i style="--c:#e2231a; --f:6"></i></div>
+        <div class="keys">
+          <span style="--c:#ffffff"><i></i><b>Neige</b><span class="num">#FFFFFF</span><span class="num">46 %</span></span>
+          <span style="--c:#0d0e10"><i></i><b>Granite</b><span class="num">#0D0E10</span><span class="num">26 %</span></span>
+          <span style="--c:#ffd400"><i></i><b>Signal</b><span class="num">#FFD400</span><span class="num">14 %</span></span>
+          <span style="--c:#2a6cb8"><i></i><b>Glacier</b><span class="num">#2A6CB8</span><span class="num">8 %</span></span>
+          <span style="--c:#e2231a"><i></i><b>Balise</b><span class="num">#E2231A</span><span class="num">6 %</span></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLOT details: 2 or 3 close-ups of what makes this direction itself (a signature component, the
+         button pair, a texture, an icon, a motion still), drawn with the variables. Caption: number + the
+         rule it shows, ≤ 6 words. -->
+    <div class="details">
+      <figure class="d">
+        <div class="pane"><span class="tag big">3 h 10 <span>Lac du Pontet</span></span></div>
+        <figcaption><span class="num">C</span>Le temps de marche, en panneau</figcaption>
+      </figure>
+      <figure class="d">
+        <div class="pane"><div class="pair"><div class="btn">Réserver</div><div class="btn alt2">Voir l'itinéraire</div></div></div>
+        <figcaption><span class="num">D</span>Un seul jaune par écran</figcaption>
+      </figure>
+      <figure class="d">
+        <div class="pane map">
+          <img src="https://images.unsplash.com/photo-1736117703382-8ed6a338c3b9?w=600&q=80&auto=format&fit=crop" alt="">
+          <svg viewBox="0 0 200 150" preserveAspectRatio="none"><path d="M18 128 C 46 112, 52 92, 78 86 S 112 70, 120 52 S 150 30, 176 24" fill="none" stroke="var(--color-accent)" stroke-width="3.5" stroke-linecap="square"/><rect x="170" y="18" width="12" height="12" fill="var(--color-foreground)"/><rect x="13" y="123" width="10" height="10" fill="var(--color-background)" stroke="var(--color-foreground)" stroke-width="2"/></svg>
+        </div>
+        <figcaption><span class="num">E</span>La trace en bleu glacier</figcaption>
+      </figure>
+    </div>
+
+    <div></div>
+
+    <!-- SLOT why and risk: why this direction fits THIS product and its people (2–3 sentences, tied to
+         the research), then what it risks (1 sentence). No marketing words. -->
+    <div class="why">
+      <div><div class="label"><span>Pourquoi</span></div><p>On réserve un refuge la veille, souvent dehors, fatigué, au soleil ou à la frontale. Le code des sentiers est déjà connu de tous : on le reprend tel quel, chiffres en grand, une couleur pour agir.</p></div>
+      <div class="risk"><div class="label"><span>Ce qu'elle risque</span></div><p>Trop sec pour qui cherche l'envie de partir : les photos devront porter le rêve, l'interface jamais.</p></div>
+    </div>
+  </section>
+</main>
+
+</body>
+</html>

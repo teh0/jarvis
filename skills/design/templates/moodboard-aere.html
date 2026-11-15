@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<!-- Board size: 1600 × 1000. Keep it; the canvas sizes the frame from this line. -->
+<meta name="viewport" content="width=1600, height=1000">
+<title>Moodboard aéré</title>
+<!-- SLOT fonts: the candidate face(s) of the specimen, from Google Fonts — from the research, never a default. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500;700&family=Archivo:wght@400;600&display=swap">
+<link rel="stylesheet" href="tokens.css">
+<style>
+/* ---------- Board chrome: neutral on purpose. Never restyle it per project. ---------- */
+:root {
+  --board-ground: #ffffff;
+  --board-ink: #0b0b0b;
+  --board-grey: #6e6e6e;
+  --board-rule: #e3e3e3;
+  --board-sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --board-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  /* SLOT specimen faces. */
+  --spec-display: "Archivo Narrow", sans-serif;
+  --spec-text: "Archivo", sans-serif;
+}
+[data-ground="dark"] { --board-ground: #0b0b0b; --board-ink: #f2f2f2; --board-grey: #8f8f8f; --board-rule: #262626; }
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1600px; height: 1000px; overflow: hidden; }
+body {
+  background: var(--board-ground); color: var(--board-ink);
+  font: 400 12px/1.35 var(--board-sans); -webkit-font-smoothing: antialiased;
+  padding: 32px 40px 36px; display: grid; grid-template-rows: auto 1fr; row-gap: 28px;
+}
+.num, .hex { font-family: var(--board-mono); font-size: 11px; }
+
+header { display: grid; grid-template-columns: 4fr 5fr 3fr 3fr; column-gap: 10px; align-items: baseline; }
+header b { font-weight: 600; font-size: 13px; }
+header span { color: var(--board-grey); }
+header .r { text-align: right; }
+
+main { display: grid; grid-template-columns: 1fr 300px; column-gap: 56px; min-height: 0; }
+
+/* The table: columns of unequal width, staggered; each photo at ITS OWN ratio (no crop), air around. */
+.table { display: grid; grid-template-columns: var(--cols, 400px 380px 1fr); column-gap: 44px; align-items: start; min-height: 0; }
+.col { display: grid; row-gap: 26px; }
+figure { display: grid; row-gap: 7px; }
+figure img { width: 100%; aspect-ratio: var(--r); object-fit: cover; display: block; background: var(--board-rule); }
+figcaption { display: flex; gap: 8px; color: var(--board-grey); }
+figcaption .num { color: var(--board-ink); flex: none; }
+
+/* Side: intent, swatches as large tiles with their hex, specimen. */
+aside { display: grid; grid-template-rows: auto 1fr auto; row-gap: 28px; min-height: 0; }
+.label { color: var(--board-grey); margin-bottom: 10px; display: flex; justify-content: space-between; }
+.intent p { font: 700 40px/0.98 var(--spec-display); letter-spacing: -0.01em; }
+.intent small { display: block; margin-top: 12px; color: var(--board-grey); font-size: 12px; }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; align-content: start; }
+.tile { background: var(--c); color: var(--t, #fff); height: 74px; padding: 8px 10px; display: flex; flex-direction: column; justify-content: space-between; }
+.tile.wide { grid-column: span 2; height: 96px; }
+.tile b { font: 600 12px/1 var(--board-sans); }
+.tile .hex { font-size: 15px; align-self: flex-end; }
+.tile .from { font: 400 10px/1 var(--board-mono); opacity: .7; }
+.tile .row { display: flex; justify-content: space-between; align-items: flex-end; }
+.spec { border-top: 1px solid var(--board-rule); padding-top: 10px; }
+.spec .glyphs { font: 700 84px/0.85 var(--spec-display); letter-spacing: -0.02em; }
+.spec .line { font: 400 14px/1.4 var(--spec-text); margin-top: 10px; }
+.spec .meta { display: flex; justify-content: space-between; color: var(--board-grey); margin-top: 8px; }
+</style>
+</head>
+<body>
+
+<!-- SLOT header: product, what the board is, its number, the date. -->
+<header>
+  <div><b>Halte</b> <span>réserver une nuit en refuge</span></div>
+  <div><span>Moodboard — le monde, pas les écrans</span></div>
+  <div><span class="num">Planche 01 bis</span></div>
+  <div class="r"><span class="num">15.11.2026</span></div>
+</header>
+
+<main>
+  <!-- SLOT images: 6 to 9 real photographs of the product's world, three columns of unequal width
+       (--cols), each column pushed down a little more than the one before (margin-top), so bottoms end
+       unevenly and air shows. Each <img> gets --r = its own width/height ratio: it is never cropped.
+       The biggest image first, in the widest column. One light, one temperature.
+       Caption: number + ONE line (≤ 60 characters) on why it is here — what it gives the product.
+       Never an app screen, an illustration drawn for the board, a gradient or a grey box. -->
+  <section class="table">
+    <div class="col">
+      <figure><img style="--r: 0.8" src="https://images.unsplash.com/photo-1767556313435-425c24ad6f67?w=900&q=80&auto=format" alt=""><figcaption><span class="num">01</span>Un toit sous les crêtes : on vend une nuit là-haut</figcaption></figure>
+      <figure><img style="--r: 1.504" src="https://images.unsplash.com/photo-1736117704452-46670dd0c81f?w=900&q=80&auto=format" alt=""><figcaption><span class="num">04</span>La carte : la précision tient lieu de décor</figcaption></figure>
+    </div>
+    <div class="col" style="margin-top: 40px">
+      <figure><img style="--r: 1.695" src="https://images.unsplash.com/photo-1758916922363-76af7878d582?w=900&q=80&auto=format" alt=""><figcaption><span class="num">02</span>Départ à 4 h : lisible dans le noir, d'un pouce ganté</figcaption></figure>
+      <figure><img style="--r: 1.77" src="https://images.unsplash.com/photo-1652125681931-9499489a25f5?w=900&q=80&auto=format" alt=""><figcaption><span class="num">03</span>Le panneau : l'heure, pas les kilomètres</figcaption></figure>
+      <figure><img style="--r: 1.333" src="https://images.unsplash.com/photo-1755794522247-46c534b6c59f?w=900&q=80&auto=format" alt=""><figcaption><span class="num">06</span>Le refuge tel qu'il est, sans mise en scène</figcaption></figure>
+    </div>
+    <div class="col" style="margin-top: 168px">
+      <figure><img style="--r: 1.504" src="https://images.unsplash.com/photo-1655619482573-886e73511549?w=700&q=80&auto=format" alt=""><figcaption><span class="num">05</span>Le balisage : deux couleurs suffisent</figcaption></figure>
+      <figure><img style="--r: 1.504" src="https://images.unsplash.com/photo-1783081312236-82cc1126d761?w=700&q=80&auto=format" alt=""><figcaption><span class="num">07</span>L'arête à l'aube : la récompense, jamais en filtre</figcaption></figure>
+    </div>
+  </section>
+
+  <aside>
+    <!-- SLOT intent: the feel in one sentence of 4 to 9 words, in the candidate display face; under it,
+         the 2–4 adjectives, plain. -->
+    <div class="intent">
+      <div class="label"><span>Intention</span></div>
+      <p>Lisible comme un panneau, franc comme un gardien.</p>
+      <small>Net, froid, utile. Jamais douillet.</small>
+    </div>
+
+    <!-- SLOT palette: 4–6 colours EYEDROPPED from the photos above, the most present first and wide;
+         each tile: its name in the product's words, its hex, the photo it comes from. -->
+    <div>
+      <div class="label"><span>Couleurs tirées des images</span><span class="num">5</span></div>
+      <div class="tiles">
+        <div class="tile wide" style="--c:#101f23"><b>Ardoise</b><div class="row"><span class="from">07</span><span class="hex">#101F23</span></div></div>
+        <div class="tile" style="--c:#9da5b8; --t:#0b0b0b"><b>Brume</b><div class="row"><span class="from">07</span><span class="hex">#9DA5B8</span></div></div>
+        <div class="tile" style="--c:#4e669f"><b>Nuit</b><div class="row"><span class="from">02</span><span class="hex">#4E669F</span></div></div>
+        <div class="tile" style="--c:#dbac26; --t:#0b0b0b"><b>Signal</b><div class="row"><span class="from">03</span><span class="hex">#DBAC26</span></div></div>
+        <div class="tile" style="--c:#f6424f"><b>Frontale</b><div class="row"><span class="from">02</span><span class="hex">#F6424F</span></div></div>
+      </div>
+    </div>
+
+    <!-- SLOT type: the candidate face set in itself — a real figure or word of the product, then one real
+         line (never a pangram), then its name and job. -->
+    <div class="spec">
+      <div class="glyphs">3 h 10</div>
+      <div class="line">Refuge gardé jusqu'au 20 septembre. 12 places ce soir, départ conseillé avant 7 h.</div>
+      <div class="meta"><span>Archivo Narrow 700 · Archivo 400</span><span>titres · texte</span></div>
+    </div>
+  </aside>
+</main>
+
+</body>
+</html>
