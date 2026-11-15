@@ -1,0 +1,792 @@
+{
+  "version": "0.8.5",
+  "name": "tidepool",
+  "themes": {
+    "Mode": [
+      "light",
+      "dark"
+    ]
+  },
+  "variables": {
+    "--lagoon-500": {
+      "type": "color",
+      "value": "#1F8A93"
+    },
+    "--lagoon-700": {
+      "type": "color",
+      "value": "#14626A"
+    },
+    "--lagoon-300": {
+      "type": "color",
+      "value": "#38C6D1"
+    },
+    "--sand-50": {
+      "type": "color",
+      "value": "#FAF6EE"
+    },
+    "--sand-100": {
+      "type": "color",
+      "value": "#F3EBDC"
+    },
+    "--sand-300": {
+      "type": "color",
+      "value": "#E2D3B6"
+    },
+    "--ink-900": {
+      "type": "color",
+      "value": "#16202A"
+    },
+    "--ink-950": {
+      "type": "color",
+      "value": "#0D141B"
+    },
+    "--ink-600": {
+      "type": "color",
+      "value": "#4A5866"
+    },
+    "--coral-500": {
+      "type": "color",
+      "value": "#E8674A"
+    },
+    "--background": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#FAF6EE",
+          "theme": {
+            "Mode": "light"
+          }
+        },
+        {
+          "value": "#0D141B",
+          "theme": {
+            "Mode": "dark"
+          }
+        }
+      ]
+    },
+    "--foreground": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#16202A",
+          "theme": {
+            "Mode": "light"
+          }
+        },
+        {
+          "value": "#F3EBDC",
+          "theme": {
+            "Mode": "dark"
+          }
+        }
+      ]
+    },
+    "--card": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#FFFFFF",
+          "theme": {
+            "Mode": "light"
+          }
+        },
+        {
+          "value": "#16202A",
+          "theme": {
+            "Mode": "dark"
+          }
+        }
+      ]
+    },
+    "--muted": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#F3EBDC",
+          "theme": {
+            "Mode": "light"
+          }
+        },
+        {
+          "value": "#1E2A36",
+          "theme": {
+            "Mode": "dark"
+          }
+        }
+      ]
+    },
+    "--muted-foreground": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#4A5866",
+          "theme": {
+            "Mode": "light"
+          }
+        },
+        {
+          "value": "#A9B4BF",
+          "theme": {
+            "Mode": "dark"
+          }
+        }
+      ]
+    },
+    "--primary": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#14626A",
+          "theme": {
+            "Mode": "light"
+          }
+        },
+        {
+          "value": "#38C6D1",
+          "theme": {
+            "Mode": "dark"
+          }
+        }
+      ]
+    },
+    "--primary-foreground": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#FFFFFF",
+          "theme": {
+            "Mode": "light"
+          }
+        },
+        {
+          "value": "#0D141B",
+          "theme": {
+            "Mode": "dark"
+          }
+        }
+      ]
+    },
+    "--accent": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#E8674A",
+          "theme": {
+            "Mode": "light"
+          }
+        },
+        {
+          "value": "#E8674A",
+          "theme": {
+            "Mode": "dark"
+          }
+        }
+      ]
+    },
+    "--border": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#E2D3B6",
+          "theme": {
+            "Mode": "light"
+          }
+        },
+        {
+          "value": "#2A3846",
+          "theme": {
+            "Mode": "dark"
+          }
+        }
+      ]
+    },
+    "--radius": {
+      "type": "number",
+      "value": 14
+    },
+    "--space": {
+      "type": "number",
+      "value": 8
+    }
+  },
+  "pages": [
+    {
+      "id": "p1",
+      "name": "Directions",
+      "children": [
+        {
+          "type": "frame",
+          "id": "n23",
+          "name": "Réserver un créneau",
+          "x": 0,
+          "y": 0,
+          "width": 390,
+          "height": 844,
+          "layout": "none",
+          "cornerRadius": 0,
+          "fill": [
+            {
+              "type": "solid",
+              "color": "$--background"
+            }
+          ],
+          "children": [
+            {
+              "type": "text",
+              "id": "n1",
+              "name": "Réserver",
+              "x": 20,
+              "y": 64,
+              "width": "fit_content",
+              "height": "fit_content",
+              "content": "Réserver",
+              "fontFamily": "Fraunces",
+              "fontSize": 28,
+              "fontWeight": 600,
+              "fill": [
+                {
+                  "type": "solid",
+                  "color": "$--foreground"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "id": "n2",
+              "name": "Initiation · 45 € · acom",
+              "x": 20,
+              "y": 104,
+              "width": "fit_content",
+              "height": "fit_content",
+              "content": "Initiation · 45 € · acompte 15 €",
+              "fontFamily": "Inter",
+              "fontSize": 15,
+              "fontWeight": 400,
+              "fill": [
+                {
+                  "type": "solid",
+                  "color": "$--muted-foreground"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "n4",
+              "name": "tide-strip",
+              "x": 20,
+              "y": 136,
+              "width": 350,
+              "height": 64,
+              "layout": "none",
+              "cornerRadius": 14,
+              "fill": [
+                {
+                  "type": "solid",
+                  "color": "$--muted"
+                }
+              ],
+              "children": [
+                {
+                  "type": "text",
+                  "id": "n3",
+                  "name": "Marée haute 10 h 42 · ho",
+                  "x": 14,
+                  "y": 22,
+                  "width": "fit_content",
+                  "height": "fit_content",
+                  "content": "Marée haute 10 h 42 · houle 0,8 m · vent 9 nœuds",
+                  "fontFamily": "Inter",
+                  "fontSize": 14,
+                  "fontWeight": 500,
+                  "fill": [
+                    {
+                      "type": "solid",
+                      "color": "$--foreground"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "n8",
+              "name": "slot",
+              "x": 20,
+              "y": 224,
+              "width": 350,
+              "height": 84,
+              "layout": "none",
+              "cornerRadius": 14,
+              "fill": [
+                {
+                  "type": "solid",
+                  "color": "$--card"
+                }
+              ],
+              "children": [
+                {
+                  "type": "text",
+                  "id": "n5",
+                  "name": "Sam. 16 nov. — 9 h 00",
+                  "x": 16,
+                  "y": 14,
+                  "width": "fit_content",
+                  "height": "fit_content",
+                  "content": "Sam. 16 nov. — 9 h 00",
+                  "fontFamily": "Inter",
+                  "fontSize": 17,
+                  "fontWeight": 600,
+                  "fill": [
+                    {
+                      "type": "solid",
+                      "color": "$--foreground"
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "n6",
+                  "name": "Initiation en groupe",
+                  "x": 16,
+                  "y": 40,
+                  "width": "fit_content",
+                  "height": "fit_content",
+                  "content": "Initiation en groupe",
+                  "fontFamily": "Inter",
+                  "fontSize": 15,
+                  "fontWeight": 400,
+                  "fill": [
+                    {
+                      "type": "solid",
+                      "color": "$--foreground"
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "n7",
+                  "name": "3 places · marée montant",
+                  "x": 16,
+                  "y": 60,
+                  "width": "fit_content",
+                  "height": "fit_content",
+                  "content": "3 places · marée montante",
+                  "fontFamily": "Inter",
+                  "fontSize": 13,
+                  "fontWeight": 400,
+                  "fill": [
+                    {
+                      "type": "solid",
+                      "color": "$--muted-foreground"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "n12",
+              "name": "slot",
+              "x": 20,
+              "y": 320,
+              "width": 350,
+              "height": 84,
+              "layout": "none",
+              "cornerRadius": 14,
+              "fill": [
+                {
+                  "type": "solid",
+                  "color": "$--card"
+                }
+              ],
+              "children": [
+                {
+                  "type": "text",
+                  "id": "n9",
+                  "name": "Sam. 16 nov. — 11 h 00",
+                  "x": 16,
+                  "y": 14,
+                  "width": "fit_content",
+                  "height": "fit_content",
+                  "content": "Sam. 16 nov. — 11 h 00",
+                  "fontFamily": "Inter",
+                  "fontSize": 17,
+                  "fontWeight": 600,
+                  "fill": [
+                    {
+                      "type": "solid",
+                      "color": "$--foreground"
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "n10",
+                  "name": "Cours particulier",
+                  "x": 16,
+                  "y": 40,
+                  "width": "fit_content",
+                  "height": "fit_content",
+                  "content": "Cours particulier",
+                  "fontFamily": "Inter",
+                  "fontSize": 15,
+                  "fontWeight": 400,
+                  "fill": [
+                    {
+                      "type": "solid",
+                      "color": "$--foreground"
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "n11",
+                  "name": "1 place · houle 0,8 m",
+                  "x": 16,
+                  "y": 60,
+                  "width": "fit_content",
+                  "height": "fit_content",
+                  "content": "1 place · houle 0,8 m",
+                  "fontFamily": "Inter",
+                  "fontSize": 13,
+                  "fontWeight": 400,
+                  "fill": [
+                    {
+                      "type": "solid",
+                      "color": "$--muted-foreground"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "n16",
+              "name": "slot",
+              "x": 20,
+              "y": 416,
+              "width": 350,
+              "height": 84,
+              "layout": "none",
+              "cornerRadius": 14,
+              "fill": [
+                {
+                  "type": "solid",
+                  "color": "$--card"
+                }
+              ],
+              "children": [
+                {
+                  "type": "text",
+                  "id": "n13",
+                  "name": "Dim. 17 nov. — 10 h 00",
+                  "x": 16,
+                  "y": 14,
+                  "width": "fit_content",
+                  "height": "fit_content",
+                  "content": "Dim. 17 nov. — 10 h 00",
+                  "fontFamily": "Inter",
+                  "fontSize": 17,
+                  "fontWeight": 600,
+                  "fill": [
+                    {
+                      "type": "solid",
+                      "color": "$--foreground"
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "n14",
+                  "name": "Enfants 7–12 ans",
+                  "x": 16,
+                  "y": 40,
+                  "width": "fit_content",
+                  "height": "fit_content",
+                  "content": "Enfants 7–12 ans",
+                  "fontFamily": "Inter",
+                  "fontSize": 15,
+                  "fontWeight": 400,
+                  "fill": [
+                    {
+                      "type": "solid",
+                      "color": "$--foreground"
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "n15",
+                  "name": "5 places · marée basse",
+                  "x": 16,
+                  "y": 60,
+                  "width": "fit_content",
+                  "height": "fit_content",
+                  "content": "5 places · marée basse",
+                  "fontFamily": "Inter",
+                  "fontSize": 13,
+                  "fontWeight": 400,
+                  "fill": [
+                    {
+                      "type": "solid",
+                      "color": "$--muted-foreground"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "n18",
+              "name": "cta",
+              "x": 20,
+              "y": 700,
+              "width": 350,
+              "height": 52,
+              "layout": "none",
+              "cornerRadius": 14,
+              "fill": [
+                {
+                  "type": "solid",
+                  "color": "$--primary"
+                }
+              ],
+              "children": [
+                {
+                  "type": "text",
+                  "id": "n17",
+                  "name": "Réserver ce créneau",
+                  "x": 96,
+                  "y": 15,
+                  "width": "fit_content",
+                  "height": "fit_content",
+                  "content": "Réserver ce créneau",
+                  "fontFamily": "Inter",
+                  "fontSize": 17,
+                  "fontWeight": 600,
+                  "fill": [
+                    {
+                      "type": "solid",
+                      "color": "$--primary-foreground"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "n22",
+              "name": "tab-bar",
+              "x": 0,
+              "y": 770,
+              "width": 390,
+              "height": 74,
+              "layout": "none",
+              "cornerRadius": 0,
+              "fill": [
+                {
+                  "type": "solid",
+                  "color": "$--card"
+                }
+              ],
+              "children": [
+                {
+                  "type": "text",
+                  "id": "n19",
+                  "name": "Cours",
+                  "x": 44,
+                  "y": 14,
+                  "width": "fit_content",
+                  "height": "fit_content",
+                  "content": "Cours",
+                  "fontFamily": "Inter",
+                  "fontSize": 11,
+                  "fontWeight": 600,
+                  "fill": [
+                    {
+                      "type": "solid",
+                      "color": "$--primary"
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "n20",
+                  "name": "Mes réservations",
+                  "x": 130,
+                  "y": 14,
+                  "width": "fit_content",
+                  "height": "fit_content",
+                  "content": "Mes réservations",
+                  "fontFamily": "Inter",
+                  "fontSize": 11,
+                  "fontWeight": 500,
+                  "fill": [
+                    {
+                      "type": "solid",
+                      "color": "$--muted-foreground"
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "n21",
+                  "name": "Compte",
+                  "x": 300,
+                  "y": 14,
+                  "width": "fit_content",
+                  "height": "fit_content",
+                  "content": "Compte",
+                  "fontFamily": "Inter",
+                  "fontSize": 11,
+                  "fontWeight": 500,
+                  "fill": [
+                    {
+                      "type": "solid",
+                      "color": "$--muted-foreground"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "n30",
+          "name": "Ma journée (moniteur)",
+          "x": 470,
+          "y": 0,
+          "width": 390,
+          "height": 844,
+          "layout": "none",
+          "cornerRadius": 0,
+          "fill": [
+            {
+              "type": "solid",
+              "color": "$--background"
+            }
+          ],
+          "children": [
+            {
+              "type": "text",
+              "id": "n24",
+              "name": "Ma journée",
+              "x": 20,
+              "y": 64,
+              "width": "fit_content",
+              "height": "fit_content",
+              "content": "Ma journée",
+              "fontFamily": "Fraunces",
+              "fontSize": 28,
+              "fontWeight": 600,
+              "fill": [
+                {
+                  "type": "solid",
+                  "color": "$--foreground"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "id": "n25",
+              "name": "Sam. 16 nov. · 4 cours",
+              "x": 20,
+              "y": 104,
+              "width": "fit_content",
+              "height": "fit_content",
+              "content": "Sam. 16 nov. · 4 cours",
+              "fontFamily": "Inter",
+              "fontSize": 15,
+              "fontWeight": 400,
+              "fill": [
+                {
+                  "type": "solid",
+                  "color": "$--muted-foreground"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "n29",
+              "name": "lesson",
+              "x": 20,
+              "y": 140,
+              "width": 350,
+              "height": 96,
+              "layout": "none",
+              "cornerRadius": 14,
+              "fill": [
+                {
+                  "type": "solid",
+                  "color": "$--card"
+                }
+              ],
+              "children": [
+                {
+                  "type": "text",
+                  "id": "n26",
+                  "name": "9 h 00 — Initiation",
+                  "x": 16,
+                  "y": 14,
+                  "width": "fit_content",
+                  "height": "fit_content",
+                  "content": "9 h 00 — Initiation",
+                  "fontFamily": "Inter",
+                  "fontSize": 17,
+                  "fontWeight": 600,
+                  "fill": [
+                    {
+                      "type": "solid",
+                      "color": "$--foreground"
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "n27",
+                  "name": "Léa, Tom, Inès · débutan",
+                  "x": 16,
+                  "y": 42,
+                  "width": "fit_content",
+                  "height": "fit_content",
+                  "content": "Léa, Tom, Inès · débutants",
+                  "fontFamily": "Inter",
+                  "fontSize": 15,
+                  "fontWeight": 400,
+                  "fill": [
+                    {
+                      "type": "solid",
+                      "color": "$--foreground"
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "n28",
+                  "name": "Planches 8'0 ×2, 7'6 ×1",
+                  "x": 16,
+                  "y": 66,
+                  "width": "fit_content",
+                  "height": "fit_content",
+                  "content": "Planches 8'0 ×2, 7'6 ×1",
+                  "fontFamily": "Inter",
+                  "fontSize": 13,
+                  "fontWeight": 400,
+                  "fill": [
+                    {
+                      "type": "solid",
+                      "color": "$--muted-foreground"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "children": []
+}

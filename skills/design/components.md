@@ -2,10 +2,10 @@
 
 ## Les composants
 
-First a **sheet**: one page with every element in the chosen style — buttons, fields, selects,
+First a **sheet**: a page with every element in the chosen style — buttons, fields, selects,
 toggles, a card, a list row, a badge, a tab bar or a header, an empty state, an error, a loading
-state — each in every state (default, hover or pressed, focus, disabled, error), light and dark, bound to
-the tokens as the foundations are. Then the
+state — each in every state (default, hover or pressed, focus, disabled, error), light and dark, every value
+from `tokens.css`. Then the
 components in the code, on the project's own library (shadcn, SwiftUI views…), using roles only. A
 project with code: its repeated pieces become components and its raw values become roles, page by page,
 each change shown.
@@ -22,7 +22,7 @@ script to the person; write what came back in `design.md`, and what it changes.
 ## La remise au code
 
 - the check: a lint that refuses raw values (colours, sizes, radii) in the code, and the generated theme
-  compared with the tokens — both run with the tests;
+  compared with `tokens.json` — both run with the tests;
 - a line in `.jarvis/guardrails.md`: the code uses the tokens' roles, a new value is a new token;
 - a styleguide page in the app (in development only) rendering the components from the code;
 - a fresh agent (`investigator`) reads `.jarvis/design/` and lists what it would have to guess to build a

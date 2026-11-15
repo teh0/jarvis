@@ -17,10 +17,10 @@ Look at every image you keep (fetch it, read it); a description you didn't check
 
 ## Le moodboard
 
-`.jarvis/design/moodboard.md`, one line per reference: the image (its URL, or the file in
-`moodboard/`), where it comes from, and **what you take from it** (« the faded sand grounds », « type
-set big and calm »). Then two boards, as `boards.md` composes them: the moodboard, the world only;
-the screens of its kind, apart. Show both.
+`.jarvis/design/moodboard.md`, one line per reference: the image's file (downloaded beside the board), the
+page it comes from, and **what you take from it** (« the faded sand grounds », « type set big and calm »). Then
+two sections on the canvas, as `boards.md` composes them: the moodboard, the world only; the screens of its kind,
+apart. Show both.
 
 Then draw from it 4–5 adjectives for how the product should feel to use (« calm, precise, warm »):
 everyday words the person could say of it themselves, never a visual choice under a name of your own. Ask
