@@ -20,7 +20,7 @@ never guessed from its store page.
 | `onboarding` | `jarvis:onboarding-analysis` on the captured onboarding. |
 | `paywall` | `jarvis:paywall-analysis` on each paywall met. |
 | `publish` | `catalogue_publish` with the app's folder: the studio's catalogue, shared by every Jarvis, gets the analysis and its screens. |
-| `board` | The design tool: a page per app, its screens by flow, in order, each named by what it does. |
+| `board` | The design canvas: the app's screens copied into `.jarvis/design/apps/<app-slug>/`, a section per flow added to `canvas.json` (as `jarvis:design` lays it out, the sections already there kept), in order, each frame titled by what it does. |
 
 ## Where it goes
 
