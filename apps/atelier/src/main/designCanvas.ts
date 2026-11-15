@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import { basename, dirname, extname, join, relative, resolve, sep } from 'node:path'
 import { buildCanvas, kindOf, type AssetFile, type DesignCanvas } from '../shared/canvas.js'
 import { declaredProjects } from './db.js'
+import { githubSlug } from './projects.js'
 import { imageSize, pageSize } from './assetSize.js'
 import { tokensToCss } from './designTokens.js'
 import { SHEET_WIDTH, tokenSheet } from './tokenSheet.js'
@@ -110,8 +111,16 @@ const TYPES: Record<string, string> = {
   '.otf': 'font/otf',
 }
 
+/** Each project's GitHub repo, read once: the screen names a project by it (projects.ts `read`), the base may not. */
+const repoOf = new Map<string, string | null>()
+const repoSlug = (path: string): string | null => {
+  if (!repoOf.has(path)) repoOf.set(path, githubSlug(path))
+  return repoOf.get(path)!
+}
+
 /** The project a URL names by its slug, if Jarvis knows it: nothing else on the disk is served. */
-const knownProject = (slug: string): string | null => declaredProjects().find((p) => p.slug === slug)?.path ?? null
+const knownProject = (slug: string): string | null =>
+  declaredProjects().find((p) => p.slug === slug || repoSlug(p.path) === slug)?.path ?? null
 
 /**
  * `atelier://design/<slug>/<path>`: a file of the project's design; a `tokens.css` not written yet is derived from the
@@ -120,7 +129,7 @@ const knownProject = (slug: string): string | null => declaredProjects().find((p
  */
 export function designResponse(u: URL): Response {
   const [slug, ...rest] = u.pathname.split('/').filter(Boolean)
-  const project = slug ? knownProject(slug) : null
+  const project = slug ? knownProject(decodeURIComponent(slug)) : null
   if (!project) return new Response('', { status: 404 })
   const dir = dirOf(project)
   const file = resolve(dir, rest.map(decodeURIComponent).join('/') || 'tokens.json')

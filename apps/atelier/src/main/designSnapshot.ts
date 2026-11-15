@@ -44,8 +44,12 @@ async function draw(w: BrowserWindow, job: Job): Promise<boolean> {
   const size = { width: Math.floor(job.width * k), height: Math.floor(job.height * k) }
   w.setContentSize(size.width, size.height)
   w.webContents.setZoomFactor(k)
+  let status = 0
+  const answered = (_e: unknown, _url: string, code: number): void => void (status = code)
+  w.webContents.once('did-navigate', answered)
   await Promise.race([w.loadURL(job.url), sleep(TIMEOUT).then(() => Promise.reject(new Error('timeout')))])
-  if (w.isDestroyed()) return false
+  // A page the server didn't find draws white: kept, it would stand for the page until the page changes.
+  if (w.isDestroyed() || status >= 400) return false
   w.webContents.setZoomFactor(k)
   await Promise.race([w.webContents.executeJavaScript(SETTLED), sleep(5000)])
   await sleep(120)

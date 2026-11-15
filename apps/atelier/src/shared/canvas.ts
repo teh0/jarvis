@@ -161,4 +161,4 @@ export function boundsOf(sections: CanvasSection[]): { x: number; y: number; wid
 
 /** Where the screen loads a frame: its file, or the token sheet drawn from that `tokens.json`; the stamp makes a change a new address. */
 export const frameUrl = (slug: string, f: Pick<CanvasFrame, 'file' | 'kind' | 'stamp'>): string =>
-  `atelier://${f.kind === 'tokens' ? 'design-sheet' : 'design'}/${slug}/${f.file.split('/').map(encodeURIComponent).join('/')}?v=${f.stamp}`
+  `atelier://${f.kind === 'tokens' ? 'design-sheet' : 'design'}/${encodeURIComponent(slug)}/${f.file.split('/').map(encodeURIComponent).join('/')}?v=${f.stamp}`
