@@ -176,6 +176,7 @@ export function SidePanel({ panel, projectName, projects, onChange, onClose }: {
             url={panel.url}
             // The iPhone is Jarvis's own page of the phone, not a site: no address bar, at the panel's size.
             bare={panel.kind === 'device' && panel.phone}
+            width={panel.kind === 'page' ? panel.width : undefined}
             ticket={`discussion:${panel.kind === 'page' ? panel.project : panel.kind}`.replace(/[^a-z0-9-]/gi, '-').slice(0, 80)}
             // A new address drops the last one's title: the page's own comes with it (a jump inside the page keeps it).
             onNavigate={(url) => onChange({ ...panel, url, ...(panel.kind === 'page' && url.split('#')[0] !== panel.url.split('#')[0] && { title: '' }) })}

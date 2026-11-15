@@ -10,7 +10,7 @@ export type Place =
   /** a project's missions or discussions, as a list (conversationList.tsx) */
   | { kind: 'list'; project: string; of: 'missions' | 'discussions' }
   | { kind: 'tool'; project: string; tool: ProjectTool }
-  /** its design: the design tool on the project's file (designPage.tsx) */
+  /** its design: the canvas of what `.jarvis/design/` holds (designPage.tsx) */
   | { kind: 'design'; project: string }
   | { kind: 'channel'; project: string; session: string }
   | { kind: 'new'; project: string; n: number; /** its first words, written in its box */ draft?: string; /** those words sent at once, not left in the box */ send?: boolean }
@@ -20,7 +20,7 @@ export type Place =
 
 /** What the right-hand panel holds, one at a time: a web page, the device, a mission's ticket, a subagent's thread. */
 export type Panel =
-  | { kind: 'page'; url: string; project: string; title?: string }
+  | { kind: 'page'; url: string; project: string; title?: string; /** the width the page is made for (a design's frame) */ width?: number }
   /** a simulator's stream, or the person's real iPhone (`phone`) */
   | { kind: 'device'; url: string; phone?: boolean }
   /** a text of the project's foundation (its design's `.md`), read as the conversation reads Markdown */

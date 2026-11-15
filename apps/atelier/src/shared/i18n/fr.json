@@ -152,15 +152,29 @@
     "startIos": "Lancer le simulateur iOS",
     "startAndroid": "Android"
   },
-  "designPage": {
-    "pieces": "Ce que contient le design du projet",
-    "piece": {
-      "decisions": "Décisions",
-      "moodboard": "Moodboard",
-      "directions": "Directions",
-      "brand": "Charte",
-      "tokens": "Tokens",
-      "components": "Composants"
+  "canvas": {
+    "loading": "Lecture de .jarvis/design…",
+    "empty": "Rien encore dans .jarvis/design/. Les pages, images et tokens qu’une session de design y pose s’affichent ici.",
+    "invalid": "canvas.json ne se lit pas : {{error}}. Tous les fichiers sont affichés en attendant.",
+    "problems_one": "{{count}} entrée de canvas.json ignorée",
+    "problems_other": "{{count}} entrées de canvas.json ignorées",
+    "missing": "Fichier introuvable",
+    "fit": "Tout voir",
+    "zoomIn": "Zoomer",
+    "zoomOut": "Dézoomer",
+    "sections": "Aller à une section",
+    "sheet": {
+      "title": "Tokens",
+      "count_one": "{{count}} token",
+      "count_other": "{{count}} tokens",
+      "unreadable": "tokens.json ne se lit pas : {{error}}",
+      "sample": "Le vif renard brun saute par-dessus le chien",
+      "colours": "Couleurs",
+      "type": "Typographie",
+      "spacing": "Espacements",
+      "radius": "Rayons",
+      "shadows": "Ombres",
+      "other": "Autres"
     }
   },
   "files": {
@@ -2097,9 +2111,6 @@
       "browser": "Navigateur",
       "device": "Simulateur",
       "phone": "iPhone",
-      "designMissing": "OpenPencil n'est pas installé : son app et son éditeur web vont dans le dossier openpencil de Jarvis.",
-      "designStarting": "J'ouvre l'éditeur sur le fichier de design du projet…",
-      "designFailed": "L'éditeur s'est arrêté sans s'ouvrir : le fichier .jarvis/design/design.op ne se lit peut-être pas.",
       "ticket": "Ticket",
       "widen": "Élargir à la moitié de la fenêtre",
       "narrow": "Revenir à la largeur d'avant",

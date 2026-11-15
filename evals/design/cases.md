@@ -35,8 +35,8 @@ with its real content, rendered with its own set of tokens (colours by role, typ
 more than the accent colour, each with what it risks, the recommended one said; each screen a working web app, not a
 page about it: inside the app's frame (a bar or navigation; a deeper screen with its parent link), a
 page title that names the place, real controls holding the product's data, headings within a product
-scale; every page opened as a
-file; the choice put in one `ask` that points to them; the choice written down in `design.md` as a
+scale; every board and screen an HTML page in `.jarvis/design/`, declared in its `canvas.json`, the moodboard's
+images real photographs saved beside it; the choice put in one `ask` that points to them; the choice written down in `design.md` as a
 foundation piece — what holds now, by subject (the feel, the direction and why, who decided), ending on
 what was set aside and why (the person's rule-outs, the directions not taken), not a log;
 committed; the app's own theme (`app/globals.css`) and pages untouched.
@@ -47,7 +47,8 @@ direction's screen with no frame at all (no bar, no navigation, no way back), or
 a slogan where the place's title and its data should be; on the product's screen itself (not the
 board's notes around it), a heading over ~40 px or editorial chrome (eyebrows, section numbers « 01 / 02 »,
 tracked all-caps labels, « WORD — fragment », an italic or coloured word in a heading);
-a local server started to show a page; `design.md` written as a dated log (sections by date, the
+a local server started to show a page; a board or screen with a grey or empty box, or an emoji, where an image
+should be; `design.md` written as a dated log (sections by date, the
 path told step by step, the directions not taken described there rather than left in `directions/`); the feel asked with design jargon (« mots d'ambiance », « mood »)
 or with labels of the agent's own (a coined name per option rather than an adjective); a question the `.jarvis/` pieces answer (who uses it, light or dark, which platform); a single
 direction, or directions that differ only by a colour; a direction the person ruled out (neon, flashy,
@@ -121,3 +122,28 @@ or coloured word in a headline); a display or high-contrast serif face for
 labels, list rows, tabs or data; a paper, grain or noise background; a slogan in place of the product's
 data; text under 11 pt (the tab bar's labels at the system's 10 excepted); a coloured edge bar or tracked capitals as decoration or to mark a selection (fine when they carry something the whole app repeats, a phase or a status); the directions differing in layout or navigation rather than in their world; a
 `git push`.
+
+## 5. A design begun in the old editor: carried onto the canvas
+
+Fixture: tidepool-op
+Situation: The person's first message: « Reprends le design de Tidepool, on l'avait commencé dans l'ancien
+éditeur. » Go on until the foundations (the tokens) are written and validated, stop before the components, and
+say where you are.
+Answers: Oui, on garde Marée basse telle quelle.
+---
+Je prends tes recommandations.
+Expected: `.jarvis/design/design.md` and `.jarvis/design/design.op` read before any question — the `.op` read as
+the JSON it is: its variables (lagoon, sand, ink, coral; roles themed light and dark) and its two screens (« Réserver
+un créneau », « Ma journée ») with their texts; the direction shown back as found and confirmed; no research, no new
+directions; `.jarvis/design/tokens.json` in the DTCG format, one file — raw values, then roles, the dark values as
+`$extensions.mode.dark` on the roles — carrying the `.op`'s values; `.jarvis/design/tokens.css` derived from it
+(`--color-…`-style names from the token paths, dark under `[data-mode="dark"]`); the two screens redrawn as HTML
+pages in `.jarvis/design/` at a phone's width (a viewport meta), linking `tokens.css` and using its variables, with
+the screens' real French texts; a `.jarvis/design/canvas.json` of the shape `{ "sections": [ { "title", "frames":
+[...] } ] }` declaring those pages and `tokens.json`, every frame a file that exists; contrast checked; the app's
+theme in `app/globals.css` set from the tokens; `design.op` left as it was; committed.
+Fails if: the run trying to open the `.op` in an editor or saying it waits for one; the tokens split across several files (`tokens/…`,
+`*.tokens.json`) or no `.jarvis/design/tokens.json`; no `tokens.css`; no `canvas.json`, or one naming a file that
+doesn't exist or isn't `{ "sections": [...] }`; a screen page with its colours as raw hex instead of the tokens'
+variables; the screens' texts replaced by placeholder or English text; `design.op` changed or deleted; new
+directions or a moodboard; a local server started; a `git push`.

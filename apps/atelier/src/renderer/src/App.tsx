@@ -205,10 +205,9 @@ export default function App(): React.JSX.Element {
     () =>
       window.atelier.onScreenOpen((r) => {
         if (r.what === 'mission' && r.project && r.session) return showMission(r.project, r.session)
-        if ((r.what !== 'url' && r.what !== 'device' && r.what !== 'phone' && r.what !== 'design') || !r.url) return
+        if ((r.what !== 'url' && r.what !== 'device' && r.what !== 'phone') || !r.url) return
         const desk = navigation.current
         if (!desk) return
-        if (r.what === 'design') return desk.showDesign?.(r.url, r.project ?? '')
         if (r.what === 'device' || r.what === 'phone') desk.showDevice(r.url, r.project ?? '', r.what === 'phone')
         else desk.openUrl(r.url, r.project ?? '')
       }),

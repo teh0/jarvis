@@ -36,7 +36,6 @@ type WebviewElement = HTMLElement & {
   canGoForward: () => boolean
   getURL: () => string
   loadURL: (u: string) => Promise<void>
-  executeJavaScript: (code: string) => Promise<unknown>
   setZoomFactor: (factor: number) => void
 }
 
@@ -46,7 +45,7 @@ export default function Browser({
   onNavigate,
   onTitle,
   bare = false,
-  setup,
+  width,
 }: {
   url: string
   /** To isolate cookies and storage per ticket. */
@@ -55,10 +54,10 @@ export default function Browser({
   onNavigate?: (url: string) => void
   /** the page's title, for the window that holds it */
   onTitle?: (title: string) => void
-  /** a tool that is a web app (the design tool): its page alone, no address bar */
+  /** a page that is a tool (the iPhone's): its page alone, no address bar */
   bare?: boolean
-  /** run in the page once it is ready; true when it changed what the page reads at its start, which then reloads */
-  setup?: string
+  /** the width the page is made for (a design's phone screen, 390): laid out at it, centred, zoomed out when the panel is narrower */
+  width?: number
 }): React.JSX.Element {
   // The address last reported: handed back as `url`, it's where the page already is.
   const reported = useRef('')
@@ -85,7 +84,8 @@ export default function Browser({
     observer.observe(el)
     return () => observer.disconnect()
   }, [bare])
-  const scale = !bare && box.width > 0 && box.width < DESKTOP ? box.width / DESKTOP : 1
+  const page = width ?? DESKTOP
+  const scale = !bare && box.width > 0 && box.width < page ? box.width / page : 1
   // Its zoom, set once the page is there and again when the panel's width or the site changes (Chromium keeps it per site).
   const zoomRef = useRef(scale)
   zoomRef.current = scale
@@ -127,10 +127,7 @@ export default function Browser({
       setLoadError(d.errorDescription || t('browser.noResponse'))
     }
     const onPageTitle = (e: Event): void => titled.current?.((e as Event & { title?: string }).title ?? '')
-    const onReady = (): void => {
-      zoom()
-      if (setup) void v.executeJavaScript(setup).then((changed) => changed === true && v.reload()).catch(() => undefined)
-    }
+    const onReady = (): void => zoom()
     v.addEventListener('dom-ready', onReady)
     v.addEventListener('page-title-updated', onPageTitle)
     v.addEventListener('did-start-loading', onStart)
@@ -147,7 +144,7 @@ export default function Browser({
 
   const navigate = (target: string): void => {
     if (!target) return
-    // An address with its scheme goes as it is — a page of the project's files too (`file://`, the Design page's pieces); a
+    // An address with its scheme goes as it is — a page of the project's files too (`file://`, a frame of the Design page); a
     // bare one (`example.com`) is the web's.
     const normalized = /^(https?|file|about|data):/i.test(target) ? target : `https://${target}`
     setInput(normalized)
@@ -213,7 +210,8 @@ export default function Browser({
              attribute, hence the widened object rather than redeclaring the
              type, which conflicted. */
           {...({ partition: `persist:apercu-${ticket}` } as Record<string, string>)}
-          className={cn('size-full', loadError && 'invisible')}
+          className={cn('size-full', width && 'mx-auto', loadError && 'invisible')}
+          style={width ? { width: Math.min(width, box.width || width) } : undefined}
         />}
         {loadError !== '' && (
           <div className="absolute inset-0 flex flex-col bg-surface-high">

@@ -16,7 +16,7 @@ stops the flow four times only: the access, the angle, the stack (in `foundation
 | Step | What it does |
 |---|---|
 | `access` | Asks once for the email and password used to sign up or in on the apps, kept as secrets, never written. |
-| `analysis` | Each app analysed (`jarvis:app-analysis`): its store page, its market, walked on the phone, its onboarding and paywall described for the catalogue, its screens on the design tool's board. |
+| `analysis` | Each app analysed (`jarvis:app-analysis`): its store page, its market, walked on the phone, its onboarding and paywall described for the catalogue, its screens on the design canvas. |
 | `angle` | What every app has (the expected minimum), what we leave, what we do better, our promise, price, onboarding, paywall and store page — the catalogue's other apps of the same kind read too (`catalogue_search`). |
 | `project` | The project's foundation, its brief filled from the angle; the stack asked as for any new project. |
 | `design` | Our own look from real references (`jarvis:design`): never the original's name, logo, images or words. |
