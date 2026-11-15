@@ -4,7 +4,7 @@ import type { Project } from '../../../../shared/types'
 import type { HomeData } from '../../../../shared/home'
 import { t } from '../../../../shared/i18n'
 import { JarvisMark } from '@/components/ui/jarvis-mark'
-import { ChevronRight, ChevronsLeft, ChevronsRight, Globe, MoreHorizontal, Plus, Search, Smartphone, GitBranch } from '@/components/ui/icons'
+import { ChevronRight, ChevronsLeft, ChevronsRight, Globe, MoreHorizontal, Plus, Search, Smartphone, GitBranch, Catalog } from '@/components/ui/icons'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Button } from '@/components/ui/button'
 import { Count } from '@/components/ui/pill'
@@ -70,8 +70,7 @@ export function Sidebar({
   onNewPage,
   device,
   onDevice,
-  git,
-  onGit,
+  onApp,
   rail,
   onRail,
 }: {
@@ -101,15 +100,16 @@ export function Sidebar({
   onNewPage: () => void
   device: boolean
   onDevice: () => void
-  /** the Git tool on screen */
-  git: boolean
-  onGit: () => void
+  /** a tool across the projects: Git, the studio's catalogue — on screen when the place is it */
+  onApp: (app: 'git' | 'catalogue') => void
   /** folded into a rail of icons */
   rail: boolean
   onRail: () => void
 }): React.JSX.Element {
   const waiting = homeGroups(home, talks).waiting
   const isHome = place.kind === 'home'
+  const git = place.kind === 'app' && place.app === 'git'
+  const catalogue = place.kind === 'app' && place.app === 'catalogue'
   const waitingTitle = (s: (typeof waiting)[number]): string => `${s.title || t('shell.untitled')} · ${t(s.kind === 'mission' ? 'shell.kind.mission' : 'shell.kind.discussion', { project: s.projectName })}`
   const projectTitle = (p: Project, setup: SetupUnderway | undefined): string => (setup ? (setup.ready ? t('shell.toApply', { name: p.name }) : t('shell.underway', { name: p.name, step: setup.step })) : p.name)
   const projectClick = (p: Project): void => (underway.has(p.path) ? onSetUp(p.path) : onProject(p.path))
@@ -203,7 +203,8 @@ export function Sidebar({
             {browserMenu}
           </DropdownMenu>
           <RailItem mark={<Smartphone className="size-4" />} label={t('shell.device')} selected={device} onClick={onDevice} />
-          <RailItem mark={<GitBranch className="size-4" />} label={t('desktop.app.git')} selected={git} onClick={onGit} />
+          <RailItem mark={<GitBranch className="size-4" />} label={t('desktop.app.git')} selected={git} onClick={() => onApp('git')} />
+          <RailItem mark={<Catalog className="size-4" />} label={t('desktop.app.catalogue')} selected={catalogue} onClick={() => onApp('catalogue')} />
         </div>
         <div className="pb-2">{fold}</div>
       </aside>
@@ -292,7 +293,9 @@ export function Sidebar({
           </DropdownMenu>
           <ChannelRow mark={<Smartphone />} name={t('shell.device')} selected={device} onClick={onDevice} />
           {/* Git across the projects and their worktrees (Theo, 2026-11-06: « voir l'état git pour un projet »). */}
-          <ChannelRow mark={<GitBranch />} name={t('desktop.app.git')} selected={git} onClick={onGit} />
+          <ChannelRow mark={<GitBranch />} name={t('desktop.app.git')} selected={git} onClick={() => onApp('git')} />
+          {/* The apps the studio analysed on a phone, their onboardings and paywalls (@app-analysis, apps/catalogue). */}
+          <ChannelRow mark={<Catalog />} name={t('desktop.app.catalogue')} selected={catalogue} onClick={() => onApp('catalogue')} />
         </Category>
       </div>
       <div className="px-2 pb-2">{fold}</div>

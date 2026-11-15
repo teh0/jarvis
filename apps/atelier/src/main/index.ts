@@ -197,6 +197,7 @@ import { startDevice, stopDevices } from './devices.js'
 import { startIphone, stopIphone } from './iphone.js'
 import { gitWatch } from './gitWatch.js'
 import { storeApp } from './storeApp.js'
+import { catalogueAnalysis, catalogueApps } from './catalogue.js'
 
 /** A declared project's sub-projects, as the detection sees them now. */
 const scopesOf = (path: string): Scope[] => {
@@ -2348,6 +2349,9 @@ app.whenReady().then(() => {
       : { ok: false, reason: tr('main.unknownProject'), url: '' },
   )
   ipcMain.handle('github:scopes', () => SCOPES)
+  // The studio's catalogue, for the Catalogue page: read with the person's gh token, which stays here (main/catalogue.ts).
+  ipcMain.handle('catalogue:apps', () => catalogueApps())
+  ipcMain.handle('catalogue:analysis', (_e, id: number) => catalogueAnalysis(id))
   ipcMain.handle('github:login', (_e, token: string) => loginWithToken(token))
   // Signing in through the browser (main/githubLogin.ts). ATELIER_HANDS_OFF: a test Jarvis touches neither your browser
   // nor your clipboard.
