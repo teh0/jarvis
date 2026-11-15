@@ -23,8 +23,6 @@ import {
 import type { Ask, RunRow, TicketRow } from '../shared/entities.js'
 import { termTicket, TICKET } from '../shared/entities.js'
 import { browserServer, startJarvisBrowser } from './jarvisBrowser.js'
-import { designFiles, designServer, openDesign, startDesignRelay, stopDesign } from './designEditor.js'
-import { renderInEditor } from './designShot.js'
 import { designResponse, readCanvas, sheetFile } from './designCanvas.js'
 import { SHEET_VERSION } from './tokenSheet.js'
 import { snapshot, snapshotResponse } from './designSnapshot.js'
@@ -401,8 +399,6 @@ protocol.registerSchemesAsPrivileged([
 app.whenReady().then(() => {
   // A session's Playwright drives the browser panel, in front of the person (main/jarvisBrowser.ts).
   void startJarvisBrowser((url, who) => toAllWindows('screen:open', { what: 'url', url: url || 'about:blank', project: who.project, session: who.session }))
-  // A session's `get_screenshot` is drawn by a hidden editor, as the person sees it (main/designShot.ts).
-  void startDesignRelay(app.getPath('userData'), (url, project) => toAllWindows('screen:open', { what: 'design', url, project }), renderInEditor)
   protocol.handle('atelier', (request) => {
     const u = new URL(request.url)
     // atelier://design/<slug>/<path>, design-sheet/<slug>, design-snapshot/<key>: the design canvas (main/designCanvas.ts).
@@ -934,7 +930,7 @@ app.whenReady().then(() => {
           // Jarvis's list for every project, minus those this project turned off (main/mcp.ts).
           globals: mcp.readGlobal(app.getPath('userData')).servers, off: mcp.offIn(d.project),
         },
-        { ...figma.servers, ...browserServer(d.folderId, { project: d.project, session: d.session }), ...designServer(d.project) },
+        { ...figma.servers, ...browserServer(d.folderId, { project: d.project, session: d.session }) },
       ),
       // Our skills, loaded explicitly: the project's settings don't see them.
       plugin: pluginDir(),
@@ -1371,9 +1367,6 @@ app.whenReady().then(() => {
     w.on('closed', () => clearTimeout(retry))
     void w.loadURL(url).catch(() => undefined)
   })
-  /** The design tool on the project's design file: its address for the right-hand panel, or what is missing. */
-  ipcMain.handle('design:open', (_e, project: string) => openDesign(project, app.getPath('userData')))
-  ipcMain.handle('design:files', (_e, project: string) => designFiles(project))
   /** The design canvas (docs/design/canvas.md): what `.jarvis/design/` holds, drawn; a page as a picture; the token sheet as a file. */
   ipcMain.handle('design:canvas', (_e, project: string) => readCanvas(project))
   ipcMain.handle('design:snapshot', (_e, slug: string, f: Pick<CanvasFrame, 'file' | 'kind' | 'stamp' | 'width' | 'height'>) => snapshot(app.getPath('userData'), frameUrl(slug, f), f.width, f.height, f.kind === 'tokens' ? `${f.stamp}-sheet${SHEET_VERSION}` : f.stamp))
@@ -2416,7 +2409,6 @@ let stopPhone = (): void => {}
 // A session left behind would keep consuming the quota.
 app.on('before-quit', () => {
   gitWatcher.close()
-  stopDesign()
   stopScreenshots()
   stopPhone()
   stopDevices()

@@ -225,7 +225,7 @@ export const PopOut = icon(CPopup)
 export const SplitScreen = icon(CSplitScreen)
 /** Two views trading places. */
 export const Swap = icon(CArrowsHorizontal)
-/** The design tool (OpenPencil in the right-hand panel). */
+/** A project's Design page (its canvas). */
 export const Draw = icon(CDraw)
 export const Minus = icon(CSubtract)
 export const Moon = icon(CMoon)

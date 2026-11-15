@@ -173,14 +173,12 @@ export default function Shell({
   }
 
   // The shell's gestures, for what lives outside it: a session's page, a link, a notification, the ⌘K.
-  const surface = useRef({ openProject, openChannel, startDiscussion, openApp, setPanel, go, openBeside })
-  surface.current = { openProject, openChannel, startDiscussion, openApp, setPanel, go, openBeside }
+  const surface = useRef({ openProject, openChannel, startDiscussion, openApp, setPanel, go })
+  surface.current = { openProject, openChannel, startDiscussion, openApp, setPanel, go }
   useEffect(() => {
     navigation.current = {
       openUrl: (url, project = '') => surface.current.setPanel({ kind: 'page', url, project }),
       showDevice: (url, _project, phone) => surface.current.setPanel({ kind: 'device', url, ...(phone && { phone }) }),
-      // A session that starts drawing: the design opens beside what is on screen (its conversation), never in its place.
-      showDesign: (_url, project) => surface.current.openBeside({ kind: 'design', project }),
       openTicket: (project, session, ticket, label) => {
         surface.current.openChannel(project, session)
         surface.current.setPanel({ kind: 'ticket', project, session, ticket, label })

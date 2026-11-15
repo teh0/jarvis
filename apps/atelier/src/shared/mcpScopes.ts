@@ -2,7 +2,7 @@ import type { McpServer } from './mcp'
 
 /**
  * Where a session's MCP server comes from: Jarvis's list for every project (`all`), the repo's `.mcp.json`
- * (`project`), or Jarvis itself (`jarvis`: its own server, the browser, the design editor, Framelink — not editable).
+ * (`project`), or Jarvis itself (`jarvis`: its own server, the browser, Framelink — not editable).
  */
 export type ServerScope = 'all' | 'project' | 'jarvis'
 

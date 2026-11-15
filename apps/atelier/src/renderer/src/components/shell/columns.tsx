@@ -174,7 +174,7 @@ export function ProjectEntries({
           )}
         </div>
       )}
-      {/* Its design (Theo, 2026-11-05: « un Design dans le scope du projet »): the design tool on its file. */}
+      {/* Its design (Theo, 2026-11-05: « un Design dans le scope du projet »): the canvas of what `.jarvis/design/` holds. */}
       <PlaceEntry icon={PAGE_ICON.design} name={t('shell.design')} selected={here && place.kind === 'design'} shownCount={shown.length} pane={paneOf((b) => b.kind === 'design')} onClick={open({ kind: 'design', project: project.path })} />
     </>
   )

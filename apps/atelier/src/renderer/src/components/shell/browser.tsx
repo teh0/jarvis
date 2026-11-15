@@ -36,7 +36,6 @@ type WebviewElement = HTMLElement & {
   canGoForward: () => boolean
   getURL: () => string
   loadURL: (u: string) => Promise<void>
-  executeJavaScript: (code: string) => Promise<unknown>
   setZoomFactor: (factor: number) => void
 }
 
@@ -46,7 +45,6 @@ export default function Browser({
   onNavigate,
   onTitle,
   bare = false,
-  setup,
   width,
 }: {
   url: string
@@ -56,10 +54,8 @@ export default function Browser({
   onNavigate?: (url: string) => void
   /** the page's title, for the window that holds it */
   onTitle?: (title: string) => void
-  /** a tool that is a web app (the design tool): its page alone, no address bar */
+  /** a page that is a tool (the iPhone's): its page alone, no address bar */
   bare?: boolean
-  /** run in the page once it is ready; true when it changed what the page reads at its start, which then reloads */
-  setup?: string
   /** the width the page is made for (a design's phone screen, 390): laid out at it, centred, zoomed out when the panel is narrower */
   width?: number
 }): React.JSX.Element {
@@ -131,10 +127,7 @@ export default function Browser({
       setLoadError(d.errorDescription || t('browser.noResponse'))
     }
     const onPageTitle = (e: Event): void => titled.current?.((e as Event & { title?: string }).title ?? '')
-    const onReady = (): void => {
-      zoom()
-      if (setup) void v.executeJavaScript(setup).then((changed) => changed === true && v.reload()).catch(() => undefined)
-    }
+    const onReady = (): void => zoom()
     v.addEventListener('dom-ready', onReady)
     v.addEventListener('page-title-updated', onPageTitle)
     v.addEventListener('did-start-loading', onStart)
@@ -151,7 +144,7 @@ export default function Browser({
 
   const navigate = (target: string): void => {
     if (!target) return
-    // An address with its scheme goes as it is — a page of the project's files too (`file://`, the Design page's pieces); a
+    // An address with its scheme goes as it is — a page of the project's files too (`file://`, a frame of the Design page); a
     // bare one (`example.com`) is the web's.
     const normalized = /^(https?|file|about|data):/i.test(target) ? target : `https://${target}`
     setInput(normalized)

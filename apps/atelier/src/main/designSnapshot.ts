@@ -35,7 +35,7 @@ const SETTLED = `Promise.race([
 /**
  * Laid out at the frame's size, drawn smaller when it would not fit the screen: macOS keeps a window within the screen
  * (a tall token sheet came out shrunk and cut), so the window is the frame scaled to fit and the page zoomed by as much
- * — its layout stays the frame's (designShot.ts draws the same way). Captured with the window's own `capturePage`:
+ * — its layout stays the frame's. Captured with the window's own `capturePage`:
  * offscreen windows and the debugger's screenshot both crashed the main process on 2026-11-15.
  */
 async function draw(w: BrowserWindow, job: Job): Promise<boolean> {

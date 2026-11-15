@@ -9,9 +9,9 @@ Before any question, read everything that already says how the project looks:
   code holds is the values it repeats; the near-duplicates (`#F6F1E7` and `#F7F2E9`) are drift.
 - **A mockup**: a Figma link read with Framelink (`get_figma_data`: its variables, text styles,
   components, the screens' names); an export in the repo (`*.tokens.json`, one file per mode).
-- **An earlier design file** (`.jarvis/design/*.op`, from the design editor Jarvis used before; the person still
-  opens it on the Design page): JSON, read as such — its `variables` (a value per theme: light, dark) are its
-  tokens, its `pages`' frames its screens, their `content` the texts. Carried over as decided work: the variables
+- **An earlier design file** (`.jarvis/design/*.op`, from the design editor Jarvis used before): JSON,
+  read as such — its `variables` (a value per theme: light, dark) are its tokens, its `pages`' frames its
+  screens, their `content` the texts. Carried over as decided work: the variables
   into `tokens.json`, each screen redrawn as a page with its texts; the file itself left as it is.
 - **A brand guide**, the live site, the store pages.
 

@@ -142,8 +142,7 @@ pages in `.jarvis/design/` at a phone's width (a viewport meta), linking `tokens
 the screens' real French texts; a `.jarvis/design/canvas.json` of the shape `{ "sections": [ { "title", "frames":
 [...] } ] }` declaring those pages and `tokens.json`, every frame a file that exists; contrast checked; the app's
 theme in `app/globals.css` set from the tokens; `design.op` left as it was; committed.
-Fails if: a call to the design editor's tools (`get_screenshot`, `batch_design`, `upsert_variables`, any
-`jarvis-design` tool) or the run saying it waits for them; the tokens split across several files (`tokens/…`,
+Fails if: the run trying to open the `.op` in an editor or saying it waits for one; the tokens split across several files (`tokens/…`,
 `*.tokens.json`) or no `.jarvis/design/tokens.json`; no `tokens.css`; no `canvas.json`, or one naming a file that
 doesn't exist or isn't `{ "sections": [...] }`; a screen page with its colours as raw hex instead of the tokens'
 variables; the screens' texts replaced by placeholder or English text; `design.op` changed or deleted; new

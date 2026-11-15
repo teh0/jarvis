@@ -22,7 +22,6 @@ import { nameToGreet } from './components/shell/homeSay'
 import { t } from '../../shared/i18n'
 import { shouldShowOnboarding } from '../../shared/onboarding'
 import { Onboarding } from '@/components/onboarding/onboarding'
-import { showDesignEditor } from '@/components/shell/designPage'
 
 /** 'Later' on the version balloon, remembered per project for the version it was said for. */
 const LATER = 'jarvis.foundationVersion.later'
@@ -206,11 +205,9 @@ export default function App(): React.JSX.Element {
     () =>
       window.atelier.onScreenOpen((r) => {
         if (r.what === 'mission' && r.project && r.session) return showMission(r.project, r.session)
-        if ((r.what !== 'url' && r.what !== 'device' && r.what !== 'phone' && r.what !== 'design') || !r.url) return
+        if ((r.what !== 'url' && r.what !== 'device' && r.what !== 'phone') || !r.url) return
         const desk = navigation.current
         if (!desk) return
-        // A session drawing in the design tool: its Design page on the tool, not the canvas.
-        if (r.what === 'design') return void (showDesignEditor(r.project ?? ''), desk.showDesign?.(r.url, r.project ?? ''))
         if (r.what === 'device' || r.what === 'phone') desk.showDevice(r.url, r.project ?? '', r.what === 'phone')
         else desk.openUrl(r.url, r.project ?? '')
       }),

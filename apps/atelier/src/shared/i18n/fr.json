@@ -153,11 +153,6 @@
     "startAndroid": "Android"
   },
   "canvas": {
-    "views": "Vue du design",
-    "view": {
-      "canvas": "Toile",
-      "editor": "Éditeur"
-    },
     "loading": "Lecture de .jarvis/design…",
     "empty": "Rien encore dans .jarvis/design/. Les pages, images et tokens qu’une session de design y pose s’affichent ici.",
     "invalid": "canvas.json ne se lit pas : {{error}}. Tous les fichiers sont affichés en attendant.",
@@ -180,17 +175,6 @@
       "radius": "Rayons",
       "shadows": "Ombres",
       "other": "Autres"
-    }
-  },
-  "designPage": {
-    "pieces": "Ce que contient le design du projet",
-    "piece": {
-      "decisions": "Décisions",
-      "moodboard": "Moodboard",
-      "directions": "Directions",
-      "brand": "Charte",
-      "tokens": "Tokens",
-      "components": "Composants"
     }
   },
   "files": {
@@ -2085,9 +2069,6 @@
       "browser": "Navigateur",
       "device": "Simulateur",
       "phone": "iPhone",
-      "designMissing": "OpenPencil n'est pas installé : son app et son éditeur web vont dans le dossier openpencil de Jarvis.",
-      "designStarting": "J'ouvre l'éditeur sur le fichier de design du projet…",
-      "designFailed": "L'éditeur s'est arrêté sans s'ouvrir : le fichier .jarvis/design/design.op ne se lit peut-être pas.",
       "ticket": "Ticket",
       "widen": "Élargir à la moitié de la fenêtre",
       "narrow": "Revenir à la largeur d'avant",
