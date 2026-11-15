@@ -23,6 +23,7 @@ describe('the design canvas', () => {
     expect(defaultSize('image', { width: 3200, height: 1600 })).toEqual({ width: 1600, height: 800 })
     expect(defaultSize('html', { width: 390, height: 844 })).toEqual({ width: 390, height: 844 })
     expect(defaultSize('html')).toEqual({ width: 1440, height: 900 })
+    expect(defaultSize('tokens', { width: 1200, height: 2419 })).toEqual({ width: 1200, height: 2419 })
     expect(defaultSize('video')).toEqual({ width: 960, height: 540 })
   })
 

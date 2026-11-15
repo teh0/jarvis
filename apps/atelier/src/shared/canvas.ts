@@ -57,8 +57,8 @@ export function kindOf(file: string): FrameKind | null {
 /** A frame's size when nobody gave one: its own (an image's pixels, a page's viewport), else by its kind. */
 export function defaultSize(kind: FrameKind, natural?: { width: number; height: number }): { width: number; height: number } {
   if (natural && natural.width > 0 && natural.height > 0) {
-    // A photo straight from a camera would dwarf everything: its long side brought to 1600.
-    const scale = Math.min(1, 1600 / Math.max(natural.width, natural.height))
+    // A photo straight from a camera would dwarf everything: its long side brought to 1600. A page keeps its size.
+    const scale = kind === 'image' ? Math.min(1, 1600 / Math.max(natural.width, natural.height)) : 1
     return { width: Math.round(natural.width * scale), height: Math.round(natural.height * scale) }
   }
   if (kind === 'video') return { width: 960, height: 540 }
