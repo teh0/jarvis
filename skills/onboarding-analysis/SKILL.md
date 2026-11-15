@@ -17,7 +17,8 @@ apps compare and the catalogue answers « long onboardings with a quiz in medita
    element of their own.
 2. **Fill each field of [grid.md](grid.md)** with one of its values. A field you can't see is `unknown`, never `no`.
    A value you interpret (the promise, the commitment devices) says so: `"confidence": "inferred"`.
-3. **Every value points to its screens** (`"screens": ["onboarding/03-goal.png"]`).
+3. **Every value points to its screens** (`"screens": ["onboarding/03-goal.png"]`). Codes stay as the grid writes them; `note` and `summary` are read on the catalogue's screen, so they are
+   written in the person's language.
 4. **Write `onboarding.json`** beside `screens.json`, then three lines for a person: what this onboarding does well,
    what it does badly, the one idea worth taking.
 

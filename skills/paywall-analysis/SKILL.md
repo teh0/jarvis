@@ -18,7 +18,8 @@ exit offer in fitness », and the angle of a new app starts from what works else
    The selected plan is read from the element's state, not guessed from its colour; a close button is often an
    unlabelled image — look for it on the capture. Prices are copied exactly, with
    their currency.
-3. **Every value points to its screens.** An interpreted value says `"confidence": "inferred"`.
+3. **Every value points to its screens.** An interpreted value says `"confidence": "inferred"`. Codes stay as the grid writes them; `note` and `summary` are read on the catalogue's screen, so they are
+   written in the person's language.
 4. **One paywall, one object**: an app with a paywall at the end of onboarding and another at a locked feature
    writes two, in `paywall.json` (`"paywalls": [ … ]`), then three lines for a person: what it does well, what it
    does badly, the one idea worth taking.
