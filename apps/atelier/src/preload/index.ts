@@ -211,8 +211,8 @@ const atelier = {
   designCanvas: (project: string): Promise<import('../shared/canvas').DesignCanvas> => ipcRenderer.invoke('design:canvas', project),
   /** A page of the canvas as a picture, drawn once per change; null when it can't be. */
   designSnapshot: (slug: string, f: Pick<import('../shared/canvas').CanvasFrame, 'file' | 'kind' | 'stamp' | 'width' | 'height'>): Promise<string | null> => ipcRenderer.invoke('design:snapshot', slug, f),
-  /** The token sheet as a file, for the browser panel. */
-  designSheet: (project: string): Promise<string | null> => ipcRenderer.invoke('design:sheet', project),
+  /** A `tokens.json`'s sheet (its path from `.jarvis/design/`) as a file, for the browser panel. */
+  designSheet: (project: string, file: string): Promise<string | null> => ipcRenderer.invoke('design:sheet', project, file),
   setupView: {
     sketch: (project: string): Promise<import('../shared/sketch').ProjectSketch> => ipcRenderer.invoke('setupView:sketch', project),
     say: (project: string, text: string): Promise<void> => ipcRenderer.invoke('setupView:say', project, text),

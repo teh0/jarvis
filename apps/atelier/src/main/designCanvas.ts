@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync, openSync, readSync, closeSync } from 'node:fs'
 import { createHash } from 'node:crypto'
-import { extname, join, relative, resolve, sep } from 'node:path'
+import { basename, dirname, extname, join, relative, resolve, sep } from 'node:path'
 import { buildCanvas, kindOf, type AssetFile, type DesignCanvas } from '../shared/canvas.js'
 import { declaredProjects } from './db.js'
 import { imageSize, pageSize } from './assetSize.js'
@@ -114,39 +114,40 @@ const TYPES: Record<string, string> = {
 const knownProject = (slug: string): string | null => declaredProjects().find((p) => p.slug === slug)?.path ?? null
 
 /**
- * `atelier://design/<slug>/<path>`: a file of the project's design; `tokens.css` not written yet is derived from
- * `tokens.json`, so pages draw meanwhile. `atelier://design-sheet/<slug>`: the token sheet.
+ * `atelier://design/<slug>/<path>`: a file of the project's design; a `tokens.css` not written yet is derived from the
+ * `tokens.json` beside it, so pages draw meanwhile. `atelier://design-sheet/<slug>/<path>`: the token sheet of that
+ * `tokens.json` (a direction's own, or the root one).
  */
 export function designResponse(u: URL): Response {
   const [slug, ...rest] = u.pathname.split('/').filter(Boolean)
   const project = slug ? knownProject(slug) : null
   if (!project) return new Response('', { status: 404 })
   const dir = dirOf(project)
-  if (u.hostname === 'design-sheet') {
-    const tokens = join(dir, 'tokens.json')
-    if (!existsSync(tokens)) return new Response('', { status: 404 })
-    return new Response(tokenSheet(readFileSync(tokens, 'utf8')).html, { headers: { 'content-type': TYPES['.html'] } })
-  }
-  const file = resolve(dir, rest.map(decodeURIComponent).join('/'))
+  const file = resolve(dir, rest.map(decodeURIComponent).join('/') || 'tokens.json')
   if (!file.startsWith(`${dir}${sep}`)) return new Response('', { status: 403 })
+  if (u.hostname === 'design-sheet') {
+    if (basename(file) !== 'tokens.json' || !existsSync(file)) return new Response('', { status: 404 })
+    return new Response(tokenSheet(readFileSync(file, 'utf8')).html, { headers: { 'content-type': TYPES['.html'] } })
+  }
   const headers = { 'content-type': TYPES[extname(file).toLowerCase()] ?? 'application/octet-stream', 'cache-control': 'no-store' }
+  const beside = join(dirname(file), 'tokens.json')
   try {
-    if (!existsSync(file) && relative(dir, file) === 'tokens.css' && existsSync(join(dir, 'tokens.json')))
-      return new Response(tokensToCss(JSON.parse(readFileSync(join(dir, 'tokens.json'), 'utf8'))), { headers })
+    if (!existsSync(file) && basename(file) === 'tokens.css' && existsSync(beside)) return new Response(tokensToCss(JSON.parse(readFileSync(beside, 'utf8'))), { headers })
     return new Response(readFileSync(file) as unknown as BodyInit, { headers })
   } catch {
     return new Response('', { status: 404 })
   }
 }
 
-/** The token sheet as a file, for the browser panel (its webview doesn't reach `atelier://`). */
-export function sheetFile(project: string, data: string): string | null {
-  const tokens = join(dirOf(project), 'tokens.json')
-  if (!existsSync(tokens)) return null
+/** A `tokens.json`'s sheet as a file, for the browser panel (its webview doesn't reach `atelier://`). */
+export function sheetFile(project: string, file: string, data: string): string | null {
+  const dir = dirOf(project)
+  const tokens = resolve(dir, file)
+  if (!tokens.startsWith(`${dir}${sep}`) || basename(tokens) !== 'tokens.json' || !existsSync(tokens)) return null
   const html = tokenSheet(readFileSync(tokens, 'utf8')).html
   const folder = join(data, 'design-sheets')
   mkdirSync(folder, { recursive: true })
-  const path = join(folder, `${createHash('sha1').update(project).digest('hex').slice(0, 16)}.html`)
+  const path = join(folder, `${createHash('sha1').update(tokens).digest('hex').slice(0, 16)}.html`)
   writeFileSync(path, html)
   return path
 }

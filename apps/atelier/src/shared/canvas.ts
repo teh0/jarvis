@@ -199,6 +199,6 @@ export function boundsOf(sections: CanvasSection[]): { x: number; y: number; wid
   return { x, y, width: Math.max(...boxes.map((s) => s.x + s.width)) - x, height: Math.max(...boxes.map((s) => s.y + s.height)) - y }
 }
 
-/** Where the screen loads a frame: its file, or the token sheet drawn from `tokens.json`; the stamp makes a change a new address. */
+/** Where the screen loads a frame: its file, or the token sheet drawn from that `tokens.json`; the stamp makes a change a new address. */
 export const frameUrl = (slug: string, f: Pick<CanvasFrame, 'file' | 'kind' | 'stamp'>): string =>
-  f.kind === 'tokens' ? `atelier://design-sheet/${slug}?v=${f.stamp}` : `atelier://design/${slug}/${f.file.split('/').map(encodeURIComponent).join('/')}?v=${f.stamp}`
+  `atelier://${f.kind === 'tokens' ? 'design-sheet' : 'design'}/${slug}/${f.file.split('/').map(encodeURIComponent).join('/')}?v=${f.stamp}`

@@ -14,7 +14,7 @@ Any file of `.jarvis/design/`, by its extension, four levels deep at most:
 | image | `.png` `.jpg` `.webp` `.gif` `.svg` `.avif` | its own pixels, the long side brought to 1600 |
 | video | `.mp4` `.webm` `.mov` `.m4v` | 960 × 540 |
 | note | `.md` | 560 × 720, read as Markdown |
-| token sheet | `tokens.json` | 1200 wide, as tall as it needs: the sheet Jarvis draws from it |
+| token sheet | `tokens.json`, at any level (a direction's own) | 1200 wide, as tall as it needs: the sheet Jarvis draws from that file |
 
 Stylesheets, scripts, fonts, `canvas.json` are not drawn; a page reads them beside it (relative links work).
 
@@ -64,8 +64,11 @@ fontFamily. Modes as Terrazzo writes them, on the token:
 `tokens.css`, derived from it, is what pages link (`<link rel="stylesheet" href="../tokens.css">`): every token a
 custom property on `:root` (`color.brand.500` → `--color-brand-500`; a typography token one property per part,
 `--text-body-font-size`), a reference kept as `var(--…)`, each other mode under `[data-mode="<name>"]`, which a page
-sets on its `<html>` to show that mode. While `tokens.css` isn't written, the canvas serves one derived from
-`tokens.json`; outside Jarvis, the file must exist.
+sets on any element to show that mode below it — its `<html>`, or one block beside its light twin. A mode's block holds
+every token the mode gives a value and every token pointing to one, however far: a custom property is resolved where
+it is declared, so a role pointing to a role would otherwise keep its `:root` value under a block lower than `<html>`.
+While a `tokens.css` isn't written, the canvas serves one derived from the `tokens.json` beside it; outside Jarvis,
+the file must exist.
 
 ## How the canvas shows them
 

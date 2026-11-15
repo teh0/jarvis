@@ -24,7 +24,7 @@ export function CanvasPane({ project, onOpen }: { project: Project; onOpen: (p: 
     (f: CanvasFrame) => {
       if (f.missing) return
       const page = (path: string): void => onOpen({ kind: 'page', url: `file://${path}`, project: project.path, title: f.title, ...((f.kind === 'html' || f.kind === 'tokens') && { width: f.width }) })
-      if (f.kind === 'tokens') void window.atelier.designSheet(project.path).then((path) => path && page(path))
+      if (f.kind === 'tokens') void window.atelier.designSheet(project.path, f.file).then((path) => path && page(path))
       // A note at the folder's first level reads as the foundation's texts do; deeper, as its file.
       else if (f.kind === 'markdown' && /^[a-z0-9-]+\.md$/.test(f.file)) onOpen({ kind: 'doc', project: project.path, file: `${DIR}/${f.file}`, title: f.title })
       else page(`${project.path}/${DIR}/${f.file}`)

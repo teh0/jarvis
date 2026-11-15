@@ -15,7 +15,7 @@ const load = async (): Promise<Script> => (await import(/* @vite-ignore */ scrip
 
 const tokens = {
   palette: { $type: 'color', sand: { 50: { $value: '#FAF6EE' } }, ink: { 950: { $value: { colorSpace: 'oklch', components: [0.2, 0.02, 250], alpha: 0.9 } } } },
-  color: { $type: 'color', background: { $value: '{palette.sand.50}', $extensions: { mode: { dark: '{palette.ink.950}' } } } },
+  color: { $type: 'color', background: { $value: '{palette.sand.50}', $extensions: { mode: { dark: '{palette.ink.950}' } } }, surface: { $value: '{color.background}' } },
   space: { $type: 'dimension', 2: { $value: { value: 8, unit: 'px' } } },
   font: { body: { $type: 'fontFamily', $value: ['Inter Tight', 'sans-serif'] } },
   text: { body: { $type: 'typography', $value: { fontFamily: '{font.body}', fontSize: '16px', fontWeight: 400, lineHeight: 1.5 } } },
@@ -32,11 +32,14 @@ describe('the design skill’s script', () => {
     const project = mkdtempSync(join(tmpdir(), 'design-script-'))
     const dir = join(project, '.jarvis', 'design')
     mkdirSync(join(dir, 'screens'), { recursive: true })
+    mkdirSync(join(dir, 'directions', 'tide'), { recursive: true })
+    writeFileSync(join(dir, 'directions', 'tide', 'tokens.json'), JSON.stringify({ color: { $type: 'color', sea: { $value: '#0a4d68' } } }))
     writeFileSync(join(dir, 'tokens.json'), JSON.stringify(tokens))
     writeFileSync(join(dir, 'screens', 'home.html'), '<meta name="viewport" content="width=390"><link rel="stylesheet" href="../tokens.css"><img src="https://example.com/a.jpg"><img src="beach.jpg">')
-    writeFileSync(join(dir, 'canvas.json'), JSON.stringify({ sections: [{ title: 'Écrans', frames: ['screens/home.html', 'screens/gone.html', '../x.html'] }, { title: 'Système', frames: [{ file: 'tokens.json' }] }] }))
+    writeFileSync(join(dir, 'canvas.json'), JSON.stringify({ sections: [{ title: 'Écrans', frames: ['screens/home.html', 'screens/gone.html', '../x.html'] }, { title: 'Système', frames: [{ file: 'tokens.json' }, 'directions/tide/tokens.json'] }] }))
     const problems = (await load()).check(project)
     expect(readFileSync(join(dir, 'tokens.css'), 'utf8')).toBe(tokensToCss(tokens))
+    expect(readFileSync(join(dir, 'directions', 'tide', 'tokens.css'), 'utf8')).toContain('--color-sea: #0a4d68;')
     expect(problems).toEqual([
       'screens/home.html: https://example.com/a.jpg — an image from the web: download it beside the page',
       "screens/home.html: beach.jpg doesn't exist",

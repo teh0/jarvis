@@ -1370,7 +1370,7 @@ app.whenReady().then(() => {
   /** The design canvas (docs/design/canvas.md): what `.jarvis/design/` holds, drawn; a page as a picture; the token sheet as a file. */
   ipcMain.handle('design:canvas', (_e, project: string) => readCanvas(project))
   ipcMain.handle('design:snapshot', (_e, slug: string, f: Pick<CanvasFrame, 'file' | 'kind' | 'stamp' | 'width' | 'height'>) => snapshot(app.getPath('userData'), frameUrl(slug, f), f.width, f.height, f.kind === 'tokens' ? `${f.stamp}-sheet${SHEET_VERSION}` : f.stamp))
-  ipcMain.handle('design:sheet', (_e, project: string) => sheetFile(project, app.getPath('userData')))
+  ipcMain.handle('design:sheet', (_e, project: string, file: string) => sheetFile(project, file, app.getPath('userData')))
   /** An image pasted into an answer (a capture, no file of its own): kept in Jarvis's folder, its path for the answer. */
   ipcMain.handle('answer:keepImage', (_e, data: string, mediaType: string) => {
     const ext = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif': 'gif', 'image/webp': 'webp' }[mediaType]

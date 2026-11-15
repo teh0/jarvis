@@ -55,6 +55,18 @@ describe('the design tokens (DTCG)', () => {
     expect(dark).not.toContain('--space-4')
   })
 
+  it('repeats under a mode every token pointing to one it changes, so the mode holds on any element', () => {
+    const chained = {
+      ...tokens,
+      surface: { $type: 'color', $value: '{color.bg}' },
+      card: { $type: 'shadow', $value: { color: '{surface}', offsetX: '0px', offsetY: '1px', blur: '2px', spread: '0px' } },
+    }
+    const dark = tokensToCss(chained).split('[data-mode="dark"]')[1]
+    expect(dark).toContain('--surface: var(--color-bg);')
+    expect(dark).toContain('--card: 0px 1px 2px 0px var(--surface);')
+    expect(dark).not.toContain('--color-white')
+  })
+
   it('resolves a reference for the sheet, in a mode too, and stops on a loop', () => {
     const all = flattenTokens(tokens)
     const bg = all.find((t) => t.path === 'color.bg')!

@@ -102,6 +102,7 @@ describe('the design canvas', () => {
     expect(boundsOf(c.sections)).toMatchObject({ x: 0, y: 0 })
     expect(boundsOf([])).toBeNull()
     expect(frameUrl('app', { file: 'screens/a b.html', kind: 'html', stamp: '3' })).toBe('atelier://design/app/screens/a%20b.html?v=3')
-    expect(frameUrl('app', { file: 'tokens.json', kind: 'tokens', stamp: '3' })).toBe('atelier://design-sheet/app?v=3')
+    expect(frameUrl('app', { file: 'tokens.json', kind: 'tokens', stamp: '3' })).toBe('atelier://design-sheet/app/tokens.json?v=3')
+    expect(frameUrl('app', { file: 'directions/tide/tokens.json', kind: 'tokens', stamp: '3' })).toBe('atelier://design-sheet/app/directions/tide/tokens.json?v=3')
   })
 })

@@ -107,9 +107,27 @@ function declarations(t: Token, v: unknown, ref: (path: string) => string): stri
   return out === null ? [] : [`  ${name}: ${out};`]
 }
 
+/** The paths a value points to, anywhere in it (a role, a shadow's colour, a typography's family). */
+const refsOf = (v: unknown): string[] => [...JSON.stringify(v ?? null).matchAll(/"\s*\{([^{}"]+)\}\s*"/g)].map((m) => m[1])
+
+/** The tokens a mode changes: those it gives a value, and every token pointing to one of them, however far. */
+function changedIn(tokens: Token[], mode: string): Set<string> {
+  const changed = new Set(tokens.filter((t) => mode in t.modes).map((t) => t.path))
+  for (let grew = true; grew; ) {
+    grew = false
+    for (const t of tokens)
+      if (!changed.has(t.path) && refsOf(t.value).some((p) => changed.has(p))) {
+        changed.add(t.path)
+        grew = true
+      }
+  }
+  return changed
+}
+
 /**
- * `tokens.css`: every token on `:root`, a reference kept as the variable it names (so a mode that changes a role
- * changes what points to it); each other mode under `[data-mode="<name>"]`, which a page sets on its `<html>`.
+ * `tokens.css`: every token on `:root`, a reference kept as the variable it names; each other mode under
+ * `[data-mode="<name>"]` with every token it changes, those pointing to them included — a variable is resolved where
+ * it is declared, so a role pointing to a role would keep its `:root` value under a mode set lower than `<html>`.
  */
 export function tokensToCss(data: unknown): string {
   const tokens = flattenTokens(data)
@@ -117,7 +135,8 @@ export function tokensToCss(data: unknown): string {
   const modes = [...new Set(tokens.flatMap((t) => Object.keys(t.modes)))]
   const blocks = [`:root {\n${tokens.flatMap((t) => declarations(t, t.value, ref)).join('\n')}\n}`]
   for (const mode of modes) {
-    const lines = tokens.flatMap((t) => (mode in t.modes ? declarations(t, t.modes[mode], ref) : []))
+    const changed = changedIn(tokens, mode)
+    const lines = tokens.flatMap((t) => (changed.has(t.path) ? declarations(t, mode in t.modes ? t.modes[mode] : t.value, ref) : []))
     blocks.push(`[data-mode="${mode}"] {\n${lines.join('\n')}\n}`)
   }
   return `/* Generated from tokens.json (DTCG). */\n${blocks.join('\n\n')}\n`

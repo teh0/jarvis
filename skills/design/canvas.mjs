@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Run, never read: `node <this folder>/canvas.mjs <project>`.
 // Writes `tokens.css` beside every `tokens.json` of `<project>/.jarvis/design/` (the canvas's contract: every token a
-// custom property on `:root`, a reference kept as `var(--…)`, each other mode under `[data-mode="<name>"]`), then
+// custom property on `:root`, a reference kept as `var(--…)`, each other mode under `[data-mode="<name>"]` with every
+// token it changes and those pointing to them), then
 // checks `canvas.json` and the pages it declares. Prints each problem; exits 1 when there is one.
 // The same derivation as the app's (apps/atelier/src/main/designTokens.ts): a test keeps the two equal.
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
@@ -93,6 +94,22 @@ function declarations(t, v, ref) {
   return out === null ? [] : [`  ${name}: ${out};`]
 }
 
+const refsOf = (v) => [...JSON.stringify(v ?? null).matchAll(/"\s*\{([^{}"]+)\}\s*"/g)].map((m) => m[1])
+
+/** The tokens a mode changes: those it gives a value, and every token pointing to one of them, however far. */
+function changedIn(tokens, mode) {
+  const changed = new Set(tokens.filter((t) => mode in t.modes).map((t) => t.path))
+  for (let grew = true; grew; ) {
+    grew = false
+    for (const t of tokens)
+      if (!changed.has(t.path) && refsOf(t.value).some((p) => changed.has(p))) {
+        changed.add(t.path)
+        grew = true
+      }
+  }
+  return changed
+}
+
 /** `tokens.css` from `tokens.json`'s parsed content. */
 export function tokensToCss(data) {
   const tokens = flattenTokens(data)
@@ -100,7 +117,8 @@ export function tokensToCss(data) {
   const modes = [...new Set(tokens.flatMap((t) => Object.keys(t.modes)))]
   const blocks = [`:root {\n${tokens.flatMap((t) => declarations(t, t.value, ref)).join('\n')}\n}`]
   for (const mode of modes) {
-    const lines = tokens.flatMap((t) => (mode in t.modes ? declarations(t, t.modes[mode], ref) : []))
+    const changed = changedIn(tokens, mode)
+    const lines = tokens.flatMap((t) => (changed.has(t.path) ? declarations(t, mode in t.modes ? t.modes[mode] : t.value, ref) : []))
     blocks.push(`[data-mode="${mode}"] {\n${lines.join('\n')}\n}`)
   }
   return `/* Generated from tokens.json (DTCG). */\n${blocks.join('\n\n')}\n`
@@ -162,7 +180,6 @@ export function check(project) {
       const clean = file.replace(/^\.\//, '')
       if (clean.startsWith('/') || clean.split(/[\\/]/).includes('..')) return problems.push(`canvas.json: ${file} is outside .jarvis/design/`)
       if (!DRAWN.test(clean)) return problems.push(`canvas.json: ${file} is not a kind the canvas draws`)
-      if (/(^|\/)tokens\.json$/.test(clean) && clean !== 'tokens.json') problems.push(`canvas.json: ${file} — only .jarvis/design/tokens.json is drawn as a token sheet`)
       if (!existsSync(join(dir, clean))) return problems.push(`canvas.json: ${file} doesn't exist`)
       if (/\.html?$/i.test(clean)) problems.push(...pageProblems(dir, clean))
     })

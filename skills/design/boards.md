@@ -17,8 +17,8 @@ designers' boards on Behance and studio case studies (veille of 2026-11-07).
   desktop screen or a board 1440; add `height=` when the frame must be exact. The page lays out at that width.
 - **The tokens linked, never copied**: once `tokens.json` exists, every page links `tokens.css` by a relative path
   (`<link rel="stylesheet" href="../tokens.css">`) and takes every colour, type size, space and radius from it as
-  `var(--…)`. A direction's pages link its own (`directions/<name>/tokens.css`). Dark mode: the same page with
-  `data-mode="dark"` on its `<html>`, a frame of its own.
+  `var(--…)`. A direction's pages link its own (`directions/<name>/tokens.css`). Dark mode: `data-mode="dark"` on
+  any element — a page's `<html>` (a frame of its own) or a block beside its light twin.
 - **Images are files beside the page** (`images/`), downloaded from where you found them, resized to about twice
   the size they show at; never a web address, which can vanish with the page's look. Fonts: the real faces, from
   Google Fonts or the brand's files beside the page. Icons: one set (Lucide, Phosphor…) as inline SVG.
@@ -40,7 +40,7 @@ new one when the work needs it (a comparison, a flow, a before/after) — and th
 ```
 
 A section's `width`/`height` size its frames that give none; leave `x`/`y` out and frames flow in a row, sections
-stack. Only `.jarvis/design/tokens.json` draws as a token sheet. After every change in the folder, run
+stack. Each `tokens.json` draws as its own token sheet. After every change in the folder, run
 `node <this skill's folder>/canvas.mjs <project>`: it writes `tokens.css` beside each `tokens.json` and lists every
 frame missing or outside the folder, every link of a page that leads nowhere, every image taken from the web. Done
 when it prints ✓.
