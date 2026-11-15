@@ -48,6 +48,7 @@ export default function Browser({
   bare = false,
   setup,
   width,
+  stamp,
 }: {
   url: string
   /** To isolate cookies and storage per ticket. */
@@ -62,6 +63,8 @@ export default function Browser({
   setup?: string
   /** the width the page is made for (a design's phone screen, 390): laid out at it, centred, zoomed out when the panel is narrower */
   width?: number
+  /** changes when the page's file changes (a file on the Mac): the page is loaded again */
+  stamp?: string
 }): React.JSX.Element {
   // The address last reported: handed back as `url`, it's where the page already is.
   const reported = useRef('')
@@ -101,6 +104,13 @@ export default function Browser({
     }
   }
   useEffect(zoom, [scale])
+  // A file rewritten (a session editing a design page): loaded again, not on the first stamp, which is the page as opened.
+  const stamped = useRef(stamp)
+  useEffect(() => {
+    if (!stamp || stamped.current === stamp) return
+    if (stamped.current) webviewRef.current?.reload()
+    stamped.current = stamp
+  }, [stamp])
 
   useEffect(() => {
     const v = webviewRef.current

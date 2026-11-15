@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync, openSync, readSync, closeSync } from 'node:fs'
 import { createHash } from 'node:crypto'
-import { extname, join, relative, resolve, sep } from 'node:path'
+import { dirname, extname, join, relative, resolve, sep } from 'node:path'
 import { buildCanvas, kindOf, type AssetFile, type DesignCanvas } from '../shared/canvas.js'
 import { declaredProjects } from './db.js'
 import { imageSize, pageSize } from './assetSize.js'
@@ -51,8 +51,8 @@ function walk(dir: string): { path: string; mtime: number }[] {
   return out
 }
 
-/** What `.jarvis/design/` holds, drawn: the manifest's sections, or every asset in one. */
-export function readCanvas(project: string): DesignCanvas {
+/** What `.jarvis/design/` holds, drawn to fill a view of `aspect`: the manifest's sections, or every asset in one. */
+export function readCanvas(project: string, aspect?: number): DesignCanvas {
   const dir = dirOf(project)
   const files = walk(dir)
   const assets: AssetFile[] = []
@@ -82,7 +82,7 @@ export function readCanvas(project: string): DesignCanvas {
   } catch {
     text = null
   }
-  return { ...buildCanvas(text, assets, deps), notes }
+  return { ...buildCanvas(text, assets, deps, aspect), notes }
 }
 
 const TYPES: Record<string, string> = {
@@ -149,4 +149,19 @@ export function sheetFile(project: string, data: string): string | null {
   const path = join(folder, `${createHash('sha1').update(project).digest('hex').slice(0, 16)}.html`)
   writeFileSync(path, html)
   return path
+}
+
+/**
+ * A page's stamp: the latest change of its file and of the files beside it and one folder up — what a design page
+ * links (`../tokens.css`, `img/`). Empty when the file is gone.
+ */
+export function fileStamp(path: string): string {
+  try {
+    let latest = statSync(path).mtimeMs
+    for (const dir of [dirname(path), dirname(dirname(path))])
+      for (const e of readdirSync(dir, { withFileTypes: true })) if (e.isFile()) latest = Math.max(latest, statSync(join(dir, e.name)).mtimeMs)
+    return String(Math.round(latest))
+  } catch {
+    return ''
+  }
 }

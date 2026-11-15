@@ -1,5 +1,5 @@
 // The Design page's canvas: `.jarvis/design/` read when it changes, drawn, and a frame opened beside.
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import type { Project } from '../../../../shared/types'
 import type { CanvasFrame, DesignCanvas } from '../../../../shared/canvas'
 import { t } from '../../../../shared/i18n'
@@ -19,7 +19,12 @@ const DIR = '.jarvis/design'
  */
 export function CanvasPane({ project, onOpen }: { project: Project; onOpen: (p: Panel) => void }): React.JSX.Element {
   const [canvas, setCanvas] = useState<DesignCanvas | null>(null)
-  useGitWatch(project.path, () => void window.atelier.designCanvas(project.path).then(setCanvas).catch(() => undefined))
+  // Laid out to the view's shape, so « Tout voir » fills it; the shape of its first read kept, so a panel opened beside
+  // doesn't move the frames under the person's eyes at the next write.
+  const box = useRef<HTMLDivElement | null>(null)
+  const shape = useRef(0)
+  const aspect = (): number => (shape.current ||= box.current && box.current.clientHeight > 0 ? box.current.clientWidth / box.current.clientHeight : 1.6)
+  useGitWatch(project.path, () => void window.atelier.designCanvas(project.path, aspect()).then(setCanvas).catch(() => undefined))
   const open = useCallback(
     (f: CanvasFrame) => {
       if (f.missing) return
@@ -31,12 +36,11 @@ export function CanvasPane({ project, onOpen }: { project: Project; onOpen: (p: 
     },
     [project.path, onOpen],
   )
-  if (!canvas) return <EmptyState icon={Loader2}>{t('canvas.loading')}</EmptyState>
-  const empty = canvas.sections.every((s) => s.frames.length === 0)
+  const empty = canvas?.sections.every((s) => s.frames.length === 0)
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col">
-      {empty ? <EmptyState icon={PAGE_ICON.design}>{t('canvas.empty')}</EmptyState> : <CanvasView slug={project.slug} canvas={canvas} onOpen={open} />}
-      {(canvas.error || canvas.problems.length > 0) && (
+    <div ref={box} className="relative flex min-h-0 flex-1 flex-col">
+      {!canvas ? <EmptyState icon={Loader2}>{t('canvas.loading')}</EmptyState> : empty ? <EmptyState icon={PAGE_ICON.design}>{t('canvas.empty')}</EmptyState> : <CanvasView slug={project.slug} canvas={canvas} onOpen={open} />}
+      {canvas && (canvas.error || canvas.problems.length > 0) && (
         <div className="absolute top-3 left-3 flex max-w-xl items-start gap-2 rounded-control border border-subtle bg-surface-high px-3 py-2 text-sm text-default shadow-float" title={canvas.problems.join('\n')}>
           <TriangleAlert className="mt-0.5 size-4 shrink-0 text-danger-text" />
           <span>{canvas.error ? t('canvas.invalid', { error: canvas.error }) : t('canvas.problems', { count: canvas.problems.length })}</span>

@@ -1,13 +1,13 @@
 import { BrowserWindow, screen } from 'electron'
-import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { PICTURE, pictureName, replaced, stale } from './snapshotFiles.js'
 
 /**
  * A page of the design canvas as a picture: what the canvas shows while it moves or from afar, where thirty live
  * pages would be too heavy (docs/design/canvas.md). Drawn in hidden windows at the frame's size, once its fonts and
- * images are in, kept on disk by the page's stamp: the same page unchanged is never drawn twice. Two windows at most,
- * closed after a short idle.
+ * images are in, kept on disk by the page's stamp: the same page unchanged is never drawn twice; a frame keeps its latest
+ * picture only (snapshotFiles.ts). Two windows at most, closed after a short idle.
  */
 
 const POOL = 2
@@ -98,25 +98,66 @@ function closeAll(): void {
  * drawn now if it never was. Null when the page can't be drawn: the canvas then shows the page itself.
  */
 export function snapshot(data: string, url: string, width: number, height: number, stamp: string): Promise<string | null> {
-  const key = createHash('sha1').update(`${url.replace(/\?.*$/, '')}|${width}|${height}|${stamp}`).digest('hex').slice(0, 24)
+  const name = pictureName(url, width, height, stamp)
   const folder = join(data, 'design-snapshots')
-  const out = join(folder, `${key}.jpg`)
-  const address = `atelier://design-snapshot/${key}.jpg`
-  if (existsSync(out)) return Promise.resolve(address)
-  const known = pending.get(key)
+  const out = join(folder, name)
+  const address = `atelier://design-snapshot/${name}`
+  if (!pruned) prune(folder)
+  if (existsSync(out)) {
+    // Asked for: kept a month more (`stale`).
+    touch(out)
+    return Promise.resolve(address)
+  }
+  const known = pending.get(name)
   if (known) return known
   mkdirSync(folder, { recursive: true })
   const made = new Promise<string | null>((resolve) => {
     queue.push({ url, width: Math.round(Math.min(width, 4000)), height: Math.round(Math.min(height, 8000)), out, done: (ok) => resolve(ok ? address : null) })
     pump()
-  }).finally(() => pending.delete(key))
-  pending.set(key, made)
+  })
+    .then((done) => {
+      // The frame's older pictures go with the new one.
+      if (done) for (const n of replaced(list(folder), name)) remove(join(folder, n))
+      return done
+    })
+    .finally(() => pending.delete(name))
+  pending.set(name, made)
   return made
+}
+
+let pruned = false
+const list = (folder: string): string[] => {
+  try {
+    return readdirSync(folder)
+  } catch {
+    return []
+  }
+}
+const remove = (path: string): void => rmSync(path, { force: true })
+const touch = (path: string): void => {
+  try {
+    const now = new Date()
+    utimesSync(path, now, now)
+  } catch {
+    // gone meanwhile: drawn again when asked
+  }
+}
+/** Once a launch, before the first picture: the stale ones go (`stale`). */
+function prune(folder: string): void {
+  pruned = true
+  const files = list(folder).flatMap((name) => {
+    try {
+      return [{ name, mtime: statSync(join(folder, name)).mtimeMs }]
+    } catch {
+      return []
+    }
+  })
+  for (const n of stale(files, Date.now())) remove(join(folder, n))
 }
 
 /** `atelier://design-snapshot/<key>.jpg`: a picture drawn by `snapshot`. */
 export function snapshotResponse(data: string, name: string): Response {
-  if (!/^[0-9a-f]{24}\.jpg$/.test(name)) return new Response('', { status: 404 })
+  if (!PICTURE.test(name)) return new Response('', { status: 404 })
   try {
     return new Response(readFileSync(join(data, 'design-snapshots', name)) as unknown as BodyInit, { headers: { 'content-type': 'image/jpeg' } })
   } catch {

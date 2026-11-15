@@ -25,7 +25,7 @@ import { termTicket, TICKET } from '../shared/entities.js'
 import { browserServer, startJarvisBrowser } from './jarvisBrowser.js'
 import { designFiles, designServer, openDesign, startDesignRelay, stopDesign } from './designEditor.js'
 import { renderInEditor } from './designShot.js'
-import { designResponse, readCanvas, sheetFile } from './designCanvas.js'
+import { designResponse, fileStamp, readCanvas, sheetFile } from './designCanvas.js'
 import { SHEET_VERSION } from './tokenSheet.js'
 import { snapshot, snapshotResponse } from './designSnapshot.js'
 import { frameUrl, type CanvasFrame } from '../shared/canvas.js'
@@ -1375,9 +1375,11 @@ app.whenReady().then(() => {
   ipcMain.handle('design:open', (_e, project: string) => openDesign(project, app.getPath('userData')))
   ipcMain.handle('design:files', (_e, project: string) => designFiles(project))
   /** The design canvas (docs/design/canvas.md): what `.jarvis/design/` holds, drawn; a page as a picture; the token sheet as a file. */
-  ipcMain.handle('design:canvas', (_e, project: string) => readCanvas(project))
+  ipcMain.handle('design:canvas', (_e, project: string, aspect?: number) => readCanvas(project, typeof aspect === 'number' && aspect > 0.2 && aspect < 8 ? aspect : undefined))
   ipcMain.handle('design:snapshot', (_e, slug: string, f: Pick<CanvasFrame, 'file' | 'kind' | 'stamp' | 'width' | 'height'>) => snapshot(app.getPath('userData'), frameUrl(slug, f), f.width, f.height, f.kind === 'tokens' ? `${f.stamp}-sheet${SHEET_VERSION}` : f.stamp))
   ipcMain.handle('design:sheet', (_e, project: string) => sheetFile(project, app.getPath('userData')))
+  /** A page of a project shown in the browser panel: its stamp, so the panel loads it again when it changes. */
+  ipcMain.handle('file:stamp', (_e, path: string) => (typeof path === 'string' && declaredProjects().some((p) => path.startsWith(`${p.path}/`)) ? fileStamp(path) : ''))
   /** An image pasted into an answer (a capture, no file of its own): kept in Jarvis's folder, its path for the answer. */
   ipcMain.handle('answer:keepImage', (_e, data: string, mediaType: string) => {
     const ext = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif': 'gif', 'image/webp': 'webp' }[mediaType]

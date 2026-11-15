@@ -209,10 +209,12 @@ const atelier = {
   keepAnswerImage: (data: string, mediaType: string): Promise<string | null> => ipcRenderer.invoke('answer:keepImage', data, mediaType),
   /** what `.jarvis/design/` holds, its paths from there (a folder's first level too) */
   designFiles: (project: string): Promise<string[]> => ipcRenderer.invoke('design:files', project),
-  /** The design canvas: what `.jarvis/design/` holds, drawn (shared/canvas.ts), with its notes' text. */
-  designCanvas: (project: string): Promise<import('../shared/canvas').DesignCanvas> => ipcRenderer.invoke('design:canvas', project),
+  /** The design canvas: what `.jarvis/design/` holds, drawn (shared/canvas.ts) to fill a view of that `aspect`, with its notes' text. */
+  designCanvas: (project: string, aspect?: number): Promise<import('../shared/canvas').DesignCanvas> => ipcRenderer.invoke('design:canvas', project, aspect),
   /** A page of the canvas as a picture, drawn once per change; null when it can't be. */
   designSnapshot: (slug: string, f: Pick<import('../shared/canvas').CanvasFrame, 'file' | 'kind' | 'stamp' | 'width' | 'height'>): Promise<string | null> => ipcRenderer.invoke('design:snapshot', slug, f),
+  /** A page on the disk inside a project: a stamp that changes with it or what lies beside it, empty elsewhere. */
+  fileStamp: (path: string): Promise<string> => ipcRenderer.invoke('file:stamp', path),
   /** The token sheet as a file, for the browser panel. */
   designSheet: (project: string): Promise<string | null> => ipcRenderer.invoke('design:sheet', project),
   /** The design tool (OpenPencil) on the project's `.jarvis/design/design.op`: the address the panel shows. */
