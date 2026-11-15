@@ -145,9 +145,9 @@ export function readManifest(text: string): { sections: ManifestSection[] } | { 
   try {
     data = JSON.parse(text)
   } catch (e) {
-    return { error: `canvas.json is not valid JSON: ${(e as Error).message}` }
+    return { error: `not valid JSON (${(e as Error).message})` }
   }
-  if (!isObject(data) || !Array.isArray(data.sections)) return { error: 'canvas.json needs a "sections" array' }
+  if (!isObject(data) || !Array.isArray(data.sections)) return { error: 'no "sections" array' }
   return {
     sections: data.sections.flatMap((s, i): ManifestSection[] => {
       if (!isObject(s)) return []

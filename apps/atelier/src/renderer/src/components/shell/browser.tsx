@@ -47,6 +47,7 @@ export default function Browser({
   onTitle,
   bare = false,
   setup,
+  width,
 }: {
   url: string
   /** To isolate cookies and storage per ticket. */
@@ -59,6 +60,8 @@ export default function Browser({
   bare?: boolean
   /** run in the page once it is ready; true when it changed what the page reads at its start, which then reloads */
   setup?: string
+  /** the width the page is made for (a design's phone screen, 390): laid out at it, centred, zoomed out when the panel is narrower */
+  width?: number
 }): React.JSX.Element {
   // The address last reported: handed back as `url`, it's where the page already is.
   const reported = useRef('')
@@ -85,7 +88,8 @@ export default function Browser({
     observer.observe(el)
     return () => observer.disconnect()
   }, [bare])
-  const scale = !bare && box.width > 0 && box.width < DESKTOP ? box.width / DESKTOP : 1
+  const page = width ?? DESKTOP
+  const scale = !bare && box.width > 0 && box.width < page ? box.width / page : 1
   // Its zoom, set once the page is there and again when the panel's width or the site changes (Chromium keeps it per site).
   const zoomRef = useRef(scale)
   zoomRef.current = scale
@@ -213,7 +217,8 @@ export default function Browser({
              attribute, hence the widened object rather than redeclaring the
              type, which conflicted. */
           {...({ partition: `persist:apercu-${ticket}` } as Record<string, string>)}
-          className={cn('size-full', loadError && 'invisible')}
+          className={cn('size-full', width && 'mx-auto', loadError && 'invisible')}
+          style={width ? { width: Math.min(width, box.width || width) } : undefined}
         />}
         {loadError !== '' && (
           <div className="absolute inset-0 flex flex-col bg-surface-high">

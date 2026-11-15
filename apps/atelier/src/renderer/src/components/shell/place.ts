@@ -20,7 +20,7 @@ export type Place =
 
 /** What the right-hand panel holds, one at a time: a web page, the device, a mission's ticket, a subagent's thread. */
 export type Panel =
-  | { kind: 'page'; url: string; project: string; title?: string }
+  | { kind: 'page'; url: string; project: string; title?: string; /** the width the page is made for (a design's frame) */ width?: number }
   /** a simulator's stream, or the person's real iPhone (`phone`) */
   | { kind: 'device'; url: string; phone?: boolean }
   /** a text of the project's foundation (its design's `.md`), read as the conversation reads Markdown */

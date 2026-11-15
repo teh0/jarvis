@@ -1,4 +1,4 @@
-import { BrowserWindow } from 'electron'
+import { BrowserWindow, screen } from 'electron'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -32,16 +32,28 @@ const SETTLED = `Promise.race([
   new Promise((r) => setTimeout(r, 4000)),
 ]).then(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(true)))))`
 
+/**
+ * Laid out at the frame's size, drawn smaller when it would not fit the screen: macOS keeps a window within the screen
+ * (a tall token sheet came out shrunk and cut), so the window is the frame scaled to fit and the page zoomed by as much
+ * — its layout stays the frame's (designShot.ts draws the same way). Captured with the window's own `capturePage`:
+ * offscreen windows and the debugger's screenshot both crashed the main process on 2026-11-15.
+ */
 async function draw(w: BrowserWindow, job: Job): Promise<boolean> {
-  w.setContentSize(job.width, job.height)
+  const area = screen.getPrimaryDisplay().workAreaSize
+  const k = Math.min(1, (area.width - 40) / job.width, (area.height - 80) / job.height)
+  const size = { width: Math.floor(job.width * k), height: Math.floor(job.height * k) }
+  w.setContentSize(size.width, size.height)
+  w.webContents.setZoomFactor(k)
   await Promise.race([w.loadURL(job.url), sleep(TIMEOUT).then(() => Promise.reject(new Error('timeout')))])
+  if (w.isDestroyed()) return false
+  w.webContents.setZoomFactor(k)
   await Promise.race([w.webContents.executeJavaScript(SETTLED), sleep(5000)])
   await sleep(120)
-  const image = await w.webContents.capturePage({ x: 0, y: 0, width: job.width, height: job.height })
+  if (w.isDestroyed()) return false
+  const image = await w.webContents.capturePage({ x: 0, y: 0, ...size })
   if (image.isEmpty()) return false
-  const { width } = image.getSize()
   const target = Math.min(MAX_WIDTH, job.width * 2)
-  writeFileSync(job.out, (width > target ? image.resize({ width: target, quality: 'good' }) : image).toJPEG(84))
+  writeFileSync(job.out, (image.getSize().width > target ? image.resize({ width: target, quality: 'good' }) : image).toJPEG(84))
   return true
 }
 
@@ -49,13 +61,16 @@ function pump(): void {
   while (queue.length > 0 && (idle.length > 0 || alive < POOL)) {
     const job = queue.shift()!
     let w = idle.pop()
-    if (!w || w.isDestroyed()) {
+    if (w?.isDestroyed()) {
+      alive--
+      w = undefined
+    }
+    if (!w) {
       w = new BrowserWindow({
         show: false,
         skipTaskbar: true,
-        enableLargerThanScreen: true,
         backgroundColor: '#ffffff',
-        webPreferences: { backgroundThrottling: false, sandbox: true, javascript: true },
+        webPreferences: { backgroundThrottling: false, sandbox: true },
       })
       alive++
     }

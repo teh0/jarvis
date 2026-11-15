@@ -8,6 +8,8 @@ import { cssVar, flattenTokens, resolveToken, resolvedCss, type Token } from './
  */
 
 export const SHEET_WIDTH = 1200
+/** Bumped when the sheet is drawn differently: its pictures already taken are taken again. */
+export const SHEET_VERSION = 2
 const PAD = 64
 
 const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
@@ -128,7 +130,7 @@ h2{height:56px;padding-top:12px;font-size:13px;font-weight:600;text-transform:up
 h2 span{color:#a1a1aa;font-weight:500}
 b{font-weight:600;font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 code{font:12px/1.4 ui-monospace,"SF Mono",Menlo,monospace;color:#71717a;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:0 16px}
+.grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0 16px}
 .swatch{height:132px}
 .chip{height:72px;display:flex;border:1px solid rgba(0,0,0,.08);margin-bottom:8px;overflow:hidden;border-radius:6px}
 .chip i{flex:1}

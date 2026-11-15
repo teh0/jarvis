@@ -64,7 +64,7 @@ describe('the design canvas', () => {
   it('says a manifest that does not read, and shows the folder meanwhile', () => {
     for (const bad of ['{ nope', '[]', '{"sections": 3}']) {
       const c = buildCanvas(bad, files)
-      expect(c.error).toMatch(/canvas\.json/)
+      expect(c.error).toMatch(/JSON|sections/)
       expect(c.declared).toBe(false)
       expect(c.sections[0].frames.length).toBe(5)
     }
