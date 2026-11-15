@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dayOf, orderedFields, ratingText, screensByFlow, valueLines, withoutTitle, type CatalogueScreen } from './catalogue.js'
+import { codeWord, dayOf, fieldName, orderedFields, ratingText, screensByFlow, valueLines, withoutTitle, type CatalogueScreen } from './catalogue.js'
 
 const screen = (flow: string, position: number): CatalogueScreen => ({ flow, position, file: `${flow}/${position}.png`, url: '' })
 
@@ -15,20 +15,34 @@ describe('the fields', () => {
   it('follows the grid’s order, an unknown field last', () => {
     expect(orderedFields({ exit: {}, zeta: {}, length: {}, quiz: {} }).map(([k]) => k)).toEqual(['length', 'quiz', 'exit', 'zeta'])
   })
-  it('reads a word, a number, a list of words and an empty list', () => {
-    expect(valueLines({ value: 'before-value' })).toEqual(['before-value'])
+  it('reads a word, a number, a list of words and an empty list, the grids’ codes in French', () => {
+    expect(valueLines({ value: 'before-value' })).toEqual(['avant la valeur'])
     expect(valueLines({ value: 0 })).toEqual(['0'])
-    expect(valueLines({ value: ['goal-choice', 'pledge'] })).toEqual(['goal-choice, pledge'])
+    expect(valueLines({ value: ['goal-choice', 'pledge'] })).toEqual(["choix d'un objectif, promesse d'engagement"])
     expect(valueLines({ value: [], screens: [] })).toEqual([])
   })
-  it('gives a line per plan, its keys and values, a true flag by its name, a false one left out, its note last', () => {
-    const plans = { value: [{ price: '100 €', period: 'year', selected: true }, { note: 'yearly', price: '149,88 €', selected: false }] }
-    expect(valueLines(plans)).toEqual(['price 100 € · period year · selected', 'price 149,88 € · note yearly'])
+  it('gives a line per plan, its keys and values in French, a true flag by its name, a false one left out, its note last', () => {
+    const plans = { value: [{ price: '100 €', period: 'year', selected: true }, { note: 'a yearly plan', price: '149,88 €', selected: false }] }
+    expect(valueLines(plans)).toEqual(['prix 100 € · période an · sélectionnée', 'prix 149,88 € · note a yearly plan'])
   })
   it('reads an object as its keys and values, and adds what else the field carries', () => {
-    expect(valueLines({ value: { about: ['goal', 'pain'], questions: 19 } })).toEqual(['about goal, pain · questions 19'])
-    expect(valueLines({ value: 30, band: '16-30', note: 'n', screens: ['a.png'] })).toEqual(['30', 'band 16-30'])
-    expect(valueLines({ value: ['terms'], price_near_cta: true })).toEqual(['terms', 'price near cta'])
+    expect(valueLines({ value: { about: ['goal', 'pain'], questions: 19 } })).toEqual(['sujets objectif, difficulté · questions 19'])
+    expect(valueLines({ value: 30, band: '16-30', note: 'n', screens: ['a.png'] })).toEqual(['30', 'tranche 16-30'])
+    expect(valueLines({ value: ['terms'], price_near_cta: true })).toEqual(["conditions d'utilisation", 'prix près du bouton'])
+  })
+})
+
+describe('the codes in French', () => {
+  it('names a field, an unknown one by its words', () => {
+    expect(fieldName('social_proof')).toBe('Preuve sociale')
+    expect(fieldName('made_up')).toBe('made up')
+  })
+  it('names a code, an unknown one by its words, and leaves the rest as written', () => {
+    expect(codeWord('user-count')).toBe("nombre d'inscrits")
+    expect(codeWord('made-up')).toBe('made up')
+    expect(codeWord('16-30')).toBe('16-30')
+    expect(codeWord('EUR, FR')).toBe('EUR, FR')
+    expect(codeWord('Acheter Plus annuel')).toBe('Acheter Plus annuel')
   })
 })
 

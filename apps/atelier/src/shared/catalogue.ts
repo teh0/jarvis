@@ -2,7 +2,8 @@
  * The studio's catalogue as Jarvis reads it (apps/catalogue, hosted on Railway): the apps analysed by @app-analysis,
  * one analysis whole, and how a grid's fields and screens are laid out on the Catalogue page.
  */
-import { t } from './i18n/index.js'
+import { t, translate } from './i18n/index.js'
+import fr from './i18n/fr.json'
 
 /** An app, with its latest analysis (`GET /apps`). */
 export type CatalogueApp = {
@@ -72,18 +73,36 @@ export function screensByFlow(screens: CatalogueScreen[]): { flow: string; scree
 }
 
 const isPlain = (v: unknown): v is string | number | boolean => ['string', 'number', 'boolean'].includes(typeof v)
-const word = (key: string): string => key.replace(/_/g, ' ')
 
-/** A value in words: a list joined, a yes or no, an object as its keys and values (`price 100 € · period year`), its note last. */
+/** A label of the catalogue's messages, null when it has none (`translate` gives the key back). */
+const label = (key: string): string | null => {
+  const v = translate(fr, key)
+  return v === key ? null : v
+}
+/** A code the grids write: lowercase, words joined by dashes (`before-value`, `user-count`), not a number nor a quote. */
+const CODE = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/
+
+/** A field's name in French (`social_proof` → « Preuve sociale »); one the grids don't list, its words. */
+export const fieldName = (name: string): string => label(`catalogue.field.${name}`) ?? name.replace(/_/g, ' ')
+/** A key inside a value (`shown_as` → « affiché comme »). */
+const keyWord = (key: string): string => label(`catalogue.key.${key}`) ?? key.replace(/_/g, ' ')
+/**
+ * A word of a value in French when it is a code of the grids (`before-value` → « avant la valeur »); an unknown code
+ * its words (`made-up` → « made up »); anything else — a price, a band, the app's own words — as written.
+ */
+export const codeWord = (word: string): string => (CODE.test(word) ? (label(`catalogue.code.${word}`) ?? word.replace(/-/g, ' ')) : word)
+
+/** A value in words: a list joined, a yes or no, an object as its keys and values (`prix 100 € · période an`), its note last. */
 function inWords(v: unknown): string {
   if (v === null || v === undefined || v === '') return ''
   if (typeof v === 'boolean') return t(v ? 'catalogue.yes' : 'catalogue.no')
+  if (typeof v === 'string') return codeWord(v)
   if (isPlain(v)) return String(v)
   if (Array.isArray(v)) return v.map(inWords).filter(Boolean).join(', ')
   return Object.entries(v as Record<string, unknown>)
     .filter(([, x]) => x !== false && x !== null && x !== undefined && x !== '')
     .sort(([a], [b]) => Number(a === 'note') - Number(b === 'note'))
-    .map(([k, x]) => (x === true ? word(k) : `${word(k)} ${inWords(x)}`))
+    .map(([k, x]) => (x === true ? keyWord(k) : `${keyWord(k)} ${inWords(x)}`))
     .join(' · ')
 }
 

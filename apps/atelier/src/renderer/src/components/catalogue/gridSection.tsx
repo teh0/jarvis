@@ -1,6 +1,6 @@
 // A grid of an analysis — its onboarding, a paywall —: what the analysis skills said of it, field by field.
 import { t, type MessageKey } from '../../../../shared/i18n'
-import { orderedFields, valueLines, type CatalogueField, type CatalogueGrid } from '../../../../shared/catalogue'
+import { codeWord, fieldName, orderedFields, valueLines, type CatalogueField, type CatalogueGrid } from '../../../../shared/catalogue'
 import { RowGroup } from '@/components/settings/section'
 import { Pressable } from '@/components/ui/pressable'
 import { SectionHeader } from '@/components/ui/section-header'
@@ -13,8 +13,8 @@ const SUMMARY: { key: 'good' | 'bad' | 'take'; label: MessageKey }[] = [
 
 /**
  * A grid: its title, its three summary lines — what works, what doesn't, what to take — each under its word, then its
- * fields in one frame as a settings section's rows (settings/section.tsx): the field's name in mono as the grids and
- * the search's tags name it, its value, its quote, its note in grey; at the right how sure when it was inferred, and
+ * fields in one frame as a settings section's rows (settings/section.tsx): the field's name in French — its code, as
+ * the grids and the search's tags name it, on the pointer —, its value, its quote, its note in grey; at the right « déduit » when it was inferred, and
  * how many screenshots show it, a click opening the first in the viewer.
  */
 export function GridSection({ grid, title, onScreen }: { grid: CatalogueGrid; title: string; onScreen: (file: string) => void }): React.JSX.Element {
@@ -46,7 +46,9 @@ function FieldRow({ name, field, onScreen }: { name: string; field: CatalogueFie
   const screens = field.screens ?? []
   return (
     <div className="flex min-h-row-xl items-start gap-3 px-3 py-2.5">
-      <span className="w-36 shrink-0 truncate pt-0.5 font-mono text-xs text-muted">{name}</span>
+      <span title={name} className="w-40 shrink-0 text-sm text-muted">
+        {fieldName(name)}
+      </span>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         {lines.length > 0 ? lines.map((l, k) => <span key={k} className="text-sm text-default">{l}</span>) : <span className="text-sm text-muted">{t('catalogue.none')}</span>}
         {field.quote && <span className="text-sm text-default italic">{t('catalogue.quote', { quote: field.quote })}</span>}
@@ -54,12 +56,12 @@ function FieldRow({ name, field, onScreen }: { name: string; field: CatalogueFie
       </div>
       {(field.confidence || screens.length > 0) && (
         <span className="flex shrink-0 items-center gap-3 pt-0.5">
-          {field.confidence && <span className="font-mono text-xs text-faint">{field.confidence}</span>}
+          {field.confidence && <span className="text-xs text-faint">{codeWord(field.confidence)}</span>}
           {screens.length > 0 && (
             <Pressable
               onClick={() => onScreen(screens[0])}
               title={screens.join('\n')}
-              aria-label={t('catalogue.seeCaptures', { field: name })}
+              aria-label={t('catalogue.seeCaptures', { field: fieldName(name) })}
               className="font-mono text-xs text-muted tabular-nums transition-colors duration-120 hover:text-default"
             >
               {t('catalogue.captures', { count: screens.length })}
