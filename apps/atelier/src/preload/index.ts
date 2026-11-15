@@ -208,10 +208,12 @@ const atelier = {
   popOut: (url: string, title: string, place: string): Promise<void> => ipcRenderer.invoke('panel:popOut', url, title, place),
   /** an image pasted into an answer, kept as a file: its path, or null when it isn't an image */
   keepAnswerImage: (data: string, mediaType: string): Promise<string | null> => ipcRenderer.invoke('answer:keepImage', data, mediaType),
-  /** The design canvas: what `.jarvis/design/` holds, drawn (shared/canvas.ts), with its notes' text. */
-  designCanvas: (project: string): Promise<import('../shared/canvas').DesignCanvas> => ipcRenderer.invoke('design:canvas', project),
+  /** The design canvas: what `.jarvis/design/` holds, drawn (shared/canvas.ts) to fill a view of that `aspect`, with its notes' text. */
+  designCanvas: (project: string, aspect?: number): Promise<import('../shared/canvas').DesignCanvas> => ipcRenderer.invoke('design:canvas', project, aspect),
   /** A page of the canvas as a picture, drawn once per change; null when it can't be. */
   designSnapshot: (slug: string, f: Pick<import('../shared/canvas').CanvasFrame, 'file' | 'kind' | 'stamp' | 'width' | 'height'>): Promise<string | null> => ipcRenderer.invoke('design:snapshot', slug, f),
+  /** A page on the disk inside a project: a stamp that changes with it or what lies beside it, empty elsewhere. */
+  fileStamp: (path: string): Promise<string> => ipcRenderer.invoke('file:stamp', path),
   /** A `tokens.json`'s sheet (its path from `.jarvis/design/`) as a file, for the browser panel. */
   designSheet: (project: string, file: string): Promise<string | null> => ipcRenderer.invoke('design:sheet', project, file),
   setupView: {

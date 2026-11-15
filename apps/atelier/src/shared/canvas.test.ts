@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { boundsOf, buildCanvas, defaultSize, frameUrl, GAP, kindOf, type AssetFile } from './canvas.js'
+import { boundsOf, buildCanvas, defaultSize, frameUrl, kindOf, type AssetFile } from './canvas.js'
+import { GAP } from './canvasLayout.js'
 
 const files: AssetFile[] = [
   { path: 'screens/home.html', mtime: 10, natural: { width: 390, height: 844 } },
@@ -71,16 +72,31 @@ describe('the design canvas', () => {
     }
   })
 
-  it('lays sections out as bands, frames in a row that wraps, tops aligned', () => {
+  it('wraps a section\'s frames in rows, tops aligned, a row after the last as far as a row gap', () => {
     const phones = Array.from({ length: 12 }, (_, i) => `p${i}.html`)
-    const c = buildCanvas(manifest({ sections: [{ title: 'A', width: 390, height: 844, frames: phones }, { title: 'B', frames: ['moodboard/a.jpg'] }] }), [])
-    const [a, b] = c.sections
+    const c = buildCanvas(manifest({ sections: [{ title: 'A', width: 390, height: 844, frames: phones }] }), [], 0, 1)
+    const [a] = c.sections
     expect(a.frames[0]).toMatchObject({ x: 0, y: GAP.title })
     expect(a.frames[1].x).toBe(390 + GAP.frame)
-    const perRow = a.frames.filter((f) => f.y === GAP.title).length
-    expect(perRow * 390 + (perRow - 1) * GAP.frame).toBeLessThanOrEqual(GAP.row_width)
-    expect(a.frames[perRow]).toMatchObject({ x: 0, y: GAP.title + 844 + GAP.row })
-    expect(b.y).toBe(a.y + a.height + GAP.section)
+    const firstRow = a.frames.filter((f) => f.y === GAP.title).length
+    expect(firstRow).toBeLessThan(12)
+    expect(a.frames[firstRow]).toMatchObject({ x: 0, y: GAP.title + 844 + GAP.row })
+  })
+
+  it('fills the view\'s shape: wide sections one under the other, small ones side by side, never overlapping', () => {
+    const frames = (n: number, w: number): unknown[] => Array.from({ length: n }, (_, i) => ({ file: `s${w}-${i}.html`, width: w, height: 900 }))
+    const sections = [{ title: 'Wide', frames: frames(4, 1440) }, { title: 'S1', frames: frames(2, 390) }, { title: 'S2', frames: frames(2, 390) }, { title: 'S3', frames: frames(1, 390) }]
+    const wide = buildCanvas(manifest({ sections }), [], 0, 1.8).sections
+    const box = boundsOf(wide)!
+    expect(box.width / box.height).toBeGreaterThan(1)
+    // The small sections share a row.
+    expect(new Set(wide.slice(1).map((s) => s.y)).size).toBeLessThan(3)
+    // No two sections overlap, and a row of sections clears the one above by the section gap.
+    for (const a of wide)
+      for (const b of wide)
+        if (a !== b && a.y < b.y) expect(b.y >= a.y + a.height + GAP.section || b.x >= a.x + a.width || a.x >= b.x + b.width).toBe(true)
+    const tall = boundsOf(buildCanvas(manifest({ sections }), [], 0, 0.6).sections)!
+    expect(tall.width / tall.height).toBeLessThan(box.width / box.height)
   })
 
   it('stands a frame or a section where its x/y say, from its section or the origin', () => {

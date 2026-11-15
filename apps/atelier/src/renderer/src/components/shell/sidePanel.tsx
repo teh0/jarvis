@@ -14,6 +14,7 @@ import { DocView } from '@/components/shell/docView'
 import { FolderView } from '@/components/shell/folderView'
 import { Button } from '@/components/ui/button'
 import type { Panel } from '@/components/shell/place'
+import { useFileStamp } from '@/lib/fileStamp'
 
 /** The width the person gave the panel, kept for the next one: a share of the window, or pixels dragged. */
 const WIDTH = 'jarvis.shell.panelWidth'
@@ -83,6 +84,7 @@ export function ResizeEdge({ onWidth }: { onWidth: (px: number) => void }): Reac
  */
 export function SidePanel({ panel, projectName, projects, onChange, onClose }: { panel: Panel; projectName: string; projects: Project[]; onChange: (p: Panel) => void; onClose: () => void }): React.JSX.Element {
   const { width, set } = usePanelWidth()
+  const stamp = useFileStamp(panel.kind === 'page' ? panel.project : '', panel.kind === 'page' ? panel.url : '')
   const host = (u: string): string => {
     try {
       return new URL(u).host
@@ -177,6 +179,7 @@ export function SidePanel({ panel, projectName, projects, onChange, onClose }: {
             // The iPhone is Jarvis's own page of the phone, not a site: no address bar, at the panel's size.
             bare={panel.kind === 'device' && panel.phone}
             width={panel.kind === 'page' ? panel.width : undefined}
+            stamp={stamp}
             ticket={`discussion:${panel.kind === 'page' ? panel.project : panel.kind}`.replace(/[^a-z0-9-]/gi, '-').slice(0, 80)}
             // A new address drops the last one's title: the page's own comes with it (a jump inside the page keeps it).
             onNavigate={(url) => onChange({ ...panel, url, ...(panel.kind === 'page' && url.split('#')[0] !== panel.url.split('#')[0] && { title: '' }) })}

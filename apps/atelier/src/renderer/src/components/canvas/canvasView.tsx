@@ -1,6 +1,7 @@
 // The design canvas: every frame a session put in `.jarvis/design/`, on one surface the person moves through.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { boundsOf, frameUrl, GAP, type CanvasFrame as Frame, type CanvasSection, type DesignCanvas } from '../../../../shared/canvas'
+import { boundsOf, frameUrl, type CanvasFrame as Frame, type CanvasSection, type DesignCanvas } from '../../../../shared/canvas'
+import { GAP } from '../../../../shared/canvasLayout'
 import { t } from '../../../../shared/i18n'
 import { Layers, ZoomFit, ZoomIn, ZoomOut } from '@/components/ui/icons'
 import { Button } from '@/components/ui/button'

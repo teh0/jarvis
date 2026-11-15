@@ -4,6 +4,8 @@
  * it, every asset of the folder shows in one section. Pure: main reads the folder, this reads the facts.
  */
 
+import { layout, type Draft, type DraftSection } from './canvasLayout.js'
+
 export type FrameKind = 'html' | 'image' | 'video' | 'markdown' | 'tokens'
 
 /** A file of `.jarvis/design/` as main found it: its path from there, when it last changed, its own size when it has one. */
@@ -68,13 +70,6 @@ export function defaultSize(kind: FrameKind, natural?: { width: number; height: 
   return { width: 1440, height: 900 }
 }
 
-/**
- * The world's spacing, in CSS px of the canvas: between frames, rows, sections, the room a section's title takes, the
- * width a row wraps past (three desktop pages, eight phone screens). Wide, because titles keep their size on screen:
- * zoomed out, they need the room.
- */
-export const GAP = { frame: 80, row: 160, section: 480, title: 480, row_width: 5200 }
-
 const num = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) ? v : undefined)
 const size = (v: unknown): number | undefined => {
   const n = num(v)
@@ -85,11 +80,8 @@ const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
 /** A path that stays in the folder: no absolute path, no way up. */
 const inside = (file: string): boolean => !file.startsWith('/') && !file.split(/[\\/]/).includes('..')
 
-type Draft = Omit<CanvasFrame, 'x' | 'y'> & { at?: { x: number; y: number } }
-type DraftSection = { title: string; note?: string; at?: { x: number; y: number }; frames: Draft[] }
-
 /** The facts main gathered, drawn: the manifest when there is one and it reads, the folder otherwise. */
-export function buildCanvas(manifest: string | null, files: AssetFile[], deps = 0): Canvas {
+export function buildCanvas(manifest: string | null, files: AssetFile[], deps = 0, aspect?: number): Canvas {
   const byPath = new Map(files.map((f) => [f.path, f]))
   const frame = (file: string, id: string, extra: { title?: string; note?: string; width?: number; height?: number; at?: { x: number; y: number } }): Draft | null => {
     const kind = kindOf(file)
@@ -104,9 +96,9 @@ export function buildCanvas(manifest: string | null, files: AssetFile[], deps = 
     { title: '', frames: [...files].sort((a, b) => a.path.localeCompare(b.path)).flatMap((f, i) => frame(f.path, `0:${i}:${f.path}`, {}) ?? []) },
   ]
 
-  if (manifest === null) return { sections: layout(fromFolder()), declared: false, problems: [] }
+  if (manifest === null) return { sections: layout(fromFolder(), aspect), declared: false, problems: [] }
   const read = readManifest(manifest)
-  if ('error' in read) return { sections: layout(fromFolder()), declared: false, error: read.error, problems: [] }
+  if ('error' in read) return { sections: layout(fromFolder(), aspect), declared: false, error: read.error, problems: [] }
   const problems: string[] = []
   const sections = read.sections.map((s, si): DraftSection => {
     const frames = s.frames.flatMap((f, fi): Draft[] => {
@@ -134,7 +126,7 @@ export function buildCanvas(manifest: string | null, files: AssetFile[], deps = 
     })
     return { title: s.title, note: s.note, at: s.at, frames }
   })
-  return { sections: layout(sections), declared: true, problems }
+  return { sections: layout(sections, aspect), declared: true, problems }
 }
 
 type ManifestSection = { title: string; note?: string; width?: number; height?: number; at?: { x: number; y: number }; frames: unknown[] }
@@ -156,38 +148,6 @@ export function readManifest(text: string): { sections: ManifestSection[] } | { 
       return [{ title: str(s.title) ?? `Section ${i + 1}`, note: str(s.note), width: size(s.width), height: size(s.height), at: x !== undefined && y !== undefined ? { x, y } : undefined, frames: Array.isArray(s.frames) ? s.frames : [] }]
     }),
   }
-}
-
-/**
- * Where everything stands: sections as bands, one under the other; in each, its frames in a row that wraps past
- * `GAP.row_width`, tops aligned. A frame with its own x/y stands there, from its section's corner under the title; a
- * section with its own x/y too, from the canvas's origin.
- */
-export function layout(sections: DraftSection[]): CanvasSection[] {
-  let top = 0
-  return sections.map((s) => {
-    const origin = s.at ?? { x: 0, y: top }
-    const bodyTop = origin.y + (s.title ? GAP.title : 0)
-    let x = 0
-    let y = 0
-    let rowHeight = 0
-    const frames = s.frames.map(({ at, ...f }): CanvasFrame => {
-      if (at) return { ...f, x: origin.x + at.x, y: bodyTop + at.y }
-      if (x > 0 && x + f.width > GAP.row_width) {
-        x = 0
-        y += rowHeight + GAP.row
-        rowHeight = 0
-      }
-      const placed = { ...f, x: origin.x + x, y: bodyTop + y }
-      x += f.width + GAP.frame
-      rowHeight = Math.max(rowHeight, f.height)
-      return placed
-    })
-    const right = Math.max(origin.x + 600, ...frames.map((f) => f.x + f.width))
-    const bottom = Math.max(bodyTop, ...frames.map((f) => f.y + f.height))
-    top = Math.max(top, bottom + GAP.section)
-    return { title: s.title, note: s.note, x: origin.x, y: origin.y, width: right - origin.x, height: bottom - origin.y, frames }
-  })
 }
 
 /** The box around everything drawn; null when nothing is. */
