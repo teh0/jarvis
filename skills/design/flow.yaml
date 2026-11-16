@@ -18,9 +18,27 @@ design:
           title: Ce que j'ai trouvé
           by: human
           next: { à corriger: read }
+        carry:
+          title: La reprise des écrans
+          when: an earlier design file holds screens
+          by: jarvis
+          uses: [design]
+    deliverables:
+      title: Les livrables
+      by: jarvis
+      steps:
+        propose:
+          title: Ce que je propose
+          by: jarvis
+          uses: [design]
+          next: pick
+        pick:
+          title: Ton choix
+          by: human
+          next: { à revoir: propose }
     structure:
       title: La structure
-      when: the product's sections and key screens are not settled yet — no mockup or app already shows them
+      when: the person ticked the structure (sitemap, flows or wireframes)
       by: jarvis
       steps:
         map:
@@ -34,47 +52,108 @@ design:
           next: { à revoir: map }
     direction:
       title: La direction
-      when: no direction is decided yet — nothing validated in a mockup, a brand guide or the code, or the person asks for a new one
       by: jarvis
       steps:
-        research:
-          title: La veille
-          by: jarvis
-          uses: [design, research]
-          next: moodboard
         moodboard:
           title: Le moodboard
-          by: human
-          next: { à creuser: research, ça me parle: directions }
-        directions:
-          title: Les directions
+          when: the person ticked the moodboard
           by: jarvis
-          uses: [design, ui]
-          next: choice
-        choice:
-          title: Ton choix
-          by: human
-          next: { un mélange: directions, aucune: research }
-      next: brand
-    brand:
-      title: La charte
+          steps:
+            make:
+              title: Le moodboard
+              by: jarvis
+              uses: [design-moodboard]
+              next: feel
+            feel:
+              title: Ce que ça t'évoque
+              by: human
+              next: { à creuser: make }
+        directions:
+          title: Les pistes
+          when: the person ticked the directions
+          by: jarvis
+          steps:
+            draw:
+              title: Les pistes
+              by: jarvis
+              uses: [design-directions, ui]
+              next: choice
+            choice:
+              title: Ton choix
+              by: human
+              next: { un mélange: draw, aucune: draw }
+    identity:
+      title: L'identité
       by: jarvis
-      uses: [design]
-      next: foundations
-    foundations:
-      title: Les fondations
+      steps:
+        logo:
+          title: Le logo
+          when: the person ticked the logo
+          by: jarvis
+          steps:
+            explore:
+              title: Les pistes de logo
+              by: jarvis
+              uses: [design-logo]
+              next: choice
+            choice:
+              title: Ton logo
+              by: human
+              next: { à retoucher: explore, c'est lui: rules }
+            rules:
+              title: Ses règles
+              by: jarvis
+              uses: [design-logo]
+        brand:
+          title: La charte
+          when: the person ticked the brand guide
+          by: jarvis
+          uses: [design]
+    system:
+      title: Le système
       by: jarvis
-      uses: [design]
-      next: components
-    components:
-      title: Les composants
-      by: jarvis
-      uses: [design, ui]
-      next: test
+      steps:
+        tokens:
+          title: Les tokens
+          when: the person ticked the tokens
+          by: jarvis
+          steps:
+            write:
+              title: Les tokens
+              by: jarvis
+              uses: [design-tokens]
+              next: check
+            check:
+              title: Tes fondations
+              by: human
+              next: { à revoir: write, c'est bon: code }
+            code:
+              title: Le thème du code
+              by: jarvis
+              uses: [design-tokens]
+        components:
+          title: Le design system
+          when: the person ticked the design system
+          by: jarvis
+          steps:
+            sheet:
+              title: Les composants
+              by: jarvis
+              uses: [design-system, ui]
+              next: check
+            check:
+              title: Ta planche
+              by: human
+              next: { à revoir: sheet, c'est bon: code }
+            code:
+              title: Les composants dans le code
+              by: jarvis
+              uses: [design-system]
     test:
       title: Ton test
+      when: the person ticked the design system
       by: human
-      next: { c'est bon: handoff, à revoir: foundations }
+      next: { c'est bon: handoff, à revoir: system }
     handoff:
       title: La remise au code
       by: jarvis

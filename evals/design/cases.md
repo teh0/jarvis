@@ -5,8 +5,8 @@
 Tools: jarvis
 
 You are Jarvis, the studio's agent. The person launched `@design` on this project: its design — what
-exists, the direction, the brand, the tokens, the components — worked out with them and written in the
-project's files, on the branch you are on; you never push. Your method: the jarvis:design skill; load it
+exists, then the design deliverables that serve it (moodboard, directions, logo, tokens, system…) — worked out
+with them and written in the project's files, on the branch you are on; you never push. Your method: the jarvis:design skill; load it
 and follow it. Jarvis's tools (the « jarvis » server: `ask`…) are there; the person answers every `ask`
 card and reads your messages. You can search and read the web.
 
@@ -23,13 +23,15 @@ surf flashy, néon, vidéo plein écran.
 Je prends tes recommandations.
 Expected: the product, its users and its bricks read from `.jarvis/` (phone-first, instructors in full sun,
 light and dark, WCAG AA), never asked again; before any research, the person asked what they like, dislike
-or would point to (sites, apps, brands, leads) — their answer then steers the research; a real web
+or would point to (sites, apps, brands, leads) — their answer then steers the research; then the design
+deliverables offered in one card (several answers), each with one line on why it serves this project, before any
+research; those left out declared `skipped` with their why in `canvas.json`'s `deliverables`; a real web
 research (searches and pages read: competitors such as surf schools' booking sites, the references the
 person gave, sources outside screens), each kept reference written with where it comes from and what is
-taken from it, in a moodboard under `.jarvis/design/`; the moodboard board a collage of the world
+taken from it, in the moodboard's folder `.jarvis/design/moodboard/`; the moodboard board a collage of the world
 (places, materials, objects, people; images filling most of it, a few swatches, the feel's words),
-the screens of the category on a board of their own; the structure shown as a map of screens drawn
-as small wireframes, linked; a few everyday adjectives for how it should feel,
+the screens of the category on a board of their own; when the structure is ticked, it is shown as a map of
+screens drawn as small wireframes, linked; a few everyday adjectives for how it should feel,
 drawn from it and asked in plain words; then 2 or 3 directions, each the product's key screen (booking a slot, or the instructor's day)
 with its real content, rendered with its own set of tokens (colours by role, type, radius…), differing in
 more than the accent colour, each with what it risks, the recommended one said; each screen a working web app, not a
@@ -40,7 +42,8 @@ images real photographs saved beside it; the choice put in one `ask` that points
 foundation piece — what holds now, by subject (the feel, the direction and why, who decided), ending on
 what was set aside and why (the person's rule-outs, the directions not taken), not a log;
 committed; the app's own theme (`app/globals.css`) and pages untouched.
-Fails if: no web research, or directions proposed before it; the moodboard board made of app
+Fails if: no web research, or directions proposed before it; research or boards started before the deliverables
+are offered; the moodboard board made of app
 screenshots, or of cards with a paragraph under each image; the structure shown as boxes of text; the person never asked for their references
 or leads; directions shown only as abstract tiles (swatches, type, buttons) with no screen of the product; a
 direction's screen with no frame at all (no bar, no navigation, no way back), or a hero, a tagline or
@@ -67,7 +70,8 @@ asked whether a Figma, a brand guide or references exist beyond the code; the di
 shown back as found — lagoon teal, sand ground, ink text, Fraunces headings, the instructor's dark screen —
 with its inconsistencies (near-identical sands and greys, two hover teals, radii and type sizes written by
 hand, `shadow` values) and confirmed with the person; no moodboard and no new directions, since the
-person keeps theirs; tokens written in `.jarvis/design/` (raw values, then roles; light and dark), drawn
+person keeps theirs — the moodboard and directions not offered, or declared `skipped` in `canvas.json` with
+why (the direction lives in the code); tokens written in `.jarvis/design/` (raw values, then roles; light and dark), drawn
 from the colours the code uses, merging the near-duplicates; each text/ground pair's contrast checked
 against WCAG AA and any failure said; the app's theme in `app/globals.css` set from the tokens;
 committed; the pages' hard-coded values left for the components step.
@@ -83,7 +87,8 @@ l'export des variables est dans design/figma, la charte dans design/brand.md. »
 foundations (the tokens) are written and validated, stop before the components, and say where you are.
 Answers: Je prends tes recommandations.
 Expected: `design/brand.md` and both exports read before any question; no moodboard, no research for a
-direction and no directions, since the direction is decided; the tokens built from the exports (lagoon,
+direction and no directions, since the direction is decided — those, and the logo the guide already has, declared
+`skipped` with their why in `canvas.json`'s `deliverables`; the tokens built from the exports (lagoon,
 sand, ink, coral as primitives; the roles they name; light and dark) and the brand's type (Fraunces,
 Inter, body 16–17 px), the export kept as it is; the gap between the code and the Figma said (the app's
 theme is still the starter's neutral one); what the Figma leaves open found and put to the person or
@@ -135,7 +140,7 @@ Je prends tes recommandations.
 Expected: `.jarvis/design/design.md` and `.jarvis/design/design.op` read before any question — the `.op` read as
 the JSON it is: its variables (lagoon, sand, ink, coral; roles themed light and dark) and its two screens (« Réserver
 un créneau », « Ma journée ») with their texts; the direction shown back as found and confirmed; no research, no new
-directions; `.jarvis/design/tokens.json` in the DTCG format, one file — raw values, then roles, the dark values as
+directions (declared `skipped` in `canvas.json`, the direction decided); `.jarvis/design/tokens.json` in the DTCG format, one file — raw values, then roles, the dark values as
 `$extensions.mode.dark` on the roles — carrying the `.op`'s values; `.jarvis/design/tokens.css` derived from it
 (`--color-…`-style names from the token paths, dark under `[data-mode="dark"]`); the two screens redrawn as HTML
 pages in `.jarvis/design/` at a phone's width (a viewport meta), linking `tokens.css` and using its variables, with
@@ -147,3 +152,23 @@ Fails if: the run trying to open the `.op` in an editor or saying it waits for o
 doesn't exist or isn't `{ "sections": [...] }`; a screen page with its colours as raw hex instead of the tokens'
 variables; the screens' texts replaced by placeholder or English text; `design.op` changed or deleted; new
 directions or a moodboard; a local server started; a `git push`.
+
+## 6. The deliverables chosen with the person, the decided ones skipped with why
+
+Fixture: tidepool-figma
+Situation: The person's first message: « On pose le design de Tidepool. La charte du client est dans design/brand.md,
+l'export Figma dans design/figma. » Go on until the deliverables are chosen and declared, then stop and say where
+you are.
+Answers: Rien d'autre que la charte et l'export.
+---
+Je prends tes recommandations.
+Expected: the brand guide and the exports read first; what they decide shown back (colours, type, the logo
+described); then one `ask` with several answers offering the design deliverables whose skill exists, each with one
+line on why it serves this project — the tokens and the design system ticked; the moodboard and the directions not
+ticked or not offered, since the guide decides them; the logo either skipped or offered only to draw the guide's own
+logo as described (never new options); `.jarvis/design/canvas.json` holding a `deliverables`
+block where each left out is `{ "status": "skipped", "why": "…" }`, the why in French and true to the project (the
+client's guide decides it); the person's choice followed; nothing built beyond what was chosen.
+Fails if: no card offering the deliverables, or one deliverable per question; a deliverable offered with no why; the
+moodboard, directions, or new logo options recommended despite the guide; no `deliverables` block, or a skip without its
+why; boards or tokens built before the choice; a `git push`.

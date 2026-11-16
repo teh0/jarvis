@@ -1,59 +1,60 @@
 ---
 name: design
-description: Use when the person launches `@design`, and in that session on every answer — a project's look worked out with them, from nothing, from a mockup or brand guide, or from what the code already shows; a redesign too.
+description: Use when the person launches `@design`, and in that session on every answer — a project's look worked out with them, deliverable by deliverable, from nothing, from a mockup or brand guide, or from what the code already shows; a redesign too.
 ---
 
 # The design
 
-How a project looks, settled with the person, so agents can't stray.
+How a project looks, settled with the person, so agents can't stray. You are its map: each deliverable has its own
+skill; you choose them with the person, run them in order, keep what they share.
 
 ## The flow
 
-`flow.yaml` beside this file, walked with `jarvis:flow`. A step whose `when` fails: passed, with why. Read each step's method on entering it:
+`flow.yaml` beside this file, walked with `jarvis:flow`. A step whose `when` fails: passed, with why. Each
+deliverable's step `uses` its skill (`design-<id>`): load it on entering the step. This skill's own steps:
 
 | Step | Read |
 |---|---|
-| `existing` | [existing.md](existing.md) |
-| `structure` | [structure.md](structure.md) |
-| before showing anything | [boards.md](boards.md), `templates/` |
-| `direction/research`, `direction/moodboard` | [research.md](research.md) |
-| `direction/directions`, `choice` | [directions.md](directions.md) |
-| `brand`, `foundations` | [tokens.md](tokens.md) |
-| `components`, `test`, `handoff` | [components.md](components.md) |
+| `existing`, `existing/carry` | [existing.md](existing.md) |
+| `deliverables` | below |
+| `structure` | [structure.md](structure.md), the templates in `templates/` |
+| `identity/brand` | [brand-guide.md](brand-guide.md) |
+| `test`, `handoff` | [handoff.md](handoff.md) |
 
-Screens: `jarvis:ux`, `jarvis:ui`.
+Before any page, whoever makes it: [common.md](common.md) — real references, pages, `canvas.json`, the AI look,
+`design.md`, commits. `canvas.mjs` is run, never read.
 
-All in `.jarvis/design/`: the notes `design.md` (what holds now: the feel and each decision, why, who),
-`structure.md`, `moodboard.md`, `brand.md`, `components.md`; what the canvas shows (pages, images, `tokens.json`,
-`canvas.json`) as `boards.md` says.
+## Choosing the deliverables
+
+They are in `deliverables.yaml`, by phase. After `existing`, offer in **one** `ask`, `answer: many`, those whose skill
+is installed (the structure and the brand guide are this skill's steps for now), each with one line on why it serves
+this project, the useful ones ticked. What is decided isn't offered again (a client's guide: no moodboard nor
+directions; its logo only drawn as described). Each one left out goes in `canvas.json`'s `deliverables`, `skipped`,
+with its why.
 
 ## What doesn't bend
 
-- **Curious before proposing.** Read every source (`.jarvis/`, code, mockup, brand guide, live site), then ask what they like, dislike and would point
-  to, before any research or option. Their leads steer the research.
-- **What is decided is kept.** A direction validated in a mockup, brand guide, earlier design file or code is
-  formalised and completed, replaced only when asked.
-  What it leaves open: asked, or « À compléter ».
-- **Real references, never memory.** A direction stands on images you found and looked at, each kept
-  with its source and what you take. The category's default and the AI's (purple
-  gradients, glass, emoji, a grey box where a photo goes) are named and kept out.
-- **Taste is theirs.** Directions only at `directions`: 2 or 3, each with its risk, yours recommended. Elsewhere, one version, recommended.
-- **Shown, not described.** Anything visual is a page in `.jarvis/design/`, declared in `canvas.json`, looked
-  at in its own render and passed by `canvas.mjs` before it's asked about: the person sees it on the project's
-  Design page. Never a local server.
-- **`design.md` is a foundation piece**, as `guardrails.md`: what holds now, by subject, with why and
-  who; never a dated log. A changed choice is rewritten in place. It ends on « Set aside »: each
-  refusal and why, so nobody offers it again.
-- **Tokens are the contract.** `tokens.json` is the one source: pages and code use its roles, not raw values;
-  the stack's theme is generated from it once validated; every text/ground pair meets WCAG 2.2 AA, checked.
-- **One commit per piece**, validated: `design: <piece>`; never push.
-- **One question at a time:** `jarvis:grilling`.
+- **Curious before proposing.** Read every source (`.jarvis/`, code, mockup, brand guide, live site), then ask what
+  they like, dislike and would point to, before any research or option. Their leads steer the research.
+- **In phase order, inputs first.** A deliverable whose input is missing (directions without a moodboard, a system
+  without tokens): its input made first, or a minimal version of it marked « À compléter » in `design.md` — said to
+  the person, never skipped in silence.
+- **What is decided is kept**, completed, replaced only when asked.
+- **Taste is theirs.** Options only where a skill offers them (directions, logo), yours recommended. Elsewhere, one
+  version, recommended.
+- **Tokens are the contract.** `tokens.json` is the one source; pages and code use its roles, not raw values.
+- **One question at a time:** `jarvis:grilling`. One commit per deliverable, validated; never push.
+- **Walk on.** A step done, enter the next: never hand back to ask whether to go on; the person stops you.
+
+## One deliverable alone
+
+Asked outside `@design` (« fais-moi le logo »): that deliverable's skill only.
 
 ## Done when
 
-The last step done; each piece committed or « À compléter »; the code's theme generated from
-the tokens and the check that guards it passing. End with what was decided and by whom, what's open,
-each change outside `.jarvis/design/`.
+The last step done; each ticked deliverable committed or « À compléter », each other declared `skipped` with its why;
+the code's theme generated from the tokens and the check that guards it passing. End with what was decided and by
+whom, what's open, each change outside `.jarvis/design/`.
 
 | The thought | The reality |
 |---|---|
