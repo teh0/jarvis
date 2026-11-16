@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<!-- Board size: 1600 × 1000: the competitors side by side and the choices that matter, compared. Keep it. -->
+<meta name="viewport" content="width=1600, height=1000">
+<title>Benchmark — le paysage</title>
+<style>
+/* ---------- Board chrome: neutral on purpose. Never restyle it per project. ---------- */
+:root {
+  --board-ground: #ffffff;
+  --board-ink: #0b0b0b;
+  --board-grey: #6e6e6e;
+  --board-rule: #e3e3e3;
+  --board-sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --board-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  /* SLOT accent: the ONE colour of the board — the product's primary once a direction exists, else the
+     board ink. It marks the product's own column and nothing else. */
+  --accent: #ffd400;
+  --accent-ink: #0d0e10;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1600px; height: 1000px; overflow: hidden; }
+body {
+  background: var(--board-ground); color: var(--board-ink);
+  font: 400 12px/1.35 var(--board-sans); -webkit-font-smoothing: antialiased;
+  padding: 32px 40px; display: grid; grid-template-rows: auto auto 1fr auto; row-gap: 20px;
+}
+.num { font-family: var(--board-mono); font-size: 11px; }
+header { display: grid; grid-template-columns: 4fr 5fr 3fr 3fr; column-gap: 10px; align-items: baseline; padding-bottom: 12px; border-bottom: 1px solid var(--board-rule); }
+header b { font-weight: 600; font-size: 13px; }
+header span { color: var(--board-grey); }
+header .r { text-align: right; }
+
+.lead { display: grid; grid-template-columns: 6fr 5fr 5fr; column-gap: 28px; align-items: end; }
+.lead h1 { font: 600 26px/1.05 var(--board-sans); letter-spacing: -0.01em; }
+.lead h1 span { color: var(--board-grey); font-weight: 400; }
+.lead p { font-size: 13px; line-height: 1.4; color: var(--board-grey); }
+.lead p b { color: var(--board-ink); font-weight: 500; }
+
+/* The matrix: a label column, one column per product, the product's own column last. */
+.matrix { display: grid; grid-template-columns: 168px repeat(var(--n), 1fr) 1fr; min-height: 0; align-content: stretch; }
+.matrix > div { padding: 11px 16px 11px 0; border-top: 1px solid var(--board-rule); font-size: 13.5px; line-height: 1.32; display: grid; grid-template-columns: 14px 1fr; column-gap: 8px; align-items: start; }
+.matrix > .k { display: block; color: var(--board-grey); font-size: 12px; padding-top: 11px; }
+.matrix > .k:first-child { border-top: 0; }
+.matrix > .k small { display: block; font: 400 10px/1.3 var(--board-mono); margin-top: 2px; }
+.matrix > .own { background: color-mix(in srgb, var(--accent) 14%, transparent); padding-left: 12px; border-top-color: color-mix(in srgb, var(--accent) 45%, var(--board-rule)); }
+/* Column heads: the real store icon, name, maker, one line of positioning, the kind. */
+.matrix > .who { display: grid; grid-template-columns: 44px 1fr; grid-template-rows: auto auto 1fr; column-gap: 12px; row-gap: 2px; border-top: 0; padding-bottom: 14px; align-items: start; }
+.who img, .who .mark { grid-row: 1 / 3; width: 44px; height: 44px; border-radius: 22.4%; box-shadow: 0 0 0 1px rgba(0,0,0,.08); display: block; }
+.who .mark { background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; font: 700 22px/1 var(--board-sans); box-shadow: none; }
+.who b { font: 600 15px/1.1 var(--board-sans); align-self: end; }
+.who .by { color: var(--board-grey); font-size: 11px; }
+.who p { grid-column: 1 / 3; margin-top: 8px; font-size: 12px; line-height: 1.35; color: var(--board-ink); }
+.who p .num { color: var(--board-grey); display: block; margin-bottom: 3px; }
+/* The marks: what each product does about a row. Squares, never pills or ticks in colour. */
+.m { width: 10px; height: 10px; margin-top: 3px; position: relative; }
+.m.yes { background: var(--board-ink); }
+.m.part { box-shadow: inset 0 0 0 1.5px var(--board-ink); background: linear-gradient(90deg, var(--board-ink) 50%, transparent 50%); }
+.m.no { height: 1.5px; margin-top: 8px; background: var(--board-grey); }
+.m.unk { width: 10px; height: 10px; font: 600 11px/10px var(--board-mono); color: var(--board-grey); text-align: center; }
+.m.unk::before { content: "?"; }
+.matrix .q { color: var(--board-grey); }
+
+/* The verdict: three columns under a black rule. */
+footer { display: grid; grid-template-columns: 1fr 1fr 1.25fr; column-gap: 32px; padding-top: 14px; border-top: 1px solid var(--board-ink); }
+footer h2 { font: 600 15px/1.2 var(--board-sans); margin-bottom: 8px; }
+footer ol { list-style: none; display: grid; row-gap: 6px; }
+footer li { font-size: 13px; line-height: 1.38; display: grid; grid-template-columns: 22px 1fr; }
+footer li .num { color: var(--board-grey); }
+footer .opp p { font-size: 15px; line-height: 1.4; }
+footer .opp p + p { font-size: 12px; color: var(--board-grey); margin-top: 8px; }
+.legend { display: flex; gap: 22px; color: var(--board-grey); font-size: 11px; justify-content: flex-end; margin-top: 6px; }
+.legend span { display: inline-flex; gap: 6px; align-items: center; }
+.legend .m { margin-top: 0; }
+.legend .m.no { margin-top: 0; }
+</style>
+</head>
+<body>
+
+<!-- SLOT header: product, what the board is, its number, the date. -->
+<header>
+  <div><b>Halte</b> <span>réserver une nuit en refuge</span></div>
+  <div><span>Benchmark — le paysage, 4 applis comparées</span></div>
+  <div><span class="num">Planche 02</span></div>
+  <div class="r"><span class="num">16.11.2026</span></div>
+</header>
+
+<!-- SLOT lead: the question the benchmark answers (the product's job, not «&nbsp;the competition&nbsp;»), then
+     the scope in facts — how many products, where they were seen, on what date, by which means (the
+     studio catalogue, a phone analysis apps/<app>/, the store pages). -->
+<section class="lead">
+  <h1>Où réserve-t-on une nuit en refuge,<br><span>et qu'est-ce qui manque encore ?</span></h1>
+  <p><b>Le périmètre</b> — trois applis qui parlent de refuges et celle où l'on prépare sa rando. App Store France, 16 novembre 2026 ; fiches, descriptions, achats intégrés et captures des éditeurs.</p>
+  <div>
+    <p><b>Pas encore vu</b> — aucun parcours fait sur un téléphone : l'inscription et le paiement restent à analyser (<span class="num">apps/</span>). Ce qu'on n'a pas vu est marqué, jamais deviné.</p>
+    <div class="legend">
+      <span><i class="m yes"></i>fait</span><span><i class="m part"></i>en partie</span><span><i class="m no"></i>absent</span><span><i class="m unk"></i>non vu</span>
+    </div>
+  </div>
+</section>
+
+<!-- SLOT matrix: 3 to 5 products (--n), direct first, then the one indirect that owns the moment
+     before; the product's own column last (.own), saying what it WILL do, from its sitemap.
+     - Column head: the real store icon in images/ (never redrawn), the name, the maker, one line of
+       positioning in the maker's own words or close to them, then direct / indirect and the store
+       rating with its count.
+     - 6 to 9 ROWS: the choices that matter for THIS product's job, each a question; the catalogue
+       grids' fields when relevant (onboarding `length`, `account`, `value_preview`; paywall
+       `placement`, `trial`, `anchoring`), named in the label's small line.
+     - Each cell: a mark (.yes .part .no .unk) and ≤ 10 words of fact. A price exact, with its currency.
+       Not seen = .unk and «&nbsp;non vu&nbsp;», never a guess. -->
+<section class="matrix" style="--n: 4">
+  <div class="k"></div>
+  <div class="who"><img src="images/icone-refuge.png" alt=""><b>Refuge</b><span class="by">Jeremy Yvinec</span><p><span class="num">direct · 4,5 ★ (26)</span>Réserver tout un tour de refuge en refuge, en un panier.</p></div>
+  <div class="who"><img src="images/icone-cas.png" alt=""><b>CAS</b><span class="by">Club Alpin Suisse</span><p><span class="num">direct · 5,0 ★ (4)</span>Courses, cartes swisstopo et les 153 cabanes du club.</p></div>
+  <div class="who"><img src="images/icone-hutscanner.png" alt=""><b>HutScanner</b><span class="by">Robert Mcleod</span><p><span class="num">direct · pas encore noté</span>Enchaîner les refuges des Alpes en une boucle faisable.</p></div>
+  <div class="who"><img src="images/icone-visorando.png" alt=""><b>Visorando</b><span class="by">Visorando</span><p><span class="num">indirect · 4,7 ★ (23 380)</span>Trouver une rando et s'y faire guider, même sans réseau.</p></div>
+  <div class="who own"><span class="mark">H</span><b>Halte</b><span class="by">ce qu'on fera</span><p><span class="num">plan des écrans, 1.0 → 1.6</span>Réserver une nuit, décidée la veille, depuis la carte.</p></div>
+
+  <div class="k">Où<small>les refuges couverts</small></div>
+  <div><i class="m yes"></i><span>France, Italie, Suisse, Espagne : ceux qui ouvrent en ligne</span></div>
+  <div><i class="m part"></i><span>La Suisse : les 153 cabanes du club</span></div>
+  <div><i class="m part"></i><span>Les Alpes, refuges et cabanes de tous les clubs</span></div>
+  <div><i class="m no"></i><span>Des randos partout, aucun refuge à réserver</span></div>
+  <div class="own"><i class="m part"></i><span>Les refuges gardés de France, d'abord</span></div>
+
+  <div class="k">Réserver une nuit<small>dans l'appli ?</small></div>
+  <div><i class="m yes"></i><span>Dans l'appli : un panier, un paiement pour tout le tour</span></div>
+  <div><i class="m part"></i><span>Un bouton Réserver sur la fiche ; <span class="q">où il mène, non vu</span></span></div>
+  <div><i class="m no"></i><span>Renvoie au site, à l'e-mail ou au téléphone du refuge</span></div>
+  <div><i class="m no"></i><span>La rando seulement, jamais la nuit</span></div>
+  <div class="own"><i class="m yes"></i><span>Depuis la fiche (1.2), en quatre touchers</span></div>
+
+  <div class="k">Places libres<small>avant de choisir</small></div>
+  <div><i class="m yes"></i><span>Les cinq prochains soirs, en chiffres, sur la fiche</span></div>
+  <div><i class="m part"></i><span>Les mois où la cabane est gardée</span></div>
+  <div><i class="m yes"></i><span>Le mois entier, lits restants pour le groupe</span></div>
+  <div><i class="m no"></i><span>Aucune fiche de refuge</span></div>
+  <div class="own"><i class="m yes"></i><span>Sur chaque repère de la carte, pour la date choisie</span></div>
+
+  <div class="k">Compte<small>account</small></div>
+  <div><i class="m unk"></i><span class="q">non vu</span></div>
+  <div><i class="m yes"></i><span>Profil lié à l'adhésion au club</span></div>
+  <div><i class="m no"></i><span>Aucun : ni compte, ni inscription</span></div>
+  <div><i class="m unk"></i><span class="q">non vu</span></div>
+  <div class="own"><i class="m part"></i><span>Au paiement (1.5) seulement, jamais avant</span></div>
+
+  <div class="k">Sans réseau</div>
+  <div><i class="m part"></i><span>Une zone de carte ; illimité avec Refuge+</span></div>
+  <div><i class="m yes"></i><span>Courses et extraits de carte enregistrés</span></div>
+  <div><i class="m yes"></i><span>Cartes des régions intégrées</span></div>
+  <div><i class="m yes"></i><span>Trace téléchargée, guidage sur le tracé</span></div>
+  <div class="own"><i class="m yes"></i><span>Le billet (2.2), lisible au refuge</span></div>
+
+  <div class="k">Le soir au refuge<small>ce qu'on montre au gardien</small></div>
+  <div><i class="m yes"></i><span>Un QR à présenter, et le reçu</span></div>
+  <div><i class="m unk"></i><span class="q">non vu</span></div>
+  <div><i class="m no"></i><span>Pas de réservation, pas de billet</span></div>
+  <div><i class="m no"></i><span>Pas de nuit, pas de billet</span></div>
+  <div class="own"><i class="m yes"></i><span>Le billet hors ligne, au nom de la nuit</span></div>
+
+  <div class="k">Ce qui se paie<small>paywall · anchoring</small></div>
+  <div><i class="m yes"></i><span>Refuge+ : 24,99 € à 99,99 € par an, cartes et 3D</span></div>
+  <div><i class="m no"></i><span>Gratuite ; le club vit de l'adhésion</span></div>
+  <div><i class="m no"></i><span>Gratuite pendant la bêta</span></div>
+  <div><i class="m yes"></i><span>Premium : 6 € par mois ou 25 € par an</span></div>
+  <div class="own"><i class="m unk"></i><span class="q">à décider : commission ou rien</span></div>
+</section>
+
+<!-- SLOT verdict: three columns, each 2–3 lines that name their evidence (a product, a letter of
+     the moment boards). Take = what we copy and why; Leave = what we see and refuse, and why; the
+     Opportunity = the gap nobody fills, in one or two sentences, tied to the product's screens. -->
+<footer>
+  <div>
+    <h2>Ce qu'on reprend</h2>
+    <ol>
+      <li><span class="num">1</span>Les places en chiffres, soir par soir, sur la fiche même (Refuge, planche 03 B).</li>
+      <li><span class="num">2</span>Explorer sans compte : HutScanner ne demande rien.</li>
+      <li><span class="num">3</span>Un billet à montrer au gardien, gardé sur le téléphone.</li>
+    </ol>
+  </div>
+  <div>
+    <h2>Ce qu'on laisse</h2>
+    <ol>
+      <li><span class="num">4</span>La boucle de plusieurs refuges : un autre produit, pour d'autres soirs.</li>
+      <li><span class="num">5</span>Faire payer les cartes : Visorando et Refuge+ le font déjà.</li>
+      <li><span class="num">6</span>Les mois de gardiennage pour dire «&nbsp;libre&nbsp;» (CAS, 03 A).</li>
+    </ol>
+  </div>
+  <div class="opp">
+    <h2>L'opportunité</h2>
+    <p>Seul Refuge réserve dans l'appli, et il vend un tour de plusieurs jours. La nuit seule, décidée la veille depuis la carte, n'a pas encore son appli : c'est Halte, de 1.0 à 1.6.</p>
+    <p>À vérifier sur un téléphone : l'inscription et le paiement de Refuge, avant de dire qu'on y gagne des touchers.</p>
+  </div>
+</footer>
+
+</body>
+</html>

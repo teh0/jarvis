@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<!-- Board size: 1600 × 1000: ONE moment of the job, seen in 3 or 4 products, real screens as evidence.
+     One board per moment that matters (choosing, the account, paying, the paywall…). Keep the size. -->
+<meta name="viewport" content="width=1600, height=1000">
+<title>Benchmark — voir les places</title>
+<style>
+/* ---------- Board chrome: neutral on purpose. Never restyle it per project. ---------- */
+:root {
+  --board-ground: #ffffff;
+  --board-ink: #0b0b0b;
+  --board-grey: #6e6e6e;
+  --board-rule: #e3e3e3;
+  --board-sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --board-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  /* SLOT accent: the ONE colour of the board, on the evidence markers only. */
+  --accent: #ffd400;
+  --accent-ink: #0d0e10;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1600px; height: 1000px; overflow: hidden; }
+body {
+  background: var(--board-ground); color: var(--board-ink);
+  font: 400 12px/1.35 var(--board-sans); -webkit-font-smoothing: antialiased;
+  padding: 32px 40px; display: grid; grid-template-rows: auto auto 1fr auto; row-gap: 20px;
+}
+.num { font-family: var(--board-mono); font-size: 11px; }
+header { display: grid; grid-template-columns: 4fr 5fr 3fr 3fr; column-gap: 10px; align-items: baseline; padding-bottom: 12px; border-bottom: 1px solid var(--board-rule); }
+header b { font-weight: 600; font-size: 13px; }
+header span { color: var(--board-grey); }
+header .r { text-align: right; }
+
+.lead { display: grid; grid-template-columns: 6fr 5fr 5fr; column-gap: 28px; align-items: end; }
+.lead h1 { font: 600 26px/1.05 var(--board-sans); letter-spacing: -0.01em; }
+.lead h1 span { color: var(--board-grey); font-weight: 400; }
+.lead p { font-size: 13px; line-height: 1.4; color: var(--board-grey); }
+.lead p b { color: var(--board-ink); font-weight: 500; }
+
+/* The row of evidence: each product a column — its letter and name, the screen, the claims. */
+.row { display: grid; grid-template-columns: repeat(var(--n), 1fr); column-gap: 36px; min-height: 0; }
+.ev { display: grid; grid-template-rows: auto 560px 1fr; row-gap: 12px; min-height: 0; }
+.ev h2 { display: flex; align-items: baseline; gap: 10px; font: 600 15px/1.1 var(--board-sans); }
+.ev h2 .id { font: 600 11px/1 var(--board-mono); background: var(--board-ink); color: var(--board-ground); padding: 3px 6px; }
+.ev h2 small { font: 400 12px/1 var(--board-sans); color: var(--board-grey); }
+/* The screen as found: its own pixels, its own height, never recoloured; a hairline so white screens hold. */
+.shot { position: relative; justify-self: start; height: 560px; }
+.shot img { height: 100%; width: auto; display: block; border-radius: 14px; box-shadow: 0 0 0 1px rgba(0,0,0,.14); }
+/* A claim's marker, on the exact place in the screen that proves it. */
+.mk { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font: 700 11px/22px var(--board-mono); text-align: center; box-shadow: 0 0 0 2px #fff, 0 1px 4px rgba(0,0,0,.35); }
+.claims { list-style: none; display: grid; row-gap: 8px; align-content: start; }
+.claims li { display: grid; grid-template-columns: 26px 1fr; font-size: 13px; line-height: 1.38; }
+.claims li i { font: 700 10px/18px var(--board-mono); font-style: normal; width: 18px; height: 18px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); text-align: center; }
+.claims .src { grid-template-columns: 26px 1fr; color: var(--board-grey); font: 400 10px/1.4 var(--board-mono); margin-top: 2px; }
+
+footer { display: grid; grid-template-columns: 200px 1fr 1fr; column-gap: 32px; padding-top: 14px; border-top: 1px solid var(--board-ink); align-items: baseline; }
+footer b { font: 600 15px/1.2 var(--board-sans); }
+footer p { font-size: 14px; line-height: 1.42; }
+footer .g { color: var(--board-grey); }
+</style>
+</head>
+<body>
+
+<!-- SLOT header: product, what the board is, its number, the date. -->
+<header>
+  <div><b>Halte</b> <span>réserver une nuit en refuge</span></div>
+  <div><span>Benchmark — un moment comparé, sur pièces</span></div>
+  <div><span class="num">Planche 03</span></div>
+  <div class="r"><span class="num">16.11.2026</span></div>
+</header>
+
+<!-- SLOT lead: the moment, as the person lives it (a verb, their words), then why it matters for the
+     product, then what the screens are and where they come from. -->
+<section class="lead">
+  <h1>Savoir s'il reste de la place,<br><span>avant de choisir son refuge</span></h1>
+  <p><b>Pourquoi ce moment</b> — la veille au soir, un refuge plein fait tout changer : la boucle, l'heure de départ, parfois le week-end. C'est là qu'on lâche une appli.</p>
+  <p><b>Les pièces</b> — captures des éditeurs sur leur page App Store, recadrées sur l'écran, rangées du moins au plus précis. À remplacer par les captures du téléphone dès l'analyse faite.</p>
+</section>
+
+<!-- SLOT evidence: 3 or 4 columns (--n), one screen each, ordered so the row reads as an argument
+     (least to most, or before to after). For each:
+     - h2: a letter (A, B…, cited by the overview board), the product, the screen's name;
+     - the screen: a real capture in images/ — the phone analysis (apps/<app>/) or the studio catalogue
+       first, else the store's own screenshot cropped to the screen; never redrawn, never a grey box.
+       Height 560, width as it comes;
+     - .mk markers ON the pixels that prove each claim (left / top in % of the screen);
+     - claims: 2 or 3, each ≤ 2 lines, a fact the screen shows and what it costs or gives the person —
+       never a description of the picture; then the source in mono (where, version, date). -->
+<section class="row" style="--n: 4">
+  <figure class="ev">
+    <h2><span class="id">A</span>CAS <small>fiche de cabane</small></h2>
+    <div class="shot"><img src="images/cas-cabane.jpg" alt="">
+      <span class="mk" style="left: 2%; top: 21.4%">1</span>
+      <span class="mk" style="left: 96%; top: 66%">2</span>
+    </div>
+    <ol class="claims">
+      <li><i>1</i>«&nbsp;Réserver&nbsp;» est là, mais rien ne dit s'il reste un lit ce soir.</li>
+      <li><i>2</i>Les mois de gardiennage tiennent lieu de disponibilité : gardée ne veut pas dire libre.</li>
+      <li class="src"><span></span>App Store FR, CAS 1.8.1, capture 9 / 9</li>
+    </ol>
+  </figure>
+
+  <figure class="ev">
+    <h2><span class="id">B</span>Refuge <small>fiche refuge</small></h2>
+    <div class="shot"><img src="images/refuge-places.jpg" alt="">
+      <span class="mk" style="left: 97%; top: 59%">3</span>
+      <span class="mk" style="left: 87%; top: 91.6%">4</span>
+    </div>
+    <ol class="claims">
+      <li><i>3</i>Les cinq prochains soirs, places en chiffres, «&nbsp;fermé&nbsp;» dit en clair : on décide sans quitter la fiche.</li>
+      <li><i>4</i>La date retenue reste à côté du bouton qui engage.</li>
+      <li class="src"><span></span>App Store FR, Refuge 2.1.5, capture 2 / 8</li>
+    </ol>
+  </figure>
+
+  <figure class="ev">
+    <h2><span class="id">C</span>HutScanner <small>fiche, calendrier</small></h2>
+    <div class="shot"><img src="images/hutscanner-calendrier.jpg" alt="">
+      <span class="mk" style="left: 96%; top: 51.5%">5</span>
+      <span class="mk" style="left: 96%; top: 76%">6</span>
+    </div>
+    <ol class="claims">
+      <li><i>5</i>Les lits restants comptés pour le groupe entier, pas «&nbsp;des places&nbsp;» en général.</li>
+      <li><i>6</i>Un mois de cases en trois couleurs : précis, mais il faut lire la légende.</li>
+      <li class="src"><span></span>App Store FR, HutScanner 1.0, capture 1 / 8</li>
+    </ol>
+  </figure>
+
+  <figure class="ev">
+    <h2><span class="id">D</span>HutScanner <small>la boucle, nuit par nuit</small></h2>
+    <div class="shot"><img src="images/hutscanner-grille.jpg" alt="">
+      <span class="mk" style="left: 76%; top: 51.5%">7</span>
+      <span class="mk" style="left: 64%; top: 72%">8</span>
+    </div>
+    <ol class="claims">
+      <li><i>7</i>Une grille refuge × soir : on voit d'un coup quel soir casse la boucle.</li>
+      <li><i>8</i>Le plan cerclé de bleu, nuit après nuit ; puissant, mais pour un tour, pas pour une nuit.</li>
+      <li class="src"><span></span>App Store FR, HutScanner 1.0, capture 6 / 8</li>
+    </ol>
+  </figure>
+</section>
+
+<!-- SLOT verdict: the moment's lesson for the product in two parts — what it will do (with the screen
+     number it lands on), and what stays open or must be checked. -->
+<footer>
+  <b>Pour Halte</b>
+  <p>Les places de la date choisie, en chiffres, dès le repère de la carte (1.0) puis sur la fiche (1.2), comme B ; un refuge plein reste visible, creux, et propose l'alerte de places.</p>
+  <p class="g">Laissé : la grille de D, faite pour enchaîner des refuges. À vérifier : d'où viennent les places de Refuge (le refuge lui-même ?) avant de promettre le même chiffre.</p>
+</footer>
+
+</body>
+</html>

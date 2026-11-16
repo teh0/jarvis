@@ -2,19 +2,38 @@
 
 The structure's templates for the design canvas (`docs/design/canvas.md`): copy one into `.jarvis/design/`, fill its
 slots, keep the rest, as the design's common rules say of every template. The sitemap and the flows are not pages but
-Mermaid files (`.mmd`): text Jarvis draws in its house style. The other deliverables' templates are in their own skills
+Mermaid files (`.mmd`): text Jarvis draws in its house style. The research kit (benchmark, personas, journey) is
+here too until its skills exist. The other deliverables' templates are in their own skills
 (`design-moodboard`, `design-directions`, `design-logo`, `design-tokens`, `design-system`).
 
 ## Contents
 
-- The structure kit: sitemap, flows, wireframes · What the pros do
+- The research kit: benchmark · The structure kit: sitemap, flows, wireframes · What the pros do
 
 | File | Size | When |
 |---|---|---|
+| `benchmark/board.html` | 1600 × 1000 | The landscape: 3 to 5 products side by side, the choices that matter as a matrix, the product's own column last, then what we take, leave, and the opportunity. |
+| `benchmark/moment.html` | 1600 × 1000 | One moment of the job seen in 3 or 4 products: their real screens, a marker on what proves each claim. One page per moment that matters. |
 | `sitemap/sitemap.mmd` | drawn to fit | The information architecture: every screen at its number, a lane per tab from launch, dashed where it is reached only in some cases. Before any flow. |
 | `flows/<task>.mmd` | drawn to fit | One task's path, entries to ends: screens, states, decisions, the system's steps. One file per flow; `reserver.mmd` and `modifier-annuler.mmd` are two fills. |
 | `wireframes/<n>-<name>.html` + `wireframe.css` | 390 × 844 | One screen in greys, no brand, the real words. One page per screen of a flow. |
 | `wireframes/board.html` | 1600 × 1000 | A flow's wireframes in order, what is touched to go on, numbered notes under each screen. |
+
+## The research kit: benchmark
+
+- **Benchmark**: 3 to 5 products — the direct ones, then the one indirect that owns the moment before (where
+  the person plans, pays, or asks today). The product's own column last, saying what it will do with its
+  screen numbers; never a score out of ten, never « better ».
+  - Rows are questions about the job, 6 to 9; the catalogue grids' fields when they fit
+    (`skills/onboarding-analysis/grid.md`, `skills/paywall-analysis/grid.md`), their field name in the row's
+    small line. A cell: a mark (done, partly, absent, not seen) and a fact of ten words at most; a price exact
+    with its currency. Not seen is marked « non vu », never guessed.
+  - Icons and screens are the real ones, downloaded into `benchmark/images/`: the phone analysis
+    (`apps/<app>/`) or the studio catalogue first, else the store's screenshots cropped to the screen (the
+    store lookup gives them: `itunes.apple.com/lookup?id=<id>&country=fr`). Never redrawn, never a grey box.
+  - A moment board's claims sit under their screen, numbered on the pixels that prove them; the screens
+    ordered so the row argues (least to most, before to after); the source of each under it.
+  - Both end on the verdict: take, leave, the opportunity, each line naming its evidence.
 
 ## The structure kit: sitemap, flows, wireframes
 
@@ -54,6 +73,11 @@ flow and the name of its wireframe file (`1-4-nuit.html`). Change a screen in on
 
 Veille of 2026-11-16 — what was taken into the templates.
 
+- **Benchmark**: 2 to 4 competitors, chosen for the experience the person compares, not market share;
+  what worked, what failed, the gaps, and opportunities beyond them — « beat the competition, not copy
+  them » (NN/g). Screens annotated in place and a comparison table that standardises what was seen (UXPin,
+  Lazarev). Taken: few products, a matrix of the job's choices, annotated real screens, the gap as the
+  conclusion. nngroup.com/articles/competitive-usability-evaluations · lazarev.agency/articles/ux-competitive-analysis
 - **Sitemap**: a top-down or left-to-right tree, levels aligned, orthogonal connectors from a common bus,
   the global navigation shown once, utility pages apart, a legend when dashed links appear (Eleken's case
   studies; Garrett's visual vocabulary). Taken: the tree by depth, a lane per tab, dashed « only if » links,
