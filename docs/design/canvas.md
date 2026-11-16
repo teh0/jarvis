@@ -8,8 +8,9 @@ deliverables), `src/main/designTokens.ts` (the tokens).
 ## The deliverables
 
 The Design page opens on an index of the project's design deliverables, done or not, in their phases. They are
-declared in `skills/design/deliverables.yaml` — each its id, its French name, its place in `.jarvis/design/` (`paths`:
-a folder ends with `/`), its support and its skill `design-<id>`. A deliverable added there, with its skill, shows on
+declared in `skills/design/deliverables.yaml` — each its id, its French name, its places in `.jarvis/design/` (`paths`,
+one or several: a folder ends with `/`; the benchmark holds `benchmark/` and the apps an analysis copied in `apps/`),
+its support and its skill `design-<id>`. A deliverable added there, with its skill, shows on
 the page: Jarvis holds no list of its own.
 
 - A file belongs to the deliverable whose path it is under (`moodboard/world/a.jpg` → `moodboard`). A Markdown note at
@@ -39,7 +40,7 @@ Stylesheets, scripts, fonts, `canvas.json` are not drawn; a page reads them besi
 
 Optional. Without it, a deliverable's drawable files show one section per folder, sorted by path: its own folder
 first and untitled, each sub-folder after under its name (`moodboard/world`, `moodboard/screens` → « world »,
-« screens »), never one mosaic.
+« screens »; `apps/notion/paywall` → « notion/paywall »), never one mosaic.
 
 ```json
 {
@@ -69,7 +70,7 @@ first and untitled, each sub-folder after under its name (`moodboard/world`, `mo
   `x`/`y` frames flow in a row that wraps, sections stack as bands; with them, from the section's corner under its
   title.
 - A section belongs to the deliverable its `deliverable` names, else to the one its first frame's file is under. A
-  deliverable with sections of its own is drawn from them; without, from its files by folder.
+  deliverable is drawn from its sections, then its files no section names, by folder: nothing disappears.
 - `deliverables`: a deliverable left out for this project, `{ "status": "skipped", "why": "…" }`, its why shown on the
   index. `sections` may be absent: only skips declared.
 - Unknown fields are ignored. A file named but absent shows as a missing frame. An entry without `file`, outside the

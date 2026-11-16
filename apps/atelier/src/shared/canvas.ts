@@ -95,8 +95,8 @@ export const stampOf = (kind: FrameKind, mtime: number, deps: number): string =>
 
 /**
  * The facts main gathered, drawn for `scope`: the manifest's sections that are the deliverable's — named by their
- * `deliverable`, else by their first frame's folder — when there are some, else the deliverable's files, one section
- * per folder, files sorted. A manifest that doesn't read is said, the folder shown meanwhile.
+ * `deliverable`, else by their first frame's folder —, then its files no section names, one section per folder, files
+ * sorted. A manifest that doesn't read is said, the folder shown meanwhile.
  */
 export function buildCanvas(manifest: string | null, files: AssetFile[], deps = 0, aspect?: number, scope: CanvasScope = EVERYTHING): Canvas {
   const byPath = new Map(files.map((f) => [f.path, f]))
@@ -109,13 +109,14 @@ export function buildCanvas(manifest: string | null, files: AssetFile[], deps = 
     const stamp = found ? stampOf(kind, found.mtime, deps) : 'missing'
     return { id, file, kind, title: extra.title ?? file.split('/').pop()!, note: extra.note, width: extra.width ?? own.width, height: extra.height ?? own.height, missing: !found, stamp, at: extra.at }
   }
-  const fromFolder = (): DraftSection[] => {
+  /** The scope's files no manifest section names, one section per folder. */
+  const fromFolder = (named = new Set<string>()): DraftSection[] => {
     const folders = new Map<string, Draft[]>()
     files
-      .filter((f) => scope.owns(f.path))
+      .filter((f) => scope.owns(f.path) && !named.has(f.path))
       .sort((a, b) => a.path.localeCompare(b.path))
       .forEach((f, i) => {
-        const made = frame(f.path, `0:${i}:${f.path}`, {})
+        const made = frame(f.path, `f:${i}:${f.path}`, {})
         if (made) folders.set(scope.folder(f.path), [...(folders.get(scope.folder(f.path)) ?? []), made])
       })
     // The deliverable's own folder first, untitled; its sub-folders after, each under its name.
@@ -158,7 +159,9 @@ export function buildCanvas(manifest: string | null, files: AssetFile[], deps = 
     })
     return { title: s.title, note: s.note, at: s.at, frames }
   })
-  return { sections: layout(sections, aspect), declared: true, problems }
+  // What the manifest doesn't name stays in view after its sections: a folder another skill filled, a page added since.
+  const rest = fromFolder(new Set(sections.flatMap((s) => s.frames.map((f) => f.file))))
+  return { sections: layout([...sections, ...rest], aspect), declared: true, problems }
 }
 
 type ManifestSection = { title: string; note?: string; deliverable?: string; width?: number; height?: number; at?: { x: number; y: number }; frames: unknown[] }

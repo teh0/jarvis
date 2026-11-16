@@ -43,7 +43,7 @@ export function DeliverableIndex({ slug, index, onOpen }: { slug: string; index:
         {index.phases.map((p) => (
           <section key={p.id} className="flex min-w-0 flex-col gap-3">
             <SectionHeader count={`${p.deliverables.filter((d) => d.state === 'done').length}/${p.deliverables.length}`}>{p.name}</SectionHeader>
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-x-4 gap-y-6">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-x-4 gap-y-6">
               {p.deliverables.map((d) => (
                 <DeliverableTile key={d.id} card={d} name={d.name} picture={picture(d)} onOpen={onOpen} />
               ))}
@@ -53,7 +53,7 @@ export function DeliverableIndex({ slug, index, onOpen }: { slug: string; index:
         {aside.length > 0 && (
           <section className="flex min-w-0 flex-col gap-3">
             <SectionHeader>{t('canvas.index.aside')}</SectionHeader>
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-x-4 gap-y-6">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-x-4 gap-y-6">
               {aside.map(({ card, kind }) => (
                 <DeliverableTile key={card.id} card={card} name={cardName(card, kind)} picture={picture(card)} onOpen={onOpen} />
               ))}
@@ -76,7 +76,7 @@ function DeliverableTile({ card: c, name, picture, onOpen }: { card: Deliverable
     <Pressable onClick={() => onOpen(c.id)} title={c.why} className="group flex min-w-0 flex-col gap-2.5 text-left outline-none">
       <span
         className={cn(
-          'block aspect-[4/3] w-full overflow-hidden rounded-card border bg-input transition-colors duration-120 group-hover:border-strong group-focus-visible:border-strong',
+          'block aspect-[16/10] w-full overflow-hidden rounded-card border bg-input transition-colors duration-120 group-hover:border-strong group-focus-visible:border-strong',
           c.files.length === 0 ? 'border-dashed border-normal' : 'border-muted',
         )}
       >

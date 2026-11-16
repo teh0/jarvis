@@ -12,7 +12,7 @@ const files: AssetFile[] = [
   'moodboard/world/b.jpg', 'moodboard/world/a.jpg', 'moodboard/screens/c.png',
   'logo/a.svg', 'logo/board.html', 'logo/build.py',
   'directions/beton.tokens.json', 'tokens/palette.tokens.json', 'tokens.json',
-  'gems/preview.html',
+  'gems/preview.html', 'apps/notion/onboarding/1.png', 'apps/notion/paywall/1.png', 'benchmark/compare.html',
 ].map((p) => at(p))
 
 describe('the design deliverables', () => {
@@ -56,6 +56,8 @@ describe('the design deliverables', () => {
       'tokens/palette.tokens.json': 'tokens',
       'tokens.json': 'tokens',
       'gems/preview.html': OTHERS,
+      'apps/notion/paywall/1.png': 'benchmark',
+      'benchmark/compare.html': 'benchmark',
     })
   })
 
@@ -63,7 +65,7 @@ describe('the design deliverables', () => {
     const index = designIndex(registry, files, new Set(['logo/a.svg']), { persona: { why: 'one user, the team' }, moodboard: {} })
     const by = Object.fromEntries(index.phases.flatMap((p) => p.deliverables).map((d) => [d.id, d]))
     expect(index.phases).toHaveLength(7)
-    expect(by.benchmark).toMatchObject({ state: 'todo', files: [], thumb: null })
+    expect(by.journey).toMatchObject({ state: 'todo', files: [], thumb: null })
     expect(by.persona).toMatchObject({ state: 'skipped', why: 'one user, the team' })
     // Declared skipped, but there: its files say what it is.
     expect(by.moodboard.state).toBe('done')
@@ -84,6 +86,8 @@ describe('the design deliverables', () => {
     ])
     expect(buildCanvas(null, files, 0, 1.6, scopeOf(registry, 'logo')).sections.map((s) => s.title)).toEqual([''])
     expect(buildCanvas(null, files, 0, 1.6, scopeOf(registry, OTHERS)).sections.map((s) => s.title)).toEqual(['gems'])
+    // A deliverable of several folders: its own pages, then one section per app an analysis copied, per flow.
+    expect(buildCanvas(null, files, 0, 1.6, scopeOf(registry, 'benchmark')).sections.map((s) => s.title)).toEqual(['', 'notion/onboarding', 'notion/paywall'])
   })
 
   it('reads git: what is changed or new under the folder, a rename by its new path', () => {

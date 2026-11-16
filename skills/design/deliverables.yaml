@@ -1,6 +1,7 @@
-# A project's design deliverables, in their seven phases and their order. Each one has its skill (`skill`) and its place
-# in `.jarvis/design/` (`paths`: a folder ends with `/`, else a file). Jarvis's Design page draws its index from this
-# file (docs/design/canvas.md): a deliverable added here, with its skill, shows there — no code in Jarvis.
+# A project's design deliverables, in their seven phases and their order. Each one has its skill (`skill`) and its
+# places in `.jarvis/design/` (`paths`, one or several: a folder ends with `/`, else a file). Jarvis's Design page
+# draws its index from this file (docs/design/canvas.md): a deliverable added here, with its skill, shows there — no
+# code in Jarvis.
 # `name` is said on screen, in French; `what` says to the AI what the deliverable is.
 phases:
   - id: research
@@ -8,10 +9,10 @@ phases:
     deliverables:
       - id: benchmark
         name: Benchmark
-        paths: [benchmark/]
+        paths: [benchmark/, apps/]
         support: html
         skill: design-benchmark
-        what: The products the project competes with or learns from, captured and compared screen by screen.
+        what: The products the project competes with or learns from, captured and compared screen by screen; the apps an app analysis copied (apps/<app>/) are part of it.
       - id: persona
         name: Personas
         paths: [personas/]

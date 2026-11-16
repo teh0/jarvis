@@ -38,7 +38,7 @@ describe('the design canvas', () => {
     ])
   })
 
-  it('draws a scope alone: its files by folder, or the manifest sections that are its own', () => {
+  it('draws a scope alone: the manifest sections that are its own, then its files no section names, by folder', () => {
     const screens = { id: 'mockups', owns: (f: string) => f.startsWith('screens/'), folder: () => '' }
     expect(buildCanvas(null, files, 0, 1.6, screens).sections.map((s) => s.frames.map((f) => f.file))).toEqual([['screens/home.html', 'screens/pay.html']])
     const m = manifest({ sections: [
@@ -46,7 +46,11 @@ describe('the design canvas', () => {
       { title: 'Flow', frames: ['screens/pay.html'] },
       { title: 'Named', deliverable: 'mockups', frames: ['notes.md'] },
     ] })
-    expect(buildCanvas(m, files, 0, 1.6, screens).sections.map((s) => s.title)).toEqual(['Flow', 'Named'])
+    expect(buildCanvas(m, files, 0, 1.6, screens).sections.map((s) => [s.title, s.frames.map((f) => f.file)])).toEqual([
+      ['Flow', ['screens/pay.html']],
+      ['Named', ['notes.md']],
+      ['', ['screens/home.html']],
+    ])
     // No section of its own: its files, by folder.
     const mood = { id: 'moodboard', owns: (f: string) => f.startsWith('moodboard/'), folder: () => 'world' }
     expect(buildCanvas(manifest({ sections: [{ title: 'Flow', frames: ['screens/pay.html'] }] }), files, 0, 1.6, mood).sections.map((s) => s.title)).toEqual(['world'])
@@ -68,7 +72,9 @@ describe('the design canvas', () => {
       files,
     )
     expect(c.declared).toBe(true)
-    expect(c.sections.map((s) => s.title)).toEqual(['Écrans', 'Système'])
+    // What it doesn't name follows, by folder: nothing disappears.
+    expect(c.sections.map((s) => s.title)).toEqual(['Écrans', 'Système', '', 'moodboard'])
+    expect(c.sections[2].frames.map((f) => f.file)).toEqual(['notes.md'])
     const [pay, home] = c.sections[0].frames
     expect([pay.file, pay.width, pay.height, pay.title]).toEqual(['screens/pay.html', 390, 844, 'pay.html'])
     expect([home.title, home.note, home.width, home.height]).toEqual(['Accueil', 'v2', 430, 844])
