@@ -47,6 +47,7 @@
     "./skills/research",
     "./skills/mcp-install",
     "./skills/design",
+    "./skills/design-tokens",
     "./skills/ux",
     "./skills/ui"
   ],
