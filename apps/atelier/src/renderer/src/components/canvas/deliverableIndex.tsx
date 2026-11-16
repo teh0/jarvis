@@ -9,6 +9,7 @@ import { Pressable } from '@/components/ui/pressable'
 import { SectionHeader } from '@/components/ui/section-header'
 import { StateDot, type DotState } from '@/components/ui/state-dot'
 import { useSnapshots } from './useSnapshots'
+import { FlowThumb } from '@/components/flow/flowDrawing'
 
 const DOT: Record<DeliverableState, DotState> = { todo: 'todo', wip: 'active', done: 'success', skipped: 'neutral' }
 
@@ -27,9 +28,11 @@ export function DeliverableIndex({ slug, index, onOpen }: { slug: string; index:
     [index],
   )
   const shots = useSnapshots(slug, thumbs)
-  const picture = (c: DeliverableCard): string | undefined => {
+  const picture = (c: DeliverableCard): React.ReactNode => {
     if (!c.thumb) return undefined
-    return c.thumb.kind === 'image' ? frameUrl(slug, c.thumb) : (shots[c.thumb.id] ?? undefined)
+    if (c.thumb.kind === 'diagram') return <FlowThumb slug={slug} file={c.thumb.file} stamp={c.thumb.stamp} />
+    const src = c.thumb.kind === 'image' ? frameUrl(slug, c.thumb) : shots[c.thumb.id]
+    return src ? <img src={src} alt="" loading="lazy" draggable={false} className="size-full object-cover object-top" /> : undefined
   }
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
@@ -70,7 +73,7 @@ export function DeliverableIndex({ slug, index, onOpen }: { slug: string; index:
  * when it has no picture, a dashed frame while nothing is there —, its name, under it its state's dot and word and how
  * many files.
  */
-function DeliverableTile({ card: c, name, picture, onOpen }: { card: DeliverableCard; name: string; picture?: string; onOpen: (id: string) => void }): React.JSX.Element {
+function DeliverableTile({ card: c, name, picture, onOpen }: { card: DeliverableCard; name: string; picture?: React.ReactNode; onOpen: (id: string) => void }): React.JSX.Element {
   const state = c.state === 'skipped' && c.why ? `${t('canvas.index.state.skipped')} · ${c.why}` : t(`canvas.index.state.${c.state}`)
   return (
     <Pressable onClick={() => onOpen(c.id)} title={c.why} className="group flex min-w-0 flex-col gap-2.5 text-left outline-none">
@@ -80,10 +83,8 @@ function DeliverableTile({ card: c, name, picture, onOpen }: { card: Deliverable
           c.files.length === 0 ? 'border-dashed border-normal' : 'border-muted',
         )}
       >
-        {picture ? (
-          <img src={picture} alt="" loading="lazy" draggable={false} className="size-full object-cover object-top" />
-        ) : (
-          c.files.length > 0 && (
+        {picture ??
+          (c.files.length > 0 && (
             <span className="flex flex-col gap-1 p-3">
               {c.files.slice(0, 6).map((f) => (
                 <span key={f} className="truncate font-mono text-xs text-faint">
@@ -91,8 +92,7 @@ function DeliverableTile({ card: c, name, picture, onOpen }: { card: Deliverable
                 </span>
               ))}
             </span>
-          )
-        )}
+          ))}
       </span>
       <span className="flex min-w-0 flex-col gap-1 px-0.5">
         <span className={cn('truncate text-sm font-medium', c.state === 'skipped' ? 'text-muted' : 'text-default')}>{name}</span>

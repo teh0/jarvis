@@ -5,14 +5,17 @@ import type { CanvasFrame as Frame } from '../../../../shared/canvas'
 import { t } from '../../../../shared/i18n'
 import { Prose } from '@/components/content/prose'
 import { Pressable } from '@/components/ui/pressable'
+import { FlowThumb } from '@/components/flow/flowDrawing'
 
 /**
  * A page shows as its picture (`snapshot`) — light enough for thirty at once — and, when the camera rests close on it
  * or it is chosen (`live`), as the page itself over its picture; the picture stays under it, so nothing flashes while
- * the page loads, and it is what shows while the canvas moves. An image, a video, a note are drawn as they are.
+ * the page loads, and it is what shows while the canvas moves. An image, a video, a note are drawn as they are; a
+ * diagram from its Mermaid source, fitted to the frame.
  */
 export const CanvasFrame = memo(function CanvasFrame({
   frame: f,
+  slug,
   url,
   snapshot,
   live,
@@ -21,6 +24,8 @@ export const CanvasFrame = memo(function CanvasFrame({
   onChoose,
 }: {
   frame: Frame
+  /** its project's, to read a diagram */
+  slug: string
   url: string
   /** its picture's address; undefined while it is drawn, null when it can't be */
   snapshot: string | null | undefined
@@ -41,7 +46,7 @@ export const CanvasFrame = memo(function CanvasFrame({
           {f.title}
         </Pressable>
       </div>
-      <div className="absolute inset-0 overflow-hidden">{body(f, url, snapshot, live, note)}</div>
+      <div className="absolute inset-0 overflow-hidden">{body(f, slug, url, snapshot, live, note)}</div>
       {f.note && (
         <p className="canvas-note text-xs text-subtle" style={{ width: `calc(${f.width}px * var(--z))` }}>
           {f.note}
@@ -51,7 +56,7 @@ export const CanvasFrame = memo(function CanvasFrame({
   )
 })
 
-function body(f: Frame, url: string, snapshot: string | null | undefined, live: boolean, note?: string): React.ReactNode {
+function body(f: Frame, slug: string, url: string, snapshot: string | null | undefined, live: boolean, note?: string): React.ReactNode {
   if (f.missing)
     return (
       <div className="flex h-full flex-col items-center justify-center gap-1 border border-dashed border-normal p-4 text-center">
@@ -64,6 +69,8 @@ function body(f: Frame, url: string, snapshot: string | null | undefined, live: 
       return <img src={url} alt={f.title} draggable={false} decoding="async" className="h-full w-full object-cover" />
     case 'video':
       return <video src={url} muted loop playsInline autoPlay preload="metadata" className="h-full w-full object-cover" />
+    case 'diagram':
+      return <FlowThumb slug={slug} file={f.file} stamp={f.stamp} />
     case 'markdown':
       return (
         <div className="h-full bg-surface-higher px-8 py-7">

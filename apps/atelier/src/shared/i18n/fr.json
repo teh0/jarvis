@@ -187,6 +187,44 @@
       "radius": "Rayons",
       "shadows": "Ombres",
       "other": "Autres"
+    },
+    "flow": {
+      "source": "Source",
+      "showSource": "Afficher la source",
+      "hideSource": "Masquer la source",
+      "drawing": "Dessin du schéma…",
+      "unreadable": "Ce schéma ne se dessine pas : {{error}}",
+      "broken": "Ligne {{line}} : le schéma ne se lit plus. Le dernier rendu reste affiché.",
+      "brokenFirst": "Ligne {{line}} : le schéma ne se lit pas.",
+      "brokenNoLine": "Le schéma ne se lit plus. Le dernier rendu reste affiché.",
+      "goToLine": "Aller à la ligne {{line}}",
+      "saving": "Enregistrement…",
+      "saved": "Enregistré",
+      "refused": "Pas enregistré",
+      "overview": "Vue d’ensemble",
+      "counts": "En chiffres",
+      "field": {
+        "task": "Tâche",
+        "who": "Qui, quand",
+        "success": "Réussi quand",
+        "about": "En bref",
+        "decided": "Ce que le plan décide",
+        "deferred": "Laissé pour plus tard"
+      },
+      "count": {
+        "entry_one": "{{count}} entrée",
+        "entry_other": "{{count}} entrées",
+        "screen_one": "{{count}} écran",
+        "screen_other": "{{count}} écrans",
+        "state_one": "{{count}} état",
+        "state_other": "{{count}} états",
+        "decision_one": "{{count}} choix",
+        "decision_other": "{{count}} choix",
+        "system_one": "{{count}} étape sans écran",
+        "system_other": "{{count}} étapes sans écran",
+        "finish_one": "{{count}} fin",
+        "finish_other": "{{count}} fins"
+      }
     }
   },
   "files": {

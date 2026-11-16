@@ -33,7 +33,7 @@ export type Views = {
   you: string
   missionsOf: (project: string | null) => Mission[] | null
   talksOf: (project: string) => Talk[]
-  setPanel: (p: Panel) => void
+  setPanel: (p: Panel | null) => void
   renderApp: (app: AppId, project: Project | undefined, close: () => void) => React.ReactNode
   /** the person acted in a view: its preview tab is kept (tabs.ts) */
   keep: (p: Place) => void

@@ -137,6 +137,7 @@ const TYPES: Record<string, string> = {
   '.mjs': 'text/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.md': 'text/markdown; charset=utf-8',
+  '.mmd': 'text/plain; charset=utf-8',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
@@ -189,6 +190,33 @@ export function designResponse(u: URL): Response {
   } catch {
     return new Response('', { status: 404 })
   }
+}
+
+/** A diagram of a project Jarvis knows: its full path, an existing `.mmd` inside its `.jarvis/design/`; null otherwise. */
+function diagramPath(project: string, file: string): string | null {
+  if (!declaredProjects().some((p) => p.path === project)) return null
+  const dir = dirOf(project)
+  const full = resolve(dir, String(file))
+  return full.startsWith(`${dir}${sep}`) && kindOf(full) === 'diagram' && existsSync(full) ? full : null
+}
+
+/** A diagram's source, the project named by its slug as in `atelier://design/` (the pictures know only it); null when it isn't one. */
+export function readDiagram(slug: string, file: string): string | null {
+  const project = knownProject(String(slug))
+  const full = project && diagramPath(project, file)
+  try {
+    return full ? readFileSync(full, 'utf8') : null
+  } catch {
+    return null
+  }
+}
+
+/** A diagram's source written back from the flow view's editor, nowhere but over that `.mmd`. False when refused. */
+export function writeDiagram(project: string, file: string, text: string): boolean {
+  const full = diagramPath(project, file)
+  if (!full || typeof text !== 'string' || text.length > 512 * 1024) return false
+  writeFileSync(full, text)
+  return true
 }
 
 /** A `tokens.json`'s sheet as a file, for the browser panel (its webview doesn't reach `atelier://`). */

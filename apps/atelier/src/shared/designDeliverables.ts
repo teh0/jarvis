@@ -39,7 +39,7 @@ export type DeliverableCard = {
   why?: string
   /** its files, from `.jarvis/design/`, sorted */
   files: string[]
-  /** its picture: its first page, image or token sheet */
+  /** its picture: its first page, image, token sheet or diagram */
   thumb: CanvasFrame | null
 }
 
@@ -101,9 +101,9 @@ export function scopeOf(phases: Phase[], id: string): CanvasScope {
   }
 }
 
-/** A deliverable's picture: its first page, image or token sheet, sized as the canvas sizes it. */
+/** A deliverable's picture: its first page, image, token sheet or diagram, sized as the canvas sizes it. */
 function thumbOf(id: string, files: AssetFile[], deps: number): CanvasFrame | null {
-  const f = files.find((x) => ['html', 'image', 'tokens'].includes(kindOf(x.path) ?? ''))
+  const f = files.find((x) => ['html', 'image', 'tokens', 'diagram'].includes(kindOf(x.path) ?? ''))
   if (!f) return null
   const kind = kindOf(f.path)!
   return { id: `thumb:${id}`, file: f.path, kind, title: f.path.split('/').pop()!, ...defaultSize(kind, f.natural), x: 0, y: 0, missing: false, stamp: stampOf(kind, f.mtime, deps) }
