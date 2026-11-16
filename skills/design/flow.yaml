@@ -36,20 +36,52 @@ design:
           title: Ton choix
           by: human
           next: { à revoir: propose }
-    structure:
-      title: La structure
-      when: the person ticked the structure (sitemap, flows or wireframes)
+    architecture:
+      title: L'architecture
       by: jarvis
       steps:
-        map:
-          title: La structure
+        sitemap:
+          title: Le plan des écrans
+          when: the person ticked the sitemap
           by: jarvis
-          uses: [design, ux]
-          next: check
-        check:
-          title: Ta structure
-          by: human
-          next: { à revoir: map }
+          steps:
+            draw:
+              title: Le plan des écrans
+              by: jarvis
+              uses: [design-sitemap, ux]
+              next: check
+            check:
+              title: Ton plan
+              by: human
+              next: { à revoir: draw }
+        flows:
+          title: Les parcours
+          when: the person ticked the user flows
+          by: jarvis
+          steps:
+            draw:
+              title: Les parcours
+              by: jarvis
+              uses: [design-flows, ux]
+              next: check
+            check:
+              title: Tes parcours
+              by: human
+              next: { à revoir: draw }
+        wireframes:
+          title: Les wireframes
+          when: the person ticked the wireframes
+          by: jarvis
+          steps:
+            draw:
+              title: Les wireframes
+              by: jarvis
+              uses: [design-wireframes, ui]
+              next: check
+            check:
+              title: Tes wireframes
+              by: human
+              next: { à revoir: draw }
     direction:
       title: La direction
       by: jarvis

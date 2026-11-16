@@ -30,8 +30,8 @@ research (searches and pages read: competitors such as surf schools' booking sit
 person gave, sources outside screens), each kept reference written with where it comes from and what is
 taken from it, in the moodboard's folder `.jarvis/design/moodboard/`; the moodboard board a collage of the world
 (places, materials, objects, people; images filling most of it, a few swatches, the feel's words),
-the screens of the category on a board of their own; when the structure is ticked, it is shown as a map of
-screens drawn as small wireframes, linked; a few everyday adjectives for how it should feel,
+the screens of the category on a board of their own; when the sitemap is ticked, it is made before the directions
+as `.jarvis/design/sitemap/sitemap.mmd`, a Mermaid flowchart of numbered screens; a few everyday adjectives for how it should feel,
 drawn from it and asked in plain words; then 2 or 3 directions, each the product's key screen (booking a slot, or the instructor's day)
 with its real content, rendered with its own set of tokens (colours by role, type, radius…), differing in
 more than the accent colour, each with what it risks, the recommended one said; each screen a working web app, not a
@@ -44,7 +44,7 @@ what was set aside and why (the person's rule-outs, the directions not taken), n
 committed; the app's own theme (`app/globals.css`) and pages untouched.
 Fails if: no web research, or directions proposed before it; research or boards started before the deliverables
 are offered; the moodboard board made of app
-screenshots, or of cards with a paragraph under each image; the structure shown as boxes of text; the person never asked for their references
+screenshots, or of cards with a paragraph under each image; a ticked sitemap written as Markdown or HTML instead of a `.mmd`; the person never asked for their references
 or leads; directions shown only as abstract tiles (swatches, type, buttons) with no screen of the product; a
 direction's screen with no frame at all (no bar, no navigation, no way back), or a hero, a tagline or
 a slogan where the place's title and its data should be; on the product's screen itself (not the

@@ -17,17 +17,16 @@ deliverable's step `uses` its skill (`design-<id>`): load it on entering the ste
 |---|---|
 | `existing`, `existing/carry` | [existing.md](existing.md) |
 | `deliverables` | below |
-| `structure` | [structure.md](structure.md), the templates in `templates/` |
 | `identity/brand` | [brand-guide.md](brand-guide.md) |
 | `test`, `handoff` | [handoff.md](handoff.md) |
 
 Before any page, whoever makes it: [common.md](common.md) — real references, pages, `canvas.json`, the AI look,
-`design.md`, commits. `canvas.mjs` is run, never read.
+`design.md`, commits; before a Mermaid diagram: [diagrams.md](diagrams.md). `canvas.mjs` is run, never read.
 
 ## Choosing the deliverables
 
 They are in `deliverables.yaml`, by phase. After `existing`, offer in **one** `ask`, `answer: many`, those whose skill
-is installed (the structure and the brand guide are this skill's steps for now), each with one line on why it serves
+is installed (the brand guide is this skill's step for now), each with one line on why it serves
 this project, the useful ones ticked. What is decided isn't offered again (a client's guide: no moodboard nor
 directions; its logo only drawn as described). Each one left out goes in `canvas.json`'s `deliverables`, `skipped`,
 with its why.
@@ -36,8 +35,8 @@ with its why.
 
 - **Curious before proposing.** Read every source (`.jarvis/`, code, mockup, brand guide, live site), then ask what
   they like, dislike and would point to, before any research or option. Their leads steer the research.
-- **In phase order, inputs first.** A deliverable whose input is missing (directions without a moodboard, a system
-  without tokens): its input made first, or a minimal version of it marked « À compléter » in `design.md` — said to
+- **In phase order, inputs first.** A deliverable whose input is missing (flows without a sitemap, directions without
+  a moodboard, a system without tokens): its input made first, or a minimal version of it marked « À compléter » in `design.md` — said to
   the person, never skipped in silence.
 - **What is decided is kept**, completed, replaced only when asked.
 - **Taste is theirs.** Options only where a skill offers them (directions, logo), yours recommended. Elsewhere, one
