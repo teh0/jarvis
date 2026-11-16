@@ -1,0 +1,116 @@
+# A project's design deliverables, in their seven phases and their order. Each one has its skill (`skill`) and its place
+# in `.jarvis/design/` (`paths`: a folder ends with `/`, else a file). Jarvis's Design page draws its index from this
+# file (docs/design/canvas.md): a deliverable added here, with its skill, shows there — no code in Jarvis.
+# `name` is said on screen, in French; `what` says to the AI what the deliverable is.
+phases:
+  - id: research
+    name: Recherche
+    deliverables:
+      - id: benchmark
+        name: Benchmark
+        paths: [benchmark/]
+        support: html
+        skill: design-benchmark
+        what: The products the project competes with or learns from, captured and compared screen by screen.
+      - id: persona
+        name: Personas
+        paths: [personas/]
+        support: html
+        skill: design-persona
+        what: The people the product serves — their goals, context and frustrations — each on one page.
+      - id: journey
+        name: User journey map
+        paths: [journey/]
+        support: html
+        skill: design-journey
+        what: A persona's path through the problem, step by step, with what they do, think and feel at each.
+  - id: architecture
+    name: Architecture
+    deliverables:
+      - id: sitemap
+        name: Architecture de l'information
+        paths: [sitemap/]
+        support: html
+        skill: design-sitemap
+        what: The product's sections and screens as a tree, with what each holds and how they are reached.
+      - id: flows
+        name: User flows
+        paths: [flows/]
+        support: html
+        skill: design-flows
+        what: The key tasks as diagrams of screens, choices and outcomes, from entry to done.
+      - id: wireframes
+        name: Wireframes
+        paths: [wireframes/]
+        support: html
+        skill: design-wireframes
+        what: The key screens in grey boxes — layout, hierarchy and content — before any visual style.
+  - id: direction
+    name: Direction artistique
+    deliverables:
+      - id: moodboard
+        name: Moodboard
+        paths: [moodboard/]
+        support: html
+        skill: design-moodboard
+        what: Images from the world and from products that set the feel, each with a short caption of why it is there.
+      - id: directions
+        name: Pistes créatives
+        paths: [directions/]
+        support: html
+        skill: design-directions
+        what: Two or three distinct visual directions, each on one board with its colours, type and a sample screen.
+  - id: identity
+    name: Identité
+    deliverables:
+      - id: logo
+        name: Logo
+        paths: [logo/]
+        support: svg
+        skill: design-logo
+        what: The mark and its variants as SVG, on light and dark, with the board that compares them.
+      - id: brand
+        name: Charte graphique
+        paths: [brand/]
+        support: html
+        skill: design-brand
+        what: The brand guide — logo use, colours, type, voice and imagery — as pages.
+  - id: system
+    name: Système
+    deliverables:
+      - id: tokens
+        name: Design tokens
+        paths: [tokens.json, tokens/]
+        support: tokens
+        skill: design-tokens
+        what: The design decisions as W3C design tokens (tokens.json), palette then roles, with their modes.
+      - id: system
+        name: Design system
+        paths: [system/]
+        support: html
+        skill: design-system
+        what: The components drawn from the tokens, each with its states and variants, as pages.
+  - id: interface
+    name: Interface
+    deliverables:
+      - id: mockups
+        name: Maquettes
+        paths: [mockups/]
+        support: html
+        skill: design-mockups
+        what: The final screens — pages for the web, simulator captures for mobile — in the tokens and components.
+  - id: delivery
+    name: Livraison
+    deliverables:
+      - id: specs
+        name: Spécifications
+        paths: [specs/]
+        support: markdown
+        skill: design-specs
+        what: What developers need to build the screens — behaviours, states, spacing, edge cases — in Markdown.
+      - id: store
+        name: Assets store
+        paths: [store/]
+        support: png
+        skill: design-store
+        what: The store's icon, screenshots and preview images at the sizes each store asks.
