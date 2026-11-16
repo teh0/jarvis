@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<!-- Board size: 1600 × 1000: 2 or 3 searched logo options side by side, before one is chosen. -->
+<meta name="viewport" content="width=1600, height=1000">
+<title>Logo — pistes</title>
+<!-- SLOT fonts: the wordmark's face, from Google Fonts. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@700&display=swap">
+<style>
+/* SLOT brand values: the ink of the marks, the icon's ground, the wordmark's face. */
+:root {
+  --ink: #0d0e10;
+  --signal: #ffd400;
+  --wordmark: "Archivo Narrow", "Arial Narrow", sans-serif;
+}
+/* ---------- Board chrome: neutral on purpose. Never restyle it per project. ---------- */
+:root {
+  --board-ground: #ffffff;
+  --board-ink: #0b0b0b;
+  --board-grey: #6e6e6e;
+  --board-rule: #e3e3e3;
+  --board-sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --board-mono: ui-monospace, "SF Mono", Menlo, monospace;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1600px; height: 1000px; overflow: hidden; }
+body {
+  background: var(--board-ground); color: var(--board-ink);
+  font: 400 12px/1.35 var(--board-sans); -webkit-font-smoothing: antialiased;
+  padding: 32px 40px; display: grid; grid-template-rows: auto 1fr auto; row-gap: 22px;
+}
+.num { font-family: var(--board-mono); font-size: 11px; }
+header { display: grid; grid-template-columns: 4fr 5fr 3fr 3fr; column-gap: 10px; align-items: baseline; padding-bottom: 12px; border-bottom: 1px solid var(--board-rule); }
+header b { font-weight: 600; font-size: 13px; }
+header span { color: var(--board-grey); }
+header .r { text-align: right; }
+
+main { display: grid; grid-template-columns: repeat(3, 1fr); column-gap: 24px; min-height: 0; }
+.opt { display: grid; grid-template-rows: auto 440px auto auto 1fr; row-gap: 14px; min-height: 0; }
+.opt h2 { display: flex; align-items: baseline; gap: 10px; font: 600 22px/1 var(--board-sans); letter-spacing: -0.01em; }
+.opt h2 .num { font-size: 12px; font-weight: 400; color: var(--board-grey); }
+.big { box-shadow: inset 0 0 0 1px var(--board-rule); display: grid; place-items: center; color: var(--ink); }
+.big svg { width: 240px; height: 240px; }
+/* The same tests for every option: app icon, the mark small, the lockup. */
+.tests { display: grid; grid-template-columns: 76px 1fr; column-gap: 18px; align-items: center; padding-bottom: 14px; border-bottom: 1px solid var(--board-rule); }
+.ico { width: 76px; height: 76px; border-radius: 22.4%; background: var(--signal); display: grid; place-items: center; color: var(--ink); }
+.ico svg { width: 46px; height: 46px; margin-top: -3px; }
+.row { display: flex; align-items: flex-end; gap: 18px; color: var(--ink); }
+.row .s16 { width: 16px; height: 16px; }
+.row .s24 { width: 24px; height: 24px; }
+.lockup { display: flex; align-items: flex-end; gap: 9px; }
+.lockup svg { width: 34px; height: 34px; }
+.lockup b { font: 700 29px/0.74 var(--wordmark); }
+.idea { font-size: 15px; line-height: 1.4; }
+.pro { display: grid; grid-template-columns: 1fr 1fr; column-gap: 18px; align-content: start; }
+.pro h3 { font: 400 12px/1 var(--board-sans); color: var(--board-grey); margin-bottom: 6px; }
+.pro p { font-size: 13px; line-height: 1.4; }
+
+footer { display: grid; grid-template-columns: 200px 1fr 1fr; column-gap: 24px; padding-top: 14px; border-top: 1px solid var(--board-ink); align-items: baseline; }
+footer b { font: 600 15px/1.2 var(--board-sans); }
+footer p { font-size: 14px; line-height: 1.4; }
+footer .g { color: var(--board-grey); }
+</style>
+</head>
+<body>
+
+<!-- SLOT marks: one symbol per option, each on the same grid (96 units), filled with currentColor. -->
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="m-a" viewBox="0 0 96 96"><g fill="currentColor"><path d="M0 44 48 8l48 36v16L48 24 0 60z"/><path d="M24 50 40 38v58H24z"/><path d="M56 38l16 12v46H56z"/></g></symbol>
+  <symbol id="m-b" viewBox="0 0 96 96"><path fill="currentColor" fill-rule="evenodd" d="M0 26h70l26 22-26 22H0zM16 37v22h9v-7h12v7h9V37h-9v7H25v-7z"/></symbol>
+  <symbol id="m-c" viewBox="0 0 96 96"><g fill="currentColor"><path d="M4 90 11 71l28-4 40 2 13 21z"/><path d="M18 64l6-13 34-5 16 6 2 11-30-2z"/><path d="M30 44l5-11 17-5 11 8v8l-16-2z"/></g></symbol>
+</svg>
+
+<!-- SLOT header: product, what the board is, its number, the date. -->
+<header>
+  <div><b>Halte</b> <span>réserver une nuit en refuge</span></div>
+  <div><span>Logo — trois pistes, avant le choix</span></div>
+  <div><span class="num">Planche 08a</span></div>
+  <div class="r"><span class="num">15.11.2026</span></div>
+</header>
+
+<!-- SLOT options: 2 or 3, each searched from the brief and the moodboard. For each, the same blocks in
+     the same order, so they compare only by the mark: its name (one or two words), the mark large in
+     black on white, the same three tests (app icon on the brand colour, the mark at 24 and 16 px, the
+     lockup with the name), its idea in one sentence, what holds and what it risks. No mockups on
+     objects here: those come after the choice. -->
+<main>
+  <section class="opt">
+    <h2><span class="num">A</span>Abri</h2>
+    <div class="big"><svg><use href="#m-a"/></svg></div>
+    <div class="tests"><span class="ico"><svg><use href="#m-a"/></svg></span><div class="row"><svg class="s24"><use href="#m-a"/></svg><svg class="s16"><use href="#m-a"/></svg><span class="lockup"><svg><use href="#m-a"/></svg><b>Halte</b></span></div></div>
+    <p class="idea">Un toit posé sur deux montants : le refuge vu du sentier, et la pause que dit le nom.</p>
+    <div class="pro"><div><h3>Ce qui tient</h3><p>Se lit à 16 px ; aucune autre appli de montagne n'a ce dessin.</p></div><div><h3>Ce qu'elle risque</h3><p>Un toit, c'est aussi l'immobilier : la pente raide l'en éloigne.</p></div></div>
+  </section>
+
+  <section class="opt">
+    <h2><span class="num">B</span>Panneau</h2>
+    <div class="big"><svg><use href="#m-b"/></svg></div>
+    <div class="tests"><span class="ico"><svg><use href="#m-b"/></svg></span><div class="row"><svg class="s24"><use href="#m-b"/></svg><svg class="s16"><use href="#m-b"/></svg><span class="lockup"><svg><use href="#m-b"/></svg><b>Halte</b></span></div></div>
+    <p class="idea">La plaque jaune des carrefours de sentiers, avec l'initiale à la place du lieu.</p>
+    <div class="pro"><div><h3>Ce qui tient</h3><p>Reconnue de tous les randonneurs, sans rien expliquer.</p></div><div><h3>Ce qu'elle risque</h3><p>Le H disparaît sous 24 px ; la plaque appartient au balisage, pas à nous.</p></div></div>
+  </section>
+
+  <section class="opt">
+    <h2><span class="num">C</span>Cairn</h2>
+    <div class="big"><svg><use href="#m-c"/></svg></div>
+    <div class="tests"><span class="ico"><svg><use href="#m-c"/></svg></span><div class="row"><svg class="s24"><use href="#m-c"/></svg><svg class="s16"><use href="#m-c"/></svg><span class="lockup"><svg><use href="#m-c"/></svg><b>Halte</b></span></div></div>
+    <p class="idea">Trois pierres posées par les marcheurs pour dire aux suivants : c'est par ici.</p>
+    <div class="pro"><div><h3>Ce qui tient</h3><p>Chaleureux sans être douillet ; tient en petit.</p></div><div><h3>Ce qu'elle risque</h3><p>L'empilement de galets dit aussi le spa et le bien-être ; le refuge n'y est pas.</p></div></div>
+  </section>
+</main>
+
+<!-- SLOT the call: which option is proposed and why, in two sentences tied to the brief; what the other
+     options leave for later (a detail kept, an idea for the icons). -->
+<footer>
+  <b>Proposée : A, Abri</b>
+  <p>Elle seule dit le refuge, ce que l'on vend, et la pause, ce que dit le nom ; elle tient à 16 px et sur le jaune Signal sans retouche.</p>
+  <p class="g">De B, on garde la plaque jaune pour les temps de marche dans l'appli ; de C, le cairn pour marquer les étapes d'un itinéraire sur la carte.</p>
+</footer>
+
+</body>
+</html>
