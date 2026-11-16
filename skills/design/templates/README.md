@@ -2,58 +2,20 @@
 
 The structure's templates for the design canvas (`docs/design/canvas.md`): copy one into `.jarvis/design/`, fill its
 slots, keep the rest, as the design's common rules say of every template. The sitemap and the flows are not pages but
-Mermaid files (`.mmd`): text Jarvis draws in its house style. The research kit (benchmark, personas, journey) is
-here too until its skills exist. The other deliverables' templates are in their own skills
-(`design-moodboard`, `design-directions`, `design-logo`, `design-tokens`, `design-system`).
+Mermaid files (`.mmd`): text Jarvis draws in its house style. The other deliverables' templates are in their own
+skills (`design-benchmark`, `design-persona`, `design-journey`, `design-moodboard`, `design-directions`,
+`design-logo`, `design-tokens`, `design-system`).
 
 ## Contents
 
-- The research kit: benchmark, personas, journey · The structure kit: sitemap, flows, wireframes · What the pros do
+- The structure kit: sitemap, flows, wireframes · What the pros do
 
 | File | Size | When |
 |---|---|---|
-| `benchmark/board.html` | 1600 × 1000 | The landscape: 3 to 5 products side by side, the choices that matter as a matrix, the product's own column last, then what we take, leave, and the opportunity. |
-| `benchmark/moment.html` | 1600 × 1000 | One moment of the job seen in 3 or 4 products: their real screens, a marker on what proves each claim. One page per moment that matters. |
-| `personas/<first-name>.html` | 1600 × 1000 | One person the product serves: photo in the moment, who they are for the job, a quote, goals, frustrations, habits, behaviour scales, moments of use, what to check, what it means for the screens. 1 to 3 pages; `lea.html` and `marc.html` are two fills. |
-| `journey/<persona>-<task>.html` | 2400 × 1200 | One persona's journey through one scenario, inside and outside the product: phases across, rows of actions, touchpoints, thoughts, the feeling line, pain points, opportunities on the screens' numbers. |
 | `sitemap/sitemap.mmd` | drawn to fit | The information architecture: every screen at its number, a lane per tab from launch, dashed where it is reached only in some cases. Before any flow. |
 | `flows/<task>.mmd` | drawn to fit | One task's path, entries to ends: screens, states, decisions, the system's steps. One file per flow; `reserver.mmd` and `modifier-annuler.mmd` are two fills. |
 | `wireframes/<n>-<name>.html` + `wireframe.css` | 390 × 844 | One screen in greys, no brand, the real words. One page per screen of a flow. |
 | `wireframes/board.html` | 1600 × 1000 | A flow's wireframes in order, what is touched to go on, numbered notes under each screen. |
-
-## The research kit: benchmark, personas, journey
-
-- **Benchmark**: 3 to 5 products — the direct ones, then the one indirect that owns the moment before (where
-  the person plans, pays, or asks today). The product's own column last, saying what it will do with its
-  screen numbers; never a score out of ten, never « better ».
-  - Rows are questions about the job, 6 to 9; the catalogue grids' fields when they fit
-    (`skills/onboarding-analysis/grid.md`, `skills/paywall-analysis/grid.md`), their field name in the row's
-    small line. A cell: a mark (done, partly, absent, not seen) and a fact of ten words at most; a price exact
-    with its currency. Not seen is marked « non vu », never guessed.
-  - Icons and screens are the real ones, downloaded into `benchmark/images/`: the phone analysis
-    (`apps/<app>/`) or the studio catalogue first, else the store's screenshots cropped to the screen (the
-    store lookup gives them: `itunes.apple.com/lookup?id=<id>&country=fr`). Never redrawn, never a grey box.
-  - A moment board's claims sit under their screen, numbered on the pixels that prove them; the screens
-    ordered so the row argues (least to most, before to after); the source of each under it.
-  - Both end on the verdict: take, leave, the opportunity, each line naming its evidence.
-- **Personas**: one page per person, 1 to 3, each a role in the job (« elle décide sa boucle la veille »),
-  never a demographic. The photo shows the gesture and the moment the product serves, found and downloaded
-  into `personas/images/` with its source; never a face posing for the camera, never generated.
-  - Everything on the page would change a screen; a line that changes nothing goes (goals, frustrations
-    and habits three lines each at most). Behaviour scales only on axes whose two ends lead to two designs.
-  - Built without interviews, it says « Proto-persona » and lists the 2 or 3 hypotheses the design leans
-    on, each with how it will be checked; once checked, the basis replaces the list (« D'après 6 entretiens,
-    mai 2026 »).
-  - It ends on what it means for the product, each line on its screen number.
-- **Journey map**: one persona and one scenario per board, its photo linked from `personas/images/`.
-  Phases named by what the person does (« Choix », « Veille », « Nuit »), each with its moment, and they
-  run past the product's edges: the hike and the night count as much as the payment.
-  - Rows in this order: what they do, touchpoints (the product's screens as their sitemap number in the
-    yellow tag, the rest in grey words), what they think in their words, the feeling, what goes wrong,
-    the opportunities — each one on a screen number, or « nouvel écran ».
-  - The feeling is data only: `data-feel` from -2 to 2 (several values when a phase turns, comma-separated)
-    and `data-word`; the board's script draws the line, flat at its peaks, hollow marks below neutral.
-  - The basis said in the footer: the persona's board and its hypotheses, or the interviews.
 
 ## The structure kit: sitemap, flows, wireframes
 
