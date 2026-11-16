@@ -62,9 +62,9 @@ export function FlowMap({
     onMove({ ...c, x: v.width / 2 - ((e.clientX - r.left) / k) * c.z, y: v.height / 2 - ((e.clientY - r.top) / k) * c.z })
   }
   return (
-    <div ref={box} className="absolute bottom-3 left-3 rounded-control border border-subtle bg-surface-high p-1 shadow-float" aria-label={t('canvas.flow.overview')} title={t('canvas.flow.overview')}>
+    <div ref={box} className="absolute bottom-3 left-3 overflow-hidden rounded-control border border-subtle shadow-float" aria-label={t('canvas.flow.overview')} title={t('canvas.flow.overview')}>
       <div
-        className="flow-map relative cursor-pointer overflow-hidden rounded-cell"
+        className="flow-map relative cursor-pointer"
         style={{ width, height }}
         onPointerDown={(e) => {
           e.stopPropagation()
@@ -75,7 +75,7 @@ export function FlowMap({
         onClick={(e) => e.stopPropagation()}
       >
         <div ref={copy} className="size-full" />
-        <div ref={frame} className="absolute top-0 left-0 rounded-cell border border-accent bg-accent/10" />
+        <div ref={frame} className="absolute top-0 left-0 rounded-cell border-2 border-accent bg-accent/10" />
       </div>
     </div>
   )

@@ -151,7 +151,8 @@ export function flowCounts(source: string): Record<StepKind, number> {
 
 /**
  * The file's line Mermaid means by its `line` in an error: it reads the text without its front matter, its comment
- * lines and the blank lines leading it, so its count runs behind the file's.
+ * lines — with the blank lines just above each, which its pattern takes along — and the blank lines leading it, so
+ * its count runs behind the file's.
  */
 export function sourceLine(source: string, parsed: number): number {
   const lines = source.split(/\r?\n/)
@@ -160,10 +161,15 @@ export function sourceLine(source: string, parsed: number): number {
     const close = lines.findIndex((l, k) => k > 0 && l.trim() === '---')
     if (close > 0) i = close + 1
   }
+  const comment = (l: string | undefined): boolean => l !== undefined && /^\s*%%(?!\{)./.test(l)
   const kept: number[] = []
   for (; i < lines.length; i++) {
-    if (/^\s*%%(?!\{)./.test(lines[i])) continue
-    if (kept.length === 0 && !lines[i].trim()) continue
+    if (comment(lines[i])) continue
+    if (!lines[i].trim()) {
+      let next = i + 1
+      while (next < lines.length && !lines[next].trim()) next++
+      if (kept.length === 0 || comment(lines[next])) continue
+    }
     kept.push(i + 1)
   }
   return kept[parsed - 1] ?? parsed

@@ -100,10 +100,14 @@ describe('sourceLine', () => {
     expect(sourceLine(src, 3)).toBe(7)
     expect(sourceLine('---\ntitle: x\n---\nflowchart LR\n  a --> ((', 2)).toBe(5)
   })
-  it('finds the error the template would make on its line 34', () => {
+  it('counts back a blank line above a comment, which Mermaid takes with it', () => {
+    const src = 'flowchart LR\n  a --> b\n\n  %% the next part\n  c -->>\n\n  d --> e\n  e -->>'
+    expect(sourceLine(src, 3)).toBe(5)
+    expect(sourceLine(src, 4)).toBe(6)
+    expect(sourceLine(src, 6)).toBe(8)
+  })
+  it('finds a line of the template as Mermaid counts it (9 for the paie line, measured in the app)', () => {
     const lines = reserver.split('\n')
-    const at = lines.findIndex((l) => l.includes('fiche["1.2')) + 1
-    const comments = lines.slice(0, at).filter((l) => /^\s*%%./.test(l)).length
-    expect(sourceLine(reserver, at - comments)).toBe(at)
+    expect(lines[sourceLine(reserver, 9) - 1]).toContain('paie -->|Payer|')
   })
 })
