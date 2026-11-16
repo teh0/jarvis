@@ -76,4 +76,6 @@ The board, the feel's words, what was set aside or left « À compléter ». In 
 |---|---|
 | "Links and swatches are enough, no need to copy images" | A link can vanish and nobody judges a world from a URL. Download, look, place. |
 | "Three territories with palettes will help them choose" | That's the directions' work. The moodboard is one world in photographs. |
+| "Their lead's spirit comes through my photos, no need to open its page" | A lead is opened: its own site or store page, read, its line in `sources.md`. |
+| "Fewer than ten usable images: I'll search again if you want me to go on" | Search again now, with the gesture's words; the step ends on the board shown, never on an offer to continue. |
 | "There aren't enough good free images" | No licence is needed for an internal reference. Take them where they are, source kept. |
