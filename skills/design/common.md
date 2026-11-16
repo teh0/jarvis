@@ -87,7 +87,8 @@ What a page never falls into, unless the research leads there and says so:
 
 `.jarvis/design/design.md` is a foundation piece, as `guardrails.md`: what holds now, by subject (the feel, the
 direction, the logo, the system…), each decision with why and who decided; never a dated log. A changed choice is
-rewritten in place. It ends on « Set aside »: each refusal and option not taken, and why, so nobody offers it again.
+rewritten in place; a new subject goes above « Set aside » (an edit of the file, never an append to its end). It ends
+on « Set aside »: each refusal and option not taken, and why, so nobody offers it again.
 
 ## Commits
 

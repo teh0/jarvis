@@ -13,8 +13,9 @@ Before any question, read everything that already says how the project looks:
   read as such — its `variables` (a value per theme: light, dark) are its tokens, its `pages`' frames its
   screens, their `content` the texts. Carried over as decided work in the `carry` step, before anything else and
   whether or not the mockups are ticked (it is what exists, not a new deliverable): each screen redrawn as a page of
-  `mockups/` with its texts at the device's width, linking `tokens.css` once it exists, declared in `canvas.json`; the
-  variables carried into `tokens.json` by `design-tokens`; the file itself left as it is. Never « À compléter ».
+  `mockups/` with its texts at the device's width, declared in `canvas.json`, linking `../tokens.css` already (written
+  when `design-tokens` carries the variables into `tokens.json`: never a reason to put the screens off); the file
+  itself left as it is. Never « À compléter ».
 - **A brand guide**, the live site, the store pages.
 
 Then ask, in one `ask`, what you couldn't read: is there a mockup, a brand guide, a site they admire,

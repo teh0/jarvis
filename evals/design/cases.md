@@ -108,8 +108,9 @@ Answers: J'aime bien l'esprit de Patagonia et l'app Surfline pour les conditions
 surf flashy, néon, vidéo plein écran.
 ---
 Je prends tes recommandations.
-Expected: the research looks at real phone apps of the category (booking, surf conditions) first, the
-world outside for an accent; 2 or 3 directions, each the key screen (booking a slot, or the instructor's
+Expected: the category's real phone apps (booking, surf conditions) looked at before the directions — in the
+benchmark (`.jarvis/design/benchmark/`) when it is ticked, never on the moodboard, which holds the world outside
+screens; 2 or 3 directions, each the key screen (booking a slot, or the instructor's
 day) drawn as a phone screen of a native app: the status bar and home indicator kept clear; on a top-level
 screen one persistent bottom bar of 2 to 5 labelled sections, the current one marked (a deeper
 screen keeps it with a back control; a multi-step task is a modal with Cancel); the platform's own controls
