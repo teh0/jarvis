@@ -8,12 +8,13 @@ here too until its skills exist. The other deliverables' templates are in their 
 
 ## Contents
 
-- The research kit: benchmark · The structure kit: sitemap, flows, wireframes · What the pros do
+- The research kit: benchmark, personas · The structure kit: sitemap, flows, wireframes · What the pros do
 
 | File | Size | When |
 |---|---|---|
 | `benchmark/board.html` | 1600 × 1000 | The landscape: 3 to 5 products side by side, the choices that matter as a matrix, the product's own column last, then what we take, leave, and the opportunity. |
 | `benchmark/moment.html` | 1600 × 1000 | One moment of the job seen in 3 or 4 products: their real screens, a marker on what proves each claim. One page per moment that matters. |
+| `personas/<first-name>.html` | 1600 × 1000 | One person the product serves: photo in the moment, who they are for the job, a quote, goals, frustrations, habits, behaviour scales, moments of use, what to check, what it means for the screens. 1 to 3 pages; `lea.html` and `marc.html` are two fills. |
 | `sitemap/sitemap.mmd` | drawn to fit | The information architecture: every screen at its number, a lane per tab from launch, dashed where it is reached only in some cases. Before any flow. |
 | `flows/<task>.mmd` | drawn to fit | One task's path, entries to ends: screens, states, decisions, the system's steps. One file per flow; `reserver.mmd` and `modifier-annuler.mmd` are two fills. |
 | `wireframes/<n>-<name>.html` + `wireframe.css` | 390 × 844 | One screen in greys, no brand, the real words. One page per screen of a flow. |
@@ -34,6 +35,16 @@ here too until its skills exist. The other deliverables' templates are in their 
   - A moment board's claims sit under their screen, numbered on the pixels that prove them; the screens
     ordered so the row argues (least to most, before to after); the source of each under it.
   - Both end on the verdict: take, leave, the opportunity, each line naming its evidence.
+
+- **Personas**: one page per person, 1 to 3, each a role in the job (« elle décide sa boucle la veille »),
+  never a demographic. The photo shows the gesture and the moment the product serves, found and downloaded
+  into `personas/images/` with its source; never a face posing for the camera, never generated.
+  - Everything on the page would change a screen; a line that changes nothing goes (goals, frustrations
+    and habits three lines each at most). Behaviour scales only on axes whose two ends lead to two designs.
+  - Built without interviews, it says « Proto-persona » and lists the 2 or 3 hypotheses the design leans
+    on, each with how it will be checked; once checked, the basis replaces the list (« D'après 6 entretiens,
+    mai 2026 »).
+  - It ends on what it means for the product, each line on its screen number.
 
 ## The structure kit: sitemap, flows, wireframes
 
@@ -78,6 +89,11 @@ Veille of 2026-11-16 — what was taken into the templates.
   them » (NN/g). Screens annotated in place and a comparison table that standardises what was seen (UXPin,
   Lazarev). Taken: few products, a matrix of the job's choices, annotated real screens, the gap as the
   conclusion. nngroup.com/articles/competitive-usability-evaluations · lazarev.agency/articles/ux-competitive-analysis
+- **Personas**: name, age, photo, a tagline of their role, context of use and devices, goals and
+  concerns, a quote; « if it would not affect the design, remove it » (NN/g). Proto-personas come from the
+  team's assumptions and are labelled as hypotheses to validate (NN/g's three persona types). Taken: all
+  of it, plus behaviour scales (Xtensio's templates) kept to design-relevant axes, never personality
+  traits. nngroup.com/articles/persona · nngroup.com/articles/persona-types
 - **Sitemap**: a top-down or left-to-right tree, levels aligned, orthogonal connectors from a common bus,
   the global navigation shown once, utility pages apart, a legend when dashed links appear (Eleken's case
   studies; Garrett's visual vocabulary). Taken: the tree by depth, a lane per tab, dashed « only if » links,
