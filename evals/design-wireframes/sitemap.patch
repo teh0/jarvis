@@ -1,0 +1,76 @@
+Subject: design: sitemap
+---
+diff --git a/.jarvis/design/canvas.json b/.jarvis/design/canvas.json
+new file mode 100644
+index 0000000..74e3d6d
+--- /dev/null
++++ b/.jarvis/design/canvas.json
+@@ -0,0 +1,5 @@
++{
++  "sections": [
++    { "title": "Plan des écrans", "deliverable": "sitemap", "frames": [{ "file": "sitemap/sitemap.mmd", "title": "Plan des écrans" }] }
++  ]
++}
+diff --git a/.jarvis/design/design.md b/.jarvis/design/design.md
+new file mode 100644
+index 0000000..eb3e27e
+--- /dev/null
++++ b/.jarvis/design/design.md
+@@ -0,0 +1,10 @@
++# Design
++
++## La structure
++
++Le plan des écrans (`sitemap/sitemap.mmd`) : quatre parties — réserver, ma réservation, la journée du moniteur, la
++gestion de l'école. Pas de compte client ; moniteurs et propriétaire par un lien e-mail. Validé par la personne.
++
++## Set aside
++
++- Les cartes cadeaux et plusieurs écoles : écartés du produit.
+diff --git a/.jarvis/design/sitemap/sitemap.mmd b/.jarvis/design/sitemap/sitemap.mmd
+new file mode 100644
+index 0000000..f309680
+--- /dev/null
++++ b/.jarvis/design/sitemap/sitemap.mmd
+@@ -0,0 +1,41 @@
++%% title: Plan des écrans
++%% about: Les 15 écrans de Tidepool : la réservation publique, la réservation
++%%   retrouvée par son lien, la journée du moniteur, la gestion de l’école.
++%% decided: Pas de compte client : la réservation se retrouve par le lien de
++%%   l’e-mail, comme on l’attend d’une école de quartier.
++%% decided: Moniteurs et propriétaire entrent par un lien e-mail ; le
++%%   propriétaire a la gestion en plus de la journée.
++%% deferred: Les cartes cadeaux : écartées du produit.
++%% deferred: Plusieurs écoles sur un même site : écarté du produit.
++flowchart LR
++  site([Site de l’école]) --> cours
++  lien([Lien de l’e-mail]) --> resa
++  staff([Lien de connexion]) --> connexion
++
++  subgraph reserver [Les cours]
++    cours["1.0 · Les cours<br/><small>Marée et conditions du jour en tête</small>"] --> fiche["1.1 · Fiche cours<br/><small>Niveau, durée, prix, ce qu’on apporte</small>"]
++    fiche --> creneau["1.2 · Choisir le créneau"]
++    creneau --> eleves["1.3 · Les élèves<br/><small>Prénom, âge, taille, niveau</small>"]
++    eleves --> acompte["1.4 · Acompte"]
++    acompte --> confirmation["1.5 · Confirmation<br/><small>Rappel la veille par e-mail</small>"]
++  end
++
++  subgraph mareservation [Ma réservation]
++    resa["2.0 · Ma réservation"] --> annuler["2.1 · Annuler<br/><small>Dit l’acompte rendu avant</small>"]
++  end
++
++  subgraph moniteur [Espace moniteur]
++    connexion["0.1 · Connexion<br/><small>Lien par e-mail</small>"] --> journee["3.0 · Ma journée<br/><small>Lisible en plein soleil</small>"]
++    journee --> seance["3.1 · Une séance<br/><small>Élèves, niveaux, tailles de planche</small>"]
++  end
++
++  subgraph gestion [Gestion de l’école]
++    connexion -.->|propriétaire| planning["4.0 · Planning"]
++    planning --> offres["4.1 · Cours et prix"]
++    planning --> creneaux["4.2 · Créneaux"]
++    planning --> equipe["4.3 · Moniteurs"]
++  end
++
++  class site,lien,staff entry
++  class cours,fiche,creneau,eleves,acompte,confirmation,resa,annuler screen
++  class connexion,journee,seance,planning,offres,creneaux,equipe screen
