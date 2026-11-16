@@ -17,7 +17,7 @@ deliverable's step `uses` its skill (`design-<id>`): load it on entering the ste
 |---|---|
 | `existing`, `existing/carry` | [existing.md](existing.md) |
 | `deliverables` | below |
-| `identity/brand` | [brand-guide.md](brand-guide.md) |
+| `identity/brand` | [brand-guide.md](brand-guide.md), [templates/](templates/README.md) |
 | `test`, `handoff` | [handoff.md](handoff.md) |
 
 Before any page, whoever makes it: [common.md](common.md) — real references, pages, `canvas.json`, the AI look,

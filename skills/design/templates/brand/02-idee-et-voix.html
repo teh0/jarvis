@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1600, height=1000">
+<title>Charte — L'idée et la voix</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500;600;700&family=Archivo:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../../design-tokens/templates/tokens.css">
+<link rel="stylesheet" href="brand.css">
+<style>
+.right { display: grid; grid-template-rows: auto auto 1fr; row-gap: 34px; min-height: 0; }
+.idea { display: grid; grid-template-columns: 1fr 340px; column-gap: 48px; align-items: end; }
+.idea blockquote { font: 700 92px/.9 var(--font-display); letter-spacing: -0.02em; }
+.idea p { font: 400 15px/1.45 var(--font-body); }
+.traits { display: grid; grid-template-columns: repeat(3, 1fr); column-gap: 32px; border-top: 1px solid var(--board-ink); padding-top: 14px; }
+.traits h2 { font: 700 30px/1 var(--font-display); }
+.traits h2 span { color: var(--color-muted-foreground); }
+.traits p { font: 400 14px/1.42 var(--font-body); margin-top: 10px; }
+.say { display: grid; grid-template-columns: 150px 1fr 1fr; align-content: start; border-top: 1px solid var(--board-rule); }
+.say > * { padding: 14px 20px 14px 0; border-bottom: 1px solid var(--board-rule); }
+.say .h { color: var(--board-grey); padding-top: 10px; padding-bottom: 10px; display: flex; gap: 8px; align-items: center; }
+.say .h i { width: 10px; height: 10px; flex: none; }
+.say .ok i { background: var(--color-success); }
+.say .no i { background: var(--color-destructive); }
+.say .ctx { color: var(--board-grey); padding-top: 14px; }
+.say .yes { font: 500 18px/1.35 var(--font-body); }
+.say .not { font: 400 18px/1.35 var(--font-body); color: var(--color-muted-foreground); }
+.say .why { display: block; font: 400 12px/1.35 var(--board-sans); color: var(--board-grey); margin-top: 4px; text-decoration: none; }
+</style>
+</head>
+<body>
+
+<!-- SLOT header: product, the guide and this page's subject, its number out of the total, the date. -->
+<header>
+  <div><b>Halte</b> <span>réserver une nuit en refuge</span></div>
+  <div><span>Charte graphique — l'idée et la voix</span></div>
+  <div><span class="num">Page 02 / 09</span></div>
+  <div class="r"><span class="num">16.11.2026</span></div>
+</header>
+
+<main>
+  <div class="intro">
+    <div class="chap"><span class="num">02</span><span>Fondations</span></div>
+    <h1>L'idée et la voix</h1>
+    <!-- SLOT lede: what the brand is for, said plainly, from the chosen direction (directions/) and design.md. -->
+    <p class="lede">Halte est un panneau au bord du sentier : il dit l'heure, l'altitude et la suite, puis il se tait. Tout ce que la marque écrit ou montre part de là.</p>
+    <!-- SLOT writing rules: the 4 or 5 rules a writer checks a sentence against, each one testable. -->
+    <ol class="rules">
+      <li><span class="num">1</span><span><b>Le fait d'abord.</b> L'heure, le nombre, le lieu en tête de phrase ; l'explication après, si elle sert.</span></li>
+      <li><span class="num">2</span><span><b>On vouvoie.</b> Une personne, jamais « nos randonneurs ».</span></li>
+      <li><span class="num">3</span><span><b>Heures et altitudes en chiffres</b> : 7&nbsp;h, 3&nbsp;h&nbsp;10, 2&nbsp;104&nbsp;m, avec une espace insécable.</span></li>
+      <li><span class="num">4</span><span><b>Ni point d'exclamation ni emoji.</b> La montagne suffit.</span></li>
+      <li><span class="num">5</span><span><b>Mots bannis</b> : aventure, inoubliable, magique, oups, malheureusement.</span></li>
+    </ol>
+  </div>
+
+  <div class="right">
+    <!-- SLOT idea: the brand's idea in ≤ 8 words, set large in the display face, and why in ≤ 40 words. -->
+    <div class="idea">
+      <blockquote>Une heure, une altitude, la suite.</blockquote>
+      <p>On réserve un refuge la veille au soir, souvent fatigué, parfois sous la pluie. Halte répond comme le balisage : vite, juste, sans discours. La chaleur, c'est le gardien qui la donne là-haut, pas l'appli.</p>
+    </div>
+
+    <!-- SLOT voice: three traits as « X, pas Y » — what the brand is, and the excess next to it — each with one line. -->
+    <div class="traits">
+      <div><h2>Net, <span>pas sec.</span></h2><p>Des phrases courtes qui finissent. Une politesse simple : « Merci, c'est réservé. »</p></div>
+      <div><h2>Précis, <span>pas technique.</span></h2><p>« 3&nbsp;h&nbsp;10 depuis Villar-d'Arène » plutôt que « D+&nbsp;1&nbsp;050&nbsp;m, cotation T2 ».</p></div>
+      <div><h2>Calme, <span>pas douillet.</span></h2><p>On annonce l'orage comme on annonce le dîner : à l'heure, sans drame ni câlin.</p></div>
+    </div>
+
+    <!-- SLOT say / don't say: 4 real moments of the product, each the sentence the brand writes and the one it
+         never writes (the category's default), with why in ≤ 8 words. Real copy from the screens, never invented filler. -->
+    <div class="say">
+      <span class="h">Moment</span><span class="h ok"><i></i>On écrit</span><span class="h no"><i></i>On n'écrit pas</span>
+      <span class="ctx">Fiche, places</span>
+      <span class="yes">12&nbsp;places samedi. Départ conseillé avant 14&nbsp;h.</span>
+      <span><span class="not">Plus que quelques places, réservez vite votre aventure !</span><span class="why">fausse urgence, mot banni</span></span>
+      <span class="ctx">Nuit complète</span>
+      <span class="yes">Complet samedi 20. Dimanche 21&nbsp;: 9&nbsp;places.</span>
+      <span><span class="not">Malheureusement, aucune disponibilité pour les dates sélectionnées.</span><span class="why">ne dit pas quoi faire</span></span>
+      <span class="ctx">Carte refusée</span>
+      <span class="yes">Carte refusée par votre banque. Rien n'a été débité.</span>
+      <span><span class="not">Oups ! Une erreur est survenue.</span><span class="why">ne dit ni quoi ni si c'est payé</span></span>
+      <span class="ctx">Veille du départ</span>
+      <span class="yes">Demain, Refuge de l'Alpe. Orage possible après 15&nbsp;h&nbsp;: partez avant 9&nbsp;h.</span>
+      <span><span class="not">C'est le grand jour, préparez-vous à vivre un moment magique !</span><span class="why">rien d'utile, mot banni</span></span>
+      <span class="ctx">Annulation</span>
+      <span class="yes">Annulée. 116&nbsp;€ remboursés sur votre carte sous 5 jours.</span>
+      <span><span class="not">Votre demande d'annulation a bien été prise en compte.</span><span class="why">ne dit ni combien ni quand</span></span>
+    </div>
+  </div>
+</main>
+
+</body>
+</html>

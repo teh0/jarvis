@@ -1,0 +1,51 @@
+/* The brand guide's pages: their chrome and their grid, shared by every page of brand/.
+   The chrome (header, labels, captions, folio) is neutral on purpose: never restyle it per project.
+   The content (titles, specimens, applications) is set in the brand itself: it reads only tokens.css. */
+:root {
+  --board-ground: #ffffff;
+  --board-ink: #0b0b0b;
+  --board-grey: #6e6e6e;
+  --board-rule: #e3e3e3;
+  --board-sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --board-mono: ui-monospace, "SF Mono", Menlo, monospace;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1600px; height: 1000px; overflow: hidden; }
+body {
+  background: var(--board-ground); color: var(--board-ink);
+  font: 400 12px/1.35 var(--board-sans); -webkit-font-smoothing: antialiased;
+  padding: 32px 40px 36px; display: grid; grid-template-rows: auto 1fr; row-gap: 28px;
+}
+img { display: block; }
+.num { font-family: var(--board-mono); font-size: 11px; }
+.grey { color: var(--board-grey); }
+
+header { display: grid; grid-template-columns: 4fr 5fr 3fr 3fr; column-gap: 10px; align-items: baseline; padding-bottom: 12px; border-bottom: 1px solid var(--board-rule); }
+header b { font-weight: 600; font-size: 13px; }
+header span { color: var(--board-grey); }
+header .r { text-align: right; }
+
+/* A page: what it settles on the left (its title, a few lines, its rules), the proof on the right. */
+main { display: grid; grid-template-columns: 340px 1fr; column-gap: 56px; min-height: 0; }
+.intro { display: flex; flex-direction: column; min-height: 0; }
+.intro .chap { color: var(--board-grey); display: flex; gap: 10px; }
+.intro h1 { font-family: var(--font-display); font-weight: 700; font-size: 76px; line-height: .9; letter-spacing: -0.015em; margin-top: 14px; }
+.intro .lede { font-family: var(--font-body); font-size: 17px; line-height: 1.42; margin-top: 22px; }
+.rules { list-style: none; margin-top: auto; border-top: 1px solid var(--board-rule); }
+.rules li { display: grid; grid-template-columns: 28px 1fr; padding: 11px 0; border-bottom: 1px solid var(--board-rule); font-family: var(--font-body); font-size: 14px; line-height: 1.38; }
+.rules li .num { padding-top: 2px; color: var(--board-grey); }
+.rules li b { font-weight: 600; }
+
+.label { color: var(--board-grey); display: flex; justify-content: space-between; margin-bottom: 10px; }
+figcaption { color: var(--board-grey); padding-top: 8px; display: flex; gap: 8px; line-height: 1.35; }
+figcaption .num { color: var(--board-ink); flex: none; }
+
+/* The mark, drawn from the symbol each page holds. The lockup: mark then wordmark, as logo/logo.html sets it. */
+.mark { display: block; }
+.lockup { display: flex; align-items: flex-end; gap: calc(var(--s) * .26); color: var(--color-foreground); }
+.lockup .mark { width: var(--s); height: var(--s); }
+.lockup b { font: 700 calc(var(--s) * .86)/0.74 var(--font-display); letter-spacing: -0.01em; }
+
+/* The signpost tag, the brand's one graphic device (see 07). */
+.tag { display: inline-flex; align-items: center; gap: .5em; height: 1.95em; padding: 0 1.45em 0 .65em; background: var(--color-primary); color: var(--color-primary-foreground); font: 700 1em/1 var(--font-display); white-space: nowrap; clip-path: polygon(0 0, calc(100% - .85em) 0, 100% 50%, calc(100% - .85em) 100%, 0 100%); }
+.tag span { font: 500 .86em var(--font-body); }

@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1600, height=1000">
+<title>Charte — Typographie</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500;600;700&family=Archivo:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../../design-tokens/templates/tokens.css">
+<link rel="stylesheet" href="brand.css">
+<style>
+.right { display: grid; grid-template-rows: auto 1fr; row-gap: 26px; min-height: 0; }
+.faces { display: grid; grid-template-columns: 1fr 1fr; column-gap: 40px; padding-bottom: 46px; }
+.face { border-top: 1px solid var(--board-ink); padding-top: 12px; display: grid; grid-template-columns: auto 1fr; column-gap: 28px; align-items: end; }
+.face .label { grid-column: 1 / -1; font: 400 12px/1.35 var(--board-sans); }
+.face .label .num { font-family: var(--board-mono); font-size: 11px; font-weight: 400; }
+.face .aa { font-size: 200px; line-height: .78; letter-spacing: -0.03em; }
+.face .set { font-size: 15px; line-height: 1.5; color: var(--color-muted-foreground); padding-bottom: 6px; }
+.face .set b { display: block; color: var(--color-foreground); font-size: 34px; line-height: 1.05; margin-bottom: 8px; }
+.narrow { font-family: var(--font-display); font-weight: 700; }
+.narrow .set { font-family: var(--font-display); font-weight: 500; font-size: 18px; }
+.narrow .set b { font-weight: 700; }
+.body { font-family: var(--font-body); }
+.body .aa { font-weight: 600; }
+.body .set b { font-weight: 600; font-size: 28px; }
+.low { display: grid; grid-template-columns: 1fr 400px; column-gap: 40px; min-height: 0; }
+/* The scale: each style of tokens.json with its real words; its measures printed from tokens.css. */
+.scale { border-top: 1px solid var(--board-rule); }
+.ts { display: grid; grid-template-columns: 130px 1fr; column-gap: 20px; align-items: baseline; padding: 12px 0; border-bottom: 1px solid var(--board-rule); }
+.ts .k { font: 400 11px/1.4 var(--board-mono); color: var(--board-grey); }
+.ts .k b { display: block; font: 600 12px/1.4 var(--board-sans); color: var(--board-ink); }
+.t-display { font-family: var(--text-display-font-family); font-size: var(--text-display-font-size); font-weight: var(--text-display-font-weight); line-height: var(--text-display-line-height); letter-spacing: var(--text-display-letter-spacing); }
+.t-title { font-family: var(--text-title-font-family); font-size: var(--text-title-font-size); font-weight: var(--text-title-font-weight); line-height: var(--text-title-line-height); letter-spacing: var(--text-title-letter-spacing); }
+.t-heading { font-family: var(--text-heading-font-family); font-size: var(--text-heading-font-size); font-weight: var(--text-heading-font-weight); line-height: var(--text-heading-line-height); letter-spacing: var(--text-heading-letter-spacing); }
+.t-body { font-family: var(--text-body-font-family); font-size: var(--text-body-font-size); font-weight: var(--text-body-font-weight); line-height: var(--text-body-line-height); letter-spacing: var(--text-body-letter-spacing); max-width: 58ch; }
+.t-label { font-family: var(--text-label-font-family); font-size: var(--text-label-font-size); font-weight: var(--text-label-font-weight); line-height: var(--text-label-line-height); letter-spacing: var(--text-label-letter-spacing); }
+.t-caption { font-family: var(--text-caption-font-family); font-size: var(--text-caption-font-size); font-weight: var(--text-caption-font-weight); line-height: var(--text-caption-line-height); letter-spacing: var(--text-caption-letter-spacing); color: var(--color-muted-foreground); }
+/* Figures: the brand's signature, set in the display face at every size. */
+.figs { background: var(--color-secondary); color: var(--color-secondary-foreground); padding: 20px 22px; display: flex; flex-direction: column; }
+.figs .label { color: var(--palette-granite-400); }
+.figs .big { font: 700 150px/.85 var(--font-display); letter-spacing: -0.02em; }
+.figs .big small { font: 500 36px var(--font-body); margin-left: 6px; letter-spacing: 0; }
+.figs .row { display: flex; align-items: baseline; gap: 18px; margin-top: 26px; font: 700 60px/1 var(--font-display); }
+.figs .row span { font: 400 16px/1.3 var(--font-body); color: var(--palette-granite-300); }
+.figs p { margin-top: auto; font: 400 14px/1.45 var(--font-body); color: var(--palette-granite-300); }
+.figs p b { color: var(--color-secondary-foreground); font-weight: 600; }
+</style>
+</head>
+<body>
+
+<header>
+  <div><b>Halte</b> <span>réserver une nuit en refuge</span></div>
+  <div><span>Charte graphique — typographie</span></div>
+  <div><span class="num">Page 05 / 09</span></div>
+  <div class="r"><span class="num">16.11.2026</span></div>
+</header>
+
+<main>
+  <div class="intro">
+    <div class="chap"><span class="num">05</span><span>Identité</span></div>
+    <h1>Typo&shy;graphie</h1>
+    <!-- SLOT lede: the families and why, in ≤ 40 words. The faces and sizes are tokens.json's (font.*, text.*). -->
+    <p class="lede">Deux dessins d'une même famille : Archivo Narrow pour ce qu'on lit de loin, les noms, les heures et les altitudes ; Archivo pour tout ce qu'on lit de près.</p>
+    <!-- SLOT rules: the 4 or 5 rules of setting, each testable on a screen. -->
+    <ol class="rules">
+      <li><span class="num">1</span><span><b>Narrow pour les noms et les chiffres mis en avant</b>, Archivo pour les phrases. Jamais l'inverse.</span></li>
+      <li><span class="num">2</span><span><b>Deux graisses</b> : 400 et 600 en Archivo, 700 en Narrow. Pas d'italique.</span></li>
+      <li><span class="num">3</span><span><b>Jamais de capitales</b> espacées ; une majuscule au début, c'est tout.</span></li>
+      <li><span class="num">4</span><span><b>Les tailles sont celles des tokens</b> : six styles, aucun entre deux.</span></li>
+      <li><span class="num">5</span><span><b>Ferré à gauche</b>, lignes de 45 à 75 signes, jamais justifié.</span></li>
+    </ol>
+  </div>
+
+  <div class="right">
+    <!-- SLOT faces: each family large, its role, its weights; the characters a user meets most (numbers, accents). -->
+    <div class="faces">
+      <div class="face narrow">
+        <div class="label"><span>Archivo Narrow — les noms, les chiffres</span><span class="num">font.display · 700</span></div>
+        <span class="aa">Ag</span>
+        <span class="set"><b>2 104 m · 3 h 10 · 58 €</b>ABCDEFGHIJKLMNOPQRSTUVWXYZ<br>abcdefghijklmnopqrstuvwxyz<br>éèàçôû 0123456789</span>
+      </div>
+      <div class="face body">
+        <div class="label"><span>Archivo — les phrases, l'interface</span><span class="num">font.body · 400, 600</span></div>
+        <span class="aa">Ag</span>
+        <span class="set"><b>Demi-pension</b>ABCDEFGHIJKLMNOPQRSTUVWXYZ<br>abcdefghijklmnopqrstuvwxyz<br>éèàçôû 0123456789 → « »</span>
+      </div>
+    </div>
+
+    <div class="low">
+      <!-- SLOT scale: the six text styles of tokens.json, each with words from the product. data-t names the
+           style: its size / line height are printed from tokens.css. -->
+      <div class="scale">
+        <div class="ts"><span class="k" data-t="display"><b>Display</b></span><span class="t-display">Refuge de l'Alpe</span></div>
+        <div class="ts"><span class="k" data-t="title"><b>Title</b></span><span class="t-title">Samedi 20 juin, 2 personnes</span></div>
+        <div class="ts"><span class="k" data-t="heading"><b>Heading</b></span><span class="t-heading">Accès depuis Villar-d'Arène</span></div>
+        <div class="ts"><span class="k" data-t="body"><b>Body</b></span><span class="t-body">Le repas du soir est servi à 19&nbsp;h ; prévenez le gardien si vous arrivez après 18&nbsp;h, il garde votre place.</span></div>
+        <div class="ts"><span class="k" data-t="label"><b>Label</b></span><span class="t-label">Choisir la nuit</span></div>
+        <div class="ts"><span class="k" data-t="caption"><b>Caption</b></span><span class="t-caption">Annulation gratuite jusqu'au mercredi 17 juin</span></div>
+      </div>
+
+      <!-- SLOT signature: the typographic habit that makes the brand recognisable (here, figures in Narrow), shown
+           on its own ground, with its setting rule. -->
+      <div class="figs">
+        <div class="label"><span>La signature : les chiffres</span><span class="num">Narrow 700</span></div>
+        <span class="big">2&nbsp;104<small>m</small></span>
+        <div class="row">3&nbsp;h&nbsp;10 <span>depuis Villar-d'Arène</span></div>
+        <div class="row">12 <span>places libres samedi</span></div>
+        <p><b>Le nombre en Narrow, l'unité en Archivo</b>, plus petite, séparée par une espace insécable. Les heures s'écrivent 7&nbsp;h et 14&nbsp;h&nbsp;30, jamais 14:30 ni 2&nbsp;PM.</p>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+// Each style's measures printed from tokens.css.
+const css = getComputedStyle(document.documentElement);
+const v = (n) => css.getPropertyValue(n).trim();
+document.querySelectorAll('[data-t]').forEach((el) => {
+  const t = el.dataset.t;
+  el.insertAdjacentText('beforeend', `${v(`--text-${t}-font-size`)} / ${v(`--text-${t}-line-height`)} · ${v(`--text-${t}-font-weight`)}`);
+});
+</script>
+</body>
+</html>

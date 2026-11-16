@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1600, height=1000">
+<title>Charte — Icônes, panneau, grille</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500;600;700&family=Archivo:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../../design-tokens/templates/tokens.css">
+<link rel="stylesheet" href="brand.css">
+<style>
+.right { display: grid; grid-template-columns: 1fr 1fr 330px; column-gap: 40px; min-height: 0; }
+.col { display: flex; flex-direction: column; min-height: 0; border-top: 1px solid var(--board-ink); padding-top: 12px; }
+.col p.note { font: 400 14px/1.42 var(--font-body); margin-top: 28px; }
+.col p.note b { font-weight: 600; }
+/* Icons: one set (Lucide), one stroke, the foreground colour. */
+.icons { display: grid; grid-template-columns: repeat(4, 1fr); row-gap: 30px; column-gap: 8px; margin-top: 8px; }
+.icons span { display: flex; flex-direction: column; gap: 8px; color: var(--board-grey); font: 400 11px/1.2 var(--board-mono); }
+.icons svg { width: 40px; height: 40px; color: var(--color-foreground); }
+svg.i { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.inuse { margin-top: 40px; border-top: 1px solid var(--board-rule); }
+.inuse div { display: grid; grid-template-columns: 24px 1fr auto; column-gap: 12px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--board-rule); font: 400 15px/1.3 var(--font-body); color: var(--color-foreground); }
+.inuse svg { width: 20px; height: 20px; }
+.inuse b { font: 700 18px/1 var(--font-display); }
+/* The signpost tag, large, then its construction and its limits. */
+.sign { background: var(--color-card); display: grid; place-items: center; height: 300px; margin-top: 8px; position: relative; }
+.sign .tag { font-size: 34px; }
+.build { margin-top: 28px; }
+.build svg text { font: 400 10px var(--board-mono); fill: var(--board-grey); }
+.does { margin-top: 30px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; }
+.does div { display: flex; flex-direction: column; gap: 10px; }
+.does .h { display: flex; align-items: center; gap: 8px; color: var(--board-grey); }
+.does .h i { width: 10px; height: 10px; }
+.does .ok i { background: var(--color-success); }
+.does .no i { background: var(--color-destructive); }
+.does .tag { font-size: 17px; align-self: flex-start; }
+.does .btn { height: 34px; padding: 0 14px; display: inline-flex; align-items: center; background: var(--color-primary); color: var(--color-primary-foreground); font: 700 14px/1 var(--font-body); clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%); padding-right: 24px; align-self: flex-start; }
+.does span.c { color: var(--board-grey); font: 400 12px/1.3 var(--board-sans); }
+/* The grid: the key screen with its 4 columns, its margins and its 8 px rhythm laid over. */
+.phone { width: 330px; height: 714px; border-radius: 46px; background: #0b0b0b; padding: 9px; margin-top: 8px; }
+.screen { width: 100%; height: 100%; border-radius: 37px; overflow: hidden; background: var(--color-background); position: relative; font-family: var(--font-body); color: var(--color-foreground); }
+.scr { width: 390px; height: 844px; transform: scale(.8); transform-origin: 0 0; position: relative; }
+.scr .hero { height: 300px; }
+.scr .hero img { width: 100%; height: 100%; object-fit: cover; }
+.scr .body { padding: 20px 20px 0; }
+.scr .over { font-family: var(--text-caption-font-family); font-size: var(--text-caption-font-size); color: var(--color-muted-foreground); }
+.scr h2 { font-family: var(--text-display-font-family); font-size: 44px; font-weight: 700; line-height: .95; margin-top: 8px; }
+.scr .facts { display: flex; align-items: center; gap: 12px; margin-top: 16px; font-size: 15px; }
+.scr .alt { font: 700 26px/1 var(--font-display); }
+.scr .row { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--color-border); font-size: 15px; }
+.scr .rows { margin-top: 16px; border-top: 1px solid var(--color-border); }
+.scr .cta { position: absolute; left: 20px; right: 20px; bottom: 40px; height: 54px; background: var(--color-primary); color: var(--color-primary-foreground); border-radius: var(--radius-md); display: flex; align-items: center; justify-content: space-between; padding: 0 18px; font: 700 17px/1 var(--font-body); }
+.overlay { position: absolute; inset: 0; pointer-events: none; display: grid; grid-template-columns: repeat(4, 1fr); column-gap: 16px; padding: 0 20px; background: repeating-linear-gradient(to bottom, transparent 0 7px, color-mix(in srgb, var(--color-accent) 12%, transparent) 7px 8px); }
+.overlay i { background: color-mix(in srgb, var(--color-destructive) 6%, transparent); box-shadow: inset 1px 0 0 color-mix(in srgb, var(--color-destructive) 40%, transparent), inset -1px 0 0 color-mix(in srgb, var(--color-destructive) 40%, transparent); }
+.specs { margin-top: 14px; display: grid; row-gap: 4px; }
+.specs span { display: grid; grid-template-columns: 110px 1fr; color: var(--board-grey); }
+.specs b { color: var(--board-ink); font-weight: 500; }
+</style>
+</head>
+<body>
+
+<!-- SLOT icons: the set's paths, one <symbol> per icon used on the page (here Lucide, ISC licence). -->
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-mountain" viewBox="0 0 24 24"><path d="m8 3 4 8 5-5 5 15H2L8 3z"/></symbol>
+  <symbol id="i-bed" viewBox="0 0 24 24"><path d="M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8"/><path d="M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4"/><path d="M12 4v6"/><path d="M2 18h20"/></symbol>
+  <symbol id="i-utensils" viewBox="0 0 24 24"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="i-route" viewBox="0 0 24 24"><path d="M9 5h8.5a1 1 0 010 7h-11a1 1 0 000 7H15"/><circle cx="18" cy="19" r="3"/><circle cx="6" cy="5" r="3"/></symbol>
+  <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M12 20h.01"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/><path d="M5 12.859a10 10 0 0 1 5.17-2.69"/><path d="M19 12.859a10 10 0 0 0-2.007-1.523"/><path d="M2 8.82a15 15 0 0 1 4.177-2.643"/><path d="M22 8.82a15 15 0 0 0-11.288-3.764"/><path d="m2 2 20 20"/></symbol>
+  <symbol id="i-ticket" viewBox="0 0 24 24"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></symbol>
+  <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></symbol>
+  <symbol id="i-storm" viewBox="0 0 24 24"><path d="M6 16.326A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 .5 8.973"/><path d="m13 12-3 5h4l-3 5"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384"/></symbol>
+</svg>
+
+<header>
+  <div><b>Halte</b> <span>réserver une nuit en refuge</span></div>
+  <div><span>Charte graphique — icônes, panneau, grille</span></div>
+  <div><span class="num">Page 07 / 09</span></div>
+  <div class="r"><span class="num">16.11.2026</span></div>
+</header>
+
+<main>
+  <div class="intro">
+    <div class="chap"><span class="num">07</span><span>Identité</span></div>
+    <h1>Icônes, panneau, grille</h1>
+    <!-- SLOT lede: the brand's signs — its icon set, its one graphic device, its grid — in ≤ 40 words. -->
+    <p class="lede">Peu de signes, toujours les mêmes. Une famille d'icônes au trait, un seul élément graphique emprunté au sentier, et une grille qui laisse respirer le contenu.</p>
+    <ol class="rules">
+      <li><span class="num">1</span><span><b>Lucide, et rien d'autre</b> : trait de 2&nbsp;px, bouts ronds, jamais rempli.</span></li>
+      <li><span class="num">2</span><span><b>Icône à côté d'un mot</b>, jamais seule pour une action, sauf fermer et retour.</span></li>
+      <li><span class="num">3</span><span><b>Le panneau dit une distance</b> : un temps de marche, un lieu. Rien d'autre.</span></li>
+      <li><span class="num">4</span><span><b>Marges de 20&nbsp;px</b>, 4 colonnes, tout espace multiple de 4.</span></li>
+    </ol>
+  </div>
+
+  <div class="right">
+    <!-- SLOT icons: the set, its stroke and sizes, the icons the product uses with their names, and a few in use. -->
+    <div class="col">
+      <div class="label"><span>Icônes</span><span class="num">Lucide · 24 · trait 2</span></div>
+      <div class="icons">
+        <span><svg class="i"><use href="#i-mountain"/></svg>mountain</span>
+        <span><svg class="i"><use href="#i-bed"/></svg>bed-double</span>
+        <span><svg class="i"><use href="#i-utensils"/></svg>utensils</span>
+        <span><svg class="i"><use href="#i-clock"/></svg>clock</span>
+        <span><svg class="i"><use href="#i-route"/></svg>route</span>
+        <span><svg class="i"><use href="#i-wifi-off"/></svg>wifi-off</span>
+        <span><svg class="i"><use href="#i-ticket"/></svg>ticket</span>
+        <span><svg class="i"><use href="#i-bookmark"/></svg>bookmark</span>
+        <span><svg class="i"><use href="#i-pin"/></svg>map-pin</span>
+        <span><svg class="i"><use href="#i-users"/></svg>users</span>
+        <span><svg class="i"><use href="#i-storm"/></svg>cloud-lightning</span>
+        <span><svg class="i"><use href="#i-phone"/></svg>phone</span>
+      </div>
+      <div class="inuse">
+        <div><svg class="i"><use href="#i-utensils"/></svg>Dîner servi<b>19 h</b></div>
+        <div><svg class="i"><use href="#i-bed"/></svg>Dortoir de 12<b>2 lits</b></div>
+        <div><svg class="i"><use href="#i-wifi-off"/></svg>Billet lisible sans réseau<b>HLT-4K7Q</b></div>
+        <div><svg class="i"><use href="#i-storm"/></svg>Orage possible<b>15 h</b></div>
+      </div>
+      <p class="note"><b>20&nbsp;px dans une ligne, 24&nbsp;px seules.</b> Couleur du texte qu'elles accompagnent ; le jaune, le bleu ou le rouge seulement quand le mot l'est aussi.</p>
+    </div>
+
+    <!-- SLOT device: the brand's one graphic element, large; its construction in one measure; one right and
+         one wrong use. Drawn with the .tag of brand.css, never redrawn by hand. -->
+    <div class="col">
+      <div class="label"><span>Le panneau</span><span class="num">color.primary · font.display</span></div>
+      <div class="sign"><span class="tag">3&nbsp;h&nbsp;10 <span>Villar-d'Arène</span></span></div>
+      <div class="build">
+        <svg width="100%" height="120" viewBox="0 0 420 120">
+          <path d="M20 20h300l40 40-40 40H20z" fill="none" stroke="#0b0b0b"/>
+          <path d="M320 20v80" stroke="#b0b0b0" stroke-dasharray="3 3"/>
+          <path d="M376 20v80M372 20h8M372 100h8" stroke="#0b0b0b"/>
+          <path d="M320 112h40M320 108v8M360 108v8" stroke="#0b0b0b"/>
+          <text x="384" y="64">h</text><text x="326" y="10">pointe = h/2</text><text x="20" y="10">texte à h/3 du bord</text>
+        </svg>
+      </div>
+      <div class="does">
+        <div class="ok"><span class="h"><i></i>Oui</span><span class="tag">1&nbsp;h&nbsp;50 <span>Col d'Arsine</span></span><span class="c">Un temps vers un lieu</span></div>
+        <div class="no"><span class="h"><i></i>Non</span><span class="btn">Réserver 116 €</span><span class="c">Un bouton ou un prix en panneau</span></div>
+      </div>
+      <p class="note"><b>Un ou deux panneaux par écran</b>, alignés à gauche, la pointe vers la droite : on lit l'heure avant le lieu, comme sur le sentier.</p>
+    </div>
+
+    <!-- SLOT grid: the key screen at its real proportions with the grid laid over (columns, margins, rhythm),
+         and the grid's measures, from the spacing tokens. -->
+    <div class="col" style="border-top: 0; padding-top: 13px">
+      <div class="label"><span>La grille, 1.2 Fiche refuge</span><span class="num">390 pt</span></div>
+      <div class="phone"><div class="screen"><div class="scr">
+        <div class="hero"><img src="images/refuge-crete.jpg" alt="" style="object-position: 50% 62%"></div>
+        <div class="body">
+          <div class="over">Écrins · refuge gardé · ouvert jusqu'au 20 sept.</div>
+          <h2>Refuge de l'Alpe</h2>
+          <div class="facts"><span class="alt">2&nbsp;104 m</span><span class="tag" style="font-size:15px">3&nbsp;h&nbsp;10 <span>depuis Villar</span></span></div>
+          <div class="rows"><div class="row"><span>Samedi 20 juin</span><b>12 places</b></div><div class="row"><span>Demi-pension</span><b>58 € / pers.</b></div></div>
+        </div>
+        <div class="cta"><span>Réserver la nuit</span><span>116 €</span></div>
+        <div class="overlay"><i></i><i></i><i></i><i></i></div>
+      </div></div></div>
+      <div class="specs">
+        <span>Colonnes<b>4, gouttière 16</b></span>
+        <span>Marges<b>20 · space-5</b></span>
+        <span>Rythme<b>8 · space-2</b></span>
+      </div>
+    </div>
+  </div>
+</main>
+
+</body>
+</html>

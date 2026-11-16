@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1600, height=1000">
+<title>Charte — Couleur</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500;600;700&family=Archivo:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../../design-tokens/templates/tokens.css">
+<link rel="stylesheet" href="brand.css">
+<style>
+.right { display: grid; grid-template-rows: 400px 1fr; row-gap: 30px; min-height: 0; }
+/* The colours in their proportion: the width of each block is its share of a typical screen or poster. */
+.strip { display: flex; }
+.strip > div { flex: var(--f) 1 0; background: var(--c); color: var(--t); padding: 16px 16px 14px; display: flex; flex-direction: column; justify-content: space-between; min-width: 0; }
+.strip > div:first-child { box-shadow: inset 0 0 0 1px var(--board-rule); }
+.strip b { font: 700 30px/1 var(--font-display); }
+.strip .pc { font: 700 64px/.85 var(--font-display); letter-spacing: -0.02em; }
+.strip .pc small { font-size: .45em; margin-left: .08em; }
+.strip .num { opacity: .8; display: block; margin-top: 6px; }
+.low { display: grid; grid-template-columns: 1fr 470px; column-gap: 40px; min-height: 0; }
+.roles { display: grid; grid-template-columns: 30px 110px 1fr 80px; column-gap: 0; align-content: start; }
+.roles > * { padding: 9px 0; border-bottom: 1px solid var(--board-rule); font: 400 14px/1.35 var(--font-body); }
+.roles .h { color: var(--board-grey); font: 400 12px/1.35 var(--board-sans); padding-top: 0; }
+.roles i { padding: 0; display: block; }
+.roles i::before { content: ""; display: block; width: 16px; height: 16px; margin-top: 11px; background: var(--c); box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
+.roles b { font-weight: 600; }
+.roles .num { text-align: right; color: var(--board-grey); font: 400 11px/1.35 var(--board-mono); padding-top: 12px; }
+.roles code { font: 400 11px var(--board-mono); color: var(--board-grey); display: block; }
+.pairs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; align-content: start; }
+.pair { height: 148px; background: var(--b); color: var(--f); padding: 10px 12px; display: flex; flex-direction: column; justify-content: space-between; position: relative; }
+.pair.edge { box-shadow: inset 0 0 0 1px var(--board-rule); }
+.pair .aa { font: 700 40px/1 var(--font-display); }
+.pair .meta { display: flex; flex-direction: column; gap: 3px; font: 500 13px/1.2 var(--font-body); }
+.pair.bad::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top right, transparent calc(50% - .75px), var(--board-ink) calc(50% - .75px), var(--board-ink) calc(50% + .75px), transparent calc(50% + .75px)); opacity: .5; }
+</style>
+</head>
+<body>
+
+<header>
+  <div><b>Halte</b> <span>réserver une nuit en refuge</span></div>
+  <div><span>Charte graphique — couleur</span></div>
+  <div><span class="num">Page 04 / 09</span></div>
+  <div class="r"><span class="num">16.11.2026</span></div>
+</header>
+
+<main>
+  <div class="intro">
+    <div class="chap"><span class="num">04</span><span>Identité</span></div>
+    <h1>Couleur</h1>
+    <!-- SLOT lede: where the palette comes from (the world of the moodboard) and how it is used, in ≤ 45 words.
+         Every value on this page is read from tokens.css: change a token, the page follows. -->
+    <p class="lede">Les couleurs du balisage de montagne : le jaune des panneaux, le granite, le bleu du glacier, le rouge des marques de peinture. Beaucoup de blanc autour, comme la neige autour du panneau.</p>
+    <!-- SLOT rules: how much of each, and what each colour may never do. -->
+    <ol class="rules">
+      <li><span class="num">1</span><span><b>Le blanc domine.</b> Près de la moitié de la surface ; le granite porte le texte.</span></li>
+      <li><span class="num">2</span><span><b>Un seul jaune par écran</b> : l'action principale ou le panneau d'un temps de marche.</span></li>
+      <li><span class="num">3</span><span><b>Le bleu glacier</b> pour la trace et les liens, jamais pour un bouton.</span></li>
+      <li><span class="num">4</span><span><b>Le rouge balise</b> pour une erreur ou un danger, jamais pour décorer.</span></li>
+      <li><span class="num">5</span><span><b>Jamais de texte jaune</b> sur blanc, ni de blanc sur jaune.</span></li>
+    </ol>
+  </div>
+
+  <div class="right">
+    <!-- SLOT proportion strip: each brand colour, its name, its share (the direction's « couleur, en proportion »),
+         its value printed from tokens.css. --c, --t: the palette tokens, never a hex. -->
+    <div class="strip">
+      <div style="--f: 46; --c: var(--palette-snow); --t: var(--palette-granite-950)"><span class="pc">46<small>%</small></span><span><b>Neige</b><span class="num" data-hex="--palette-snow"></span></span></div>
+      <div style="--f: 26; --c: var(--palette-granite-950); --t: var(--palette-snow)"><span class="pc">26<small>%</small></span><span><b>Granite</b><span class="num" data-hex="--palette-granite-950"></span></span></div>
+      <div style="--f: 14; --c: var(--palette-signal-400); --t: var(--palette-granite-950)"><span class="pc">14<small>%</small></span><span><b>Signal</b><span class="num" data-hex="--palette-signal-400"></span></span></div>
+      <div style="--f: 8; --c: var(--palette-glacier-500); --t: var(--palette-snow)"><span class="pc">8<small>%</small></span><span><b>Glacier</b><span class="num" data-hex="--palette-glacier-500"></span></span></div>
+      <div style="--f: 6; --c: var(--palette-balise-500); --t: var(--palette-snow)"><span class="pc">6<small>%</small></span><span><b style="font-size:22px">Balise</b><span class="num" data-hex="--palette-balise-500"></span></span></div>
+    </div>
+
+    <div class="low">
+      <!-- SLOT roles: each colour, the token role developers use, where it goes. The roles are tokens.json's. -->
+      <div class="roles">
+        <span class="h"></span><span class="h">Couleur</span><span class="h">Rôle dans les tokens, et où</span><span class="h" style="text-align:right">Valeur</span>
+        <i style="--c: var(--palette-snow)"></i><b>Neige</b><span><code>color.background</code>Le fond de tout, écran et papier</span><span class="num" data-hex="--palette-snow"></span>
+        <i style="--c: var(--palette-granite-950)"></i><b>Granite</b><span><code>color.foreground · secondary</code>Le texte, le bouton second, le mode sombre</span><span class="num" data-hex="--palette-granite-950"></span>
+        <i style="--c: var(--palette-signal-400)"></i><b>Signal</b><span><code>color.primary</code>Le bouton principal, le panneau, l'icône</span><span class="num" data-hex="--palette-signal-400"></span>
+        <i style="--c: var(--palette-glacier-500)"></i><b>Glacier</b><span><code>color.accent · ring</code>La trace sur la carte, les liens, le focus</span><span class="num" data-hex="--palette-glacier-500"></span>
+        <i style="--c: var(--palette-balise-500)"></i><b>Balise</b><span><code>color.destructive</code>Erreur, annulation, alerte météo</span><span class="num" data-hex="--palette-balise-500"></span>
+        <i style="--c: var(--palette-lichen-500)"></i><b>Lichen</b><span><code>color.success</code>Places libres, nuit confirmée ; jamais en grand</span><span class="num" data-hex="--palette-lichen-500"></span>
+      </div>
+
+      <!-- SLOT pairings: the text-on-ground pairs the brand uses, their contrast computed from the tokens, and the
+           one or two it forbids (crossed). AA asks 4.5 for text, 3 for large text. -->
+      <div>
+        <div class="label"><span>Texte sur fond, contraste calculé</span><span class="num">AA ≥ 4,5</span></div>
+        <div class="pairs">
+          <div class="pair edge" style="--b: var(--palette-snow); --f: var(--palette-granite-950)"><span class="aa">Aa</span><span class="meta"><span>Granite / neige</span><span class="num" data-ratio></span></span></div>
+          <div class="pair" style="--b: var(--palette-signal-400); --f: var(--palette-granite-950)"><span class="aa">Aa</span><span class="meta"><span>Granite / signal</span><span class="num" data-ratio></span></span></div>
+          <div class="pair" style="--b: var(--palette-granite-950); --f: var(--palette-snow)"><span class="aa">Aa</span><span class="meta"><span>Neige / granite</span><span class="num" data-ratio></span></span></div>
+          <div class="pair" style="--b: var(--palette-glacier-500); --f: var(--palette-snow)"><span class="aa">Aa</span><span class="meta"><span>Neige / glacier</span><span class="num" data-ratio></span></span></div>
+          <div class="pair edge bad" style="--b: var(--palette-snow); --f: var(--palette-signal-400)"><span class="aa">Aa</span><span class="meta"><span style="color:var(--palette-granite-950)">Signal / neige</span><span class="num" style="color:var(--palette-granite-950)" data-ratio></span></span></div>
+          <div class="pair bad" style="--b: var(--palette-signal-400); --f: var(--palette-snow)"><span class="aa">Aa</span><span class="meta"><span style="color:var(--palette-granite-950)">Neige / signal</span><span class="num" style="color:var(--palette-granite-950)" data-ratio></span></span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+// Values and contrasts printed from tokens.css: nothing on this page is typed twice.
+const css = getComputedStyle(document.documentElement);
+const hex = (name) => css.getPropertyValue(name).trim().toUpperCase();
+document.querySelectorAll('[data-hex]').forEach((el) => { el.textContent = hex(el.dataset.hex); });
+const lum = (rgb) => { const [r, g, b] = rgb.match(/\d+(\.\d+)?/g).slice(0, 3).map((v) => { v = v / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+document.querySelectorAll('.pair').forEach((p) => {
+  const s = getComputedStyle(p); const a = lum(s.backgroundColor), b = lum(s.color);
+  const r = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  p.querySelector('[data-ratio]').textContent = r.toFixed(1).replace('.', ',') + ':1  ' + (r >= 4.5 ? 'AA' : r >= 3 ? 'grand texte' : 'refusé');
+});
+</script>
+</body>
+</html>

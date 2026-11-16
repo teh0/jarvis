@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1600, height=1000">
+<title>Charte — Dans le monde</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500;600;700&family=Archivo:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../../design-tokens/templates/tokens.css">
+<link rel="stylesheet" href="brand.css">
+<style>
+.right { display: grid; grid-template-columns: 588px 1fr; column-gap: 40px; min-height: 0; }
+.piece { display: flex; flex-direction: column; min-height: 0; }
+/* A — the poster: A3 portrait (297 × 420 mm), drawn at 588 × 832. Sizes in em of its own base, so it scales whole. */
+.poster { width: 588px; height: 832px; font-size: 10px; background: var(--color-background); color: var(--color-foreground); box-shadow: 0 0 0 1px var(--board-rule), 0 20px 40px -24px rgba(0,0,0,.35); display: grid; grid-template-rows: auto 1fr auto; padding: 3.6em; row-gap: 2.6em; }
+.poster .top { display: flex; justify-content: space-between; align-items: flex-start; }
+.poster .top .where { font: 500 1.3em/1.3 var(--font-body); color: var(--color-muted-foreground); text-align: right; }
+.poster h2 { font: 700 7.6em/.86 var(--font-display); letter-spacing: -0.02em; }
+.poster .facts { display: flex; align-items: center; gap: 1.6em; margin-top: 1.8em; }
+.poster .facts .alt { font: 700 4.2em/1 var(--font-display); }
+.poster .facts .alt small { font: 500 .45em var(--font-body); margin-left: .15em; }
+.poster .facts .tag { font-size: 2.6em; }
+.poster .photo { overflow: hidden; min-height: 0; margin: 0 -3.6em; }
+.poster .photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 58%; }
+.poster .foot { display: grid; grid-template-columns: 1fr auto; column-gap: 2.4em; align-items: end; }
+.poster .foot b { display: block; font: 700 3.2em/1 var(--font-display); }
+.poster .foot p { font: 400 1.5em/1.4 var(--font-body); margin-top: .8em; max-width: 28em; }
+.poster .foot .qr { width: 10.4em; text-align: center; font: 500 1.1em/1.2 var(--font-body); }
+.poster .foot .qr img { width: 100%; margin-bottom: .6em; }
+/* B — a social post, 4:5 (1080 × 1350), drawn at 242 × 302. */
+.side { display: grid; grid-template-rows: auto auto auto; align-content: space-between; min-height: 0; min-width: 0; }
+.post { width: 400px; height: 500px; position: relative; overflow: hidden; background: var(--color-secondary); color: var(--color-secondary-foreground); }
+.post img { width: 100%; height: 360px; object-fit: cover; object-position: 50% 30%; }
+.post .txt { position: absolute; left: 0; right: 0; bottom: 0; height: 140px; padding: 18px 22px; display: flex; flex-direction: column; }
+.post .txt b { font: 700 36px/.95 var(--font-display); letter-spacing: -0.01em; }
+.post .txt span { font: 400 14px/1.35 var(--font-body); color: var(--palette-granite-300); margin-top: 8px; }
+.post .mk { position: absolute; top: 18px; left: 20px; color: #fff; }
+.post .mk svg { width: 30px; height: 30px; }
+.post2 { width: 400px; background: var(--color-primary); color: var(--color-primary-foreground); }
+.post2 .in { position: absolute; inset: 0; padding: 22px; display: flex; flex-direction: column; }
+.post2 .big { font: 700 66px/.86 var(--font-display); letter-spacing: -0.02em; margin-top: auto; }
+.post2 p { font: 500 16px/1.35 var(--font-body); margin-top: 16px; max-width: 300px; }
+.posts { display: flex; gap: 12px; }
+.posts .post { width: 242px; height: 302px; }
+.posts .post img { height: 200px; }
+.posts .post .txt { height: 102px; padding: 12px 14px; }
+.posts .post .txt b { font-size: 24px; }
+.posts .post .txt span { font-size: 11.5px; margin-top: 6px; }
+.posts .post .mk svg { width: 22px; height: 22px; }
+.posts .post2 .big { font-size: 42px; }
+.posts .post2 p { font-size: 12px; margin-top: 10px; }
+.posts .post2 .in { padding: 16px; }
+/* C — the confirmation e-mail, as a mail app shows it, 600 px wide, drawn at 496. */
+.mail { box-shadow: 0 0 0 1px var(--board-rule); background: var(--color-background); color: var(--color-foreground); }
+.mail .env { display: grid; grid-template-columns: 54px 1fr auto; padding: 9px 14px; border-bottom: 1px solid var(--board-rule); font: 400 11px/1.5 var(--board-sans); color: var(--board-grey); }
+.mail .env b { color: var(--board-ink); font-weight: 500; }
+.mail .in { padding: 16px 22px 18px; display: grid; grid-template-columns: 1fr auto; column-gap: 20px; align-items: end; }
+.mail h3 { font: 700 30px/1 var(--font-display); margin-top: 14px; }
+.mail p { font: 400 13px/1.4 var(--font-body); margin-top: 6px; color: var(--color-muted-foreground); }
+.mail p b { color: var(--color-foreground); font-weight: 600; }
+.mail .tk { text-align: right; font: 400 11px/1.3 var(--font-body); color: var(--color-muted-foreground); }
+.mail .tk b { display: block; font: 600 18px/1.2 ui-monospace, monospace; letter-spacing: .04em; color: var(--color-foreground); margin-top: 3px; }
+/* D — the door sticker, 100 × 100 mm. */
+.stick { display: grid; grid-template-columns: 180px 1fr; column-gap: 24px; align-items: end; }
+.sticker { width: 180px; height: 180px; background: var(--color-primary); color: var(--color-primary-foreground); padding: 13px; display: flex; flex-direction: column; justify-content: space-between; }
+.sticker .lockup { color: var(--color-primary-foreground); }
+.sticker p { font: 700 19px/1 var(--font-display); }
+.sticker .qr { width: 52px; height: 52px; background: #fff; padding: 4px; }
+.sticker .row { display: flex; justify-content: space-between; align-items: flex-end; }
+.sticker .row span { font: 500 9.5px/1.25 var(--font-body); }
+.stick dl { display: grid; grid-template-columns: 90px 1fr; row-gap: 6px; color: var(--board-grey); }
+.stick dd { color: var(--board-ink); }
+</style>
+</head>
+<body>
+
+<!-- SLOT mark: the same paths as logo/logo.svg. -->
+<svg width="0" height="0" style="position:absolute"><symbol id="mark" viewBox="0 0 96 96"><g fill="currentColor"><path d="M0 44 48 8l48 36v16L48 24 0 60z"/><path d="M24 50 40 38v58H24z"/><path d="M56 38l16 12v46H56z"/></g></symbol></svg>
+
+<header>
+  <div><b>Halte</b> <span>réserver une nuit en refuge</span></div>
+  <div><span>Charte graphique — applications, dans le monde</span></div>
+  <div><span class="num">Page 09 / 09</span></div>
+  <div class="r"><span class="num">16.11.2026</span></div>
+</header>
+
+<main>
+  <div class="intro">
+    <div class="chap"><span class="num">09</span><span>Applications</span></div>
+    <h1>Dans le monde</h1>
+    <!-- SLOT lede: where the brand lives outside the screen for THIS product, and why these pieces. -->
+    <p class="lede">Là où l'on décide de monter : au parking du départ, sur la porte du refuge, dans le fil d'un ami. Chaque pièce dit un lieu, une heure, et comment réserver.</p>
+    <!-- SLOT rules: what every piece holds, and the order it is read in. -->
+    <ol class="rules">
+      <li><span class="num">1</span><span><b>Lu de loin d'abord</b> : le nom du refuge et le temps de marche, en Narrow, en grand.</span></li>
+      <li><span class="num">2</span><span><b>Une photo du lieu</b>, jamais d'illustration ni d'image générée.</span></li>
+      <li><span class="num">3</span><span><b>Une action, une seule</b> : le QR code et son adresse courte écrite dessous.</span></li>
+      <li><span class="num">4</span><span><b>Le logo en haut à gauche</b>, à sa taille courante ; jamais en filigrane.</span></li>
+    </ol>
+  </div>
+
+  <div class="right">
+    <!-- SLOT print piece: the one printed object this brand needs most, at its real format and proportion, with
+         the product's real content. For Halte, the poster at the trailhead. -->
+    <figure class="piece">
+      <div class="poster">
+        <div class="top"><div class="lockup" style="--s: 40px"><svg class="mark"><use href="#mark"/></svg><b>Halte</b></div><span class="where">Parking du Pied du Col<br>Villar-d'Arène, 1&nbsp;650&nbsp;m</span></div>
+        <div style="display:grid; grid-template-rows: auto 1fr; row-gap: 2.6em; min-height: 0">
+          <div><h2>Refuge de l'Alpe</h2><div class="facts"><span class="alt">2&nbsp;104<small>m</small></span><span class="tag">3&nbsp;h&nbsp;10 <span>depuis ce parking</span></span></div></div>
+          <div class="photo"><img src="images/refuge-crete.jpg" alt=""></div>
+        </div>
+        <div class="foot">
+          <div><b>Réservez avant de monter.</b><p>Plus de réseau au-dessus de 1&nbsp;800&nbsp;m. Les places de ce soir se réservent jusqu'à 18&nbsp;h, le billet reste lisible hors ligne.</p></div>
+          <div class="qr"><img src="images/qr-alpe.svg" alt="">halte.app/alpe</div>
+        </div>
+      </div>
+      <figcaption><span class="num">A</span>Affiche A3 au départ du sentier, sous abri : 297 × 420&nbsp;mm, papier mat</figcaption>
+    </figure>
+
+    <div class="side">
+      <!-- SLOT social: two posts in the brand's two registers — one led by a photograph, one led by type on the
+           brand colour — at the network's format (4:5). Real announcements, never slogans. -->
+      <figure class="piece">
+        <div class="posts">
+          <div class="post"><img src="images/salle.jpg" alt=""><span class="mk"><svg><use href="#mark"/></svg></span><div class="txt"><b>La salle, à 19&nbsp;h.</b><span>Refuge de l'Alpe, ouvert du 15 juin au 20 septembre. 64 places, réservables la veille.</span></div></div>
+          <div class="post post2"><div class="in"><div class="lockup" style="--s: 24px"><svg class="mark"><use href="#mark"/></svg><b>Halte</b></div><span class="big">12 refuges des Écrins</span><p>réservables d'ici à ce soir, sans appeler. Les autres massifs arrivent en juillet.</p></div></div>
+        </div>
+        <figcaption><span class="num">B</span>Publications, format 4:5 : l'une portée par la photo, l'autre par le jaune et le texte</figcaption>
+      </figure>
+
+      <!-- SLOT e-mail: the message the product sends at its key moment, as a mail app shows it, word for word. -->
+      <figure class="piece">
+        <div class="mail">
+          <div class="env"><span>De</span><span><b>Halte</b> &lt;nuits@halte.app&gt;</span><span>jeu. 18 juin, 22:14</span><span>Objet</span><span><b>Nuit réservée : Refuge de l'Alpe, samedi 20 juin</b></span><span></span></div>
+          <div class="in">
+            <div><div class="lockup" style="--s: 20px"><svg class="mark"><use href="#mark"/></svg><b>Halte</b></div><h3>Nuit réservée</h3><p><b>Samedi 20 juin, 2 personnes</b>, demi-pension en dortoir. 116&nbsp;€ payés. Arrivée conseillée avant 18&nbsp;h, dîner à 19&nbsp;h.</p></div>
+            <div class="tk">Billet<b>HLT-4K7Q</b>aussi dans l'appli</div>
+          </div>
+        </div>
+        <figcaption><span class="num">C</span>L'e-mail de confirmation : la marque en haut, les faits ensuite, rien à cliquer pour savoir</figcaption>
+      </figure>
+
+      <!-- SLOT small piece: a second physical piece at its real size ratio, with its print specs. -->
+      <figure class="piece">
+        <div class="stick">
+          <div class="sticker">
+            <div class="lockup" style="--s: 21px"><svg class="mark"><use href="#mark"/></svg><b>Halte</b></div>
+            <p>Ce refuge se réserve sur Halte.</p>
+            <div class="row"><span>halte.app/alpe<br>même la veille</span><img class="qr" src="images/qr-alpe.svg" alt=""></div>
+          </div>
+          <dl>
+            <dt>Pièce</dt><dd>Vitrophanie, porte du refuge</dd>
+            <dt>Format</dt><dd>100 × 100&nbsp;mm, coins vifs</dd>
+            <dt>Support</dt><dd>Vinyle extérieur, anti-UV</dd>
+            <dt>Couleur</dt><dd>Signal en ton direct, granite</dd>
+          </dl>
+        </div>
+        <figcaption><span class="num">D</span>L'autocollant de la porte : on le voit en arrivant, on réserve la nuit suivante</figcaption>
+      </figure>
+    </div>
+  </div>
+</main>
+
+</body>
+</html>
