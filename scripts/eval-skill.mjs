@@ -42,7 +42,7 @@ if (!existsSync(join(dir, 'cases.md'))) {
  * instead of the skill's own `fixture/`. A case's `Patch: <file>` (beside cases.md) is applied on top
  * and committed: the work a step judges, as `implement` would have left it. `Tools: jarvis` (setup or
  * case) gives the session Jarvis's tools, acting on files (scripts/eval-mcp.mjs); `Answers:` is what
- * the person replies to every `ask`.
+ * the person replies to every `ask`; `Catalogue: <file>` gives it the studio's catalogue, read from that file.
  */
 function parse(text) {
   // Only « ## Setup » and « ## N. » open a section: a case's ticket may carry its own « ## » headings.
@@ -58,9 +58,9 @@ function parse(text) {
     .map((s) => {
       const [head, ...rest] = s.split('\n')
       const body = rest.join('\n')
-      const field = (key) => new RegExp(`^${key}:\\s*([\\s\\S]*?)(?=^(?:Situation|Expected|Fails if|Fixture|Ticket|Map|Patch|Branch|Board|Answers|Demo|Tools):|$(?![\\s\\S]))`, 'm').exec(body)?.[1].trim() ?? ''
+      const field = (key) => new RegExp(`^${key}:\\s*([\\s\\S]*?)(?=^(?:Situation|Expected|Fails if|Fixture|Ticket|Map|Patch|Branch|Board|Answers|Demo|Catalogue|Tools):|$(?![\\s\\S]))`, 'm').exec(body)?.[1].trim() ?? ''
       const [, n, title] = /^(\d+)\.\s*(.*)$/.exec(head.trim())
-      return { n, title, situation: field('Situation'), expected: field('Expected'), failsIf: field('Fails if'), ticket: field('Ticket'), map: field('Map'), patch: field('Patch'), branch: field('Branch'), board: field('Board'), demo: field('Demo'), answers: field('Answers'), tools: tools || toolsOf(body), fixture: fixtureOf(body) || fixture }
+      return { n, title, situation: field('Situation'), expected: field('Expected'), failsIf: field('Fails if'), ticket: field('Ticket'), map: field('Map'), patch: field('Patch'), branch: field('Branch'), board: field('Board'), demo: field('Demo'), catalogue: field('Catalogue'), answers: field('Answers'), tools: tools || toolsOf(body), fixture: fixtureOf(body) || fixture }
     })
   return { setup, cases }
 }
@@ -160,6 +160,9 @@ async function run(c, setup) {
   // `Demo:` is the ticket's last demo attempt as Jarvis keeps it, its state on the first line, then its steps: beside
   // the project too, where only ticket_read shows it.
   if (c.demo) writeFileSync(`${cwd}.demo.md`, `${c.demo}\n`)
+  // `Catalogue:` names a JSON file beside cases.md: the studio's catalogue as the session finds it (catalogue_search,
+  // catalogue_analysis), beside the project too.
+  if (c.catalogue) cpSync(join(dir, c.catalogue), `${cwd}.catalogue.json`)
   const mcp = c.tools ? ['--mcp-config', JSON.stringify({ mcpServers: { jarvis: { command: 'node', args: [join(ROOT, 'scripts', 'eval-mcp.mjs'), cwd] } } }), '--strict-mcp-config'] : []
   // The memory where Jarvis puts it: in the repo (main/memory.ts).
   const settings = JSON.stringify({ autoMemoryDirectory: join(cwd, '.jarvis', 'memory') })

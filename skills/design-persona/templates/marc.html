@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<!-- Board size: 1600 × 1000: one persona per page, 1 to 3 personas. Every persona uses this same file. -->
+<meta name="viewport" content="width=1600, height=1000">
+<title>Persona — Marc</title>
+<style>
+/* ---------- Board chrome: neutral on purpose. Never restyle it per project. ---------- */
+:root {
+  --board-ground: #ffffff;
+  --board-ink: #0b0b0b;
+  --board-grey: #6e6e6e;
+  --board-rule: #e3e3e3;
+  --board-sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --board-mono: ui-monospace, "SF Mono", Menlo, monospace;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1600px; height: 1000px; overflow: hidden; }
+body {
+  background: var(--board-ground); color: var(--board-ink);
+  font: 400 12px/1.35 var(--board-sans); -webkit-font-smoothing: antialiased;
+  padding: 32px 40px; display: grid; grid-template-rows: auto 1fr; row-gap: 24px;
+}
+.num { font-family: var(--board-mono); font-size: 11px; }
+header { display: grid; grid-template-columns: 4fr 5fr 3fr 3fr; column-gap: 10px; align-items: baseline; padding-bottom: 12px; border-bottom: 1px solid var(--board-rule); }
+header b { font-weight: 600; font-size: 13px; }
+header span { color: var(--board-grey); }
+header .r { text-align: right; }
+
+main { display: grid; grid-template-columns: 500px 1fr; column-gap: 48px; min-height: 0; }
+
+/* The photo: the person in the moment the product serves, full height, its source under it. */
+.photo { display: grid; grid-template-rows: 1fr auto; row-gap: 8px; min-height: 0; }
+.photo img { width: 100%; height: 100%; object-fit: cover; display: block; min-height: 0; }
+.photo .src { display: flex; justify-content: space-between; color: var(--board-grey); }
+
+.who { display: grid; grid-template-rows: auto auto auto auto 1fr auto; row-gap: 24px; min-height: 0; }
+.id { display: grid; grid-template-columns: 1fr auto; align-items: end; column-gap: 24px; }
+.id h1 { font: 600 64px/0.92 var(--board-sans); letter-spacing: -0.025em; }
+.id h1 span { font-weight: 400; color: var(--board-grey); }
+.id .tag { font: 400 20px/1.25 var(--board-sans); margin-top: 10px; }
+.id .facts { color: var(--board-grey); font-size: 13px; line-height: 1.45; margin-top: 6px; }
+/* The proto mark: says the page is made of hypotheses until research confirms it. */
+.id .proto { text-align: right; color: var(--board-grey); font-size: 12px; line-height: 1.45; max-width: 290px; }
+.id .proto .num { color: var(--board-ink); display: block; }
+
+.quote { font: 400 30px/1.22 var(--board-sans); letter-spacing: -0.01em; padding: 20px 160px 0 0; border-top: 1px solid var(--board-rule); }
+.quote::before { content: "«\00a0"; color: var(--board-grey); }
+.quote::after { content: "\00a0»"; color: var(--board-grey); }
+
+/* Goals, frustrations, habits: three columns, three lines each at most. */
+.cols { display: grid; grid-template-columns: repeat(3, 1fr); column-gap: 32px; }
+.cols h2, .scale h2, .moments h2 { font: 400 12px/1 var(--board-sans); color: var(--board-grey); margin-bottom: 10px; display: flex; justify-content: space-between; }
+.cols ul { list-style: none; display: grid; row-gap: 8px; }
+.cols li { font-size: 14px; line-height: 1.38; padding-top: 8px; border-top: 1px solid var(--board-rule); }
+
+.mid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 48px; align-content: start; }
+/* Behaviour scales: only the axes that change a design choice; the mark where the person stands. */
+.scale ol { list-style: none; display: grid; row-gap: 14px; }
+.scale li { display: grid; grid-template-columns: 1fr 200px 1fr; column-gap: 12px; align-items: center; font-size: 13px; }
+.scale li span:last-child { text-align: right; }
+.scale .bar { position: relative; height: 1px; background: var(--board-ink); }
+.scale .bar::before, .scale .bar::after { content: ""; position: absolute; top: -4px; width: 1px; height: 9px; background: var(--board-ink); }
+.scale .bar::before { left: 0; } .scale .bar::after { right: 0; }
+.scale .bar i { position: absolute; top: -6px; left: var(--at); width: 13px; height: 13px; margin-left: -6.5px; background: var(--board-ink); }
+/* Moments of use: when, where, on what. */
+.moments dl { display: grid; grid-template-columns: 110px 1fr; row-gap: 9px; column-gap: 12px; font-size: 13px; line-height: 1.38; }
+.moments dt { color: var(--board-grey); }
+
+/* The hypotheses: what the page assumes, each with the way it will be checked. */
+.check { display: grid; grid-template-columns: 200px 1fr 1fr 1fr; column-gap: 28px; align-self: end; }
+.check b { font: 400 12px/1.4 var(--board-sans); color: var(--board-grey); }
+.check p { font-size: 13px; line-height: 1.4; display: grid; grid-template-columns: 22px 1fr; }
+.check p .num { color: var(--board-grey); }
+.check p small { grid-column: 2; color: var(--board-grey); font-size: 12px; margin-top: 3px; }
+
+/* What it means for the product, under a black rule: each line ends on the screen it lands on. */
+.so { display: grid; grid-template-columns: 200px 1fr 1fr 1fr; column-gap: 28px; padding-top: 14px; border-top: 1px solid var(--board-ink); align-items: baseline; }
+.so b { font: 600 15px/1.2 var(--board-sans); }
+.so p { font-size: 14px; line-height: 1.4; }
+.so p .num { color: var(--board-grey); }
+</style>
+</head>
+<body>
+
+<!-- SLOT header: product, « Persona N / total » and the person's role, its number, the date. -->
+<header>
+  <div><b>Halte</b> <span>réserver une nuit en refuge</span></div>
+  <div><span>Persona 2 / 2 — le père qui organise</span></div>
+  <div><span class="num">Planche 05</span></div>
+  <div class="r"><span class="num">16.11.2026</span></div>
+</header>
+
+<main>
+  <!-- SLOT photo: a real photograph of someone IN the moment the product serves (the gesture, the place,
+       the hour), never a smiling studio portrait or a face looking at the camera, never an illustration or
+       a generated face. Downloaded into images/; its source in mono under it. -->
+  <figure class="photo">
+    <img src="images/marc-lac.jpg" style="object-position: 40% 50%" alt="">
+    <figcaption class="src"><span class="num">Unsplash · Jeremy Harkins</span><span>Montrer à Jeanne où l'on dormira</span></figcaption>
+  </figure>
+
+  <section class="who">
+    <!-- SLOT identity: first name and age; one line that says who they are FOR THIS PRODUCT (a role in
+         the job, not a personality); 2 facts (where, how often, with whom). Right: the basis — « Proto-persona »
+         and what is still to check, or « D'après N entretiens » with the dates. -->
+    <div class="id">
+      <div>
+        <h1>Marc <span>41 ans</span></h1>
+        <p class="tag">Il prépare la première nuit en refuge de sa fille, trois semaines avant.</p>
+        <p class="facts">Professeur à Lyon · randonne l'été, en famille, deux ou trois fois · avec Jeanne, 9 ans, et sa compagne qui valide le choix</p>
+      </div>
+      <p class="proto"><span class="num">Proto-persona</span>Fait de ce que l'équipe sait déjà, sans entretien. À vérifier avant les maquettes.</p>
+    </div>
+
+    <!-- SLOT quote: one sentence in the person's own words (heard in an interview, or written as they would
+         say it for a proto-persona), about the job — never a slogan for the product. -->
+    <p class="quote">Avec une gamine de neuf ans, je veux savoir combien d'heures on monte et où elle dort, avant de payer.</p>
+
+    <!-- SLOT goals, frustrations, habits: 3 lines each at most, each one a design consequence in waiting;
+         nothing that would not change a screen (NN/g: if it changes no decision, remove it). -->
+    <div class="cols">
+      <div><h2>Ce qu'il veut</h2><ul>
+        <li>Un refuge à moins de deux heures et demie de marche pour une enfant.</li>
+        <li>Une chambre ou un coin de dortoir où dormir ensemble.</li>
+        <li>Savoir ce qu'on lui rend s'il faut annuler la veille.</li>
+      </ul></div>
+      <div><h2>Ce qui le freine</h2><ul>
+        <li>Les temps de marche donnés pour un adulte entraîné.</li>
+        <li>Le chèque d'arrhes à poster, trois semaines avant.</li>
+        <li>Ne pas savoir s'il y a des draps, des douches, un repas sans viande.</li>
+      </ul></div>
+      <div><h2>Ce qu'il fait déjà</h2><ul>
+        <li>Envoie trois liens de refuges à sa compagne pour choisir à deux.</li>
+        <li>Appelle le gardien pour les régimes et l'âge de sa fille.</li>
+        <li>Imprime la confirmation et la range dans le sac.</li>
+      </ul></div>
+    </div>
+
+    <!-- SLOT scales and moments: 3 or 4 behaviour scales whose two ends would each lead to a different
+         design (never Introvert / Extravert); then when, where and on what they use the product. -->
+    <div class="mid">
+      <div class="scale"><h2>Où il se tient</h2><ol>
+        <li><span>Réserve la veille</span><span class="bar"><i style="--at: 72%"></i></span><span>des mois avant</span></li>
+        <li><span>Suit une boucle connue</span><span class="bar"><i style="--at: 18%"></i></span><span>en invente une</span></li>
+        <li><span>Seul</span><span class="bar"><i style="--at: 90%"></i></span><span>à plusieurs</span></li>
+        <li><span>Refuge gardé</span><span class="bar"><i style="--at: 8%"></i></span><span>cabane ou bivouac</span></li>
+      </ol></div>
+      <div class="moments"><h2>Quand et sur quoi</h2><dl>
+        <dt>En juin</dt><dd>Le soir, sur l'ordinateur et le téléphone, en plusieurs fois : il compare.</dd>
+        <dt>Le jour J</dt><dd>Au parking : l'itinéraire d'accès, la météo, l'heure du dîner.</dd>
+        <dt>Au refuge</dt><dd>Le billet au nom de la famille, le régime de chacun noté.</dd>
+      </dl></div>
+    </div>
+
+    <!-- SLOT hypotheses: for a proto-persona, the 2 or 3 claims the design leans on most, each with how it
+         will be checked (interview, analytics, a test). Once confirmed, the block goes: write the basis
+         in .proto instead. -->
+    <div class="check">
+      <b>À vérifier d'abord</b>
+      <p><span class="num">H1</span>Le temps de marche avec un enfant décide du refuge.<small>Cinq entretiens de parents, en mai</small></p>
+      <p><span class="num">H2</span>Le choix se fait à deux, sur des liens partagés.<small>Les fiches ouvertes depuis un lien partagé</small></p>
+      <p><span class="num">H3</span>L'annulation claire compte plus que le prix.<small>Un test des deux fiches, en juillet</small></p>
+    </div>
+
+    <!-- SLOT so what: 3 consequences for the product, each ending on the screen number it lands on. -->
+    <div class="so">
+      <b>Pour Halte</b>
+      <p>Un lien de fiche qui s'ouvre sans l'appli, pour choisir à deux. <span class="num">1.2</span></p>
+      <p>L'âge et le régime de chacun, demandés en choisissant la nuit. <span class="num">1.4</span></p>
+      <p>Le montant rendu, dit avant de payer et avant d'annuler. <span class="num">1.5 · 2.4</span></p>
+    </div>
+  </section>
+</main>
+
+</body>
+</html>

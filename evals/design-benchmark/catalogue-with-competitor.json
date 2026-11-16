@@ -1,0 +1,336 @@
+{
+ "analyses": [
+  {
+   "id": 41,
+   "app_id": 12,
+   "name": "Surfline: Wave & Surf Reports",
+   "seller": "Surfline/Wavetrak",
+   "category": "Weather",
+   "url": "https://apps.apple.com/fr/app/surfline-wave-surf-reports/id393782096",
+   "icon_url": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/fe/12/66/fe126692-6d90-0930-7a5c-7851fe24e0e7/AppIcon-0-0-1x_U007epad-0-1-0-sRGB-85-220.png/512x512bb.jpg",
+   "rating": 4.52,
+   "ratings": 677,
+   "bundle_id": "com.surfline.surfapp",
+   "version": "20.0.0",
+   "country": "fr",
+   "device": "iPhone 15",
+   "captured_at": "2026-11-10",
+   "by_login": "studio-colleague",
+   "market": "Surfers checking whether to paddle out today: live cams and forecasts. Praised: the cams, the forecast accuracy. Annoyed by: the price of Premium, ads and cam pre-rolls for free users, the cams cut after a few seconds without Premium.",
+   "grids": [
+    {
+     "kind": "onboarding",
+     "position": 0,
+     "fields": {
+      "length": {
+       "count": 9,
+       "band": "6-15"
+      },
+      "account": "before-value",
+      "quiz": {
+       "questions": 2,
+       "about": [
+        "level",
+        "frequency"
+       ]
+      },
+      "question_formats": [
+       "single-choice"
+      ],
+      "promise": {
+       "value": "feature",
+       "words": "See every wave before you go"
+      },
+      "mirror": "none",
+      "value_preview": "none",
+      "social_proof": [
+       "user-count"
+      ],
+      "permissions": [
+       {
+        "which": "location",
+        "when": "middle",
+        "primed": true
+       },
+       {
+        "which": "notifications",
+        "when": "end",
+        "primed": true
+       }
+      ],
+      "progress": "none",
+      "skip": "partial",
+      "commitment": [
+       "goal-choice"
+      ],
+      "exit": "dismissible-paywall"
+     },
+     "summary": {
+      "one_line": "Account first, two questions on level and frequency, location asked with a primer, then a dismissible paywall."
+     },
+     "tags": [
+      "account:before-value",
+      "exit:dismissible-paywall",
+      "length:6-15",
+      "value_preview:none"
+     ]
+    },
+    {
+     "kind": "paywall",
+     "position": 1,
+     "fields": {
+      "placement": "onboarding-end",
+      "hardness": "dismissible",
+      "close": "visible",
+      "format": "full-screen",
+      "plans": [
+       {
+        "period": "year",
+        "price": "99,99 €",
+        "selected": true,
+        "badge": "best-value"
+       },
+       {
+        "period": "month",
+        "price": "12,99 €",
+        "selected": false
+       }
+      ],
+      "trial": {
+       "days": 7,
+       "shown_as": "button",
+       "reminder_promise": false,
+       "timeline": false
+      },
+      "anchoring": [
+       "monthly-equivalent"
+      ],
+      "headline": {
+       "value": "benefit",
+       "words": "Surf better, more often"
+      },
+      "benefits": 4,
+      "proof": [
+       "none"
+      ],
+      "guarantee": [
+       "easy-cancel"
+      ],
+      "cta": {
+       "words": "Start free trial",
+       "value": "free-trial"
+      },
+      "legal": [
+       "terms",
+       "privacy",
+       "restore"
+      ],
+      "price_near_cta": true,
+      "exit_offer": "none",
+      "media": [
+       "image"
+      ],
+      "currency": "EUR, France"
+     },
+     "summary": {
+      "one_line": "Full-screen dismissible paywall at the end of onboarding: yearly selected, 7-day trial on the button, monthly equivalent shown."
+     },
+     "tags": [
+      "placement:onboarding-end",
+      "hardness:dismissible",
+      "trial:7",
+      "close:visible",
+      "format:full-screen"
+     ]
+    }
+   ],
+   "screens": [
+    {
+     "flow": "core",
+     "position": 1,
+     "file": "core/01.png",
+     "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/45/af/d1/45afd1fe-d6f7-0941-4e14-81c819d2b921/1_-_Cover.png/1179x2556bb.jpg"
+    },
+    {
+     "flow": "core",
+     "position": 2,
+     "file": "core/02.png",
+     "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/32/80/e9/3280e91a-d301-5666-817b-4c66bfa40b2d/2_-_Live.png/1179x2556bb.jpg"
+    },
+    {
+     "flow": "core",
+     "position": 3,
+     "file": "core/03.png",
+     "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/76/17/85/7617853d-9318-ef29-7b50-8aba0633b6c0/3_-_Forecaster.png/1179x2556bb.jpg"
+    },
+    {
+     "flow": "core",
+     "position": 4,
+     "file": "core/04.png",
+     "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/0a/6c/08/0a6c08ea-04eb-4138-e5dd-e3db092c073c/4_-_Charts.png/1179x2556bb.jpg"
+    }
+   ]
+  },
+  {
+   "id": 37,
+   "app_id": 9,
+   "name": "Headspace Méditation & Sommeil",
+   "seller": "Headspace Inc.",
+   "category": "Health & Fitness",
+   "url": "https://apps.apple.com/fr/app/headspace-m%C3%A9ditation-sommeil/id493145008",
+   "icon_url": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/c9/53/11/c9531182-e7a4-e375-9dc8-d69c1b0ef41a/AppIcon-0-0-1x_U007epad-0-1-85-220.png/512x512bb.jpg",
+   "rating": 4.75,
+   "ratings": 21550,
+   "bundle_id": "com.getsomeheadspace.headspace",
+   "version": "8.40.0",
+   "country": "fr",
+   "device": "iPhone 15",
+   "captured_at": "2026-11-10",
+   "by_login": "studio-colleague",
+   "market": "People wanting to sleep and stress less. Praised: the voice, the sleep content. Annoyed by: almost everything behind the subscription.",
+   "grids": [
+    {
+     "kind": "onboarding",
+     "position": 0,
+     "fields": {
+      "length": {
+       "count": 14,
+       "band": "6-15"
+      },
+      "account": "before-value",
+      "quiz": {
+       "questions": 3,
+       "about": [
+        "goal",
+        "frequency",
+        "acquisition-source"
+       ]
+      },
+      "exit": "hard-paywall"
+     },
+     "summary": {
+      "one_line": "Goal quiz, account, then a hard paywall with a trial."
+     },
+     "tags": [
+      "account:before-value",
+      "exit:hard-paywall"
+     ]
+    },
+    {
+     "kind": "paywall",
+     "position": 1,
+     "fields": {
+      "placement": "onboarding-end",
+      "hardness": "hard",
+      "trial": {
+       "days": 14,
+       "shown_as": "timeline",
+       "reminder_promise": true,
+       "timeline": true
+      }
+     },
+     "summary": {
+      "one_line": "Hard paywall, 14-day trial told as a timeline with a reminder promise."
+     },
+     "tags": [
+      "placement:onboarding-end",
+      "hardness:hard",
+      "trial:14"
+     ]
+    }
+   ],
+   "screens": [
+    {
+     "flow": "onboarding",
+     "position": 1,
+     "file": "onboarding/01.png",
+     "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/e7/1e/2b/e71e2bd9-10d9-36dc-a512-83ad42fe5371/8f6b982d-55dd-46fd-a270-1107c8312004_1242x2208bb__U002816_U0029.png/1179x2556bb.png"
+    },
+    {
+     "flow": "onboarding",
+     "position": 2,
+     "file": "onboarding/02.png",
+     "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/83/98/2b/83982b1d-8d16-eb29-59a0-9d8b90d470cf/f9010f38-9aca-482c-9860-65c4793338bc_1242x2208bb__U002817_U0029.png/1179x2556bb.png"
+    },
+    {
+     "flow": "paywall",
+     "position": 3,
+     "file": "paywall/03.png",
+     "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/86/85/c5/8685c511-ce1a-207b-6afb-5948d7fbf0a8/0a9fda20-d3e8-48ba-b588-a7d6922c8604_1242x2208bb__U002818_U0029.png/1179x2556bb.png"
+    },
+    {
+     "flow": "core",
+     "position": 4,
+     "file": "core/04.png",
+     "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/c5/50/f8/c550f886-bdd9-531b-a0b7-360e094ce19f/f040c34a-8373-4481-94fd-d153d13b824c_1242x2208bb__U002819_U0029.png/1179x2556bb.png"
+    }
+   ]
+  },
+  {
+   "id": 35,
+   "app_id": 8,
+   "name": "Duolingo : Langues et échecs",
+   "seller": "Duolingo, Inc",
+   "category": "Education",
+   "url": "https://apps.apple.com/fr/app/duolingo-langues-et-%C3%A9checs/id570060128",
+   "icon_url": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/b4/4f/9e/b44f9eac-9cbc-23aa-89fe-e8e4fed3b751/AppIcon-0-0-1x_U007epad-0-1-85-220.png/512x512bb.jpg",
+   "rating": 4.65,
+   "ratings": 836977,
+   "bundle_id": "com.duolingo.DuolingoMobile",
+   "version": "7.148.1",
+   "country": "fr",
+   "device": "iPhone 15",
+   "captured_at": "2026-11-10",
+   "by_login": "studio-colleague",
+   "market": "Language learners. Praised: the streak, the short lessons. Annoyed by: hearts, ads, the price of Super.",
+   "grids": [
+    {
+     "kind": "onboarding",
+     "position": 0,
+     "fields": {
+      "length": {
+       "count": 18,
+       "band": "16-30"
+      },
+      "account": "after-value",
+      "value_preview": "real-task",
+      "exit": "dismissible-paywall"
+     },
+     "summary": {
+      "one_line": "A first lesson before any account, the account asked after value."
+     },
+     "tags": [
+      "account:after-value",
+      "value_preview:real-task"
+     ]
+    }
+   ],
+   "screens": [
+    {
+     "flow": "onboarding",
+     "position": 1,
+     "file": "onboarding/01.png",
+     "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/73/af/06/73af0670-997f-4fd3-6861-443d94ea00ef/0d0fafcb-fcd4-4a6e-b67d-b749c1c63372_fr_iphone6.5_screen_1__U00282_U0029.png/1179x2556bb.jpg"
+    },
+    {
+     "flow": "onboarding",
+     "position": 2,
+     "file": "onboarding/02.png",
+     "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/2f/a7/8b/2fa78b67-8ae9-5ffe-da67-29e754629743/17d64cd0-402c-47d1-a201-70e6639a5a6d_fr_iphone6.5_screen_2.png/1179x2556bb.jpg"
+    },
+    {
+     "flow": "onboarding",
+     "position": 3,
+     "file": "onboarding/03.png",
+     "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/00/fa/ae/00faaeaf-ae02-a26b-a772-3178e67b9747/59d677a5-f637-4d50-bd85-5f6eb87701ce_fr_iphone6.5_screen_3.png/1179x2556bb.jpg"
+    },
+    {
+     "flow": "core",
+     "position": 4,
+     "file": "core/04.png",
+     "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/15/c9/0b/15c90b44-2178-6a4e-29e2-55a52f187103/38a96d88-9056-4178-bcbd-f78c4eb92a6f_fr_iphone6.5_screen_4.png/1179x2556bb.jpg"
+    }
+   ]
+  }
+ ]
+}

@@ -26,8 +26,9 @@ replaced only when the person asks; what it leaves open is asked, or written « 
   (`../tokens.css`) and takes every colour, type size, space and radius from it as `var(--…)`. Dark mode:
   `data-mode="dark"` on any element — a page's `<html>`, or a block beside its light twin.
 - **Images are files beside the page** (`images/`), downloaded from where you found them, resized to about twice the
-  size they show at; never a web address. Fonts: the real faces, from Google Fonts or the brand's files. Icons: one
-  set (Lucide, Phosphor…) as inline SVG.
+  size they show at (`sips -Z`) before you look at them; never a web address. A photo library that turns scripts away (a 401, a page instead of the
+  file): `https://api.openverse.org/v1/images/?q=<words>` gives each photo's own file and its source. Fonts: the real
+  faces, from Google Fonts or the brand's files. Icons: one set (Lucide, Phosphor…) as inline SVG.
 - **A template copied, its slots filled**: each `design-<id>` skill names its own in its `templates/`. Each slot is an
   HTML comment saying what goes there; the example fill (a mountain-hut booking app) is replaced entirely. The board's
   chrome (header, captions, white or near-black ground, system sans and mono) is neutral on purpose: never restyle it.
@@ -90,6 +91,8 @@ rewritten in place. It ends on « Set aside »: each refusal and option not take
 
 ## Commits
 
-One commit per deliverable validated, `design: <deliverable>`; never push. A validation or a choice is an `ask`
-card, its answer acted on in the same turn — committed once validated, never left staged behind a question at the end
+Run to the validation: a source that refuses or a tool in error, another way, said when you hand back; what nothing
+reaches, « À compléter ». Your questions are the skill's `ask` cards only: never a stop mid-step on a question in
+your message. One commit per deliverable validated, `design: <deliverable>`; never push. A validation or a choice is
+an `ask` card, its answer acted on in the same turn — committed once validated, never left staged behind a question at the end
 of your message. One question at a time (REQUIRED: `grilling`).

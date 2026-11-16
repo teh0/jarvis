@@ -36,6 +36,52 @@ design:
           title: Ton choix
           by: human
           next: { à revoir: propose }
+    research:
+      title: La recherche
+      by: jarvis
+      steps:
+        benchmark:
+          title: Le benchmark
+          when: the person ticked the benchmark
+          by: jarvis
+          steps:
+            compare:
+              title: Le benchmark
+              by: jarvis
+              uses: [design-benchmark]
+              next: check
+            check:
+              title: Ton benchmark
+              by: human
+              next: { à revoir: compare }
+        personas:
+          title: Les personas
+          when: the person ticked the personas
+          by: jarvis
+          steps:
+            write:
+              title: Les personas
+              by: jarvis
+              uses: [design-persona]
+              next: check
+            check:
+              title: Tes personas
+              by: human
+              next: { à revoir: write }
+        journey:
+          title: Le parcours utilisateur
+          when: the person ticked the journey map
+          by: jarvis
+          steps:
+            map:
+              title: Le parcours
+              by: jarvis
+              uses: [design-journey]
+              next: check
+            check:
+              title: Ton parcours
+              by: human
+              next: { à revoir: map }
     architecture:
       title: L'architecture
       by: jarvis

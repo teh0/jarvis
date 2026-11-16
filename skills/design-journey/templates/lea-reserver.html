@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<!-- Board size: 2400 × 1200: one persona, one scenario, from the first wish to after. Keep it. -->
+<meta name="viewport" content="width=2400, height=1200">
+<title>Parcours — Léa réserve une nuit</title>
+<style>
+/* ---------- Board chrome: neutral on purpose. Never restyle it per project. ---------- */
+:root {
+  --board-ground: #ffffff;
+  --board-ink: #0b0b0b;
+  --board-grey: #6e6e6e;
+  --board-rule: #e3e3e3;
+  --board-sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --board-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  /* SLOT accent: the ONE colour of the board — the product's primary once known, else the board ink.
+     On the screen numbers only, as on the wireframes. */
+  --accent: #ffd400;
+  --accent-ink: #0d0e10;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 2400px; height: 1200px; overflow: hidden; }
+body {
+  background: var(--board-ground); color: var(--board-ink);
+  font: 400 13px/1.38 var(--board-sans); -webkit-font-smoothing: antialiased;
+  padding: 36px 48px; display: grid; grid-template-rows: auto auto 1fr auto; row-gap: 22px;
+}
+.num { font-family: var(--board-mono); font-size: 11px; }
+header { display: grid; grid-template-columns: 4fr 5fr 3fr 3fr; column-gap: 10px; align-items: baseline; padding-bottom: 12px; border-bottom: 1px solid var(--board-rule); }
+header b { font-weight: 600; font-size: 13px; }
+header span { color: var(--board-grey); }
+header .r { text-align: right; }
+
+/* The lead: the actor, the scenario, what they expect. */
+.lead { display: grid; grid-template-columns: 96px 640px 1fr 1fr; column-gap: 32px; align-items: start; }
+.lead img { width: 96px; height: 96px; object-fit: cover; display: block; }
+.lead h1 { font: 600 34px/1.02 var(--board-sans); letter-spacing: -0.015em; }
+.lead h1 span { display: block; color: var(--board-grey); font-weight: 400; font-size: 20px; letter-spacing: 0; margin-top: 8px; }
+.lead h2 { font: 400 12px/1 var(--board-sans); color: var(--board-grey); margin-bottom: 8px; }
+.lead p, .lead li { font-size: 15px; line-height: 1.42; }
+.lead ul { list-style: none; display: grid; row-gap: 4px; }
+.lead li::before { content: "— "; color: var(--board-grey); }
+
+/* The map: a label column, then one column per phase; rows are lenses. */
+.map { display: grid; grid-template-columns: 170px repeat(var(--n), 1fr); grid-template-rows: auto auto auto auto 300px auto auto; min-height: 0; position: relative; }
+.map > div { padding: 12px 18px 12px 16px; border-top: 1px solid var(--board-rule); border-left: 1px solid var(--board-rule); }
+.map > .k { border-left: 0; padding-left: 0; color: var(--board-grey); font-size: 12px; }
+.map > .k small { display: block; font: 400 10px/1.3 var(--board-mono); margin-top: 3px; }
+/* Phase heads: number, name, when — on a black rule, the order read left to right. */
+.map > .ph { border-top: 2px solid var(--board-ink); border-left: 0; padding: 10px 18px 14px 16px; }
+.map > .ph + .ph { box-shadow: inset 1px 0 0 var(--board-rule); }
+.ph b { display: block; font: 600 22px/1.05 var(--board-sans); letter-spacing: -0.01em; margin-top: 4px; }
+.ph .num { color: var(--board-grey); }
+.map > .k.top { border-top: 2px solid var(--board-ink); }
+.act { font-size: 15px; line-height: 1.4; }
+.tp { font-size: 13px; color: var(--board-ink); display: flex; flex-wrap: wrap; gap: 6px 14px; align-content: start; }
+.tp span { white-space: nowrap; }
+.tp span.out { color: var(--board-grey); }
+/* A screen of the product: its sitemap number as the yellow tag of the wireframes. */
+.id { font: 600 10px/1 var(--board-mono); background: var(--accent); color: var(--accent-ink); padding: 3px 5px; margin-right: 6px; display: inline-block; vertical-align: 1px; }
+.th { font: 400 18px/1.32 var(--board-sans); letter-spacing: -0.005em; }
+.th q { quotes: "«\00a0" "\00a0»"; display: block; }
+.th q + q { margin-top: 8px; }
+/* The feeling row: each cell holds only data; the line is drawn by the script below. */
+.feel { position: relative; padding: 0 !important; }
+.pain, .opp { font-size: 15px; line-height: 1.4; }
+.pain p + p, .opp p + p { margin-top: 8px; }
+.opp p { display: block; }
+svg.curve { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+svg.curve text { font: 500 13px var(--board-sans); fill: var(--board-ink); }
+svg.curve text.g { font: 400 10px var(--board-mono); fill: var(--board-grey); }
+
+footer { display: flex; gap: 40px; padding-top: 12px; border-top: 1px solid var(--board-rule); color: var(--board-grey); align-items: center; font-size: 12px; }
+footer span { display: inline-flex; gap: 8px; align-items: center; }
+footer .r { margin-left: auto; }
+</style>
+</head>
+<body>
+
+<!-- SLOT header: product, what the board is, its number, the date. -->
+<header>
+  <div><b>Halte</b> <span>réserver une nuit en refuge</span></div>
+  <div><span>Parcours utilisateur — de l'envie au retour</span></div>
+  <div><span class="num">Planche 06</span></div>
+  <div class="r"><span class="num">16.11.2026</span></div>
+</header>
+
+<!-- SLOT lead: ONE persona per map (their photo from personas/images/, linked by a relative path), the
+     scenario as a title (verb + what) and its span in time; the scenario in one or two sentences; what
+     they expect, 3 lines at most. -->
+<section class="lead">
+  <img src="../personas/images/lea-canape.jpg" style="object-position: 50% 35%" alt="">
+  <h1>Léa réserve une nuit pour samedi<span>Persona de la planche 04 · de jeudi 20 h à dimanche soir</span></h1>
+  <div><h2>Le scénario</h2><p>La météo annonce un beau samedi. Léa veut faire une boucle de deux jours avec une amie, et dormir dans un refuge gardé qu'elle ne connaît pas encore.</p></div>
+  <div><h2>Ce qu'elle attend</h2><ul><li>Savoir tout de suite s'il reste deux places.</li><li>Réserver sans appeler, le soir même.</li><li>Ne plus y penser jusqu'au refuge.</li></ul></div>
+</section>
+
+<!-- SLOT map: 5 to 8 phases (--n), named by what the person is doing, not by the product's funnel; each
+     with its moment (« jeudi 21 h 30 »). The phases cover the WHOLE experience, inside and outside the
+     product (the hike, the night). Rows, one cell per phase:
+     - Ce qu'elle fait: 1–2 actions, verbs.
+     - Points de contact: what they touch — the product's screens as <span class="id">1.2</span> with the
+       sitemap's numbers, other apps and people as words; outside the product in .out.
+     - Ce qu'elle pense: 1–2 quotes, their words.
+     - Ressenti: data only — data-feel = one value per moment of the phase, from -2 (bad) to 2 (good),
+       comma-separated, and data-word = the feeling's word for each; the script draws the line.
+     - Ce qui coince: 1–2 pain points, facts.
+     - Opportunités: 1–2, each opening on the screen number it lands on; a new screen says « nouvel écran ». -->
+<section class="map" style="--n: 7">
+  <div class="k top"></div>
+  <div class="ph"><span class="num">1 · jeudi 20 h</span><b>Envie</b></div>
+  <div class="ph"><span class="num">2 · jeudi 21 h 30</span><b>Choix</b></div>
+  <div class="ph"><span class="num">3 · jeudi 22 h 10</span><b>Réservation</b></div>
+  <div class="ph"><span class="num">4 · vendredi soir</span><b>Veille</b></div>
+  <div class="ph"><span class="num">5 · samedi 8 h</span><b>Montée</b></div>
+  <div class="ph"><span class="num">6 · samedi 17 h</span><b>Nuit</b></div>
+  <div class="ph"><span class="num">7 · dimanche soir</span><b>Retour</b></div>
+
+  <div class="k">Ce qu'elle fait</div>
+  <div class="act">Voit la météo de samedi, choisit une boucle de deux jours.</div>
+  <div class="act">Cherche les refuges sur la boucle, compare places et accès.</div>
+  <div class="act">Prend la nuit pour deux, en demi&#8209;pension, et paie.</div>
+  <div class="act">Prépare le sac, revoit la météo, envoie le billet à son amie.</div>
+  <div class="act">Se gare au Pied du Col, monte 3 h 10 par le sentier.</div>
+  <div class="act">Montre son billet au gardien, dîne, dort au dortoir.</div>
+  <div class="act">Redescend, rentre, pense déjà à la prochaine boucle.</div>
+
+  <div class="k">Points de contact</div>
+  <div class="tp"><span class="out">Météo-France</span><span class="out">Visorando</span></div>
+  <div class="tp"><span><span class="id">1.0</span>Explorer</span><span><span class="id">1.2</span>Fiche refuge</span><span class="out">site du refuge</span></div>
+  <div class="tp"><span><span class="id">1.4</span>Choisir la nuit</span><span><span class="id">0.2</span>Connexion</span><span><span class="id">1.5</span>Paiement</span></div>
+  <div class="tp"><span><span class="id">2.1</span>Réservation</span><span class="out">e-mail de confirmation</span></div>
+  <div class="tp"><span><span class="id">1.3</span>Itinéraire d'accès</span><span class="out">Visorando</span></div>
+  <div class="tp"><span><span class="id">2.2</span>Billet hors ligne</span><span class="out">le gardien</span></div>
+  <div class="tp"><span><span class="id">2.0</span>Mes nuits</span><span><span class="id">3.0</span>Enregistrés</span></div>
+
+  <div class="k">Ce qu'elle pense</div>
+  <div class="th"><q>Samedi tient, enfin.</q></div>
+  <div class="th"><q>Lequel a encore de la place samedi&#8239;?</q></div>
+  <div class="th"><q>Encore un compte à créer&#8239;?</q><q>C'est bon, on a un lit.</q></div>
+  <div class="th"><q>Orages à 15 h : on part à quelle heure&#8239;?</q></div>
+  <div class="th"><q>Plus de réseau depuis le parking.</q></div>
+  <div class="th"><q>Il avait bien nos deux noms.</q></div>
+  <div class="th"><q>Le refuge d'à côté avait l'air bien aussi.</q></div>
+
+  <div class="k">Ressenti<small>+2 bien · 0 · −2 mal</small></div>
+  <div class="feel" data-feel="1" data-word="impatiente"></div>
+  <div class="feel" data-feel="-1.2" data-word="inquiète"></div>
+  <div class="feel" data-feel="-1.6,1.8" data-word="agacée,soulagée"></div>
+  <div class="feel" data-feel="0.2" data-word="attentive"></div>
+  <div class="feel" data-feel="-0.6" data-word="coupée du monde"></div>
+  <div class="feel" data-feel="2" data-word="fière"></div>
+  <div class="feel" data-feel="1.2" data-word="déjà repartie"></div>
+
+  <div class="k">Ce qui coince</div>
+  <div class="pain"><p>La boucle passe par deux refuges : lesquels sont ouverts&#8239;?</p></div>
+  <div class="pain"><p>Les places, quand on les trouve, se lisent après trois écrans.</p><p>Un refuge complet découvert à la fin.</p></div>
+  <div class="pain"><p>Un compte demandé au moment de payer.</p></div>
+  <div class="pain"><p>L'heure de départ à calculer seule, avec la météo.</p></div>
+  <div class="pain"><p>Sans réseau, la réservation ne s'ouvre plus.</p></div>
+  <div class="pain"><p>Le gardien cherche son nom dans un cahier.</p></div>
+  <div class="pain"><p>Les refuges vus en route sont oubliés.</p></div>
+
+  <div class="k">Opportunités<small>vers le plan des écrans</small></div>
+  <div class="opp"><p><span class="id">1.2</span>Un lien de fiche qui s'ouvre depuis la trace ou un message.</p></div>
+  <div class="opp"><p><span class="id">1.0</span>Les places de la date choisie sur chaque repère de la carte.</p></div>
+  <div class="opp"><p><span class="id">1.5</span>Apple Pay d'abord ; le compte en une feuille, après (0.2).</p></div>
+  <div class="opp"><p><span class="id">2.1</span>L'heure de départ conseillée, mise à jour avec la météo.</p></div>
+  <div class="opp"><p><span class="id">1.3</span>L'accès et le billet gardés sur le téléphone.</p></div>
+  <div class="opp"><p><span class="id">2.2</span>La nuit dans la liste du gardien dès le paiement.</p></div>
+  <div class="opp"><p><span class="id">3.0</span>Enregistrer un refuge sans compte, d'un geste.</p></div>
+</section>
+
+<!-- SLOT footer: the map's basis (persona, interviews or hypotheses), then how to read it. -->
+<footer>
+  <span>Basé sur la proto-persona de la planche 04 : hypothèses H1 à H3, à reprendre après les entretiens.</span>
+  <span><span class="id">1.2</span>Un écran de Halte, son numéro du plan des écrans</span>
+  <span style="color: var(--board-grey)">En gris : hors de Halte</span>
+  <span class="r num">Un persona, un scénario : une planche</span>
+</footer>
+
+<script>
+/* Draws the feeling line through every .feel cell's values, a word at each point. Nothing to fill. */
+(() => {
+  const map = document.querySelector('.map'), cells = [...map.querySelectorAll('.feel')], NS = 'http://www.w3.org/2000/svg';
+  if (!cells.length) return;
+  const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'curve'); map.appendChild(svg);
+  const M = map.getBoundingClientRect(), pts = [];
+  const first = cells[0].getBoundingClientRect(), top = first.top - M.top, h = first.height, pad = 46;
+  const y = (v) => top + pad + (2 - v) / 4 * (h - 2 * pad);
+  cells.forEach((c) => {
+    const r = c.getBoundingClientRect(), vs = c.dataset.feel.split(',').map(Number), ws = (c.dataset.word || '').split(',');
+    vs.forEach((v, k) => pts.push({ x: r.left - M.left + r.width * (k + 1) / (vs.length + 1), y: y(v), v, w: (ws[k] || '').trim() }));
+  });
+  const el = (n, a) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); svg.appendChild(e); return e; };
+  const x0 = first.left - M.left, x1 = cells[cells.length - 1].getBoundingClientRect().right - M.left;
+  el('line', { x1: x0, x2: x1, y1: y(0), y2: y(0), stroke: '#0b0b0b', 'stroke-width': 1, 'stroke-dasharray': '2 5', opacity: .45 });
+  /* A smooth line that never overshoots a point: flat at each peak and trough. */
+  const m = pts.map((p, i) => {
+    const a = pts[i - 1], b = pts[i + 1];
+    if (!a || !b || (p.y - a.y) * (b.y - p.y) <= 0) return 0;
+    return (b.y - a.y) / (b.x - a.x);
+  });
+  let d = `M${pts[0].x} ${pts[0].y}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p1 = pts[i], p2 = pts[i + 1], dx = (p2.x - p1.x) / 3;
+    d += ` C${p1.x + dx} ${p1.y + m[i] * dx} ${p2.x - dx} ${p2.y - m[i + 1] * dx} ${p2.x} ${p2.y}`;
+  }
+  el('path', { d, fill: 'none', stroke: '#0b0b0b', 'stroke-width': 2.5, 'stroke-linejoin': 'round' });
+  pts.forEach((p) => {
+    el('rect', { x: p.x - 6, y: p.y - 6, width: 12, height: 12, fill: p.v < 0 ? '#ffffff' : '#0b0b0b', stroke: '#0b0b0b', 'stroke-width': 2 });
+    const t = el('text', { x: p.x, y: p.v < 0 ? p.y + 28 : p.y - 16, 'text-anchor': 'middle' }); t.textContent = p.w;
+  });
+})();
+</script>
+</body>
+</html>
