@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { codeWord, dayOf, fieldName, orderedFields, ratingText, screensByFlow, valueLines, withoutTitle, type CatalogueScreen } from './catalogue.js'
+import { codeWord, dayOf, fieldName, genreKey, genreName, orderedFields, ratingText, screensByFlow, valueLines, withoutTitle, type CatalogueScreen } from './catalogue.js'
 
 const screen = (flow: string, position: number): CatalogueScreen => ({ flow, position, file: `${flow}/${position}.png`, url: '' })
 
@@ -60,5 +60,14 @@ describe('the formats', () => {
   it('drops the market’s title, keeps the rest', () => {
     expect(withoutTitle('# Astra — le marché\n\nApp Store FR.\n\n## La promesse')).toBe('App Store FR.\n\n## La promesse')
     expect(withoutTitle('App Store FR.')).toBe('App Store FR.')
+  })
+})
+
+describe('the store categories', () => {
+  it('names each as the French store does, and keeps one it does not know', () => {
+    expect(genreKey('Health & Fitness')).toBe('health-and-fitness')
+    expect(genreName('Education')).toBe('Éducation')
+    expect(genreName('Photo & Video')).toBe('Photo et vidéo')
+    expect(genreName('Spatial Computing')).toBe('Spatial Computing')
   })
 })

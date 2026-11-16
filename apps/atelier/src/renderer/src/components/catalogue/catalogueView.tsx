@@ -1,7 +1,7 @@
 // The Catalogue tool: the apps the studio analysed on a phone (@app-analysis), laid out as a store.
 import { useCallback, useEffect, useState } from 'react'
 import { t } from '../../../../shared/i18n'
-import type { CatalogueAnalysis, CatalogueReply } from '../../../../shared/catalogue'
+import { genreKey, genreName, type CatalogueAnalysis, type CatalogueReply } from '../../../../shared/catalogue'
 import { keeps, tagLabel, topTags } from '../../../../shared/catalogueBrowse'
 import { AppIcon } from '@/components/shell/appIcon'
 import { ListPage } from '@/components/shell/listPage'
@@ -10,7 +10,7 @@ import { CatalogueTrouble, FilterChip, Shelf } from '@/components/catalogue/cata
 import { AppTile, GridCard, OnboardingStrip, type OpenAt } from '@/components/catalogue/storeCards'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
-import { Catalog } from '@/components/ui/icons'
+import { Catalog, genreIcon } from '@/components/ui/icons'
 import { Tabs } from '@/components/ui/tabs'
 
 type Segment = 'all' | 'paywalls' | 'onboardings' | 'apps'
@@ -39,7 +39,7 @@ function useCatalogue(): { reply: CatalogueReply<CatalogueAnalysis[]> | null; re
  * The catalogue as a store (Theo, 2026-11-15: « une disposition App Store où on peut voir les paywalls, les onboardings,
  * les apps complètes »; veille: the App Store's shelves and product page, Mobbin's galleries). Under its head, the
  * segments — Tout, Paywalls, Onboardings, Apps — and the chips: the tags most grids share, said in French, and the
- * store categories. « Tout » is three shelves; « Paywalls » a gallery of their first captures; « Onboardings » a
+ * store categories, each with its icon. « Tout » is two shelves — the apps, small beside the captures, have their own segment (Theo, 2026-11-16); « Paywalls » a gallery of their first captures; « Onboardings » a
  * filmstrip per app; « Apps » the apps as tiles. Any card opens the app's page, on its grid when it is one.
  */
 export function CatalogueView(): React.JSX.Element {
@@ -76,8 +76,8 @@ export function CatalogueView(): React.JSX.Element {
             <Tabs tabs={SEGMENTS.map((id) => ({ id, name: t(`catalogue.segment.${id}`), count: counts[id] }))} value={segment} onChange={setSegment} label={t('catalogue.segment.label')} />
             <div role="group" aria-label={t('catalogue.filters')} className="flex flex-wrap items-center gap-1.5">
               {categories.map((c) => (
-                <FilterChip key={c} on={category === c} onClick={() => setCategory(category === c ? null : c)}>
-                  {c}
+                <FilterChip key={c} on={category === c} onClick={() => setCategory(category === c ? null : c)} icon={genreIcon(genreKey(c))}>
+                  {genreName(c)}
                 </FilterChip>
               ))}
               <span className="mx-1 h-4 w-px bg-subtle" aria-hidden />
@@ -101,15 +101,6 @@ export function CatalogueView(): React.JSX.Element {
               </Shelf>
               <Shelf title={t('catalogue.segment.onboardings')} count={grids('onboarding').length} onAll={() => setSegment('onboardings')}>
                 {grids('onboarding').map(({ a, i }) => <GridCard key={`${a.id}-${i}`} a={a} grid={a.grids[i]} k={i} onOpen={openAt} />)}
-              </Shelf>
-              <Shelf title={t('catalogue.segment.apps')} count={kept.length} onAll={() => setSegment('apps')}>
-                <div className="grid shrink-0 grid-flow-col grid-rows-2 gap-x-6 gap-y-1">
-                  {kept.map((a) => (
-                    <div key={a.id} className="w-72">
-                      <AppTile a={a} onOpen={openAt} />
-                    </div>
-                  ))}
-                </div>
               </Shelf>
             </>
           )}

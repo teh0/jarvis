@@ -133,6 +133,34 @@ import { PauseIcon as PPause } from '@phosphor-icons/react/dist/csr/Pause'
 import { MusicNotesIcon as PMusicNotes } from '@phosphor-icons/react/dist/csr/MusicNotes'
 import { PackageIcon as PPackage } from '@phosphor-icons/react/dist/csr/Package'
 import { FolderIcon as PFolder } from '@phosphor-icons/react/dist/csr/Folder'
+import { AirplaneIcon as GAirplane } from '@phosphor-icons/react/dist/csr/Airplane'
+import { BalloonIcon as GBalloon } from '@phosphor-icons/react/dist/csr/Balloon'
+import { BankIcon as GBank } from '@phosphor-icons/react/dist/csr/Bank'
+import { BasketballIcon as GBasketball } from '@phosphor-icons/react/dist/csr/Basketball'
+import { BookBookmarkIcon as GBookBookmark } from '@phosphor-icons/react/dist/csr/BookBookmark'
+import { BookOpenIcon as GBookOpen } from '@phosphor-icons/react/dist/csr/BookOpen'
+import { BooksIcon as GBooks } from '@phosphor-icons/react/dist/csr/Books'
+import { BriefcaseIcon as GBriefcase } from '@phosphor-icons/react/dist/csr/Briefcase'
+import { CameraIcon as GCamera } from '@phosphor-icons/react/dist/csr/Camera'
+import { ChatsCircleIcon as GChatsCircle } from '@phosphor-icons/react/dist/csr/ChatsCircle'
+import { CheckSquareIcon as GCheckSquare } from '@phosphor-icons/react/dist/csr/CheckSquare'
+import { CloudSunIcon as GCloudSun } from '@phosphor-icons/react/dist/csr/CloudSun'
+import { CodeIcon as GCode } from '@phosphor-icons/react/dist/csr/Code'
+import { CompassIcon as GCompass } from '@phosphor-icons/react/dist/csr/Compass'
+import { CouchIcon as GCouch } from '@phosphor-icons/react/dist/csr/Couch'
+import { FilmSlateIcon as GFilmSlate } from '@phosphor-icons/react/dist/csr/FilmSlate'
+import { FirstAidIcon as GFirstAid } from '@phosphor-icons/react/dist/csr/FirstAid'
+import { ForkKnifeIcon as GForkKnife } from '@phosphor-icons/react/dist/csr/ForkKnife'
+import { GameControllerIcon as GGameController } from '@phosphor-icons/react/dist/csr/GameController'
+import { GraduationCapIcon as GGraduationCap } from '@phosphor-icons/react/dist/csr/GraduationCap'
+import { HeartbeatIcon as GHeartbeat } from '@phosphor-icons/react/dist/csr/Heartbeat'
+import { MusicNotesIcon as GMusicNotes } from '@phosphor-icons/react/dist/csr/MusicNotes'
+import { NewspaperIcon as GNewspaper } from '@phosphor-icons/react/dist/csr/Newspaper'
+import { PaintBrushIcon as GPaintBrush } from '@phosphor-icons/react/dist/csr/PaintBrush'
+import { ShoppingBagIcon as GShoppingBag } from '@phosphor-icons/react/dist/csr/ShoppingBag'
+import { SquaresFourIcon as GSquaresFour } from '@phosphor-icons/react/dist/csr/SquaresFour'
+import { StickerIcon as GSticker } from '@phosphor-icons/react/dist/csr/Sticker'
+import { WrenchIcon as GWrench } from '@phosphor-icons/react/dist/csr/Wrench'
 
 /**
  * Jarvis's icons: IBM's Carbon (Theo, 2026-10-16; 2026-10-26: the tabs lacked icons to illustrate them,
@@ -317,3 +345,40 @@ export const BellFill = filled(PBell)
 export const TrophyFill = filled(PTrophy)
 export const GitCommitFill = filled(PGitCommit, 'bold')
 export const CheckBold = filled(PCheck, 'bold')
+
+/** The App Store's categories, by their key (shared/catalogue.ts `genreKey`): the Catalogue's chips and facts. */
+const GENRE_ICONS: Record<string, PhosphorIcon> = {
+  'books': GBookOpen,
+  'business': GBriefcase,
+  'developer-tools': GCode,
+  'education': GGraduationCap,
+  'entertainment': GFilmSlate,
+  'finance': GBank,
+  'food-and-drink': GForkKnife,
+  'games': GGameController,
+  'graphics-and-design': GPaintBrush,
+  'health-and-fitness': GHeartbeat,
+  'kids': GBalloon,
+  'lifestyle': GCouch,
+  'magazines-and-newspapers': GBookBookmark,
+  'medical': GFirstAid,
+  'music': GMusicNotes,
+  'navigation': GCompass,
+  'news': GNewspaper,
+  'photo-and-video': GCamera,
+  'productivity': GCheckSquare,
+  'reference': GBooks,
+  'shopping': GShoppingBag,
+  'social-networking': GChatsCircle,
+  'sports': GBasketball,
+  'travel': GAirplane,
+  'utilities': GWrench,
+  'weather': GCloudSun,
+  'stickers': GSticker,
+}
+const genreIcons = new Map<string, LucideIcon>()
+/** A category's icon; one the store adds later, a grid of apps. */
+export const genreIcon = (key: string): LucideIcon => {
+  if (!genreIcons.has(key)) genreIcons.set(key, filled(GENRE_ICONS[key] ?? GSquaresFour))
+  return genreIcons.get(key)!
+}

@@ -1,14 +1,14 @@
 // One app of the catalogue, as the App Store's product page: who it is, its captures by flow, its grids, its market.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { t, type MessageKey } from '../../../../shared/i18n'
-import { dayOf, screensByFlow, withoutTitle, type CatalogueAnalysis } from '../../../../shared/catalogue'
+import { dayOf, genreKey, genreName, screensByFlow, withoutTitle, type CatalogueAnalysis } from '../../../../shared/catalogue'
 import { leadScreen } from '../../../../shared/catalogueBrowse'
 import { Prose } from '@/components/content/prose'
 import { AppIcon } from '@/components/shell/appIcon'
 import { PhoneShot, StoreIcon } from '@/components/catalogue/catalogueParts'
 import { GridSection } from '@/components/catalogue/gridSection'
 import { Button } from '@/components/ui/button'
-import { ExternalLink } from '@/components/ui/icons'
+import { ExternalLink, genreIcon } from '@/components/ui/icons'
 import { MediaViewer, type Media } from '@/components/ui/media-viewer'
 import { Pressable } from '@/components/ui/pressable'
 import { PageHeader, SectionHeader } from '@/components/ui/section-header'
@@ -105,13 +105,14 @@ function gridTitle(a: CatalogueAnalysis, k: number): string {
  */
 function ProductHead({ a }: { a: CatalogueAnalysis }): React.JSX.Element {
   const r = Number(a.rating)
-  const facts = [
+  type Fact = { value: React.ReactNode; word: string }
+  const facts = ([
     a.rating !== null && !Number.isNaN(r) && { value: r.toLocaleString('fr-FR', { maximumFractionDigits: 1 }), word: t('catalogue.fact.rating', { n: (a.ratings ?? 0).toLocaleString('fr-FR') }) },
-    a.category && { value: a.category, word: t('catalogue.fact.category') },
+    a.category && { value: <GenreGlyph genre={a.category} />, word: genreName(a.category) },
     a.version && { value: a.version, word: t('catalogue.fact.version') },
     a.captured_at && { value: dayOf(a.captured_at), word: a.by_login ? t('catalogue.fact.analysed', { login: a.by_login }) : '' },
     a.country && { value: a.country, word: a.device ?? '' },
-  ].filter((f): f is { value: string; word: string } => !!f)
+  ] as (Fact | false | '' | null)[]).filter((f): f is Fact => !!f)
   return (
     <header className="flex flex-col gap-6">
       <div className="flex items-start gap-5">
@@ -137,4 +138,10 @@ function ProductHead({ a }: { a: CatalogueAnalysis }): React.JSX.Element {
       </dl>
     </header>
   )
+}
+
+/** A category in the facts' strip, as the App Store draws it: its icon where the others have a value. */
+function GenreGlyph({ genre }: { genre: string }): React.JSX.Element {
+  const Icon = genreIcon(genreKey(genre))
+  return <Icon className="size-6" aria-hidden />
 }

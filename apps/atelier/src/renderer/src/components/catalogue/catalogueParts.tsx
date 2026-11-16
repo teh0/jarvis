@@ -5,7 +5,7 @@ import { t } from '../../../../shared/i18n'
 import type { CatalogueScreen } from '../../../../shared/catalogue'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
-import { Catalog } from '@/components/ui/icons'
+import { Catalog, type LucideIcon } from '@/components/ui/icons'
 import { Pressable } from '@/components/ui/pressable'
 import { rowStates } from '@/components/ui/row'
 import { SectionHeader } from '@/components/ui/section-header'
@@ -31,17 +31,18 @@ export function PhoneShot({ screen, alt = '', className }: { screen: CatalogueSc
 }
 
 /** A filter's chip, as a property of a project's head (overviewParts.tsx): its word on a hairline; on, the selection plate (the kit's `rowStates`). */
-export function FilterChip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }): React.JSX.Element {
+export function FilterChip({ on, onClick, icon: Icon, children }: { on: boolean; onClick: () => void; icon?: LucideIcon; children: React.ReactNode }): React.JSX.Element {
   return (
     <Pressable
       aria-pressed={on}
       onClick={onClick}
       className={cn(
-        'flex h-7 shrink-0 items-center rounded-control border px-2.5 text-xs whitespace-nowrap',
+        'flex h-7 shrink-0 items-center gap-1.5 rounded-control border px-2.5 text-xs whitespace-nowrap',
         rowStates(on),
         on ? 'border-strong' : 'border-subtle text-default hover:border-normal',
       )}
     >
+      {Icon && <Icon className="size-3.5 text-muted" aria-hidden />}
       {children}
     </Pressable>
   )

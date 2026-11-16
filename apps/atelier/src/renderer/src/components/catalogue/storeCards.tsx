@@ -1,7 +1,7 @@
 // The catalogue's cards, as a store lays them out: a paywall, an onboarding, an app, an onboarding's filmstrip.
 import { cn } from 'cn'
 import { t } from '../../../../shared/i18n'
-import { dayOf, ratingText, screensByFlow, type CatalogueAnalysis, type CatalogueGrid } from '../../../../shared/catalogue'
+import { dayOf, genreName, ratingText, screensByFlow, type CatalogueAnalysis, type CatalogueGrid } from '../../../../shared/catalogue'
 import { leadScreen, onboardingFacts, paywallFacts } from '../../../../shared/catalogueBrowse'
 import { PhoneShot, StoreIcon } from '@/components/catalogue/catalogueParts'
 import { Pressable } from '@/components/ui/pressable'
@@ -44,7 +44,7 @@ export function AppTile({ a, onOpen }: { a: CatalogueAnalysis; onOpen: OpenAt })
       <StoreIcon url={a.icon_url} size="md" />
       <span className="flex min-w-0 flex-col">
         <span className="truncate text-sm font-medium text-default">{a.name}</span>
-        <span className="truncate text-xs text-muted">{[a.category, ratingText(a.rating, a.ratings)].filter(Boolean).join(' · ')}</span>
+        <span className="truncate text-xs text-muted">{[a.category && genreName(a.category), ratingText(a.rating, a.ratings)].filter(Boolean).join(' · ')}</span>
         <span className="truncate text-xs text-faint">{[dayOf(a.captured_at), a.by_login && t('catalogue.by', { login: a.by_login })].filter(Boolean).join(' · ')}</span>
       </span>
     </Pressable>

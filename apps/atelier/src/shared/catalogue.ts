@@ -79,6 +79,13 @@ const label = (key: string): string | null => {
   const v = translate(fr, key)
   return v === key ? null : v
 }
+/** An App Store category as one word of the catalogue's messages: « Health & Fitness » → `health-and-fitness`. */
+export const genreKey = (genre: string): string =>
+  genre.toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+
+/** An App Store category in French, as the French store names it; one it doesn't list, as the store gave it. */
+export const genreName = (genre: string): string => label(`catalogue.genre.${genreKey(genre)}`) ?? genre
+
 /** A code the grids write: lowercase, words joined by dashes (`before-value`, `user-count`), not a number nor a quote. */
 const CODE = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/
 
