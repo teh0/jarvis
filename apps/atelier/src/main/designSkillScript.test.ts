@@ -2,15 +2,16 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { sourceLine } from '../shared/flowSource.js'
 import { tokensToCss } from './designTokens.js'
 
 /**
  * The design skill's script (skills/design/canvas.mjs): a session runs it in the project to write `tokens.css` and
- * check `canvas.json`. It ships with the skills, apart from the app, so it carries its own copy of the derivation:
- * kept equal to the one the canvas serves.
+ * check `canvas.json` and the diagrams. It ships with the skills, apart from the app, so it carries its own copy of the
+ * derivation and of the error line: kept equal to the canvas's and the flow view's.
  */
 const script = join(__dirname, '..', '..', '..', '..', 'skills', 'design', 'canvas.mjs')
-type Script = { tokensToCss: (d: unknown) => string; check: (project: string) => string[] }
+type Script = { tokensToCss: (d: unknown) => string; sourceLine: (s: string, n: number) => number; check: (project: string) => Promise<string[]> }
 const load = async (): Promise<Script> => (await import(/* @vite-ignore */ script)) as Script
 
 const tokens = {
@@ -37,7 +38,7 @@ describe('the design skill’s script', () => {
     writeFileSync(join(dir, 'tokens.json'), JSON.stringify(tokens))
     writeFileSync(join(dir, 'screens', 'home.html'), '<meta name="viewport" content="width=390"><link rel="stylesheet" href="../tokens.css"><img src="https://example.com/a.jpg"><img src="beach.jpg">')
     writeFileSync(join(dir, 'canvas.json'), JSON.stringify({ sections: [{ title: 'Écrans', frames: ['screens/home.html', 'screens/gone.html', '../x.html'] }, { title: 'Système', frames: [{ file: 'tokens.json' }, 'directions/tide/tokens.json'] }] }))
-    const problems = (await load()).check(project)
+    const problems = await (await load()).check(project)
     expect(readFileSync(join(dir, 'tokens.css'), 'utf8')).toBe(tokensToCss(tokens))
     expect(readFileSync(join(dir, 'directions', 'tide', 'tokens.css'), 'utf8')).toContain('--color-sea: #0a4d68;')
     expect(problems).toEqual([
@@ -45,6 +46,32 @@ describe('the design skill’s script', () => {
       "screens/home.html: beach.jpg doesn't exist",
       "canvas.json: screens/gone.html doesn't exist",
       'canvas.json: ../x.html is outside .jarvis/design/',
+    ])
+  })
+
+  it('reads the error line as the flow view does', async () => {
+    const src = '%% title: x\n\n%% task: y\nflowchart LR\n\n  a --> b\n  %% note\n  b --> ((\n'
+    for (const n of [1, 2, 3, 4]) expect((await load()).sourceLine(src, n)).toBe(sourceLine(src, n))
+  })
+
+  it('reads every diagram with Mermaid and holds the one numbering', async () => {
+    const project = mkdtempSync(join(tmpdir(), 'design-script-'))
+    const dir = join(project, '.jarvis', 'design')
+    for (const d of ['sitemap', 'flows', 'wireframes']) mkdirSync(join(dir, d), { recursive: true })
+    writeFileSync(join(dir, 'sitemap', 'sitemap.mmd'), '%% title: Plan\nflowchart LR\n  a["1.0 · Accueil"] --> b["1.1 · Fiche"]\n  class a,b screen\n')
+    writeFileSync(join(dir, 'flows', 'ok.mmd'), '%% title: Voir\nflowchart LR\n  a["1.0 · Accueil"] --> b["1.1 · Fiche"]\n  b -.-> e["1.1 · Introuvable"]\n  class a,b screen\n  class e state\n')
+    writeFileSync(join(dir, 'flows', 'bad.mmd'), 'flowchart LR\n  a["1.0 · Début"] --> c["1.2 · Panier"]\n  c --> d[oops\n  class a,c screen\n  classDef screen fill:#f00\n')
+    writeFileSync(join(dir, 'wireframes', '1-1-fiche.html'), '<meta name="viewport" content="width=390">')
+    writeFileSync(join(dir, 'wireframes', '2-0-profil.html'), '<meta name="viewport" content="width=390">')
+    writeFileSync(join(dir, 'canvas.json'), JSON.stringify({ sections: [{ title: 'Plan', frames: ['sitemap/sitemap.mmd', 'flows/ok.mmd'] }] }))
+    const problems = await (await load()).check(project)
+    expect(problems[0]).toMatch(/^flows\/bad\.mmd: Mermaid can't read it \(line 3\)/)
+    expect(problems.slice(1)).toEqual([
+      'flows/bad.mmd: no `%% title: …` on its first line: the flow view has no name for it',
+      "flows/bad.mmd: `classDef`: the look is Jarvis's, a file says only each node's kind",
+      'flows/bad.mmd: 1.0 is « Accueil » in the sitemap, « Début » here',
+      'flows/bad.mmd: 1.2 « Panier » is no screen of the sitemap',
+      'wireframes/2-0-profil.html: 2.0 is no screen of the sitemap',
     ])
   })
 })
