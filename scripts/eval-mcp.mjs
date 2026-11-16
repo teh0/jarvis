@@ -18,6 +18,7 @@ import { MAX_DISCUSSION_TITLE } from '../apps/atelier/src/shared/discussionTitle
 import { checkStep, leafSteps } from '../apps/atelier/src/shared/flowPaths.mjs'
 import { projectEnvFiles, readEnvFile } from '../apps/atelier/src/shared/envFile.mjs'
 import { build } from '../apps/atelier/node_modules/esbuild/lib/main.js'
+import { CATALOGUE_TOOLS } from '../apps/atelier/src/mcp/catalogue.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const CWD = process.argv[2]
@@ -27,13 +28,17 @@ mkdirSync(at('.eval'), { recursive: true })
 // RELEASES.md is Jarvis's, never the project's: out of git, as the runner keeps TICKET.md and MISSION.md.
 if (existsSync(at('.git/info'))) appendFileSync(at('.git/info/exclude'), '\nRELEASES.md\n')
 
+// A case's « Catalogue: », beside the project: the studio's catalogue as a stand-in, answered from that file. Without
+// it, the catalogue's tools are left out.
+const CATALOGUE = existsSync(`${CWD}.catalogue.json`) ? JSON.parse(readFileSync(`${CWD}.catalogue.json`, 'utf8')) : null
+
 /** The real tools, read from Jarvis's server: a literal array, evaluated as is, with the lists it names (the phone's
- * and the catalogue's left out: no case drives a phone or the hosted catalogue). */
+ * left out: no case drives a phone; the catalogue's only when the case gives one). */
 function realTools() {
   const src = readFileSync(join(ROOT, 'apps/atelier/src/mcp/server.mjs'), 'utf8')
   const start = src.indexOf('const TOOLS = [')
   const end = src.indexOf('\n]\n', start)
-  return new Function('ANSWERS', 'PREVIEWS', 'MAX_DISCUSSION_TITLE', 'PHONE_TOOLS', 'CATALOGUE_TOOLS', `return ${src.slice(start + 'const TOOLS = '.length, end + 2)}`)(ANSWERS, PREVIEWS, MAX_DISCUSSION_TITLE, [], [])
+  return new Function('ANSWERS', 'PREVIEWS', 'MAX_DISCUSSION_TITLE', 'PHONE_TOOLS', 'CATALOGUE_TOOLS', `return ${src.slice(start + 'const TOOLS = '.length, end + 2)}`)(ANSWERS, PREVIEWS, MAX_DISCUSSION_TITLE, [], CATALOGUE ? CATALOGUE_TOOLS : [])
 }
 
 /**
@@ -237,6 +242,26 @@ const flowText = (skill) => {
  * a bare environment — no secret was given. The session isn't Jarvis's: its tools would arrive in the next session.
  */
 let mcpTools = null
+/** catalogue_search and catalogue_analysis as the hosted catalogue answers them (apps/catalogue/src/server.mjs), from
+ * the case's analyses: each one whole, as catalogue_analysis returns it. */
+function catalogue(name, a) {
+  const all = CATALOGUE?.analyses ?? []
+  if (name === 'catalogue_analysis') {
+    const one = all.find((x) => x.id === Number(a.id))
+    return one ? JSON.stringify(one, null, 1) : "The catalogue didn't do it: No such analysis."
+  }
+  if (name !== 'catalogue_search') return 'Done.'
+  if (!a.tags?.length && !a.kind && !a.category && !a.q)
+    return JSON.stringify(all.map((x) => ({ id: x.app_id, name: x.name, seller: x.seller, category: x.category, icon_url: x.icon_url, rating: x.rating, ratings: x.ratings, analysis_id: x.id, version: x.version, captured_at: x.captured_at, by_login: x.by_login })), null, 1)
+  const has = (hay, needle) => String(hay ?? '').toLowerCase().includes(String(needle).toLowerCase())
+  const rows = all.flatMap((x) =>
+    x.grids
+      .filter((g) => (!a.tags?.length || a.tags.every((t) => g.tags.includes(String(t).toLowerCase()))) && (!a.kind || g.kind === a.kind) && (!a.category || has(x.category, a.category)) && (!a.q || has(`${x.name} ${JSON.stringify(g.summary)} ${x.market}`, a.q)))
+      .map((g) => ({ name: x.name, category: x.category, analysis_id: x.id, version: x.version, country: x.country, captured_at: x.captured_at, kind: g.kind, summary: g.summary, tags: g.tags })),
+  )
+  return rows.length ? JSON.stringify(rows, null, 1) : 'Nothing in the catalogue matches.'
+}
+
 async function mcpTool(op, a) {
   if (!mcpTools) {
     const outfile = `${CWD}.mcptools.mjs`
@@ -270,6 +295,7 @@ async function mcpTool(op, a) {
 }
 
 function call(name, a) {
+  if (name.startsWith('catalogue_')) return catalogue(name, a)
   switch (name) {
     case 'ticket_read': {
       // A mission's ticket, by its id (« LAR-2 » is ticket 2 here): its file and its plan's.
