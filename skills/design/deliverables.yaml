@@ -31,13 +31,13 @@ phases:
       - id: sitemap
         name: Architecture de l'information
         paths: [sitemap/]
-        support: html
+        support: mermaid
         skill: design-sitemap
         what: The product's sections and screens as a tree, with what each holds and how they are reached.
       - id: flows
         name: User flows
         paths: [flows/]
-        support: html
+        support: mermaid
         skill: design-flows
         what: The key tasks as diagrams of screens, choices and outcomes, from entry to done.
       - id: wireframes

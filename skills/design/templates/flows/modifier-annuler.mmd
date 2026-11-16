@@ -1,0 +1,39 @@
+%% title: Modifier ou annuler
+%% task: Modifier ou annuler une nuit réservée
+%% who: La même, trois jours avant : la météo tourne, un ami se désiste ou la
+%%   boucle change.
+%% success: Le gardien voit la nouvelle date ou la place rendue ; elle sait,
+%%   avant de confirmer, ce qu’elle récupère.
+flowchart LR
+  %% Entries.
+  nuits([Mes nuits<br/><small>Réservations, 2.0</small>]) --> resa
+  rappel([Rappel à J-3<br/><small>notification</small>]) --> resa
+
+  resa["2.1 · Réservation<br/><small>Refuge, date, 2 pers., 116 € payés</small>"] -->|Gérer| quoi{Que<br/>changer ?}
+
+  %% Change the date or the party.
+  quoi -->|Modifier| modif["2.3 · Modifier<br/><small>Autre date ou autre nombre de personnes</small>"]
+  modif -->|Vérifier| place{Place<br/>ce jour-là ?}
+  place -->|oui| prix{Le prix<br/>change ?}
+  prix -->|plus cher| paie["1.5 · Paiement<br/><small>La différence seulement</small>"]
+  paie -->|Payer 29 €| modifiee([Nuit modifiée<br/><small>nouveau billet</small>])
+  prix -.->|moins cher| ecart["Écart remboursé<br/><small>Sur la même carte, sous 5 jours</small>"]
+  ecart -.-> modifiee
+  place -.->|non| complet["2.3 · Date complète<br/><small>Les dates libres juste autour</small>"]
+  complet -.->|Autre date| modif
+
+  %% Cancel.
+  quoi -->|Annuler| annul["2.4 · Annuler<br/><small>Le montant rendu, dit avant</small>"]
+  annul -->|Annuler la nuit| sur{Confirme ?}
+  sur -.->|non| garde([Nuit gardée<br/><small>rien ne change</small>])
+  sur -->|oui| delai{Plus de<br/>3 jours ?}
+  delai -->|oui| plein["Remboursé : 116 €<br/><small>En entier, place rendue au gardien</small>"]
+  delai -.->|non| moitie["Remboursé : 58 €<br/><small>La moitié, place rendue au gardien</small>"]
+  plein --> annulee([Nuit annulée<br/><small>e-mail, billet retiré</small>])
+  moitie -.-> annulee
+
+  class nuits,rappel entry
+  class resa,modif,paie,annul screen
+  class complet state
+  class ecart,plein,moitie system
+  class modifiee,garde,annulee finish
