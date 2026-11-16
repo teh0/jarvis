@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { boundsOf, buildCanvas, defaultSize, frameUrl, kindOf, type AssetFile } from './canvas.js'
+import { boundsOf, buildCanvas, defaultSize, frameUrl, kindOf, readManifest, type AssetFile } from './canvas.js'
 import { GAP } from './canvasLayout.js'
 
 const files: AssetFile[] = [
@@ -28,12 +28,35 @@ describe('the design canvas', () => {
     expect(defaultSize('video')).toEqual({ width: 960, height: 540 })
   })
 
-  it('without a manifest, shows every asset in one untitled section, sorted', () => {
+  it('without a manifest, shows the assets one section per folder, the root first and untitled, each sorted', () => {
     const c = buildCanvas(null, files)
     expect(c.declared).toBe(false)
-    expect(c.sections).toHaveLength(1)
-    expect(c.sections[0].title).toBe('')
-    expect(c.sections[0].frames.map((f) => f.file)).toEqual(['moodboard/a.jpg', 'notes.md', 'screens/home.html', 'screens/pay.html', 'tokens.json'])
+    expect(c.sections.map((s) => [s.title, s.frames.map((f) => f.file)])).toEqual([
+      ['', ['notes.md', 'tokens.json']],
+      ['moodboard', ['moodboard/a.jpg']],
+      ['screens', ['screens/home.html', 'screens/pay.html']],
+    ])
+  })
+
+  it('draws a scope alone: its files by folder, or the manifest sections that are its own', () => {
+    const screens = { id: 'mockups', owns: (f: string) => f.startsWith('screens/'), folder: () => '' }
+    expect(buildCanvas(null, files, 0, 1.6, screens).sections.map((s) => s.frames.map((f) => f.file))).toEqual([['screens/home.html', 'screens/pay.html']])
+    const m = manifest({ sections: [
+      { title: 'Mood', frames: ['moodboard/a.jpg'] },
+      { title: 'Flow', frames: ['screens/pay.html'] },
+      { title: 'Named', deliverable: 'mockups', frames: ['notes.md'] },
+    ] })
+    expect(buildCanvas(m, files, 0, 1.6, screens).sections.map((s) => s.title)).toEqual(['Flow', 'Named'])
+    // No section of its own: its files, by folder.
+    const mood = { id: 'moodboard', owns: (f: string) => f.startsWith('moodboard/'), folder: () => 'world' }
+    expect(buildCanvas(manifest({ sections: [{ title: 'Flow', frames: ['screens/pay.html'] }] }), files, 0, 1.6, mood).sections.map((s) => s.title)).toEqual(['world'])
+  })
+
+  it('reads the deliverables a manifest declares skipped, with or without sections', () => {
+    expect(readManifest(manifest({ deliverables: { logo: { status: 'skipped', why: 'an existing brand' }, persona: { status: 'done' } } }))).toEqual({
+      sections: [],
+      skipped: { logo: { why: 'an existing brand' } },
+    })
   })
 
   it('follows the manifest: free sections, frames in order, titles, notes, sizes, a string as a file', () => {
@@ -68,7 +91,7 @@ describe('the design canvas', () => {
       const c = buildCanvas(bad, files)
       expect(c.error).toMatch(/JSON|sections/)
       expect(c.declared).toBe(false)
-      expect(c.sections[0].frames.length).toBe(5)
+      expect(c.sections.flatMap((s) => s.frames).length).toBe(5)
     }
   })
 
@@ -108,7 +131,7 @@ describe('the design canvas', () => {
 
   it('stamps a page with what it reads beside it, an image with itself', () => {
     const c = buildCanvas(null, files, 99)
-    const by = Object.fromEntries(c.sections[0].frames.map((f) => [f.file, f.stamp]))
+    const by = Object.fromEntries(c.sections.flatMap((s) => s.frames).map((f) => [f.file, f.stamp]))
     expect(by['screens/home.html']).toBe('10-99')
     expect(by['moodboard/a.jpg']).toBe('12')
   })

@@ -12,7 +12,7 @@ import { CanvasFrame } from './canvasFrame'
 import { useSnapshots } from './useSnapshots'
 import './canvas.css'
 
-/** Where each project's canvas was left, for this launch: coming back to it lands where the person was. */
+/** Where each project's canvases were left, one per deliverable, for this launch: coming back to one lands where the person was. */
 const CAMERAS = new Map<string, Camera>()
 /** How long the camera must be still before live pages come back. */
 const REST = 160
@@ -24,11 +24,12 @@ const reduced = (): boolean => window.matchMedia('(prefers-reduced-motion: reduc
  * drag anywhere pans (space or the middle button too). A click on a frame chooses it and opens it beside, where it is
  * interactive; a double click comes close to it; a section's title brings the whole section in view.
  */
-export function CanvasView({ slug, canvas, onOpen }: { slug: string; canvas: DesignCanvas; onOpen: (f: Frame) => void }): React.JSX.Element {
+export function CanvasView({ slug, room, canvas, onOpen }: { slug: string; room: string; canvas: DesignCanvas; onOpen: (f: Frame) => void }): React.JSX.Element {
+  const where = `${slug}#${room}`
   const root = useRef<HTMLDivElement | null>(null)
   const world = useRef<HTMLDivElement | null>(null)
   const zoomText = useRef<HTMLSpanElement | null>(null)
-  const cam = useRef<Camera>(CAMERAS.get(slug) ?? { x: 0, y: 0, z: 1 })
+  const cam = useRef<Camera>(CAMERAS.get(where) ?? { x: 0, y: 0, z: 1 })
   const view = useRef({ width: 0, height: 0 })
   const [live, setLive] = useState<string[]>([])
   const [selected, setSelected] = useState<string | null>(null)
@@ -56,11 +57,11 @@ export function CanvasView({ slug, canvas, onOpen }: { slug: string; canvas: Des
 
   const rest = useCallback(() => {
     root.current?.classList.remove('canvas-moving')
-    CAMERAS.set(slug, cam.current)
+    CAMERAS.set(where, cam.current)
     const { frames: all, selected: chosen } = latest.current
     const next = pickLive(all.filter((f) => (f.kind === 'html' || f.kind === 'tokens') && !f.missing), cam.current, view.current, chosen)
     setLive((was) => (was.length === next.length && was.every((id, i) => id === next[i]) ? was : next))
-  }, [slug])
+  }, [where])
 
   /** The camera moved: drawn at the next frame of the screen, the live pages back once it rests. */
   const move = useCallback(
@@ -113,7 +114,7 @@ export function CanvasView({ slug, canvas, onOpen }: { slug: string; canvas: Des
     ro.observe(el)
     return () => ro.disconnect()
   }, [move])
-  const placed = useRef(CAMERAS.has(slug))
+  const placed = useRef(CAMERAS.has(where))
   useLayoutEffect(() => {
     if (!placed.current && bounds && view.current.width > 0) {
       placed.current = true

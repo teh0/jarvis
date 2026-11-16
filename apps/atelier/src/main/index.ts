@@ -23,7 +23,7 @@ import {
 import type { Ask, RunRow, TicketRow } from '../shared/entities.js'
 import { termTicket, TICKET } from '../shared/entities.js'
 import { browserServer, startJarvisBrowser } from './jarvisBrowser.js'
-import { designResponse, fileStamp, readCanvas, sheetFile } from './designCanvas.js'
+import { designResponse, fileStamp, readCanvas, readDesignIndex, sheetFile } from './designCanvas.js'
 import { SHEET_VERSION } from './tokenSheet.js'
 import { snapshot, snapshotResponse } from './designSnapshot.js'
 import { frameUrl, type CanvasFrame } from '../shared/canvas.js'
@@ -1369,7 +1369,8 @@ app.whenReady().then(() => {
     void w.loadURL(url).catch(() => undefined)
   })
   /** The design canvas (docs/design/canvas.md): what `.jarvis/design/` holds, drawn; a page as a picture; the token sheet as a file. */
-  ipcMain.handle('design:canvas', (_e, project: string, aspect?: number) => readCanvas(project, typeof aspect === 'number' && aspect > 0.2 && aspect < 8 ? aspect : undefined))
+  ipcMain.handle('design:canvas', (_e, project: string, deliverable: string, aspect?: number) => readCanvas(project, String(deliverable), typeof aspect === 'number' && aspect > 0.2 && aspect < 8 ? aspect : undefined))
+  ipcMain.handle('design:index', (_e, project: string) => readDesignIndex(project))
   ipcMain.handle('design:snapshot', (_e, slug: string, f: Pick<CanvasFrame, 'file' | 'kind' | 'stamp' | 'width' | 'height'>) => snapshot(app.getPath('userData'), frameUrl(slug, f), f.width, f.height, f.kind === 'tokens' ? `${f.stamp}-sheet${SHEET_VERSION}` : f.stamp))
   ipcMain.handle('design:sheet', (_e, project: string, file: string) => sheetFile(project, file, app.getPath('userData')))
   /** A page of a project shown in the browser panel: its stamp, so the panel loads it again when it changes. */

@@ -154,7 +154,19 @@
   },
   "canvas": {
     "loading": "Lecture de .jarvis/design…",
-    "empty": "Rien encore dans .jarvis/design/. Les pages, images et tokens qu’une session de design y pose s’affichent ici.",
+    "index": {
+      "progress": "{{done}} sur {{total}} livrables faits",
+      "state": { "todo": "À faire", "wip": "En cours", "done": "Fait", "skipped": "Écarté" },
+      "files_one": "{{count}} fichier",
+      "files_other": "{{count}} fichiers",
+      "aside": "Hors livrables",
+      "notes": "Notes",
+      "others": "Autres",
+      "invalid": "canvas.json ne se lit pas : {{error}}",
+      "nothing": "Rien encore pour ce livrable. Les pages, images et tokens qu’une session de design y pose s’affichent ici.",
+      "skipped": "Ce livrable est écarté pour ce projet.",
+      "skippedWhy": "Écarté pour ce projet : {{why}}"
+    },
     "invalid": "canvas.json ne se lit pas : {{error}}. Tous les fichiers sont affichés en attendant.",
     "problems_one": "{{count}} entrée de canvas.json ignorée",
     "problems_other": "{{count}} entrées de canvas.json ignorées",

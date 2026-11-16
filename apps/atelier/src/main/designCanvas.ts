@@ -1,8 +1,12 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync, openSync, readSync, closeSync } from 'node:fs'
+import { execFile } from 'node:child_process'
+import { promisify } from 'node:util'
 import { createHash } from 'node:crypto'
 import { basename, dirname, extname, join, relative, resolve, sep } from 'node:path'
-import { buildCanvas, kindOf, type AssetFile, type DesignCanvas } from '../shared/canvas.js'
+import { buildCanvas, kindOf, readManifest, type AssetFile, type DesignCanvas } from '../shared/canvas.js'
+import { designIndex, dirtyPaths, parseRegistry, scopeOf, type DesignIndex, type Phase } from '../shared/designDeliverables.js'
 import { declaredProjects } from './db.js'
+import { pluginDir } from './plugin.js'
 import { githubSlug } from './projects.js'
 import { imageSize, pageSize } from './assetSize.js'
 import { tokensToCss } from './designTokens.js'
@@ -52,8 +56,8 @@ function walk(dir: string): { path: string; mtime: number }[] {
   return out
 }
 
-/** What `.jarvis/design/` holds, drawn to fill a view of `aspect`: the manifest's sections, or every asset in one. */
-export function readCanvas(project: string, aspect?: number): DesignCanvas {
+/** What the folder holds, read once for the index or a canvas: every file, the drawable ones with their size, the notes' text. */
+function gather(project: string): { files: AssetFile[]; assets: AssetFile[]; notes: Record<string, string>; deps: number; manifest: string | null } {
   const dir = dirOf(project)
   const files = walk(dir)
   const assets: AssetFile[] = []
@@ -83,7 +87,46 @@ export function readCanvas(project: string, aspect?: number): DesignCanvas {
   } catch {
     text = null
   }
-  return { ...buildCanvas(text, assets, deps, aspect), notes }
+  return { files, assets, notes, deps, manifest: text }
+}
+
+/** The design deliverables Jarvis's skills declare (skills/design/deliverables.yaml); none without the plugin. */
+function registry(): Phase[] {
+  const dir = pluginDir()
+  const file = dir ? join(dir, 'skills', 'design', 'deliverables.yaml') : ''
+  try {
+    return file && existsSync(file) ? parseRegistry(readFileSync(file, 'utf8')) : []
+  } catch {
+    return []
+  }
+}
+
+/** One deliverable of `.jarvis/design/` drawn to fill a view of `aspect`: the manifest's sections that are its own, or its files by folder. */
+export function readCanvas(project: string, deliverable: string, aspect?: number): DesignCanvas {
+  const { assets, notes, deps, manifest } = gather(project)
+  return { ...buildCanvas(manifest, assets, deps, aspect, scopeOf(registry(), deliverable)), notes }
+}
+
+const run = promisify(execFile)
+/** Reading git never writes in passing (repo.ts): the watcher would wake on Jarvis's own reads. */
+const git = async (cwd: string, args: string[]): Promise<string> =>
+  (await run('git', args, { cwd, maxBuffer: 8 * 1024 * 1024, env: { ...process.env, GIT_OPTIONAL_LOCKS: '0' } })).stdout
+
+/** What `.jarvis/design/` holds, per deliverable: the index the Design page opens on. Outside a git repo, nothing reads as changed. */
+export async function readDesignIndex(project: string): Promise<DesignIndex> {
+  const { files, assets, deps, manifest } = gather(project)
+  const byPath = new Map(assets.map((a) => [a.path, a]))
+  let dirty = new Set<string>()
+  try {
+    const dir = dirOf(project)
+    const prefix = (await git(dir, ['rev-parse', '--show-prefix'])).trim()
+    dirty = dirtyPaths(await git(dir, ['status', '--porcelain', '-z', '-uall', '--', '.']), prefix)
+  } catch {
+    // not a repo, or no folder yet
+  }
+  const read = manifest === null ? { skipped: {} } : readManifest(manifest)
+  const index = designIndex(registry(), files.map((f) => byPath.get(f.path) ?? f), dirty, 'skipped' in read ? read.skipped : {}, deps)
+  return 'error' in read ? { ...index, error: read.error } : index
 }
 
 const TYPES: Record<string, string> = {

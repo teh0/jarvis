@@ -1,7 +1,8 @@
 /**
  * The design canvas (docs/design/canvas.md): what a session put in `.jarvis/design/`, drawn as frames on one surface.
  * The session declares, the screen draws: `canvas.json` names free sections, each with its frames in order; without
- * it, every asset of the folder shows in one section. Pure: main reads the folder, this reads the facts.
+ * them, the folder's assets show one section per folder. Drawn for one deliverable at a time (`CanvasScope`). Pure:
+ * main reads the folder, this reads the facts.
  */
 
 import { layout, type Draft, type DraftSection } from './canvasLayout.js'
@@ -80,8 +81,24 @@ const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
 /** A path that stays in the folder: no absolute path, no way up. */
 const inside = (file: string): boolean => !file.startsWith('/') && !file.split(/[\\/]/).includes('..')
 
-/** The facts main gathered, drawn: the manifest when there is one and it reads, the folder otherwise. */
-export function buildCanvas(manifest: string | null, files: AssetFile[], deps = 0, aspect?: number): Canvas {
+/**
+ * What a canvas draws of the folder: a deliverable's files (shared/designDeliverables.ts), and the title of the section
+ * a file falls in when no manifest section is its own — its folder, said from the deliverable's.
+ */
+export type CanvasScope = { id: string; owns: (file: string) => boolean; folder: (file: string) => string }
+
+/** The whole folder, each file under its own folder. */
+const EVERYTHING: CanvasScope = { id: '', owns: () => true, folder: (file) => file.split('/').slice(0, -1).join('/') }
+
+/** What a frame's address changes with: a page or a token sheet with what it reads beside it (tokens.css, images), the rest with itself. */
+export const stampOf = (kind: FrameKind, mtime: number, deps: number): string => (kind === 'html' || kind === 'tokens' ? `${mtime}-${deps}` : String(mtime))
+
+/**
+ * The facts main gathered, drawn for `scope`: the manifest's sections that are the deliverable's — named by their
+ * `deliverable`, else by their first frame's folder — when there are some, else the deliverable's files, one section
+ * per folder, files sorted. A manifest that doesn't read is said, the folder shown meanwhile.
+ */
+export function buildCanvas(manifest: string | null, files: AssetFile[], deps = 0, aspect?: number, scope: CanvasScope = EVERYTHING): Canvas {
   const byPath = new Map(files.map((f) => [f.path, f]))
   const frame = (file: string, id: string, extra: { title?: string; note?: string; width?: number; height?: number; at?: { x: number; y: number } }): Draft | null => {
     const kind = kindOf(file)
@@ -89,18 +106,33 @@ export function buildCanvas(manifest: string | null, files: AssetFile[], deps = 
     const found = byPath.get(file)
     const own = defaultSize(kind, found?.natural)
     // A page reads what lies beside it (tokens.css, images): it changes with them too.
-    const stamp = found ? (kind === 'html' || kind === 'tokens' ? `${found.mtime}-${deps}` : String(found.mtime)) : 'missing'
+    const stamp = found ? stampOf(kind, found.mtime, deps) : 'missing'
     return { id, file, kind, title: extra.title ?? file.split('/').pop()!, note: extra.note, width: extra.width ?? own.width, height: extra.height ?? own.height, missing: !found, stamp, at: extra.at }
   }
-  const fromFolder = (): DraftSection[] => [
-    { title: '', frames: [...files].sort((a, b) => a.path.localeCompare(b.path)).flatMap((f, i) => frame(f.path, `0:${i}:${f.path}`, {}) ?? []) },
-  ]
+  const fromFolder = (): DraftSection[] => {
+    const folders = new Map<string, Draft[]>()
+    files
+      .filter((f) => scope.owns(f.path))
+      .sort((a, b) => a.path.localeCompare(b.path))
+      .forEach((f, i) => {
+        const made = frame(f.path, `0:${i}:${f.path}`, {})
+        if (made) folders.set(scope.folder(f.path), [...(folders.get(scope.folder(f.path)) ?? []), made])
+      })
+    // The deliverable's own folder first, untitled; its sub-folders after, each under its name.
+    return [...folders].sort(([a], [b]) => (a === '' ? -1 : b === '' ? 1 : a.localeCompare(b))).map(([title, frames]) => ({ title, frames }))
+  }
 
   if (manifest === null) return { sections: layout(fromFolder(), aspect), declared: false, problems: [] }
   const read = readManifest(manifest)
   if ('error' in read) return { sections: layout(fromFolder(), aspect), declared: false, error: read.error, problems: [] }
+  const firstFile = (s: ManifestSection): string | undefined => {
+    const f = s.frames[0]
+    return typeof f === 'string' ? f : isObject(f) ? str(f.file) : undefined
+  }
+  const mine = read.sections.filter((s) => (s.deliverable ? s.deliverable === scope.id || scope === EVERYTHING : scope.owns(firstFile(s)?.replace(/^\.\//, '') ?? '')))
+  if (mine.length === 0) return { sections: layout(fromFolder(), aspect), declared: false, problems: [] }
   const problems: string[] = []
-  const sections = read.sections.map((s, si): DraftSection => {
+  const sections = mine.map((s, si): DraftSection => {
     const frames = s.frames.flatMap((f, fi): Draft[] => {
       const entry = typeof f === 'string' ? { file: f } : f
       if (!isObject(entry) || !str(entry.file)) {
@@ -129,23 +161,33 @@ export function buildCanvas(manifest: string | null, files: AssetFile[], deps = 
   return { sections: layout(sections, aspect), declared: true, problems }
 }
 
-type ManifestSection = { title: string; note?: string; width?: number; height?: number; at?: { x: number; y: number }; frames: unknown[] }
+type ManifestSection = { title: string; note?: string; deliverable?: string; width?: number; height?: number; at?: { x: number; y: number }; frames: unknown[] }
 
-/** `canvas.json` read: its sections, or why it can't be. Unknown fields are left alone. */
-export function readManifest(text: string): { sections: ManifestSection[] } | { error: string } {
+/** A deliverable the session declared it leaves out, and why. */
+export type Skip = { why?: string }
+
+/**
+ * `canvas.json` read: its sections, the deliverables declared skipped, or why it can't be. Without `sections`, the
+ * folder is laid out alone; unknown fields are left alone.
+ */
+export function readManifest(text: string): { sections: ManifestSection[]; skipped: Record<string, Skip> } | { error: string } {
   let data: unknown
   try {
     data = JSON.parse(text)
   } catch (e) {
     return { error: `not valid JSON (${(e as Error).message})` }
   }
-  if (!isObject(data) || !Array.isArray(data.sections)) return { error: 'no "sections" array' }
+  if (!isObject(data) || (data.sections !== undefined && !Array.isArray(data.sections))) return { error: 'no "sections" array' }
+  const skipped: Record<string, Skip> = {}
+  if (isObject(data.deliverables))
+    for (const [id, d] of Object.entries(data.deliverables)) if (isObject(d) && d.status === 'skipped') skipped[id] = { why: str(d.why) }
   return {
-    sections: data.sections.flatMap((s, i): ManifestSection[] => {
+    skipped,
+    sections: ((data.sections ?? []) as unknown[]).flatMap((s, i): ManifestSection[] => {
       if (!isObject(s)) return []
       const x = num(s.x)
       const y = num(s.y)
-      return [{ title: str(s.title) ?? `Section ${i + 1}`, note: str(s.note), width: size(s.width), height: size(s.height), at: x !== undefined && y !== undefined ? { x, y } : undefined, frames: Array.isArray(s.frames) ? s.frames : [] }]
+      return [{ title: str(s.title) ?? `Section ${i + 1}`, note: str(s.note), deliverable: str(s.deliverable), width: size(s.width), height: size(s.height), at: x !== undefined && y !== undefined ? { x, y } : undefined, frames: Array.isArray(s.frames) ? s.frames : [] }]
     }),
   }
 }

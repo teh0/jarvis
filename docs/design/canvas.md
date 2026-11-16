@@ -2,7 +2,24 @@
 
 What a session writes in a project's `.jarvis/design/` so Jarvis's Design page draws it on its canvas. The session
 declares, the screen draws: nothing here is required but the files themselves, and the canvas updates as they land.
-Code: `apps/atelier/src/shared/canvas.ts` (the manifest, the layout), `src/main/designTokens.ts` (the tokens).
+Code: `apps/atelier/src/shared/canvas.ts` (the manifest, the layout), `src/shared/designDeliverables.ts` (the
+deliverables), `src/main/designTokens.ts` (the tokens).
+
+## The deliverables
+
+The Design page opens on an index of the project's design deliverables, done or not, in their phases. They are
+declared in `skills/design/deliverables.yaml` — each its id, its French name, its place in `.jarvis/design/` (`paths`:
+a folder ends with `/`), its support and its skill `design-<id>`. A deliverable added there, with its skill, shows on
+the page: Jarvis holds no list of its own.
+
+- A file belongs to the deliverable whose path it is under (`moodboard/world/a.jpg` → `moodboard`). A Markdown note at
+  the root (`design.md`, `brand.md`…: the written decisions) goes to « Notes »; any other file to « Autres », so nothing
+  disappears. `canvas.json` and `tokens.css` belong to none.
+- A deliverable's state: `todo` without a file; `wip` while one of its files is changed or new for git; `done` when
+  all are committed (outside a git repo: `done`); `skipped` when the session declared it left out and none of its files
+  is there — files there say what it is.
+- Its picture on the index: its first page, image or token sheet, by path.
+- A click opens it alone on the canvas: its files only, laid out as below.
 
 ## What the canvas draws
 
@@ -20,7 +37,9 @@ Stylesheets, scripts, fonts, `canvas.json` are not drawn; a page reads them besi
 
 ## `canvas.json`
 
-Optional. Without it, every drawable file shows in one section, sorted by path.
+Optional. Without it, a deliverable's drawable files show one section per folder, sorted by path: its own folder
+first and untitled, each sub-folder after under its name (`moodboard/world`, `moodboard/screens` → « world »,
+« screens »), never one mosaic.
 
 ```json
 {
@@ -36,8 +55,11 @@ Optional. Without it, every drawable file shows in one section, sorted by path.
         { "file": "screens/03-detail.html", "x": 0, "y": 1100 }
       ]
     },
-    { "title": "System", "frames": [{ "file": "tokens.json", "title": "Tokens" }] }
-  ]
+    { "title": "System", "deliverable": "tokens", "frames": [{ "file": "tokens.json", "title": "Tokens" }] }
+  ],
+  "deliverables": {
+    "persona": { "status": "skipped", "why": "One user: the team itself" }
+  }
 }
 ```
 
@@ -46,6 +68,10 @@ Optional. Without it, every drawable file shows in one section, sorted by path.
 - A frame: a path from `.jarvis/design/`, or `{ file, title?, note?, width?, height?, x?, y? }` in CSS px. Without
   `x`/`y` frames flow in a row that wraps, sections stack as bands; with them, from the section's corner under its
   title.
+- A section belongs to the deliverable its `deliverable` names, else to the one its first frame's file is under. A
+  deliverable with sections of its own is drawn from them; without, from its files by folder.
+- `deliverables`: a deliverable left out for this project, `{ "status": "skipped", "why": "…" }`, its why shown on the
+  index. `sections` may be absent: only skips declared.
 - Unknown fields are ignored. A file named but absent shows as a missing frame. An entry without `file`, outside the
   folder or of a kind the canvas doesn't draw is skipped and counted on screen. A manifest that doesn't parse is said
   on screen, the folder shown meanwhile.
