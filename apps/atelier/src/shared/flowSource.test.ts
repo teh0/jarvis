@@ -4,8 +4,8 @@ import { describe, expect, it } from 'vitest'
 import { kindOf } from './canvas'
 import { flowContext, flowCounts, flowNodes, linesOf, nodeAt, sourceLine } from './flowSource'
 
-const TEMPLATES = join(__dirname, '../../../../skills/design/templates')
-const reserver = readFileSync(join(TEMPLATES, 'flows/reserver.mmd'), 'utf8')
+const TEMPLATES = join(__dirname, '../../../../skills/design-flows/templates')
+const reserver = readFileSync(join(TEMPLATES, 'reserver.mmd'), 'utf8')
 
 describe('flowContext', () => {
   it('reads the leading block, a value going on over its indented lines', () => {
