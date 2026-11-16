@@ -209,7 +209,8 @@ for (const r of results) console.log(`${r.pass ? '✓' : '✗'} ${r.n}. ${r.titl
 const passed = results.filter((r) => r.pass).length
 console.log(`${passed}/${results.length} passed`)
 
-const report = join(tmpdir(), `eval-${skill}${baseline ? '-baseline' : ''}-${Date.now()}.md`)
+// Unique per run: several cases of one skill may run at once, each in its own process.
+const report = join(tmpdir(), `eval-${skill}${baseline ? '-baseline' : ''}${only ? `-case${only}` : ''}-${Date.now()}-${process.pid}.md`)
 writeFileSync(
   report,
   results
