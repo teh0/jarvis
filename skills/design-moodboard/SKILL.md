@@ -14,8 +14,8 @@ Before your first page: [common.md](../design/common.md), the rules every design
 
 ## Your bounds
 
-You make the moodboard only. No direction, token, logo or screen: say what comes next and stop. A direction already
-decided (a brand guide, a validated design, the code): the moodboard dresses it, it never reopens it.
+The moodboard only: no direction, token, logo or screen. A direction already decided (a brand guide, a validated
+design, the code): the moodboard dresses it, never reopens it.
 
 ## 1. Read, then ask
 
@@ -78,3 +78,4 @@ The board, the feel's words, what was set aside or left « À compléter ». In 
 | "Links and swatches are enough, no need to copy images" | A link can vanish and nobody judges a world from a URL. Download, look, place. |
 | "Three territories with palettes will help them choose" | That's the directions' work. The moodboard is one world in photographs. |
 | "There aren't enough good free images" | No licence is needed for an internal reference. Take them where they are, source kept. |
+| "The site is blocked, the category's screens are « À compléter »" | Store pages and galleries show the same screens. Take them there. |
