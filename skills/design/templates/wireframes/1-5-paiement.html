@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390, height=844">
+<title>1.5 Paiement</title>
+<link rel="stylesheet" href="wireframe.css">
+<style>
+.recap { margin: 6px 16px 0; padding: 14px; display: grid; grid-template-columns: 56px 1fr; column-gap: 12px; }
+.recap .img { width: 56px; height: 56px; border-radius: 8px; padding: 0; }
+.recap b { font: 600 16px/1.25 var(--sans); }
+.lines { margin: 14px 16px 0; }
+.lines .row { font-size: 15px; padding: 10px 0; }
+.lines .row.total { font: 600 18px/1.2 var(--sans); border-bottom: 0; }
+.pay { padding: 18px 16px 0; }
+.lab { font: 600 13px/1 var(--sans); color: var(--ink-2); margin-bottom: 8px; }
+.or { display: flex; align-items: center; gap: 10px; margin: 14px 0; color: var(--ink-2); font-size: 13px; }
+.or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.field { height: 48px; border: 1px solid var(--line); border-radius: 10px; display: flex; align-items: center; padding: 0 14px; color: var(--ink-3); font-size: 16px; margin-bottom: 8px; }
+.tog { width: 51px; height: 31px; border-radius: 16px; background: var(--fill); position: relative; flex: none; }
+.tog::after { content: ""; position: absolute; left: 2px; top: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+.two { display: grid; grid-template-columns: 1fr 1fr; column-gap: 8px; }
+</style>
+</head>
+<body>
+<div class="status"><span>9:41</span><span><i style="width:17px"></i><i style="width:24px"></i></span></div>
+<div class="nav"><span class="circle"><svg width="10" height="16" viewBox="0 0 10 16" fill="none" stroke="#1d1d1d" stroke-width="2"><path d="M8 2 2 8l6 6"/></svg></span><h1>Paiement</h1><span></span></div>
+<div class="recap box"><div class="img"></div><div><b>Refuge de l'Alpe</b><div class="cap">Sam. 20 → dim. 21 juin · 2 personnes<br>Demi-pension, dortoir</div></div></div>
+<div class="lines">
+  <div class="row"><span>2 × demi-pension</span><span>116,00 €</span></div>
+  <div class="row"><span>Taxe de séjour</span><span>incluse</span></div>
+  <div class="row total"><span>À payer</span><span>116,00 €</span></div>
+</div>
+<div class="pay">
+  <div class="btn"><span class="ico" style="background:#fff;width:16px;height:18px;border-radius:5px"></span>Payer avec Apple Pay</div>
+  <div class="or">ou par carte</div>
+  <div class="field">Numéro de carte</div>
+  <div class="two"><div class="field">MM / AA</div><div class="field">CVC</div></div>
+  <div class="row" style="border:0;padding-top:6px"><span style="font-size:15px">Garder la carte pour la prochaine nuit</span><span class="tog"></span></div>
+</div>
+<div class="bottom">
+  <div class="btn ghost">Payer 116,00 €</div>
+  <div class="cap">Annulation gratuite jusqu'au mercredi 17 juin</div>
+</div>
+</body>
+</html>

@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<!-- Board size: 1600 × 1000: one flow's wireframes in order, 4 to 6 screens. Keep it. -->
+<meta name="viewport" content="width=1600, height=1000">
+<title>Maquettes fil de fer — réserver</title>
+<style>
+/* ---------- Board chrome: neutral on purpose. Never restyle it per project. ---------- */
+:root {
+  --board-ground: #ffffff;
+  --board-ink: #0b0b0b;
+  --board-grey: #6e6e6e;
+  --board-rule: #e3e3e3;
+  --board-sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --board-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  /* SLOT accent: the ONE colour of the board — the product's primary, on the notes' markers and the
+     touched elements only. The screens themselves stay grey. */
+  --accent: #ffd400;
+  --accent-ink: #0d0e10;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1600px; height: 1000px; overflow: hidden; }
+body {
+  background: var(--board-ground); color: var(--board-ink);
+  font: 400 12px/1.35 var(--board-sans); -webkit-font-smoothing: antialiased;
+  padding: 32px 40px; display: grid; grid-template-rows: auto auto 1fr auto; row-gap: 18px;
+}
+.num { font-family: var(--board-mono); font-size: 11px; }
+header { display: grid; grid-template-columns: 4fr 5fr 3fr 3fr; column-gap: 10px; align-items: baseline; padding-bottom: 12px; border-bottom: 1px solid var(--board-rule); }
+header b { font-weight: 600; font-size: 13px; }
+header span { color: var(--board-grey); }
+header .r { text-align: right; }
+
+.lead { display: grid; grid-template-columns: 6fr 5fr 5fr; column-gap: 28px; align-items: end; }
+.lead h1 { font: 600 26px/1.05 var(--board-sans); letter-spacing: -0.01em; }
+.lead p { font-size: 13px; line-height: 1.4; color: var(--board-grey); }
+
+/* The strip: each screen at 64 %, its number and name above, its notes under it. */
+.strip { position: relative; display: grid; grid-template-columns: repeat(var(--n), 250px); justify-content: space-between; align-items: start; }
+.screen h2 { display: flex; align-items: baseline; gap: 8px; font: 600 13px/1 var(--board-sans); margin-bottom: 10px; }
+.screen h2 .id { font: 600 10px/1 var(--board-mono); background: var(--accent); color: var(--accent-ink); padding: 3px 5px; }
+.device { position: relative; width: 250px; height: 540px; }
+.clip { width: 250px; height: 540px; border: 1px solid #cfcfcf; border-radius: 31px; overflow: hidden; background: #fff; }
+.device iframe { width: 390px; height: 844px; border: 0; transform: scale(.64); transform-origin: 0 0; pointer-events: none; display: block; }
+/* What is touched to go on: a ring in the accent, drawn over the screen. */
+.hot { position: absolute; border: 2px solid var(--accent); box-shadow: 0 0 0 1px rgba(0,0,0,.25); border-radius: 6px; }
+/* A note's marker: on the element; its words beside the screen, never inside. */
+.mk { position: absolute; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font: 700 10px/20px var(--board-mono); text-align: center; box-shadow: 0 0 0 1.5px #fff, 0 1px 3px rgba(0,0,0,.35); }
+.notes { list-style: none; margin-top: 14px; display: grid; row-gap: 8px; }
+.notes li { display: grid; grid-template-columns: 26px 1fr; font-size: 12px; line-height: 1.38; }
+.notes li i { font: 700 10px/18px var(--board-mono); font-style: normal; width: 18px; height: 18px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); text-align: center; }
+svg.links { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+svg.links text { font: 400 11px var(--board-sans); fill: var(--board-ink); }
+
+footer { display: flex; gap: 32px; padding-top: 10px; border-top: 1px solid var(--board-rule); color: var(--board-grey); align-items: center; }
+footer span { display: inline-flex; align-items: center; gap: 8px; }
+footer .k { display: inline-block; }
+</style>
+</head>
+<body>
+
+<!-- SLOT header: product, what the board is, its number, the date. -->
+<header>
+  <div><b>Halte</b> <span>réserver une nuit en refuge</span></div>
+  <div><span>Maquettes fil de fer — basse fidélité, sans marque</span></div>
+  <div><span class="num">Planche 07</span></div>
+  <div class="r"><span class="num">15.11.2026</span></div>
+</header>
+
+<!-- SLOT lead: the flow's name (the same as its flow board), then in a sentence what these screens
+     settle and what they leave to the mockups. -->
+<section class="lead">
+  <h1>Réserver une nuit<br><span style="color:var(--board-grey);font-weight:400">parcours 01, de 1.0 à 1.6</span></h1>
+  <p>Ce que ces écrans fixent : l'ordre, ce que chacun montre d'abord, les mots, ce qu'on touche pour avancer.</p>
+  <p>Ce qu'ils laissent aux maquettes : la couleur, la typo, les photos, les icônes. Les états complet (1.4) et carte refusée (1.5) ont leur planche.</p>
+</section>
+
+<!-- SLOT strip: the flow's screens in order, each an iframe of its own page beside this board
+     (number-name.html, 390 × 844, linking wireframe.css). For each screen:
+     - .hot: the element touched to reach the next screen, in the screen's own px × 0.64;
+     - .mk: a numbered marker on what a note explains, on the device's edge at the element's height (left: 250px, or 0 on the left edge), so it covers nothing; numbers run across the board;
+     - notes: ≤ 3 per screen, ≤ 2 lines each — a rule, a reason or a behaviour the screen cannot show
+       (what it does, what it remembers, what is hidden), never a description of what is drawn.
+     The arrows between screens draw themselves from each .hot, with its data-action as label. -->
+<section class="strip" style="--n: 5">
+  <div class="screen">
+    <h2><span class="id">1.0</span>Explorer</h2>
+    <div class="device"><div class="clip"><iframe src="1-0-explorer.html" scrolling="no"></iframe></div>
+      <span class="hot" style="left:4px; top:314px; width:242px; height:55px" data-action="Toucher le refuge"></span>
+      <span class="mk" style="left:250px; top:100px">1</span>
+      <span class="mk" style="left:0px; top:341px">2</span>
+    </div>
+    <ol class="notes">
+      <li><i>1</i>Chaque repère porte les places de la date choisie ; un refuge complet reste visible, creux.</li>
+      <li><i>2</i>Toute la ligne s'ouvre. Tri par temps de marche, jamais par distance à vol d'oiseau.</li>
+    </ol>
+  </div>
+
+  <div class="screen">
+    <h2><span class="id">1.2</span>Fiche refuge</h2>
+    <div class="device"><div class="clip"><iframe src="1-2-fiche.html" scrolling="no"></iframe></div>
+      <span class="hot" style="left:8px; top:468px; width:233px; height:37px" data-action="Réserver la nuit"></span>
+      <span class="mk" style="left:250px; top:262px">3</span>
+      <span class="mk" style="left:0px; top:349px">4</span>
+      <span class="mk" style="left:250px; top:513px">5</span>
+    </div>
+    <ol class="notes">
+      <li><i>3</i>La date vient de l'exploration ; on la change à l'étape suivante, pas ici.</li>
+      <li><i>4</i>La météo n'apparaît que si elle change l'heure de départ.</li>
+      <li><i>5</i>Le prix pour deux, déjà calculé, reste en bas pendant le défilement.</li>
+    </ol>
+  </div>
+
+  <div class="screen">
+    <h2><span class="id">1.4</span>Choisir la nuit</h2>
+    <div class="device"><div class="clip"><iframe src="1-4-nuit.html" scrolling="no"></iframe></div>
+      <span class="hot" style="left:8px; top:484px; width:233px; height:37px" data-action="Continuer"></span>
+      <span class="mk" style="left:250px; top:89px">6</span>
+      <span class="mk" style="left:250px; top:225px">7</span>
+      <span class="mk" style="left:250px; top:374px">8</span>
+    </div>
+    <ol class="notes">
+      <li><i>6</i>Un jour complet est barré mais se touche : il propose l'alerte de places.</li>
+      <li><i>7</i>Demi-pension cochée d'office, le choix le plus courant en refuge gardé.</li>
+      <li><i>8</i>Facultatif ; le gardien le lit la veille au soir.</li>
+    </ol>
+  </div>
+
+  <div class="screen">
+    <h2><span class="id">1.5</span>Paiement</h2>
+    <div class="device"><div class="clip"><iframe src="1-5-paiement.html" scrolling="no"></iframe></div>
+      <span class="hot" style="left:8px; top:221px; width:233px; height:37px" data-action="Apple Pay"></span>
+      <span class="mk" style="left:0px; top:239px">9</span>
+      <span class="mk" style="left:250px; top:513px">10</span>
+    </div>
+    <ol class="notes">
+      <li><i>9</i>Sans compte, la connexion (0.2) s'ouvre ici, en feuille, jamais plus tôt.</li>
+      <li><i>10</i>La date limite d'annulation en clair, juste sous le bouton qui engage.</li>
+    </ol>
+  </div>
+
+  <div class="screen">
+    <h2><span class="id">1.6</span>Confirmation</h2>
+    <div class="device"><div class="clip"><iframe src="1-6-confirmation.html" scrolling="no"></iframe></div>
+      <span class="mk" style="left:250px; top:200px">11</span>
+      <span class="mk" style="left:250px; top:462px">12</span>
+    </div>
+    <ol class="notes">
+      <li><i>11</i>Le billet est enregistré sur le téléphone avant que cet écran ne s'affiche.</li>
+      <li><i>12</i>L'itinéraire d'abord (1.3) : c'est la suite réelle de la soirée.</li>
+    </ol>
+  </div>
+  <svg class="links"><defs><marker id="arr" viewBox="0 0 8 8" refX="7.5" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 .8 8 4 0 7.2z" fill="#0b0b0b"/></marker></defs></svg>
+</section>
+
+<footer>
+  <span><svg class="k" width="20" height="20"><circle cx="10" cy="10" r="9" fill="#ffd400"/><text x="10" y="13.5" text-anchor="middle" font-size="10" font-weight="700" font-family="ui-monospace, Menlo, monospace">1</text></svg>Une note, lue à côté de l'écran</span>
+  <span><svg class="k" width="28" height="16"><rect x="1" y="1" width="26" height="14" rx="4" fill="none" stroke="#ffd400" stroke-width="2"/></svg>Ce qu'on touche pour avancer</span>
+  <span><svg class="k" width="34" height="10"><path d="M1 5h26" stroke="#0b0b0b" stroke-width="1.4"/><path d="M27 1.5 33 5l-6 3.5z" fill="#0b0b0b"/></svg>L'écran qui s'ouvre</span>
+  <span style="margin-left:auto">Écrans à 390 × 844, montrés à 64 %</span>
+</footer>
+
+<script>
+/* Draws each .hot's arrow to the next screen, straight across the gap, its action above. Nothing to fill. */
+(() => {
+  const strip = document.querySelector('.strip'), svg = strip.querySelector('svg.links'), NS = 'http://www.w3.org/2000/svg';
+  const box = (el) => { const r = el.getBoundingClientRect(), s = strip.getBoundingClientRect(); return { l: r.left - s.left, r: r.right - s.left, t: r.top - s.top, b: r.bottom - s.top }; };
+  const screens = [...strip.querySelectorAll('.screen')];
+  screens.forEach((sc, i) => {
+    const hot = sc.querySelector('.hot'), next = screens[i + 1];
+    if (!hot || !next) return;
+    const h = box(hot), d = box(sc.querySelector('.device')), n = box(next.querySelector('.device'));
+    const y = (h.t + h.b) / 2, x0 = d.r + 6, x1 = n.l - 4;
+    const p = document.createElementNS(NS, 'path');
+    p.setAttribute('d', `M${x0} ${y}H${x1}`); p.setAttribute('stroke', '#0b0b0b'); p.setAttribute('stroke-width', '1.4'); p.setAttribute('marker-end', 'url(#arr)');
+    svg.appendChild(p);
+    const words = (hot.dataset.action || '').split(' '), lines = [];
+    for (const w of words) { const last = lines[lines.length - 1]; if (last && (last + ' ' + w).length <= 10) lines[lines.length - 1] = last + ' ' + w; else lines.push(w); }
+    lines.forEach((l, k) => { const t = document.createElementNS(NS, 'text'); t.setAttribute('x', (x0 + x1) / 2); t.setAttribute('y', y - 8 - (lines.length - 1 - k) * 13); t.setAttribute('text-anchor', 'middle'); t.textContent = l; svg.appendChild(t); });
+  });
+})();
+</script>
+</body>
+</html>

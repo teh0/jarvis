@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<!-- A wireframe: one screen at the device's size, greys only (wireframe.css), the product's real words.
+     Its number and name are the structure map's. -->
+<meta name="viewport" content="width=390, height=844">
+<title>1.0 Explorer</title>
+<link rel="stylesheet" href="wireframe.css">
+<style>
+.map { height: 392px; flex: none; position: relative; background: var(--fill-2); overflow: hidden; }
+.map svg.relief { position: absolute; inset: 0; }
+.map .search { position: absolute; top: 8px; left: 0; right: 0; background: #fff; }
+.pin { position: absolute; display: flex; align-items: center; gap: 6px; font: 600 12px/1 var(--sans); }
+.pin i { width: 14px; height: 14px; background: var(--strong); border: 2px solid #fff; box-shadow: 0 0 0 1px var(--ink-3); }
+.pin span { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; }
+.pin.off i { background: #fff; box-shadow: 0 0 0 1px var(--ink-2); }
+.pin.off span { color: var(--ink-2); }
+.me { position: absolute; left: 186px; top: 300px; width: 16px; height: 16px; border-radius: 50%; background: var(--ink-2); border: 3px solid #fff; box-shadow: 0 0 0 1px var(--ink-3); }
+.sheet { flex: 1; margin-top: -14px; background: #fff; border-radius: 14px 14px 0 0; border-top: 1px solid var(--line); position: relative; padding-top: 8px; }
+.grab { width: 36px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 10px; }
+.sheet .head { display: flex; justify-content: space-between; align-items: baseline; padding: 0 16px 8px; }
+.hut { display: grid; grid-template-columns: 64px 1fr auto; column-gap: 12px; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+.hut .img { width: 64px; height: 64px; border-radius: 8px; padding: 0; }
+.hut b { display: block; font: 600 16px/1.25 var(--sans); }
+.hut .cap { margin-top: 3px; }
+.hut .n { text-align: right; font: 600 15px/1.2 var(--sans); }
+.hut .n small { display: block; font: 400 12px/1.2 var(--sans); color: var(--ink-2); }
+</style>
+</head>
+<body>
+<div class="status"><span>9:41</span><span><i style="width:17px"></i><i style="width:24px"></i></span></div>
+<!-- SLOT the screen: its real layout and words, as the ux step settled them. -->
+<div class="map">
+  <svg class="relief" viewBox="0 0 390 392" preserveAspectRatio="none"><g fill="none" stroke="#e0e0e0" stroke-width="1.2"><path d="M-10 120 C80 90 140 160 230 120 S360 70 400 100"/><path d="M-10 170 C70 140 150 210 240 170 S350 120 400 150"/><path d="M-10 230 C90 200 160 260 250 225 S350 180 400 210"/><path d="M-10 290 C80 270 170 320 260 285 S350 250 400 270"/></g><path d="M40 392 C70 330 120 300 150 250 S210 170 260 140" fill="none" stroke="#c9c9c9" stroke-width="2" stroke-dasharray="5 4"/></svg>
+  <div class="search"><span class="ico" style="border-radius:50%;width:14px;height:14px"></span>Refuge, massif, village</div>
+  <div class="pin" style="left:150px;top:150px"><i></i><span>Alpe · 12</span></div>
+  <div class="pin" style="left:248px;top:96px"><i></i><span>Chancel · 4</span></div>
+  <div class="pin off" style="left:58px;top:218px"><i></i><span>Arsine · complet</span></div>
+  <div class="pin" style="left:262px;top:236px"><i></i><span>Goléon · 21</span></div>
+  <div class="me"></div>
+</div>
+<div class="sheet">
+  <div class="grab"></div>
+  <div class="head"><span class="h">Refuges proches</span><span class="cap">sam. 20 juin · 2 pers.</span></div>
+  <div class="hut"><div class="img"></div><div><b>Refuge de l'Alpe</b><div class="cap">2 104 m · 3 h 10 de marche</div></div><div class="n">12<small>places</small></div></div>
+  <div class="hut"><div class="img"></div><div><b>Refuge du Pic Chancel</b><div class="cap">2 506 m · 1 h 45 de marche</div></div><div class="n">4<small>places</small></div></div>
+  <div class="hut"><div class="img"></div><div><b>Refuge du Goléon</b><div class="cap">2 438 m · 2 h 20 de marche</div></div><div class="n">21<small>places</small></div></div>
+</div>
+<div class="tabs"><span class="on"><i></i>Explorer</span><span><i></i>Réservations</span><span><i></i>Enregistrés</span><span><i></i>Profil</span></div>
+</body>
+</html>
