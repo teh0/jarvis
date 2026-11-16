@@ -218,6 +218,10 @@ const atelier = {
   fileStamp: (path: string): Promise<string> => ipcRenderer.invoke('file:stamp', path),
   /** A `tokens.json`'s sheet (its path from `.jarvis/design/`) as a file, for the browser panel. */
   designSheet: (project: string, file: string): Promise<string | null> => ipcRenderer.invoke('design:sheet', project, file),
+  /** A diagram's source (`.mmd`, its path from `.jarvis/design/`), its project by its slug; null when it isn't one. */
+  designRead: (slug: string, file: string): Promise<string | null> => ipcRenderer.invoke('design:read', slug, file),
+  /** A diagram's source saved from the flow view; false when refused. */
+  designWrite: (project: string, file: string, text: string): Promise<boolean> => ipcRenderer.invoke('design:write', project, file, text),
   setupView: {
     sketch: (project: string): Promise<import('../shared/sketch').ProjectSketch> => ipcRenderer.invoke('setupView:sketch', project),
     say: (project: string, text: string): Promise<void> => ipcRenderer.invoke('setupView:say', project, text),

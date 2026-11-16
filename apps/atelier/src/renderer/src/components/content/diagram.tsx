@@ -25,7 +25,7 @@ function hexOf(css: string): string {
 }
 
 /** Mermaid, loaded once, in the window's colours: boxes on the raised surface, lines in the muted ink, the text face. */
-function mermaidReady(): Promise<typeof import('mermaid').default> {
+export function mermaidReady(): Promise<typeof import('mermaid').default> {
   mermaid ??= import('mermaid').then(({ default: m }) => {
     // A role resolved through an element: its value is a mix of variables that a canvas can't read.
     const probe = document.body.appendChild(document.createElement('i'))

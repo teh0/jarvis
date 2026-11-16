@@ -1,0 +1,38 @@
+%% title: Réserver une nuit
+%% task: Réserver une nuit dans un refuge gardé
+%% who: Une randonneuse qui prépare sa boucle du week-end, la veille au soir,
+%%   souvent sur son canapé.
+%% success: Le billet est dans Réservations, lisible sans réseau, et le gardien
+%%   a la nuit dans sa liste.
+flowchart LR
+  %% Entries: where the person comes from.
+  carte([Carte<br/><small>Explorer, 1.0</small>]) --> fiche
+  enreg([Enregistrés<br/><small>3.0</small>]) --> fiche
+  lien([Lien partagé<br/><small>message, e-mail</small>]) --> fiche
+
+  %% The happy path, left to right.
+  fiche["1.2 · Fiche refuge<br/><small>Altitude, accès, places ce soir</small>"] -->|Réserver| nuit
+  nuit["1.4 · Choisir la nuit<br/><small>Date, personnes, demi-pension</small>"] -->|Continuer| places{Places<br/>libres ?}
+  places -->|oui| compte{A un<br/>compte ?}
+  compte -->|oui| paie["1.5 · Paiement<br/><small>Apple Pay d’abord, puis carte</small>"]
+  paie -->|Payer| ok{Paiement<br/>accepté ?}
+  ok -->|oui| conf["1.6 · Confirmation<br/><small>Le billet, l’accès, l’heure d’arrivée</small>"]
+  conf --> fin([Nuit réservée<br/><small>billet hors ligne</small>])
+
+  %% Detours.
+  compte -->|non| cnx["0.2 · Connexion<br/><small>Apple ou e-mail, en une feuille</small>"]
+  cnx -->|Connectée| paie
+  conf -.->|en même temps| mail["Envoyé<br/><small>E-mail au client, nuit chez le gardien</small>"]
+
+  %% Errors and returns.
+  places -.->|non| complet["1.4 · Complet ce soir<br/><small>Les nuits libres les plus proches</small>"]
+  complet -.->|Autre date| nuit
+  complet -.->|Me prévenir| alerte([Alerte posée<br/><small>prévenue si ça se libère</small>])
+  ok -.->|non| refus["1.5 · Carte refusée<br/><small>Ce qui bloque, rien n’est débité</small>"]
+  refus -.->|Autre moyen| paie
+
+  class carte,enreg,lien entry
+  class fiche,nuit,paie,cnx,conf screen
+  class complet,refus state
+  class mail system
+  class fin,alerte finish

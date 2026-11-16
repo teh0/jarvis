@@ -7,7 +7,7 @@
 
 import { layout, type Draft, type DraftSection } from './canvasLayout.js'
 
-export type FrameKind = 'html' | 'image' | 'video' | 'markdown' | 'tokens'
+export type FrameKind = 'html' | 'image' | 'video' | 'markdown' | 'tokens' | 'diagram'
 
 /** A file of `.jarvis/design/` as main found it: its path from there, when it last changed, its own size when it has one. */
 export type AssetFile = { path: string; mtime: number; natural?: { width: number; height: number } }
@@ -49,6 +49,7 @@ const KINDS: [RegExp, FrameKind][] = [
   [/\.(png|jpe?g|webp|gif|svg|avif)$/i, 'image'],
   [/\.(mp4|webm|mov|m4v)$/i, 'video'],
   [/\.(md|markdown)$/i, 'markdown'],
+  [/\.mmd$/i, 'diagram'],
   [/(^|\/)tokens\.json$/i, 'tokens'],
 ]
 
@@ -67,6 +68,8 @@ export function defaultSize(kind: FrameKind, natural?: { width: number; height: 
   if (kind === 'video') return { width: 960, height: 540 }
   if (kind === 'markdown') return { width: 560, height: 720 }
   if (kind === 'tokens') return { width: 1200, height: 1400 }
+  // A flow drawn from its Mermaid source: wide, as a flow reads left to right; the drawing fits inside.
+  if (kind === 'diagram') return { width: 1600, height: 1000 }
   if (kind === 'image') return { width: 800, height: 600 }
   return { width: 1440, height: 900 }
 }

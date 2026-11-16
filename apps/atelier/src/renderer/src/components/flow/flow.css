@@ -1,0 +1,9 @@
+/* The flow view (flowView.tsx), on the canvas's camera (canvas/canvas.css): the ring around the node looked at keeps
+   its thickness on screen at any zoom; the drawing's nodes say they can be clicked. */
+.flow-ring { border: calc(2px * var(--inv)) solid var(--border-focus); border-radius: calc(8px * min(var(--inv), 2)); }
+.flow-view g.node { cursor: pointer; }
+.flow-view.canvas-dragging g.node, .flow-view.canvas-grab g.node { cursor: inherit; }
+/* The mini-map's copy of the drawing: a picture, never a target. */
+.flow-map svg { display: block; width: 100%; height: 100%; pointer-events: none; }
+/* From afar a tag's number would be drawn larger than its tag (the browser keeps tiny text legible): the yellow alone. */
+.flow-far .flow-tag text { visibility: hidden; }

@@ -124,7 +124,7 @@ export function tokensToCss(data) {
   return `/* Generated from tokens.json (DTCG). */\n${blocks.join('\n\n')}\n`
 }
 
-const DRAWN = /\.(html?|png|jpe?g|webp|gif|svg|avif|mp4|webm|mov|m4v|md|markdown)$|(^|\/)tokens\.json$/i
+const DRAWN = /\.(html?|png|jpe?g|webp|gif|svg|avif|mp4|webm|mov|m4v|md|markdown|mmd)$|(^|\/)tokens\.json$/i
 
 /** Every problem of the folder, each a line; `tokens.css` written beside each `tokens.json` on the way. */
 export function check(project) {

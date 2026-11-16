@@ -1,52 +1,92 @@
 // A project's Design page: the index of its design deliverables, and one of them open on its canvas.
 import { useState } from 'react'
+import { kindOf } from '../../../../shared/canvas'
+import { flowContext } from '../../../../shared/flowSource'
 import type { Project } from '../../../../shared/types'
 import { NOTES, OTHERS, type DeliverableCard, type DesignIndex } from '../../../../shared/designDeliverables'
 import { t } from '../../../../shared/i18n'
 import { PAGE_ICON } from '@/components/shell/placeIcon'
 import { EmptyState } from '@/components/ui/empty-state'
-import { Loader2 } from '@/components/ui/icons'
+import { ChevronRight, Loader2 } from '@/components/ui/icons'
 import { Pressable } from '@/components/ui/pressable'
 import { PageHeader } from '@/components/ui/section-header'
 import type { Panel } from '@/components/shell/place'
 import { useGitWatch } from '@/lib/gitWatch'
 import { CanvasPane } from '@/components/canvas/canvasPane'
 import { cardName, DeliverableIndex } from '@/components/canvas/deliverableIndex'
+import { FlowView } from '@/components/flow/flowView'
+import { flowKey, useFlowState } from '@/components/flow/flowStore'
 
 /**
  * The Design page (Theo, 2026-11-05: « avoir un Design dans le scope du projet »): it opens on the index of the
  * deliverables `skills/design/deliverables.yaml` declares, read again as `.jarvis/design/` moves; a card opens that
  * deliverable alone on the canvas (components/canvas/, docs/design/canvas.md), its breadcrumb leading back — as the
- * catalogue's product page.
+ * catalogue's product page. A flow deliverable's diagram (`.mmd`) opens its flow view (components/flow/), one level
+ * deeper in the breadcrumb; a deliverable that is one diagram opens on it straight away.
  */
-export function DesignPage({ project, onOpen }: { project: Project; onOpen: (p: Panel) => void }): React.JSX.Element {
+export function DesignPage({ project, onOpen }: { project: Project; onOpen: (p: Panel | null) => void }): React.JSX.Element {
   const [index, setIndex] = useState<DesignIndex | null>(null)
   const [open, setOpen] = useState<string | null>(null)
+  const [flow, setFlow] = useState<string | null>(null)
   useGitWatch(project.path, () => void window.atelier.designIndex(project.path).then(setIndex).catch(() => undefined))
   const card = open && index ? find(index, open) : null
+  const flowText = useFlowState(flowKey(project.path, flow ?? '')).text
+  const choose = (id: string): void => {
+    const files = index ? (find(index, id)?.files ?? []) : []
+    setOpen(id)
+    setFlow(files.length === 1 && kindOf(files[0]) === 'diagram' ? files[0] : null)
+  }
 
-  if (card && open)
+  if (card && open) {
+    const name = cardName(card, open === NOTES ? 'notes' : open === OTHERS ? 'others' : 'deliverable')
+    const crumb = (label: React.ReactNode, onClick: () => void): React.JSX.Element => (
+      <Pressable onClick={onClick} className="flex items-center gap-2 text-muted transition-colors duration-120 hover:text-default">
+        {label}
+      </Pressable>
+    )
+    const design = crumb(
+      <>
+        <PAGE_ICON.design className="size-4" />
+        {t('shell.design')}
+      </>,
+      () => {
+        setFlow(null)
+        setOpen(null)
+      },
+    )
+    const flowTitle = flow ? ((flowText && flowContext(flowText).title) ?? flow.split('/').pop()!.replace(/\.mmd$/i, '')) : ''
     return (
       <>
         <PageHeader
           size="shell"
           sub={
-            <Pressable onClick={() => setOpen(null)} className="flex items-center gap-2 text-muted transition-colors duration-120 hover:text-default">
-              <PAGE_ICON.design className="size-4" />
-              {t('shell.design')}
-            </Pressable>
+            flow ? (
+              <span className="flex min-w-0 items-center gap-2">
+                {design}
+                <ChevronRight aria-hidden className="size-3.5 shrink-0 text-faint" />
+                {crumb(name, () => setFlow(null))}
+              </span>
+            ) : (
+              design
+            )
           }
-          title={cardName(card, open === NOTES ? 'notes' : open === OTHERS ? 'others' : 'deliverable')}
+          title={flow ? flowTitle : name}
         />
-        <CanvasPane
-          key={open}
-          project={project}
-          deliverable={open}
-          empty={card.state === 'skipped' ? (card.why ? t('canvas.index.skippedWhy', { why: card.why }) : t('canvas.index.skipped')) : t('canvas.index.nothing')}
-          onOpen={onOpen}
-        />
+        {flow ? (
+          <FlowView key={flow} project={project.path} slug={project.slug} file={flow} title={flowTitle} onPanel={onOpen} />
+        ) : (
+          <CanvasPane
+            key={open}
+            project={project}
+            deliverable={open}
+            empty={card.state === 'skipped' ? (card.why ? t('canvas.index.skippedWhy', { why: card.why }) : t('canvas.index.skipped')) : t('canvas.index.nothing')}
+            onOpen={onOpen}
+            onFlow={setFlow}
+          />
+        )}
       </>
     )
+  }
   const all = index?.phases.flatMap((p) => p.deliverables) ?? []
   return (
     <>
@@ -57,7 +97,7 @@ export function DesignPage({ project, onOpen }: { project: Project; onOpen: (p: 
         sub={project.name}
         right={index && <span className="text-xs text-muted tabular-nums">{t('canvas.index.progress', { done: all.filter((d) => d.state === 'done').length, total: all.length })}</span>}
       />
-      {index ? <DeliverableIndex slug={project.slug} index={index} onOpen={setOpen} /> : <EmptyState icon={Loader2}>{t('canvas.loading')}</EmptyState>}
+      {index ? <DeliverableIndex slug={project.slug} index={index} onOpen={choose} /> : <EmptyState icon={Loader2}>{t('canvas.loading')}</EmptyState>}
     </>
   )
 }

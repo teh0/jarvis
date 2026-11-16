@@ -1,8 +1,8 @@
-import { Activity, Brain, Catalog, ChartBar, FileText, GitBranch, Globe, Grid, ImageIcon, KeyRound, Palette, Plus, RotateCw, Server, Settings, Smartphone, Tag, type LucideIcon } from '@/components/ui/icons'
+import { Activity, Brain, Catalog, ChartBar, Code, FileText, GitBranch, Globe, Grid, ImageIcon, KeyRound, Palette, Plus, RotateCw, Server, Settings, Smartphone, Tag, type LucideIcon } from '@/components/ui/icons'
 import type { AppId } from '@/lib/navigation'
 
 /** What a screen shows before its name when it belongs to no project: a Carbon icon per screen of Jarvis, a globe for a web page, a tag for a ticket, a palette for the skin. */
-export type AppIconId = AppId | 'browser' | 'ticket' | 'system'
+export type AppIconId = AppId | 'browser' | 'ticket' | 'system' | 'source'
 
 const ICONS: Record<AppIconId, LucideIcon> = {
   settings: Settings,
@@ -22,6 +22,7 @@ const ICONS: Record<AppIconId, LucideIcon> = {
   catalogue: Catalog,
   browser: Globe,
   ticket: Tag,
+  source: Code,
 }
 
 /** The same icon in the bar's tab, in the 'Jarvis' menu, in a window's title: one per screen (langage.md, 'Make it uniform'). */

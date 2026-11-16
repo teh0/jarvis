@@ -3,7 +3,8 @@
 What a session writes in a project's `.jarvis/design/` so Jarvis's Design page draws it on its canvas. The session
 declares, the screen draws: nothing here is required but the files themselves, and the canvas updates as they land.
 Code: `apps/atelier/src/shared/canvas.ts` (the manifest, the layout), `src/shared/designDeliverables.ts` (the
-deliverables), `src/main/designTokens.ts` (the tokens).
+deliverables), `src/main/designTokens.ts` (the tokens), `src/shared/flowSource.ts` and `src/shared/flowTheme.ts`
+(the diagrams).
 
 ## The deliverables
 
@@ -19,8 +20,9 @@ the page: Jarvis holds no list of its own.
 - A deliverable's state: `todo` without a file; `wip` while one of its files is changed or new for git; `done` when
   all are committed (outside a git repo: `done`); `skipped` when the session declared it left out and none of its files
   is there — files there say what it is.
-- Its picture on the index: its first page, image or token sheet, by path.
-- A click opens it alone on the canvas: its files only, laid out as below.
+- Its picture on the index: its first page, image, token sheet or diagram, by path.
+- A click opens it alone on the canvas: its files only, laid out as below. A deliverable that is one diagram
+  opens straight on its flow view (« Diagrams » below).
 
 ## What the canvas draws
 
@@ -33,6 +35,7 @@ Any file of `.jarvis/design/`, by its extension, four levels deep at most:
 | video | `.mp4` `.webm` `.mov` `.m4v` | 960 × 540 |
 | note | `.md` | 560 × 720, read as Markdown |
 | token sheet | `tokens.json`, at any level (a direction's own) | 1200 wide, as tall as it needs: the sheet Jarvis draws from that file |
+| diagram | `.mmd` (a Mermaid flowchart) | 1600 × 1000, the drawing fitted inside |
 
 Stylesheets, scripts, fonts, `canvas.json` are not drawn; a page reads them beside it (relative links work).
 
@@ -102,3 +105,38 @@ the file must exist.
 From afar or while moving, a page is a picture Jarvis takes once per change; close up (zoom ≥ 45 %, four at most) or
 chosen, the page itself, not interactive. A click opens the frame beside, in the browser panel, at its own width and
 interactive. A change of a page, of what it links, of `canvas.json` or `tokens.json` shows within a second.
+
+## Diagrams
+
+The flow deliverables — the sitemap, the user flows — are Mermaid flowcharts (`.mmd`), a text any Mermaid renderer
+reads (GitHub's too). Jarvis draws them in its house style (`flowTheme.ts`: ELK's layout, neutral black on white),
+so a file says only what each node is, never how it looks: no `classDef`, no `style`, no `init` directive.
+
+- **A node's kind** by its class: `class a,b entry` (a pill), `screen` (its label starts with its number,
+  `fiche["1.2 · Fiche refuge"]`: the number is drawn as a yellow tag at the box's corner), `state` (an empty or
+  error state, dashed), `system` (without a screen, grey), `finish` (a pill in black), `ref` (in a sitemap, a
+  screen placed again where it is also reached, dashed grey). A decision is a diamond, `ok{Paiement<br/>accepté ?}`.
+  A second line in grey: `<br/><small>…</small>`. A link `-.->` is drawn dashed: an error, a return, « only if ».
+- **Its context**, the comment block heading the file, which Mermaid ignores and the flow view shows beside the
+  drawing: one `%% key: value` a line, a value going on over the lines indented under it.
+
+  ```
+  %% title: Réserver une nuit
+  %% task: Réserver une nuit dans un refuge gardé
+  %% who: Une randonneuse qui prépare sa boucle du week-end, la veille au soir,
+  %%   souvent sur son canapé.
+  %% success: Le billet est dans Réservations, lisible sans réseau.
+  flowchart LR
+    …
+  ```
+
+  `title` names the flow (the breadcrumb, the panel); `task`, `who`, `success`, `about`, `decided`, `deferred` are
+  shown under their French names, a key written several times as a list, any other key under its own name. The
+  block ends at the first line that isn't a comment. The counts (entries, screens, states, decisions) are read
+  from the classes and shapes, never written.
+
+A click on a diagram (on the canvas, or the index's card of a deliverable that is one) opens the **flow view**: the
+drawing on the canvas's camera, fitted on open (⇧1 or ⌘0 fit again), a mini-map while it isn't whole in view; its
+context and its source in the right-hand panel, editable — the drawing follows a moment after each key, a source
+that doesn't parse keeps the last good drawing and says the line, and the file is saved in place. A click on a
+node centres it and marks its lines in the source; the source's cursor rings its node.
