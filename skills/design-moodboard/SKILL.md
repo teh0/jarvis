@@ -7,8 +7,7 @@ metadata:
 
 # Make the moodboard
 
-The product's world in real photographs, on one board: what the directions, the logo and the tokens will draw from.
-It is never a set of screens: those go on a board of their own.
+The product's world in real photographs, on one board: what the directions, the logo and the tokens draw from.
 
 Before your first page: [common.md](../design/common.md), the rules every design deliverable holds to (pages,
 `canvas.json`, the AI look, `design.md`, commits).
@@ -36,9 +35,11 @@ Search where the people the product serves already look:
 - **The world of the users**, outside screens: places, materials, objects, people in their gesture, print and signage.
   This is where the board gets its voice.
 
-Download every image you keep into `.jarvis/design/moodboard/images/` and look at it. Keep 12–20. Write
-`.jarvis/design/moodboard/sources.md`, one line each: the file, the page it comes from, **what you take from it**
-(« the faded sand grounds »), never what it shows. Done when each kept image is a local file you have looked at, with
+The moodboard is an internal reference, never published: any image found on the web is kept, with its source. A
+source that refuses or throttles (403, a rate limit): take another (the brands' own pages, store pages, a photo
+library), never stop the step for it. Download every image you keep into `.jarvis/design/moodboard/images/`
+and look at it. Keep 12–20. Write `.jarvis/design/moodboard/sources.md`, one line each: the file, the page it comes
+from, **what you take from it** (« the faded sand grounds »), never what it shows. Done when each kept image is a local file you have looked at, with
 its line.
 
 ## 3. Compose the board
@@ -68,13 +69,12 @@ to them; the feel and their reaction written in `design.md`; committed, `design:
 
 ## Handing back
 
-The board and the screens' section on the canvas, the feel's words, what the person set aside, and what was left
-« À compléter ». In the person's language, three lines at most.
+The board, the feel's words, what was set aside or left « À compléter ». In the person's language, three lines.
 
 ## What you'll tell yourself
 
 | The thought | The reality |
 |---|---|
-| "I know what this kind of product looks like" | That's the category's default. Look at real ones first. |
 | "Links and swatches are enough, no need to copy images" | A link can vanish and nobody judges a world from a URL. Download, look, place. |
 | "Three territories with palettes will help them choose" | That's the directions' work. The moodboard is one world in photographs. |
+| "There aren't enough good free images" | No licence is needed for an internal reference. Take them where they are, source kept. |
