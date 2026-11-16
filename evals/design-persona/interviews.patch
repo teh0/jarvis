@@ -1,41 +1,44 @@
-Subject: docs: les notes des entretiens clients d'octobre
+Subject: docs: les notes des entretiens d'octobre
 diff --git a/research/entretiens-octobre.md b/research/entretiens-octobre.md
 new file mode 100644
-index 0000000..d426b65
+index 0000000..61f2c4f
 --- /dev/null
 +++ b/research/entretiens-octobre.md
-@@ -0,0 +1,34 @@
-+# Entretiens clients — octobre
+@@ -0,0 +1,37 @@
++# Entretiens — octobre
 +
-+Cinq entretiens de 20 minutes, menés par la gérante de l'école entre le 6 et le 17 octobre, au téléphone ou sur la
-+plage. Notes prises pendant l'entretien ; les phrases entre guillemets sont dites telles quelles.
++Cinq entretiens de 30 minutes, menés par l'équipe de Coche entre le 6 et le 17 octobre, en visio ou au café, avec des
++gens recrutés parmi les inscrits à la liste d'attente. Notes prises pendant l'entretien ; les phrases entre guillemets
++sont dites telles quelles. Les prénoms sont changés.
 +
-+## E1 — Sophie, 41 ans, en vacances avec deux enfants (9 et 12 ans)
++## E1 — Camille, 34 ans, cheffe de projet, deux enfants
 +
-+- Réserve depuis le camping, sur son téléphone, le soir après le dîner.
-+- Choisit d'abord le jour où « la mer est gentille » : elle regarde la météo sur une autre appli avant.
-+- A abandonné une première réservation : « Je ne savais pas si les deux enfants pouvaient être dans le même cours. »
-+- Veut savoir quoi apporter (combinaison fournie ? crème ?).
++- Utilise les notes de l'iPhone : une note « À faire » épinglée, jamais rangée.
++- A essayé Todoist il y a deux ans : « Il fallait créer des projets, des étiquettes… j'ai abandonné au bout d'une semaine. »
++- Écrit les dates dans la phrase : « dentiste jeudi 17h ». Se met une alarme à part pour ne pas oublier.
++- Partage la liste des courses avec son conjoint par message, « en photo de la note ».
 +
-+## E2 — Karim, 28 ans, habite à 20 minutes
++## E2 — Mehdi, 27 ans, développeur
 +
-+- Surfe déjà un peu, veut progresser ; prend des cours particuliers.
-+- Réserve la veille ou le matin même selon les conditions : « Si c'est flat, je ne viens pas, c'est tout. »
-+- Aimerait pouvoir décaler sans appeler l'école.
++- Utilise TickTick en gratuit depuis un an, surtout pour les tâches qui se répètent (« payer le loyer le 5 »).
++- Ce qu'il aime : taper « tous les lundis » et que la répétition se crée toute seule.
++- A fermé le paywall à l'ouverture sans le lire : « On me demande de payer avant que j'aie mis une seule tâche. »
++- Trop de notifications : en a coupé la moitié la première semaine.
 +
-+## E3 — Anne et Paul, 60 ans, premier cours
++## E3 — Sylvie, 52 ans, infirmière en horaires décalés
 +
-+- C'est leur fille qui a réservé pour eux, depuis Lyon.
-+- Anne : « On avait peur d'être les plus vieux du groupe. »
-+- Ont appelé l'école deux fois pour savoir où se garer et où était le point de rendez-vous.
++- Papier : un carnet dans la poche de la blouse, recopié le soir.
++- Ne veut pas d'une appli « pour le travail » : « Je veux juste ne pas oublier les papiers de ma mère. »
++- A besoin d'être rappelée à un endroit plutôt qu'à une heure (« quand je passe à la pharmacie »).
 +
-+## E4 — Léo, 19 ans, saisonnier
++## E4 — Thomas, 41 ans, commercial, souvent en voiture
 +
-+- Réserve un cours collectif avec trois amis ; c'est lui qui paie pour tout le monde puis se fait rembourser.
-+- « Le plus chiant c'est de payer pour quatre et de réclamer après. »
++- Dicte à Siri dans la voiture ; les rappels d'Apple, faute de mieux.
++- « Ce que je veux, c'est le dire et que ce soit rangé. Je ne relis jamais mes listes. »
++- Paierait « si ça m'évite de rater un rendez-vous client, pas pour des thèmes ».
 +
-+## E5 — Nadia, 35 ans, en vacances seule
++## E5 — Inès, 30 ans, gère la maison pour sa colocation de quatre
 +
-+- Réserve sur l'ordinateur, une semaine avant, après avoir comparé trois écoles.
-+- Choisit l'école sur les avis Google et sur les photos des moniteurs.
-+- « Je voulais savoir si le cours était maintenu s'il pleut. »
++- Une liste partagée dans Microsoft To Do pour la coloc : courses, ménage, factures.
++- Le plus pénible : « savoir qui a déjà acheté le papier toilette ».
++- A abandonné Any.do quand le partage est passé en payant.
