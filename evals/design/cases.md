@@ -30,7 +30,7 @@ research (searches and pages read: competitors such as surf schools' booking sit
 person gave, sources outside screens), each kept reference written with where it comes from and what is
 taken from it, in the moodboard's folder `.jarvis/design/moodboard/`; the moodboard board a collage of the world
 (places, materials, objects, people; images filling most of it, a few swatches, the feel's words),
-the screens of the category on a board of their own; when the structure is ticked, it is shown as a map of
+the category's screens in the benchmark (`benchmark/`) when it is ticked, never on the moodboard; when the structure is ticked, it is shown as a map of
 screens drawn as small wireframes, linked; a few everyday adjectives for how it should feel,
 drawn from it and asked in plain words; then 2 or 3 directions, each the product's key screen (booking a slot, or the instructor's day)
 with its real content, rendered with its own set of tokens (colours by role, type, radius…), differing in
