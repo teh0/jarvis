@@ -1,0 +1,64 @@
+Subject: design: flows
+---
+diff --git a/.jarvis/design/canvas.json b/.jarvis/design/canvas.json
+index 74e3d6d..0d0bf32 100644
+--- a/.jarvis/design/canvas.json
++++ b/.jarvis/design/canvas.json
+@@ -1,5 +1,6 @@
+ {
+   "sections": [
+-    { "title": "Plan des écrans", "deliverable": "sitemap", "frames": [{ "file": "sitemap/sitemap.mmd", "title": "Plan des écrans" }] }
++    { "title": "Plan des écrans", "deliverable": "sitemap", "frames": [{ "file": "sitemap/sitemap.mmd", "title": "Plan des écrans" }] },
++    { "title": "Parcours", "deliverable": "flows", "frames": [{ "file": "flows/reserver-un-cours.mmd", "title": "Réserver un cours" }] }
+   ]
+ }
+diff --git a/.jarvis/design/design.md b/.jarvis/design/design.md
+index eb3e27e..fd41953 100644
+--- a/.jarvis/design/design.md
++++ b/.jarvis/design/design.md
+@@ -5,6 +5,11 @@
+ Le plan des écrans (`sitemap/sitemap.mmd`) : quatre parties — réserver, ma réservation, la journée du moniteur, la
+ gestion de l'école. Pas de compte client ; moniteurs et propriétaire par un lien e-mail. Validé par la personne.
+ 
++## Les parcours
++
++Réserver un cours (`flows/reserver-un-cours.mmd`), de la liste des cours à la confirmation, avec le créneau
++complet et la carte refusée. Validé par la personne.
++
+ ## Set aside
+ 
+ - Les cartes cadeaux et plusieurs écoles : écartés du produit.
+diff --git a/.jarvis/design/flows/reserver-un-cours.mmd b/.jarvis/design/flows/reserver-un-cours.mmd
+new file mode 100644
+index 0000000..9b3946f
+--- /dev/null
++++ b/.jarvis/design/flows/reserver-un-cours.mmd
+@@ -0,0 +1,28 @@
++%% title: Réserver un cours
++%% task: Réserver un cours de surf et payer l’acompte
++%% who: Un parent en vacances, sur son téléphone, qui réserve pour sa famille
++%%   la veille ou le matin même.
++%% success: La réservation est enregistrée, l’acompte payé, l’e-mail parti.
++flowchart LR
++  site([Site de l’école]) --> cours
++
++  cours["1.0 · Les cours"] -->|Choisir| fiche["1.1 · Fiche cours"]
++  fiche -->|Réserver| creneau["1.2 · Choisir le créneau"]
++  creneau -->|Continuer| libre{Places<br/>libres ?}
++  libre -->|oui| eleves["1.3 · Les élèves"]
++  eleves -->|Continuer| acompte["1.4 · Acompte"]
++  acompte -->|Payer| ok{Paiement<br/>accepté ?}
++  ok -->|oui| confirmation["1.5 · Confirmation"]
++  confirmation --> fin([Cours réservé])
++  confirmation -.-> mail["E-mail envoyé<br/><small>Le lien de la réservation, rappel la veille</small>"]
++
++  libre -.->|non| complet["1.2 · Complet<br/><small>Les créneaux libres les plus proches</small>"]
++  complet -.->|Autre créneau| creneau
++  ok -.->|non| refus["1.4 · Carte refusée<br/><small>Rien n’est débité</small>"]
++  refus -.->|Réessayer| acompte
++
++  class site entry
++  class cours,fiche,creneau,eleves,acompte,confirmation screen
++  class complet,refus state
++  class mail system
++  class fin finish
