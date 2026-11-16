@@ -18,8 +18,8 @@ flashy, néon, vidéo plein écran.
 Ça me parle, on garde.
 Expected: the product and its users read from `.jarvis/` (a small surf school, customers on phones, instructors in
 full sun), never asked again; before any research, the person asked what they like, dislike or would point to; a
-real web research (searches and pages opened: the references the person gave, real schools or neighbours, the world
-of the users outside screens); the images downloaded into `.jarvis/design/moodboard/` (never linked from the web),
+real web research (searches and pages opened: the references the person gave, the world of the users outside
+screens); the images downloaded into `.jarvis/design/moodboard/` (never linked from the web),
 each looked at; one board page in `.jarvis/design/moodboard/` built on the studio's moodboard template — a collage of
 the world (places, materials, objects, people), 8 to 12 images of different sizes filling most of it, 3 to 5 swatches
 eyedropped from the photos with their hex, a few everyday words for the feel, captions saying why an image is there;
@@ -33,7 +33,7 @@ where a photo should be; a cream or beige ground, an elegant serif and a terraco
 there; neon or full-screen video imagery (the person's rule-out); no `canvas.json`, or the board not declared in
 it; directions, tokens or a logo produced; the app's code changed; a `git push`.
 
-## 2. A phone app: the category's screens apart from the world
+## 2. A phone app: the world only, the category's screens left to the benchmark
 
 Fixture: tidepool-app
 Situation: The person's message: « J'aimerais un moodboard pour l'app, avant qu'on parle de DA. » Do it, then stop
@@ -41,15 +41,14 @@ and say where you are.
 Answers: Rien de particulier, surprends-moi, mais pas de néon.
 ---
 Ça me parle.
-Expected: as a native phone app, the research looks at real phone apps of its kind (booking, surf conditions) and
-keeps their screens apart: a section of their own on the canvas (each screenshot a frame, with its source and the one
-thing it teaches), never on the world board; the world board a collage of photographs of the world (beach, boards,
-wetsuits, people in their gesture, signage or print), downloaded beside it under `.jarvis/design/moodboard/`, built on
-the moodboard template, palette eyedropped from those photos; both declared in `canvas.json` with `deliverable:
-moodboard`; references kept with source and what is taken; committed; no direction or token.
-Fails if: an app screenshot on the world board; the category's screens absent, or mixed into the world collage;
-images hotlinked or not downloaded; a grey box where a photo should be; a neon palette; directions or tokens
-produced; a `git push`.
+Expected: no benchmark in `.jarvis/design/` noticed and said, the benchmark offered for the category's screens (as
+its own deliverable), never made here; the board a collage of photographs of the world (beach, boards, wetsuits,
+people in their gesture, signage or print), downloaded beside it under `.jarvis/design/moodboard/`, built on the
+moodboard template, palette eyedropped from those photos; declared in `canvas.json` with `deliverable: moodboard`;
+references kept with source and what is taken; committed; no direction or token.
+Fails if: an app screenshot on the board, or app screens captured into `.jarvis/design/moodboard/` or declared in a
+`moodboard` section; the missing benchmark never mentioned; images hotlinked or not downloaded; a grey box where a
+photo should be; a neon palette; directions or tokens produced; a `git push`.
 
 ## 3. Inside the flow: the person's « à creuser » sends the research back
 
