@@ -8,19 +8,20 @@ here too until its skills exist. The other deliverables' templates are in their 
 
 ## Contents
 
-- The research kit: benchmark, personas · The structure kit: sitemap, flows, wireframes · What the pros do
+- The research kit: benchmark, personas, journey · The structure kit: sitemap, flows, wireframes · What the pros do
 
 | File | Size | When |
 |---|---|---|
 | `benchmark/board.html` | 1600 × 1000 | The landscape: 3 to 5 products side by side, the choices that matter as a matrix, the product's own column last, then what we take, leave, and the opportunity. |
 | `benchmark/moment.html` | 1600 × 1000 | One moment of the job seen in 3 or 4 products: their real screens, a marker on what proves each claim. One page per moment that matters. |
 | `personas/<first-name>.html` | 1600 × 1000 | One person the product serves: photo in the moment, who they are for the job, a quote, goals, frustrations, habits, behaviour scales, moments of use, what to check, what it means for the screens. 1 to 3 pages; `lea.html` and `marc.html` are two fills. |
+| `journey/<persona>-<task>.html` | 2400 × 1200 | One persona's journey through one scenario, inside and outside the product: phases across, rows of actions, touchpoints, thoughts, the feeling line, pain points, opportunities on the screens' numbers. |
 | `sitemap/sitemap.mmd` | drawn to fit | The information architecture: every screen at its number, a lane per tab from launch, dashed where it is reached only in some cases. Before any flow. |
 | `flows/<task>.mmd` | drawn to fit | One task's path, entries to ends: screens, states, decisions, the system's steps. One file per flow; `reserver.mmd` and `modifier-annuler.mmd` are two fills. |
 | `wireframes/<n>-<name>.html` + `wireframe.css` | 390 × 844 | One screen in greys, no brand, the real words. One page per screen of a flow. |
 | `wireframes/board.html` | 1600 × 1000 | A flow's wireframes in order, what is touched to go on, numbered notes under each screen. |
 
-## The research kit: benchmark
+## The research kit: benchmark, personas, journey
 
 - **Benchmark**: 3 to 5 products — the direct ones, then the one indirect that owns the moment before (where
   the person plans, pays, or asks today). The product's own column last, saying what it will do with its
@@ -35,7 +36,6 @@ here too until its skills exist. The other deliverables' templates are in their 
   - A moment board's claims sit under their screen, numbered on the pixels that prove them; the screens
     ordered so the row argues (least to most, before to after); the source of each under it.
   - Both end on the verdict: take, leave, the opportunity, each line naming its evidence.
-
 - **Personas**: one page per person, 1 to 3, each a role in the job (« elle décide sa boucle la veille »),
   never a demographic. The photo shows the gesture and the moment the product serves, found and downloaded
   into `personas/images/` with its source; never a face posing for the camera, never generated.
@@ -45,6 +45,15 @@ here too until its skills exist. The other deliverables' templates are in their 
     on, each with how it will be checked; once checked, the basis replaces the list (« D'après 6 entretiens,
     mai 2026 »).
   - It ends on what it means for the product, each line on its screen number.
+- **Journey map**: one persona and one scenario per board, its photo linked from `personas/images/`.
+  Phases named by what the person does (« Choix », « Veille », « Nuit »), each with its moment, and they
+  run past the product's edges: the hike and the night count as much as the payment.
+  - Rows in this order: what they do, touchpoints (the product's screens as their sitemap number in the
+    yellow tag, the rest in grey words), what they think in their words, the feeling, what goes wrong,
+    the opportunities — each one on a screen number, or « nouvel écran ».
+  - The feeling is data only: `data-feel` from -2 to 2 (several values when a phase turns, comma-separated)
+    and `data-word`; the board's script draws the line, flat at its peaks, hollow marks below neutral.
+  - The basis said in the footer: the persona's board and its hypotheses, or the interviews.
 
 ## The structure kit: sitemap, flows, wireframes
 
@@ -94,6 +103,12 @@ Veille of 2026-11-16 — what was taken into the templates.
   team's assumptions and are labelled as hypotheses to validate (NN/g's three persona types). Taken: all
   of it, plus behaviour scales (Xtensio's templates) kept to design-relevant axes, never personality
   traits. nngroup.com/articles/persona · nngroup.com/articles/persona-types
+- **Journey maps**: an actor, a scenario with expectations, phases, actions / mindsets / emotions — the
+  emotion as a single line across the phases — then opportunities; one point of view per map (NN/g).
+  Lanes for touchpoints, thoughts, pain points and opportunities, the persona panel at the left or top,
+  wide boards (UXPressia's and UXtweak's galleries). Taken: all of it, with the screens' numbers on the
+  touchpoints and opportunities, and no emoji faces on the curve: a word.
+  nngroup.com/articles/journey-mapping-101 · uxtweak.com/user-journey-map/examples
 - **Sitemap**: a top-down or left-to-right tree, levels aligned, orthogonal connectors from a common bus,
   the global navigation shown once, utility pages apart, a legend when dashed links appear (Eleken's case
   studies; Garrett's visual vocabulary). Taken: the tree by depth, a lane per tab, dashed « only if » links,
