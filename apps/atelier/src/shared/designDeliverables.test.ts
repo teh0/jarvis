@@ -19,7 +19,7 @@ describe('the design deliverables', () => {
   it('reads the registry: seven phases in order, each deliverable its skill and its place', () => {
     expect(registry.map((p) => p.id)).toEqual(['research', 'architecture', 'direction', 'identity', 'system', 'interface', 'delivery'])
     const all = registry.flatMap((p) => p.deliverables)
-    expect(all).toHaveLength(15)
+    expect(all).toHaveLength(14)
     for (const d of all) {
       expect(d.skill).toBe(`design-${d.id}`)
       expect(d.name && d.what && d.paths.length).toBeTruthy()

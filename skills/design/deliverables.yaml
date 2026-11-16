@@ -3,6 +3,7 @@
 # draws its index from this file (docs/design/canvas.md): a deliverable added here, with its skill, shows there — no
 # code in Jarvis.
 # `name` is said on screen, in French; `what` says to the AI what the deliverable is.
+# Set aside for now (2026-11-16): the store assets (icon, screenshots at each store's sizes).
 phases:
   - id: research
     name: Recherche
@@ -109,9 +110,3 @@ phases:
         support: markdown
         skill: design-specs
         what: What developers need to build the screens — behaviours, states, spacing, edge cases — in Markdown.
-      - id: store
-        name: Assets store
-        paths: [store/]
-        support: png
-        skill: design-store
-        what: The store's icon, screenshots and preview images at the sizes each store asks.
