@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390, height=844">
+<title>1.2 Fiche refuge</title>
+<link rel="stylesheet" href="wireframe.css">
+<style>
+.status { position: absolute; top: 0; left: 0; right: 0; z-index: 2; }
+.hero { height: 268px; flex: none; }
+.hero .bar { position: absolute; top: 58px; left: 16px; right: 16px; display: flex; justify-content: space-between; }
+.hero .circle { background: #fff; }
+.body { padding: 16px 16px 0; }
+.title { font: 700 30px/1.05 var(--sans); margin: 4px 0 10px; }
+.facts { display: flex; gap: 8px; margin-bottom: 14px; }
+.warn { display: flex; gap: 10px; align-items: flex-start; margin: 12px 0 14px; }
+.warn i { flex: none; width: 10px; height: 10px; margin-top: 4px; background: var(--ink-2); }
+.way { display: flex; gap: 10px; align-items: center; padding: 6px 0; font-size: 15px; }
+.way .chip { width: 66px; justify-content: center; flex: none; }
+</style>
+</head>
+<body>
+<div class="status"><span>9:41</span><span><i style="width:17px"></i><i style="width:24px"></i></span></div>
+<div class="hero img">photo du refuge, de l'extérieur
+  <div class="bar"><span class="circle"><svg width="10" height="16" viewBox="0 0 10 16" fill="none" stroke="#1d1d1d" stroke-width="2"><path d="M8 2 2 8l6 6"/></svg></span><span class="circle"><svg width="14" height="17" viewBox="0 0 14 17" fill="none" stroke="#1d1d1d" stroke-width="2"><path d="M1.5 1.5h11v14L7 11.5l-5.5 4z"/></svg></span></div>
+</div>
+<div class="body">
+  <div class="cap">Écrins · refuge gardé · ouvert jusqu'au 20 sept.</div>
+  <div class="title">Refuge de l'Alpe</div>
+  <div class="facts"><span class="chip">2 104 m</span><span class="chip">3 h 10 depuis Villar-d'Arène</span></div>
+  <div class="rows">
+    <div class="row"><span>Samedi 20 juin</span><b>12 places sur 64</b></div>
+    <div class="row"><span>Demi-pension</span><b>58 € / pers.</b></div>
+    <div class="row"><span>Dortoir ou chambre de 4</span><b>2 personnes</b></div>
+  </div>
+  <div class="warn"><i></i><span class="cap">Beau le matin, orages probables après 15 h : partez avant 9 h.</span></div>
+  <div class="cap" style="font-weight:600;color:var(--ink)">Accès</div>
+  <div class="way"><span class="chip">3 h 10</span>Villar-d'Arène, parking du Pied du Col</div>
+  <div class="way"><span class="chip">1 h 50</span>Col d'Arsine, depuis le Casset</div>
+</div>
+<div class="bottom">
+  <div class="btn split"><span>Réserver la nuit</span><span>116 €</span></div>
+  <div class="cap">Annulation gratuite jusqu'à 3 jours avant</div>
+</div>
+</body>
+</html>

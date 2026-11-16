@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390, height=844">
+<title>1.4 Choisir la nuit</title>
+<link rel="stylesheet" href="wireframe.css">
+<style>
+.month { display: flex; justify-content: space-between; align-items: center; padding: 6px 16px 8px; }
+.cal { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 4px; padding: 0 12px; text-align: center; }
+.cal .d { font: 400 12px/1 var(--sans); color: var(--ink-2); padding-bottom: 6px; }
+.cal span { height: 42px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font: 500 16px/1 var(--sans); border-radius: 21px; }
+.cal span small { font: 400 10px/1 var(--sans); color: var(--ink-2); }
+.cal span.full { color: var(--ink-3); text-decoration: line-through; }
+.cal span.sel { background: var(--strong); color: #fff; }
+.cal span.sel small { color: #d0d0d0; }
+.block { padding: 14px 16px 0; }
+.lab { font: 600 13px/1 var(--sans); color: var(--ink-2); margin-bottom: 8px; }
+.step { display: flex; justify-content: space-between; align-items: center; }
+.step .ctl { display: flex; align-items: center; gap: 14px; font: 600 18px/1 var(--sans); }
+.opt { display: grid; grid-template-columns: 22px 1fr auto; column-gap: 10px; align-items: center; padding: 11px 12px; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 8px; font-size: 16px; }
+.opt .cap { grid-column: 2; }
+.opt i { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--ink-3); }
+.opt.on { border: 1.5px solid var(--strong); }
+.opt.on i { border: 6px solid var(--strong); }
+.seg { display: grid; grid-template-columns: 1fr 1fr; background: var(--fill-2); border-radius: 9px; padding: 2px; font: 500 14px/1 var(--sans); text-align: center; }
+.seg span { padding: 9px 0; border-radius: 7px; }
+.note { height: 64px; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; color: var(--ink-3); font-size: 16px; }
+.seg .on { background: #fff; border: 1px solid var(--line); }
+</style>
+</head>
+<body>
+<div class="status"><span>9:41</span><span><i style="width:17px"></i><i style="width:24px"></i></span></div>
+<div class="nav"><span class="circle"><svg width="14" height="14" viewBox="0 0 14 14" stroke="#1d1d1d" stroke-width="2"><path d="M2 2l10 10M12 2 2 12"/></svg></span><h1>Choisir la nuit<small>Refuge de l'Alpe</small></h1><span></span></div>
+<div class="month"><span class="h" style="font-size:17px">Juin 2026</span><span class="cap">places libres sous le jour</span></div>
+<div class="cal">
+  <div class="d">L</div><div class="d">M</div><div class="d">M</div><div class="d">J</div><div class="d">V</div><div class="d">S</div><div class="d">D</div>
+  <span>15<small>40</small></span><span>16<small>38</small></span><span>17<small>31</small></span><span>18<small>22</small></span><span class="full">19<small>0</small></span><span class="sel">20<small>12</small></span><span>21<small>9</small></span>
+  <span>22<small>44</small></span><span>23<small>41</small></span><span>24<small>36</small></span><span>25<small>30</small></span><span class="full">26<small>0</small></span><span class="full">27<small>0</small></span><span>28<small>5</small></span>
+</div>
+<div class="block step"><div><div class="lab" style="margin:0">Personnes</div><div class="cap">Adultes et enfants dès 6 ans</div></div><div class="ctl"><span class="circle" style="width:36px;height:36px">−</span>2<span class="circle" style="width:36px;height:36px">+</span></div></div>
+<div class="block">
+  <div class="lab">Formule</div>
+  <div class="opt on"><i></i><span>Demi-pension</span><b>58 €</b><span class="cap">Dîner, nuit, petit déjeuner</span></div>
+  <div class="opt"><i></i><span>Nuitée seule</span><b>31 €</b><span class="cap">Cuisine hors sac à disposition</span></div>
+</div>
+<div class="block"><div class="lab">Couchage</div><div class="seg"><span class="on">Dortoir</span><span>Chambre de 4</span></div></div>
+<div class="block"><div class="lab">Un mot au gardien</div><div class="note">Régime, allergie, heure d'arrivée…</div><div class="cap" style="margin-top:6px">Facultatif, lu la veille au soir.</div></div>
+<div class="bottom">
+  <div class="btn split"><span>Continuer</span><span>2 × 58 € = 116 €</span></div>
+</div>
+</body>
+</html>
