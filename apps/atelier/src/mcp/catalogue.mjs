@@ -39,7 +39,7 @@ export const CATALOGUE_TOOLS = [
   },
   {
     name: 'catalogue_analysis',
-    description: "One analysis whole, by its id from catalogue_search: the app, its market, every grid field with its screens, and a link per screenshot (valid an hour).",
+    description: "One analysis whole, by its id (`analysis_id` in catalogue_search's rows, passed as `id`): the app, its market, every grid field with its screens, and a link per screenshot (valid an hour).",
     inputSchema: { type: 'object', properties: { id: { type: 'number' } }, required: ['id'], additionalProperties: false },
   },
 ]
