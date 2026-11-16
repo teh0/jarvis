@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<!-- Board size: 1600 × 1100. Keep the width; raise the height if the tree has more lanes. -->
+<meta name="viewport" content="width=1600, height=1100">
+<title>Plan des écrans</title>
+<style>
+/* ---------- Board chrome: neutral on purpose. Never restyle it per project. ---------- */
+:root {
+  --board-ground: #ffffff;
+  --board-ink: #0b0b0b;
+  --board-grey: #6e6e6e;
+  --board-rule: #e3e3e3;
+  --board-sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --board-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  /* Wireframe greys: the screens carry no brand. */
+  --wf-line: #b9b9b9;
+  --wf-fill: #e6e6e6;
+  --wf-soft: #f1f1f1;
+  --wf-strong: #8d8d8d;
+  --link: #9a9a9a;
+  /* SLOT accent: the ONE colour of the board — the product's primary, on the number badges only. */
+  --accent: #ffd400;
+  --accent-ink: #0d0e10;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1600px; height: 1100px; overflow: hidden; }
+body {
+  background: var(--board-ground); color: var(--board-ink);
+  font: 400 12px/1.35 var(--board-sans); -webkit-font-smoothing: antialiased;
+  padding: 32px 40px; display: grid; grid-template-rows: auto 1fr; row-gap: 20px;
+}
+.num { font-family: var(--board-mono); font-size: 11px; }
+header { display: grid; grid-template-columns: 4fr 5fr 3fr 3fr; column-gap: 10px; align-items: baseline; padding-bottom: 12px; border-bottom: 1px solid var(--board-rule); }
+header b { font-weight: 600; font-size: 13px; }
+header span { color: var(--board-grey); }
+header .r { text-align: right; }
+
+main { display: grid; grid-template-columns: 1150px 1fr; column-gap: 40px; min-height: 0; }
+#map { width: 1150px; height: 960px; overflow: visible; }
+#map text { font-family: var(--board-sans); }
+#map .name { font-size: 12px; font-weight: 600; fill: var(--board-ink); }
+#map .badge-t { font: 600 9.5px var(--board-mono); fill: var(--accent-ink); }
+#map .note { font-size: 10.5px; fill: var(--board-grey); }
+#map .col { font: 400 10.5px var(--board-mono); fill: var(--board-grey); }
+#map .grp { font-size: 11px; fill: var(--board-grey); }
+#map .edge { fill: none; stroke: var(--link); stroke-width: 1.25; }
+#map .edge.dash { stroke-dasharray: 4 3; }
+
+aside { display: flex; flex-direction: column; gap: 28px; padding-top: 4px; }
+aside h2 { font: 400 12px/1 var(--board-sans); color: var(--board-grey); margin-bottom: 12px; }
+.facts { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--board-ink); }
+.facts div { padding: 10px 0 0; }
+.facts b { display: block; font: 600 40px/1 var(--board-sans); letter-spacing: -0.02em; }
+.facts span { color: var(--board-grey); }
+.legend { display: grid; row-gap: 10px; }
+.legend > div { display: grid; grid-template-columns: 52px 1fr; column-gap: 12px; align-items: center; }
+.legend svg { display: block; }
+.choices { display: grid; row-gap: 12px; }
+.choices p { font-size: 13px; line-height: 1.4; display: grid; grid-template-columns: 22px 1fr; }
+.choices p .num { color: var(--board-grey); }
+</style>
+</head>
+<body>
+
+<!-- SLOT header: product, what the board is, its number, the date. Plain facts, no tagline. -->
+<header>
+  <div><b>Halte</b> <span>réserver une nuit en refuge</span></div>
+  <div><span>Plan des écrans — architecture de l'information</span></div>
+  <div><span class="num">Planche 04</span></div>
+  <div class="r"><span class="num">15.11.2026</span></div>
+</header>
+
+<main>
+  <svg id="map" viewBox="0 0 1150 960" aria-label="Arbre des écrans"></svg>
+
+  <aside>
+    <!-- SLOT facts: three numbers that judge the structure — screens, top-level sections, the deepest
+         screen counted in taps from launch. Computed from the tree, never rounded for show. -->
+    <div>
+      <h2>En chiffres</h2>
+      <div class="facts">
+        <div><b>20</b><span>écrans</span></div>
+        <div><b>4</b><span>onglets</span></div>
+        <div><b>4</b><span>touchers jusqu'à<br>la confirmation</span></div>
+      </div>
+    </div>
+
+    <div>
+      <h2>Légende</h2>
+      <div class="legend">
+        <div><svg width="52" height="30"><rect x="16" y="1" width="13" height="28" rx="2.5" fill="#fff" stroke="#b9b9b9"/><rect x="18" y="5" width="9" height="7" fill="#e6e6e6"/></svg><span>Un écran, dessiné par sa mise en page</span></div>
+        <div><svg width="52" height="16"><rect x="4" y="2" width="44" height="12" fill="#fff" stroke="#b9b9b9"/></svg><span>Un écran simple : une liste de réglages</span></div>
+        <div><svg width="52" height="30"><rect x="16" y="1" width="13" height="28" rx="2.5" fill="none" stroke="#9a9a9a" stroke-dasharray="3 2"/></svg><span>Renvoi : le même écran, placé ailleurs</span></div>
+        <div><svg width="52" height="10"><path d="M2 5h42" stroke="#9a9a9a" stroke-width="1.25"/><path d="M44 1.5 50 5l-6 3.5z" fill="#9a9a9a"/></svg><span>On y va toujours par là</span></div>
+        <div><svg width="52" height="10"><path d="M2 5h42" stroke="#9a9a9a" stroke-width="1.25" stroke-dasharray="4 3"/><path d="M44 1.5 50 5l-6 3.5z" fill="#9a9a9a"/></svg><span>Seulement si… (la note le dit)</span></div>
+        <div><svg width="52" height="12"><path d="M2 11V4h48v7" fill="none" stroke="#6e6e6e"/></svg><span>Un parcours en plein écran, sans les onglets</span></div>
+      </div>
+    </div>
+
+    <!-- SLOT choices: 3 or 4 decisions of the structure, one sentence each, with why — what was put
+         where and what was cut. The facts of THIS product, never a principle in general. -->
+    <div>
+      <h2>Ce que le plan décide</h2>
+      <div class="choices">
+        <p><span class="num">a</span>Réserver n'est pas un onglet : on réserve depuis la fiche d'un refuge, là où l'on a décidé.</p>
+        <p><span class="num">b</span>La connexion n'arrive qu'au paiement ; on explore et on enregistre sans compte.</p>
+        <p><span class="num">c</span>Le billet est une page à lui, gardée sur le téléphone : au refuge, pas de réseau.</p>
+        <p><span class="num">d</span>Pas d'onglet Carte et d'onglet Liste : une seule exploration, la carte en haut, la liste dessous.</p>
+      </div>
+    </div>
+
+    <!-- SLOT deferred: what the ranking cut or left for later, each with why in a few words. -->
+    <div>
+      <h2>Laissé hors du plan, pour l'instant</h2>
+      <div class="choices">
+        <p><span class="num">—</span>Les avis : peu de refuges en auraient assez pour aider à choisir.</p>
+        <p><span class="num">—</span>Écrire au gardien : il répond par téléphone, pas dans une appli.</p>
+        <p><span class="num">—</span>Partager le prix entre amis : rare, et un virement suffit.</p>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<!-- The screens' small wireframes: one symbol per kind of layout, 44 × 96 (a phone's ratio), greys only.
+     Add a kind when a screen's layout is none of these; never draw a screen as an empty box. -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <marker id="arr" viewBox="0 0 8 8" refX="7.5" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 .8 8 4 0 7.2z" fill="#9a9a9a"/></marker>
+    <g id="frame"><rect x=".5" y=".5" width="43" height="95" rx="5.5" fill="#fff" stroke="#b9b9b9"/></g>
+    <g id="tabs"><rect x="6" y="86" width="32" height="5" rx="2.5" fill="#e6e6e6"/></g>
+    <symbol id="k-welcome" viewBox="0 0 44 96"><use href="#frame"/><rect x="1" y="1" width="42" height="56" rx="5" fill="#e6e6e6"/><rect x="5" y="62" width="26" height="4" fill="#8d8d8d"/><rect x="5" y="69" width="32" height="2.5" fill="#e6e6e6"/><rect x="5" y="82" width="34" height="7" rx="1.5" fill="#8d8d8d"/></symbol>
+    <symbol id="k-map" viewBox="0 0 44 96"><use href="#frame"/><rect x="1" y="1" width="42" height="50" rx="5" fill="#f1f1f1"/><path d="M4 30 Q14 22 20 28 T40 18" fill="none" stroke="#e6e6e6" stroke-width="2"/><rect x="5" y="6" width="34" height="6" rx="3" fill="#fff" stroke="#b9b9b9" stroke-width=".6"/><circle cx="14" cy="24" r="2" fill="#8d8d8d"/><circle cx="29" cy="36" r="2" fill="#8d8d8d"/><circle cx="33" cy="20" r="2" fill="#8d8d8d"/><rect x="5" y="56" width="20" height="3" fill="#8d8d8d"/><rect x="5" y="63" width="8" height="8" fill="#e6e6e6"/><rect x="15" y="64" width="22" height="2.5" fill="#e6e6e6"/><rect x="5" y="74" width="8" height="8" fill="#e6e6e6"/><rect x="15" y="75" width="18" height="2.5" fill="#e6e6e6"/><use href="#tabs"/></symbol>
+    <symbol id="k-search" viewBox="0 0 44 96"><use href="#frame"/><rect x="5" y="8" width="34" height="7" rx="3.5" fill="#f1f1f1" stroke="#b9b9b9" stroke-width=".6"/><rect x="5" y="22" width="14" height="2.5" fill="#8d8d8d"/><g fill="#e6e6e6"><rect x="5" y="29" width="34" height="2.5"/><rect x="5" y="36" width="28" height="2.5"/><rect x="5" y="43" width="31" height="2.5"/></g><rect x="5" y="53" width="14" height="2.5" fill="#8d8d8d"/><g fill="#e6e6e6"><rect x="5" y="60" width="30" height="2.5"/><rect x="5" y="67" width="24" height="2.5"/></g></symbol>
+    <symbol id="k-detail" viewBox="0 0 44 96"><use href="#frame"/><rect x="1" y="1" width="42" height="34" rx="5" fill="#e6e6e6"/><rect x="5" y="40" width="28" height="5" fill="#8d8d8d"/><rect x="5" y="48" width="12" height="3" fill="#e6e6e6"/><rect x="19" y="48" width="14" height="3" fill="#e6e6e6"/><g fill="#f1f1f1"><rect x="5" y="56" width="34" height="4"/><rect x="5" y="62" width="34" height="4"/><rect x="5" y="68" width="34" height="4"/></g><rect x="5" y="82" width="34" height="7" rx="1.5" fill="#8d8d8d"/></symbol>
+    <symbol id="k-route" viewBox="0 0 44 96"><use href="#frame"/><rect x="1" y="1" width="42" height="52" rx="5" fill="#f1f1f1"/><path d="M8 46 C14 38 12 30 20 26 S30 14 36 9" fill="none" stroke="#8d8d8d" stroke-width="1.6"/><rect x="5" y="58" width="22" height="3" fill="#8d8d8d"/><g fill="#e6e6e6"><rect x="5" y="65" width="9" height="4"/><rect x="16" y="65.5" width="22" height="2.5"/><rect x="5" y="72" width="9" height="4"/><rect x="16" y="72.5" width="18" height="2.5"/></g></symbol>
+    <symbol id="k-picker" viewBox="0 0 44 96"><use href="#frame"/><rect x="5" y="8" width="20" height="3.5" fill="#8d8d8d"/><g fill="#e6e6e6"><rect x="5" y="16" width="4" height="4"/><rect x="10" y="16" width="4" height="4"/><rect x="15" y="16" width="4" height="4"/><rect x="20" y="16" width="4" height="4"/><rect x="25" y="16" width="4" height="4"/><rect x="30" y="16" width="4" height="4"/><rect x="35" y="16" width="4" height="4"/><rect x="5" y="21" width="4" height="4"/><rect x="10" y="21" width="4" height="4"/><rect x="20" y="21" width="4" height="4"/><rect x="25" y="21" width="4" height="4"/><rect x="30" y="21" width="4" height="4"/><rect x="35" y="21" width="4" height="4"/><rect x="5" y="26" width="4" height="4"/><rect x="10" y="26" width="4" height="4"/><rect x="15" y="26" width="4" height="4"/><rect x="20" y="26" width="4" height="4"/><rect x="25" y="26" width="4" height="4"/><rect x="30" y="26" width="4" height="4"/><rect x="35" y="26" width="4" height="4"/></g><rect x="15" y="21" width="4" height="4" fill="#8d8d8d"/><g fill="#f1f1f1"><rect x="5" y="36" width="34" height="7"/><rect x="5" y="45" width="34" height="7"/><rect x="5" y="54" width="34" height="7"/></g><rect x="5" y="82" width="34" height="7" rx="1.5" fill="#8d8d8d"/></symbol>
+    <symbol id="k-pay" viewBox="0 0 44 96"><use href="#frame"/><rect x="5" y="8" width="22" height="3.5" fill="#8d8d8d"/><g fill="#e6e6e6"><rect x="5" y="17" width="20" height="2.5"/><rect x="31" y="17" width="8" height="2.5"/><rect x="5" y="23" width="16" height="2.5"/><rect x="31" y="23" width="8" height="2.5"/></g><rect x="5" y="29" width="34" height=".8" fill="#b9b9b9"/><rect x="5" y="32" width="12" height="3" fill="#8d8d8d"/><rect x="29" y="32" width="10" height="3" fill="#8d8d8d"/><rect x="5" y="42" width="34" height="8" rx="1.5" fill="#fff" stroke="#b9b9b9" stroke-width=".6"/><rect x="5" y="53" width="16" height="8" rx="1.5" fill="#fff" stroke="#b9b9b9" stroke-width=".6"/><rect x="23" y="53" width="16" height="8" rx="1.5" fill="#fff" stroke="#b9b9b9" stroke-width=".6"/><rect x="5" y="82" width="34" height="7" rx="1.5" fill="#8d8d8d"/></symbol>
+    <symbol id="k-done" viewBox="0 0 44 96"><use href="#frame"/><circle cx="22" cy="24" r="8" fill="none" stroke="#8d8d8d" stroke-width="1.4"/><path d="M18 24l3 3 5-6" fill="none" stroke="#8d8d8d" stroke-width="1.4"/><rect x="8" y="38" width="28" height="4" fill="#8d8d8d"/><rect x="11" y="45" width="22" height="2.5" fill="#e6e6e6"/><rect x="5" y="54" width="34" height="18" fill="#f1f1f1"/><rect x="5" y="76" width="34" height="6" rx="1.5" fill="#8d8d8d"/><rect x="5" y="84" width="34" height="6" rx="1.5" fill="#fff" stroke="#b9b9b9" stroke-width=".6"/></symbol>
+    <symbol id="k-trips" viewBox="0 0 44 96"><use href="#frame"/><rect x="5" y="8" width="24" height="4" fill="#8d8d8d"/><rect x="5" y="16" width="34" height="5" rx="2.5" fill="#f1f1f1"/><rect x="5" y="16" width="17" height="5" rx="2.5" fill="#e6e6e6"/><rect x="5" y="26" width="34" height="22" fill="#f1f1f1"/><rect x="5" y="26" width="34" height="11" fill="#e6e6e6"/><rect x="5" y="52" width="34" height="22" fill="#f1f1f1"/><rect x="5" y="52" width="34" height="11" fill="#e6e6e6"/><use href="#tabs"/></symbol>
+    <symbol id="k-booking" viewBox="0 0 44 96"><use href="#frame"/><rect x="1" y="1" width="42" height="22" rx="5" fill="#e6e6e6"/><rect x="5" y="28" width="26" height="4" fill="#8d8d8d"/><g fill="#f1f1f1"><rect x="5" y="37" width="34" height="5"/><rect x="5" y="44" width="34" height="5"/><rect x="5" y="51" width="34" height="5"/></g><rect x="5" y="62" width="34" height="7" rx="1.5" fill="#8d8d8d"/><rect x="5" y="72" width="16" height="6" rx="1.5" fill="#fff" stroke="#b9b9b9" stroke-width=".6"/><rect x="23" y="72" width="16" height="6" rx="1.5" fill="#fff" stroke="#b9b9b9" stroke-width=".6"/></symbol>
+    <symbol id="k-ticket" viewBox="0 0 44 96"><use href="#frame"/><rect x="5" y="8" width="22" height="3.5" fill="#8d8d8d"/><rect x="10" y="20" width="24" height="24" fill="#fff" stroke="#8d8d8d" stroke-width="1"/><g fill="#8d8d8d"><rect x="13" y="23" width="6" height="6"/><rect x="25" y="23" width="6" height="6"/><rect x="13" y="35" width="6" height="6"/><rect x="22" y="32" width="3" height="3"/><rect x="27" y="36" width="4" height="4"/></g><rect x="8" y="52" width="28" height="4" fill="#8d8d8d"/><g fill="#e6e6e6"><rect x="5" y="61" width="34" height="2.5"/><rect x="5" y="67" width="30" height="2.5"/><rect x="5" y="73" width="26" height="2.5"/></g></symbol>
+    <symbol id="k-form" viewBox="0 0 44 96"><use href="#frame"/><rect x="5" y="8" width="24" height="3.5" fill="#8d8d8d"/><g fill="#fff" stroke="#b9b9b9" stroke-width=".6"><rect x="5" y="18" width="34" height="8" rx="1.5"/><rect x="5" y="30" width="34" height="8" rx="1.5"/><rect x="5" y="42" width="34" height="8" rx="1.5"/></g><rect x="5" y="56" width="34" height="10" fill="#f1f1f1"/><rect x="5" y="82" width="34" height="7" rx="1.5" fill="#8d8d8d"/></symbol>
+    <symbol id="k-cancel" viewBox="0 0 44 96"><use href="#frame"/><rect x="5" y="8" width="26" height="3.5" fill="#8d8d8d"/><g fill="#e6e6e6"><rect x="5" y="17" width="34" height="2.5"/><rect x="5" y="22" width="30" height="2.5"/></g><rect x="5" y="30" width="34" height="16" fill="#f1f1f1"/><rect x="8" y="34" width="14" height="2.5" fill="#e6e6e6"/><rect x="28" y="34" width="8" height="2.5" fill="#8d8d8d"/><rect x="8" y="40" width="18" height="2.5" fill="#e6e6e6"/><rect x="5" y="76" width="34" height="6" rx="1.5" fill="#8d8d8d"/><rect x="5" y="84" width="34" height="6" rx="1.5" fill="#fff" stroke="#b9b9b9" stroke-width=".6"/></symbol>
+    <symbol id="k-auth" viewBox="0 0 44 96"><use href="#frame"/><rect x="1" y="1" width="42" height="40" rx="5" fill="#f1f1f1"/><rect x="1" y="44" width="42" height="51" fill="#fff"/><rect x="18" y="47" width="8" height="1.5" rx=".75" fill="#b9b9b9"/><rect x="5" y="54" width="28" height="4" fill="#8d8d8d"/><rect x="5" y="66" width="34" height="7" rx="1.5" fill="#8d8d8d"/><rect x="5" y="76" width="34" height="7" rx="1.5" fill="#fff" stroke="#b9b9b9" stroke-width=".6"/></symbol>
+    <symbol id="k-saved" viewBox="0 0 44 96"><use href="#frame"/><rect x="5" y="8" width="24" height="4" fill="#8d8d8d"/><g fill="#e6e6e6"><rect x="5" y="18" width="12" height="12"/><rect x="5" y="34" width="12" height="12"/><rect x="5" y="50" width="12" height="12"/></g><g fill="#f1f1f1"><rect x="20" y="20" width="19" height="3"/><rect x="20" y="25" width="12" height="2.5"/><rect x="20" y="36" width="19" height="3"/><rect x="20" y="41" width="14" height="2.5"/><rect x="20" y="52" width="19" height="3"/><rect x="20" y="57" width="10" height="2.5"/></g><use href="#tabs"/></symbol>
+    <symbol id="k-profile" viewBox="0 0 44 96"><use href="#frame"/><circle cx="12" cy="14" r="6" fill="#e6e6e6"/><rect x="21" y="11" width="16" height="3" fill="#8d8d8d"/><rect x="21" y="16" width="11" height="2.5" fill="#e6e6e6"/><g fill="#f1f1f1"><rect x="5" y="28" width="34" height="6"/><rect x="5" y="36" width="34" height="6"/><rect x="5" y="44" width="34" height="6"/><rect x="5" y="52" width="34" height="6"/></g><use href="#tabs"/></symbol>
+  </defs>
+</svg>
+
+<script>
+/* SLOT tree: the product's screens, from the ux step's list. The board draws itself from this list —
+   change the list, never the drawing code below.
+   - Each screen: id (its number, kept in the flows and the wireframes: section.screen), name (as the person
+     says it, ≤ 18 characters), kind (a symbol above: its real layout), col (depth: 0 launch, 1 the
+     sections, then one per tap), row (its lane line; a branch goes on the line under its parent).
+   - from: the parent's id; dash: true when it is reached only in some cases (say which in the note);
+     note: ≤ 2 short lines, beside the node, why or when — never what is on it.
+   - type 'leaf': a simple screen (a settings list), drawn as a line, stacked under its parent with i = 0, 1…
+     type 'ref': the same screen as another id, placed again where it is also reached (dashed).
+   - groups: a run of screens shown full screen without the tabs (a booking, a checkout): row, from–to col.
+   Rule: the main path on one line left to right, branches on the line below, no line crossing another. */
+const COLS = ['Lancement', 'Onglets', 'Niveau 2', 'Niveau 3', 'Niveau 4', 'Niveau 5'];
+const ROWS = [76, 226, 386, 536, 696, 846];
+const SCREENS = [
+  { id: '0.1', name: 'Bienvenue', kind: 'welcome', col: 0, row: 0, note: ['1er lancement', 'seulement'] },
+  { id: '1.0', name: 'Explorer', kind: 'map', col: 1, row: 0, from: '0.1', note: ['Carte en haut,', 'refuges proches dessous'] },
+  { id: '1.1', name: 'Recherche', kind: 'search', col: 1, row: 1, from: '1.0', note: ['Un lieu, un massif,', 'un nom de refuge'] },
+  { id: '1.2', name: 'Fiche refuge', kind: 'detail', col: 2, row: 0, from: '1.0' },
+  { id: '1.3', name: "Itinéraire d'accès", kind: 'route', col: 2, row: 1, from: '1.2', note: ['Temps de marche,', 'dénivelé, départ'] },
+  { id: '1.4', name: 'Choisir la nuit', kind: 'picker', col: 3, row: 0, from: '1.2' },
+  { id: '1.5', name: 'Paiement', kind: 'pay', col: 4, row: 0, from: '1.4' },
+  { id: '0.2', name: 'Connexion', kind: 'auth', col: 4, row: 1, from: '1.5', dash: true, note: ['Si pas de compte :', 'Apple ou e-mail'] },
+  { id: '1.6', name: 'Confirmation', kind: 'done', col: 5, row: 0, from: '1.5', note: ['Le billet part dans', 'Réservations'] },
+  { id: '2.0', name: 'Mes nuits', kind: 'trips', col: 1, row: 2, from: '0.1', note: ['À venir, puis passées'] },
+  { id: '2.1', name: 'Réservation', kind: 'booking', col: 2, row: 2, from: '2.0' },
+  { id: '2.2', name: 'Billet hors ligne', kind: 'ticket', col: 3, row: 2, from: '2.1', note: ['À montrer au gardien,', 'sans réseau'] },
+  { id: '2.3', name: 'Modifier', kind: 'form', col: 2, row: 3, from: '2.1', note: ['Date ou nombre', 'de personnes'] },
+  { id: '2.4', name: 'Annuler', kind: 'cancel', col: 3, row: 3, from: '2.1', note: ['Dit le montant', 'remboursé avant'] },
+  { id: '3.0', name: 'Enregistrés', kind: 'saved', col: 1, row: 4, from: '0.1', note: ['Sans compte, gardés', 'sur le téléphone'] },
+  { id: '1.2', name: 'Fiche refuge', type: 'ref', col: 2, row: 4, from: '3.0' },
+  { id: '4.0', name: 'Profil', kind: 'profile', col: 1, row: 5, from: '0.1' },
+  { id: '4.1', name: 'Compte', type: 'leaf', i: 0, col: 2, row: 5, from: '4.0' },
+  { id: '4.2', name: 'Moyens de paiement', type: 'leaf', i: 1, col: 2, row: 5, from: '4.0' },
+  { id: '4.3', name: 'Alertes de places', type: 'leaf', i: 2, col: 2, row: 5, from: '4.0' },
+  { id: '4.4', name: 'Aide et contact', type: 'leaf', i: 3, col: 2, row: 5, from: '4.0' },
+];
+const GROUPS = [{ row: 0, from: 3, to: 5, label: 'Réserver — plein écran, sans les onglets' }];
+
+/* ---------- Drawing: nothing to fill below. ---------- */
+(() => {
+  const W = 44, H = 96, PITCH = 190, X0 = 8, INDENT = 40, R = 6;
+  const svg = document.getElementById('map');
+  const NS = 'http://www.w3.org/2000/svg';
+  const add = (tag, attrs, text) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; svg.appendChild(e); return e; };
+  const byId = {};
+  const pos = (s) => {
+    const parent = s.from && byId[s.from];
+    const branch = parent && s.row > parent.row && s.type !== 'leaf' && parent.col !== 0;
+    const x = X0 + s.col * PITCH + (branch ? INDENT : 0);
+    if (s.type === 'leaf') return { x: x + 4, y: ROWS[s.row] + 4 + s.i * 26, w: 150, h: 20 };
+    return { x, y: ROWS[s.row], w: W, h: H };
+  };
+  // Elbow path through points, corners rounded.
+  const path = (pts) => {
+    let d = `M${pts[0][0]} ${pts[0][1]}`;
+    for (let i = 1; i < pts.length - 1; i++) {
+      const [ax, ay] = pts[i - 1], [bx, by] = pts[i], [cx, cy] = pts[i + 1];
+      const r1 = Math.min(R, Math.hypot(bx - ax, by - ay) / 2), r2 = Math.min(R, Math.hypot(cx - bx, cy - by) / 2);
+      const ux = Math.sign(bx - ax), uy = Math.sign(by - ay), vx = Math.sign(cx - bx), vy = Math.sign(cy - by);
+      d += ` L${bx - ux * r1} ${by - uy * r1} Q${bx} ${by} ${bx + vx * r2} ${by + vy * r2}`;
+    }
+    const [lx, ly] = pts[pts.length - 1];
+    return d + ` L${lx} ${ly}`;
+  };
+
+  COLS.forEach((c, i) => add('text', { class: 'col', x: X0 + i * PITCH, y: 14 }, c));
+  for (const g of GROUPS) {
+    const y = ROWS[g.row] - 34, x1 = X0 + g.from * PITCH - 6, x2 = X0 + g.to * PITCH + 150;
+    add('path', { d: `M${x1} ${y + 5}V${y}H${x2}V${y + 5}`, fill: 'none', stroke: '#6e6e6e' });
+    add('text', { class: 'grp', x: x1 + 6, y: y - 6 }, g.label);
+  }
+
+  const placed = SCREENS.map((s) => { const p = { ...s, ...pos(s) }; if (s.type !== 'ref' && !byId[s.id]) byId[s.id] = p; return p; });
+  // Re-place now that every parent is known.
+  for (const p of placed) Object.assign(p, pos(p));
+
+  for (const s of placed) {
+    const p = s.from && byId[s.from];
+    if (!p) continue;
+    let pts;
+    const midY = s.y + s.h / 2, pMid = p.y + p.h / 2;
+    if (p.col === 0) { // the tab bar: one spine from launch to every section
+      const sx = X0 + PITCH - 40;
+      pts = s.row === p.row ? [[p.x + W, pMid], [s.x, midY]] : [[sx, pMid], [sx, midY], [s.x, midY]];
+    } else if (s.type === 'leaf') {
+      const lx = s.x - 22;
+      pts = [[p.x + W, pMid], [lx, pMid], [lx, midY], [s.x, midY]];
+      if (s.row === p.row && Math.abs(midY - pMid) < 1) pts = [[p.x + W, pMid], [s.x, midY]];
+    } else if (s.row === p.row) {
+      pts = [[p.x + W, pMid], [s.x, midY]];
+    } else if (s.col === p.col) {
+      pts = [[p.x + 16, p.y + H], [p.x + 16, midY], [s.x, midY]];
+    } else {
+      const by = s.y - 40, lx = s.x - 24;
+      pts = [[p.x + 16, p.y + H], [p.x + 16, by], [lx, by], [lx, midY], [s.x, midY]];
+    }
+    add('path', { class: 'edge' + (s.dash || s.type === 'ref' ? ' dash' : ''), d: path(pts), 'marker-end': 'url(#arr)' });
+  }
+  // The tab bar's spine, drawn once from launch.
+  const secs = placed.filter((s) => s.col === 1);
+  if (secs.length > 1) {
+    const sx = X0 + PITCH - 40, top = byId[secs[0].from];
+    add('path', { class: 'edge', d: `M${top.x + W} ${top.y + H / 2}H${sx}` });
+    add('text', { class: 'col', x: sx - 6, y: ROWS[secs[1].row] - 70, transform: `rotate(-90 ${sx - 6} ${ROWS[secs[1].row] - 70})`, 'text-anchor': 'end' }, 'barre d\'onglets');
+  }
+
+  for (const s of placed) {
+    if (s.type === 'leaf') {
+      add('rect', { x: s.x, y: s.y, width: s.w, height: s.h, fill: '#fff', stroke: '#b9b9b9' });
+      add('text', { class: 'badge-t', x: s.x + 7, y: s.y + 13.5, style: 'fill: var(--board-grey)' }, s.id);
+      add('text', { class: 'name', x: s.x + 34, y: s.y + 14, style: 'font-weight: 500; font-size: 11.5px' }, s.name);
+      continue;
+    }
+    if (s.type === 'ref') {
+      add('rect', { x: s.x + .5, y: s.y + .5, width: W - 1, height: H - 1, rx: 5.5, fill: 'none', stroke: '#9a9a9a', 'stroke-dasharray': '4 3' });
+      add('text', { class: 'name', x: s.x, y: s.y - 10, style: 'font-weight: 500; fill: var(--board-grey)' }, `${s.id} ${s.name}`);
+      add('text', { class: 'note', x: s.x + W + 10, y: s.y + H / 2 + 4 }, 'le même écran');
+      continue;
+    }
+    add('use', { href: '#k-' + s.kind, x: s.x, y: s.y, width: W, height: H });
+    add('rect', { x: s.x, y: s.y - 23, width: 25, height: 14, style: 'fill: var(--accent)' });
+    add('text', { class: 'badge-t', x: s.x + 12.5, y: s.y - 13, 'text-anchor': 'middle' }, s.id);
+    add('text', { class: 'name', x: s.x + 30, y: s.y - 12 }, s.name);
+    (s.note || []).forEach((l, i) => add('text', { class: 'note', x: s.x + W + 9, y: s.y + H / 2 + 20 + i * 13 }, l));
+  }
+})();
+</script>
+</body>
+</html>
