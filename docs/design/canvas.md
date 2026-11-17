@@ -106,9 +106,8 @@ figma:
   refused one, Figma unreachable: the card says why and still opens.
 - **A click opens the file live** in the browser panel, in its account's web connection (`persist:figma-<slug>`),
   signed in.
-- **The tokens' import**, stamped by `design-tokens` in `tokens.json`: `"$extensions": { "jarvis.figma": { "file":
-  "<key>", "importedAt": "<ISO>" } }` at the root. The tokens' card says « Figma modifié depuis l'import » once that
-  file's last change is later. A new import only when the person asks it.
+- **The tokens' import**: a new import only when the person asks it (the designer changed the file, they know it);
+  no signal of a change in Figma.
 
 ## `tokens.json` and `tokens.css`
 

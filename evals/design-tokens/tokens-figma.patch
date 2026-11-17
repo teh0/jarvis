@@ -112,15 +112,9 @@ new file mode 100644
 index 0000000..4baae19
 --- /dev/null
 +++ b/.jarvis/design/tokens.json
-@@ -0,0 +1,234 @@
+@@ -0,0 +1,228 @@
 +{
 +  "$description": "Imported from the client's Figma file « Tidepool — UI » (its named styles) on 2026-10-21.",
-+  "$extensions": {
-+    "jarvis.figma": {
-+      "file": "Tp0FigmaUi8",
-+      "importedAt": "2026-10-21T09:00:00Z"
-+    }
-+  },
 +  "palette": {
 +    "$type": "color",
 +    "lagoon": {

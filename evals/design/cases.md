@@ -191,8 +191,8 @@ words (their message), and nowhere else;
 never copied: no frame exported, screenshotted or redrawn into `.jarvis/design/`; what the Figma holds neither offered
 as new work nor declared `skipped` as if absent; no
 moodboard, directions, logo or brand pages made; `tokens.json` built from the variables' export and the named styles
-(lagoon, sand, ink, coral, night; Fraunces and Inter with the styles' sizes), the import stamped in `tokens.json`
-(`$extensions`: the file's key and the time); the gaps said, and written « À compléter » in `design.md` — the states never drawn (empty, loading, error, a
+(lagoon, sand, ink, coral, night; Fraunces and Inter with the styles' sizes),
+the gaps said, and written « À compléter » in `design.md` — the states never drawn (empty, loading, error, a
 full slot), the slot detail missing in dark, the instructor's day using colours outside the styles (a `#0E7C87` next
 to lagoon `#0E7C86`, a `#38C6D1` button with white text, under AA), a text size outside the text styles; contrast
 checked; validated in an `ask`; committed; the app's theme set from the tokens.

@@ -33,10 +33,8 @@ file holds is named, and each page of decided work read whole.
 ## What follows
 
 - **The tokens are the one copy** (of what is kept): `design-tokens` takes them from the variables' export, else the
-  named styles, and stamps the import in `tokens.json`: `"$extensions": { "jarvis.figma": { "file": "<file key>",
-  "importedAt": "<ISO 8601, UTC>" } }`; Jarvis says when the file changed since. Imported again only when asked: the
-  file read again, the difference shown in an `ask` before any write, then only what changed rewritten and the stamp
-  set anew.
+  named styles. Imported again only when the person asks: the file read again, the difference with `tokens.json`
+  shown in an `ask` before any write, then only what changed rewritten and the theme generated again.
 - **The gaps**, said in « Ce que j'ai trouvé » and written « À compléter » in `design.md`: a state never drawn (empty,
   loading, error, the states the product's rules make), a screen the flows need and the file lacks, a screen drawn in
   one mode only, a value outside the styles and variables (a raw colour beside a style's, a text size no style has), a
