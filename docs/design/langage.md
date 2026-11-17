@@ -415,14 +415,18 @@ Les boutons, menus, lignes et barres gardent Carbon : deux vocabulaires, chacun 
 
 ## L'aperçu d'un projet
 
-`project/overview.tsx`, la page sur laquelle s'ouvre la fenêtre d'un projet (Theo, 2026-10-26 : « plus jolie et plus
-parlante ») : **qui il est** — son carré à 64 px, son nom en Martian Mono, ce qu'il est en une phrase lue dans son
-README, son dépôt ; la branche et la dernière livraison restent à la bande du haut, jamais deux fois — ; **ce qui
-t'attend**, dit en mots sur le fond ambre, avec le verbe qui y mène (« Répondre », « Tester », « Valider ») ; **en
-cours**, chaque mission avec son état, ce qu'elle fait, ses tickets en cases ; **ces 14 jours**, trois grands chiffres
-(commits, discussions, tickets livrés) et les commits par jour, le graphique de la conversation ; **récemment**, un
-fil de commits, discussions et missions, lu dans git et dans Jarvis. Elle résume et mène aux listes (« Tout voir »),
-elle ne les répète pas.
+`project/overview.tsx`, la page sur laquelle s'ouvre la fenêtre d'un projet (Theo, 2026-11-17 : « plus alléchante »,
+et démarrer une conversation directement depuis elle) : **qui il est**, aéré — son carré à 48 px, son nom, ce qu'il
+est en une phrase lue dans son README, son dépôt, ses liens et ses stacks en petites étiquettes ; à droite, en icônes
+discrètes avec leur info-bulle, ce qu'on ouvre d'ici (le Finder, la prod, le simulateur) — ; **la zone de saisie des
+discussions**, la même (fichiers, images, `@` commandes), « Qu'est-ce qu'on fait sur … ? » : envoyer ouvre une nouvelle
+discussion sur ces mots (`overviewStart.tsx`) ; dessous quatre façons d'entrer — `@design` et `@mission` s'écrivent
+dans la zone, « Corriger un bug » l'ouvre sur « Il y a un bug : », « Faire le point » envoie tout de suite ; **ce qui
+t'attend**, une carte par chose, le verbe (« Répondre », « Tester », « Valider ») et son point ambre ; **reprendre** —
+les missions en cours puis les dernières discussions, les lignes de leurs listes — à côté du **dépôt** en quatre
+lignes : la branche, le dernier commit (son sujet seul sur une ligne, le message entier en info-bulle), la dernière
+livraison et ce qui est en route, les 14 jours en une ligne (une barre par jour, les chiffres, la comparaison au
+survol). Vide, il garde la zone de saisie en tête et dit en quelques mots ce qui manque.
 
 ## La conversation
 

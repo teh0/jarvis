@@ -206,12 +206,12 @@ _À éviter_ : serveur.
 Discussions (une discussion par salon) et une catégorie Missions (une mission par salon).
 _À éviter_ : canal, onglet.
 
-**Aperçu** — le premier salon d'un projet, construit comme la tête d'un serveur Discord : une
-bannière (dégradé tiré de son image ou de son nom, son carré, son nom, la phrase de son README, ses
-stacks, ses liens), une rangée d'actions (nouvelle discussion, nouvelle mission, ouvrir le dépôt, voir
-la prod, lancer le simulateur — seulement celles qui marchent), ce qui t'attend, en cours à côté de
-l'état du dépôt (branche, dernier commit, branches, PR, dernière livraison, ce qui est en route), les
-14 jours en chiffres face aux 14 d'avant, puis récemment. Tout est lu, rien n'est saisi.
+**Aperçu** — le premier salon d'un projet : sa tête (son carré, son nom, la phrase de son README, son
+dépôt, ses liens, ses stacks ; le Finder, la prod, le simulateur en petites icônes), puis la zone de saisie
+des discussions — y écrire ouvre une nouvelle discussion sur ces mots — et quatre façons d'entrer dessous
+(`@design`, corriger un bug, faire le point, `@mission`) ; ce qui t'attend en cartes ; à reprendre (missions
+en cours, dernières discussions) à côté du dépôt (branche, dernier commit sur une ligne, dernière livraison,
+les 14 jours en une ligne). Tout est lu, rien n'est saisi.
 
 **Menu du projet** — ce qui s'ouvre au clic sur le nom du projet : fondation, mémoire, Figma,
 secrets, MCP. Ce n'est plus une suite de salons.

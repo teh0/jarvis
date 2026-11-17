@@ -1,47 +1,62 @@
-// The project overview's parts: its head, a running mission's row, its recent events.
+// The project overview's parts: its head, what waits on you, what to pick up again.
 import { cn } from 'cn'
 import type { Project } from '../../../../shared/types'
+import type { HomeData } from '../../../../shared/home'
 import { plainText } from '../../../../shared/format'
 import { t } from '../../../../shared/i18n'
-import { groupOf, nowOf, type Group, type Mission } from '@/lib/missions'
-import { RelativeTime } from '@/components/ui/misc'
-import { ProgressStrip } from '@/components/mission/header'
+import type { Mission } from '@/lib/missions'
 import { ProjectSquare } from '@/components/project/projectSquare'
 import { navigation } from '@/lib/navigation'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import { Pressable } from '@/components/ui/pressable'
-import { ChartBar, Chat, FolderOpen, GitBranch, Globe, LogoGithub, Rocket } from '@/components/ui/icons'
+import { Tooltip } from '@/components/ui/tooltip'
+import { ArrowRight, ChartBar, Globe, LogoGithub } from '@/components/ui/icons'
 import StackLogo from '@/components/project/stackLogo'
-import { StateDot, type DotState } from '@/components/ui/state-dot'
+import { StateDot } from '@/components/ui/state-dot'
 import { SectionHeader } from '@/components/ui/section-header'
+import { StateLabel } from '@/components/ui/state'
+import { Pill } from '@/components/ui/pill'
+import { ListRow } from '@/components/shell/listPage'
+import { MissionLine, talkState } from '@/components/shell/conversationList'
+import type { Talk } from '@/components/shell/lists'
+
+/** A gesture of the head: its icon alone, quiet, its words in a tooltip. */
+export type HeadAction = { label: string; icon: React.ReactNode; onClick: () => void }
 
 /**
- * Who the project is, as a Linear project's head (Theo, 2026-11-04: the banner and the action cards, not Linear's): its
- * square at 40, its name, its README's sentence; under them its links and stacks as small quiet chips; at its right what
- * one does from here — a new discussion, the device for a phone's stack.
+ * Who the project is, airy (Theo, 2026-11-17: « plus alléchante »): its square at 48, its name, its README's sentence;
+ * under them its repo, its links and its stacks as small quiet chips; at its right what one opens from here, in quiet
+ * icons — the Finder, the production, the simulator.
  */
-export function OverviewHeader({ project, about, stacks, links, actions }: { project: Project; about: string; stacks: string[]; links: { kind: string; label: string; url: string }[]; actions: React.ReactNode }): React.JSX.Element {
+export function OverviewHeader({ project, about, stacks, links, actions }: { project: Project; about: string; stacks: string[]; links: { kind: string; label: string; url: string }[]; actions: HeadAction[] }): React.JSX.Element {
   return (
-    <header className="flex flex-col gap-4">
-      <div className="flex items-start gap-4">
-        <ProjectSquare project={project.path} name={project.name} size={40} radius="10px" />
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <h1 className="heading-lg text-strong">{project.name}</h1>
-          <p className="line-clamp-2 max-w-[72ch] text-sm text-muted">{about ? plainText(about) : t('overview.noAbout')}</p>
+    <header className="flex items-start gap-5">
+      <ProjectSquare project={project.path} name={project.name} size={48} radius="12px" />
+      <div className="flex min-w-0 flex-1 flex-col gap-3">
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <h1 className="heading-xl text-strong">{project.name}</h1>
+          <p className="line-clamp-2 max-w-[72ch] text-md text-muted">{about ? plainText(about) : t('overview.noAbout')}</p>
         </div>
-        <div className="flex shrink-0 items-center gap-2">{actions}</div>
-      </div>
-      <div className="flex flex-wrap items-center gap-1.5">
-        {project.slug ? (
-          <Property icon={<LogoGithub className="size-3.5" />} label={project.slug} mono onClick={() => window.open(`https://github.com/${project.slug}`)} />
-        ) : (
-          <Property icon={<FolderOpen className="size-3.5" />} label={t('overview.action.finder')} onClick={() => window.atelier.revealInFinder(project.path)} />
+        {(project.slug || links.length > 0 || stacks.length > 0) && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {project.slug && <Property icon={<LogoGithub className="size-3.5" />} label={project.slug} mono onClick={() => window.open(`https://github.com/${project.slug}`)} />}
+            {links.map((l) => (
+              <Property key={l.url} icon={l.kind === 'monitor' ? <ChartBar className="size-3.5" /> : <Globe className="size-3.5" />} label={l.label} onClick={() => navigation.current?.openUrl(l.url, project.path)} />
+            ))}
+            {stacks.map((s) => (
+              <Property key={s} icon={<StackLogo stack={s} size={14} />} label={s} />
+            ))}
+          </div>
         )}
-        {links.map((l) => (
-          <Property key={l.url} icon={l.kind === 'monitor' ? <ChartBar className="size-3.5" /> : <Globe className="size-3.5" />} label={l.label} onClick={() => navigation.current?.openUrl(l.url, project.path)} />
-        ))}
-        {stacks.map((s) => (
-          <Property key={s} icon={<StackLogo stack={s} size={14} />} label={s} />
+      </div>
+      <div className="flex shrink-0 items-center gap-0.5">
+        {actions.map((a) => (
+          <Tooltip key={a.label} label={a.label}>
+            <Button variant="quiet" size="icon-sm" type="button" aria-label={a.label} onClick={a.onClick}>
+              {a.icon}
+            </Button>
+          </Tooltip>
         ))}
       </div>
     </header>
@@ -66,78 +81,77 @@ function Property({ icon, label, mono = false, onClick }: { icon: React.ReactNod
   )
 }
 
-const GROUP_STATE: Record<Group, { dot: DotState; ink: string; word: Parameters<typeof t>[0] }> = {
-  waiting: { dot: 'attention', ink: 'font-medium text-warning-text', word: 'mission.state.waiting' },
-  working: { dot: 'active', ink: 'text-accent-text', word: 'mission.state.running' },
-  discussion: { dot: 'neutral', ink: 'text-muted', word: 'mission.state.discussion' },
-  paused: { dot: 'idle', ink: 'text-muted', word: 'mission.state.paused' },
-  done: { dot: 'success', ink: 'text-muted', word: 'mission.state.done' },
-}
-
-/** A mission that runs: its state's dot, its title, what it does now, its tickets, the word of its state. */
-export function OverviewMissionRow({ mission: m, onOpen }: { mission: Mission; onOpen: () => void }): React.JSX.Element {
-  const group = groupOf(m)
-  const s = GROUP_STATE[group]
+/**
+ * What waits on you, a card each (a question to answer, a demo to test, a shipment to validate): the verb that leads
+ * to it with its amber dot — where one acts —, what it is, a grey line of why.
+ */
+export function WaitingCards({ waiting, onOpen }: { waiting: HomeData['waiting']; onOpen: (session: string) => void }): React.JSX.Element | null {
+  if (waiting.length === 0) return null
   return (
-    <Pressable onClick={onOpen} className="flex w-full min-w-0 items-center gap-3 rounded-control px-2.5 py-2.5 text-left transition-colors duration-120 hover:bg-hover">
-      <StateDot state={s.dot} pulse={group === 'working'} size="lg" className="mx-1.5 mt-1.5 self-start" />
-      <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="truncate text-sm font-medium text-default">{m.title || t('mission.untitled')}</span>
-        <span className="truncate text-xs text-muted">{plainText(nowOf(m, group))}</span>
-        {m.tickets.length > 0 && <ProgressStrip tickets={m.tickets} gates={m.gates} />}
-      </span>
-      <span className={cn('shrink-0 self-start pt-0.5 text-xs', s.ink)}>{t(s.word).toLowerCase()}</span>
-    </Pressable>
+    <section className="flex flex-col gap-3">
+      <SectionHeader count={waiting.length > 1 ? waiting.length : undefined}>{t('overview.waiting')}</SectionHeader>
+      <div className="grid grid-cols-1 gap-3 @min-2xl:grid-cols-2 @min-4xl:grid-cols-3">
+        {waiting.map((w) => (
+          <Card key={`${w.mission}:${w.kind}:${w.detail}`} onClick={() => onOpen(w.session)} className="group flex min-w-0 flex-col gap-2 p-4">
+            <span className="flex items-center gap-2 text-sm font-medium text-default">
+              <StateDot state="attention" size="md" />
+              {t(`overview.go.${w.kind}`)}
+              <ArrowRight className="ml-auto size-3.5 text-muted transition-colors duration-120 group-hover:text-default" />
+            </span>
+            <span className="line-clamp-2 text-sm font-medium text-strong">{w.label}</span>
+            {w.detail && <span className="line-clamp-2 text-xs text-muted">{plainText(w.detail)}</span>}
+          </Card>
+        ))}
+      </div>
+    </section>
   )
 }
 
-type Event = { at: string; kind: 'commit' | 'discussion' | 'mission'; title: string; fact: string; session?: string }
-
-/** What happened lately, newest first: commits, discussions, missions, in one thread of rows. */
-export function Recent({ commits, discussions, missions, onOpen, onMore }: { commits: { hash: string; at: string; subject: string; author: string }[]; discussions: { session: string; title: string; updated_at: string }[]; missions: Mission[]; onOpen: (session: string) => void; onMore: () => void }): React.JSX.Element | null {
-  const events: Event[] = [
-    ...commits.map((c) => ({ at: c.at, kind: 'commit' as const, title: c.subject, fact: c.hash })),
-    ...discussions.map((d) => ({ at: d.updated_at, kind: 'discussion' as const, title: d.title || t('missions.untitled'), fact: '', session: d.session })),
-    ...missions.map((m) => ({ at: m.updated_at, kind: 'mission' as const, title: m.title || t('mission.untitled'), fact: t('missions.card', { n: m.number ?? '' }), session: m.session })),
-  ]
-    .sort((a, b) => b.at.localeCompare(a.at))
-    .slice(0, 8)
-  if (events.length === 0) return null
-  const ICON = { commit: GitBranch, discussion: Chat, mission: Rocket }
+/**
+ * What to pick up again: the missions under way, then the discussions last touched, a row each as their lists draw
+ * them; one click reopens it. Six at most, the rest behind « Tout voir ».
+ */
+export function Resume({ missions, talks, waitingOn, onOpen, onMore }: { missions: Mission[]; talks: Talk[]; waitingOn: (session: string) => number; onOpen: (session: string) => void; onMore: () => void }): React.JSX.Element {
+  const shownMissions = missions.slice(0, 3)
+  const shownTalks = [...talks].sort((a, b) => b.updated_at.localeCompare(a.updated_at)).slice(0, 6 - shownMissions.length)
+  const more = missions.length + talks.length > shownMissions.length + shownTalks.length
   return (
-    <section className="flex flex-col gap-3">
-      <span className="flex items-baseline justify-between gap-3 pr-1">
-        <SectionHeader>{t('overview.recent')}</SectionHeader>
-        {discussions.length > 0 && (
-          <Button variant="link" size="inline" type="button" onClick={onMore} className="text-xs">
-            {t('overview.all')}
-          </Button>
-        )}
-      </span>
-      <ul className="flex flex-col gap-0.5 rounded-card border border-muted bg-input p-1.5">
-        {events.map((e, k) => {
-          const Icon = ICON[e.kind]
-          const row = (
-            <>
-              <Icon className="size-4 shrink-0 text-muted" />
-              <span className="min-w-0 flex-1 truncate text-sm text-default">{e.title}</span>
-              {e.fact && <span className="shrink-0 font-mono text-xs text-faint">{e.fact}</span>}
-              <RelativeTime date={e.at} className="w-20 shrink-0 text-right font-mono text-xs text-muted" />
-            </>
+    <section className="flex min-w-0 flex-col gap-3">
+      <SectionHeader
+        action={
+          more && (
+            <Button variant="link" size="inline" type="button" onClick={onMore} className="text-xs">
+              {t('overview.all')}
+            </Button>
           )
-          return (
-            <li key={k}>
-              {e.session ? (
-                <Pressable onClick={() => onOpen(e.session as string)} className="flex h-10 w-full min-w-0 items-center gap-3 rounded-control px-2.5 text-left transition-colors duration-120 hover:bg-hover">
-                  {row}
-                </Pressable>
-              ) : (
-                <span className="flex h-10 min-w-0 items-center gap-3 px-2.5">{row}</span>
-              )}
-            </li>
-          )
-        })}
-      </ul>
+        }
+      >
+        {t('overview.resume')}
+      </SectionHeader>
+      {shownMissions.length + shownTalks.length === 0 ? (
+        <p className="px-1 text-sm text-muted">{t('overview.resumeNone')}</p>
+      ) : (
+        <div className="flex flex-col gap-px">
+          {shownMissions.map((m) => (
+            <MissionLine key={m.id} mission={m} waiting={waitingOn(m.session) > 0} onClick={() => onOpen(m.session)} />
+          ))}
+          {shownTalks.map((d) => {
+            const waiting = waitingOn(d.session) > 0
+            return (
+              <ListRow
+                key={d.session}
+                mark={<StateLabel state={talkState(d, waiting)} showWord={false} />}
+                title={d.title || t('shell.untitled')}
+                twin={d.twin}
+                detail={d.excerpt}
+                trailing={waiting && <Pill tone="attention" size="sm">{t('shell.group.waiting')}</Pill>}
+                date={d.updated_at}
+                onClick={() => onOpen(d.session)}
+              />
+            )
+          })}
+        </div>
+      )}
     </section>
   )
 }

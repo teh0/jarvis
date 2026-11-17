@@ -57,7 +57,7 @@ function NewDiscussion({ onStart, primary = false }: { onStart: () => void; prim
 }
 
 /** A discussion's state at its row's head: at work the one mark that lives, waiting on you in amber, else quiet. */
-const talkState = (d: Talk, waiting: boolean): StateName => (waiting ? 'waitingOnYou' : d.state === 'working' ? 'active' : 'pending')
+export const talkState = (d: Talk, waiting: boolean): StateName => (waiting ? 'waitingOnYou' : d.state === 'working' ? 'active' : 'pending')
 
 function TalkList({ project: { path: project, name }, talks, waitingOn, go }: Props): React.JSX.Element {
   const [filter, setFilter] = useState('')
@@ -154,7 +154,7 @@ function MissionList({ project: { path: project, name }, missions, waitingOn, go
 }
 
 /** A mission: its tickets shipped in a ring, its title, what it is on, its state in a word — amber when it waits on you —, its age. */
-function MissionLine({ mission: m, waiting, onClick }: { mission: Mission; waiting: boolean; onClick: () => void }): React.JSX.Element {
+export function MissionLine({ mission: m, waiting, onClick }: { mission: Mission; waiting: boolean; onClick: () => void }): React.JSX.Element {
   const group: Group = waiting ? 'waiting' : groupOf(m)
   const { shipped, total } = shippedOf(m)
   return (

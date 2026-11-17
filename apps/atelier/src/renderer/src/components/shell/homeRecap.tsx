@@ -268,28 +268,3 @@ function Projects({ home, waiting, projects, since, onProject }: { home: HomeDat
     </section>
   )
 }
-
-/** A figure on its card: its word in the text face, the figure in Martian Mono, a grey line under it (a project's overview). */
-export function Tile({ label, value, foot, tone, live = false, children }: { label: string; value: string; foot: string; tone?: 'attention'; live?: boolean; children?: React.ReactNode }): React.JSX.Element {
-  return (
-    <Card tone="raised" className={cn('flex min-w-0 flex-col gap-1 px-4 py-3.5')}>
-      <span className="flex items-center gap-2 truncate text-sm text-muted">
-        {label}
-        {live && <StateDot state="active" size="md" pulse />}
-      </span>
-      <span className={cn('mb-1 heading-xl tabular-nums', tone === 'attention' ? 'text-warning-text' : 'text-default')}>{value}</span>
-      {children}
-      <span className="mt-auto truncate text-xs text-muted">{foot}</span>
-    </Card>
-  )
-}
-
-/** A section of a recap: its title, its rows on the kit's sunken card (a project's overview). */
-export function Panel({ title, count, children }: { title: string; count?: number; children: React.ReactNode }): React.JSX.Element {
-  return (
-    <section className="flex min-w-0 flex-col gap-3">
-      <SectionHeader count={count}>{title}</SectionHeader>
-      <Card tone="sunken" className="flex flex-col gap-0.5 p-1.5">{children}</Card>
-    </section>
-  )
-}

@@ -1,78 +1,85 @@
-// The project overview's figures: the state of its repo and its fortnight against the one before.
+// The project overview's repo: its branch, its last commit, its deliveries and its fortnight, compact.
 import { cn } from 'cn'
 import type { ProjectOverviewData, RepoLink } from '../../../../shared/types'
 import type { HomeData } from '../../../../shared/home'
 import { formatTokens } from '../../../../shared/format'
 import { t } from '../../../../shared/i18n'
 import { RelativeTime } from '@/components/ui/misc'
-import { Panel, Tile } from '@/components/shell/homeRecap'
-import { GitBranch, GitPullRequest, Globe, Rocket, Task, type LucideIcon } from '@/components/ui/icons'
+import { Card } from '@/components/ui/card'
+import { Tooltip } from '@/components/ui/tooltip'
+import { Commit, GitBranch, Rocket, Activity, type LucideIcon } from '@/components/ui/icons'
 import { SectionHeader } from '@/components/ui/section-header'
 
 const DAY = 86_400_000
 const DAY_LABEL = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric' })
 
 /**
- * The repo, one fact a row: its branch, its last commit, its other branches, its open pull requests (GitHub, when it
- * answers), its last delivery to the end of its track and what is on its way.
+ * The repo in four lines (Theo, 2026-11-17: the last commit's whole message on two lines, cut): its branch with its
+ * other branches and open pull requests (GitHub, when it answers); its last commit, its subject alone on one line, the
+ * whole message under the pointer; its last delivery and what is on its way; its fourteen days — a bar a day and the
+ * figures in one line, against the fortnight before under the pointer.
  */
-export function RepoHealth({ overview, branch: known, repo, pending }: { overview: ProjectOverviewData | null; branch: string; repo: RepoLink | null; pending: number }): React.JSX.Element {
+export function RepoCard({ overview, branch: known, repo, pending, home, project, talks }: { overview: ProjectOverviewData | null; branch: string; repo: RepoLink | null; pending: number; home: HomeData | null; project: string; talks: { updated_at: string }[] }): React.JSX.Element {
   // A main process older than the window reads only the fortnight: its newest commit, the branch the project list knows.
   const head = overview?.head === undefined ? overview?.commits[0] : overview.head
   const branch = overview?.branch || known
   const others = Math.max(0, (overview?.branches ?? 1) - 1)
   const last = overview?.delivery?.last
+  const side = [
+    others > 0 && t('overview.repo.others', { count: others }),
+    repo?.accessible && repo.openPrs !== null && t('overview.repo.prs', { count: repo.openPrs }),
+  ].filter((x): x is string => Boolean(x))
   return (
-    <Panel title={t('overview.repo.title')}>
-      <Fact icon={GitBranch} label={t('overview.repo.branch')}>
-        <span className="truncate font-mono text-xs text-default">{branch || '—'}</span>
-        {repo?.accessible && repo.defaultBranch && repo.defaultBranch !== branch && <span className="shrink-0 text-xs text-muted">{t('overview.repo.default', { branch: repo.defaultBranch })}</span>}
-      </Fact>
-      <Fact icon={Task} label={t('overview.repo.head')} wide>
-        {head ? (
-          <span className="flex min-w-0 flex-col items-end">
-            <span className="max-w-full truncate text-sm text-default" title={head.subject}>
-              {head.subject}
+    <section className="flex min-w-0 flex-col gap-3">
+      <SectionHeader>{t('overview.repo.title')}</SectionHeader>
+      <Card tone="sunken" className="flex flex-col py-1.5">
+        <RepoLine icon={GitBranch} label={t('overview.repo.branch')}>
+          <span className="min-w-0 truncate font-mono text-xs text-default">{branch || t('overview.repo.noBranch')}</span>
+          {repo?.accessible && repo.defaultBranch && repo.defaultBranch !== branch && <span className="shrink-0 text-xs text-muted">{t('overview.repo.default', { branch: repo.defaultBranch })}</span>}
+          {side.length > 0 && <span className="ml-auto shrink-0 text-xs text-muted">{side.join(' · ')}</span>}
+        </RepoLine>
+        <RepoLine icon={Commit} label={t('overview.repo.head')}>
+          {head ? (
+            <>
+              <Tooltip label={<span className="block max-w-[64ch] text-left whitespace-pre-wrap">{messageOf(head)}</span>}>
+                <span tabIndex={0} className="min-w-0 flex-1 truncate text-sm text-default outline-none">
+                  {head.subject}
+                </span>
+              </Tooltip>
+              <span className="shrink-0 font-mono text-xs text-muted">{head.hash}</span>
+              <RelativeTime date={head.at} className="shrink-0 font-mono text-xs text-muted" />
+            </>
+          ) : (
+            <span className="text-sm text-muted">{overview ? t('overview.repo.noCommit') : '…'}</span>
+          )}
+        </RepoLine>
+        <RepoLine icon={Rocket} label={t('overview.repo.delivered')}>
+          {last ? (
+            <span className="flex min-w-0 items-center gap-1.5 text-sm text-default">
+              <span className="truncate">{last.stage}</span>
+              <RelativeTime date={last.at} className="shrink-0 font-mono text-xs text-muted" />
             </span>
-            <span className="flex max-w-full items-center gap-1.5 text-xs text-muted">
-              <span className="font-mono">{head.hash}</span>·<span className="truncate">{head.author}</span>·<RelativeTime date={head.at} className="shrink-0 font-mono" />
-            </span>
-          </span>
-        ) : (
-          <span className="text-sm text-muted">{overview ? t('overview.repo.noCommit') : '…'}</span>
-        )}
-      </Fact>
-      <Fact icon={GitBranch} label={t('overview.repo.branches')}>
-        <span className="font-mono text-xs text-default tabular-nums">{overview?.branches === undefined ? '—' : others}</span>
-      </Fact>
-      {repo?.accessible && repo.openPrs !== null && (
-        <Fact icon={GitPullRequest} label={t('overview.repo.prs')}>
-          <span className="font-mono text-xs text-default tabular-nums">{repo.openPrs}</span>
-        </Fact>
-      )}
-      <Fact icon={Rocket} label={t('overview.repo.delivered')}>
-        {last ? (
-          <span className="flex min-w-0 items-center gap-1.5 text-xs text-default">
-            <span className="truncate">{last.stage}</span>·<RelativeTime date={last.at} className="shrink-0 font-mono text-muted" />
-          </span>
-        ) : (
-          <span className="text-sm text-muted">{overview?.delivery ? t('overview.repo.never') : '—'}</span>
-        )}
-      </Fact>
-      <Fact icon={Globe} label={t('overview.repo.pending')}>
-        {/* the shipments on their way, and those waiting on your yes */}
-        <span className={cn('text-sm', pending > 0 ? 'font-medium text-warning-text' : 'text-muted')}>{pending > 0 ? t('overview.repo.pendingCount', { count: pending }) : t('overview.repo.pendingNone')}</span>
-      </Fact>
-    </Panel>
+          ) : (
+            <span className="text-sm text-muted">{t('overview.repo.never')}</span>
+          )}
+          {/* the shipments on their way, and those waiting on your yes */}
+          {pending > 0 && <span className="ml-auto shrink-0 text-xs font-medium text-warning-text">{t('overview.repo.pendingCount', { count: pending })}</span>}
+        </RepoLine>
+        {head && <Fortnight overview={overview} home={home} project={project} talks={talks} />}
+      </Card>
+    </section>
   )
 }
 
-function Fact({ icon: Icon, label, wide = false, children }: { icon: LucideIcon; label: string; wide?: boolean; children: React.ReactNode }): React.JSX.Element {
+/** A commit's whole message, else its subject (a main process older than the window reads no message). */
+const messageOf = (c: { subject: string; message?: string }): string => c.message || c.subject
+
+/** A line of the repo: its icon, what it says; its word for what it is said under the pointer and to screen readers. */
+function RepoLine({ icon: Icon, label, children }: { icon: LucideIcon; label: string; children: React.ReactNode }): React.JSX.Element {
   return (
-    <div className={cn('flex min-w-0 items-center gap-3 rounded-control px-2.5', wide ? 'min-h-14 py-2' : 'h-10')}>
-      <Icon className="size-4 shrink-0 text-muted" />
-      <span className="shrink-0 text-sm text-default">{label}</span>
-      <span className="flex min-w-0 flex-1 items-center justify-end gap-2">{children}</span>
+    <div className="flex h-9 min-w-0 items-center gap-2.5 px-3" aria-label={label}>
+      <Icon className="size-4 shrink-0 text-muted" aria-hidden />
+      {children}
     </div>
   )
 }
@@ -81,17 +88,13 @@ function Fact({ icon: Icon, label, wide = false, children }: { icon: LucideIcon;
 const versus = (now: number, before: number): string =>
   now === before ? t('overview.kpi.same') : t('overview.kpi.delta', { delta: `${now > before ? '+' : '−'}${Math.abs(now - before)}` })
 
-/**
- * The fortnight in four figures against the fortnight before: commits — a bar a day under it when there are some —,
- * tickets shipped, discussions touched, tokens spent.
- */
-export function Fortnight({ project, overview, home, discussions }: { project: string; overview: ProjectOverviewData | null; home: HomeData | null; discussions: { updated_at: string }[] }): React.JSX.Element {
+/** The fortnight in one line: a bar a day of commits, then commits, tickets shipped, discussions touched, tokens. */
+function Fortnight({ overview, home, project, talks }: { overview: ProjectOverviewData | null; home: HomeData | null; project: string; talks: { updated_at: string }[] }): React.JSX.Element {
   const now = Date.now()
   const commits = overview?.commits ?? []
-  const shippedIn = (from: number, to: number): number => (home?.tickets ?? []).filter((x) => x.project === project && x.shippedAt && Date.parse(x.shippedAt) >= from && Date.parse(x.shippedAt) < to).length
-  const shipped = shippedIn(now - 14 * DAY, now + DAY)
-  const talked = discussions.filter((d) => now - Date.parse(d.updated_at) < 14 * DAY).length
-  const tokens = home?.projectTokens?.[project]
+  const shipped = (home?.tickets ?? []).filter((x) => x.project === project && x.shippedAt && now - Date.parse(x.shippedAt) < 14 * DAY).length
+  const talked = talks.filter((d) => now - Date.parse(d.updated_at) < 14 * DAY).length
+  const tokens = home?.projectTokens?.[project] ?? 0
   const days = Array.from({ length: 14 }, (_, k) => {
     const d = new Date()
     d.setHours(0, 0, 0, 0)
@@ -100,29 +103,37 @@ export function Fortnight({ project, overview, home, discussions }: { project: s
   })
   const perDay = days.map((d) => commits.filter((c) => new Date(c.at).toDateString() === d.toDateString()).length)
   const top = Math.max(1, ...perDay)
+  // The commits always, the rest when there is some; all four, against the fortnight before, under the pointer.
+  const figures: [number, string][] = [
+    [1, t('overview.commits', { count: commits.length })],
+    [shipped, t('overview.kpi.shipped', { count: shipped })],
+    [talked, t('overview.kpi.discussions', { count: talked })],
+    [tokens, t('overview.kpi.tokens', { tokens: formatTokens(tokens) })],
+  ]
+  const all = figures.map(([, f]) => f).join(' · ')
   return (
-    <section className="flex flex-col gap-3">
-      <SectionHeader>{t('overview.fortnight')}</SectionHeader>
-      <div className="grid grid-cols-2 gap-3 @min-4xl:grid-cols-4">
-        <Tile label={t('overview.kpi.commits')} value={String(commits.length)} foot={overview?.before === undefined ? t('overview.kpi.on14') : versus(commits.length, overview.before)}>
-          {commits.length > 0 && (
-            // A bar a day, the busiest at full height; a day at zero keeps a hairline so the days stay in place.
-            <span className="mb-1 flex h-8 items-end gap-1" role="img" aria-label={t('overview.kpi.perDay')}>
-              {perDay.map((n, k) => (
-                <i
-                  key={k}
-                  title={`${DAY_LABEL.format(days[k])} : ${t('overview.commits', { count: n })}`}
-                  className={cn('flex-1 rounded-t-cell', n > 0 ? 'bg-accent' : 'bg-border-muted')}
-                  style={{ height: n > 0 ? `${Math.max(18, (n / top) * 100)}%` : 2 }}
-                />
-              ))}
-            </span>
-          )}
-        </Tile>
-        <Tile label={t('overview.kpi.shipped')} value={String(shipped)} foot={home ? versus(shipped, shippedIn(now - 28 * DAY, now - 14 * DAY)) : t('overview.kpi.on14')} />
-        <Tile label={t('overview.kpi.discussions')} value={String(talked)} foot={t('overview.kpi.touched')} />
-        <Tile label={t('overview.kpi.tokens')} value={tokens ? formatTokens(tokens) : '0'} foot={t('overview.kpi.on14')} />
-      </div>
-    </section>
+    <RepoLine icon={Activity} label={t('overview.fortnight')}>
+      {/* A bar a day, the busiest at full height; a day at zero keeps a hairline so the days stay in place. */}
+      <span className="flex h-4 w-18 shrink-0 items-end gap-px" role="img" aria-label={t('overview.kpi.perDay')}>
+        {perDay.map((n, k) => (
+          <i key={k} title={`${DAY_LABEL.format(days[k])} : ${t('overview.commits', { count: n })}`} className={cn('flex-1 rounded-t-cell', n > 0 ? 'bg-text-muted' : 'bg-border-muted')} style={{ height: n > 0 ? `${Math.max(25, (n / top) * 100)}%` : 1 }} />
+        ))}
+      </span>
+      <Tooltip
+        label={
+          <span className="flex flex-col">
+            <span>{`${all} ${t('overview.kpi.on14')}`}</span>
+            {overview?.before !== undefined && <span className="text-muted">{t('overview.kpi.commitsVersus', { versus: versus(commits.length, overview.before) })}</span>}
+          </span>
+        }
+      >
+        <span tabIndex={0} className="min-w-0 truncate text-xs text-muted outline-none">
+          {figures
+            .filter(([n]) => n > 0)
+            .map(([, f]) => f)
+            .join(' · ')}
+        </span>
+      </Tooltip>
+    </RepoLine>
   )
 }

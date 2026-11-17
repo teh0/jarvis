@@ -875,44 +875,54 @@
   "overview": {
     "waiting": "Ce qui t'attend",
     "go": { "question": "Répondre", "demo": "Tester", "release": "Valider" },
-    "running": "En cours",
-    "noMission": "Aucune mission en cours. Une discussion devient une mission dès que vous avez décidé quoi faire.",
     "fortnight": "Ces 14 jours",
-    "commits_one": "commit",
-    "commits_other": "commits",
-    "recent": "Récemment",
+    "commits_one": "{{count}} commit",
+    "commits_other": "{{count}} commits",
     "all": "Tout voir",
+    "resume": "Reprendre",
+    "resumeNone": "Aucune discussion pour l'instant : dis-moi au-dessus ce que tu veux faire.",
     "noAbout": "Pas encore de phrase pour le dire : la première ligne du README la donnera.",
+    "start": {
+      "title": "Démarrer une discussion",
+      "placeholder": "Qu'est-ce qu'on fait sur {{name}} ?",
+      "bug": "Corriger un bug",
+      "bugHint": "Décris le bug : ce que tu as fait, ce que tu as vu",
+      "bugDraft": "Il y a un bug : ",
+      "status": "Faire le point",
+      "statusHint": "Me demande tout de suite où en est le projet",
+      "statusMessage": "Fais le point sur {{name}} : où il en est, ce qui a bougé ces derniers jours et ce qui reste à faire."
+    },
     "action": {
-      "discussion": "Nouvelle discussion",
-      "finder": "Dans le Finder",
+      "finder": "Ouvrir dans le Finder",
       "prod": "Voir la prod",
       "device": "Lancer le simulateur"
     },
     "repo": {
       "title": "Le dépôt",
       "branch": "Branche",
+      "noBranch": "Pas de branche",
       "default": "défaut {{branch}}",
       "head": "Dernier commit",
-      "noCommit": "Aucun commit",
-      "branches": "Autres branches",
-      "prs": "PR ouvertes",
+      "noCommit": "Aucun commit pour l'instant",
+      "others_one": "{{count}} autre branche",
+      "others_other": "{{count}} autres branches",
+      "prs_one": "{{count}} PR ouverte",
+      "prs_other": "{{count}} PR ouvertes",
       "delivered": "Dernière livraison",
       "never": "Jamais livré",
-      "pending": "En route",
-      "pendingCount_one": "{{count}} livraison",
-      "pendingCount_other": "{{count}} livraisons",
-      "pendingNone": "Rien à livrer"
+      "pendingCount_one": "{{count}} livraison en route",
+      "pendingCount_other": "{{count}} livraisons en route"
     },
     "kpi": {
-      "commits": "Commits",
-      "shipped": "Tickets livrés",
-      "discussions": "Discussions",
-      "tokens": "Tokens",
+      "shipped_one": "{{count}} ticket livré",
+      "shipped_other": "{{count}} tickets livrés",
+      "discussions_one": "{{count}} discussion",
+      "discussions_other": "{{count}} discussions",
+      "tokens": "{{tokens}} tokens",
+      "commitsVersus": "Commits : {{versus}}",
       "delta": "{{delta}} vs 14 j d'avant",
       "same": "comme les 14 j d'avant",
       "on14": "sur 14 jours",
-      "touched": "touchées sur 14 jours",
       "perDay": "Commits par jour sur 14 jours"
     }
   },
@@ -1966,16 +1976,7 @@
     }
   },
   "missions": {
-    "state": { "waiting": "T'attend", "working": "En cours", "discussion": "En discussion", "paused": "En pause", "done": "Terminée" },
-    "card": "Mission {{n}}",
-    "untitled": "Discussion sans titre",
-    "now": {
-      "asks": "Une question t'attend dans la conversation.",
-      "thinking": "Le cerveau réfléchit.",
-      "between": "Entre deux étapes.",
-      "done_one": "{{count}} ticket livré.",
-      "done_other": "{{count}} tickets livrés."
-    }
+    "state": { "waiting": "T'attend", "working": "En cours", "discussion": "En discussion", "paused": "En pause", "done": "Terminée" }
   },
   "catalogue": {
     "yes": "oui",

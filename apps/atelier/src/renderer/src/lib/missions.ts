@@ -26,23 +26,6 @@ export function groupOf(m: Mission): Group {
 export const missionWaits = (m: Mission, waitingOn: (session: string) => number): number =>
   m.status === 'paused' ? 0 : Math.max(waitingOn(m.session), groupOf(m) === 'waiting' ? 1 : 0)
 
-/** What happens now, in one line: the question, the agent at work and its ticket, the brief while talked or at rest, or what shipped. */
-export function nowOf(m: Mission, group: Group): string {
-  if (group === 'waiting') {
-    const x = ticketsAsking(m)[0]
-    if (x?.wait_text) return `${missionTicketTag(m, x.id)} · ${x.wait_text}`
-    return t('missions.now.asks')
-  }
-  if (group === 'working') {
-    const run = m.runs.filter((r) => !r.ended_at && !r.parent).at(-1)
-    const x = run ? m.tickets.find((y) => y.id === run.ticket) : m.tickets.find((y) => y.status === 'running')
-    if (x) return `${missionTicketTag(m, x.id)} · ${x.step ? t(`mission.step.${x.step}` as Parameters<typeof t>[0]) : ''}${run?.description ? ` · ${run.description}` : ''}`
-    return m.state === 'working' ? t('missions.now.thinking') : t('missions.now.between')
-  }
-  if (group === 'done') return t('missions.now.done', { count: m.tickets.filter((x) => x.status === 'shipped').length })
-  return missionLead(m)
-}
-
 /** A mission's tickets shipped out of those it holds, the dropped ones aside: its ring's share. */
 export function shippedOf(m: Mission): { shipped: number; total: number } {
   const kept = m.tickets.filter((x) => x.status !== 'dropped')

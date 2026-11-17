@@ -19,7 +19,7 @@ import { HomeRecap } from '@/components/shell/homeRecap'
 import { waitingOn, type Talk } from '@/components/shell/lists'
 import { DesignPage } from '@/components/shell/designPage'
 import { ProjectOverview } from '../project/overview'
-import Conversation from '../conversation/conversation'
+import Conversation, { handFirstImages } from '../conversation/conversation'
 import { MissionSampleChannel } from '@/components/mission/channel'
 import { ConversationList } from '@/components/shell/conversationList'
 import { AppScreen } from '@/components/shell/appScreen'
@@ -63,8 +63,15 @@ export function PlaceView({ place, go, v }: { place: Place; go: (p: Place) => vo
               <ProjectOverview
                 project={project}
                 missions={missions}
+                talks={v.talksOf(project.path)}
+                waitingOn={(session) => waitingOn(v.home, v.talks, session)}
                 onOpen={(session) => openChannel(project.path, session)}
-                onStart={() => go({ kind: 'new', project: project.path, n: Date.now() })}
+                onSend={(text, images) => {
+                  // A fresh discussion opened on these words, sent as its first message (conversation.tsx).
+                  const n = Date.now()
+                  handFirstImages(n, images.map((i) => ({ mediaType: i.mediaType, data: i.data })))
+                  go({ kind: 'new', project: project.path, n, draft: text, send: true })
+                }}
                 onDevice={() => v.setPanel({ kind: 'device', url: '' })}
                 onEntry={(entry) => go({ kind: 'list', project: project.path, of: entry })}
               />
