@@ -1,12 +1,13 @@
 Subject: design: plan des écrans et wireframes (validés)
 diff --git a/.jarvis/design/canvas.json b/.jarvis/design/canvas.json
-index 46c535c..6602163 100644
+index f8955d3..69603c7 100644
 --- a/.jarvis/design/canvas.json
 +++ b/.jarvis/design/canvas.json
-@@ -10,6 +10,30 @@
+@@ -9,6 +9,30 @@
+           "title": "Tokens"
          }
        ]
-     },
++    },
 +    {
 +      "title": "Plan des écrans",
 +      "deliverable": "sitemap",
@@ -30,10 +31,9 @@ index 46c535c..6602163 100644
 +          "title": "3.1 Coche Plus"
 +        }
 +      ]
-+    },
-     {
-       "title": "Les composants",
-       "deliverable": "system",
+     }
+   ],
+   "gallery": {
 diff --git a/.jarvis/design/sitemap/sitemap.mmd b/.jarvis/design/sitemap/sitemap.mmd
 new file mode 100644
 index 0000000..51e3210

@@ -9,10 +9,10 @@ index 53e5a7d..308d916 100644
  .DS_Store
 +.jarvis/design/**/captures/
 diff --git a/.jarvis/design/canvas.json b/.jarvis/design/canvas.json
-index fa26aab..46c535c 100644
+index fa26aab..f8955d3 100644
 --- a/.jarvis/design/canvas.json
 +++ b/.jarvis/design/canvas.json
-@@ -1,3 +1,102 @@
+@@ -1,3 +1,20 @@
  {
 -  "sections": [{ "title": "Tokens", "deliverable": "tokens", "frames": [{ "file": "tokens.json", "title": "Tokens" }] }]
 +  "sections": [
@@ -23,88 +23,6 @@ index fa26aab..46c535c 100644
 +        {
 +          "file": "tokens.json",
 +          "title": "Tokens"
-+        }
-+      ]
-+    },
-+    {
-+      "title": "Les composants",
-+      "deliverable": "system",
-+      "width": 390,
-+      "height": 844,
-+      "frames": [
-+        {
-+          "file": "system/components.md",
-+          "title": "Les composants"
-+        },
-+        {
-+          "file": "system/captures/task-row-a-faire.png",
-+          "title": "Ligne de tâche · à faire",
-+          "entry": "components/task-row/a-faire"
-+        },
-+        {
-+          "file": "system/captures/task-row-faite.png",
-+          "title": "Faite",
-+          "entry": "components/task-row/faite"
-+        },
-+        {
-+          "file": "system/captures/task-row-en-retard.png",
-+          "title": "En retard",
-+          "entry": "components/task-row/en-retard"
-+        },
-+        {
-+          "file": "system/captures/task-row-texte-long.png",
-+          "title": "Texte long",
-+          "entry": "components/task-row/texte-long"
-+        },
-+        {
-+          "file": "system/captures/quick-add-field-vide.png",
-+          "title": "Ajout rapide · vide",
-+          "entry": "components/quick-add-field/vide"
-+        },
-+        {
-+          "file": "system/captures/quick-add-field-date-lue.png",
-+          "title": "Date lue",
-+          "entry": "components/quick-add-field/date-lue"
-+        },
-+        {
-+          "file": "system/captures/quick-add-field-erreur.png",
-+          "title": "Erreur",
-+          "entry": "components/quick-add-field/erreur"
-+        },
-+        {
-+          "file": "system/captures/quick-add-field-desactive.png",
-+          "title": "Désactivé",
-+          "entry": "components/quick-add-field/desactive"
-+        },
-+        {
-+          "file": "system/captures/coche-button-principal.png",
-+          "title": "Bouton · principal",
-+          "entry": "components/coche-button/principal"
-+        },
-+        {
-+          "file": "system/captures/coche-button-secondaire.png",
-+          "title": "Secondaire",
-+          "entry": "components/coche-button/secondaire"
-+        },
-+        {
-+          "file": "system/captures/coche-button-desactive.png",
-+          "title": "Désactivé",
-+          "entry": "components/coche-button/desactive"
-+        },
-+        {
-+          "file": "system/captures/coche-button-en-cours.png",
-+          "title": "En cours",
-+          "entry": "components/coche-button/en-cours"
-+        },
-+        {
-+          "file": "system/captures/empty-state-vide.png",
-+          "title": "État vide",
-+          "entry": "components/empty-state/vide"
-+        },
-+        {
-+          "file": "system/captures/empty-state-erreur.png",
-+          "title": "Erreur",
-+          "entry": "components/empty-state/erreur"
 +        }
 +      ]
 +    }
@@ -135,17 +53,33 @@ index 0000000..3a8015a
 +
 +Le pressé et le focus se voient en touchant la galerie ; le texte ×1,5 et le mode sombre sont vérifiés par
 +`test/gallery_test.dart`.
+diff --git a/AGENTS.md b/AGENTS.md
+index e8162ce..ffbb92f 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -1,3 +1,10 @@
+ # Coche
+ 
+ Read `.jarvis/product.md` and `.jarvis/architecture.md` first. `flutter analyze`, `flutter test`.
++
++## Screens and components
++
++- `lib/screens/` and `lib/widgets/` take their data and callbacks: they never fetch, store nor navigate by themselves.
++- A screen in the gallery (`lib/gallery/gallery.dart`) is wired to its data, never redone.
++- A new screen or component gets its gallery entries, each of its states (`test/gallery_complete_test.dart` checks
++  each one has an entry).
 diff --git a/lib/gallery/gallery.dart b/lib/gallery/gallery.dart
 new file mode 100644
-index 0000000..25905ac
+index 0000000..8ed0618
 --- /dev/null
 +++ b/lib/gallery/gallery.dart
-@@ -0,0 +1,54 @@
+@@ -0,0 +1,89 @@
 +// The development gallery: every component and screen, in each of its states, on mock data. Read by
 +// `main_gallery.dart` (the app's gallery, never in a release build) and `test/gallery_test.dart`.
 +//
 +// An entry's id is its path, `<folder>/<component>/<state>`, every name a lowercase slug: Jarvis opens one with
-+// `JARVIS_GALLERY=<id>`. A screen is named after its sitemap number, as its wireframe (`1-0-aujourdhui`).
++// `JARVIS_GALLERY=<id>`, and reads them all from `galleryList()` (`JARVIS_GALLERY_LIST`). A screen is named after its
++// sitemap number, as its wireframe (`1-0-aujourdhui`).
 +import 'package:flutter/material.dart';
 +import 'package:widgetbook/widgetbook.dart';
 +
@@ -155,7 +89,16 @@ index 0000000..25905ac
 +import '../widgets/task_row.dart';
 +import 'mocks.dart';
 +
-+WidgetbookUseCase _state(String name, Widget Function() build) => WidgetbookUseCase(name: name, builder: (_) => build());
++/// A state of a component or a screen: its slug (the id's last part), its title in the person's language, `dark` when it
++/// is judged in dark too (a second capture).
++class GalleryState extends WidgetbookUseCase {
++  GalleryState(String name, this.title, Widget Function() build, {this.dark = false}) : super(name: name, builder: (_) => build());
++
++  final String title;
++  final bool dark;
++}
++
++GalleryState _state(String name, String title, Widget Function() build, {bool dark = false}) => GalleryState(name, title, build, dark: dark);
 +
 +/// A component alone, on the page's ground, at a phone's width.
 +Widget _onPage(Widget child) => Material(
@@ -171,30 +114,55 @@ index 0000000..25905ac
 +    name: 'components',
 +    children: [
 +      WidgetbookComponent(name: 'task-row', useCases: [
-+        _state('a-faire', () => _onPage(TaskRow(task: garage, onTick: _none, onTap: _none))),
-+        _state('faite', () => _onPage(TaskRow(task: bread, onTick: _none, onTap: _none))),
-+        _state('en-retard', () => _onPage(TaskRow(task: rent, onTick: _none, onTap: _none))),
-+        _state('texte-long', () => _onPage(TaskRow(task: longTask, onTick: _none, onTap: _none))),
++        _state('a-faire', 'À faire', () => _onPage(TaskRow(task: garage, onTick: _none, onTap: _none))),
++        _state('faite', 'Faite', () => _onPage(TaskRow(task: bread, onTick: _none, onTap: _none))),
++        _state('en-retard', 'En retard', () => _onPage(TaskRow(task: rent, onTick: _none, onTap: _none))),
++        _state('texte-long', 'Texte long', () => _onPage(TaskRow(task: longTask, onTick: _none, onTap: _none))),
 +      ]),
 +      WidgetbookComponent(name: 'quick-add-field', useCases: [
-+        _state('vide', () => _onPage(const QuickAddField())),
-+        _state('date-lue', () => _onPage(QuickAddField(controller: TextEditingController(text: 'appeler le garage demain 9h'), readAs: 'Demain · 9:00'))),
-+        _state('erreur', () => _onPage(QuickAddField(controller: TextEditingController(text: 'dîner le 31 février'), error: "Le 31 février n'existe pas."))),
-+        _state('desactive', () => _onPage(const QuickAddField(enabled: false))),
++        _state('vide', 'Vide', () => _onPage(const QuickAddField())),
++        _state('date-lue', 'Date lue', () => _onPage(QuickAddField(controller: TextEditingController(text: 'appeler le garage demain 9h'), readAs: 'Demain · 9:00'))),
++        _state('erreur', 'Erreur', () => _onPage(QuickAddField(controller: TextEditingController(text: 'dîner le 31 février'), error: "Le 31 février n'existe pas."))),
++        _state('desactive', 'Désactivé', () => _onPage(const QuickAddField(enabled: false))),
 +      ]),
 +      WidgetbookComponent(name: 'coche-button', useCases: [
-+        _state('principal', () => _onPage(CocheButton(label: 'Ajouter', onPressed: () {}))),
-+        _state('secondaire', () => _onPage(CocheButton(label: 'Plus tard', kind: CocheButtonKind.secondary, onPressed: () {}))),
-+        _state('desactive', () => _onPage(const CocheButton(label: 'Ajouter'))),
-+        _state('en-cours', () => _onPage(CocheButton(label: 'Ajouter', busy: true, onPressed: () {}))),
++        _state('principal', 'Principal', () => _onPage(CocheButton(label: 'Ajouter', onPressed: () {}))),
++        _state('secondaire', 'Secondaire', () => _onPage(CocheButton(label: 'Plus tard', kind: CocheButtonKind.secondary, onPressed: () {}))),
++        _state('desactive', 'Désactivé', () => _onPage(const CocheButton(label: 'Ajouter'))),
++        _state('en-cours', 'En cours', () => _onPage(CocheButton(label: 'Ajouter', busy: true, onPressed: () {}))),
 +      ]),
 +      WidgetbookComponent(name: 'empty-state', useCases: [
-+        _state('vide', () => _onPage(const EmptyState(title: "Rien pour aujourd'hui", message: 'Écrivez une tâche comme vous la diriez.'))),
-+        _state('erreur', () => _onPage(EmptyState(error: true, icon: Icons.error_outline, title: 'Impossible de charger vos tâches', message: 'Vérifiez votre connexion.', action: TextButton(onPressed: () {}, child: const Text('Réessayer'))))),
++        _state('vide', 'État vide', () => _onPage(const EmptyState(title: "Rien pour aujourd'hui", message: 'Écrivez une tâche comme vous la diriez.'))),
++        _state('erreur', 'Erreur', () => _onPage(EmptyState(error: true, icon: Icons.error_outline, title: 'Impossible de charger vos tâches', message: 'Vérifiez votre connexion.', action: TextButton(onPressed: () {}, child: const Text('Réessayer'))))),
 +      ]),
 +    ],
 +  ),
 +];
++
++/// Every state by its id, in the declared order: `directories` walked, the names joined by `/`.
++Map<String, GalleryState> galleryEntries() => _walk(directories, '');
++
++Map<String, GalleryState> _walk(List<WidgetbookNode> nodes, String at) => {
++      for (final n in nodes)
++        if (n is GalleryState) '$at${n.name}': n else ..._walk(n.children ?? const [], '$at${n.name}/'),
++    };
++
++/// The list Jarvis reads (`JARVIS_GALLERY_LIST`): each entry in order, its dark twin after it.
++List<Map<String, String>> galleryList() => [
++      for (final MapEntry(key: id, value: s) in galleryEntries().entries)
++        for (final mode in ['light', if (s.dark) 'dark'])
++          {
++            'id': id,
++            'title': s.title,
++            'kind': id.split('/').first,
++            'name': (id.split('/')
++                  ..removeAt(0)
++                  ..removeLast())
++                .join('/'),
++            'state': s.name,
++            if (mode == 'dark') 'mode': mode,
++          },
++    ];
 diff --git a/lib/gallery/mocks.dart b/lib/gallery/mocks.dart
 new file mode 100644
 index 0000000..c8196bd
@@ -216,14 +184,17 @@ index 0000000..c8196bd
 +);
 diff --git a/lib/main_gallery.dart b/lib/main_gallery.dart
 new file mode 100644
-index 0000000..59a57b2
+index 0000000..fbf9214
 --- /dev/null
 +++ b/lib/main_gallery.dart
-@@ -0,0 +1,50 @@
+@@ -0,0 +1,60 @@
 +// The app's development gallery: `flutter run -t lib/main_gallery.dart`. Never imported by `main.dart`, so never
 +// in a release build. `JARVIS_GALLERY=<id>` (an entry's path, `screens/1-0-aujourdhui/vide`) opens that entry alone,
-+// full screen; absent or `/`, the whole gallery.
++// full screen; absent or `/`, the whole gallery. `JARVIS_GALLERY_LIST=<file>` writes the list of entries there as JSON
++// and exits, showing nothing: Jarvis reads it after each build.
++import 'dart:convert';
 +import 'dart:ffi';
++import 'dart:io';
 +
 +import 'package:ffi/ffi.dart';
 +import 'package:flutter/material.dart';
@@ -232,7 +203,14 @@ index 0000000..59a57b2
 +import 'gallery/gallery.dart';
 +import 'theme/tokens.g.dart';
 +
-+void main() => runApp(CocheGallery(entry: _env('JARVIS_GALLERY') ?? '/'));
++void main() {
++  final list = _env('JARVIS_GALLERY_LIST');
++  if (list != null) {
++    File(list).writeAsStringSync(jsonEncode(galleryList()));
++    exit(0);
++  }
++  runApp(CocheGallery(entry: _env('JARVIS_GALLERY') ?? '/'));
++}
 +
 +/// The process's environment, read from libc: on iOS, Dart's `Platform.environment` is always empty.
 +String? _env(String name) {
@@ -794,33 +772,63 @@ index 271a8c8..fbe2c35 100644
  
  dev_dependencies:
    flutter_test:
+diff --git a/test/gallery_complete_test.dart b/test/gallery_complete_test.dart
+new file mode 100644
+index 0000000..88c3c09
+--- /dev/null
++++ b/test/gallery_complete_test.dart
+@@ -0,0 +1,22 @@
++import 'dart:io';
++
++import 'package:flutter_test/flutter_test.dart';
++
++/// The folders whose widgets the gallery shows, as `.jarvis/architecture.md` lays them out: the components; the screens
++/// (`lib/screens`) join with the first screen in the gallery.
++const folders = ['lib/widgets'];
++
++/// Every public widget of those folders has an entry: the gallery builds it. Which states it shows is the review's.
++void main() {
++  final gallery = File('lib/gallery/gallery.dart').readAsStringSync();
++  final widget = RegExp(r'^class ([A-Z]\w*) extends (?:StatelessWidget|StatefulWidget)\b', multiLine: true);
++  for (final folder in folders.where((f) => Directory(f).existsSync())) {
++    for (final file in Directory(folder).listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart'))) {
++      for (final m in widget.allMatches(file.readAsStringSync())) {
++        test('${m[1]} (${file.path}) has a gallery entry', () {
++          expect(gallery, contains('${m[1]}('), reason: '${m[1]} is in no entry of lib/gallery/gallery.dart');
++        });
++      }
++    }
++  }
++}
 diff --git a/test/gallery_test.dart b/test/gallery_test.dart
 new file mode 100644
-index 0000000..bdb21c0
+index 0000000..32fff9f
 --- /dev/null
 +++ b/test/gallery_test.dart
-@@ -0,0 +1,52 @@
+@@ -0,0 +1,54 @@
 +import 'dart:io';
 +
 +import 'package:coche/gallery/gallery.dart';
 +import 'package:coche/theme/tokens.g.dart';
 +import 'package:flutter/material.dart';
 +import 'package:flutter_test/flutter_test.dart';
-+import 'package:widgetbook/widgetbook.dart';
-+
-+/// Every entry of the gallery, by its id: its path of names, as Widgetbook routes it.
-+Map<String, WidgetbookUseCase> entries(List<WidgetbookNode> nodes, [String at = '']) => {
-+      for (final n in nodes)
-+        if (n is WidgetbookUseCase) '$at${n.name}': n else ...entries(n.children ?? const [], '$at${n.name}/'),
-+    };
 +
 +void main() {
-+  final all = entries(directories);
++  final all = galleryEntries();
 +
 +  test('every id is slugs', () {
 +    expect(all, isNotEmpty);
 +    for (final id in all.keys) {
 +      expect(id, matches(RegExp(r'^[a-z0-9-]+(/[a-z0-9-]+)+$')), reason: 'an id is slugs: $id');
++    }
++  });
++
++  test('the list Jarvis reads holds every entry, a dark twin after its state', () {
++    final list = galleryList();
++    expect(list.where((e) => e['mode'] == null).map((e) => e['id']), all.keys);
++    for (final e in list) {
++      expect('${e['kind']}/${e['name']}/${e['state']}', e['id']);
++      expect(e['title'], isNotEmpty);
 +    }
 +  });
 +
