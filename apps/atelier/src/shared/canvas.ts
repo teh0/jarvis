@@ -6,6 +6,7 @@
  */
 
 import { layout, type Draft, type DraftSection } from './canvasLayout.js'
+import { galleryConfig, isEntry, modeOf, type GalleryConfig, type GalleryMode } from './designGallery.js'
 
 export type FrameKind = 'html' | 'image' | 'video' | 'markdown' | 'tokens' | 'diagram'
 
@@ -27,6 +28,10 @@ export type CanvasFrame = {
   missing: boolean
   /** changes when what it shows changes: the file, or what its page reads (tokens.css, images) */
   stamp: string
+  /** an entry of the app's gallery (docs/design/canvas.md): its file is the entry's capture, maybe not taken yet */
+  entry?: string
+  /** the appearance the entry is shown in */
+  mode?: GalleryMode
 }
 
 export type CanvasSection = { title: string; note?: string; x: number; y: number; width: number; height: number; frames: CanvasFrame[] }
@@ -39,6 +44,8 @@ export type Canvas = {
   error?: string
   /** entries skipped, each with why */
   problems: string[]
+  /** how the app's gallery is built and opened, when `canvas.json` says it */
+  gallery?: GalleryConfig
 }
 
 /** A project's canvas as main sends it, with the text of its notes (drawn as they read, not snapshotted). */
@@ -103,14 +110,15 @@ export const stampOf = (kind: FrameKind, mtime: number, deps: number): string =>
  */
 export function buildCanvas(manifest: string | null, files: AssetFile[], deps = 0, aspect?: number, scope: CanvasScope = EVERYTHING): Canvas {
   const byPath = new Map(files.map((f) => [f.path, f]))
-  const frame = (file: string, id: string, extra: { title?: string; note?: string; width?: number; height?: number; at?: { x: number; y: number } }): Draft | null => {
+  const frame = (file: string, id: string, extra: { title?: string; note?: string; width?: number; height?: number; at?: { x: number; y: number }; entry?: string; mode?: GalleryMode }): Draft | null => {
     const kind = kindOf(file)
     if (!kind) return null
     const found = byPath.get(file)
     const own = defaultSize(kind, found?.natural)
     // A page reads what lies beside it (tokens.css, images): it changes with them too.
     const stamp = found ? stampOf(kind, found.mtime, deps) : 'missing'
-    return { id, file, kind, title: extra.title ?? file.split('/').pop()!, note: extra.note, width: extra.width ?? own.width, height: extra.height ?? own.height, missing: !found, stamp, at: extra.at }
+    const entry = extra.entry ? { entry: extra.entry, mode: extra.mode ?? 'light' } : {}
+    return { id, file, kind, title: extra.title ?? file.split('/').pop()!, note: extra.note, width: extra.width ?? own.width, height: extra.height ?? own.height, missing: !found, stamp, at: extra.at, ...entry }
   }
   /** The scope's files no manifest section names, one section per folder. */
   const fromFolder = (named = new Set<string>()): DraftSection[] => {
@@ -134,7 +142,8 @@ export function buildCanvas(manifest: string | null, files: AssetFile[], deps = 
     return typeof f === 'string' ? f : isObject(f) ? str(f.file) : undefined
   }
   const mine = read.sections.filter((s) => (s.deliverable ? s.deliverable === scope.id || scope === EVERYTHING : scope.owns(firstFile(s)?.replace(/^\.\//, '') ?? '')))
-  if (mine.length === 0) return { sections: layout(fromFolder(), aspect), declared: false, problems: [] }
+  const gallery = read.gallery ? { gallery: read.gallery } : {}
+  if (mine.length === 0) return { sections: layout(fromFolder(), aspect), declared: false, problems: [], ...gallery }
   const problems: string[] = []
   const sections = mine.map((s, si): DraftSection => {
     const frames = s.frames.flatMap((f, fi): Draft[] => {
@@ -150,7 +159,11 @@ export function buildCanvas(manifest: string | null, files: AssetFile[], deps = 
       }
       const x = num(entry.x)
       const y = num(entry.y)
+      // A gallery entry: its id well formed and a gallery to open it from, else drawn as the image it names.
+      const live = 'entry' in entry && isEntry(entry.entry) && entry.entry !== '/' && read.gallery ? (entry.entry as string) : undefined
+      if ('entry' in entry && !live) problems.push(`${file}: entry « ${String(entry.entry)} » ${read.gallery ? 'is not <folder>/<name>/<state>' : 'has no "gallery" to open it from'}`)
       const made = frame(file, `${si}:${fi}:${file}`, {
+        ...(live && { entry: live, mode: modeOf(entry.mode) }),
         title: str(entry.title),
         note: str(entry.note),
         width: size(entry.width) ?? s.width,
@@ -164,7 +177,7 @@ export function buildCanvas(manifest: string | null, files: AssetFile[], deps = 
   })
   // What the manifest doesn't name stays in view after its sections: a folder another skill filled, a page added since.
   const rest = fromFolder(new Set(sections.flatMap((s) => s.frames.map((f) => f.file))))
-  return { sections: layout([...sections, ...rest], aspect), declared: true, problems }
+  return { sections: layout([...sections, ...rest], aspect), declared: true, problems, ...gallery }
 }
 
 type ManifestSection = { title: string; note?: string; deliverable?: string; width?: number; height?: number; at?: { x: number; y: number }; frames: unknown[] }
@@ -176,7 +189,7 @@ export type Skip = { why?: string }
  * `canvas.json` read: its sections, the deliverables declared skipped, or why it can't be. Without `sections`, the
  * folder is laid out alone; unknown fields are left alone.
  */
-export function readManifest(text: string): { sections: ManifestSection[]; skipped: Record<string, Skip> } | { error: string } {
+export function readManifest(text: string): { sections: ManifestSection[]; skipped: Record<string, Skip>; gallery: GalleryConfig | null } | { error: string } {
   let data: unknown
   try {
     data = JSON.parse(text)
@@ -189,6 +202,7 @@ export function readManifest(text: string): { sections: ManifestSection[]; skipp
     for (const [id, d] of Object.entries(data.deliverables)) if (isObject(d) && d.status === 'skipped') skipped[id] = { why: str(d.why) }
   return {
     skipped,
+    gallery: galleryConfig(data),
     sections: ((data.sections ?? []) as unknown[]).flatMap((s, i): ManifestSection[] => {
       if (!isObject(s)) return []
       const x = num(s.x)

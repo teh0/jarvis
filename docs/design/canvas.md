@@ -188,15 +188,21 @@ to open it and which entries show:
   <mode>`, `SIMCTL_CHILD_JARVIS_GALLERY=<id> xcrun simctl launch --terminate-running-process <dev> <bundle>`, four
   seconds, `xcrun simctl io <dev> screenshot`, resized. The status bar is pinned to 9:41, full battery.
 
-### What the Design page will need (not built yet)
+### On the Design page
 
-- On a deliverable of `support: code`: a frame with an `entry` shows its capture, or, absent, a placeholder « pas
-  encore capturé » with a button that runs the capture of that entry; a button per section captures all of it.
-- A click on such a frame opens the entry **live**: build once (`gallery.build`, its output streamed, failures said),
-  install `gallery.app` on Jarvis's own simulator (never one the person booted, never a `serve-sim` port in use), launch
-  with `JARVIS_GALLERY=<entry>` in the frame's `mode`, and show the device in the tool area (the `device` tool's
-  stream), touchable. « Toute la galerie » launches with `/`.
-- A rebuild when the app's code changed since the last build (the build's output older than `lib/`, the sources).
-- The note frame of each section drawn beside its entries, as any `.md`.
-- The index's picture of the deliverable: its first capture; none yet, its note.
+Code: `apps/atelier/src/main/designGallery.ts`, `src/shared/designGallery.ts`, `src/renderer/src/components/canvas/galleryBar.tsx`.
 
+- A frame with an `entry` shows its capture; absent, « Pas encore capturé » and a « Capturer » button that runs
+  `gallery.mjs capture <project> --entry <id> --no-build` in the background (« Tout capturer », every entry). The
+  canvas reads the captures as they land.
+- A click on such a frame opens the entry **live**: the simulator Jarvis's Simulateur panel streams (started as its
+  button starts it when there is none; a test Jarvis gives its own with `ATELIER_SIMULATOR` and `ATELIER_SIM_PORT`),
+  `gallery.build` run when the sources changed since the last build — by content: the commit, and git's changed, new
+  or deleted files with what they hold, `.jarvis/` aside —, `gallery.app` installed when that build isn't on the
+  device yet, `xcrun simctl ui <dev> appearance <mode>`, the launch with `JARVIS_GALLERY=<entry>`, the panel shown.
+  « Ouvrir la galerie » launches with `/`.
+- A project's jobs run one after the other (one build at a time); a click made while one runs waits, the latest one
+  winning. Where Jarvis is (« Je compile l'app… », « Je l'installe… »), and a failure with its error lines and the full
+  log a click away, are said over the canvas. A failed build is forgotten: the next open builds again.
+- iOS only: another `platform` is said « pas encore ».
+- The index's picture of the deliverable: its first capture, by path.

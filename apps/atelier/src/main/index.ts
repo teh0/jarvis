@@ -196,6 +196,7 @@ import { loginInBrowser } from './mcpLoginWindow.js'
 import * as accounts from './claudeAccounts.js'
 import { checkLogin, lostAccount, markFound, onLoginChange } from './claudeLogin.js'
 import { startDevice, stopDevices } from './devices.js'
+import { captureEntries, galleryStatus, initDesignGallery, openEntry } from './designGallery.js'
 import { startIphone, stopIphone } from './iphone.js'
 import { gitWatch } from './gitWatch.js'
 import { storeApp } from './storeApp.js'
@@ -1381,6 +1382,20 @@ app.whenReady().then(() => {
   ipcMain.handle('design:sheet', (_e, project: string, file: string) => sheetFile(project, file, app.getPath('userData')))
   ipcMain.handle('design:read', (_e, slug: string, file: string) => readDiagram(slug, file))
   ipcMain.handle('design:write', (_e, project: string, file: string, text: string) => writeDiagram(project, file, text))
+  // The app's gallery (main/designGallery.ts): an entry opened live in the Simulateur panel, the captures taken.
+  initDesignGallery({
+    data: app.getPath('userData'),
+    tell: (s) => toAllWindows('design:gallery', s),
+    show: (url, project) => toAllWindows('screen:open', { what: 'device', url, project }),
+    script: () => {
+      const dir = pluginDir()
+      return dir && join(dir, 'skills', 'design', 'gallery.mjs')
+    },
+  })
+  const known = (project: unknown): project is string => typeof project === 'string' && declaredProjects().some((p) => p.path === project)
+  ipcMain.handle('design:galleryOpen', (_e, project: unknown, entry: unknown, mode: unknown) => known(project) && typeof entry === 'string' && openEntry(project, entry, mode))
+  ipcMain.handle('design:galleryCapture', (_e, project: unknown, entry?: unknown) => known(project) && captureEntries(project, typeof entry === 'string' ? entry : undefined))
+  ipcMain.handle('design:galleryStatus', (_e, project: unknown) => (known(project) ? galleryStatus(project) : null))
   /** A page of a project shown in the browser panel: its stamp, so the panel loads it again when it changes. */
   ipcMain.handle('file:stamp', (_e, path: string) => (typeof path === 'string' && declaredProjects().some((p) => path.startsWith(`${p.path}/`)) ? fileStamp(path) : ''))
   /** An image pasted into an answer (a capture, no file of its own): kept in Jarvis's folder, its path for the answer. */

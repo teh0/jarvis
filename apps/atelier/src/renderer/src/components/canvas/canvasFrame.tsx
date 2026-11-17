@@ -5,13 +5,16 @@ import type { CanvasFrame as Frame } from '../../../../shared/canvas'
 import { t } from '../../../../shared/i18n'
 import { Prose } from '@/components/content/prose'
 import { Pressable } from '@/components/ui/pressable'
+import { Button } from '@/components/ui/button'
+import { ImageIcon, Smartphone } from '@/components/ui/icons'
 import { FlowThumb } from '@/components/flow/flowDrawing'
 
 /**
  * A page shows as its picture (`snapshot`) — light enough for thirty at once — and, when the camera rests close on it
  * or it is chosen (`live`), as the page itself over its picture; the picture stays under it, so nothing flashes while
  * the page loads, and it is what shows while the canvas moves. An image, a video, a note are drawn as they are; a
- * diagram from its Mermaid source, fitted to the frame.
+ * diagram from its Mermaid source, fitted to the frame. An entry of the app's gallery shows its capture, a thumbnail of
+ * the code — not taken yet, a frame that says so with the action that takes it —; a click opens it live.
  */
 export const CanvasFrame = memo(function CanvasFrame({
   frame: f,
@@ -22,6 +25,7 @@ export const CanvasFrame = memo(function CanvasFrame({
   note,
   selected,
   onChoose,
+  onCapture,
 }: {
   frame: Frame
   /** its project's, to read a diagram */
@@ -34,6 +38,8 @@ export const CanvasFrame = memo(function CanvasFrame({
   note?: string
   selected: boolean
   onChoose: (f: Frame) => void
+  /** an entry's capture asked for */
+  onCapture?: (f: Frame) => void
 }): React.JSX.Element {
   return (
     <div
@@ -42,11 +48,12 @@ export const CanvasFrame = memo(function CanvasFrame({
       style={{ left: f.x, top: f.y, width: f.width, height: f.height, outlineWidth: selected ? 'calc(2px * var(--inv))' : undefined }}
     >
       <div className="canvas-label flex items-end" style={{ maxWidth: `calc(${f.width}px * var(--z))` }}>
-        <Pressable className={cn('truncate text-xs whitespace-nowrap', selected ? 'text-strong' : 'text-muted hover:text-default')} title={f.file} onClick={() => onChoose(f)}>
-          {f.title}
+        <Pressable className={cn('flex min-w-0 items-center gap-1 truncate text-xs whitespace-nowrap', selected ? 'text-strong' : 'text-muted hover:text-default')} title={f.entry ? `${t('canvas.gallery.openLive')} · ${f.entry}` : f.file} onClick={() => onChoose(f)}>
+          {f.entry && <Smartphone aria-hidden className="size-3 shrink-0" />}
+          <span className="truncate">{f.title}</span>
         </Pressable>
       </div>
-      <div className="absolute inset-0 overflow-hidden">{body(f, slug, url, snapshot, live, note)}</div>
+      <div className="absolute inset-0 overflow-hidden">{f.entry && f.missing ? notCaptured(f, onCapture) : body(f, slug, url, snapshot, live, note)}</div>
       {f.note && (
         <p className="canvas-note text-xs text-subtle" style={{ width: `calc(${f.width}px * var(--z))` }}>
           {f.note}
@@ -55,6 +62,22 @@ export const CanvasFrame = memo(function CanvasFrame({
     </div>
   )
 })
+
+/** An entry whose capture isn't taken yet: said, with the action that takes it; the frame still opens it live. */
+function notCaptured(f: Frame, onCapture?: (f: Frame) => void): React.ReactNode {
+  return (
+    <div className={cn('flex h-full flex-col items-center justify-center gap-3 border border-dashed border-normal p-4 text-center', f.mode === 'dark' ? 'bg-base-lowest' : 'bg-surface-high')}>
+      <span className="text-sm text-muted">{t('canvas.gallery.notCaptured')}</span>
+      <code className="font-mono text-xs break-all text-faint">{f.entry}</code>
+      {onCapture && (
+        <Button variant="secondary" size="sm" onClick={() => onCapture(f)}>
+          <ImageIcon />
+          {t('canvas.gallery.capture')}
+        </Button>
+      )}
+    </div>
+  )
+}
 
 function body(f: Frame, slug: string, url: string, snapshot: string | null | undefined, live: boolean, note?: string): React.ReactNode {
   if (f.missing)

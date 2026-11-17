@@ -154,6 +154,35 @@
   },
   "canvas": {
     "loading": "Lecture de .jarvis/design…",
+    "gallery": {
+      "openAll": "Ouvrir la galerie",
+      "captureAll": "Tout capturer",
+      "capture": "Capturer",
+      "notCaptured": "Pas encore capturé",
+      "openLive": "Ouvrir en direct dans le simulateur",
+      "whole": "la galerie",
+      "device": "Je démarre le simulateur…",
+      "building": "Je compile l’app…",
+      "installing": "Je l’installe…",
+      "launching": "J’ouvre {{entry}}…",
+      "capturing": "Je capture les vignettes…",
+      "capturingOne": "Je capture {{entry}}…",
+      "ready": "Ouvert dans le simulateur : {{entry}}.",
+      "readyAll": "La galerie est ouverte dans le simulateur.",
+      "captured": "Vignettes à jour.",
+      "failed": {
+        "config": "canvas.json ne dit pas comment ouvrir la galerie (gallery : build, app, bundle).",
+        "platform": "La galerie {{platform}}, pas encore : je n’ouvre que l’iOS pour l’instant.",
+        "device": "Le simulateur n’a pas démarré.",
+        "build": "La compilation a échoué.",
+        "install": "Je n’ai pas pu installer l’app sur le simulateur.",
+        "launch": "Je n’ai pas pu ouvrir {{entry}}.",
+        "capture": "Les captures ont échoué."
+      },
+      "log": "Voir le journal complet",
+      "logTitle": "Journal de la galerie",
+      "dismiss": "Fermer"
+    },
     "index": {
       "progress": "{{done}} sur {{total}} livrables faits",
       "state": { "todo": "À faire", "wip": "En cours", "done": "Fait", "skipped": "Écarté" },

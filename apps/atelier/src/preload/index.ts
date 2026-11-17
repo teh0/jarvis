@@ -222,6 +222,17 @@ const atelier = {
   designRead: (slug: string, file: string): Promise<string | null> => ipcRenderer.invoke('design:read', slug, file),
   /** A diagram's source saved from the flow view; false when refused. */
   designWrite: (project: string, file: string, text: string): Promise<boolean> => ipcRenderer.invoke('design:write', project, file, text),
+  /** The app's development gallery (main/designGallery.ts): an entry, or `/`, opened live in the Simulateur panel; the captures taken in the background. */
+  designGallery: {
+    open: (project: string, entry: string, mode?: string): Promise<void> => ipcRenderer.invoke('design:galleryOpen', project, entry, mode),
+    capture: (project: string, entry?: string): Promise<void> => ipcRenderer.invoke('design:galleryCapture', project, entry),
+    status: (project: string): Promise<import('../shared/designGallery').GalleryStatus | null> => ipcRenderer.invoke('design:galleryStatus', project),
+    onStatus: (f: (s: import('../shared/designGallery').GalleryStatus) => void): (() => void) => {
+      const h = (_e: unknown, s: import('../shared/designGallery').GalleryStatus): void => f(s)
+      ipcRenderer.on('design:gallery', h)
+      return () => ipcRenderer.off('design:gallery', h)
+    },
+  },
   setupView: {
     sketch: (project: string): Promise<import('../shared/sketch').ProjectSketch> => ipcRenderer.invoke('setupView:sketch', project),
     say: (project: string, text: string): Promise<void> => ipcRenderer.invoke('setupView:say', project, text),

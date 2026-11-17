@@ -60,7 +60,27 @@ describe('the design canvas', () => {
     expect(readManifest(manifest({ deliverables: { logo: { status: 'skipped', why: 'an existing brand' }, persona: { status: 'done' } } }))).toEqual({
       sections: [],
       skipped: { logo: { why: 'an existing brand' } },
+      gallery: null,
     })
+  })
+
+  it('draws a gallery entry as its capture, taken or not, with its mode; a bad id or no gallery said and drawn as an image', () => {
+    const gallery = { platform: 'ios', build: 'flutter build ios --simulator --debug -t lib/main_gallery.dart', app: 'build/ios/iphonesimulator/Runner.app', bundle: 'com.example.coche' }
+    const frames = [
+      { file: 'screens/captures/today-empty.png', title: 'Vide', entry: 'screens/1-0-aujourdhui/vide' },
+      { file: 'screens/captures/today-dark.png', entry: 'screens/1-0-aujourdhui/normal', mode: 'dark' },
+      { file: 'screens/captures/bad.png', entry: 'Screens/Today' },
+    ]
+    const c = buildCanvas(manifest({ gallery, sections: [{ title: 'A', deliverable: 'screens', frames }] }), files)
+    expect(c.gallery).toEqual(gallery)
+    const [empty, dark, bad] = c.sections[0].frames
+    expect(empty).toMatchObject({ entry: 'screens/1-0-aujourdhui/vide', mode: 'light', missing: true })
+    expect(dark).toMatchObject({ entry: 'screens/1-0-aujourdhui/normal', mode: 'dark' })
+    expect(bad.entry).toBeUndefined()
+    expect(c.problems).toEqual(['screens/captures/bad.png: entry « Screens/Today » is not <folder>/<name>/<state>'])
+    const alone = buildCanvas(manifest({ sections: [{ title: 'A', frames: frames.slice(0, 1) }] }), files)
+    expect([alone.gallery, alone.sections[0].frames[0].entry]).toEqual([undefined, undefined])
+    expect(alone.problems[0]).toMatch(/no "gallery"/)
   })
 
   it('follows the manifest: free sections, frames in order, titles, notes, sizes, a string as a file', () => {
