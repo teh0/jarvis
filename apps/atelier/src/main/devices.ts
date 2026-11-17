@@ -59,16 +59,32 @@ const simulatorToStart = (): string => {
 
 /** The iOS devices Jarvis streams, the person's and the sessions' alike: all go through `startDevice`. */
 const known = new Set<string>()
+/** The last iOS stream started, the one the Simulateur panel shows: the app's gallery opens on it (designGallery.ts). */
+let latest: { url: string; device: string } | null = null
+export const iosStream = (): { url: string; device: string } | null => latest
+
+/**
+ * The helper's arguments. A second Jarvis (a test one, `ATELIER_DATA`) gives its own simulator (`ATELIER_SIMULATOR`)
+ * and its own first port (`ATELIER_SIM_PORT`): serve-sim takes the booted simulator by default, and kills whatever
+ * listens on the port it settles on — another Jarvis's stream.
+ */
+export function helperArgs(platform: 'ios' | 'android', target: string, port = ''): string[] {
+  if (platform === 'android') return ['-y', ANDROID, '-d', ...(target ? [target] : [])]
+  return ['-y', IOS, '--detach', '-q', ...(/^\d+$/.test(port) ? ['--port', port] : []), ...(target ? [target] : [])]
+}
 
 export function startDevice(platform: 'ios' | 'android', name = ''): Promise<Started> {
-  const args = platform === 'android' ? ['-y', ANDROID, '-d'] : ['-y', IOS, '--detach', '-q']
   // serve-sim streams the simulator that runs; with none, it boots the one it's given.
-  const target = name || (platform === 'ios' ? simulatorToStart() : '')
+  const target = name || (platform === 'ios' ? process.env.ATELIER_SIMULATOR || simulatorToStart() : '')
+  const args = helperArgs(platform, target, process.env.ATELIER_SIM_PORT)
   return new Promise((resolve) => {
-    execFile('npx', [...args, ...(target ? [target] : [])], { encoding: 'utf8', timeout: 180000 }, (err, stdout, stderr) => {
+    execFile('npx', args, { encoding: 'utf8', timeout: 180000 }, (err, stdout, stderr) => {
       const a = announced(String(stdout ?? ''))
       if (a) {
-        if (platform === 'ios' && a.device) known.add(a.device)
+        if (platform === 'ios' && a.device) {
+          known.add(a.device)
+          latest = a
+        }
         return resolve({ ok: true, ...a })
       }
       resolve({ ok: false, reason: String(stderr || err?.message || stdout || '').trim().slice(0, 400) })
@@ -80,4 +96,5 @@ export function startDevice(platform: 'ios' | 'android', name = ''): Promise<Sta
 export function stopDevices(): void {
   for (const d of known) spawn('npx', ['-y', IOS, '--kill', d], { detached: true, stdio: 'ignore' }).unref()
   known.clear()
+  latest = null
 }
