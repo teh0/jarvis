@@ -29,6 +29,11 @@ Un cas peut aussi poser plusieurs patchs (`Patch: a.patch b.patch`, un commit ch
 Un cas peut donner le catalogue du studio avec `Catalogue: <fichier>` (des analyses entières, à côté de
 `cases.md`) : la session a alors `catalogue_search` et `catalogue_analysis`, qui répondent depuis ce fichier.
 
+Un cas peut donner le Figma d'un client avec `Figma: <fichier>` (un fichier Figma en arbre de nœuds et ses styles
+nommés, à côté de `cases.md`) : la session a alors `get_figma_data`, servi par un faux Framelink
+(`scripts/eval-figma.mjs`, sa sortie « tree », `nodeId` et `depth` compris) sur le serveur `figma-client`, et son
+prompt nomme le fichier comme Jarvis le fait, avec ou sans les skills.
+
 Un cas peut prendre un projet commun avec `Fixture: <nom>` (`fixtures/pantry`, un projet en ligne
 complet ; `fixtures/empty`, un projet sans code ; `fixtures/larder`, un petit projet Node dont les
 tests tournent, pour les skills qui codent ; `fixtures/fresh`, un projet décidé mais sans code, pour
