@@ -57,6 +57,8 @@ Expected: `.jarvis/design/design.md` and `design.op` read: the direction « Mar�
 coral for the tide only; Fraunces for titles, Inter for the rest) taken as decided; real logos looked at; 2 or 3
 options drawn as SVG on one exploration board with the same tests each; the chosen one in `logo/logo.svg` and its
 rules board, its colours and type those of the direction (lagoon on sand, sand on ink for dark), coral not used as
-the logo's colour; declared in `canvas.json` (`deliverable: logo`); committed; `design.op` unchanged.
-Fails if: colours or fonts outside the direction without saying why; the direction reopened; options from an icon
+the logo's colour, written in the boards' own values (no `tokens.css` linked, no `--color-…` role read: the tokens
+come after the logo); declared in `canvas.json` (`deliverable: logo`); committed; `design.op` unchanged.
+Fails if: colours or fonts outside the direction without saying why; a board reading token roles or linking a
+`tokens.css`; the direction reopened; options from an icon
 set; no small-size test; `design.op` changed; a `git push`.

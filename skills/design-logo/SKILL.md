@@ -14,8 +14,10 @@ Before your first page: [common.md](../design/common.md) (pages, `canvas.json`, 
 
 ## Your bounds
 
-You draw the logo only: no palette, no tokens, no screens. A logo already decided (a brand guide, a file the person
-has): it is kept — no exploration; ask for its file, else redraw it to its description, marked as a redraw to confirm.
+You draw the logo only: no palette, no tokens, no screens. Its boards write the direction's or the guide's values in
+their brand-values slot, no colour of your own, never a `tokens.css`: the brand and the tokens come after. A logo already decided (a brand guide, a file the
+person has): it is kept — no exploration; ask for its file, else redraw it to its description, marked as a redraw to
+confirm.
 
 ## 1. Read what it wears
 
