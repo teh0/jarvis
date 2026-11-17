@@ -7,9 +7,9 @@ else. Never copied, never redrawn: read.
 ## What it is to the project
 
 The entry's `note`, in the person's words, says it. Without one, ask it first: is it the design to build (a designer's
-or a client's, validated), or the current product, context for a redesign? Their answer, as they said it, becomes the
-`note` (« Design validé par le client : fait foi », « L'app actuelle : contexte de DA pour la refonte, pas la cible »),
-committed with the foundation's other pieces. The note decides:
+or a client's, validated), or the current product, context for a redesign? The `note` is their answer, in their
+language, made of their own words, never a formula of yours: whether the file is the target to follow or the product
+being left, and, for the latter, what they keep. Committed with the foundation's other pieces. The note decides:
 
 - **The reference**: what it holds is decided — never offered as new work in `deliverables`; what it leaves (a logo
   but no screens) offered as usual.

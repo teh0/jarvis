@@ -12,7 +12,7 @@ describe('parseFoundation', () => {
   it("reads the foundation skill's example: what the repo can't say", () => {
     const f = parseFoundation(template)
     expect(f.repos).toEqual([{ name: 'infra', github: '<owner>/<repo>', role: 'Terraform and the Kubernetes manifests' }])
-    expect(f.figma).toEqual([{ name: 'App', url: 'https://www.figma.com/design/<key>/<name>', note: 'Design validé par le client, il fait foi' }])
+    expect(f.figma).toEqual([{ name: 'App', url: 'https://www.figma.com/design/<key>/<name>', note: "<what the file is to the project, in the person's own words>" }])
     expect(f.parts).toEqual([])
   })
 
