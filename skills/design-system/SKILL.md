@@ -1,77 +1,85 @@
 ---
 name: design-system
-description: Use when a project needs its design system — every component drawn from the tokens in all its states, then built in the code on those tokens — asked alone (« fais-moi le design system ») or as a step of `design`; also to formalise the components a codebase already has.
+description: Use when a project needs its design system — its components built in the app's code on the theme generated from the tokens, each in all its states, shown in the app's development gallery — asked alone (« fais-moi le design system ») or as a step of `design`; also to formalise the components a codebase already has.
 metadata:
   kind: step
 ---
 
-# Draw and build the design system
+# Build the design system
 
-The components, each in every state, light and dark, drawn on one sheet from the tokens; then the same components in
-the code, using roles only. A fresh agent builds any screen from them without guessing.
+The components, real code in the app on its generated theme, each in every state on mock data, shown in a gallery the
+app has in development only. A fresh agent builds any screen from them.
 
-Before your first page: [common.md](../design/common.md) (pages, `canvas.json`, `design.md`, commits). Components:
-REQUIRED `ui` for the platform's controls and sizes.
+Before your first entry: [common.md](../design/common.md) (`canvas.json`, `design.md`, commits),
+[gallery.md](../design/gallery.md), then the file of the project's stack in `../design/gallery/`: `flutter.md`,
+`swiftui.md`, `compose.md` or `web.md`. Components: REQUIRED `ui` for the platform's controls and sizes.
 
 ## Your bounds
 
-Every value comes from `.jarvis/design/tokens.json`. None yet: say so, and do the tokens first (`design-tokens`) from
-what is decided — a design file, a brand guide, the code — before any component. Existing components are kept and
-completed, never replaced by invented ones.
+- **Every value is a role of the generated theme.** No `tokens.json` validated, or no theme generated from it: say so,
+  and do that first — REQUIRED: `design-tokens`, its step « Into the code », committed on its own — before any
+  component.
+- **No app code yet** (nothing scaffolded): say so in an `ask` — the scaffold first (`scaffold`), the system after; or,
+  if they want it now, the sheet below as a stand-in, rebuilt in code once the app exists.
+- Existing components are kept and completed, never replaced.
+- The screens are `design-screens`'s: a component here, never a whole screen.
 
 ## 1. Take stock
 
-Read `.jarvis/design/` (`tokens.json`, `design.md`, the chosen direction's key screen) and the code: its components
-library (shadcn, SwiftUI views, React Native components) and the pieces the pages repeat. List the components the
-product needs on its platform: the platform's own controls first, as `ui`'s guide for it names them (a native app:
-navigation bar, tab bar, list row, segmented control, switch, text field, sheet, alert; the web: header, fields,
-select, menus), then buttons, a card, a badge, an empty state, an error, a loading state — each marked existing (its
-file) or new. Done when the list exists and every control of the platform the product uses is on it.
+Read `.jarvis/design/` (`tokens.json`, `design.md`, the chosen direction, the wireframes), the architecture and the
+code: its components and the pieces its pages repeat. List the
+components the product needs on its platform: the platform's own controls first, as `ui`'s guide for it names them,
+then the product's own (a row of its main item, its input, buttons, an empty state, an error, a loading state) —
+each marked existing (its file) or new, with its states: every look it takes (selected, done, disabled, error, busy,
+a long text, a missing value). Pressed and focus come from the platform and are seen by touching. Done when the list
+exists and every control of the platform the product uses is on it.
 
-## 2. The sheet
+## 2. Build them
 
-Copy `templates/system.html` into `.jarvis/design/system/system.html`, its `tokens.css` link pointing to the project's
-(`../tokens.css`). It prints the roles, palette, type, measures and motion from `tokens.css` by itself: fill only its
-type samples and its components, with the product's real words. Each component in each state — default, hover or
-pressed (pressed on touch), focus, disabled, error — every colour, font size, space and radius a `var(--…)`; a value
-the tokens lack is added to `tokens.json` first. Its dark mode is a second frame
-(`system.html?mode=dark` or a copy with `<html data-mode="dark">`). Raise the viewport height if the content is more.
+Each component where the architecture puts presentation, its states driven by its parameters, every
+colour, text style, space and radius a role of the generated theme; a value the theme lacks goes into `tokens.json`
+first, then the theme is regenerated. An existing component: its raw values become roles, its missing states added,
+each change said. Touch targets and text as `ui` sets them; the system's text size honoured. Done when every
+component of the list exists and its file holds no raw colour, font size, space or radius.
 
-Declare both frames in `canvas.json`, `"deliverable": "system"`. Done when the canvas script prints ✓, the renders are
-looked at, and the components' styles hold no raw value (no `px` nor `#` outside the template's own chrome).
+## 3. The gallery
 
-## 3. The notes
-
-`.jarvis/design/system/components.md`: each component, when to use it, its variants and states, its file in the code.
-Done when every component of the sheet has its line.
+As `gallery.md` and the stack's file say: each state an entry on mock data, the gallery's test, its entries and
+`gallery` declared in `canvas.json` (section `"deliverable": "system"`, the note first), and
+`.jarvis/design/system/components.md`: each component, when to use it, its states, its file. Then the proof:
+the project's build and analyzer, the gallery's test, the theme's check (`node tool/tokens/tokens.mjs --check`), the
+canvas script; a simulator at hand, the captures, each looked at. Done when all of them pass and every component's
+state is an entry.
 
 ## 4. Validate
 
-One `ask`: the sheet, what was added to existing components (a missing state), what is new, what is « À compléter ».
-Done when the person validates; committed, `design: system`.
+One `ask`: how to open the gallery (the command for their simulator, the captures on the canvas), what is new, what was
+added to existing components, what is « À compléter ». Done when the person validated and it is committed, `design:
+system` — the components, the gallery and the notes together.
 
-## 5. Into the code
+## 5. Keep it held
 
-On the project's own library, the components built or brought to the roles: a raw colour, size or radius becomes its
-role; a new value is a new token first (`design-tokens`). A project with pages: its repeated pieces become components
-and its raw values roles, page by page, each change said. Then:
+A line in `.jarvis/guardrails.md`: components and screens take the theme's roles only, a new value is a new token. A
+check run with the tests that refuses a raw colour in the components' folder (a test that reads its files), if the
+project has none. Done when the check passes and it is committed.
 
-- a check run with the tests: a lint that refuses raw values in the code, and the generated theme compared with
-  `tokens.json`;
-- a line in `.jarvis/guardrails.md`: the code uses the tokens' roles, a new value is a new token;
-- a styleguide page in the app (in development only) rendering the components from the code.
+## Without code: the sheet
 
-Done when the check passes and each piece is committed on its own.
+Only on the person's choice above: `templates/system.html` copied into `.jarvis/design/system/`, linking
+`../tokens.css`, its components in each state with the product's words, every value a `var(--…)`, its dark mode a
+second frame (`system.html?mode=dark`); declared, looked at, validated and committed as in step 4, noted « À
+compléter : à reconstruire dans le code » in `design.md`.
 
 ## Handing back
 
-The components drawn and built, what changed in the code, the check's command, what is « À compléter ». In the
-person's language, five lines at most.
+The components built, what changed in existing ones, how to open the gallery, the proof run (the captures' paths, or
+why none), what is « À compléter ». In the person's language, five lines at most.
 
 ## What you'll tell yourself
 
 | The thought | The reality |
 |---|---|
-| "A Markdown spec of the components is enough" | The person judges states they can see. Draw the sheet. |
-| "The missing colours, I'll derive them when coding" | A value the sheet needs is a token first (`design-tokens`). |
-| "One « oui » covers my three questions" | One question at a time; each gap asked or « À compléter ». |
+| "I'll draw them in HTML first, code them after" | With an app, the gallery is the sheet. HTML only without code. |
+| "The capture shows it, it's done" | A capture is a thumbnail. The deliverable is the code, every state an entry. |
+| "The missing colour, I'll type it here for now" | A value the theme lacks is a token first, then regenerated. |
+| "No simulator, so no proof" | The build, the analyzer and the gallery's test are. Say the captures wait. |

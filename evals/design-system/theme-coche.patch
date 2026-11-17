@@ -1,0 +1,2454 @@
+Subject: design: theme from the tokens
+diff --git a/lib/main.dart b/lib/main.dart
+index 5efd09b..ccd360b 100644
+--- a/lib/main.dart
++++ b/lib/main.dart
+@@ -1,7 +1,7 @@
+ import 'package:flutter/material.dart';
+ 
+ import 'screens/today_screen.dart';
+-import 'theme/theme.dart';
++import 'theme/tokens.g.dart';
+ 
+ void main() => runApp(const CocheApp());
+ 
+@@ -12,8 +12,8 @@ class CocheApp extends StatelessWidget {
+   Widget build(BuildContext context) {
+     return MaterialApp(
+       title: 'Coche',
+-      theme: starterTheme(Brightness.light),
+-      darkTheme: starterTheme(Brightness.dark),
++      theme: AppTheme.light,
++      darkTheme: AppTheme.dark,
+       home: const TodayScreen(),
+     );
+   }
+diff --git a/lib/theme/theme.dart b/lib/theme/theme.dart
+deleted file mode 100644
+index 4e5d53b..0000000
+--- a/lib/theme/theme.dart
++++ /dev/null
+@@ -1,6 +0,0 @@
+-import 'package:flutter/material.dart';
+-
+-// The starter's neutral theme: replaced once the design is set.
+-ThemeData starterTheme(Brightness brightness) => ThemeData(
+-      colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF0A7EA4), brightness: brightness),
+-    );
+diff --git a/lib/theme/tokens.g.dart b/lib/theme/tokens.g.dart
+new file mode 100644
+index 0000000..b8da993
+--- /dev/null
++++ b/lib/theme/tokens.g.dart
+@@ -0,0 +1,223 @@
++// Generated from .jarvis/design/tokens.json by tool/tokens (Style Dictionary 5.8.0).
++// Never edit it: change the tokens, then run `node tool/tokens/tokens.mjs`.
++// ignore_for_file: type=lint
++
++import 'package:flutter/material.dart';
++
++/// Every colour role, one set per mode: `AppColors.of(context).primary`.
++@immutable
++class AppColors extends ThemeExtension<AppColors> {
++  const AppColors({
++    required this.background,
++    required this.foreground,
++    required this.card,
++    required this.cardForeground,
++    required this.muted,
++    required this.mutedForeground,
++    required this.primary,
++    required this.primaryForeground,
++    required this.secondary,
++    required this.secondaryForeground,
++    required this.accent,
++    required this.accentForeground,
++    required this.destructive,
++    required this.destructiveForeground,
++    required this.warning,
++    required this.warningForeground,
++    required this.border,
++    required this.input,
++    required this.ring,
++  });
++
++  /// The page.
++  final Color background;
++  /// A task's text.
++  final Color foreground;
++  /// The quick-add sheet, a list's row group.
++  final Color card;
++  final Color cardForeground;
++  /// A done task's row, an empty field.
++  final Color muted;
++  /// Dates, the list's name, hints.
++  final Color mutedForeground;
++  /// Tick, add: the one action of a screen.
++  final Color primary;
++  final Color primaryForeground;
++  /// The second action.
++  final Color secondary;
++  final Color secondaryForeground;
++  /// Links, today's date.
++  final Color accent;
++  final Color accentForeground;
++  /// Late, delete.
++  final Color destructive;
++  final Color destructiveForeground;
++  /// Due soon.
++  final Color warning;
++  final Color warningForeground;
++  /// Hairlines between rows.
++  final Color border;
++  final Color input;
++  /// Focus.
++  final Color ring;
++
++  static const light = AppColors(
++    background: Color(0xFFFBFAF7),
++    foreground: Color(0xFF0E0F11),
++    card: Color(0xFFFFFFFF),
++    cardForeground: Color(0xFF0E0F11),
++    muted: Color(0xFFF3F1EC),
++    mutedForeground: Color(0xFF6A6F76),
++    primary: Color(0xFF147A4A),
++    primaryForeground: Color(0xFFFFFFFF),
++    secondary: Color(0xFFE4E1D9),
++    secondaryForeground: Color(0xFF0E0F11),
++    accent: Color(0xFF0F6339),
++    accentForeground: Color(0xFFFFFFFF),
++    destructive: Color(0xFFC4321F),
++    destructiveForeground: Color(0xFFFFFFFF),
++    warning: Color(0xFFF2B63C),
++    warningForeground: Color(0xFF0E0F11),
++    border: Color(0xFFE4E1D9),
++    input: Color(0xFFA9ADB3),
++    ring: Color(0xFF147A4A),
++  );
++
++  static const dark = AppColors(
++    background: Color(0xFF0E0F11),
++    foreground: Color(0xFFFBFAF7),
++    card: Color(0xFF17191C),
++    cardForeground: Color(0xFFFBFAF7),
++    muted: Color(0xFF26292D),
++    mutedForeground: Color(0xFFA9ADB3),
++    primary: Color(0xFF7FD6A6),
++    primaryForeground: Color(0xFF0E0F11),
++    secondary: Color(0xFF26292D),
++    secondaryForeground: Color(0xFFFBFAF7),
++    accent: Color(0xFF7FD6A6),
++    accentForeground: Color(0xFF0E0F11),
++    destructive: Color(0xFFFF8A7A),
++    destructiveForeground: Color(0xFF0E0F11),
++    warning: Color(0xFFF2B63C),
++    warningForeground: Color(0xFF0E0F11),
++    border: Color(0xFF26292D),
++    input: Color(0xFF3A3E44),
++    ring: Color(0xFF7FD6A6),
++  );
++
++  static AppColors of(BuildContext context) => Theme.of(context).extension<AppColors>()!;
++
++  @override
++  AppColors copyWith({Color? background, Color? foreground, Color? card, Color? cardForeground, Color? muted, Color? mutedForeground, Color? primary, Color? primaryForeground, Color? secondary, Color? secondaryForeground, Color? accent, Color? accentForeground, Color? destructive, Color? destructiveForeground, Color? warning, Color? warningForeground, Color? border, Color? input, Color? ring}) => AppColors(
++    background: background ?? this.background,
++    foreground: foreground ?? this.foreground,
++    card: card ?? this.card,
++    cardForeground: cardForeground ?? this.cardForeground,
++    muted: muted ?? this.muted,
++    mutedForeground: mutedForeground ?? this.mutedForeground,
++    primary: primary ?? this.primary,
++    primaryForeground: primaryForeground ?? this.primaryForeground,
++    secondary: secondary ?? this.secondary,
++    secondaryForeground: secondaryForeground ?? this.secondaryForeground,
++    accent: accent ?? this.accent,
++    accentForeground: accentForeground ?? this.accentForeground,
++    destructive: destructive ?? this.destructive,
++    destructiveForeground: destructiveForeground ?? this.destructiveForeground,
++    warning: warning ?? this.warning,
++    warningForeground: warningForeground ?? this.warningForeground,
++    border: border ?? this.border,
++    input: input ?? this.input,
++    ring: ring ?? this.ring,
++  );
++
++  @override
++  AppColors lerp(AppColors? other, double t) {
++    if (other is! AppColors) return this;
++    return AppColors(
++      background: Color.lerp(background, other.background, t)!,
++      foreground: Color.lerp(foreground, other.foreground, t)!,
++      card: Color.lerp(card, other.card, t)!,
++      cardForeground: Color.lerp(cardForeground, other.cardForeground, t)!,
++      muted: Color.lerp(muted, other.muted, t)!,
++      mutedForeground: Color.lerp(mutedForeground, other.mutedForeground, t)!,
++      primary: Color.lerp(primary, other.primary, t)!,
++      primaryForeground: Color.lerp(primaryForeground, other.primaryForeground, t)!,
++      secondary: Color.lerp(secondary, other.secondary, t)!,
++      secondaryForeground: Color.lerp(secondaryForeground, other.secondaryForeground, t)!,
++      accent: Color.lerp(accent, other.accent, t)!,
++      accentForeground: Color.lerp(accentForeground, other.accentForeground, t)!,
++      destructive: Color.lerp(destructive, other.destructive, t)!,
++      destructiveForeground: Color.lerp(destructiveForeground, other.destructiveForeground, t)!,
++      warning: Color.lerp(warning, other.warning, t)!,
++      warningForeground: Color.lerp(warningForeground, other.warningForeground, t)!,
++      border: Color.lerp(border, other.border, t)!,
++      input: Color.lerp(input, other.input, t)!,
++      ring: Color.lerp(ring, other.ring, t)!,
++    );
++  }
++}
++
++abstract final class AppSpace {
++  static const double space1 = 4;
++  static const double space2 = 8;
++  static const double space3 = 12;
++  static const double space4 = 16;
++  static const double space6 = 24;
++  static const double space8 = 32;
++}
++
++abstract final class AppRadius {
++  static const double sm = 6;
++  static const double md = 10;
++  static const double lg = 16;
++}
++
++abstract final class AppText {
++  static const TextStyle title = TextStyle(fontFamily: 'Inter', fontSize: 28, fontWeight: FontWeight.w700, height: 1.15, letterSpacing: -0.28);
++  static const TextStyle heading = TextStyle(fontFamily: 'Inter', fontSize: 17, fontWeight: FontWeight.w600, height: 1.3, letterSpacing: 0);
++  static const TextStyle body = TextStyle(fontFamily: 'Inter', fontSize: 17, fontWeight: FontWeight.w400, height: 1.4, letterSpacing: 0);
++  static const TextStyle label = TextStyle(fontFamily: 'Inter', fontSize: 15, fontWeight: FontWeight.w500, height: 1.3, letterSpacing: 0);
++  static const TextStyle caption = TextStyle(fontFamily: 'Inter', fontSize: 13, fontWeight: FontWeight.w400, height: 1.35, letterSpacing: 0);
++}
++
++abstract final class AppDurations {
++  static const Duration tick = Duration(milliseconds: 180);
++}
++
++/// The app's theme: `MaterialApp(theme: AppTheme.light, darkTheme: AppTheme.dark)`.
++abstract final class AppTheme {
++  static ThemeData get light => _theme(Brightness.light, AppColors.light);
++  static ThemeData get dark => _theme(Brightness.dark, AppColors.dark);
++
++  static ThemeData _theme(Brightness brightness, AppColors c) => ThemeData(
++    brightness: brightness,
++    colorScheme: ColorScheme(
++      brightness: brightness,
++      primary: c.primary,
++      onPrimary: c.primaryForeground,
++      secondary: c.secondary,
++      onSecondary: c.secondaryForeground,
++      tertiary: c.accent,
++      onTertiary: c.accentForeground,
++      error: c.destructive,
++      onError: c.destructiveForeground,
++      surface: c.background,
++      onSurface: c.foreground,
++      surfaceContainer: c.card,
++      surfaceContainerHighest: c.muted,
++      onSurfaceVariant: c.mutedForeground,
++      outline: c.input,
++      outlineVariant: c.border,
++    ),
++    scaffoldBackgroundColor: c.background,
++    textTheme: const TextTheme(
++      headlineMedium: AppText.title,
++      titleMedium: AppText.heading,
++      bodyLarge: AppText.body,
++      bodyMedium: AppText.body,
++      labelLarge: AppText.label,
++      bodySmall: AppText.caption,
++    ),
++    extensions: [c],
++  );
++}
+diff --git a/tool/tokens/config.json b/tool/tokens/config.json
+new file mode 100644
+index 0000000..ea1b21c
+--- /dev/null
++++ b/tool/tokens/config.json
+@@ -0,0 +1,6 @@
++{
++  "tokens": ".jarvis/design/tokens.json",
++  "outputs": {
++    "dart": "lib/theme/tokens.g.dart"
++  }
++}
+diff --git a/tool/tokens/package-lock.json b/tool/tokens/package-lock.json
+new file mode 100644
+index 0000000..f53e80f
+--- /dev/null
++++ b/tool/tokens/package-lock.json
+@@ -0,0 +1,1567 @@
++{
++  "name": "tokens",
++  "lockfileVersion": 3,
++  "requires": true,
++  "packages": {
++    "": {
++      "name": "tokens",
++      "dependencies": {
++        "style-dictionary": "5.8.0"
++      },
++      "engines": {
++        "node": ">=22"
++      }
++    },
++    "node_modules/@bundled-es-modules/deepmerge": {
++      "version": "4.3.2",
++      "resolved": "https://registry.npmjs.org/@bundled-es-modules/deepmerge/-/deepmerge-4.3.2.tgz",
++      "integrity": "sha512-q8doe7ndrY2IolUOFIn0A0++JBX38pMhN7kFhTF4cnjIcILf6X6H2yWczInyv8ZFdR0lrE8088X8XS5efxXz8A==",
++      "license": "MIT",
++      "dependencies": {
++        "deepmerge": "^4.3.1"
++      }
++    },
++    "node_modules/@bundled-es-modules/glob": {
++      "version": "13.0.6",
++      "resolved": "https://registry.npmjs.org/@bundled-es-modules/glob/-/glob-13.0.6.tgz",
++      "integrity": "sha512-x9nR2e1pt8LF0yLPC6yz/aUoiN7qJJwZ1znLxIXCxGyH+8BI+yO/sklBdn1+QbUyWXQBM+CjfZz3IhqtgIoDVg==",
++      "license": "MIT",
++      "dependencies": {
++        "buffer": "^6.0.3",
++        "events": "^3.3.0",
++        "glob": "^13.0.6",
++        "path": "^0.12.7",
++        "stream": "^0.0.3",
++        "string_decoder": "^1.3.0",
++        "url": "^0.11.4"
++      }
++    },
++    "node_modules/@bundled-es-modules/memfs": {
++      "version": "4.17.0",
++      "resolved": "https://registry.npmjs.org/@bundled-es-modules/memfs/-/memfs-4.17.0.tgz",
++      "integrity": "sha512-ykdrkEmQr9BV804yd37ikXfNnvxrwYfY9Z2/EtMHFEFadEjsQXJ1zL9bVZrKNLDtm91UdUOEHso6Aweg93K6xQ==",
++      "license": "Apache-2.0",
++      "dependencies": {
++        "assert": "^2.1.0",
++        "buffer": "^6.0.3",
++        "events": "^3.3.0",
++        "memfs": "^4.17.0",
++        "path": "^0.12.7",
++        "stream": "^0.0.3",
++        "util": "^0.12.5"
++      }
++    },
++    "node_modules/@jsonjoy.com/base64": {
++      "version": "1.1.2",
++      "resolved": "https://registry.npmjs.org/@jsonjoy.com/base64/-/base64-1.1.2.tgz",
++      "integrity": "sha512-q6XAnWQDIMA3+FTiOYajoYqySkO+JSat0ytXGSuRdq9uXE7o92gzuQwQM14xaCRlBLGq3v5miDGC4vkVTn54xA==",
++      "license": "Apache-2.0",
++      "engines": {
++        "node": ">=10.0"
++      },
++      "funding": {
++        "type": "github",
++        "url": "https://github.com/sponsors/streamich"
++      },
++      "peerDependencies": {
++        "tslib": "2"
++      }
++    },
++    "node_modules/@jsonjoy.com/buffers": {
++      "version": "17.67.0",
++      "resolved": "https://registry.npmjs.org/@jsonjoy.com/buffers/-/buffers-17.67.0.tgz",
++      "integrity": "sha512-tfExRpYxBvi32vPs9ZHaTjSP4fHAfzSmcahOfNxtvGHcyJel+aibkPlGeBB+7AoC6hL7lXIE++8okecBxx7lcw==",
++      "license": "Apache-2.0",
++      "engines": {
++        "node": ">=10.0"
++      },
++      "funding": {
++        "type": "github",
++        "url": "https://github.com/sponsors/streamich"
++      },
++      "peerDependencies": {
++        "tslib": "2"
++      }
++    },
++    "node_modules/@jsonjoy.com/codegen": {
++      "version": "1.0.0",
++      "resolved": "https://registry.npmjs.org/@jsonjoy.com/codegen/-/codegen-1.0.0.tgz",
++      "integrity": "sha512-E8Oy+08cmCf0EK/NMxpaJZmOxPqM+6iSe2S4nlSBrPZOORoDJILxtbSUEDKQyTamm/BVAhIGllOBNU79/dwf0g==",
++      "license": "Apache-2.0",
++      "engines": {
++        "node": ">=10.0"
++      },
++      "funding": {
++        "type": "github",
++        "url": "https://github.com/sponsors/streamich"
++      },
++      "peerDependencies": {
++        "tslib": "2"
++      }
++    },
++    "node_modules/@jsonjoy.com/fs-core": {
++      "version": "4.80.1",
++      "resolved": "https://registry.npmjs.org/@jsonjoy.com/fs-core/-/fs-core-4.80.1.tgz",
++      "integrity": "sha512-SPNK9zGATkbtrGuxs0ozJyPARUxCjGAPElbwldaxcygJYF1JmGsmUJo5xyGSCZHR7lbM62FIcavCU677TIQXCg==",
++      "license": "Apache-2.0",
++      "dependencies": {
++        "@jsonjoy.com/fs-node-builtins": "4.80.1",
++        "@jsonjoy.com/fs-node-utils": "4.80.1",
++        "thingies": "^2.5.0"
++      },
++      "engines": {
++        "node": ">=10.0"
++      },
++      "funding": {
++        "type": "github",
++        "url": "https://github.com/sponsors/streamich"
++      },
++      "peerDependencies": {
++        "tslib": "2"
++      }
++    },
++    "node_modules/@jsonjoy.com/fs-fsa": {
++      "version": "4.80.1",
++      "resolved": "https://registry.npmjs.org/@jsonjoy.com/fs-fsa/-/fs-fsa-4.80.1.tgz",
++      "integrity": "sha512-KkgyRMPWFAv87SonKaNHYmVbVc4Y7YI2xvkushnWuFDtbO9qbLTcs2ysbCnTEfRq8duo5e/2gKqnZnNOR/oJaw==",
++      "license": "Apache-2.0",
++      "dependencies": {
++        "@jsonjoy.com/fs-core": "4.80.1",
++        "@jsonjoy.com/fs-node-builtins": "4.80.1",
++        "@jsonjoy.com/fs-node-utils": "4.80.1",
++        "thingies": "^2.5.0"
++      },
++      "engines": {
++        "node": ">=10.0"
++      },
++      "funding": {
++        "type": "github",
++        "url": "https://github.com/sponsors/streamich"
++      },
++      "peerDependencies": {
++        "tslib": "2"
++      }
++    },
++    "node_modules/@jsonjoy.com/fs-node": {
++      "version": "4.80.1",
++      "resolved": "https://registry.npmjs.org/@jsonjoy.com/fs-node/-/fs-node-4.80.1.tgz",
++      "integrity": "sha512-yLS6KOoaByVp/B9w2bM9xDMd2uTWjY0hYfk9bTxqQrpBkRvxkJsPYzMej+j05AyR4u6Q/LYgrWQE7qs0r0NkZg==",
++      "license": "Apache-2.0",
++      "dependencies": {
++        "@jsonjoy.com/fs-core": "4.80.1",
++        "@jsonjoy.com/fs-node-builtins": "4.80.1",
++        "@jsonjoy.com/fs-node-utils": "4.80.1",
++        "@jsonjoy.com/fs-print": "4.80.1",
++        "@jsonjoy.com/fs-snapshot": "4.80.1",
++        "glob-to-regex.js": "^1.3.1",
++        "thingies": "^2.5.0"
++      },
++      "engines": {
++        "node": ">=10.0"
++      },
++      "funding": {
++        "type": "github",
++        "url": "https://github.com/sponsors/streamich"
++      },
++      "peerDependencies": {
++        "tslib": "2"
++      }
++    },
++    "node_modules/@jsonjoy.com/fs-node-builtins": {
++      "version": "4.80.1",
++      "resolved": "https://registry.npmjs.org/@jsonjoy.com/fs-node-builtins/-/fs-node-builtins-4.80.1.tgz",
++      "integrity": "sha512-GpbDCdBVkKdh6rZ0xYX0xw/VqGInAgSkafcCVbvaBHKL+sFLheYWF21KHpE7MGzvoDrw3CTYA3Mq6AJEHkwoEg==",
++      "license": "Apache-2.0",
++      "engines": {
++        "node": ">=10.0"
++      },
++      "funding": {
++        "type": "github",
++        "url": "https://github.com/sponsors/streamich"
++      },
++      "peerDependencies": {
++        "tslib": "2"
++      }
++    },
++    "node_modules/@jsonjoy.com/fs-node-to-fsa": {
++      "version": "4.80.1",
++      "resolved": "https://registry.npmjs.org/@jsonjoy.com/fs-node-to-fsa/-/fs-node-to-fsa-4.80.1.tgz",
++      "integrity": "sha512-HRr5pDz5B8EAtpHUh2rzw+HA6yU3ppYeNDHJouU8CvxFfxTVBv19F2owwW3z5UbOoFd1+y/gZZPvLQrzO4i8OA==",
++      "license": "Apache-2.0",
++      "dependencies": {
++        "@jsonjoy.com/fs-fsa": "4.80.1",
++        "@jsonjoy.com/fs-node-builtins": "4.80.1",
++        "@jsonjoy.com/fs-node-utils": "4.80.1"
++      },
++      "engines": {
++        "node": ">=10.0"
++      },
++      "funding": {
++        "type": "github",
++        "url": "https://github.com/sponsors/streamich"
++      },
++      "peerDependencies": {
++        "tslib": "2"
++      }
++    },
++    "node_modules/@jsonjoy.com/fs-node-utils": {
++      "version": "4.80.1",
++      "resolved": "https://registry.npmjs.org/@jsonjoy.com/fs-node-utils/-/fs-node-utils-4.80.1.tgz",
++      "integrity": "sha512-cZVc6+cj6RTSwqxHNCCdqCKQ49b/Zn0ebmG+7m2Vvozkh5ZuiiKJIK8ZULp07u5uMilxDokERw+5opfR7/AhJw==",
++      "license": "Apache-2.0",
++      "dependencies": {
++        "@jsonjoy.com/fs-node-builtins": "4.80.1",
++        "glob-to-regex.js": "^1.3.1"
++      },
++      "engines": {
++        "node": ">=10.0"
++      },
++      "funding": {
++        "type": "github",
++        "url": "https://github.com/sponsors/streamich"
++      },
++      "peerDependencies": {
++        "tslib": "2"
++      }
++    },
++    "node_modules/@jsonjoy.com/fs-print": {
++      "version": "4.80.1",
++      "resolved": "https://registry.npmjs.org/@jsonjoy.com/fs-print/-/fs-print-4.80.1.tgz",
++      "integrity": "sha512-FPVCZbuvb343XUzVuR571+U8boOIEysgWYvCY2rns5K0Sb1efRIk4WDvLUmyA/RO/OKMZP+sp1gC7Gqw20f5iQ==",
++      "license": "Apache-2.0",
++      "dependencies": {
++        "@jsonjoy.com/fs-node-utils": "4.80.1",
++        "tree-dump": "^1.1.0"
++      },
++      "engines": {
++        "node": ">=10.0"
++      },
++      "funding": {
++        "type": "github",
++        "url": "https://github.com/sponsors/streamich"
++      },
++      "peerDependencies": {
++        "tslib": "2"
++      }
++    },
++    "node_modules/@jsonjoy.com/fs-snapshot": {
++      "version": "4.80.1",
++      "resolved": "https://registry.npmjs.org/@jsonjoy.com/fs-snapshot/-/fs-snapshot-4.80.1.tgz",
++      "integrity": "sha512-q0edmZlsrGyzWRacYMO6aAE+PkCJVBVO7d+kJAJkXIHtOEhErbSr3PTPXef9yamgKLwf4MXkMGJMo4cl2f3PHQ==",
++      "license": "Apache-2.0",
++      "dependencies": {
++        "@jsonjoy.com/buffers": "^17.65.0",
++        "@jsonjoy.com/fs-node-utils": "4.80.1",
++        "@jsonjoy.com/json-pack": "^17.65.0",
++        "@jsonjoy.com/util": "^17.65.0"
++      },
++      "engines": {
++        "node": ">=10.0"
++      },
++      "funding": {
++        "type": "github",
++        "url": "https://github.com/sponsors/streamich"
++      },
++      "peerDependencies": {
++        "tslib": "2"
++      }
++    },
++    "node_modules/@jsonjoy.com/fs-snapshot/node_modules/@jsonjoy.com/base64": {
++      "version": "17.67.0",
++      "resolved": "https://registry.npmjs.org/@jsonjoy.com/base64/-/base64-17.67.0.tgz",
++      "integrity": "sha512-5SEsJGsm15aP8TQGkDfJvz9axgPwAEm98S5DxOuYe8e1EbfajcDmgeXXzccEjh+mLnjqEKrkBdjHWS5vFNwDdw==",
++      "license": "Apache-2.0",
++      "engines": {
++        "node": ">=10.0"
++      },
++      "funding": {
++        "type": "github",
++        "url": "https://github.com/sponsors/streamich"
++      },
++      "peerDependencies": {
++        "tslib": "2"
++      }
++    },
++    "node_modules/@jsonjoy.com/fs-snapshot/node_modules/@jsonjoy.com/codegen": {
++      "version": "17.67.0",
++      "resolved": "https://registry.npmjs.org/@jsonjoy.com/codegen/-/codegen-17.67.0.tgz",
++      "integrity": "sha512-idnkUplROpdBOV0HMcwhsCUS5TRUi9poagdGs70A6S4ux9+/aPuKbh8+UYRTLYQHtXvAdNfQWXDqZEx5k4Dj2Q==",
++      "license": "Apache-2.0",
++      "engines": {
++        "node": ">=10.0"
++      },
++      "funding": {
++        "type": "github",
++        "url": "https://github.com/sponsors/streamich"
++      },
++      "peerDependencies": {
++        "tslib": "2"
++      }
++    },
++    "node_modules/@jsonjoy.com/fs-snapshot/node_modules/@jsonjoy.com/json-pack": {
++      "version": "17.67.0",
++      "resolved": "https://registry.npmjs.org/@jsonjoy.com/json-pack/-/json-pack-17.67.0.tgz",
++      "integrity": "sha512-t0ejURcGaZsn1ClbJ/3kFqSOjlryd92eQY465IYrezsXmPcfHPE/av4twRSxf6WE+TkZgLY+71vCZbiIiFKA/w==",
++      "license": "Apache-2.0",
++      "dependencies": {
++        "@jsonjoy.com/base64": "17.67.0",
++        "@jsonjoy.com/buffers": "17.67.0",
++        "@jsonjoy.com/codegen": "17.67.0",
++        "@jsonjoy.com/json-pointer": "17.67.0",
++        "@jsonjoy.com/util": "17.67.0",
++        "hyperdyperid": "^1.2.0",
++        "thingies": "^2.5.0",
++        "tree-dump": "^1.1.0"
++      },
++      "engines": {
++        "node": ">=10.0"
++      },
++      "funding": {
++        "type": "github",
++        "url": "https://github.com/sponsors/streamich"
++      },
++      "peerDependencies": {
++        "tslib": "2"
++      }
++    },
++    "node_modules/@jsonjoy.com/fs-snapshot/node_modules/@jsonjoy.com/json-pointer": {
++      "version": "17.67.0",
++      "resolved": "https://registry.npmjs.org/@jsonjoy.com/json-pointer/-/json-pointer-17.67.0.tgz",
++      "integrity": "sha512-+iqOFInH+QZGmSuaybBUNdh7yvNrXvqR+h3wjXm0N/3JK1EyyFAeGJvqnmQL61d1ARLlk/wJdFKSL+LHJ1eaUA==",
++      "license": "Apache-2.0",
++      "dependencies": {
++        "@jsonjoy.com/util": "17.67.0"
++      },
++      "engines": {
++        "node": ">=10.0"
++      },
++      "funding": {
++        "type": "github",
++        "url": "https://github.com/sponsors/streamich"
++      },
++      "peerDependencies": {
++        "tslib": "2"
++      }
++    },
++    "node_modules/@jsonjoy.com/fs-snapshot/node_modules/@jsonjoy.com/util": {
++      "version": "17.67.0",
++      "resolved": "https://registry.npmjs.org/@jsonjoy.com/util/-/util-17.67.0.tgz",
++      "integrity": "sha512-6+8xBaz1rLSohlGh68D1pdw3AwDi9xydm8QNlAFkvnavCJYSze+pxoW2VKP8p308jtlMRLs5NTHfPlZLd4w7ew==",
++      "license": "Apache-2.0",
++      "dependencies": {
++        "@jsonjoy.com/buffers": "17.67.0",
++        "@jsonjoy.com/codegen": "17.67.0"
++      },
++      "engines": {
++        "node": ">=10.0"
++      },
++      "funding": {
++        "type": "github",
++        "url": "https://github.com/sponsors/streamich"
++      },
++      "peerDependencies": {
++        "tslib": "2"
++      }
++    },
++    "node_modules/@jsonjoy.com/json-pack": {
++      "version": "1.21.0",
++      "resolved": "https://registry.npmjs.org/@jsonjoy.com/json-pack/-/json-pack-1.21.0.tgz",
++      "integrity": "sha512-+AKG+R2cfZMShzrF2uQw34v3zbeDYUqnQ+jg7ORic3BGtfw9p/+N6RJbq/kkV8JmYZaINknaEQ2m0/f693ZPpg==",
++      "license": "Apache-2.0",
++      "dependencies": {
++        "@jsonjoy.com/base64": "^1.1.2",
++        "@jsonjoy.com/buffers": "^1.2.0",
++        "@jsonjoy.com/codegen": "^1.0.0",
++        "@jsonjoy.com/json-pointer": "^1.0.2",
++        "@jsonjoy.com/util": "^1.9.0",
++        "hyperdyperid": "^1.2.0",
++        "thingies": "^2.5.0",
++        "tree-dump": "^1.1.0"
++      },
++      "engines": {
++        "node": ">=10.0"
++      },
++      "funding": {
++        "type": "github",
++        "url": "https://github.com/sponsors/streamich"
++      },
++      "peerDependencies": {
++        "tslib": "2"
++      }
++    },
++    "node_modules/@jsonjoy.com/json-pack/node_modules/@jsonjoy.com/buffers": {
++      "version": "1.2.1",
++      "resolved": "https://registry.npmjs.org/@jsonjoy.com/buffers/-/buffers-1.2.1.tgz",
++      "integrity": "sha512-12cdlDwX4RUM3QxmUbVJWqZ/mrK6dFQH4Zxq6+r1YXKXYBNgZXndx2qbCJwh3+WWkCSn67IjnlG3XYTvmvYtgA==",
++      "license": "Apache-2.0",
++      "engines": {
++        "node": ">=10.0"
++      },
++      "funding": {
++        "type": "github",
++        "url": "https://github.com/sponsors/streamich"
++      },
++      "peerDependencies": {
++        "tslib": "2"
++      }
++    },
++    "node_modules/@jsonjoy.com/json-pointer": {
++      "version": "1.0.2",
++      "resolved": "https://registry.npmjs.org/@jsonjoy.com/json-pointer/-/json-pointer-1.0.2.tgz",
++      "integrity": "sha512-Fsn6wM2zlDzY1U+v4Nc8bo3bVqgfNTGcn6dMgs6FjrEnt4ZCe60o6ByKRjOGlI2gow0aE/Q41QOigdTqkyK5fg==",
++      "license": "Apache-2.0",
++      "dependencies": {
++        "@jsonjoy.com/codegen": "^1.0.0",
++        "@jsonjoy.com/util": "^1.9.0"
++      },
++      "engines": {
++        "node": ">=10.0"
++      },
++      "funding": {
++        "type": "github",
++        "url": "https://github.com/sponsors/streamich"
++      },
++      "peerDependencies": {
++        "tslib": "2"
++      }
++    },
++    "node_modules/@jsonjoy.com/util": {
++      "version": "1.9.0",
++      "resolved": "https://registry.npmjs.org/@jsonjoy.com/util/-/util-1.9.0.tgz",
++      "integrity": "sha512-pLuQo+VPRnN8hfPqUTLTHk126wuYdXVxE6aDmjSeV4NCAgyxWbiOIeNJVtID3h1Vzpoi9m4jXezf73I6LgabgQ==",
++      "license": "Apache-2.0",
++      "dependencies": {
++        "@jsonjoy.com/buffers": "^1.0.0",
++        "@jsonjoy.com/codegen": "^1.0.0"
++      },
++      "engines": {
++        "node": ">=10.0"
++      },
++      "funding": {
++        "type": "github",
++        "url": "https://github.com/sponsors/streamich"
++      },
++      "peerDependencies": {
++        "tslib": "2"
++      }
++    },
++    "node_modules/@jsonjoy.com/util/node_modules/@jsonjoy.com/buffers": {
++      "version": "1.2.1",
++      "resolved": "https://registry.npmjs.org/@jsonjoy.com/buffers/-/buffers-1.2.1.tgz",
++      "integrity": "sha512-12cdlDwX4RUM3QxmUbVJWqZ/mrK6dFQH4Zxq6+r1YXKXYBNgZXndx2qbCJwh3+WWkCSn67IjnlG3XYTvmvYtgA==",
++      "license": "Apache-2.0",
++      "engines": {
++        "node": ">=10.0"
++      },
++      "funding": {
++        "type": "github",
++        "url": "https://github.com/sponsors/streamich"
++      },
++      "peerDependencies": {
++        "tslib": "2"
++      }
++    },
++    "node_modules/@zip.js/zip.js": {
++      "version": "2.25.0",
++      "resolved": "https://registry.npmjs.org/@zip.js/zip.js/-/zip.js-2.25.0.tgz",
++      "integrity": "sha512-oNRqUuU1XFu6G5d7Z0jufJ9dS9WteO0xiU/PNxsUrb4itZCsSbn191jpJzU00Gmc6S680X3DPZeF5EV4zAEMAg==",
++      "license": "BSD-3-Clause",
++      "engines": {
++        "bun": ">=0.7.0",
++        "deno": ">=1.0.0",
++        "node": ">=18.0.0"
++      }
++    },
++    "node_modules/assert": {
++      "version": "2.1.0",
++      "resolved": "https://registry.npmjs.org/assert/-/assert-2.1.0.tgz",
++      "integrity": "sha512-eLHpSK/Y4nhMJ07gDaAzoX/XAKS8PSaojml3M0DM4JpV1LAi5JOJ/p6H/XWrl8L+DzVEvVCW1z3vWAaB9oTsQw==",
++      "license": "MIT",
++      "dependencies": {
++        "call-bind": "^1.0.2",
++        "is-nan": "^1.3.2",
++        "object-is": "^1.1.5",
++        "object.assign": "^4.1.4",
++        "util": "^0.12.5"
++      }
++    },
++    "node_modules/available-typed-arrays": {
++      "version": "1.0.7",
++      "resolved": "https://registry.npmjs.org/available-typed-arrays/-/available-typed-arrays-1.0.7.tgz",
++      "integrity": "sha512-wvUjBtSGN7+7SjNpq/9M2Tg350UZD3q62IFZLbRAR1bSMlCo1ZaeW+BJ+D090e4hIIZLBcTDWe4Mh4jvUDajzQ==",
++      "license": "MIT",
++      "dependencies": {
++        "possible-typed-array-names": "^1.0.0"
++      },
++      "engines": {
++        "node": ">= 0.4"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/ljharb"
++      }
++    },
++    "node_modules/balanced-match": {
++      "version": "4.0.4",
++      "resolved": "https://registry.npmjs.org/balanced-match/-/balanced-match-4.0.4.tgz",
++      "integrity": "sha512-BLrgEcRTwX2o6gGxGOCNyMvGSp35YofuYzw9h1IMTRmKqttAZZVU67bdb9Pr2vUHA8+j3i2tJfjO6C6+4myGTA==",
++      "license": "MIT",
++      "engines": {
++        "node": "18 || 20 || >=22"
++      }
++    },
++    "node_modules/base64-js": {
++      "version": "1.5.1",
++      "resolved": "https://registry.npmjs.org/base64-js/-/base64-js-1.5.1.tgz",
++      "integrity": "sha512-AKpaYlHn8t4SVbOHCy+b5+KKgvR4vrsD8vbvrbiQJps7fKDTkjkDry6ji0rUJjC0kzbNePLwzxq8iypo41qeWA==",
++      "funding": [
++        {
++          "type": "github",
++          "url": "https://github.com/sponsors/feross"
++        },
++        {
++          "type": "patreon",
++          "url": "https://www.patreon.com/feross"
++        },
++        {
++          "type": "consulting",
++          "url": "https://feross.org/support"
++        }
++      ],
++      "license": "MIT"
++    },
++    "node_modules/brace-expansion": {
++      "version": "5.0.13",
++      "resolved": "https://registry.npmjs.org/brace-expansion/-/brace-expansion-5.0.13.tgz",
++      "integrity": "sha512-Vh3dmFbc4wZeox7M9I/0L9GfFd83Su4+yCck/OF9Gi/P/dAHn0RT7X4K9R7gMNMhDck3DvhR6QXsnQdjjgwNvQ==",
++      "license": "MIT",
++      "dependencies": {
++        "balanced-match": "^4.0.2"
++      },
++      "engines": {
++        "node": "20 || >=22"
++      }
++    },
++    "node_modules/buffer": {
++      "version": "6.0.3",
++      "resolved": "https://registry.npmjs.org/buffer/-/buffer-6.0.3.tgz",
++      "integrity": "sha512-FTiCpNxtwiZZHEZbcbTIcZjERVICn9yq/pDFkTl95/AxzD1naBctN7YO68riM/gLSDY7sdrMby8hofADYuuqOA==",
++      "funding": [
++        {
++          "type": "github",
++          "url": "https://github.com/sponsors/feross"
++        },
++        {
++          "type": "patreon",
++          "url": "https://www.patreon.com/feross"
++        },
++        {
++          "type": "consulting",
++          "url": "https://feross.org/support"
++        }
++      ],
++      "license": "MIT",
++      "dependencies": {
++        "base64-js": "^1.3.1",
++        "ieee754": "^1.2.1"
++      }
++    },
++    "node_modules/call-bind": {
++      "version": "1.0.9",
++      "resolved": "https://registry.npmjs.org/call-bind/-/call-bind-1.0.9.tgz",
++      "integrity": "sha512-a/hy+pNsFUTR+Iz8TCJvXudKVLAnz/DyeSUo10I5yvFDQJBFU2s9uqQpoSrJlroHUKoKqzg+epxyP9lqFdzfBQ==",
++      "license": "MIT",
++      "dependencies": {
++        "call-bind-apply-helpers": "^1.0.2",
++        "es-define-property": "^1.0.1",
++        "get-intrinsic": "^1.3.0",
++        "set-function-length": "^1.2.2"
++      },
++      "engines": {
++        "node": ">= 0.4"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/ljharb"
++      }
++    },
++    "node_modules/call-bind-apply-helpers": {
++      "version": "1.0.2",
++      "resolved": "https://registry.npmjs.org/call-bind-apply-helpers/-/call-bind-apply-helpers-1.0.2.tgz",
++      "integrity": "sha512-Sp1ablJ0ivDkSzjcaJdxEunN5/XvksFJ2sMBFfq6x0ryhQV/2b/KwFe21cMpmHtPOSij8K99/wSfoEuTObmuMQ==",
++      "license": "MIT",
++      "dependencies": {
++        "es-errors": "^1.3.0",
++        "function-bind": "^1.1.2"
++      },
++      "engines": {
++        "node": ">= 0.4"
++      }
++    },
++    "node_modules/call-bound": {
++      "version": "1.0.4",
++      "resolved": "https://registry.npmjs.org/call-bound/-/call-bound-1.0.4.tgz",
++      "integrity": "sha512-+ys997U96po4Kx/ABpBCqhA9EuxJaQWDQg7295H4hBphv3IZg0boBKuwYpt4YXp6MZ5AmZQnU/tyMTlRpaSejg==",
++      "license": "MIT",
++      "dependencies": {
++        "call-bind-apply-helpers": "^1.0.2",
++        "get-intrinsic": "^1.3.0"
++      },
++      "engines": {
++        "node": ">= 0.4"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/ljharb"
++      }
++    },
++    "node_modules/chalk": {
++      "version": "5.6.2",
++      "resolved": "https://registry.npmjs.org/chalk/-/chalk-5.6.2.tgz",
++      "integrity": "sha512-7NzBL0rN6fMUW+f7A6Io4h40qQlG+xGmtMxfbnH/K7TAtt8JQWVQK+6g0UXKMeVJoyV5EkkNsErQ8pVD3bLHbA==",
++      "license": "MIT",
++      "engines": {
++        "node": "^12.17.0 || ^14.13 || >=16.0.0"
++      },
++      "funding": {
++        "url": "https://github.com/chalk/chalk?sponsor=1"
++      }
++    },
++    "node_modules/change-case": {
++      "version": "5.4.4",
++      "resolved": "https://registry.npmjs.org/change-case/-/change-case-5.4.4.tgz",
++      "integrity": "sha512-HRQyTk2/YPEkt9TnUPbOpr64Uw3KOicFWPVBb+xiHvd6eBx/qPr9xqfBFDT8P2vWsvvz4jbEkfDe71W3VyNu2w==",
++      "license": "MIT"
++    },
++    "node_modules/colorjs.io": {
++      "version": "0.5.2",
++      "resolved": "https://registry.npmjs.org/colorjs.io/-/colorjs.io-0.5.2.tgz",
++      "integrity": "sha512-twmVoizEW7ylZSN32OgKdXRmo1qg+wT5/6C3xu5b9QsWzSFAhHLn2xd8ro0diCsKfCj1RdaTP/nrcW+vAoQPIw==",
++      "license": "MIT"
++    },
++    "node_modules/commander": {
++      "version": "12.1.0",
++      "resolved": "https://registry.npmjs.org/commander/-/commander-12.1.0.tgz",
++      "integrity": "sha512-Vw8qHK3bZM9y/P10u3Vib8o/DdkvA2OtPtZvD871QKjy74Wj1WSKFILMPRPSdUSx5RFK1arlJzEtA4PkFgnbuA==",
++      "license": "MIT",
++      "engines": {
++        "node": ">=18"
++      }
++    },
++    "node_modules/component-emitter": {
++      "version": "2.0.0",
++      "resolved": "https://registry.npmjs.org/component-emitter/-/component-emitter-2.0.0.tgz",
++      "integrity": "sha512-4m5s3Me2xxlVKG9PkZpQqHQR7bgpnN7joDMJ4yvVkVXngjoITG76IaZmzmywSeRTeTpc6N6r3H3+KyUurV8OYw==",
++      "license": "MIT",
++      "engines": {
++        "node": ">=18"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/sindresorhus"
++      }
++    },
++    "node_modules/deepmerge": {
++      "version": "4.3.1",
++      "resolved": "https://registry.npmjs.org/deepmerge/-/deepmerge-4.3.1.tgz",
++      "integrity": "sha512-3sUqbMEc77XqpdNO7FRyRog+eW3ph+GYCbj+rK+uYyRMuwsVy0rMiVtPn+QJlKFvWP/1PYpapqYn0Me2knFn+A==",
++      "license": "MIT",
++      "engines": {
++        "node": ">=0.10.0"
++      }
++    },
++    "node_modules/define-data-property": {
++      "version": "1.1.4",
++      "resolved": "https://registry.npmjs.org/define-data-property/-/define-data-property-1.1.4.tgz",
++      "integrity": "sha512-rBMvIzlpA8v6E+SJZoo++HAYqsLrkg7MSfIinMPFhmkorw7X+dOXVJQs+QT69zGkzMyfDnIMN2Wid1+NbL3T+A==",
++      "license": "MIT",
++      "dependencies": {
++        "es-define-property": "^1.0.0",
++        "es-errors": "^1.3.0",
++        "gopd": "^1.0.1"
++      },
++      "engines": {
++        "node": ">= 0.4"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/ljharb"
++      }
++    },
++    "node_modules/define-properties": {
++      "version": "1.2.1",
++      "resolved": "https://registry.npmjs.org/define-properties/-/define-properties-1.2.1.tgz",
++      "integrity": "sha512-8QmQKqEASLd5nx0U1B1okLElbUuuttJ/AnYmRXbbbGDWh6uS208EjD4Xqq/I9wK7u0v6O08XhTWnt5XtEbR6Dg==",
++      "license": "MIT",
++      "dependencies": {
++        "define-data-property": "^1.0.1",
++        "has-property-descriptors": "^1.0.0",
++        "object-keys": "^1.1.1"
++      },
++      "engines": {
++        "node": ">= 0.4"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/ljharb"
++      }
++    },
++    "node_modules/dunder-proto": {
++      "version": "1.0.1",
++      "resolved": "https://registry.npmjs.org/dunder-proto/-/dunder-proto-1.0.1.tgz",
++      "integrity": "sha512-KIN/nDJBQRcXw0MLVhZE9iQHmG68qAVIBg9CqmUYjmQIhgij9U5MFvrqkUL5FbtyyzZuOeOt0zdeRe4UY7ct+A==",
++      "license": "MIT",
++      "dependencies": {
++        "call-bind-apply-helpers": "^1.0.1",
++        "es-errors": "^1.3.0",
++        "gopd": "^1.2.0"
++      },
++      "engines": {
++        "node": ">= 0.4"
++      }
++    },
++    "node_modules/es-define-property": {
++      "version": "1.0.1",
++      "resolved": "https://registry.npmjs.org/es-define-property/-/es-define-property-1.0.1.tgz",
++      "integrity": "sha512-e3nRfgfUZ4rNGL232gUgX06QNyyez04KdjFrF+LTRoOXmrOgFKDg4BCdsjW8EnT69eqdYGmRpJwiPVYNrCaW3g==",
++      "license": "MIT",
++      "engines": {
++        "node": ">= 0.4"
++      }
++    },
++    "node_modules/es-errors": {
++      "version": "1.3.0",
++      "resolved": "https://registry.npmjs.org/es-errors/-/es-errors-1.3.0.tgz",
++      "integrity": "sha512-Zf5H2Kxt2xjTvbJvP2ZWLEICxA6j+hAmMzIlypy4xcBg1vKVnx89Wy0GbS+kf5cwCVFFzdCFh2XSCFNULS6csw==",
++      "license": "MIT",
++      "engines": {
++        "node": ">= 0.4"
++      }
++    },
++    "node_modules/es-object-atoms": {
++      "version": "1.1.2",
++      "resolved": "https://registry.npmjs.org/es-object-atoms/-/es-object-atoms-1.1.2.tgz",
++      "integrity": "sha512-HWcBoN6NileqtSydK2FqHbS/LoDd2pqrnQHLyJzBj4kOp/ky2MWMN694xOfkK8/SnUsW2DH7EfyVlydKCsm1Zw==",
++      "license": "MIT",
++      "dependencies": {
++        "es-errors": "^1.3.0"
++      },
++      "engines": {
++        "node": ">= 0.4"
++      }
++    },
++    "node_modules/events": {
++      "version": "3.3.0",
++      "resolved": "https://registry.npmjs.org/events/-/events-3.3.0.tgz",
++      "integrity": "sha512-mQw+2fkQbALzQ7V0MY0IqdnXNOeTtP4r0lN9z7AAawCXgqea7bDii20AYrIBrFd/Hx0M2Ocz6S111CaFkUcb0Q==",
++      "license": "MIT",
++      "engines": {
++        "node": ">=0.8.x"
++      }
++    },
++    "node_modules/for-each": {
++      "version": "0.3.5",
++      "resolved": "https://registry.npmjs.org/for-each/-/for-each-0.3.5.tgz",
++      "integrity": "sha512-dKx12eRCVIzqCxFGplyFKJMPvLEWgmNtUrpTiJIR5u97zEhRG8ySrtboPHZXx7daLxQVrl643cTzbab2tkQjxg==",
++      "license": "MIT",
++      "dependencies": {
++        "is-callable": "^1.2.7"
++      },
++      "engines": {
++        "node": ">= 0.4"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/ljharb"
++      }
++    },
++    "node_modules/function-bind": {
++      "version": "1.1.2",
++      "resolved": "https://registry.npmjs.org/function-bind/-/function-bind-1.1.2.tgz",
++      "integrity": "sha512-7XHNxH7qX9xG5mIwxkhumTox/MIRNcOgDrxWsMt2pAr23WHp6MrRlN7FBSFpCpr+oVO0F744iUgR82nJMfG2SA==",
++      "license": "MIT",
++      "funding": {
++        "url": "https://github.com/sponsors/ljharb"
++      }
++    },
++    "node_modules/generator-function": {
++      "version": "2.0.1",
++      "resolved": "https://registry.npmjs.org/generator-function/-/generator-function-2.0.1.tgz",
++      "integrity": "sha512-SFdFmIJi+ybC0vjlHN0ZGVGHc3lgE0DxPAT0djjVg+kjOnSqclqmj0KQ7ykTOLP6YxoqOvuAODGdcHJn+43q3g==",
++      "license": "MIT",
++      "engines": {
++        "node": ">= 0.4"
++      }
++    },
++    "node_modules/get-intrinsic": {
++      "version": "1.3.0",
++      "resolved": "https://registry.npmjs.org/get-intrinsic/-/get-intrinsic-1.3.0.tgz",
++      "integrity": "sha512-9fSjSaos/fRIVIp+xSJlE6lfwhES7LNtKaCBIamHsjr2na1BiABJPo0mOjjz8GJDURarmCPGqaiVg5mfjb98CQ==",
++      "license": "MIT",
++      "dependencies": {
++        "call-bind-apply-helpers": "^1.0.2",
++        "es-define-property": "^1.0.1",
++        "es-errors": "^1.3.0",
++        "es-object-atoms": "^1.1.1",
++        "function-bind": "^1.1.2",
++        "get-proto": "^1.0.1",
++        "gopd": "^1.2.0",
++        "has-symbols": "^1.1.0",
++        "hasown": "^2.0.2",
++        "math-intrinsics": "^1.1.0"
++      },
++      "engines": {
++        "node": ">= 0.4"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/ljharb"
++      }
++    },
++    "node_modules/get-proto": {
++      "version": "1.0.1",
++      "resolved": "https://registry.npmjs.org/get-proto/-/get-proto-1.0.1.tgz",
++      "integrity": "sha512-sTSfBjoXBp89JvIKIefqw7U2CCebsc74kiY6awiGogKtoSGbgjYE/G/+l9sF3MWFPNc9IcoOC4ODfKHfxFmp0g==",
++      "license": "MIT",
++      "dependencies": {
++        "dunder-proto": "^1.0.1",
++        "es-object-atoms": "^1.0.0"
++      },
++      "engines": {
++        "node": ">= 0.4"
++      }
++    },
++    "node_modules/glob": {
++      "version": "13.0.7",
++      "resolved": "https://registry.npmjs.org/glob/-/glob-13.0.7.tgz",
++      "integrity": "sha512-wfsFgXQ8A3SEI9XGf7Nl3Y9l7ffSrGh7SUCT7vU/2CzYPep9kjxAn1S40F9OPKxAMGCVl7HtNlJhrCJUeUq83g==",
++      "license": "BlueOak-1.0.0",
++      "dependencies": {
++        "minimatch": "^10.2.2",
++        "minipass": "^7.1.3",
++        "path-scurry": "^2.0.2"
++      },
++      "engines": {
++        "node": "18 || 20 || >=22"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/isaacs"
++      }
++    },
++    "node_modules/glob-to-regex.js": {
++      "version": "1.3.1",
++      "resolved": "https://registry.npmjs.org/glob-to-regex.js/-/glob-to-regex.js-1.3.1.tgz",
++      "integrity": "sha512-zhWhMRsgnOym+1txhUmYJGD6eUsbUdrZv55gCYKuJX8t2p3+M8My23PD09bEIsreGUs5pnSa/idmcfp2/IlqGg==",
++      "license": "Apache-2.0",
++      "engines": {
++        "node": ">=10.0"
++      },
++      "funding": {
++        "type": "github",
++        "url": "https://github.com/sponsors/streamich"
++      },
++      "peerDependencies": {
++        "tslib": "2"
++      }
++    },
++    "node_modules/gopd": {
++      "version": "1.2.0",
++      "resolved": "https://registry.npmjs.org/gopd/-/gopd-1.2.0.tgz",
++      "integrity": "sha512-ZUKRh6/kUFoAiTAtTYPZJ3hw9wNxx+BIBOijnlG9PnrJsCcSjs1wyyD6vJpaYtgnzDrKYRSqf3OO6Rfa93xsRg==",
++      "license": "MIT",
++      "engines": {
++        "node": ">= 0.4"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/ljharb"
++      }
++    },
++    "node_modules/has-property-descriptors": {
++      "version": "1.0.2",
++      "resolved": "https://registry.npmjs.org/has-property-descriptors/-/has-property-descriptors-1.0.2.tgz",
++      "integrity": "sha512-55JNKuIW+vq4Ke1BjOTjM2YctQIvCT7GFzHwmfZPGo5wnrgkid0YQtnAleFSqumZm4az3n2BS+erby5ipJdgrg==",
++      "license": "MIT",
++      "dependencies": {
++        "es-define-property": "^1.0.0"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/ljharb"
++      }
++    },
++    "node_modules/has-symbols": {
++      "version": "1.1.0",
++      "resolved": "https://registry.npmjs.org/has-symbols/-/has-symbols-1.1.0.tgz",
++      "integrity": "sha512-1cDNdwJ2Jaohmb3sg4OmKaMBwuC48sYni5HUw2DvsC8LjGTLK9h+eb1X6RyuOHe4hT0ULCW68iomhjUoKUqlPQ==",
++      "license": "MIT",
++      "engines": {
++        "node": ">= 0.4"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/ljharb"
++      }
++    },
++    "node_modules/has-tostringtag": {
++      "version": "1.0.2",
++      "resolved": "https://registry.npmjs.org/has-tostringtag/-/has-tostringtag-1.0.2.tgz",
++      "integrity": "sha512-NqADB8VjPFLM2V0VvHUewwwsw0ZWBaIdgo+ieHtK3hasLz4qeCRjYcqfB6AQrBggRKppKF8L52/VqdVsO47Dlw==",
++      "license": "MIT",
++      "dependencies": {
++        "has-symbols": "^1.0.3"
++      },
++      "engines": {
++        "node": ">= 0.4"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/ljharb"
++      }
++    },
++    "node_modules/hasown": {
++      "version": "2.0.4",
++      "resolved": "https://registry.npmjs.org/hasown/-/hasown-2.0.4.tgz",
++      "integrity": "sha512-T2UbfbBEF32wiepXIsMlTW9+dDYC6wMh/t/vYA4tuOMKqWz/n3vr1NFSxQiyP+zk2mXsoMA/i/7qV6LKut1t1A==",
++      "license": "MIT",
++      "dependencies": {
++        "function-bind": "^1.1.2"
++      },
++      "engines": {
++        "node": ">= 0.4"
++      }
++    },
++    "node_modules/hyperdyperid": {
++      "version": "1.2.0",
++      "resolved": "https://registry.npmjs.org/hyperdyperid/-/hyperdyperid-1.2.0.tgz",
++      "integrity": "sha512-Y93lCzHYgGWdrJ66yIktxiaGULYc6oGiABxhcO5AufBeOyoIdZF7bIfLaOrbM0iGIOXQQgxxRrFEnb+Y6w1n4A==",
++      "license": "MIT",
++      "engines": {
++        "node": ">=10.18"
++      }
++    },
++    "node_modules/ieee754": {
++      "version": "1.2.1",
++      "resolved": "https://registry.npmjs.org/ieee754/-/ieee754-1.2.1.tgz",
++      "integrity": "sha512-dcyqhDvX1C46lXZcVqCpK+FtMRQVdIMN6/Df5js2zouUsqG7I6sFxitIC+7KYK29KdXOLHdu9zL4sFnoVQnqaA==",
++      "funding": [
++        {
++          "type": "github",
++          "url": "https://github.com/sponsors/feross"
++        },
++        {
++          "type": "patreon",
++          "url": "https://www.patreon.com/feross"
++        },
++        {
++          "type": "consulting",
++          "url": "https://feross.org/support"
++        }
++      ],
++      "license": "BSD-3-Clause"
++    },
++    "node_modules/inherits": {
++      "version": "2.0.4",
++      "resolved": "https://registry.npmjs.org/inherits/-/inherits-2.0.4.tgz",
++      "integrity": "sha512-k/vGaX4/Yla3WzyMCvTQOXYeIHvqOKtnqBduzTHpzpQZzAskKMhZ2K+EnBiSM9zGSoIFeMpXKxa4dYeZIQqewQ==",
++      "license": "ISC"
++    },
++    "node_modules/is-arguments": {
++      "version": "1.2.0",
++      "resolved": "https://registry.npmjs.org/is-arguments/-/is-arguments-1.2.0.tgz",
++      "integrity": "sha512-7bVbi0huj/wrIAOzb8U1aszg9kdi3KN/CyU19CTI7tAoZYEZoL9yCDXpbXN+uPsuWnP02cyug1gleqq+TU+YCA==",
++      "license": "MIT",
++      "dependencies": {
++        "call-bound": "^1.0.2",
++        "has-tostringtag": "^1.0.2"
++      },
++      "engines": {
++        "node": ">= 0.4"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/ljharb"
++      }
++    },
++    "node_modules/is-callable": {
++      "version": "1.2.7",
++      "resolved": "https://registry.npmjs.org/is-callable/-/is-callable-1.2.7.tgz",
++      "integrity": "sha512-1BC0BVFhS/p0qtw6enp8e+8OD0UrK0oFLztSjNzhcKA3WDuJxxAPXzPuPtKkjEY9UUoEWlX/8fgKeu2S8i9JTA==",
++      "license": "MIT",
++      "engines": {
++        "node": ">= 0.4"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/ljharb"
++      }
++    },
++    "node_modules/is-generator-function": {
++      "version": "1.1.2",
++      "resolved": "https://registry.npmjs.org/is-generator-function/-/is-generator-function-1.1.2.tgz",
++      "integrity": "sha512-upqt1SkGkODW9tsGNG5mtXTXtECizwtS2kA161M+gJPc1xdb/Ax629af6YrTwcOeQHbewrPNlE5Dx7kzvXTizA==",
++      "license": "MIT",
++      "dependencies": {
++        "call-bound": "^1.0.4",
++        "generator-function": "^2.0.0",
++        "get-proto": "^1.0.1",
++        "has-tostringtag": "^1.0.2",
++        "safe-regex-test": "^1.1.0"
++      },
++      "engines": {
++        "node": ">= 0.4"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/ljharb"
++      }
++    },
++    "node_modules/is-nan": {
++      "version": "1.3.2",
++      "resolved": "https://registry.npmjs.org/is-nan/-/is-nan-1.3.2.tgz",
++      "integrity": "sha512-E+zBKpQ2t6MEo1VsonYmluk9NxGrbzpeeLC2xIViuO2EjU2xsXsBPwTr3Ykv9l08UYEVEdWeRZNouaZqF6RN0w==",
++      "license": "MIT",
++      "dependencies": {
++        "call-bind": "^1.0.0",
++        "define-properties": "^1.1.3"
++      },
++      "engines": {
++        "node": ">= 0.4"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/ljharb"
++      }
++    },
++    "node_modules/is-plain-obj": {
++      "version": "4.1.0",
++      "resolved": "https://registry.npmjs.org/is-plain-obj/-/is-plain-obj-4.1.0.tgz",
++      "integrity": "sha512-+Pgi+vMuUNkJyExiMBt5IlFoMyKnr5zhJ4Uspz58WOhBF5QoIZkFyNHIbBAtHwzVAgk5RtndVNsDRN61/mmDqg==",
++      "license": "MIT",
++      "engines": {
++        "node": ">=12"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/sindresorhus"
++      }
++    },
++    "node_modules/is-regex": {
++      "version": "1.2.1",
++      "resolved": "https://registry.npmjs.org/is-regex/-/is-regex-1.2.1.tgz",
++      "integrity": "sha512-MjYsKHO5O7mCsmRGxWcLWheFqN9DJ/2TmngvjKXihe6efViPqc274+Fx/4fYj/r03+ESvBdTXK0V6tA3rgez1g==",
++      "license": "MIT",
++      "dependencies": {
++        "call-bound": "^1.0.2",
++        "gopd": "^1.2.0",
++        "has-tostringtag": "^1.0.2",
++        "hasown": "^2.0.2"
++      },
++      "engines": {
++        "node": ">= 0.4"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/ljharb"
++      }
++    },
++    "node_modules/is-typed-array": {
++      "version": "1.1.15",
++      "resolved": "https://registry.npmjs.org/is-typed-array/-/is-typed-array-1.1.15.tgz",
++      "integrity": "sha512-p3EcsicXjit7SaskXHs1hA91QxgTw46Fv6EFKKGS5DRFLD8yKnohjF3hxoju94b/OcMZoQukzpPpBE9uLVKzgQ==",
++      "license": "MIT",
++      "dependencies": {
++        "which-typed-array": "^1.1.16"
++      },
++      "engines": {
++        "node": ">= 0.4"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/ljharb"
++      }
++    },
++    "node_modules/json5": {
++      "version": "2.2.3",
++      "resolved": "https://registry.npmjs.org/json5/-/json5-2.2.3.tgz",
++      "integrity": "sha512-XmOWe7eyHYH14cLdVPoyg+GOH3rYX++KpzrylJwSW98t3Nk+U8XOl8FWKOgwtzdb8lXGf6zYwDUzeHMWfxasyg==",
++      "license": "MIT",
++      "bin": {
++        "json5": "lib/cli.js"
++      },
++      "engines": {
++        "node": ">=6"
++      }
++    },
++    "node_modules/lru-cache": {
++      "version": "11.5.3",
++      "resolved": "https://registry.npmjs.org/lru-cache/-/lru-cache-11.5.3.tgz",
++      "integrity": "sha512-U4N8FgzmWxc8k1VH8Kr6lQg18U7Fjvby6wXHVRX/ZZ7IwWbRMgrRbP0Wrb5q5NVinryp4SQampHKdvtecItxUg==",
++      "license": "BlueOak-1.0.0",
++      "engines": {
++        "node": "20 || >=22"
++      }
++    },
++    "node_modules/math-intrinsics": {
++      "version": "1.1.0",
++      "resolved": "https://registry.npmjs.org/math-intrinsics/-/math-intrinsics-1.1.0.tgz",
++      "integrity": "sha512-/IXtbwEk5HTPyEwyKX6hGkYXxM9nbj64B+ilVJnC/R6B0pH5G4V3b0pVbL7DBj4tkhBAppbQUlf6F6Xl9LHu1g==",
++      "license": "MIT",
++      "engines": {
++        "node": ">= 0.4"
++      }
++    },
++    "node_modules/memfs": {
++      "version": "4.80.1",
++      "resolved": "https://registry.npmjs.org/memfs/-/memfs-4.80.1.tgz",
++      "integrity": "sha512-TpBOB/np/5Uw1c9Z+NHhrbVVrnvfGyUMM0imlMaMB8pe3glseKeHDPFViNsg59tnoeAI6ubHCs3tWdzqBq3YdQ==",
++      "license": "Apache-2.0",
++      "dependencies": {
++        "@jsonjoy.com/fs-core": "4.80.1",
++        "@jsonjoy.com/fs-fsa": "4.80.1",
++        "@jsonjoy.com/fs-node": "4.80.1",
++        "@jsonjoy.com/fs-node-builtins": "4.80.1",
++        "@jsonjoy.com/fs-node-to-fsa": "4.80.1",
++        "@jsonjoy.com/fs-node-utils": "4.80.1",
++        "@jsonjoy.com/fs-print": "4.80.1",
++        "@jsonjoy.com/fs-snapshot": "4.80.1",
++        "@jsonjoy.com/json-pack": "^1.11.0",
++        "@jsonjoy.com/util": "^1.9.0",
++        "glob-to-regex.js": "^1.3.1",
++        "thingies": "^2.5.0",
++        "tree-dump": "^1.0.3",
++        "tslib": "^2.0.0"
++      },
++      "funding": {
++        "type": "github",
++        "url": "https://github.com/sponsors/streamich"
++      }
++    },
++    "node_modules/minimatch": {
++      "version": "10.2.6",
++      "resolved": "https://registry.npmjs.org/minimatch/-/minimatch-10.2.6.tgz",
++      "integrity": "sha512-vpLQEs+VLCr1nU0BXS07maYoFwlDAH0gngQuuttxIwutDFEMHq2blX+8vpgxDdK3J1PwjCJiep77OitTZ4Ll1A==",
++      "license": "BlueOak-1.0.0",
++      "dependencies": {
++        "brace-expansion": "^5.0.8"
++      },
++      "engines": {
++        "node": "18 || 20 || >=22"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/isaacs"
++      }
++    },
++    "node_modules/minipass": {
++      "version": "7.1.3",
++      "resolved": "https://registry.npmjs.org/minipass/-/minipass-7.1.3.tgz",
++      "integrity": "sha512-tEBHqDnIoM/1rXME1zgka9g6Q2lcoCkxHLuc7ODJ5BxbP5d4c2Z5cGgtXAku59200Cx7diuHTOYfSBD8n6mm8A==",
++      "license": "BlueOak-1.0.0",
++      "engines": {
++        "node": ">=16 || 14 >=14.17"
++      }
++    },
++    "node_modules/object-inspect": {
++      "version": "1.13.4",
++      "resolved": "https://registry.npmjs.org/object-inspect/-/object-inspect-1.13.4.tgz",
++      "integrity": "sha512-W67iLl4J2EXEGTbfeHCffrjDfitvLANg0UlX3wFUUSTx92KXRFegMHUVgSqE+wvhAbi4WqjGg9czysTV2Epbew==",
++      "license": "MIT",
++      "engines": {
++        "node": ">= 0.4"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/ljharb"
++      }
++    },
++    "node_modules/object-is": {
++      "version": "1.1.6",
++      "resolved": "https://registry.npmjs.org/object-is/-/object-is-1.1.6.tgz",
++      "integrity": "sha512-F8cZ+KfGlSGi09lJT7/Nd6KJZ9ygtvYC0/UYYLI9nmQKLMnydpB9yvbv9K1uSkEu7FU9vYPmVwLg328tX+ot3Q==",
++      "license": "MIT",
++      "dependencies": {
++        "call-bind": "^1.0.7",
++        "define-properties": "^1.2.1"
++      },
++      "engines": {
++        "node": ">= 0.4"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/ljharb"
++      }
++    },
++    "node_modules/object-keys": {
++      "version": "1.1.1",
++      "resolved": "https://registry.npmjs.org/object-keys/-/object-keys-1.1.1.tgz",
++      "integrity": "sha512-NuAESUOUMrlIXOfHKzD6bpPu3tYt3xvjNdRIQ+FeT0lNb4K8WR70CaDxhuNguS2XG+GjkyMwOzsN5ZktImfhLA==",
++      "license": "MIT",
++      "engines": {
++        "node": ">= 0.4"
++      }
++    },
++    "node_modules/object.assign": {
++      "version": "4.1.7",
++      "resolved": "https://registry.npmjs.org/object.assign/-/object.assign-4.1.7.tgz",
++      "integrity": "sha512-nK28WOo+QIjBkDduTINE4JkF/UJJKyf2EJxvJKfblDpyg0Q+pkOHNTL0Qwy6NP6FhE/EnzV73BxxqcJaXY9anw==",
++      "license": "MIT",
++      "dependencies": {
++        "call-bind": "^1.0.8",
++        "call-bound": "^1.0.3",
++        "define-properties": "^1.2.1",
++        "es-object-atoms": "^1.0.0",
++        "has-symbols": "^1.1.0",
++        "object-keys": "^1.1.1"
++      },
++      "engines": {
++        "node": ">= 0.4"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/ljharb"
++      }
++    },
++    "node_modules/path": {
++      "version": "0.12.7",
++      "resolved": "https://registry.npmjs.org/path/-/path-0.12.7.tgz",
++      "integrity": "sha512-aXXC6s+1w7otVF9UletFkFcDsJeO7lSZBPUQhtb5O0xJe8LtYhj/GxldoL09bBj9+ZmE2hNoHqQSFMN5fikh4Q==",
++      "license": "MIT",
++      "dependencies": {
++        "process": "^0.11.1",
++        "util": "^0.10.3"
++      }
++    },
++    "node_modules/path-scurry": {
++      "version": "2.0.2",
++      "resolved": "https://registry.npmjs.org/path-scurry/-/path-scurry-2.0.2.tgz",
++      "integrity": "sha512-3O/iVVsJAPsOnpwWIeD+d6z/7PmqApyQePUtCndjatj/9I5LylHvt5qluFaBT3I5h3r1ejfR056c+FCv+NnNXg==",
++      "license": "BlueOak-1.0.0",
++      "dependencies": {
++        "lru-cache": "^11.0.0",
++        "minipass": "^7.1.2"
++      },
++      "engines": {
++        "node": "18 || 20 || >=22"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/isaacs"
++      }
++    },
++    "node_modules/path-unified": {
++      "version": "0.2.0",
++      "resolved": "https://registry.npmjs.org/path-unified/-/path-unified-0.2.0.tgz",
++      "integrity": "sha512-MNKqvrKbbbb5p7XHXV6ZAsf/1f/yJQa13S/fcX0uua8ew58Tgc6jXV+16JyAbnR/clgCH+euKDxrF2STxMHdrg==",
++      "license": "MIT"
++    },
++    "node_modules/path/node_modules/inherits": {
++      "version": "2.0.3",
++      "resolved": "https://registry.npmjs.org/inherits/-/inherits-2.0.3.tgz",
++      "integrity": "sha512-x00IRNXNy63jwGkJmzPigoySHbaqpNuzKbBOmzK+g2OdZpQ9w+sxCN+VSB3ja7IAge2OP2qpfxTjeNcyjmW1uw==",
++      "license": "ISC"
++    },
++    "node_modules/path/node_modules/util": {
++      "version": "0.10.4",
++      "resolved": "https://registry.npmjs.org/util/-/util-0.10.4.tgz",
++      "integrity": "sha512-0Pm9hTQ3se5ll1XihRic3FDIku70C+iHUdT/W926rSgHV5QgXsYbKZN8MSC3tJtSkhuROzvsQjAaFENRXr+19A==",
++      "license": "MIT",
++      "dependencies": {
++        "inherits": "2.0.3"
++      }
++    },
++    "node_modules/possible-typed-array-names": {
++      "version": "1.1.0",
++      "resolved": "https://registry.npmjs.org/possible-typed-array-names/-/possible-typed-array-names-1.1.0.tgz",
++      "integrity": "sha512-/+5VFTchJDoVj3bhoqi6UeymcD00DAwb1nJwamzPvHEszJ4FpF6SNNbUbOS8yI56qHzdV8eK0qEfOSiodkTdxg==",
++      "license": "MIT",
++      "engines": {
++        "node": ">= 0.4"
++      }
++    },
++    "node_modules/prettier": {
++      "version": "3.10.1",
++      "resolved": "https://registry.npmjs.org/prettier/-/prettier-3.10.1.tgz",
++      "integrity": "sha512-70vp3ZUYoPlFbF9uiTdXHUUCGEIp7d4+6p+8DYbkm2jP7x/3i/paXVF6dopSI3zd/CEitrZN1rc4i85xWmmXlg==",
++      "license": "MIT",
++      "bin": {
++        "prettier": "bin/prettier.cjs"
++      },
++      "engines": {
++        "node": ">=14"
++      },
++      "funding": {
++        "url": "https://github.com/prettier/prettier?sponsor=1"
++      }
++    },
++    "node_modules/process": {
++      "version": "0.11.10",
++      "resolved": "https://registry.npmjs.org/process/-/process-0.11.10.tgz",
++      "integrity": "sha512-cdGef/drWFoydD1JsMzuFf8100nZl+GT+yacc2bEced5f9Rjk4z+WtFUTBu9PhOi9j/jfmBPu0mMEY4wIdAF8A==",
++      "license": "MIT",
++      "engines": {
++        "node": ">= 0.6.0"
++      }
++    },
++    "node_modules/punycode": {
++      "version": "1.4.1",
++      "resolved": "https://registry.npmjs.org/punycode/-/punycode-1.4.1.tgz",
++      "integrity": "sha512-jmYNElW7yvO7TV33CjSmvSiE2yco3bV2czu/OzDKdMNVZQWfxCblURLhf+47syQRBntjfLdd/H0egrzIG+oaFQ==",
++      "license": "MIT"
++    },
++    "node_modules/qs": {
++      "version": "6.17.1",
++      "resolved": "https://registry.npmjs.org/qs/-/qs-6.17.1.tgz",
++      "integrity": "sha512-jd3COkaKVgGUW+ZHyEHCG9bH7RoaaiWuMgzsIBjUMVjLAaWGWpoUAVwljVvBHxRu/2qEHnadLGZrkutYUBPQJA==",
++      "license": "BSD-3-Clause",
++      "dependencies": {
++        "es-define-property": "^1.0.1",
++        "side-channel": "^1.1.1"
++      },
++      "engines": {
++        "node": ">=0.6"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/ljharb"
++      }
++    },
++    "node_modules/safe-buffer": {
++      "version": "5.2.1",
++      "resolved": "https://registry.npmjs.org/safe-buffer/-/safe-buffer-5.2.1.tgz",
++      "integrity": "sha512-rp3So07KcdmmKbGvgaNxQSJr7bGVSVk5S9Eq1F+ppbRo70+YeaDxkw5Dd8NPN+GD6bjnYm2VuPuCXmpuYvmCXQ==",
++      "funding": [
++        {
++          "type": "github",
++          "url": "https://github.com/sponsors/feross"
++        },
++        {
++          "type": "patreon",
++          "url": "https://www.patreon.com/feross"
++        },
++        {
++          "type": "consulting",
++          "url": "https://feross.org/support"
++        }
++      ],
++      "license": "MIT"
++    },
++    "node_modules/safe-regex-test": {
++      "version": "1.1.0",
++      "resolved": "https://registry.npmjs.org/safe-regex-test/-/safe-regex-test-1.1.0.tgz",
++      "integrity": "sha512-x/+Cz4YrimQxQccJf5mKEbIa1NzeCRNI5Ecl/ekmlYaampdNLPalVyIcCZNNH3MvmqBugV5TMYZXv0ljslUlaw==",
++      "license": "MIT",
++      "dependencies": {
++        "call-bound": "^1.0.2",
++        "es-errors": "^1.3.0",
++        "is-regex": "^1.2.1"
++      },
++      "engines": {
++        "node": ">= 0.4"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/ljharb"
++      }
++    },
++    "node_modules/set-function-length": {
++      "version": "1.2.2",
++      "resolved": "https://registry.npmjs.org/set-function-length/-/set-function-length-1.2.2.tgz",
++      "integrity": "sha512-pgRc4hJ4/sNjWCSS9AmnS40x3bNMDTknHgL5UaMBTMyJnU90EgWh1Rz+MC9eFu4BuN/UwZjKQuY/1v3rM7HMfg==",
++      "license": "MIT",
++      "dependencies": {
++        "define-data-property": "^1.1.4",
++        "es-errors": "^1.3.0",
++        "function-bind": "^1.1.2",
++        "get-intrinsic": "^1.2.4",
++        "gopd": "^1.0.1",
++        "has-property-descriptors": "^1.0.2"
++      },
++      "engines": {
++        "node": ">= 0.4"
++      }
++    },
++    "node_modules/side-channel": {
++      "version": "1.1.1",
++      "resolved": "https://registry.npmjs.org/side-channel/-/side-channel-1.1.1.tgz",
++      "integrity": "sha512-6x6dK6zJdpTzF4sQeNYxwtvBzf6Eg4GtlesS94HOvTudUeyK2WXAaIfmDgsyslYrRBeFIlsi54AYsFGUuhmvrQ==",
++      "license": "MIT",
++      "dependencies": {
++        "es-errors": "^1.3.0",
++        "object-inspect": "^1.13.4",
++        "side-channel-list": "^1.0.1",
++        "side-channel-map": "^1.0.1",
++        "side-channel-weakmap": "^1.0.2"
++      },
++      "engines": {
++        "node": ">= 0.4"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/ljharb"
++      }
++    },
++    "node_modules/side-channel-list": {
++      "version": "1.0.1",
++      "resolved": "https://registry.npmjs.org/side-channel-list/-/side-channel-list-1.0.1.tgz",
++      "integrity": "sha512-mjn/0bi/oUURjc5Xl7IaWi/OJJJumuoJFQJfDDyO46+hBWsfaVM65TBHq2eoZBhzl9EchxOijpkbRC8SVBQU0w==",
++      "license": "MIT",
++      "dependencies": {
++        "es-errors": "^1.3.0",
++        "object-inspect": "^1.13.4"
++      },
++      "engines": {
++        "node": ">= 0.4"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/ljharb"
++      }
++    },
++    "node_modules/side-channel-map": {
++      "version": "1.0.1",
++      "resolved": "https://registry.npmjs.org/side-channel-map/-/side-channel-map-1.0.1.tgz",
++      "integrity": "sha512-VCjCNfgMsby3tTdo02nbjtM/ewra6jPHmpThenkTYh8pG9ucZ/1P8So4u4FGBek/BjpOVsDCMoLA/iuBKIFXRA==",
++      "license": "MIT",
++      "dependencies": {
++        "call-bound": "^1.0.2",
++        "es-errors": "^1.3.0",
++        "get-intrinsic": "^1.2.5",
++        "object-inspect": "^1.13.3"
++      },
++      "engines": {
++        "node": ">= 0.4"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/ljharb"
++      }
++    },
++    "node_modules/side-channel-weakmap": {
++      "version": "1.0.2",
++      "resolved": "https://registry.npmjs.org/side-channel-weakmap/-/side-channel-weakmap-1.0.2.tgz",
++      "integrity": "sha512-WPS/HvHQTYnHisLo9McqBHOJk2FkHO/tlpvldyrnem4aeQp4hai3gythswg6p01oSoTl58rcpiFAjF2br2Ak2A==",
++      "license": "MIT",
++      "dependencies": {
++        "call-bound": "^1.0.2",
++        "es-errors": "^1.3.0",
++        "get-intrinsic": "^1.2.5",
++        "object-inspect": "^1.13.3",
++        "side-channel-map": "^1.0.1"
++      },
++      "engines": {
++        "node": ">= 0.4"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/ljharb"
++      }
++    },
++    "node_modules/stream": {
++      "version": "0.0.3",
++      "resolved": "https://registry.npmjs.org/stream/-/stream-0.0.3.tgz",
++      "integrity": "sha512-aMsbn7VKrl4A2T7QAQQbzgN7NVc70vgF5INQrBXqn4dCXN1zy3L9HGgLO5s7PExmdrzTJ8uR/27aviW8or8/+A==",
++      "license": "MIT",
++      "dependencies": {
++        "component-emitter": "^2.0.0"
++      }
++    },
++    "node_modules/string_decoder": {
++      "version": "1.3.0",
++      "resolved": "https://registry.npmjs.org/string_decoder/-/string_decoder-1.3.0.tgz",
++      "integrity": "sha512-hkRX8U1WjJFd8LsDJ2yQ/wWWxaopEsABU1XfkM8A+j0+85JAGppt16cr1Whg6KIbb4okU6Mql6BOj+uup/wKeA==",
++      "license": "MIT",
++      "dependencies": {
++        "safe-buffer": "~5.2.0"
++      }
++    },
++    "node_modules/style-dictionary": {
++      "version": "5.8.0",
++      "resolved": "https://registry.npmjs.org/style-dictionary/-/style-dictionary-5.8.0.tgz",
++      "integrity": "sha512-RqOa3FF+9Dol5kP8KKtr5oqVijz1TPbs53+lBj9aMJy/JVPwl1pRj/4IzdnvDWXZaePYaO8Z5zgBTvcjeGh6cA==",
++      "license": "Apache-2.0",
++      "dependencies": {
++        "@bundled-es-modules/deepmerge": "^4.3.2",
++        "@bundled-es-modules/glob": "^13.0.6-hotfix.0",
++        "@bundled-es-modules/memfs": "^4.17.0",
++        "@zip.js/zip.js": "^2.7.44",
++        "chalk": "^5.3.0",
++        "change-case": "^5.3.0",
++        "colorjs.io": "^0.5.2",
++        "commander": "^12.1.0",
++        "is-plain-obj": "^4.1.0",
++        "json5": "^2.2.2",
++        "path-unified": "^0.2.0",
++        "prettier": "^3.3.3",
++        "tinycolor2": "^1.6.0"
++      },
++      "bin": {
++        "style-dictionary": "bin/style-dictionary.js"
++      },
++      "engines": {
++        "node": ">=22.0.0"
++      }
++    },
++    "node_modules/thingies": {
++      "version": "2.6.1",
++      "resolved": "https://registry.npmjs.org/thingies/-/thingies-2.6.1.tgz",
++      "integrity": "sha512-cV/CMGTK3M4MlnJ/0At6ismOw/A0EEniDNScajjz/Br3c1sqE72YD01rGpPTKwd27wAxI5Pr+6+0w8yofzFRYw==",
++      "license": "MIT",
++      "engines": {
++        "node": ">=10.18"
++      },
++      "funding": {
++        "type": "github",
++        "url": "https://github.com/sponsors/streamich"
++      },
++      "peerDependencies": {
++        "tslib": "^2"
++      }
++    },
++    "node_modules/tinycolor2": {
++      "version": "1.6.0",
++      "resolved": "https://registry.npmjs.org/tinycolor2/-/tinycolor2-1.6.0.tgz",
++      "integrity": "sha512-XPaBkWQJdsf3pLKJV9p4qN/S+fm2Oj8AIPo1BTUhg5oxkvm9+SVEGFdhyOz7tTdUTfvxMiAs4sp6/eZO2Ew+pw==",
++      "license": "MIT"
++    },
++    "node_modules/tree-dump": {
++      "version": "1.1.0",
++      "resolved": "https://registry.npmjs.org/tree-dump/-/tree-dump-1.1.0.tgz",
++      "integrity": "sha512-rMuvhU4MCDbcbnleZTFezWsaZXRFemSqAM+7jPnzUl1fo9w3YEKOxAeui0fz3OI4EU4hf23iyA7uQRVko+UaBA==",
++      "license": "Apache-2.0",
++      "engines": {
++        "node": ">=10.0"
++      },
++      "funding": {
++        "type": "github",
++        "url": "https://github.com/sponsors/streamich"
++      },
++      "peerDependencies": {
++        "tslib": "2"
++      }
++    },
++    "node_modules/tslib": {
++      "version": "2.9.1",
++      "resolved": "https://registry.npmjs.org/tslib/-/tslib-2.9.1.tgz",
++      "integrity": "sha512-a4Ux9VKuIMHsOS7ENbEq6hK2ZGYIT27Rtl0E4eD9KqwxhKiQeMZE/9xb3IdYwWaSOyIBQLExhQgXDTYoiCxnWA==",
++      "license": "0BSD"
++    },
++    "node_modules/url": {
++      "version": "0.11.4",
++      "resolved": "https://registry.npmjs.org/url/-/url-0.11.4.tgz",
++      "integrity": "sha512-oCwdVC7mTuWiPyjLUz/COz5TLk6wgp0RCsN+wHZ2Ekneac9w8uuV0njcbbie2ME+Vs+d6duwmYuR3HgQXs1fOg==",
++      "license": "MIT",
++      "dependencies": {
++        "punycode": "^1.4.1",
++        "qs": "^6.12.3"
++      },
++      "engines": {
++        "node": ">= 0.4"
++      }
++    },
++    "node_modules/util": {
++      "version": "0.12.5",
++      "resolved": "https://registry.npmjs.org/util/-/util-0.12.5.tgz",
++      "integrity": "sha512-kZf/K6hEIrWHI6XqOFUiiMa+79wE/D8Q+NCNAWclkyg3b4d2k7s0QGepNjiABc+aR3N1PAyHL7p6UcLY6LmrnA==",
++      "license": "MIT",
++      "dependencies": {
++        "inherits": "^2.0.3",
++        "is-arguments": "^1.0.4",
++        "is-generator-function": "^1.0.7",
++        "is-typed-array": "^1.1.3",
++        "which-typed-array": "^1.1.2"
++      }
++    },
++    "node_modules/which-typed-array": {
++      "version": "1.1.24",
++      "resolved": "https://registry.npmjs.org/which-typed-array/-/which-typed-array-1.1.24.tgz",
++      "integrity": "sha512-wk4Mf4pR5mRP7eYuuTBCIQ9d0ud2Fv2jRLQpfgnRjbOxAFHmjKFValgTpitVKzJJS8ajnYQV2Du1SZ8j6b/EUQ==",
++      "license": "MIT",
++      "dependencies": {
++        "available-typed-arrays": "^1.0.7",
++        "call-bind": "^1.0.9",
++        "call-bound": "^1.0.4",
++        "for-each": "^0.3.5",
++        "get-proto": "^1.0.1",
++        "gopd": "^1.2.0",
++        "has-tostringtag": "^1.0.2"
++      },
++      "engines": {
++        "node": ">= 0.4"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/ljharb"
++      }
++    }
++  }
++}
+diff --git a/tool/tokens/package.json b/tool/tokens/package.json
+new file mode 100644
+index 0000000..dcf34fa
+--- /dev/null
++++ b/tool/tokens/package.json
+@@ -0,0 +1,14 @@
++{
++  "name": "tokens",
++  "private": true,
++  "description": "The app's theme, generated from .jarvis/design/tokens.json by Style Dictionary. Copied from Jarvis's design-tokens skill: never edited here.",
++  "type": "module",
++  "engines": { "node": ">=22" },
++  "scripts": {
++    "build": "node tokens.mjs",
++    "check": "node tokens.mjs --check"
++  },
++  "dependencies": {
++    "style-dictionary": "5.8.0"
++  }
++}
+diff --git a/tool/tokens/tokens.mjs b/tool/tokens/tokens.mjs
+new file mode 100644
+index 0000000..4c28e98
+--- /dev/null
++++ b/tool/tokens/tokens.mjs
+@@ -0,0 +1,577 @@
++#!/usr/bin/env node
++// Run, never read. The app's theme, generated from `.jarvis/design/tokens.json` by Style Dictionary.
++//
++//   node <skill>/generator/tokens.mjs init <project> [--dart <path>] [--swift <path> --colorsets <path>]
++//        [--kotlin <path>] [--css <path>]
++//     copies this generator into `<project>/tool/tokens/` (with the package.json and lockfile that pin Style
++//     Dictionary), writes `config.json` (the outputs given, else the ones it already holds), then generates. Run again
++//     to refresh a project's copy.
++//   node tool/tokens/tokens.mjs            regenerates every output of `config.json`
++//   node tool/tokens/tokens.mjs --check    regenerates in memory and lists every output that differs: exits 1 then
++//
++// Outputs, each a path from the project's root: `dart` (Flutter: ThemeData, ColorScheme, a ThemeExtension of every
++// colour role, text styles, spacing), `swift` (SwiftUI: colours read from the asset catalog, fonts, spacing) with
++// `colorsets` (an asset catalog folder: one colour set per role, its dark appearance beside), `kotlin` (Compose:
++// colours, Material 3 colour schemes, text styles, spacing; its package read from the path after `java/` or
++// `kotlin/`), `css` (a web app: shadcn's variables in `:root` and `.dark`, mapped for Tailwind in `@theme inline`).
++// The palette is never output: code reads the roles. Modes: the base is light, `$extensions.mode.dark` is dark.
++// Style Dictionary is installed once per lockfile, by `npm ci`, outside the project: in `$JARVIS_TOKENS_CACHE`, else
++// `~/.cache/jarvis-tokens/<the lockfile's hash>/`. Offline after the first run; the same versions everywhere.
++import { execFileSync } from 'node:child_process'
++import { createHash } from 'node:crypto'
++import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
++import { createRequire } from 'node:module'
++import { homedir } from 'node:os'
++import { dirname, join, relative, resolve, sep } from 'node:path'
++import { fileURLToPath, pathToFileURL } from 'node:url'
++
++const HERE = dirname(fileURLToPath(import.meta.url))
++const SHIPPED = ['tokens.mjs', 'package.json', 'package-lock.json']
++const isObject = (v) => typeof v === 'object' && v !== null && !Array.isArray(v)
++const REF = /^\{([^{}]+)\}$/
++const MODE = '__mode'
++const RAW = 'palette'
++
++// ─── Modes ──────────────────────────────────────────────────────────────────────────────────────────────────────────
++
++/** Every token of the tree with its path, the type it has or inherits, and its modes. */
++function walk(tree) {
++  const out = []
++  const visit = (node, path, type) => {
++    const own = typeof node.$type === 'string' ? node.$type : type
++    if ('$value' in node) {
++      const modes = isObject(node.$extensions) && isObject(node.$extensions.mode) ? node.$extensions.mode : {}
++      out.push({ path, type: own, node, modes })
++      return
++    }
++    for (const [k, v] of Object.entries(node)) if (!k.startsWith('$') && isObject(v)) visit(v, [...path, k], own)
++  }
++  if (isObject(tree)) visit(tree, [], undefined)
++  return out
++}
++
++const refsOf = (v) => [...JSON.stringify(v ?? null).matchAll(/"\s*\{([^{}"]+)\}\s*"/g)].map((m) => m[1])
++
++/**
++ * The tree, with a twin of every token the dark mode changes under `__mode.dark`: those it gives a value, and every
++ * token pointing to one of them, however far — their references moved to the twins. Style Dictionary then resolves
++ * both modes in one pass. Other modes are named, never output.
++ */
++export function withModes(tree) {
++  const tokens = walk(tree)
++  const others = [...new Set(tokens.flatMap((t) => Object.keys(t.modes)))].filter((m) => m !== 'dark')
++  const changed = new Set(tokens.filter((t) => 'dark' in t.modes).map((t) => t.path.join('.')))
++  for (let grew = true; grew; ) {
++    grew = false
++    for (const t of tokens)
++      if (!changed.has(t.path.join('.')) && refsOf(t.node.$value).some((p) => changed.has(p))) {
++        changed.add(t.path.join('.'))
++        grew = true
++      }
++  }
++  const twin = (v) => JSON.parse(JSON.stringify(v ?? null).replace(/"\s*\{([^{}"]+)\}\s*"/g, (m, p) => (changed.has(p) ? `"{${MODE}.dark.${p}}"` : m)))
++  const dark = {}
++  for (const t of tokens.filter((t) => changed.has(t.path.join('.')))) {
++    let at = dark
++    for (const k of t.path.slice(0, -1)) at = at[k] ??= {}
++    const { $extensions, ...rest } = t.node
++    at[t.path.at(-1)] = { ...rest, $type: t.type, $value: twin('dark' in t.modes ? t.modes.dark : t.node.$value) }
++  }
++  return { tree: { ...tree, [MODE]: { dark } }, others }
++}
++
++// ─── Values ─────────────────────────────────────────────────────────────────────────────────────────────────────────
++
++/** A dimension in px (`16px`, `1rem`, `{ value, unit }`, a number); `em` kept apart for letter spacing. */
++export function measure(v) {
++  if (typeof v === 'number') return { px: v }
++  const m = isObject(v) ? { n: Number(v.value), u: String(v.unit ?? 'px') } : /^\s*(-?[\d.]+)\s*([a-z%]*)\s*$/i.exec(String(v ?? ''))
++  if (!m) return null
++  const [n, u] = isObject(v) ? [m.n, m.u] : [Number(m[1]), m[2] || 'px']
++  if (Number.isNaN(n)) return null
++  if (u === 'px' || u === 'pt' || u === 'dp') return { px: n }
++  if (u === 'rem') return { px: n * 16 }
++  if (u === 'em') return { em: n }
++  return null
++}
++
++const milliseconds = (v) => {
++  const m = isObject(v) ? [null, v.value, v.unit] : /^\s*(-?[\d.]+)\s*(ms|s)\s*$/.exec(String(v ?? ''))
++  return m ? Number(m[1]) * (m[2] === 's' ? 1000 : 1) : null
++}
++
++/** `#rrggbb` or `#rrggbbaa` → its four channels, 0–255. */
++export function channels(hex) {
++  const h = String(hex).replace('#', '')
++  const full = h.length <= 4 ? [...h].map((c) => c + c).join('') : h
++  const [r, g, b, a = 255] = (full.length === 6 ? full + 'ff' : full).match(/../g).map((x) => parseInt(x, 16))
++  return { r, g, b, a }
++}
++
++const GENERIC = new Set(['serif', 'sans-serif', 'monospace', 'cursive', 'fantasy', 'system-ui', 'ui-serif', 'ui-sans-serif', 'ui-monospace', 'ui-rounded', '-apple-system', 'blinkmacsystemfont', 'emoji', 'math', 'fangsong'])
++const families = (v) => (Array.isArray(v) ? v : String(v ?? '').split(',')).map((f) => String(f).trim().replace(/^["']|["']$/g, '')).filter(Boolean)
++const named = (v) => families(v).filter((f) => !GENERIC.has(f.toLowerCase()))
++const generic = (v) => families(v).find((f) => GENERIC.has(f.toLowerCase()))?.toLowerCase()
++const weight = (w) => {
++  const n = typeof w === 'number' ? w : { thin: 100, hairline: 100, light: 300, normal: 400, regular: 400, medium: 500, semibold: 600, bold: 700, extrabold: 800, black: 900 }[String(w).toLowerCase().replace(/[-\s]/g, '')] ?? Number(w)
++  return Math.min(900, Math.max(100, Math.round((Number.isNaN(n) ? 400 : n) / 100) * 100))
++}
++const num = (n) => String(Math.round(n * 10000) / 10000)
++
++// ─── Names ──────────────────────────────────────────────────────────────────────────────────────────────────────────
++
++const RESERVED = new Set(['default', 'new', 'is', 'in', 'as', 'do', 'if', 'for', 'var', 'val', 'let', 'case', 'class', 'enum', 'switch', 'return', 'true', 'false', 'null', 'nil', 'super', 'this', 'self', 'static', 'const', 'final', 'object', 'fun', 'func', 'init', 'extension', 'protocol', 'operator', 'repeat', 'where', 'while', 'with', 'import', 'package', 'internal', 'public', 'private', 'open', 'override', 'try', 'throw', 'catch', 'typealias', 'when', 'break', 'continue', 'else', 'void', 'dynamic'])
++
++/** A token's name in code: camelCase of its path below its group, led by the group's name when it would start with a digit or be a keyword. */
++export function memberName(path) {
++  const words = path.slice(1).join('-').split(/[^A-Za-z0-9]+/).filter(Boolean)
++  const camel = words.map((w, i) => (i === 0 ? w.charAt(0).toLowerCase() + w.slice(1) : w.charAt(0).toUpperCase() + w.slice(1))).join('')
++  if (!camel || /^\d/.test(camel) || RESERVED.has(camel)) return path[0].replace(/[^A-Za-z0-9]+(.)?/g, (_, c) => (c ? c.toUpperCase() : '')) + camel.charAt(0).toUpperCase() + camel.slice(1)
++  return camel
++}
++
++const kebab = (path) => path.join('-').replace(/[^\w-]/g, '').toLowerCase()
++
++// ─── What the formats read ──────────────────────────────────────────────────────────────────────────────────────────
++
++/** The resolved tokens, sorted for every output: roles in both modes, then each group by type. */
++export function collect(allTokens) {
++  const byPath = new Map(allTokens.map((t) => [t.path.join('.'), t]))
++  const own = allTokens.filter((t) => t.path[0] !== MODE && t.path[0] !== RAW)
++  const darkOf = (t) => byPath.get([MODE, 'dark', ...t.path].join('.')) ?? t
++  const roles = own.filter((t) => t.$type === 'color').map((t) => ({ path: t.path, name: memberName(t.path), key: t.path.slice(1).join('-'), description: t.$description, light: t.$value, dark: darkOf(t).$value }))
++  const group = (type) => own.filter((t) => t.$type === type).map((t) => ({ path: t.path, group: t.path[0], name: memberName(t.path), key: kebab(t.path.slice(1)), description: t.$description, value: t.$value }))
++  const unmoded = own.filter((t) => t.$type !== 'color' && byPath.has([MODE, 'dark', ...t.path].join('.')) && JSON.stringify(darkOf(t).$value) !== JSON.stringify(t.$value))
++  return {
++    roles,
++    dimensions: group('dimension'),
++    texts: group('typography'),
++    fonts: group('fontFamily'),
++    durations: group('duration'),
++    eases: group('cubicBezier'),
++    shadows: group('shadow'),
++    unmoded: unmoded.map((t) => t.path.join('.')),
++  }
++}
++
++const groups = (items) => [...new Set(items.map((i) => i.group))].map((g) => [g, items.filter((i) => i.group === g)])
++const pascal = (s) => s.replace(/(^|[^A-Za-z0-9]+)([A-Za-z0-9])/g, (_, __, c) => c.toUpperCase())
++
++/** The shadcn roles Material's colour scheme needs, and where each lands. */
++const SCHEME = [
++  ['primary', 'primary'],
++  ['onPrimary', 'primary-foreground'],
++  ['secondary', 'secondary'],
++  ['onSecondary', 'secondary-foreground'],
++  ['tertiary', 'accent'],
++  ['onTertiary', 'accent-foreground'],
++  ['error', 'destructive'],
++  ['onError', 'destructive-foreground'],
++  ['surface', 'background'],
++  ['onSurface', 'foreground'],
++  ['surfaceContainer', 'card'],
++  ['surfaceContainerHighest', 'muted'],
++  ['onSurfaceVariant', 'muted-foreground'],
++  ['outline', 'input'],
++  ['outlineVariant', 'border'],
++]
++const REQUIRED = ['background', 'foreground', 'primary', 'primary-foreground', 'secondary', 'secondary-foreground', 'destructive', 'destructive-foreground']
++
++function requireRoles(roles) {
++  const keys = new Set(roles.map((r) => r.key))
++  const missing = REQUIRED.filter((k) => !keys.has(k))
++  if (missing.length) throw new Error(`tokens.json: no colour role ${missing.map((m) => `« ${m} »`).join(', ')}: the app's colour scheme needs them`)
++  return (key) => roles.find((r) => r.key === key)
++}
++
++const header = (c, ctx) => [`${c} Generated from ${ctx.source} by tool/tokens (Style Dictionary ${ctx.version}).`, `${c} Never edit it: change the tokens, then run \`node tool/tokens/tokens.mjs\`.`]
++const doc = (c, d, indent = '') => (d ? `${indent}${c} ${String(d).replace(/\s+/g, ' ')}\n` : '')
++
++// ─── Flutter ────────────────────────────────────────────────────────────────────────────────────────────────────────
++
++const dartColor = (hex) => {
++  const { r, g, b, a } = channels(hex)
++  return `Color(0x${[a, r, g, b].map((x) => x.toString(16).padStart(2, '0')).join('').toUpperCase()})`
++}
++const dartString = (s) => `'${String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`
++
++/** The M3 text theme's slots each text style fills, by its name. */
++const TEXT_THEME = { display: ['displayLarge'], title: ['headlineMedium'], heading: ['titleMedium'], body: ['bodyLarge', 'bodyMedium'], label: ['labelLarge'], caption: ['bodySmall'] }
++
++function dartText(v) {
++  const size = measure(v.fontSize)?.px ?? 16
++  const fam = named(v.fontFamily)
++  const ls = measure(v.letterSpacing)
++  const parts = [
++    fam[0] ? `fontFamily: ${dartString(fam[0])}` : null,
++    fam.length > 1 ? `fontFamilyFallback: [${fam.slice(1).map(dartString).join(', ')}]` : null,
++    `fontSize: ${num(size)}`,
++    v.fontWeight === undefined ? null : `fontWeight: FontWeight.w${weight(v.fontWeight)}`,
++    typeof v.lineHeight === 'number' ? `height: ${num(v.lineHeight)}` : null,
++    ls ? `letterSpacing: ${num(ls.px ?? ls.em * size)}` : null,
++  ].filter(Boolean)
++  return `TextStyle(${parts.join(', ')})`
++}
++
++const dartShadow = (v) => `[${(Array.isArray(v) ? v : [v]).map((s) => `BoxShadow(color: ${dartColor(s.color)}, offset: Offset(${num(measure(s.offsetX)?.px ?? 0)}, ${num(measure(s.offsetY)?.px ?? 0)}), blurRadius: ${num(measure(s.blur)?.px ?? 0)}, spreadRadius: ${num(measure(s.spread)?.px ?? 0)})`).join(', ')}]`
++
++export function dart(t, ctx) {
++  const role = requireRoles(t.roles)
++  const fields = t.roles.map((r) => r.name)
++  const set = (mode) => `AppColors(\n${t.roles.map((r) => `    ${r.name}: ${dartColor(r[mode])},`).join('\n')}\n  )`
++  const out = [...header('//', ctx), '// ignore_for_file: type=lint', '', "import 'package:flutter/material.dart';", '']
++  out.push(
++    '/// Every colour role, one set per mode: `AppColors.of(context).primary`.',
++    '@immutable',
++    'class AppColors extends ThemeExtension<AppColors> {',
++    `  const AppColors({\n${fields.map((f) => `    required this.${f},`).join('\n')}\n  });`,
++    '',
++    ...t.roles.map((r) => `${doc('///', r.description, '  ')}  final Color ${r.name};`),
++    '',
++    `  static const light = ${set('light')};`,
++    '',
++    `  static const dark = ${set('dark')};`,
++    '',
++    '  static AppColors of(BuildContext context) => Theme.of(context).extension<AppColors>()!;',
++    '',
++    '  @override',
++    `  AppColors copyWith({${fields.map((f) => `Color? ${f}`).join(', ')}}) => AppColors(\n${fields.map((f) => `    ${f}: ${f} ?? this.${f},`).join('\n')}\n  );`,
++    '',
++    '  @override',
++    '  AppColors lerp(AppColors? other, double t) {',
++    '    if (other is! AppColors) return this;',
++    `    return AppColors(\n${fields.map((f) => `      ${f}: Color.lerp(${f}, other.${f}, t)!,`).join('\n')}\n    );`,
++    '  }',
++    '}',
++  )
++  const klass = (name, lines) => (lines.length ? ['', `abstract final class ${name} {`, ...lines, '}'] : [])
++  for (const [g, items] of groups(t.dimensions)) out.push(...klass(`App${pascal(g)}`, items.map((d) => `${doc('///', d.description, '  ')}  static const double ${d.name} = ${num(measure(d.value)?.px ?? 0)};`)))
++  out.push(...klass('AppText', t.texts.map((x) => `${doc('///', x.description, '  ')}  static const TextStyle ${x.name} = ${dartText(x.value)};`)))
++  out.push(...klass('AppDurations', t.durations.map((d) => `  static const Duration ${d.name} = Duration(milliseconds: ${Math.round(milliseconds(d.value) ?? 0)});`)))
++  out.push(...klass('AppEasing', t.eases.map((e) => `  static const Cubic ${e.name} = Cubic(${e.value.map(num).join(', ')});`)))
++  out.push(...klass('AppShadows', t.shadows.map((s) => `  static const List<BoxShadow> ${s.name} = ${dartShadow(s.value)};`)))
++  const slots = t.texts.flatMap((x) => (TEXT_THEME[x.path.slice(1).join('-')] ?? []).map((slot) => `${slot}: AppText.${x.name}`))
++  const scheme = SCHEME.filter(([, k]) => role(k)).map(([slot, k]) => `${slot}: c.${role(k).name}`)
++  out.push(
++    '',
++    '/// The app\'s theme: `MaterialApp(theme: AppTheme.light, darkTheme: AppTheme.dark)`.',
++    'abstract final class AppTheme {',
++    '  static ThemeData get light => _theme(Brightness.light, AppColors.light);',
++    '  static ThemeData get dark => _theme(Brightness.dark, AppColors.dark);',
++    '',
++    '  static ThemeData _theme(Brightness brightness, AppColors c) => ThemeData(',
++    '    brightness: brightness,',
++    `    colorScheme: ColorScheme(\n      brightness: brightness,\n${scheme.map((x) => `      ${x},`).join('\n')}\n    ),`,
++    `    scaffoldBackgroundColor: c.${role('background').name},`,
++    slots.length ? `    textTheme: const TextTheme(\n${slots.map((x) => `      ${x},`).join('\n')}\n    ),` : null,
++    '    extensions: [c],',
++    '  );',
++    '}',
++  )
++  return out.filter((l) => l !== null).join('\n') + '\n'
++}
++
++// ─── SwiftUI ────────────────────────────────────────────────────────────────────────────────────────────────────────
++
++/** iOS's text styles and their default sizes: a style scales with Dynamic Type from the nearest. */
++const IOS_STYLES = [['largeTitle', 34], ['title', 28], ['title2', 22], ['title3', 20], ['headline', 17], ['body', 17], ['callout', 16], ['subheadline', 15], ['footnote', 13], ['caption', 12], ['caption2', 11]]
++const nearest = (size, bold) => IOS_STYLES.filter(([n]) => (bold ? n !== 'body' : n !== 'headline')).reduce((a, b) => (Math.abs(b[1] - size) < Math.abs(a[1] - size) ? b : a))[0]
++const SWIFT_WEIGHT = { 100: 'ultraLight', 200: 'thin', 300: 'light', 400: 'regular', 500: 'medium', 600: 'semibold', 700: 'bold', 800: 'heavy', 900: 'black' }
++const swiftString = (s) => JSON.stringify(String(s))
++
++function swiftText(v) {
++  const size = measure(v.fontSize)?.px ?? 17
++  const w = weight(v.fontWeight ?? 400)
++  const style = nearest(size, w >= 600)
++  const fam = named(v.fontFamily)
++  const design = { 'ui-monospace': '.monospaced', monospace: '.monospaced', 'ui-serif': '.serif', serif: '.serif', 'ui-rounded': '.rounded' }[generic(v.fontFamily)] ?? '.default'
++  const font = fam[0] ? `.custom(${swiftString(fam[0])}, size: ${num(size)}, relativeTo: .${style}).weight(.${SWIFT_WEIGHT[w]})` : `.system(.${style}, design: ${design}, weight: .${SWIFT_WEIGHT[w]})`
++  const ls = measure(v.letterSpacing)
++  const line = typeof v.lineHeight === 'number' ? Math.max(0, size * (v.lineHeight - 1)) : 0
++  return `TextStyle(font: ${font}, size: ${num(size)}, lineSpacing: ${num(line)}, tracking: ${num(ls ? (ls.px ?? ls.em * size) : 0)})`
++}
++
++const swiftColor = (hex) => {
++  const { r, g, b, a } = channels(hex)
++  return `Color(.sRGB, red: ${num(r / 255)}, green: ${num(g / 255)}, blue: ${num(b / 255)}, opacity: ${num(a / 255)})`
++}
++
++export function swift(t, ctx) {
++  const out = [...header('//', ctx), '', 'import SwiftUI', '', 'public enum Tokens {']
++  out.push('  /// Every colour role, a colour set of the asset catalog with its dark appearance.', '  public enum Colors {')
++  out.push(...t.roles.map((r) => `${doc('///', r.description, '    ')}    public static let ${r.name} = Color(${swiftString(r.key)})`), '  }')
++  for (const [g, items] of groups(t.dimensions)) out.push('', `  public enum ${pascal(g)} {`, ...items.map((d) => `${doc('///', d.description, '    ')}    public static let ${d.name}: CGFloat = ${num(measure(d.value)?.px ?? 0)}`), '  }')
++  if (t.texts.length) out.push('', '  /// Text styles: `Text("…").textStyle(Tokens.Typography.body)`.', '  public enum Typography {', ...t.texts.map((x) => `${doc('///', x.description, '    ')}    public static let ${x.name} = ${swiftText(x.value)}`), '  }')
++  if (t.durations.length) out.push('', '  /// In seconds.', '  public enum Durations {', ...t.durations.map((d) => `    public static let ${d.name}: Double = ${num((milliseconds(d.value) ?? 0) / 1000)}`), '  }')
++  if (t.eases.length) out.push('', '  public enum Ease {', ...t.eases.map((e) => `    public static let ${e.name} = UnitCurve.bezier(startControlPoint: UnitPoint(x: ${num(e.value[0])}, y: ${num(e.value[1])}), endControlPoint: UnitPoint(x: ${num(e.value[2])}, y: ${num(e.value[3])}))`), '  }')
++  if (t.shadows.length)
++    out.push('', '  public enum Shadow {', ...t.shadows.map((s) => `    public static let ${s.name}: [ShadowStyle] = [${(Array.isArray(s.value) ? s.value : [s.value]).map((x) => `ShadowStyle(color: ${swiftColor(x.color)}, radius: ${num((measure(x.blur)?.px ?? 0) / 2)}, x: ${num(measure(x.offsetX)?.px ?? 0)}, y: ${num(measure(x.offsetY)?.px ?? 0)})`).join(', ')}]`), '  }')
++  out.push('')
++  out.push('  public struct TextStyle: Sendable {', '    public let font: Font', '    public let size: CGFloat', '    public let lineSpacing: CGFloat', '    public let tracking: CGFloat', '  }')
++  if (t.shadows.length) out.push('', '  public struct ShadowStyle: Sendable {', '    public let color: Color', '    public let radius: CGFloat', '    public let x: CGFloat', '    public let y: CGFloat', '  }')
++  out.push('}', '', 'public extension View {', '  func textStyle(_ style: Tokens.TextStyle) -> some View {', '    font(style.font).lineSpacing(style.lineSpacing).tracking(style.tracking)', '  }')
++  if (t.shadows.length) out.push('', '  func shadowStyle(_ shadows: [Tokens.ShadowStyle]) -> some View {', '    shadows.reduce(AnyView(self)) { view, s in AnyView(view.shadow(color: s.color, radius: s.radius, x: s.x, y: s.y)) }', '  }')
++  out.push('}')
++  return out.join('\n') + '\n'
++}
++
++/** The asset catalog's colour sets: `{ "<name>.colorset/Contents.json": … }`, and the folder's own `Contents.json`. */
++export function colorsets(t) {
++  const component = (x) => `0x${x.toString(16).padStart(2, '0').toUpperCase()}`
++  const entry = (hex, dark) => {
++    const { r, g, b, a } = channels(hex)
++    return { ...(dark ? { appearances: [{ appearance: 'luminosity', value: 'dark' }] } : {}), color: { 'color-space': 'srgb', components: { alpha: (a / 255).toFixed(3), blue: component(b), green: component(g), red: component(r) } }, idiom: 'universal' }
++  }
++  const json = (o) => JSON.stringify(o, null, 2) + '\n'
++  const files = { 'Contents.json': json({ info: { author: 'xcode', version: 1 } }) }
++  for (const r of t.roles) files[`${r.key}.colorset/Contents.json`] = json({ colors: [entry(r.light), entry(r.dark, true)], info: { author: 'xcode', version: 1 } })
++  return files
++}
++
++// ─── Compose ────────────────────────────────────────────────────────────────────────────────────────────────────────
++
++const ktColor = (hex) => {
++  const { r, g, b, a } = channels(hex)
++  return `Color(0x${[a, r, g, b].map((x) => x.toString(16).padStart(2, '0')).join('').toUpperCase()})`
++}
++const ktFloat = (n) => `${num(n)}${Number.isInteger(Number(num(n))) ? '.0' : ''}f`
++const ktUnit = (n, u) => (n < 0 ? `(${num(n)}).${u}` : `${num(n)}.${u}`)
++const KT_GENERIC = { monospace: 'FontFamily.Monospace', 'ui-monospace': 'FontFamily.Monospace', serif: 'FontFamily.Serif', 'ui-serif': 'FontFamily.Serif', cursive: 'FontFamily.Cursive' }
++
++export function kotlin(t, ctx) {
++  const role = requireRoles(t.roles)
++  const fonts = t.fonts.map((f) => ({ ...f, fallback: KT_GENERIC[generic(f.value)] ?? (generic(f.value) ? 'FontFamily.SansSerif' : 'FontFamily.Default') }))
++  const fontOf = (v) => {
++    const ref = fonts.find((f) => JSON.stringify(families(f.value)) === JSON.stringify(families(v)))
++    return ref ? `fonts.${ref.name}` : KT_GENERIC[generic(v)] ?? 'FontFamily.Default'
++  }
++  const text = (v) => {
++    const size = measure(v.fontSize)?.px ?? 16
++    const ls = measure(v.letterSpacing)
++    return [
++      `fontFamily = ${fontOf(v.fontFamily)}`,
++      `fontSize = ${ktUnit(size, 'sp')}`,
++      v.fontWeight === undefined ? null : `fontWeight = FontWeight(${weight(v.fontWeight)})`,
++      typeof v.lineHeight === 'number' ? `lineHeight = ${ktUnit(size * v.lineHeight, 'sp')}` : null,
++      ls ? (ls.em !== undefined ? `letterSpacing = ${ktUnit(ls.em, 'em')}` : `letterSpacing = ${ktUnit(ls.px, 'sp')}`) : null,
++    ].filter(Boolean).join(', ')
++  }
++  const imports = [
++    'androidx.compose.material3.ColorScheme',
++    'androidx.compose.material3.darkColorScheme',
++    'androidx.compose.material3.lightColorScheme',
++    'androidx.compose.runtime.Immutable',
++    'androidx.compose.ui.graphics.Color',
++    'androidx.compose.ui.text.TextStyle',
++    'androidx.compose.ui.text.font.FontFamily',
++    'androidx.compose.ui.text.font.FontWeight',
++    'androidx.compose.ui.unit.Dp',
++    'androidx.compose.ui.unit.dp',
++    'androidx.compose.ui.unit.em',
++    'androidx.compose.ui.unit.sp',
++    t.eases.length ? 'androidx.compose.animation.core.CubicBezierEasing' : null,
++  ].filter(Boolean).sort()
++  const out = [...header('//', ctx), '', `package ${ctx.package}`, '', ...imports.map((i) => `import ${i}`), '']
++  out.push('/** Every colour role, one set per mode. */', '@Immutable', 'data class AppColors(', ...t.roles.map((r) => `${doc('/**', r.description ? `${r.description} */` : '', '    ')}    val ${r.name}: Color,`), ')', '')
++  const set = (mode) => t.roles.map((r) => `    ${r.name} = ${ktColor(r[mode])},`).join('\n')
++  out.push(`val LightAppColors = AppColors(\n${set('light')}\n)`, '', `val DarkAppColors = AppColors(\n${set('dark')}\n)`, '')
++  const scheme = SCHEME.filter(([, k]) => role(k)).map(([slot, k]) => `${slot} = ${role(k).name}`).join(', ')
++  const args = `\n${[scheme, `background = ${role('background').name}`, `onBackground = ${role('foreground').name}`].join(', ').split(', ').map((x) => `    ${x},`).join('\n')}\n`
++  out.push('/** Material 3\'s colour scheme from the roles: `MaterialTheme(colorScheme = colors.toColorScheme(dark))`. */', 'fun AppColors.toColorScheme(dark: Boolean): ColorScheme =', `  if (dark) darkColorScheme(${args.replace(/\n    /g, '\n      ')}  )`, `  else lightColorScheme(${args.replace(/\n    /g, '\n      ')}  )`)
++  for (const [g, items] of groups(t.dimensions)) out.push('', `object App${pascal(g)} {`, ...items.map((d) => `    val ${d.name}: Dp = ${ktUnit(measure(d.value)?.px ?? 0, 'dp')}`), '}')
++  if (fonts.length)
++    out.push('', '/** The font families: the platform\'s until the app passes the ones it bundles, `AppFonts(body = FontFamily(Font(R.font.…)))`. */', '@Immutable', 'data class AppFonts(', ...fonts.map((f) => `    /** ${families(f.value).join(', ')} */\n    val ${f.name}: FontFamily = ${f.fallback},`), ')')
++  if (t.texts.length)
++    out.push('', '@Immutable', 'data class AppText(', ...t.texts.map((x) => `    val ${x.name}: TextStyle,`), ')', '', `fun appText(fonts: AppFonts${fonts.length ? ' = AppFonts()' : ''}) = AppText(`, ...t.texts.map((x) => `    ${x.name} = TextStyle(${text(x.value)}),`), ')')
++  if (t.durations.length) out.push('', '/** In milliseconds. */', 'object AppDurations {', ...t.durations.map((d) => `    const val ${d.name} = ${Math.round(milliseconds(d.value) ?? 0)}`), '}')
++  if (t.eases.length) out.push('', 'object AppEasing {', ...t.eases.map((e) => `    val ${e.name} = CubicBezierEasing(${e.value.map(ktFloat).join(', ')})`), '}')
++  if (t.shadows.length)
++    out.push('', '@Immutable', 'data class AppShadow(val color: Color, val offsetX: Dp, val offsetY: Dp, val blur: Dp, val spread: Dp)', '', 'object AppShadows {', ...t.shadows.map((s) => `    val ${s.name} = listOf(${(Array.isArray(s.value) ? s.value : [s.value]).map((x) => `AppShadow(${ktColor(x.color)}, ${['offsetX', 'offsetY', 'blur', 'spread'].map((k) => ktUnit(measure(x[k])?.px ?? 0, 'dp')).join(', ')})`).join(', ')})`), '}')
++  return out.join('\n') + '\n'
++}
++
++/** The package a Kotlin file's path says: what follows `java/` or `kotlin/`. */
++export function kotlinPackage(path) {
++  const parts = path.split(/[\\/]/)
++  const at = Math.max(parts.lastIndexOf('java'), parts.lastIndexOf('kotlin'))
++  if (at < 0 || at >= parts.length - 2) throw new Error(`config.json: kotlin « ${path} » is under no \`java/\` or \`kotlin/\` source folder: its package can't be read`)
++  return parts.slice(at + 1, -1).join('.')
++}
++
++// ─── Web ────────────────────────────────────────────────────────────────────────────────────────────────────────────
++
++const px = (v) => {
++  const m = measure(v)
++  return m ? (m.px !== undefined ? `${num(m.px)}px` : `${num(m.em)}em`) : String(v)
++}
++const cssShadow = (v) => (Array.isArray(v) ? v : [v]).map((s) => `${s.inset ? 'inset ' : ''}${px(s.offsetX)} ${px(s.offsetY)} ${px(s.blur)} ${px(s.spread)} ${s.color}`).join(', ')
++const cssFamily = (v) => families(v).map((f) => (GENERIC.has(f.toLowerCase()) ? f : /\s/.test(f) ? `"${f}"` : f)).join(', ')
++
++/** shadcn's variables in `:root` and `.dark`, and Tailwind's theme in `@theme inline` (its namespaces). */
++export function css(t, ctx) {
++  const out = [...header('/*', ctx).map((l) => `${l} */`), '']
++  out.push(':root {', ...t.roles.map((r) => `  --${r.key}: ${r.light};`), '}', '', '.dark {', ...t.roles.map((r) => `  --${r.key}: ${r.dark};`), '}', '')
++  const theme = [...t.roles.map((r) => `  --color-${r.key}: var(--${r.key});`)]
++  const ns = { space: 'spacing', radius: 'radius' }
++  for (const d of t.dimensions) theme.push(`  --${ns[d.group] ?? d.group}-${d.key}: ${px(d.value)};`)
++  for (const f of t.fonts) theme.push(`  --font-${f.key}: ${cssFamily(f.value)};`)
++  for (const x of t.texts) {
++    const v = x.value
++    theme.push(`  --text-${x.key}: ${px(v.fontSize)};`)
++    if (typeof v.lineHeight === 'number') theme.push(`  --text-${x.key}--line-height: ${num(v.lineHeight)};`)
++    if (v.fontWeight !== undefined) theme.push(`  --text-${x.key}--font-weight: ${weight(v.fontWeight)};`)
++    if (v.letterSpacing !== undefined) theme.push(`  --text-${x.key}--letter-spacing: ${px(v.letterSpacing)};`)
++  }
++  for (const s of t.shadows) theme.push(`  --shadow-${s.key}: ${cssShadow(s.value)};`)
++  for (const e of t.eases) theme.push(`  --ease-${e.key}: cubic-bezier(${e.value.map(num).join(', ')});`)
++  for (const d of t.durations) theme.push(`  --duration-${d.key}: ${Math.round(milliseconds(d.value) ?? 0)}ms;`)
++  out.push('@theme inline {', ...theme, '}')
++  return out.join('\n') + '\n'
++}
++
++// ─── Style Dictionary ───────────────────────────────────────────────────────────────────────────────────────────────
++
++const FORMATS = { dart, swift, kotlin, css }
++
++/**
++ * Every file the config's outputs hold, by path from the project's root, from `tokens.json`'s parsed content. Style
++ * Dictionary reads the tokens, resolves every reference in both modes and turns every colour to hex; the formats
++ * above write each stack's file.
++ */
++export async function generate(tree, outputs, { StyleDictionary, version, source = '.jarvis/design/tokens.json' }) {
++  const { tree: both, others } = withModes(tree)
++  const toHex = StyleDictionary.hooks.transforms['color/hex'].transform
++  const hex = (v) => (typeof v === 'string' && v.startsWith('#') ? v.toLowerCase() : toHex({ $value: v, value: v, $type: 'color', type: 'color' }, {}, { usesDtcg: true }))
++  const formats = {}
++  for (const [name, fn] of Object.entries(FORMATS))
++    formats[`jarvis/${name}`] = ({ dictionary, file }) => fn(collect(dictionary.allTokens), { ...file.options, version, source })
++  const platforms = {}
++  for (const [kind, path] of Object.entries(outputs)) {
++    if (kind === 'colorsets') continue
++    if (!FORMATS[kind]) throw new Error(`config.json: « ${kind} » is no output (${[...Object.keys(FORMATS), 'colorsets'].join(', ')})`)
++    platforms[kind] = { transforms: ['jarvis/hex', 'jarvis/shadow-hex'], files: [{ destination: path, format: `jarvis/${kind}`, options: kind === 'kotlin' ? { package: kotlinPackage(path) } : {} }] }
++  }
++  if (outputs.colorsets) platforms.colorsets = { transforms: ['jarvis/hex'], files: [{ destination: 'colorsets', format: 'jarvis/colorsets' }] }
++  formats['jarvis/colorsets'] = ({ dictionary }) => JSON.stringify(colorsets(collect(dictionary.allTokens)))
++  const sd = new StyleDictionary(
++    {
++      tokens: both,
++      usesDtcg: true,
++      log: { verbosity: 'silent', warnings: 'disabled' },
++      hooks: {
++        formats,
++        transforms: {
++          'jarvis/hex': { type: 'value', filter: (t) => t.$type === 'color', transform: (t) => hex(t.$value) },
++          'jarvis/shadow-hex': {
++            type: 'value',
++            transitive: true,
++            filter: (t) => t.$type === 'shadow',
++            transform: (t) => (Array.isArray(t.$value) ? t.$value.map((s) => ({ ...s, color: hex(s.color) })) : { ...t.$value, color: hex(t.$value.color) }),
++          },
++        },
++      },
++      platforms,
++    },
++    { verbosity: 'silent' },
++  )
++  await sd.hasInitialized
++  const files = {}
++  const notes = others.map((m) => `mode « ${m} » is not output: the app has light (the base) and dark`)
++  for (const kind of Object.keys(platforms)) {
++    const [{ output }] = await sd.formatPlatform(kind)
++    if (kind === 'colorsets') for (const [f, body] of Object.entries(JSON.parse(output))) files[join(outputs.colorsets, f)] = body
++    else files[outputs[kind]] = output
++  }
++  const unmoded = collect((await sd.getPlatformTokens(Object.keys(platforms)[0] ?? 'none')).allTokens ?? []).unmoded
++  if (unmoded.length) notes.push(`only colours change with the mode in the app: ${unmoded.join(', ')} keep their light value`)
++  return { files, notes }
++}
++
++// ─── The command ────────────────────────────────────────────────────────────────────────────────────────────────────
++
++const PROJECT = resolve(HERE, '..', '..')
++
++/** Style Dictionary, as this folder's lockfile pins it: installed once in the cache, imported from there. */
++async function loadStyleDictionary(dir) {
++  const lock = readFileSync(join(dir, 'package-lock.json'))
++  const root = process.env.JARVIS_TOKENS_CACHE || join(process.env.XDG_CACHE_HOME || join(homedir(), '.cache'), 'jarvis-tokens')
++  const home = join(root, createHash('sha256').update(lock).digest('hex').slice(0, 16))
++  if (!existsSync(join(home, 'node_modules', 'style-dictionary', 'package.json'))) {
++    mkdirSync(root, { recursive: true })
++    const tmp = mkdtempSync(join(root, 'install-'))
++    for (const f of ['package.json', 'package-lock.json']) copyFileSync(join(dir, f), join(tmp, f))
++    execFileSync('npm', ['ci', '--no-audit', '--no-fund', '--ignore-scripts', '--loglevel=error'], { cwd: tmp, stdio: ['ignore', 'ignore', 'inherit'] })
++    try {
++      renameSync(tmp, home)
++    } catch {
++      rmSync(tmp, { recursive: true, force: true }) // another run installed it meanwhile
++    }
++  }
++  const req = createRequire(join(home, 'package.json'))
++  const version = JSON.parse(readFileSync(join(home, 'node_modules', 'style-dictionary', 'package.json'), 'utf8')).version
++  return { StyleDictionary: (await import(pathToFileURL(req.resolve('style-dictionary')).href)).default, version }
++}
++
++function readConfig(dir) {
++  const file = join(dir, 'config.json')
++  if (!existsSync(file)) throw new Error(`${file}: missing — run \`node <design-tokens skill>/generator/tokens.mjs init <project> --dart …\``)
++  const config = JSON.parse(readFileSync(file, 'utf8'))
++  if (!isObject(config.outputs) || !Object.keys(config.outputs).length) throw new Error(`${file}: no "outputs"`)
++  if (config.outputs.colorsets && !config.outputs.swift) throw new Error(`${file}: "colorsets" without "swift": nothing reads them`)
++  return { tokens: config.tokens ?? '.jarvis/design/tokens.json', outputs: config.outputs }
++}
++
++/** Every file under a folder, by path from `root`. */
++const filesUnder = (root, dir) => (existsSync(join(root, dir)) ? readdirSync(join(root, dir), { recursive: true }).map((f) => join(dir, String(f))).filter((f) => statSync(join(root, f)).isFile()) : [])
++
++async function run(check) {
++  const config = readConfig(HERE)
++  const { StyleDictionary, version } = await loadStyleDictionary(HERE)
++  const tree = JSON.parse(readFileSync(join(PROJECT, config.tokens), 'utf8'))
++  const { files, notes } = await generate(tree, config.outputs, { StyleDictionary, version, source: config.tokens })
++  for (const n of notes) console.log(`· ${n}`)
++  const stale = config.outputs.colorsets ? filesUnder(PROJECT, config.outputs.colorsets).filter((f) => !(f in files) && !f.endsWith('.DS_Store')) : []
++  if (check) {
++    const differ = Object.entries(files).filter(([f, body]) => !existsSync(join(PROJECT, f)) || readFileSync(join(PROJECT, f), 'utf8') !== body).map(([f]) => f)
++    for (const f of [...differ, ...stale]) console.log(`✗ ${f} is not what ${config.tokens} gives: regenerate it with \`node tool/tokens/tokens.mjs\`, never by hand`)
++    console.log(differ.length + stale.length ? `${differ.length + stale.length} file(s) out of date` : `✓ the theme is the tokens' (${Object.keys(files).length} files)`)
++    return differ.length + stale.length ? 1 : 0
++  }
++  for (const f of stale) rmSync(join(PROJECT, f))
++  for (const [f, body] of Object.entries(files)) {
++    mkdirSync(dirname(join(PROJECT, f)), { recursive: true })
++    writeFileSync(join(PROJECT, f), body)
++  }
++  console.log(`✓ ${Object.keys(files).length} files generated from ${config.tokens}: ${Object.values(config.outputs).join(', ')}`)
++  return 0
++}
++
++/** Copies the generator into `<project>/tool/tokens/`, writes its config, generates. */
++async function init(project, args) {
++  const dir = join(project, 'tool', 'tokens')
++  mkdirSync(dir, { recursive: true })
++  for (const f of SHIPPED) copyFileSync(join(HERE, f), join(dir, f))
++  const outputs = {}
++  for (let i = 0; i < args.length; i += 2) {
++    const kind = args[i].replace(/^--/, '')
++    if (!args[i].startsWith('--') || !args[i + 1]) throw new Error(`init: « ${args[i]} » — give each output as --<kind> <path>`)
++    outputs[kind] = relative(project, resolve(project, args[i + 1])).split(sep).join('/')
++  }
++  const file = join(dir, 'config.json')
++  const before = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {}
++  const config = { tokens: before.tokens ?? '.jarvis/design/tokens.json', outputs: Object.keys(outputs).length ? outputs : before.outputs }
++  if (!config.outputs) throw new Error('init: no output given (--dart, --swift with --colorsets, --kotlin, --css)')
++  writeFileSync(file, JSON.stringify(config, null, 2) + '\n')
++  execFileSync(process.execPath, [join(dir, 'tokens.mjs')], { cwd: project, stdio: 'inherit' })
++}
++
++if (process.argv[1] && realpathSync(resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url))) {
++  const [cmd, ...rest] = process.argv.slice(2)
++  try {
++    if (cmd === 'init') await init(resolve(rest[0] ?? '.'), rest.slice(1))
++    else process.exitCode = await run(cmd === '--check')
++  } catch (e) {
++    console.log(`✗ ${e.message}`)
++    process.exitCode = 1
++  }
++}
