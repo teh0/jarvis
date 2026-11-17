@@ -31,7 +31,16 @@ let freshStarted = -1
  * A fresh discussion's first words to send (a remake's `@copycat`), with the key of the session they go to: kept out of
  * the screen, which is mounted again as its channel once the session exists, and sent once its thread is drawn.
  */
-let firstWords: { key: string; text: string } | null = null
+let firstWords: { key: string; text: string; images: Image[] } | null = null
+
+type Image = { mediaType: string; data: string }
+/** The images of a fresh discussion's first words, by its request's number: too heavy for the place, which is kept. */
+const firstImages = new Map<number, Image[]>()
+
+/** Joins images to the first words of the fresh discussion `n` (a project's overview, sending from its own box). */
+export function handFirstImages(n: number, images: Image[]): void {
+  if (images.length > 0) firstImages.set(n, images)
+}
 
 /**
  * A discussion or a mission, in its desktop window (langage.md, 'The desktop'): the discussion's session, its
@@ -66,10 +75,12 @@ export default function Conversation({
     const path = project.path
     if (target?.fresh && target.n !== freshStarted) {
       freshStarted = target.n
+      const images = firstImages.get(target.n) ?? []
+      firstImages.delete(target.n)
       void window.atelier.newDiscussion(path).then(() =>
         window.atelier.startProjectSession(path, 'discussion').then((r) => {
           done(r)
-          if (r.ok && target.send && target.draft) firstWords = { key: r.key, text: target.draft }
+          if (r.ok && target.send && (target.draft || images.length > 0)) firstWords = { key: r.key, text: target.draft ?? '', images }
         }),
       )
     }
@@ -93,9 +104,9 @@ export default function Conversation({
   useEffect(() => {
     // Sent once its thread is drawn, as if typed: the thread shows it as the person's, from the first instant.
     if (!firstWords || !d?.alive || d.key !== firstWords.key) return
-    const { text } = firstWords
+    const { text, images } = firstWords
     firstWords = null
-    void window.atelier.chat.send(d.key, text)
+    void window.atelier.chat.send(d.key, text, images)
   }, [d])
 
   // The links it gives open in a browser window of the desktop.

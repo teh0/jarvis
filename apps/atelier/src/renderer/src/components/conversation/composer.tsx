@@ -38,9 +38,17 @@ export function Composer({
   quote = '',
   onQuote,
   attach,
+  write,
+  placeholder,
+  className,
 }: {
   /** filled with how it joins files, for a drop anywhere on its pane (`DropOverlay`) */
   attach?: React.RefObject<((files: File[]) => void) | null>
+  /** filled with how words are written in it from outside (a suggestion under it), the caret after them */
+  write?: React.RefObject<((text: string) => void) | null>
+  /** its own invitation, in place of the channel's */
+  placeholder?: string
+  className?: string
   /** the channel's name, in the placeholder */
   channel?: string
   /** a passage quoted, sent at the head of the next message */
@@ -216,13 +224,26 @@ export function Composer({
       attach.current = null
     }
   })
+  useEffect(() => {
+    if (!write) return
+    write.current = (words) => {
+      setText(words)
+      requestAnimationFrame(() => {
+        box.current?.focus()
+        box.current?.setSelectionRange(words.length, words.length)
+      })
+    }
+    return () => {
+      write.current = null
+    }
+  })
 
   // What's joined, on one row above the words: the files as labels, the images as thumbnails (composerAttachments.tsx).
   const attached = (images.length > 0 || files.length > 0) && (
     <Attached files={files} images={images} onRemoveFile={(path) => setFiles((x) => x.filter((y) => y.path !== path))} onRemoveImage={dropImage} onEnlarge={(k) => large(images.map((x) => x.url), k)} />
   )
   return (
-    <div className="flex shrink-0 flex-col gap-1 px-4 pb-4">
+    <div className={cn('flex shrink-0 flex-col gap-1 px-4 pb-4', className)}>
       <MediaViewer items={enlarged?.items ?? []} index={enlarged?.index ?? null} onIndex={(index) => setEnlarged((e) => (e && index !== null ? { ...e, index } : null))} />
       {offer && (
         <div className="anim-appear flex items-center gap-2 rounded-control border border-warning/50 bg-warning/12 px-2 py-1.5 text-xs">
@@ -318,7 +339,7 @@ export function Composer({
                 }
                 if (e.key === 'Escape' && busy) onStop()
               }}
-              placeholder={asking ? t('chatView.placeholderAsk') : channel ? t('conversation.placeholder', { channel: clip(channel, 48) }) : t('chatView.placeholder')}
+              placeholder={asking ? t('chatView.placeholderAsk') : (placeholder ?? (channel ? t('conversation.placeholder', { channel: clip(channel, 48) }) : t('chatView.placeholder')))}
               className="block max-h-60 min-h-10 min-w-48 flex-1 basis-48 px-1.5 py-2 text-md text-default placeholder:truncate placeholder:text-muted"
             />
             <span className="ml-auto flex h-10 shrink-0 items-center gap-1">
