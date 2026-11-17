@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=1600, height=1000">
 <title>Charte — Typographie</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500;600;700&family=Archivo:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="../../design-tokens/templates/tokens.css">
 <link rel="stylesheet" href="brand.css">
+<link rel="stylesheet" href="../../design-tokens/templates/tokens.css">
 <style>
 .right { display: grid; grid-template-rows: auto 1fr; row-gap: 26px; min-height: 0; }
 .faces { display: grid; grid-template-columns: 1fr 1fr; column-gap: 40px; padding-bottom: 46px; }
@@ -25,6 +25,9 @@
 .low { display: grid; grid-template-columns: 1fr 400px; column-gap: 40px; min-height: 0; }
 /* The scale: each style of tokens.json with its real words; its measures printed from tokens.css. */
 .scale { border-top: 1px solid var(--board-rule); }
+.noscale { display: none; border-top: 1px solid var(--board-rule); padding-top: 12px; color: var(--board-grey); }
+.unscaled .scale { display: none; }
+.unscaled .noscale { display: block; }
 .ts { display: grid; grid-template-columns: 130px 1fr; column-gap: 20px; align-items: baseline; padding: 12px 0; border-bottom: 1px solid var(--board-rule); }
 .ts .k { font: 400 11px/1.4 var(--board-mono); color: var(--board-grey); }
 .ts .k b { display: block; font: 600 12px/1.4 var(--board-sans); color: var(--board-ink); }
@@ -87,7 +90,9 @@
 
     <div class="low">
       <!-- SLOT scale: the six text styles of tokens.json, each with words from the product. data-t names the
-           style: its size / line height are printed from tokens.css. -->
+           style: its size / line height are printed from tokens.css. The scale is the tokens': until they have
+           it, the page shows the .noscale line in its place. -->
+      <p class="noscale">L'échelle des tailles vient avec les tokens : cette page la montre dès qu'ils l'ont posée.</p>
       <div class="scale">
         <div class="ts"><span class="k" data-t="display"><b>Display</b></span><span class="t-display">Refuge de l'Alpe</span></div>
         <div class="ts"><span class="k" data-t="title"><b>Title</b></span><span class="t-title">Samedi 20 juin, 2 personnes</span></div>
@@ -111,9 +116,10 @@
 </main>
 
 <script>
-// Each style's measures printed from tokens.css.
+// Each style's measures printed from tokens.css; no text style yet (the brand comes before the tokens): the line.
 const css = getComputedStyle(document.documentElement);
 const v = (n) => css.getPropertyValue(n).trim();
+if (!v('--text-body-font-size')) document.body.classList.add('unscaled');
 document.querySelectorAll('[data-t]').forEach((el) => {
   const t = el.dataset.t;
   el.insertAdjacentText('beforeend', `${v(`--text-${t}-font-size`)} / ${v(`--text-${t}-line-height`)} · ${v(`--text-${t}-font-weight`)}`);

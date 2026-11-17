@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=1600, height=1000">
 <title>Charte — Icônes, panneau, grille</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500;600;700&family=Archivo:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="../../design-tokens/templates/tokens.css">
 <link rel="stylesheet" href="brand.css">
+<link rel="stylesheet" href="../../design-tokens/templates/tokens.css">
 <style>
 .right { display: grid; grid-template-columns: 1fr 1fr 330px; column-gap: 40px; min-height: 0; }
 .col { display: flex; flex-direction: column; min-height: 0; border-top: 1px solid var(--board-ink); padding-top: 12px; }
@@ -42,13 +42,13 @@ svg.i { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round
 .scr .hero { height: 300px; }
 .scr .hero img { width: 100%; height: 100%; object-fit: cover; }
 .scr .body { padding: 20px 20px 0; }
-.scr .over { font-family: var(--text-caption-font-family); font-size: var(--text-caption-font-size); color: var(--color-muted-foreground); }
-.scr h2 { font-family: var(--text-display-font-family); font-size: 44px; font-weight: 700; line-height: .95; margin-top: 8px; }
+.scr .over { font-family: var(--font-body); font-size: var(--text-caption-font-size, 12px); color: var(--color-muted-foreground); }
+.scr h2 { font-family: var(--font-display); font-size: 44px; font-weight: 700; line-height: .95; margin-top: 8px; }
 .scr .facts { display: flex; align-items: center; gap: 12px; margin-top: 16px; font-size: 15px; }
 .scr .alt { font: 700 26px/1 var(--font-display); }
 .scr .row { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--color-border); font-size: 15px; }
 .scr .rows { margin-top: 16px; border-top: 1px solid var(--color-border); }
-.scr .cta { position: absolute; left: 20px; right: 20px; bottom: 40px; height: 54px; background: var(--color-primary); color: var(--color-primary-foreground); border-radius: var(--radius-md); display: flex; align-items: center; justify-content: space-between; padding: 0 18px; font: 700 17px/1 var(--font-body); }
+.scr .cta { position: absolute; left: 20px; right: 20px; bottom: 40px; height: 54px; background: var(--color-primary); color: var(--color-primary-foreground); border-radius: var(--radius-md, 4px); display: flex; align-items: center; justify-content: space-between; padding: 0 18px; font: 700 17px/1 var(--font-body); }
 .overlay { position: absolute; inset: 0; pointer-events: none; display: grid; grid-template-columns: repeat(4, 1fr); column-gap: 16px; padding: 0 20px; background: repeating-linear-gradient(to bottom, transparent 0 7px, color-mix(in srgb, var(--color-accent) 12%, transparent) 7px 8px); }
 .overlay i { background: color-mix(in srgb, var(--color-destructive) 6%, transparent); box-shadow: inset 1px 0 0 color-mix(in srgb, var(--color-destructive) 40%, transparent), inset -1px 0 0 color-mix(in srgb, var(--color-destructive) 40%, transparent); }
 .specs { margin-top: 14px; display: grid; row-gap: 4px; }

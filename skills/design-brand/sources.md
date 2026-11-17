@@ -19,7 +19,7 @@ images. What brand guides by professionals do, what the template takes from each
   Dropbox's [guide](https://brand.dropbox.com/voice-and-tone) gives only positive examples: not enough to judge.
 - **Colour with its share and its role.** Guides give proportions and roles, not only swatches
   ([Dropbox colour](https://brand.dropbox.com/color): core, accents, greys). Taken: the proportion strip (already the
-  directions'), the token role of each colour, contrast computed rather than claimed.
+  directions'), each colour's token and its use, contrast computed rather than claimed.
 - **Photography by do and don't on real pictures.** Tourism guides name the category's clichés: staged poses,
   extreme angles, artificial colour, no sense of place ([Yukon](https://guide.yukon.ca/en/content/brand-standard/photography-guidelines),
   [Colorado](https://oedit.colorado.gov/sites/coedit/files/2020-12/colorado_tourism_office_photo_guidelines.pdf)).

@@ -1,54 +1,25 @@
 Subject: docs: la charte de l'agence, et le design repris d'elle
 diff --git a/.jarvis/design/canvas.json b/.jarvis/design/canvas.json
-index 9764ea1..bcbb403 100644
+index 2f5760b..dbdaeac 100644
 --- a/.jarvis/design/canvas.json
 +++ b/.jarvis/design/canvas.json
-@@ -1,10 +1,34 @@
+@@ -1,9 +1,9 @@
  {
    "sections": [
--    { "title": "Le logo", "deliverable": "logo", "frames": [{ "file": "logo/logo.html", "title": "Le logo et ses règles" }] },
--    { "title": "Fondations", "deliverable": "tokens", "frames": [{ "file": "tokens.json", "title": "Tokens" }] }
-+    {
-+      "title": "Le logo",
-+      "deliverable": "logo",
-+      "frames": [
-+        {
-+          "file": "logo/logo.html",
-+          "title": "Le logo et ses règles"
-+        }
-+      ]
-+    },
-+    {
-+      "title": "Fondations",
-+      "deliverable": "tokens",
-+      "frames": [
-+        {
-+          "file": "tokens.json",
-+          "title": "Tokens"
-+        }
-+      ]
-+    }
+-    { "title": "La piste choisie", "deliverable": "directions", "frames": [{ "file": "directions/liste-papier/tokens.json", "title": "Liste papier — ses tokens" }] },
+     { "title": "Le logo", "deliverable": "logo", "frames": [{ "file": "logo/logo.html", "title": "Le logo et ses règles" }] }
    ],
    "deliverables": {
--    "moodboard": { "status": "skipped", "why": "Fait en discussion, pas gardé en planche" },
--    "directions": { "status": "skipped", "why": "Choisie en discussion : « Liste papier », écrite dans design.md" }
-+    "moodboard": {
-+      "status": "skipped",
-+      "why": "La charte de l'agence décide déjà"
-+    },
-+    "directions": {
-+      "status": "skipped",
-+      "why": "La charte de l'agence décide déjà"
-+    }
+-    "moodboard": { "status": "skipped", "why": "Fait en discussion, pas gardé en planche" }
++    "moodboard": { "status": "skipped", "why": "La charte de l'agence décide déjà" },
++    "directions": { "status": "skipped", "why": "La charte de l'agence décide déjà" }
    }
--}
-+}
-\ No newline at end of file
+ }
 diff --git a/.jarvis/design/design.md b/.jarvis/design/design.md
-index fa7cfb5..4b7a1e6 100644
+index b84f570..7c95e5c 100644
 --- a/.jarvis/design/design.md
 +++ b/.jarvis/design/design.md
-@@ -3,27 +3,24 @@
+@@ -3,22 +3,19 @@
  ## Le ressenti
  
  Une liste papier qu'on coche d'un trait : nette, rapide, calme. Rien qui gamifie : ni badge, ni confetti, ni mascotte.
@@ -57,10 +28,10 @@ index fa7cfb5..4b7a1e6 100644
  
  ## La direction
  
--« Liste papier », choisie parmi trois en discussion : fond papier blanc, encre presque noire, un seul
--bleu stylo pour l'action et la coche, le jaune surligneur seulement derrière la date du jour, le rouge pour le
--retard. Schibsted Grotesk pour les titres et la date du jour, Inter pour le reste. Choisie par la personne : « c'est
--le carnet ».
+-« Liste papier », choisie parmi trois en discussion (`directions/liste-papier/`, ses tokens dans `tokens.json`) :
+-fond papier blanc, encre presque noire, un seul bleu stylo pour l'action et la coche, le jaune surligneur seulement
+-derrière la date du jour, le rouge pour le retard. Schibsted Grotesk pour les titres et la date du jour, Inter pour le
+-reste. Choisie par la personne : « c'est le carnet ».
 +Celle de la charte de l'agence (`docs/marque/charte-coche.md`, v1.2), gardée telle quelle : fond papier blanc,
 +encre, un seul bleu stylo pour l'action et la coche, le surligneur seulement derrière la date du jour, le rouge pour
 +le retard ; Schibsted Grotesk et Inter. Pas de moodboard ni de pistes : la charte décide.
@@ -71,18 +42,597 @@ index fa7cfb5..4b7a1e6 100644
 -`logo/logo.html`). Choisi par la personne parmi trois pistes.
 +`logo/logo.html`). Celui de la charte, repris de son fichier `docs/marque/coche-logo.svg`.
  
- ## Les tokens
- 
--`tokens.json`, tirés de la direction ; contrastes AA vérifiés dans les deux modes ; thème du code généré
-+`tokens.json`, tirés de la charte (le mode sombre ajouté, validé par la personne) ; contrastes AA vérifiés dans les deux modes ; thème du code généré
- (`theme/colors.ts`). Validés par la personne.
- 
  ## Set aside
  
 -- La piste « Agenda » (serif, crème) : trop proche du style des carnets de luxe, pas de Coche.
 -- La piste « Néon » (sombre, vert vif) : le côté app de productivité gamifiée, refusé.
 -- Le moodboard : fait en discussion, pas gardé en planche.
 +- Le moodboard et les pistes : la charte de l'agence décide déjà.
+diff --git a/.jarvis/design/directions/liste-papier/tokens.css b/.jarvis/design/directions/liste-papier/tokens.css
+deleted file mode 100644
+index 52eaf70..0000000
+--- a/.jarvis/design/directions/liste-papier/tokens.css
++++ /dev/null
+@@ -1,121 +0,0 @@
+-/* Generated from tokens.json (DTCG). */
+-:root {
+-  --palette-encre-50: #f5f5f4;
+-  --palette-encre-100: #ebebea;
+-  --palette-encre-200: #d6d6d4;
+-  --palette-encre-300: #b8b8b5;
+-  --palette-encre-400: #8f8f8b;
+-  --palette-encre-500: #6d6d69;
+-  --palette-encre-600: #52524f;
+-  --palette-encre-700: #3d3d3a;
+-  --palette-encre-800: #292927;
+-  --palette-encre-900: #1a1a19;
+-  --palette-encre-950: #111110;
+-  --palette-surligneur-300: #fff08a;
+-  --palette-surligneur-400: #ffe14d;
+-  --palette-surligneur-500: #f2cc00;
+-  --palette-surligneur-700: #7a6600;
+-  --palette-rouge-500: #d93025;
+-  --palette-rouge-600: #b3261e;
+-  --palette-stylo-300: #9db4f5;
+-  --palette-stylo-500: #1f4fd8;
+-  --palette-stylo-700: #163a9e;
+-  --palette-vert-500: #1e8e4f;
+-  --palette-papier: #ffffff;
+-  --color-background: var(--palette-papier);
+-  --color-foreground: var(--palette-encre-950);
+-  --color-card: var(--palette-encre-50);
+-  --color-card-foreground: var(--palette-encre-950);
+-  --color-muted: var(--palette-encre-100);
+-  --color-muted-foreground: var(--palette-encre-600);
+-  --color-primary: var(--palette-stylo-500);
+-  --color-primary-foreground: var(--palette-papier);
+-  --color-secondary: var(--palette-encre-950);
+-  --color-secondary-foreground: var(--palette-papier);
+-  --color-accent: var(--palette-surligneur-400);
+-  --color-accent-foreground: var(--palette-encre-950);
+-  --color-destructive: var(--palette-rouge-500);
+-  --color-destructive-foreground: var(--palette-papier);
+-  --color-success: var(--palette-vert-500);
+-  --color-success-foreground: var(--palette-papier);
+-  --color-warning: var(--palette-surligneur-500);
+-  --color-warning-foreground: var(--palette-encre-950);
+-  --color-border: var(--palette-encre-200);
+-  --color-input: var(--palette-encre-300);
+-  --color-ring: var(--palette-stylo-500);
+-  --font-display: "Schibsted Grotesk", "Helvetica Neue", Arial, sans-serif;
+-  --font-body: Inter, "Helvetica Neue", Arial, sans-serif;
+-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+-  --text-display-font-family: var(--font-display);
+-  --text-display-font-size: 56px;
+-  --text-display-font-weight: 700;
+-  --text-display-line-height: 0.95;
+-  --text-display-letter-spacing: -0.01em;
+-  --text-title-font-family: var(--font-display);
+-  --text-title-font-size: 30px;
+-  --text-title-font-weight: 700;
+-  --text-title-line-height: 1.05;
+-  --text-title-letter-spacing: 0em;
+-  --text-heading-font-family: var(--font-body);
+-  --text-heading-font-size: 18px;
+-  --text-heading-font-weight: 600;
+-  --text-heading-line-height: 1.25;
+-  --text-heading-letter-spacing: -0.005em;
+-  --text-body-font-family: var(--font-body);
+-  --text-body-font-size: 16px;
+-  --text-body-font-weight: 400;
+-  --text-body-line-height: 1.45;
+-  --text-body-letter-spacing: 0em;
+-  --text-label-font-family: var(--font-body);
+-  --text-label-font-size: 14px;
+-  --text-label-font-weight: 600;
+-  --text-label-line-height: 1.2;
+-  --text-label-letter-spacing: 0.01em;
+-  --text-caption-font-family: var(--font-body);
+-  --text-caption-font-size: 12px;
+-  --text-caption-font-weight: 500;
+-  --text-caption-line-height: 1.35;
+-  --text-caption-letter-spacing: 0.01em;
+-  --space-1: 4px;
+-  --space-2: 8px;
+-  --space-3: 12px;
+-  --space-4: 16px;
+-  --space-5: 20px;
+-  --space-6: 24px;
+-  --space-8: 32px;
+-  --space-10: 40px;
+-  --space-12: 48px;
+-  --space-16: 64px;
+-  --radius-none: 0px;
+-  --radius-sm: 2px;
+-  --radius-md: 4px;
+-  --radius-lg: 8px;
+-  --radius-pill: 999px;
+-  --shadow-sm: 0px 1px 2px 0px #0d0e1014;
+-  --shadow-md: 0px 8px 24px -8px #0d0e1038;
+-  --shadow-overlay: 0px 24px 48px -12px #0d0e1059;
+-  --duration-fast: 120ms;
+-  --duration-base: 200ms;
+-  --duration-slow: 320ms;
+-  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+-  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+-}
+-
+-[data-mode="dark"] {
+-  --color-background: var(--palette-encre-950);
+-  --color-foreground: var(--palette-papier);
+-  --color-card: var(--palette-encre-900);
+-  --color-card-foreground: var(--palette-papier);
+-  --color-muted: var(--palette-encre-800);
+-  --color-muted-foreground: var(--palette-encre-400);
+-  --color-primary: var(--palette-stylo-300);
+-  --color-primary-foreground: var(--palette-encre-950);
+-  --color-secondary: var(--palette-papier);
+-  --color-secondary-foreground: var(--palette-encre-950);
+-  --color-accent: var(--palette-surligneur-400);
+-  --color-accent-foreground: var(--palette-encre-950);
+-  --color-destructive: var(--palette-rouge-500);
+-  --color-border: var(--palette-encre-800);
+-  --color-input: var(--palette-encre-700);
+-  --color-ring: var(--palette-stylo-300);
+-}
+diff --git a/.jarvis/design/directions/liste-papier/tokens.json b/.jarvis/design/directions/liste-papier/tokens.json
+deleted file mode 100644
+index 38dc48a..0000000
+--- a/.jarvis/design/directions/liste-papier/tokens.json
++++ /dev/null
+@@ -1,439 +0,0 @@
+-{
+-  "$description": "The direction « Liste papier »'s own tokens, drawn for its key screen. Raw palette first, then roles; dark mode in $extensions.mode.",
+-  "palette": {
+-    "$type": "color",
+-    "encre": {
+-      "50": {
+-        "$value": "#f5f5f4"
+-      },
+-      "100": {
+-        "$value": "#ebebea"
+-      },
+-      "200": {
+-        "$value": "#d6d6d4"
+-      },
+-      "300": {
+-        "$value": "#b8b8b5"
+-      },
+-      "400": {
+-        "$value": "#8f8f8b"
+-      },
+-      "500": {
+-        "$value": "#6d6d69"
+-      },
+-      "600": {
+-        "$value": "#52524f"
+-      },
+-      "700": {
+-        "$value": "#3d3d3a"
+-      },
+-      "800": {
+-        "$value": "#292927"
+-      },
+-      "900": {
+-        "$value": "#1a1a19"
+-      },
+-      "950": {
+-        "$value": "#111110"
+-      }
+-    },
+-    "surligneur": {
+-      "300": {
+-        "$value": "#fff08a"
+-      },
+-      "400": {
+-        "$value": "#ffe14d"
+-      },
+-      "500": {
+-        "$value": "#f2cc00"
+-      },
+-      "700": {
+-        "$value": "#7a6600"
+-      }
+-    },
+-    "rouge": {
+-      "500": {
+-        "$value": "#d93025"
+-      },
+-      "600": {
+-        "$value": "#b3261e"
+-      }
+-    },
+-    "stylo": {
+-      "300": {
+-        "$value": "#9db4f5"
+-      },
+-      "500": {
+-        "$value": "#1f4fd8"
+-      },
+-      "700": {
+-        "$value": "#163a9e"
+-      }
+-    },
+-    "vert": {
+-      "500": {
+-        "$value": "#1e8e4f"
+-      }
+-    },
+-    "papier": {
+-      "$value": "#ffffff"
+-    }
+-  },
+-  "color": {
+-    "$type": "color",
+-    "background": {
+-      "$value": "{palette.papier}",
+-      "$description": "The page.",
+-      "$extensions": {
+-        "mode": {
+-          "dark": "{palette.encre.950}"
+-        }
+-      }
+-    },
+-    "foreground": {
+-      "$value": "{palette.encre.950}",
+-      "$description": "Text on the page.",
+-      "$extensions": {
+-        "mode": {
+-          "dark": "{palette.papier}"
+-        }
+-      }
+-    },
+-    "card": {
+-      "$value": "{palette.encre.50}",
+-      "$description": "A raised surface: a list, the add sheet.",
+-      "$extensions": {
+-        "mode": {
+-          "dark": "{palette.encre.900}"
+-        }
+-      }
+-    },
+-    "card-foreground": {
+-      "$value": "{palette.encre.950}",
+-      "$extensions": {
+-        "mode": {
+-          "dark": "{palette.papier}"
+-        }
+-      }
+-    },
+-    "muted": {
+-      "$value": "{palette.encre.100}",
+-      "$description": "Quiet fills: a disabled field, a track.",
+-      "$extensions": {
+-        "mode": {
+-          "dark": "{palette.encre.800}"
+-        }
+-      }
+-    },
+-    "muted-foreground": {
+-      "$value": "{palette.encre.600}",
+-      "$description": "Secondary text: a list's name, the hour under a task.",
+-      "$extensions": {
+-        "mode": {
+-          "dark": "{palette.encre.400}"
+-        }
+-      }
+-    },
+-    "primary": {
+-      "$value": "{palette.stylo.500}",
+-      "$description": "The one action of a screen and the tick: the ballpoint blue.",
+-      "$extensions": {
+-        "mode": {
+-          "dark": "{palette.stylo.300}"
+-        }
+-      }
+-    },
+-    "primary-foreground": {
+-      "$value": "{palette.papier}",
+-      "$extensions": {
+-        "mode": {
+-          "dark": "{palette.encre.950}"
+-        }
+-      }
+-    },
+-    "secondary": {
+-      "$value": "{palette.encre.950}",
+-      "$description": "The second action, solid.",
+-      "$extensions": {
+-        "mode": {
+-          "dark": "{palette.papier}"
+-        }
+-      }
+-    },
+-    "secondary-foreground": {
+-      "$value": "{palette.papier}",
+-      "$extensions": {
+-        "mode": {
+-          "dark": "{palette.encre.950}"
+-        }
+-      }
+-    },
+-    "accent": {
+-      "$value": "{palette.surligneur.400}",
+-      "$description": "Today's highlight behind a date, never text, never a button: the highlighter yellow.",
+-      "$extensions": {
+-        "mode": {
+-          "dark": "{palette.surligneur.400}"
+-        }
+-      }
+-    },
+-    "accent-foreground": {
+-      "$value": "{palette.encre.950}",
+-      "$extensions": {
+-        "mode": {
+-          "dark": "{palette.encre.950}"
+-        }
+-      }
+-    },
+-    "destructive": {
+-      "$value": "{palette.rouge.500}",
+-      "$description": "Late, delete.",
+-      "$extensions": {
+-        "mode": {
+-          "dark": "{palette.rouge.500}"
+-        }
+-      }
+-    },
+-    "destructive-foreground": {
+-      "$value": "{palette.papier}"
+-    },
+-    "success": {
+-      "$value": "{palette.vert.500}",
+-      "$description": "Done."
+-    },
+-    "success-foreground": {
+-      "$value": "{palette.papier}"
+-    },
+-    "warning": {
+-      "$value": "{palette.surligneur.500}",
+-      "$description": "Due soon."
+-    },
+-    "warning-foreground": {
+-      "$value": "{palette.encre.950}"
+-    },
+-    "border": {
+-      "$value": "{palette.encre.200}",
+-      "$description": "Hairlines between rows.",
+-      "$extensions": {
+-        "mode": {
+-          "dark": "{palette.encre.800}"
+-        }
+-      }
+-    },
+-    "input": {
+-      "$value": "{palette.encre.300}",
+-      "$description": "A field's edge.",
+-      "$extensions": {
+-        "mode": {
+-          "dark": "{palette.encre.700}"
+-        }
+-      }
+-    },
+-    "ring": {
+-      "$value": "{palette.stylo.500}",
+-      "$description": "Focus.",
+-      "$extensions": {
+-        "mode": {
+-          "dark": "{palette.stylo.300}"
+-        }
+-      }
+-    }
+-  },
+-  "font": {
+-    "$type": "fontFamily",
+-    "display": {
+-      "$value": [
+-        "Schibsted Grotesk",
+-        "Helvetica Neue",
+-        "Arial",
+-        "sans-serif"
+-      ],
+-      "$description": "The wordmark, titles, today's date."
+-    },
+-    "body": {
+-      "$value": [
+-        "Inter",
+-        "Helvetica Neue",
+-        "Arial",
+-        "sans-serif"
+-      ]
+-    },
+-    "mono": {
+-      "$value": [
+-        "JetBrains Mono",
+-        "ui-monospace",
+-        "monospace"
+-      ],
+-      "$description": "Never on screen; code only."
+-    }
+-  },
+-  "text": {
+-    "$type": "typography",
+-    "display": {
+-      "$value": {
+-        "fontFamily": "{font.display}",
+-        "fontSize": "56px",
+-        "fontWeight": 700,
+-        "lineHeight": 0.95,
+-        "letterSpacing": "-0.01em"
+-      }
+-    },
+-    "title": {
+-      "$value": {
+-        "fontFamily": "{font.display}",
+-        "fontSize": "30px",
+-        "fontWeight": 700,
+-        "lineHeight": 1.05,
+-        "letterSpacing": "0em"
+-      }
+-    },
+-    "heading": {
+-      "$value": {
+-        "fontFamily": "{font.body}",
+-        "fontSize": "18px",
+-        "fontWeight": 600,
+-        "lineHeight": 1.25,
+-        "letterSpacing": "-0.005em"
+-      }
+-    },
+-    "body": {
+-      "$value": {
+-        "fontFamily": "{font.body}",
+-        "fontSize": "16px",
+-        "fontWeight": 400,
+-        "lineHeight": 1.45,
+-        "letterSpacing": "0em"
+-      }
+-    },
+-    "label": {
+-      "$value": {
+-        "fontFamily": "{font.body}",
+-        "fontSize": "14px",
+-        "fontWeight": 600,
+-        "lineHeight": 1.2,
+-        "letterSpacing": "0.01em"
+-      }
+-    },
+-    "caption": {
+-      "$value": {
+-        "fontFamily": "{font.body}",
+-        "fontSize": "12px",
+-        "fontWeight": 500,
+-        "lineHeight": 1.35,
+-        "letterSpacing": "0.01em"
+-      }
+-    }
+-  },
+-  "space": {
+-    "$type": "dimension",
+-    "1": {
+-      "$value": "4px"
+-    },
+-    "2": {
+-      "$value": "8px"
+-    },
+-    "3": {
+-      "$value": "12px"
+-    },
+-    "4": {
+-      "$value": "16px"
+-    },
+-    "5": {
+-      "$value": "20px"
+-    },
+-    "6": {
+-      "$value": "24px"
+-    },
+-    "8": {
+-      "$value": "32px"
+-    },
+-    "10": {
+-      "$value": "40px"
+-    },
+-    "12": {
+-      "$value": "48px"
+-    },
+-    "16": {
+-      "$value": "64px"
+-    }
+-  },
+-  "radius": {
+-    "$type": "dimension",
+-    "none": {
+-      "$value": "0px"
+-    },
+-    "sm": {
+-      "$value": "2px"
+-    },
+-    "md": {
+-      "$value": "4px"
+-    },
+-    "lg": {
+-      "$value": "8px"
+-    },
+-    "pill": {
+-      "$value": "999px"
+-    }
+-  },
+-  "shadow": {
+-    "$type": "shadow",
+-    "sm": {
+-      "$value": {
+-        "offsetX": "0px",
+-        "offsetY": "1px",
+-        "blur": "2px",
+-        "spread": "0px",
+-        "color": "#0d0e1014"
+-      }
+-    },
+-    "md": {
+-      "$value": {
+-        "offsetX": "0px",
+-        "offsetY": "8px",
+-        "blur": "24px",
+-        "spread": "-8px",
+-        "color": "#0d0e1038"
+-      }
+-    },
+-    "overlay": {
+-      "$value": {
+-        "offsetX": "0px",
+-        "offsetY": "24px",
+-        "blur": "48px",
+-        "spread": "-12px",
+-        "color": "#0d0e1059"
+-      }
+-    }
+-  },
+-  "duration": {
+-    "$type": "duration",
+-    "fast": {
+-      "$value": "120ms"
+-    },
+-    "base": {
+-      "$value": "200ms"
+-    },
+-    "slow": {
+-      "$value": "320ms"
+-    }
+-  },
+-  "ease": {
+-    "$type": "cubicBezier",
+-    "standard": {
+-      "$value": [
+-        0.2,
+-        0,
+-        0,
+-        1
+-      ]
+-    },
+-    "exit": {
+-      "$value": [
+-        0.4,
+-        0,
+-        1,
+-        1
+-      ]
+-    }
+-  }
+-}
+diff --git a/.jarvis/design/logo/logo.html b/.jarvis/design/logo/logo.html
+index 7bc12d8..7eaa2dc 100644
+--- a/.jarvis/design/logo/logo.html
++++ b/.jarvis/design/logo/logo.html
+@@ -6,7 +6,7 @@
+ <title>Logo — Coche</title>
+ <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@700&display=swap">
+ <style>
+-/* The brand values, from the direction « Liste papier ». */
++/* The brand values, from the agency's guide (docs/marque/charte-coche.md). */
+ :root { --ink: #111110; --paper: #ffffff; --pen: #1f4fd8; --highlighter: #ffe14d; --wordmark: "Schibsted Grotesk", "Helvetica Neue", Arial, sans-serif; }
+ :root { --board-ink: #0b0b0b; --board-grey: #6e6e6e; --board-rule: #e3e3e3; --board-sans: "Helvetica Neue", Helvetica, Arial, sans-serif; --board-mono: ui-monospace, "SF Mono", Menlo, monospace; }
+ * { margin: 0; padding: 0; box-sizing: border-box; }
 diff --git a/docs/marque/charte-coche.md b/docs/marque/charte-coche.md
 new file mode 100644
 index 0000000..6e4a595

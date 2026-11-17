@@ -9,6 +9,23 @@
   --board-sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
   --board-mono: ui-monospace, "SF Mono", Menlo, monospace;
 }
+/* SLOT usage: the colour each use on these pages takes, a palette token of tokens.json — a name, never a value.
+   The pages are made before the tokens' roles exist: tokens.css, linked after this file, replaces these names with
+   the roles once design-tokens has written them. */
+:root {
+  --color-background: var(--palette-snow);
+  --color-foreground: var(--palette-granite-950);
+  --color-muted-foreground: var(--palette-granite-600);
+  --color-card: var(--palette-granite-50);
+  --color-border: var(--palette-granite-200);
+  --color-primary: var(--palette-signal-400);
+  --color-primary-foreground: var(--palette-granite-950);
+  --color-secondary: var(--palette-granite-950);
+  --color-secondary-foreground: var(--palette-snow);
+  --color-accent: var(--palette-glacier-500);
+  --color-destructive: var(--palette-balise-500);
+  --color-success: var(--palette-lichen-500);
+}
 * { margin: 0; padding: 0; box-sizing: border-box; }
 html, body { width: 1600px; height: 1000px; overflow: hidden; }
 body {

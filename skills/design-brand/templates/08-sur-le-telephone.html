@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=1600, height=1000">
 <title>Charte — Sur le téléphone</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500;600;700&family=Archivo:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="../../design-tokens/templates/tokens.css">
 <link rel="stylesheet" href="brand.css">
+<link rel="stylesheet" href="../../design-tokens/templates/tokens.css">
 <style>
 .right { display: grid; grid-template-columns: repeat(3, 350px); justify-content: space-between; min-height: 0; }
 .app { display: flex; flex-direction: column; }
@@ -16,7 +16,7 @@
 .screen { width: 100%; height: 100%; border-radius: 39px; overflow: hidden; position: relative; }
 .scr { width: 390px; height: 844px; transform: scale(.85); transform-origin: 0 0; position: relative; overflow: hidden; }
 /* iOS's own chrome (status bar, App Store, notifications) in the system face and Apple's colours, as the OS
-   draws them: it is the stage, not the brand. Only Halte's parts read the tokens. */
+   draws them: it is the stage, not the brand. Only the brand's parts read the tokens. */
 .ios { font-family: -apple-system, "SF Pro Text", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
 .status { position: absolute; top: 0; left: 0; right: 0; height: 54px; display: flex; justify-content: space-between; align-items: center; padding: 8px 34px 0 46px; font: 600 17px/1 -apple-system, system-ui, sans-serif; z-index: 3; }
 .status .bars { display: flex; gap: 5px; align-items: center; }
@@ -68,7 +68,7 @@
 .shot .mini .tag { font-size: 9px; margin: 8px 10px 0; }
 .shot .mini .r { display: flex; justify-content: space-between; margin: 0 10px; padding: 6px 0; border-bottom: 1px solid var(--color-border); font-size: 9px; }
 .shot .mini .r:first-of-type { margin-top: 10px; border-top: 1px solid var(--color-border); }
-.shot .mini .b { margin: 24px 10px 0; height: 26px; border-radius: var(--radius-sm); background: var(--color-primary); font: 700 9px/26px var(--font-body); padding: 0 8px; display: flex; justify-content: space-between; }
+.shot .mini .b { margin: 24px 10px 0; height: 26px; border-radius: var(--radius-sm, 2px); background: var(--color-primary); font: 700 9px/26px var(--font-body); padding: 0 8px; display: flex; justify-content: space-between; }
 .shot .mini .tk { margin: 54px 10px 0; text-align: left; }
 .shot .mini .tk small { font-size: 9px; color: var(--color-muted-foreground); display: block; }
 .shot .mini .tk b { font: 600 17px/1.2 ui-monospace, monospace; letter-spacing: .04em; display: block; margin: 4px 0 10px; }

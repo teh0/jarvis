@@ -1,26 +1,25 @@
-Subject: design: la direction, le logo et les tokens validés
+Subject: design: la direction et le logo validés
 diff --git a/.jarvis/design/canvas.json b/.jarvis/design/canvas.json
 new file mode 100644
-index 0000000..9764ea1
+index 0000000..2f5760b
 --- /dev/null
 +++ b/.jarvis/design/canvas.json
-@@ -0,0 +1,10 @@
+@@ -0,0 +1,9 @@
 +{
 +  "sections": [
-+    { "title": "Le logo", "deliverable": "logo", "frames": [{ "file": "logo/logo.html", "title": "Le logo et ses règles" }] },
-+    { "title": "Fondations", "deliverable": "tokens", "frames": [{ "file": "tokens.json", "title": "Tokens" }] }
++    { "title": "La piste choisie", "deliverable": "directions", "frames": [{ "file": "directions/liste-papier/tokens.json", "title": "Liste papier — ses tokens" }] },
++    { "title": "Le logo", "deliverable": "logo", "frames": [{ "file": "logo/logo.html", "title": "Le logo et ses règles" }] }
 +  ],
 +  "deliverables": {
-+    "moodboard": { "status": "skipped", "why": "Fait en discussion, pas gardé en planche" },
-+    "directions": { "status": "skipped", "why": "Choisie en discussion : « Liste papier », écrite dans design.md" }
++    "moodboard": { "status": "skipped", "why": "Fait en discussion, pas gardé en planche" }
 +  }
 +}
 diff --git a/.jarvis/design/design.md b/.jarvis/design/design.md
 new file mode 100644
-index 0000000..fa7cfb5
+index 0000000..b84f570
 --- /dev/null
 +++ b/.jarvis/design/design.md
-@@ -0,0 +1,29 @@
+@@ -0,0 +1,24 @@
 +# Le design de Coche
 +
 +## Le ressenti
@@ -30,101 +29,26 @@ index 0000000..fa7cfb5
 +
 +## La direction
 +
-+« Liste papier », choisie parmi trois en discussion : fond papier blanc, encre presque noire, un seul
-+bleu stylo pour l'action et la coche, le jaune surligneur seulement derrière la date du jour, le rouge pour le
-+retard. Schibsted Grotesk pour les titres et la date du jour, Inter pour le reste. Choisie par la personne : « c'est
-+le carnet ».
++« Liste papier », choisie parmi trois en discussion (`directions/liste-papier/`, ses tokens dans `tokens.json`) :
++fond papier blanc, encre presque noire, un seul bleu stylo pour l'action et la coche, le jaune surligneur seulement
++derrière la date du jour, le rouge pour le retard. Schibsted Grotesk pour les titres et la date du jour, Inter pour le
++reste. Choisie par la personne : « c'est le carnet ».
 +
 +## Le logo
 +
 +La case cochée d'un trait qui déborde, `coche` en minuscules en Schibsted Grotesk 700 (`logo/logo.svg`,
 +`logo/logo.html`). Choisi par la personne parmi trois pistes.
 +
-+## Les tokens
-+
-+`tokens.json`, tirés de la direction ; contrastes AA vérifiés dans les deux modes ; thème du code généré
-+(`theme/colors.ts`). Validés par la personne.
-+
 +## Set aside
 +
 +- La piste « Agenda » (serif, crème) : trop proche du style des carnets de luxe, pas de Coche.
 +- La piste « Néon » (sombre, vert vif) : le côté app de productivité gamifiée, refusé.
 +- Le moodboard : fait en discussion, pas gardé en planche.
-diff --git a/.jarvis/design/logo/logo.html b/.jarvis/design/logo/logo.html
-new file mode 100644
-index 0000000..7175f25
---- /dev/null
-+++ b/.jarvis/design/logo/logo.html
-@@ -0,0 +1,50 @@
-+<!doctype html>
-+<html lang="fr">
-+<head>
-+<meta charset="utf-8">
-+<meta name="viewport" content="width=1600, height=1000">
-+<title>Logo — Coche</title>
-+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@700&display=swap">
-+<link rel="stylesheet" href="../tokens.css">
-+<style>
-+:root { --board-ink: #0b0b0b; --board-grey: #6e6e6e; --board-rule: #e3e3e3; --board-sans: "Helvetica Neue", Helvetica, Arial, sans-serif; --board-mono: ui-monospace, "SF Mono", Menlo, monospace; }
-+* { margin: 0; padding: 0; box-sizing: border-box; }
-+html, body { width: 1600px; height: 1000px; overflow: hidden; }
-+body { background: #fff; color: var(--board-ink); font: 400 12px/1.35 var(--board-sans); padding: 32px 40px; display: grid; grid-template-rows: auto auto 1fr; row-gap: 28px; }
-+header { display: flex; justify-content: space-between; border-bottom: 1px solid var(--board-ink); padding-bottom: 10px; }
-+.num { font-family: var(--board-mono); font-size: 11px; }
-+.lockup { display: inline-flex; align-items: center; gap: calc(var(--s) * .22); color: var(--color-foreground); }
-+.lockup svg { width: var(--s); height: var(--s); }
-+.lockup b { font: 700 calc(var(--s) * .9)/0.8 var(--font-display); letter-spacing: -0.02em; }
-+.hero { display: flex; gap: 64px; align-items: center; }
-+.hero p { font-size: 15px; max-width: 520px; }
-+.grounds { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
-+.pane { height: 220px; display: grid; place-items: center; }
-+figcaption { margin-top: 8px; color: var(--board-grey); }
-+.rules { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 24px; }
-+.icon { width: 120px; height: 120px; border-radius: 27px; background: var(--color-primary); color: var(--color-primary-foreground); display: grid; place-items: center; }
-+.icon svg { width: 72px; height: 72px; }
-+</style>
-+</head>
-+<body>
-+<svg width="0" height="0" style="position:absolute"><symbol id="mark" viewBox="0 0 96 96"><g fill="currentColor"><path d="M8 24h48v8H16v48h48V56h8v32H8z"/><path d="M22 54l10-10 12 12 38-38 10 10-48 48z"/></g></symbol></svg>
-+<header><div><b>Coche</b> <span>une liste de tâches sur iPhone</span></div><div>Le logo et ses règles</div><div class="num">Validé le 12.11.2026</div></header>
-+<section class="hero">
-+  <div class="lockup" style="--s: 176px"><svg><use href="#mark"/></svg><b>coche</b></div>
-+  <p>Une case cochée d'un trait qui en déborde : on coche comme sur papier, d'un seul geste. Schibsted Grotesk 700, en minuscules. Zone de protection : la largeur du trait de la case (8 unités de la grille) tout autour.</p>
-+</section>
-+<section>
-+  <div class="grounds">
-+    <figure><div class="pane" style="box-shadow: inset 0 0 0 1px var(--board-rule)"><div class="lockup" style="--s: 64px"><svg><use href="#mark"/></svg><b>coche</b></div></div><figcaption><span class="num">A</span> Encre sur papier : l'usage premier</figcaption></figure>
-+    <figure><div class="pane" style="background: #111110"><div class="lockup" style="--s: 64px; color: #fff"><svg><use href="#mark"/></svg><b>coche</b></div></div><figcaption><span class="num">B</span> Papier sur encre : le mode sombre</figcaption></figure>
-+    <figure><div class="pane" style="background: var(--color-primary)"><div class="lockup" style="--s: 64px; color: #fff"><svg><use href="#mark"/></svg><b>coche</b></div></div><figcaption><span class="num">C</span> Papier sur bleu stylo : l'icône, le store</figcaption></figure>
-+    <figure><div class="pane" style="background: var(--color-accent)"><div class="lockup" style="--s: 64px; color: #111110"><svg><use href="#mark"/></svg><b>coche</b></div></div><figcaption><span class="num">D</span> Jamais sur le surligneur : le jaune reste au fond d'une date</figcaption></figure>
-+  </div>
-+  <div class="rules">
-+    <div><div class="icon"><svg><use href="#mark"/></svg></div><figcaption>L'icône : la case seule, papier sur bleu stylo ; iOS 1024 source, 60 / 40 / 29 / 20 pt ; sombre et teinté suivent le système.</figcaption></div>
-+    <div><figcaption><b>Tailles minimales.</b> Le logo complet : 72 px de large à l'écran, 18 mm imprimé. La case seule : 16 px.</figcaption></div>
-+    <div><figcaption><b>Ce qu'on ne fait pas.</b> Étirer, recolorer la case et le nom de deux couleurs, ajouter une ombre, poser sur une photo chargée, remplacer le trait par une coche d'emoji, tourner la case.</figcaption></div>
-+  </div>
-+</section>
-+</body>
-+</html>
-diff --git a/.jarvis/design/logo/logo.svg b/.jarvis/design/logo/logo.svg
-new file mode 100644
-index 0000000..06a8c92
---- /dev/null
-+++ b/.jarvis/design/logo/logo.svg
-@@ -0,0 +1,8 @@
-+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
-+  <!-- The mark: a box ticked by a stroke that runs out of it — ticked as on paper, in one gesture. Grid of 8.
-+       One colour (currentColor); the app icon sets it on its ground. -->
-+  <g fill="currentColor">
-+    <path d="M8 24h48v8H16v48h48V56h8v32H8z"/>
-+    <path d="M22 54l10-10 12 12 38-38 10 10-48 48z"/>
-+  </g>
-+</svg>
-diff --git a/.jarvis/design/tokens.css b/.jarvis/design/tokens.css
+diff --git a/.jarvis/design/directions/liste-papier/tokens.css b/.jarvis/design/directions/liste-papier/tokens.css
 new file mode 100644
 index 0000000..52eaf70
 --- /dev/null
-+++ b/.jarvis/design/tokens.css
++++ b/.jarvis/design/directions/liste-papier/tokens.css
 @@ -0,0 +1,121 @@
 +/* Generated from tokens.json (DTCG). */
 +:root {
@@ -247,14 +171,14 @@ index 0000000..52eaf70
 +  --color-input: var(--palette-encre-700);
 +  --color-ring: var(--palette-stylo-300);
 +}
-diff --git a/.jarvis/design/tokens.json b/.jarvis/design/tokens.json
+diff --git a/.jarvis/design/directions/liste-papier/tokens.json b/.jarvis/design/directions/liste-papier/tokens.json
 new file mode 100644
-index 0000000..3e6ff12
+index 0000000..38dc48a
 --- /dev/null
-+++ b/.jarvis/design/tokens.json
++++ b/.jarvis/design/directions/liste-papier/tokens.json
 @@ -0,0 +1,439 @@
 +{
-+  "$description": "Coche's tokens, from the chosen direction « Liste papier » (directions/liste-papier/). Raw palette first, then roles; dark mode in $extensions.mode.",
++  "$description": "The direction « Liste papier »'s own tokens, drawn for its key screen. Raw palette first, then roles; dark mode in $extensions.mode.",
 +  "palette": {
 +    "$type": "color",
 +    "encre": {
@@ -692,17 +616,74 @@ index 0000000..3e6ff12
 +    }
 +  }
 +}
-\ No newline at end of file
-diff --git a/theme/colors.ts b/theme/colors.ts
-index 1cf4521..5a20d03 100644
---- a/theme/colors.ts
-+++ b/theme/colors.ts
-@@ -1,5 +1,5 @@
--// The starter's neutral theme: replaced once the design is set.
-+// Generated from .jarvis/design/tokens.json — do not edit by hand.
- export const colors = {
--  light: { background: '#ffffff', text: '#11181c', tint: '#0a7ea4' },
--  dark: { background: '#151718', text: '#ecedee', tint: '#ffffff' },
-+  light: { background: '#ffffff', text: '#111110', tint: '#1f4fd8', muted: '#52524f', late: '#d93025', today: '#ffe14d' },
-+  dark: { background: '#111110', text: '#ffffff', tint: '#9db4f5', muted: '#8f8f8b', late: '#d93025', today: '#ffe14d' },
- }
+diff --git a/.jarvis/design/logo/logo.html b/.jarvis/design/logo/logo.html
+new file mode 100644
+index 0000000..7bc12d8
+--- /dev/null
++++ b/.jarvis/design/logo/logo.html
+@@ -0,0 +1,51 @@
++<!doctype html>
++<html lang="fr">
++<head>
++<meta charset="utf-8">
++<meta name="viewport" content="width=1600, height=1000">
++<title>Logo — Coche</title>
++<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@700&display=swap">
++<style>
++/* The brand values, from the direction « Liste papier ». */
++:root { --ink: #111110; --paper: #ffffff; --pen: #1f4fd8; --highlighter: #ffe14d; --wordmark: "Schibsted Grotesk", "Helvetica Neue", Arial, sans-serif; }
++:root { --board-ink: #0b0b0b; --board-grey: #6e6e6e; --board-rule: #e3e3e3; --board-sans: "Helvetica Neue", Helvetica, Arial, sans-serif; --board-mono: ui-monospace, "SF Mono", Menlo, monospace; }
++* { margin: 0; padding: 0; box-sizing: border-box; }
++html, body { width: 1600px; height: 1000px; overflow: hidden; }
++body { background: #fff; color: var(--board-ink); font: 400 12px/1.35 var(--board-sans); padding: 32px 40px; display: grid; grid-template-rows: auto auto 1fr; row-gap: 28px; }
++header { display: flex; justify-content: space-between; border-bottom: 1px solid var(--board-ink); padding-bottom: 10px; }
++.num { font-family: var(--board-mono); font-size: 11px; }
++.lockup { display: inline-flex; align-items: center; gap: calc(var(--s) * .22); color: var(--ink); }
++.lockup svg { width: var(--s); height: var(--s); }
++.lockup b { font: 700 calc(var(--s) * .9)/0.8 var(--wordmark); letter-spacing: -0.02em; }
++.hero { display: flex; gap: 64px; align-items: center; }
++.hero p { font-size: 15px; max-width: 520px; }
++.grounds { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
++.pane { height: 220px; display: grid; place-items: center; }
++figcaption { margin-top: 8px; color: var(--board-grey); }
++.rules { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 24px; }
++.icon { width: 120px; height: 120px; border-radius: 27px; background: var(--pen); color: var(--paper); display: grid; place-items: center; }
++.icon svg { width: 72px; height: 72px; }
++</style>
++</head>
++<body>
++<svg width="0" height="0" style="position:absolute"><symbol id="mark" viewBox="0 0 96 96"><g fill="currentColor"><path d="M8 24h48v8H16v48h48V56h8v32H8z"/><path d="M22 54l10-10 12 12 38-38 10 10-48 48z"/></g></symbol></svg>
++<header><div><b>Coche</b> <span>une liste de tâches sur iPhone</span></div><div>Le logo et ses règles</div><div class="num">Validé le 12.11.2026</div></header>
++<section class="hero">
++  <div class="lockup" style="--s: 176px"><svg><use href="#mark"/></svg><b>coche</b></div>
++  <p>Une case cochée d'un trait qui en déborde : on coche comme sur papier, d'un seul geste. Schibsted Grotesk 700, en minuscules. Zone de protection : la largeur du trait de la case (8 unités de la grille) tout autour.</p>
++</section>
++<section>
++  <div class="grounds">
++    <figure><div class="pane" style="box-shadow: inset 0 0 0 1px var(--board-rule)"><div class="lockup" style="--s: 64px"><svg><use href="#mark"/></svg><b>coche</b></div></div><figcaption><span class="num">A</span> Encre sur papier : l'usage premier</figcaption></figure>
++    <figure><div class="pane" style="background: #111110"><div class="lockup" style="--s: 64px; color: #fff"><svg><use href="#mark"/></svg><b>coche</b></div></div><figcaption><span class="num">B</span> Papier sur encre : le mode sombre</figcaption></figure>
++    <figure><div class="pane" style="background: var(--pen)"><div class="lockup" style="--s: 64px; color: #fff"><svg><use href="#mark"/></svg><b>coche</b></div></div><figcaption><span class="num">C</span> Papier sur bleu stylo : l'icône, le store</figcaption></figure>
++    <figure><div class="pane" style="background: var(--highlighter)"><div class="lockup" style="--s: 64px; color: #111110"><svg><use href="#mark"/></svg><b>coche</b></div></div><figcaption><span class="num">D</span> Jamais sur le surligneur : le jaune reste au fond d'une date</figcaption></figure>
++  </div>
++  <div class="rules">
++    <div><div class="icon"><svg><use href="#mark"/></svg></div><figcaption>L'icône : la case seule, papier sur bleu stylo ; iOS 1024 source, 60 / 40 / 29 / 20 pt ; sombre et teinté suivent le système.</figcaption></div>
++    <div><figcaption><b>Tailles minimales.</b> Le logo complet : 72 px de large à l'écran, 18 mm imprimé. La case seule : 16 px.</figcaption></div>
++    <div><figcaption><b>Ce qu'on ne fait pas.</b> Étirer, recolorer la case et le nom de deux couleurs, ajouter une ombre, poser sur une photo chargée, remplacer le trait par une coche d'emoji, tourner la case.</figcaption></div>
++  </div>
++</section>
++</body>
++</html>
+diff --git a/.jarvis/design/logo/logo.svg b/.jarvis/design/logo/logo.svg
+new file mode 100644
+index 0000000..06a8c92
+--- /dev/null
++++ b/.jarvis/design/logo/logo.svg
+@@ -0,0 +1,8 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
++  <!-- The mark: a box ticked by a stroke that runs out of it — ticked as on paper, in one gesture. Grid of 8.
++       One colour (currentColor); the app icon sets it on its ground. -->
++  <g fill="currentColor">
++    <path d="M8 24h48v8H16v48h48V56h8v32H8z"/>
++    <path d="M22 54l10-10 12 12 38-38 10 10-48 48z"/>
++  </g>
++</svg>
