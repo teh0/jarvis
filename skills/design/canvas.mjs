@@ -130,13 +130,13 @@ export function tokensToCss(data) {
   return `/* Generated from tokens.json (DTCG). */\n${blocks.join('\n\n')}\n`
 }
 
-// A gallery entry's id: its path in the app's development gallery (gallery.mjs).
-const ENTRY = /^[a-z0-9-]+(\/[a-z0-9-]+){2,}$/
-
 const DRAWN = /\.(html?|png|jpe?g|webp|gif|svg|avif|mp4|webm|mov|m4v|md|markdown|mmd)$|(^|\/)tokens\.json$/i
 
-/** Every problem of the folder, each a line; `tokens.css` written beside each `tokens.json` on the way. */
-export async function check(project) {
+/**
+ * Every problem of the folder, each a line; `tokens.css` written beside each `tokens.json` on the way. What holds but
+ * is no longer read goes to `notes`.
+ */
+export async function check(project, notes = []) {
   const dir = join(project, '.jarvis', 'design')
   const problems = []
   if (!existsSync(dir)) return [`${dir}: no such folder`]
@@ -180,30 +180,29 @@ export async function check(project) {
   } catch (e) {
     return [...problems, `canvas.json: not valid JSON (${e.message})`]
   }
-  if (!isObject(data) || !Array.isArray(data.sections)) return [...problems, 'canvas.json: no "sections" array']
+  if (!isObject(data) || (data.sections !== undefined && !Array.isArray(data.sections))) return [...problems, 'canvas.json: "sections" is not an array']
+  // How the app's gallery is built and opened; its entries are the app's own list (gallery.md), never declared here.
   const g = data.gallery
-  const galleryOk = isObject(g) && ['build', 'app', 'bundle'].every((k) => typeof g[k] === 'string' && g[k].trim())
-  data.sections.forEach((s, si) => {
+  if (g !== undefined && !(isObject(g) && ['build', 'app', 'bundle'].every((k) => typeof g[k] === 'string' && g[k].trim())))
+    problems.push('canvas.json: "gallery" needs "build", "app" and "bundle" (each a string)')
+  let entries = 0
+  ;(data.sections ?? []).forEach((s, si) => {
     const where = isObject(s) && typeof s.title === 'string' ? s.title : `section ${si + 1}`
     if (!isObject(s)) return problems.push(`canvas.json: section ${si + 1} is not an object`)
     if (!Array.isArray(s.frames)) return problems.push(`canvas.json: ${where} has no "frames" array`)
     s.frames.forEach((f, fi) => {
+      // A frame naming a gallery entry, from before the app listed its own: not read.
+      if (isObject(f) && 'entry' in f) return entries++
       const file = typeof f === 'string' ? f : isObject(f) && typeof f.file === 'string' ? f.file : null
       if (!file) return problems.push(`canvas.json: ${where}, frame ${fi + 1} has no "file"`)
       const clean = file.replace(/^\.\//, '')
       if (clean.startsWith('/') || clean.split(/[\\/]/).includes('..')) return problems.push(`canvas.json: ${file} is outside .jarvis/design/`)
       if (!DRAWN.test(clean)) return problems.push(`canvas.json: ${file} is not a kind the canvas draws`)
-      // A gallery entry's capture: taken from the app (gallery.mjs), absent until then.
-      if (isObject(f) && 'entry' in f) {
-        if (typeof f.entry !== 'string' || !ENTRY.test(f.entry)) return problems.push(`canvas.json: ${file}'s entry « ${f.entry} » is not <folder>/<component>/<state> in lowercase slugs`)
-        if (!/\.png$/i.test(clean)) return problems.push(`canvas.json: ${file}, an entry's capture, is not a .png`)
-        if (!galleryOk) problems.push(`canvas.json: ${f.entry} has no "gallery" to open it from (build, app, bundle)`)
-        return
-      }
       if (!existsSync(join(dir, clean))) return problems.push(`canvas.json: ${file} doesn't exist`)
       if (/\.html?$/i.test(clean)) problems.push(...pageProblems(dir, clean))
     })
   })
+  if (entries) notes.push(`canvas.json: ${entries} frame(s) with an "entry" are no longer read — the canvas takes the entries from the app's list (gallery.md): remove them`)
   return problems
 }
 
@@ -369,8 +368,10 @@ async function diagramProblems(dir, files) {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const project = resolve(process.argv[2] ?? '.')
-  const problems = await check(project)
+  const notes = []
+  const problems = await check(project, notes)
   for (const p of problems) console.log(`✗ ${p}`)
+  for (const n of notes) console.log(`· ${n}`)
   // `parser` is left undefined when there was no diagram to read.
   const diagrams = parser === undefined ? '' : parser ? ", diagrams read by Mermaid's parser" : ', diagrams checked without Mermaid (not found): brackets only'
   console.log(problems.length ? `${problems.length} problem(s)` : `✓ tokens.css derived, canvas.json and its pages hold${diagrams}`)

@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { sourceLine } from '../shared/flowSource.js'
 import { tokensToCss } from './designTokens.js'
+import { captureFile, parseGalleryList } from '../shared/designGallery.js'
 
 /**
  * The design skill's script (skills/design/canvas.mjs): a session runs it in the project to write `tokens.css` and
@@ -11,7 +12,7 @@ import { tokensToCss } from './designTokens.js'
  * derivation and of the error line: kept equal to the canvas's and the flow view's.
  */
 const script = join(__dirname, '..', '..', '..', '..', 'skills', 'design', 'canvas.mjs')
-type Script = { tokensToCss: (d: unknown) => string; sourceLine: (s: string, n: number) => number; check: (project: string) => Promise<string[]> }
+type Script = { tokensToCss: (d: unknown) => string; sourceLine: (s: string, n: number) => number; check: (project: string, notes?: string[]) => Promise<string[]> }
 const load = async (): Promise<Script> => (await import(/* @vite-ignore */ script)) as Script
 
 const tokens = {
@@ -49,25 +50,28 @@ describe('the design skill’s script', () => {
     ])
   })
 
-  it('takes a gallery entry’s capture as not taken yet, and names an entry it could not open', async () => {
+  it('checks the gallery block, takes no section as fine, and leaves old entry frames unread with a note', async () => {
     const project = mkdtempSync(join(tmpdir(), 'design-script-'))
     const dir = join(project, '.jarvis', 'design')
     mkdirSync(join(dir, 'screens'), { recursive: true })
-    writeFileSync(join(dir, 'screens', '1-0-aujourdhui.md'), '# 1.0')
-    const frames = [
-      'screens/1-0-aujourdhui.md',
-      { file: 'screens/captures/1-0-aujourdhui-vide.png', entry: 'screens/1-0-aujourdhui/vide' },
-      { file: 'screens/captures/x.png', entry: 'Screens/Today' },
-      { file: 'screens/captures/y.jpg', entry: 'screens/1-0-aujourdhui/erreur' },
-    ]
     const gallery = { build: 'flutter build ios --simulator --debug -t lib/main_gallery.dart', app: 'build/ios/iphonesimulator/Runner.app', bundle: 'com.example.coche' }
+    writeFileSync(join(dir, 'canvas.json'), JSON.stringify({ gallery }))
+    expect(await (await load()).check(project)).toEqual([])
+    writeFileSync(join(dir, 'canvas.json'), JSON.stringify({ gallery: { ...gallery, bundle: '' } }))
+    expect(await (await load()).check(project)).toEqual(['canvas.json: "gallery" needs "build", "app" and "bundle" (each a string)'])
+    const frames = [{ file: 'screens/captures/1-0-aujourdhui-vide.png', entry: 'screens/1-0-aujourdhui/vide' }, { file: 'screens/captures/x.jpg', entry: 'Screens/Today' }]
     writeFileSync(join(dir, 'canvas.json'), JSON.stringify({ gallery, sections: [{ title: '1.0', deliverable: 'screens', frames }] }))
-    expect(await (await load()).check(project)).toEqual([
-      "canvas.json: screens/captures/x.png's entry « Screens/Today » is not <folder>/<component>/<state> in lowercase slugs",
-      "canvas.json: screens/captures/y.jpg, an entry's capture, is not a .png",
-    ])
-    writeFileSync(join(dir, 'canvas.json'), JSON.stringify({ sections: [{ title: '1.0', frames: frames.slice(0, 2) }] }))
-    expect(await (await load()).check(project)).toEqual(['canvas.json: screens/1-0-aujourdhui/vide has no "gallery" to open it from (build, app, bundle)'])
+    const notes: string[] = []
+    expect(await (await load()).check(project, notes)).toEqual([])
+    expect(notes).toEqual(['canvas.json: 2 frame(s) with an "entry" are no longer read — the canvas takes the entries from the app\'s list (gallery.md): remove them'])
+  })
+
+  it('puts a capture where the canvas looks for it', async () => {
+    const gallery = (await import(/* @vite-ignore */ join(__dirname, '..', '..', '..', '..', 'skills', 'design', 'gallery.mjs'))) as { captureFile: typeof captureFile; readList: (t: string) => unknown[] | null }
+    const list = JSON.stringify([{ id: 'components/task-row/en-retard' }, { id: 'screens/1-0-aujourdhui/normal', mode: 'dark' }, { id: 'components/forms/field/error' }, { id: 'widgets/a/b' }])
+    const read = parseGalleryList(list)
+    if ('error' in read) throw new Error(read.error)
+    expect(gallery.readList(list)?.map((e) => gallery.captureFile(e as Parameters<typeof captureFile>[0]))).toEqual(read.entries.map(captureFile))
   })
 
   it('reads the error line as the flow view does', async () => {
