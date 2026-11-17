@@ -107,7 +107,8 @@ export function WorktreeList(): React.JSX.Element {
               </Button>
             )}
           </div>
-          <Progress parts={[{ value: (restSize / total) * 100, tone: 'success' }, { value: ((total - restSize) / total) * 100, tone: 'default' }]} />
+          {/* The freeable share on the disk's track: the rest is held, or holds work. */}
+          <Progress value={(restSize / total) * 100} tone="success" />
         </div>
       )}
       <div className="flex flex-col overflow-hidden rounded-card border border-subtle">
@@ -169,7 +170,7 @@ function ProjectRows({ group: g, chosen, deleting, failed, free, choose, onDelet
       {g.worktrees.map((w) => {
         const gone = deleting.has(w.path)
         return (
-          <div key={w.path} className={cn('group/wt border-t border-subtle/60 py-2', gone && 'opacity-60')} title={w.path}>
+          <div key={w.path} className={cn('group/wt border-t border-subtle/60 py-1.5', gone && 'opacity-60')} title={w.path}>
             <div className={cn(GRID, 'min-h-7')}>
               {deletable(w) ? (
                 <Checkbox checked={chosen.has(w.path)} disabled={gone} onCheckedChange={(on) => choose([w.path], on === true)} aria-label={t('settings.worktrees.list.select', { name: `${g.name} · ${w.branch}` })} />
