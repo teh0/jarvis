@@ -3,6 +3,10 @@
 Part of `design`: read for a SwiftUI app, after `gallery.md`. Each state is a `#Preview` beside its view, for Xcode's
 canvas, and an entry of a gallery compiled in Debug only.
 
+## Contents
+
+- The files · A screen's data · The entries · The completeness test · The proof
+
 ## The files
 
 | What | Where |
@@ -11,6 +15,7 @@ canvas, and an entry of a gallery compiled in Debug only.
 | Screens | `<App>/Screens/<Name>Screen.swift`: the view only, its data in one value given to it |
 | The entries, the gallery's view | `<App>/Gallery/Gallery.swift`, all of it inside `#if DEBUG … #endif` |
 | Mock data | `<App>/Gallery/Mocks.swift`, inside `#if DEBUG` |
+| The completeness test | `<App>Tests/GalleryCompleteTests.swift`, in the app's unit-test target |
 
 A project whose target reads its folder as it is (a synchronized folder) builds a new file without a project edit;
 otherwise add it to the target.
@@ -40,17 +45,33 @@ import SwiftUI
 
 struct GalleryEntry: Identifiable {
     let id: String
+    let title: String
+    let dark: Bool
     let view: () -> AnyView
-    init(_ id: String, @ViewBuilder _ view: @escaping () -> some View) { self.id = id; self.view = { AnyView(view()) } }
+    init(_ id: String, _ title: String, dark: Bool = false, @ViewBuilder _ view: @escaping () -> some View) {
+        self.id = id; self.title = title; self.dark = dark; self.view = { AnyView(view()) }
+    }
 }
 
 @MainActor
 enum Gallery {
     static let entries: [GalleryEntry] = [
-        .init("components/slot-row/complet") { List { SlotRow(slot: Mocks.full) } },
-        .init("screens/1-0-cours/vide") { LessonsScreen(view: .ready(day: "Lundi 23 juin", tide: "Marée basse à 11:40", slots: [])) },
+        .init("components/slot-row/complet", "Complet") { List { SlotRow(slot: Mocks.full) } },
+        .init("screens/1-0-cours/vide", "Vide", dark: true) { LessonsScreen(view: .ready(day: "Lundi 23 juin", tide: "Marée basse à 11:40", slots: [])) },
     ]
     nonisolated static var requested: String? { ProcessInfo.processInfo.environment["JARVIS_GALLERY"] }
+
+    /// `JARVIS_GALLERY_LIST=<file>`: every entry written there, a dark twin after its state, then the app quits.
+    static func writeListIfAsked() {
+        guard let file = ProcessInfo.processInfo.environment["JARVIS_GALLERY_LIST"] else { return }
+        let list = entries.flatMap { e -> [[String: String]] in
+            let parts = e.id.split(separator: "/").map(String.init)
+            let one = ["id": e.id, "title": e.title, "kind": parts[0], "name": parts.dropFirst().dropLast().joined(separator: "/"), "state": parts.last!]
+            return e.dark ? [one, one.merging(["mode": "dark"]) { $1 }] : [one]
+        }
+        try? JSONSerialization.data(withJSONObject: list).write(to: URL(fileURLWithPath: file))
+        exit(0)
+    }
 }
 
 struct GalleryRoot: View {
@@ -63,22 +84,34 @@ struct GalleryRoot: View {
 #endif
 ```
 
-The app's entry point opens it only when asked, only in Debug:
+The app's entry point lists it or opens it only when asked, only in Debug:
 
 ```swift
-WindowGroup {
+#if DEBUG
+init() { Gallery.writeListIfAsked() }
+#endif
+
+var body: some Scene {
+  WindowGroup {
     #if DEBUG
     if let requested = Gallery.requested { GalleryRoot(requested: requested) } else { RootView() }
     #else
     RootView()
     #endif
+  }
 }
 ```
 
+## The completeness test
+
+An XCTest in the app's unit-test target (one added in Xcode, or by the project's generator, when there is none): for
+each folder of screens and components the architecture names, read from the source tree (`#filePath`'s folders up),
+each `struct <Name>: View` of its `.swift` files is called in `Gallery/Gallery.swift` (`"<Name>("`). It checks each
+view has an entry, not which states.
+
 ## The proof
 
-Swift has no test target to add for this: both builds are the proof.
-
+- `xcodebuild test` with the completeness test passing.
 - `xcodebuild -project <App>.xcodeproj -scheme <App> -configuration Debug -destination 'generic/platform=iOS
   Simulator' -derivedDataPath build/gallery build`, and the same with `-configuration Release`: both clean.
 - Nothing of the gallery in the release: `strings build/gallery/Build/Products/Release-iphonesimulator/<App>.app/<App>

@@ -21,9 +21,12 @@ takes it with its callbacks: `fun TodayScreen(view: TodayView, onTick: (Task) ->
 
 ## The entries
 
-`val entries: List<Pair<String, @Composable () -> Unit>>` — the id, then the content inside the app's generated
-theme. `GalleryActivity` reads `intent.getStringExtra("JARVIS_GALLERY")`: an id shows that entry alone, `/` or none a
-`LazyColumn` of the ids, each opening its entry.
+`val entries: List<GalleryEntry>`, `data class GalleryEntry(val id: String, val title: String, val dark: Boolean =
+false, val content: @Composable () -> Unit)` — the content inside the app's generated theme. `GalleryActivity` reads
+`intent.getStringExtra("JARVIS_GALLERY")`: an id shows that entry alone, `/` or none a `LazyColumn` of the ids, each
+opening its entry. With the extra `JARVIS_GALLERY_LIST`, it writes the list as `gallery.md` says (`org.json`'s
+`JSONArray`) to that file in its own storage, logs `JARVIS_GALLERY_LIST <path>`, and `finish()`es; the file is read
+back with `adb shell run-as <application id> cat <path>`.
 
 ## The proof
 
@@ -31,6 +34,9 @@ theme. `GalleryActivity` reads `intent.getStringExtra("JARVIS_GALLERY")`: an id 
   `unzip -p app/build/outputs/apk/release/*.apk 'classes*.dex' | strings | grep -c GalleryActivity` prints 0.
 - A test under `app/src/testDebug/` (Robolectric and `createComposeRule`) renders every entry, light and dark, at font
   scale 1.0 and 1.5.
+- The completeness test, a JUnit test beside it: for each folder of screens and components the architecture names,
+  each top-level `@Composable fun <Name>(` of its `.kt` files is called in `Gallery.kt`. It checks each composable has
+  an entry, not which states.
 - One entry on an emulator: `adb shell am start -n <application id>/<package>.gallery.GalleryActivity --es
   JARVIS_GALLERY <id>`. `gallery.mjs` captures iOS only: Android captures wait for Jarvis; `canvas.json`'s `gallery`
   is `{ "platform": "android", "build": "./gradlew :app:assembleDebug", "app":

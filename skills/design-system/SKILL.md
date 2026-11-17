@@ -44,8 +44,7 @@ component of the list exists and its file holds no raw colour, font size, space 
 
 ## 3. The gallery
 
-As `gallery.md` and the stack's file say: each state an entry on mock data, the gallery's test, its entries and
-`gallery` declared in `canvas.json` (section `"deliverable": "system"`, the note first), and
+As `gallery.md` and the stack's file say: each state an entry on mock data, `gallery` declared in `canvas.json`, and
 `.jarvis/design/system/components.md`: each component, when to use it, its states, its file. Then the proof:
 the project's build and analyzer, the gallery's test, the theme's check (`node tool/tokens/tokens.mjs --check`), the
 canvas script; a simulator at hand, the captures, each looked at. Done when all of them pass and every component's
