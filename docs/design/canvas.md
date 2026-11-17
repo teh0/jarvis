@@ -83,6 +83,33 @@ first and untitled, each sub-folder after under its name (`moodboard/world`, `mo
   folder or of a kind the canvas doesn't draw is skipped and counted on screen. A manifest that doesn't parse is said
   on screen, the folder shown meanwhile.
 
+## A design in Figma
+
+A project's Figma files — a designer's or a client's validated design, or the current app a redesign starts from —
+are read by the sessions (`skills/design/figma.md`), never copied. Their links live in one place, the foundation's
+`.jarvis/jarvis.yaml`, each with a note in the person's words of what it is to the project (free text, never a kind);
+the account that reads each stays in Jarvis (Settings › Project › Figma). No page or frame is linked: designers move and
+duplicate them, so a session finds a frame by its name when it touches it.
+
+```yaml
+figma:
+  - name: Tidepool — UI
+    url: https://www.figma.com/design/Tp0FigmaUi8/Tidepool-UI
+    note: Design validé par le client, il fait foi
+```
+
+- **On the index**, first, a card per file (`src/main/designFigma.ts`): its picture, its name, its note. The picture
+  is asked of Figma when the page opens, with the token of the account the project's link to that file names, else any
+  account's: `GET /v1/files/:key?depth=1` gives the file's last change and its `thumbnailUrl`; the picture is kept in
+  Jarvis's data folder (`figma-thumbs/`) by file and last change, served at `atelier://figma-thumb/<name>`, the answer
+  kept a minute. Nothing in the repo. A file Figma doesn't know: « Fichier introuvable dans Figma »; no token, a
+  refused one, Figma unreachable: the card says why and still opens.
+- **A click opens the file live** in the browser panel, in its account's web connection (`persist:figma-<slug>`),
+  signed in.
+- **The tokens' import**, stamped by `design-tokens` in `tokens.json`: `"$extensions": { "jarvis.figma": { "file":
+  "<key>", "importedAt": "<ISO>" } }` at the root. The tokens' card says « Figma modifié depuis l'import » once that
+  file's last change is later. A new import only when the person asks it.
+
 ## `tokens.json` and `tokens.css`
 
 `tokens.json` is in the W3C Design Tokens format (DTCG 2025.10): groups; a token by its `$value`; `$type` set on it or

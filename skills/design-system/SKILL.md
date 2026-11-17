@@ -26,8 +26,8 @@ Before your first entry: [common.md](../design/common.md) (`canvas.json`, `desig
 
 ## 1. Take stock
 
-Read `.jarvis/design/` (`tokens.json`, `design.md`, the chosen direction, the wireframes), the architecture and the
-code: its components and the pieces its pages repeat. List the
+Read `.jarvis/design/` (`tokens.json`, `design.md`, the chosen direction, the wireframes, the Figma file's
+components), the architecture and the code: its components and the pieces its pages repeat. List the
 components the product needs on its platform: the platform's own controls first, as `ui`'s guide for it names them,
 then the product's own (a row of its main item, its input, buttons, an empty state, an error, a loading state) —
 each marked existing (its file) or new, with its states: every look it takes (selected, done, disabled, error, busy,
@@ -46,8 +46,8 @@ component of the list exists and its file holds no raw colour, font size, space 
 
 As `gallery.md` and the stack's file say: each state an entry on mock data, `gallery` declared in `canvas.json`, and
 `.jarvis/design/system/components.md`: each component, when to use it, its states, its file. Then the proof:
-the project's build and analyzer, the gallery's test, the theme's check (`node tool/tokens/tokens.mjs --check`), the
-canvas script; a simulator at hand, the captures, each looked at. Done when all of them pass and every component's
+the build and analyzer, the gallery's test, the theme's check (`node tool/tokens/tokens.mjs --check`), the
+canvas script; a simulator at hand, the captures, each looked at. Done when all pass and every component's
 state is an entry.
 
 ## 4. Validate

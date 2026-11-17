@@ -3,6 +3,7 @@ import { useMemo } from 'react'
 import { cn } from 'cn'
 import { frameUrl } from '../../../../shared/canvas'
 import type { DeliverableCard, DeliverableState, DesignIndex } from '../../../../shared/designDeliverables'
+import type { FigmaView } from '../../../../shared/designFigma'
 import { t } from '../../../../shared/i18n'
 import { TriangleAlert } from '@/components/ui/icons'
 import { Pressable } from '@/components/ui/pressable'
@@ -10,6 +11,7 @@ import { SectionHeader } from '@/components/ui/section-header'
 import { StateDot, type DotState } from '@/components/ui/state-dot'
 import { useSnapshots } from './useSnapshots'
 import { FlowThumb } from '@/components/flow/flowDrawing'
+import { FigmaFiles } from './designFigma'
 
 const DOT: Record<DeliverableState, DotState> = { todo: 'todo', wip: 'active', done: 'success', skipped: 'neutral' }
 
@@ -19,9 +21,22 @@ export const cardName = (c: DeliverableCard, kind: 'deliverable' | 'notes' | 'ot
 /**
  * The index (the owner, 2026-11-16: the canvas in one mosaic was « un cafouillis »): the seven phases as rows in their
  * order, each with its deliverables as cards — the picture of each, its name, its state in a word —, then the notes at
- * the folder's root and what no deliverable holds, when there are some. A card opens its deliverable alone.
+ * the folder's root and what no deliverable holds, when there are some. A card opens its deliverable alone. The
+ * project's Figma files first, when it has some (`figma`), each opening in Figma (`onFigma`).
  */
-export function DeliverableIndex({ slug, index, onOpen }: { slug: string; index: DesignIndex; onOpen: (id: string) => void }): React.JSX.Element {
+export function DeliverableIndex({
+  slug,
+  index,
+  figma,
+  onOpen,
+  onFigma,
+}: {
+  slug: string
+  index: DesignIndex
+  figma: FigmaView | null
+  onOpen: (id: string) => void
+  onFigma: (file: FigmaView['files'][number]) => void
+}): React.JSX.Element {
   const aside = [index.notes && { card: index.notes, kind: 'notes' as const }, index.others && { card: index.others, kind: 'others' as const }].filter((x) => !!x)
   const thumbs = useMemo(
     () => [...index.phases.flatMap((p) => p.deliverables), index.notes, index.others].flatMap((c) => (c?.thumb ? [c.thumb] : [])),
@@ -43,12 +58,13 @@ export function DeliverableIndex({ slug, index, onOpen }: { slug: string; index:
             {t('canvas.index.invalid', { error: index.error })}
           </p>
         )}
+        {figma && figma.files.length > 0 && <FigmaFiles view={figma} onOpen={onFigma} />}
         {index.phases.map((p) => (
           <section key={p.id} className="flex min-w-0 flex-col gap-3">
             <SectionHeader count={`${p.deliverables.filter((d) => d.state === 'done').length}/${p.deliverables.length}`}>{p.name}</SectionHeader>
             <div className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-x-4 gap-y-6">
               {p.deliverables.map((d) => (
-                <DeliverableTile key={d.id} card={d} name={d.name} picture={picture(d)} onOpen={onOpen} />
+                <DeliverableTile key={d.id} card={d} name={d.name} picture={picture(d)} flag={d.id === 'tokens' && figma?.tokensChanged ? t('canvas.figma.changed') : undefined} onOpen={onOpen} />
               ))}
             </div>
           </section>
@@ -73,7 +89,20 @@ export function DeliverableIndex({ slug, index, onOpen }: { slug: string; index:
  * when it has no picture, a dashed frame while nothing is there —, its name, under it its state's dot and word and how
  * many files.
  */
-function DeliverableTile({ card: c, name, picture, onOpen }: { card: DeliverableCard; name: string; picture?: React.ReactNode; onOpen: (id: string) => void }): React.JSX.Element {
+function DeliverableTile({
+  card: c,
+  name,
+  picture,
+  flag,
+  onOpen,
+}: {
+  card: DeliverableCard
+  name: string
+  picture?: React.ReactNode
+  /** a warning under its state: the Figma file the tokens came from changed since */
+  flag?: string
+  onOpen: (id: string) => void
+}): React.JSX.Element {
   const state = c.state === 'skipped' && c.why ? `${t('canvas.index.state.skipped')} · ${c.why}` : t(`canvas.index.state.${c.state}`)
   return (
     <Pressable onClick={() => onOpen(c.id)} title={c.why} className="group flex min-w-0 flex-col gap-2.5 text-left outline-none">
@@ -100,6 +129,12 @@ function DeliverableTile({ card: c, name, picture, onOpen }: { card: Deliverable
           <StateDot state={DOT[c.state]} />
           <span className="truncate">{c.files.length > 0 ? [state, t('canvas.index.files', { count: c.files.length })].join(' · ') : state}</span>
         </span>
+        {flag && (
+          <span className="flex min-w-0 items-center gap-1.5 text-xs text-warning-text">
+            <TriangleAlert className="size-3.5 shrink-0" />
+            <span className="truncate">{flag}</span>
+          </span>
+        )}
       </span>
     </Pressable>
   )

@@ -22,7 +22,8 @@ Before your first screen: [common.md](../design/common.md) (`canvas.json`, `desi
   compléter » in `design.md`; on the answer, all in this turn. No app code yet: say so, the scaffold first.
 - **Presentational only**: the screen takes one value holding what it shows and a callback per action; it never fetches,
   stores, navigates by itself nor reads a service. The wiring is the mission's.
-- **Built from what is decided**: the wireframes and flows when they exist (their layout, words, order), the components
+- **Built from what is decided**: the project's Figma file (`jarvis.yaml`'s `figma`): its frame found by name, read
+  then; the wireframes and flows when they exist (their layout, words, order), the components
   as they are — a piece the screen needs and the system lacks is added to the system, as `design-system` builds one.
 - **One home per fact**: an edge case is a state, an entry; a business rule or what happens off screen goes in the
   project's product docs (`.jarvis/product.md`, its domains) — found there, or asked and written there, a rule the

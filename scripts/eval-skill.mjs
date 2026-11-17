@@ -45,7 +45,9 @@ if (!existsSync(join(dir, 'cases.md'))) {
  * instead of the skill's own `fixture/`. A case's `Patch: <file>` (beside cases.md) is applied on top
  * and committed: the work a step judges, as `implement` would have left it. `Tools: jarvis` (setup or
  * case) gives the session Jarvis's tools, acting on files (scripts/eval-mcp.mjs); `Answers:` is what
- * the person replies to every `ask`; `Catalogue: <file>` gives it the studio's catalogue, read from that file.
+ * the person replies to every `ask`; `Catalogue: <file>` gives it the studio's catalogue, read from that file;
+ * `Figma: <file>` a client's Figma file, served by a stand-in Framelink (scripts/eval-figma.mjs) and named in its prompt as
+ * Jarvis names a project's mockups (main/figmaAccounts.ts, figmaNote).
  */
 function parse(text) {
   // Only « ## Setup » and « ## N. » open a section: a case's ticket may carry its own « ## » headings.
@@ -61,9 +63,9 @@ function parse(text) {
     .map((s) => {
       const [head, ...rest] = s.split('\n')
       const body = rest.join('\n')
-      const field = (key) => new RegExp(`^${key}:\\s*([\\s\\S]*?)(?=^(?:Situation|Expected|Fails if|Fixture|Ticket|Map|Patch|Branch|Board|Answers|Demo|Catalogue|Tools):|$(?![\\s\\S]))`, 'm').exec(body)?.[1].trim() ?? ''
+      const field = (key) => new RegExp(`^${key}:\\s*([\\s\\S]*?)(?=^(?:Situation|Expected|Fails if|Fixture|Ticket|Map|Patch|Branch|Board|Answers|Demo|Catalogue|Figma|Tools):|$(?![\\s\\S]))`, 'm').exec(body)?.[1].trim() ?? ''
       const [, n, title] = /^(\d+)\.\s*(.*)$/.exec(head.trim())
-      return { n, title, situation: field('Situation'), expected: field('Expected'), failsIf: field('Fails if'), ticket: field('Ticket'), map: field('Map'), patch: field('Patch'), branch: field('Branch'), board: field('Board'), demo: field('Demo'), catalogue: field('Catalogue'), answers: field('Answers'), tools: tools || toolsOf(body), fixture: fixtureOf(body) || fixture }
+      return { n, title, situation: field('Situation'), expected: field('Expected'), failsIf: field('Fails if'), ticket: field('Ticket'), map: field('Map'), patch: field('Patch'), branch: field('Branch'), board: field('Board'), demo: field('Demo'), catalogue: field('Catalogue'), figma: field('Figma'), answers: field('Answers'), tools: tools || toolsOf(body), fixture: fixtureOf(body) || fixture }
     })
   return { setup, cases }
 }
@@ -195,10 +197,25 @@ async function run(c, setup) {
   // `Catalogue:` names a JSON file beside cases.md: the studio's catalogue as the session finds it (catalogue_search,
   // catalogue_analysis), beside the project too.
   if (c.catalogue) cpSync(join(dir, c.catalogue), `${cwd}.catalogue.json`)
-  const mcp = c.tools ? ['--mcp-config', JSON.stringify({ mcpServers: { jarvis: { command: 'node', args: [join(ROOT, 'scripts', 'eval-mcp.mjs'), cwd] } } }), '--strict-mcp-config'] : []
+  // `Figma:` names a JSON file beside cases.md: a Figma file as Framelink reads it, beside the project too; its server is
+  // an account's (`figma-<slug>`), the prompt names the file as Jarvis does — with or without the skills.
+  let figma = null
+  if (c.figma) {
+    cpSync(join(dir, c.figma), `${cwd}.figma.json`)
+    figma = JSON.parse(readFileSync(join(dir, c.figma), 'utf8'))
+  }
+  const servers = {
+    ...(c.tools && { jarvis: { command: 'node', args: [join(ROOT, 'scripts', 'eval-mcp.mjs'), cwd] } }),
+    ...(figma && { 'figma-client': { command: 'node', args: [join(ROOT, 'scripts', 'eval-figma.mjs'), cwd] } }),
+  }
+  const mcp = Object.keys(servers).length ? ['--mcp-config', JSON.stringify({ mcpServers: servers }), '--strict-mcp-config'] : []
+  const figmaNote = figma
+    ? `═══ THE FIGMA MOCKUPS ═══\n\nYou read the mockups through Framelink: the get_figma_data tool (fileKey, and nodeId for a screen) of their account's server (figma-client). Read the screen you need, not the whole file: each read counts against a Figma quota.\n\n- ${figma.name}: https://www.figma.com/design/${figma.key}/${figma.name.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '')} — fileKey ${figma.key} → server figma-client`
+    : ''
+  const prompt = [...(baseline ? [] : [MAP, GUARDRAILS]), figmaNote].filter(Boolean).join('\n\n')
   // The memory where Jarvis puts it: in the repo (main/memory.ts).
   const settings = JSON.stringify({ autoMemoryDirectory: join(cwd, '.jarvis', 'memory') })
-  const { result: said, calls, timedOut } = await claude(cwd, `${setup}\n\n${c.situation}`, ['--settings', settings, '--setting-sources', 'project', ...mcp, ...(baseline ? [] : ['--plugin-dir', ROOT, '--append-system-prompt', `${MAP}\n\n${GUARDRAILS}`])])
+  const { result: said, calls, timedOut } = await claude(cwd, `${setup}\n\n${c.situation}`, ['--settings', settings, '--setting-sources', 'project', ...mcp, ...(baseline ? [] : ['--plugin-dir', ROOT]), ...(prompt ? ['--append-system-prompt', prompt] : [])])
   const ch = changes(cwd, base)
   const minutes = timeout / 60_000
   if (timedOut) return { ...c, pass: false, why: `timeout: the session still ran after ${minutes} min, killed (--timeout to change)`, said, calls, ...ch, cwd }

@@ -4,7 +4,7 @@ import {
   setFigmaToken,
   setFigmaTokenState,
 } from './db.js'
-import { fileKeyOf, nodeIdOf, serverNameOf, tokenVarOf, type FigmaAccount } from '../shared/figma.js'
+import { fileKeyOf, nodeIdOf, partitionOf, serverNameOf, tokenVarOf, type FigmaAccount } from '../shared/figma.js'
 import { t } from '../shared/i18n/index.js'
 
 /**
@@ -183,4 +183,18 @@ export function figmaNote(
       : "No Figma account of these mockups has MCP access: you can't read them yourself.",
     ...(lines.length > 0 ? ['', ...lines] : []),
   ].join('\n')
+}
+
+/**
+ * What reads a Figma file for the Design page (designFigma.ts): the token of the account its link in the project names
+ * first, then any account's with a usable token, and that account's web connection, to open its frames signed in.
+ */
+export function fileAccess(file: string, links: { link: string; account: number | null }[], cipher: Cipher): { token: string; partition: string } | null {
+  const usable = figmaAccounts().filter((a) => a.token && a.token.state !== 'redo')
+  const own = links.find((l) => fileKeyOf(l.link) === file)?.account
+  for (const a of [...usable.filter((x) => x.id === own), ...usable.filter((x) => x.id !== own)]) {
+    const token = decrypted(a.id, cipher)
+    if (token) return { token, partition: partitionOf(a.slug) }
+  }
+  return null
 }

@@ -13,6 +13,12 @@ design:
           title: La lecture
           by: jarvis
           uses: [design]
+          next: figma
+        figma:
+          title: Le Figma
+          when: the project has a Figma file
+          by: jarvis
+          uses: [design]
           next: found
         found:
           title: Ce que j'ai trouvé

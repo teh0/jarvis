@@ -1,0 +1,359 @@
+Subject: design: tokens importés du Figma du client
+diff --git a/.jarvis/design/canvas.json b/.jarvis/design/canvas.json
+new file mode 100644
+index 0000000..e7a1c33
+--- /dev/null
++++ b/.jarvis/design/canvas.json
+@@ -0,0 +1,5 @@
++{
++  "sections": [
++    { "title": "Fondations", "deliverable": "tokens", "frames": [{ "file": "tokens.json", "title": "Tokens importés du Figma" }] }
++  ]
++}
+diff --git a/.jarvis/design/design.md b/.jarvis/design/design.md
+new file mode 100644
+index 0000000..65082f0
+--- /dev/null
++++ b/.jarvis/design/design.md
+@@ -0,0 +1,20 @@
++# Le design de Tidepool
++
++## La source
++
++Le Figma du client, « Tidepool — UI », validé le 20/10 : sa charte, ses composants, ses écrans. Rien n'y est refait ;
++son lien est dans `.jarvis/jarvis.yaml`. Décidé par la personne.
++
++## Les fondations
++
++Les tokens viennent des styles nommés du Figma (couleurs et textes), importés le 2026-10-21. Corail : accents et
++alertes seulement, jamais un bouton (la charte).
++
++## À compléter
++
++- Les états jamais dessinés : vide, chargement, erreur, créneau complet.
++- Le détail du créneau en sombre.
++
++## Écarté
++
++- Une nouvelle direction : le Figma du client la décide.
+diff --git a/.jarvis/design/tokens.css b/.jarvis/design/tokens.css
+new file mode 100644
+index 0000000..972e065
+--- /dev/null
++++ b/.jarvis/design/tokens.css
+@@ -0,0 +1,65 @@
++/* Generated from tokens.json (DTCG). */
++:root {
++  --palette-lagoon-100: #E6F3F4;
++  --palette-lagoon-500: #0E7C86;
++  --palette-lagoon-600: #0B666F;
++  --palette-sand-50: #F6F1E7;
++  --palette-sand-200: #E4DCCD;
++  --palette-ink-500: #5B6770;
++  --palette-ink-900: #1F2A30;
++  --palette-coral-500: #E8603C;
++  --palette-night-800: #17242A;
++  --palette-night-900: #0F1A1F;
++  --palette-mist-100: #F2F2F2;
++  --palette-white: #FFFFFF;
++  --color-background: var(--palette-sand-50);
++  --color-foreground: var(--palette-ink-900);
++  --color-card: var(--palette-white);
++  --color-card-foreground: var(--palette-ink-900);
++  --color-muted: var(--palette-sand-200);
++  --color-muted-foreground: var(--palette-ink-500);
++  --color-primary: var(--palette-lagoon-500);
++  --color-primary-foreground: var(--palette-white);
++  --color-accent: var(--palette-coral-500);
++  --color-accent-foreground: var(--palette-white);
++  --color-border: var(--palette-sand-200);
++  --color-ring: var(--palette-lagoon-600);
++  --font-display: Fraunces, Georgia, serif;
++  --font-body: Inter, "Helvetica Neue", Arial, sans-serif;
++  --text-display-font-family: var(--font-display);
++  --text-display-font-size: 34px;
++  --text-display-font-weight: 700;
++  --text-display-line-height: 40px;
++  --text-title-font-family: var(--font-display);
++  --text-title-font-size: 28px;
++  --text-title-font-weight: 600;
++  --text-title-line-height: 34px;
++  --text-body-font-family: var(--font-body);
++  --text-body-font-size: 17px;
++  --text-body-font-weight: 400;
++  --text-body-line-height: 24px;
++  --text-label-font-family: var(--font-body);
++  --text-label-font-size: 15px;
++  --text-label-font-weight: 600;
++  --text-label-line-height: 20px;
++  --text-caption-font-family: var(--font-body);
++  --text-caption-font-size: 13px;
++  --text-caption-font-weight: 400;
++  --text-caption-line-height: 18px;
++  --radius-card: 14px;
++  --radius-button: 999px;
++}
++
++[data-mode="dark"] {
++  --color-background: var(--palette-night-900);
++  --color-foreground: var(--palette-mist-100);
++  --color-card: var(--palette-night-800);
++  --color-card-foreground: var(--palette-mist-100);
++  --color-muted: var(--palette-night-800);
++  --color-muted-foreground: var(--palette-mist-100);
++  --color-primary: var(--palette-lagoon-500);
++  --color-primary-foreground: var(--palette-white);
++  --color-accent: var(--palette-coral-500);
++  --color-border: var(--palette-night-800);
++  --color-ring: var(--palette-lagoon-100);
++}
+diff --git a/.jarvis/design/tokens.json b/.jarvis/design/tokens.json
+new file mode 100644
+index 0000000..4baae19
+--- /dev/null
++++ b/.jarvis/design/tokens.json
+@@ -0,0 +1,234 @@
++{
++  "$description": "Imported from the client's Figma file « Tidepool — UI » (its named styles) on 2026-10-21.",
++  "$extensions": {
++    "jarvis.figma": {
++      "file": "Tp0FigmaUi8",
++      "importedAt": "2026-10-21T09:00:00Z"
++    }
++  },
++  "palette": {
++    "$type": "color",
++    "lagoon": {
++      "100": {
++        "$value": "#E6F3F4"
++      },
++      "500": {
++        "$value": "#0E7C86"
++      },
++      "600": {
++        "$value": "#0B666F"
++      }
++    },
++    "sand": {
++      "50": {
++        "$value": "#F6F1E7"
++      },
++      "200": {
++        "$value": "#E4DCCD"
++      }
++    },
++    "ink": {
++      "500": {
++        "$value": "#5B6770"
++      },
++      "900": {
++        "$value": "#1F2A30"
++      }
++    },
++    "coral": {
++      "500": {
++        "$value": "#E8603C"
++      }
++    },
++    "night": {
++      "800": {
++        "$value": "#17242A"
++      },
++      "900": {
++        "$value": "#0F1A1F"
++      }
++    },
++    "mist": {
++      "100": {
++        "$value": "#F2F2F2"
++      }
++    },
++    "white": {
++      "$value": "#FFFFFF"
++    }
++  },
++  "color": {
++    "$type": "color",
++    "background": {
++      "$value": "{palette.sand.50}",
++      "$description": "The page.",
++      "$extensions": {
++        "mode": {
++          "dark": "{palette.night.900}"
++        }
++      }
++    },
++    "foreground": {
++      "$value": "{palette.ink.900}",
++      "$description": "Text on the page.",
++      "$extensions": {
++        "mode": {
++          "dark": "{palette.mist.100}"
++        }
++      }
++    },
++    "card": {
++      "$value": "{palette.white}",
++      "$description": "A slot, a lesson row.",
++      "$extensions": {
++        "mode": {
++          "dark": "{palette.night.800}"
++        }
++      }
++    },
++    "card-foreground": {
++      "$value": "{palette.ink.900}",
++      "$extensions": {
++        "mode": {
++          "dark": "{palette.mist.100}"
++        }
++      }
++    },
++    "muted": {
++      "$value": "{palette.sand.200}",
++      "$description": "Quiet fills.",
++      "$extensions": {
++        "mode": {
++          "dark": "{palette.night.800}"
++        }
++      }
++    },
++    "muted-foreground": {
++      "$value": "{palette.ink.500}",
++      "$description": "Secondary text: the deposit, a hint.",
++      "$extensions": {
++        "mode": {
++          "dark": "{palette.mist.100}"
++        }
++      }
++    },
++    "primary": {
++      "$value": "{palette.lagoon.500}",
++      "$description": "The one action of a screen; links, the logo.",
++      "$extensions": {
++        "mode": {
++          "dark": "{palette.lagoon.500}"
++        }
++      }
++    },
++    "primary-foreground": {
++      "$value": "{palette.white}",
++      "$extensions": {
++        "mode": {
++          "dark": "{palette.white}"
++        }
++      }
++    },
++    "accent": {
++      "$value": "{palette.coral.500}",
++      "$description": "Accents and alerts only, never a button (the brand's rule).",
++      "$extensions": {
++        "mode": {
++          "dark": "{palette.coral.500}"
++        }
++      }
++    },
++    "accent-foreground": {
++      "$value": "{palette.white}"
++    },
++    "border": {
++      "$value": "{palette.sand.200}",
++      "$description": "Hairlines.",
++      "$extensions": {
++        "mode": {
++          "dark": "{palette.night.800}"
++        }
++      }
++    },
++    "ring": {
++      "$value": "{palette.lagoon.600}",
++      "$description": "Focus.",
++      "$extensions": {
++        "mode": {
++          "dark": "{palette.lagoon.100}"
++        }
++      }
++    }
++  },
++  "font": {
++    "$type": "fontFamily",
++    "display": {
++      "$value": [
++        "Fraunces",
++        "Georgia",
++        "serif"
++      ],
++      "$description": "Headings only."
++    },
++    "body": {
++      "$value": [
++        "Inter",
++        "Helvetica Neue",
++        "Arial",
++        "sans-serif"
++      ]
++    }
++  },
++  "text": {
++    "$type": "typography",
++    "display": {
++      "$value": {
++        "fontFamily": "{font.display}",
++        "fontSize": "34px",
++        "fontWeight": 700,
++        "lineHeight": "40px"
++      }
++    },
++    "title": {
++      "$value": {
++        "fontFamily": "{font.display}",
++        "fontSize": "28px",
++        "fontWeight": 600,
++        "lineHeight": "34px"
++      }
++    },
++    "body": {
++      "$value": {
++        "fontFamily": "{font.body}",
++        "fontSize": "17px",
++        "fontWeight": 400,
++        "lineHeight": "24px"
++      }
++    },
++    "label": {
++      "$value": {
++        "fontFamily": "{font.body}",
++        "fontSize": "15px",
++        "fontWeight": 600,
++        "lineHeight": "20px"
++      }
++    },
++    "caption": {
++      "$value": {
++        "fontFamily": "{font.body}",
++        "fontSize": "13px",
++        "fontWeight": 400,
++        "lineHeight": "18px"
++      }
++    }
++  },
++  "radius": {
++    "$type": "dimension",
++    "card": {
++      "$value": "14px"
++    },
++    "button": {
++      "$value": "999px"
++    }
++  }
++}
+diff --git a/.jarvis/jarvis.yaml b/.jarvis/jarvis.yaml
+index c9a8f61..a614afb 100644
+--- a/.jarvis/jarvis.yaml
++++ b/.jarvis/jarvis.yaml
+@@ -1 +1,5 @@
+ jarvis: 3
++figma:
++  - name: Tidepool — UI
++    url: https://www.figma.com/design/Tp0FigmaUi8/Tidepool-UI
++    note: Design validé par le client, il fait foi

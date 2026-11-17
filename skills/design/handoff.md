@@ -16,3 +16,6 @@ came back in `design.md`, and what it changes.
 - A fresh agent (`investigator`) reads `.jarvis/design/` and lists what it would have to guess to build a screen:
   each answer goes in the deliverable it belongs to, through its skill.
 - Each deliverable done, skipped with its why in `canvas.json`, or « À compléter » in `design.md`.
+- A Figma file whose note makes it the reference: the project's `AGENTS.md` gets the rule, with the file's link —
+  « Figma is the reference for how the product looks: before changing how a screen shows, read its frame there again,
+  by its name. » A Figma kept as context for a redesign gets no such line.

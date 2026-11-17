@@ -13,3 +13,4 @@ repos:                           # only when the project spans several repos; th
 figma:                           # the mockups; the account each link uses stays in Jarvis, not here
   - name: App
     url: https://www.figma.com/design/<key>/<name>
+    note: Design validé par le client, il fait foi   # what it is to the project, in the person's words

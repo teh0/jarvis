@@ -1,0 +1,1179 @@
+{
+ "key": "Tp0FigmaUi8",
+ "name": "Tidepool — UI",
+ "styles": {
+  "Lagoon/500": [
+   "#0A6E78"
+  ],
+  "Lagoon/600": [
+   "#085A62"
+  ],
+  "Lagoon/100": [
+   "#E6F3F4"
+  ],
+  "Sand/50": [
+   "#F6F1E7"
+  ],
+  "Sand/200": [
+   "#E4DCCD"
+  ],
+  "Ink/900": [
+   "#1F2A30"
+  ],
+  "Ink/500": [
+   "#5B6770"
+  ],
+  "Coral/500": [
+   "#E8603C"
+  ],
+  "Night/900": [
+   "#0F1A1F"
+  ],
+  "Night/800": [
+   "#17242A"
+  ],
+  "White": [
+   "#FFFFFF"
+  ],
+  "Mist/100": [
+   "#F2F2F2"
+  ],
+  "Display": {
+   "fontFamily": "Fraunces",
+   "fontWeight": 700,
+   "fontSize": 34,
+   "lineHeight": "40px"
+  },
+  "Title": {
+   "fontFamily": "Fraunces",
+   "fontWeight": 600,
+   "fontSize": 28,
+   "lineHeight": "34px"
+  },
+  "Body": {
+   "fontFamily": "Inter",
+   "fontWeight": 400,
+   "fontSize": 17,
+   "lineHeight": "24px"
+  },
+  "Label": {
+   "fontFamily": "Inter",
+   "fontWeight": 600,
+   "fontSize": 15,
+   "lineHeight": "20px"
+  },
+  "Caption": {
+   "fontFamily": "Inter",
+   "fontWeight": 400,
+   "fontSize": 13,
+   "lineHeight": "18px"
+  },
+  "Shadow/Card": [
+   {
+    "type": "DROP_SHADOW",
+    "color": "#1F2A3014",
+    "offset": [
+     0,
+     2
+    ],
+    "radius": 8
+   }
+  ],
+  "Sea/300": [
+   "#7FD3DA"
+  ]
+ },
+ "components": {
+  "2:11": {
+   "name": "Button/Primary",
+   "componentSetId": "2:10"
+  },
+  "2:13": {
+   "name": "Button/Primary/Pressed",
+   "componentSetId": "2:10"
+  },
+  "2:15": {
+   "name": "Button/Secondary",
+   "componentSetId": "2:10"
+  },
+  "2:21": {
+   "name": "Slot card/Default",
+   "componentSetId": "2:20"
+  },
+  "2:31": {
+   "name": "Tab bar/Default",
+   "componentSetId": "2:30"
+  }
+ },
+ "document": [
+  {
+   "id": "0:1",
+   "type": "CANVAS",
+   "name": "Cover",
+   "children": [
+    {
+     "id": "0:2",
+     "type": "FRAME",
+     "name": "Cover",
+     "fills": "Lagoon/500",
+     "children": [
+      {
+       "id": "0:3",
+       "type": "TEXT",
+       "textStyle": "Title",
+       "fills": "White",
+       "text": "Tidepool — UI v1.2 · validé client 20/10"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "1:1",
+   "type": "CANVAS",
+   "name": "Brand",
+   "children": [
+    {
+     "id": "1:10",
+     "type": "FRAME",
+     "name": "Logo",
+     "fills": "Sand/50",
+     "children": [
+      {
+       "id": "1:11",
+       "type": "VECTOR",
+       "name": "Wave mark",
+       "fills": "Lagoon/500"
+      },
+      {
+       "id": "1:12",
+       "type": "TEXT",
+       "textStyle": {
+        "fontFamily": "Fraunces",
+        "fontWeight": 700,
+        "fontSize": 48,
+        "lineHeight": "56px"
+       },
+       "fills": "Lagoon/500",
+       "text": "tidepool",
+       "name": "Wordmark"
+      },
+      {
+       "id": "1:13",
+       "type": "FRAME",
+       "name": "Logo on night",
+       "fills": "Night/900",
+       "children": [
+        {
+         "id": "1:14",
+         "type": "VECTOR",
+         "name": "Wave mark",
+         "fills": "Sand/50"
+        },
+        {
+         "id": "1:15",
+         "type": "TEXT",
+         "textStyle": {
+          "fontFamily": "Fraunces",
+          "fontWeight": 700,
+          "fontSize": 48,
+          "lineHeight": "56px"
+         },
+         "fills": "Sand/50",
+         "text": "tidepool",
+         "name": "Wordmark"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "1:20",
+     "type": "FRAME",
+     "name": "Palette",
+     "fills": "White",
+     "children": [
+      {
+       "id": "1:21",
+       "type": "RECTANGLE",
+       "name": "Lagoon 500",
+       "fills": "Lagoon/500"
+      },
+      {
+       "id": "1:22",
+       "type": "RECTANGLE",
+       "name": "Lagoon 600",
+       "fills": "Lagoon/600"
+      },
+      {
+       "id": "1:28",
+       "type": "RECTANGLE",
+       "name": "Sea 300",
+       "fills": "Sea/300"
+      },
+      {
+       "id": "1:23",
+       "type": "RECTANGLE",
+       "name": "Sand 50",
+       "fills": "Sand/50"
+      },
+      {
+       "id": "1:24",
+       "type": "RECTANGLE",
+       "name": "Ink 900",
+       "fills": "Ink/900"
+      },
+      {
+       "id": "1:25",
+       "type": "RECTANGLE",
+       "name": "Coral 500",
+       "fills": "Coral/500"
+      },
+      {
+       "id": "1:26",
+       "type": "RECTANGLE",
+       "name": "Night 900",
+       "fills": "Night/900"
+      },
+      {
+       "id": "1:27",
+       "type": "TEXT",
+       "textStyle": "Caption",
+       "fills": "Ink/500",
+       "text": "Corail : accents et alertes seulement, jamais un bouton."
+      }
+     ]
+    },
+    {
+     "id": "1:30",
+     "type": "FRAME",
+     "name": "Type",
+     "fills": "White",
+     "children": [
+      {
+       "id": "1:31",
+       "type": "TEXT",
+       "textStyle": "Display",
+       "fills": "Ink/900",
+       "text": "Ta vague t'attend"
+      },
+      {
+       "id": "1:32",
+       "type": "TEXT",
+       "textStyle": "Title",
+       "fills": "Ink/900",
+       "text": "Réserver un créneau"
+      },
+      {
+       "id": "1:33",
+       "type": "TEXT",
+       "textStyle": "Body",
+       "fills": "Ink/900",
+       "text": "Combinaison et planche fournies."
+      },
+      {
+       "id": "1:34",
+       "type": "TEXT",
+       "textStyle": "Label",
+       "fills": "Ink/900",
+       "text": "9h00 · Initiation"
+      },
+      {
+       "id": "1:35",
+       "type": "TEXT",
+       "textStyle": "Caption",
+       "fills": "Ink/900",
+       "text": "Acompte de 15 €"
+      }
+     ]
+    },
+    {
+     "id": "1:40",
+     "type": "FRAME",
+     "name": "Voice",
+     "fills": "White",
+     "children": [
+      {
+       "id": "1:41",
+       "type": "TEXT",
+       "textStyle": "Body",
+       "fills": "Ink/900",
+       "text": "Tutoiement, phrases courtes. « Ta vague t'attend », jamais « Réservez maintenant »."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "2:1",
+   "type": "CANVAS",
+   "name": "Components",
+   "children": [
+    {
+     "id": "2:10",
+     "type": "COMPONENT_SET",
+     "name": "Button",
+     "children": [
+      {
+       "id": "2:11",
+       "type": "COMPONENT",
+       "name": "Button/Primary",
+       "fills": "Lagoon/500",
+       "borderRadius": "999px",
+       "children": [
+        {
+         "id": "2:12",
+         "type": "TEXT",
+         "textStyle": "Label",
+         "fills": "White",
+         "text": "Réserver"
+        }
+       ]
+      },
+      {
+       "id": "2:13",
+       "type": "COMPONENT",
+       "name": "Button/Primary/Pressed",
+       "fills": "Lagoon/600",
+       "borderRadius": "999px",
+       "children": [
+        {
+         "id": "2:14",
+         "type": "TEXT",
+         "textStyle": "Label",
+         "fills": "White",
+         "text": "Réserver"
+        }
+       ]
+      },
+      {
+       "id": "2:15",
+       "type": "COMPONENT",
+       "name": "Button/Secondary",
+       "strokes": "Lagoon/500",
+       "borderRadius": "999px",
+       "children": [
+        {
+         "id": "2:16",
+         "type": "TEXT",
+         "textStyle": "Label",
+         "fills": "Lagoon/500",
+         "text": "Annuler"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "2:20",
+     "type": "COMPONENT_SET",
+     "name": "Slot card",
+     "children": [
+      {
+       "id": "2:21",
+       "type": "COMPONENT",
+       "name": "Slot card/Default",
+       "fills": "White",
+       "borderRadius": "14px",
+       "children": [
+        {
+         "id": "2:22",
+         "type": "TEXT",
+         "textStyle": "Label",
+         "fills": "Ink/900",
+         "text": "9h00 · Initiation · 3 places"
+        },
+        {
+         "id": "2:23",
+         "type": "TEXT",
+         "textStyle": "Label",
+         "fills": "Ink/900",
+         "text": "45 €"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "2:30",
+     "type": "COMPONENT_SET",
+     "name": "Tab bar",
+     "children": [
+      {
+       "id": "2:31",
+       "type": "COMPONENT",
+       "name": "Tab bar/Default",
+       "fills": "White"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "3:1",
+   "type": "CANVAS",
+   "name": "App — Light",
+   "children": [
+    {
+     "id": "3:10",
+     "type": "FRAME",
+     "name": "Home",
+     "fills": "Sand/50",
+     "layout": {
+      "mode": "column",
+      "gap": "16px",
+      "padding": "20px",
+      "sizing": {
+       "horizontal": "fixed",
+       "vertical": "fixed"
+      },
+      "dimensions": {
+       "width": 390,
+       "height": 844
+      }
+     },
+     "children": [
+      {
+       "id": "3:11",
+       "type": "TEXT",
+       "textStyle": "Display",
+       "fills": "Ink/900",
+       "text": "Ta vague t'attend"
+      },
+      {
+       "id": "3:12",
+       "type": "TEXT",
+       "textStyle": "Body",
+       "fills": "Ink/900",
+       "text": "Marée basse à 11h40 · houle 1,2 m · vent faible"
+      },
+      {
+       "id": "3:13",
+       "type": "INSTANCE",
+       "name": "Slot card",
+       "componentId": "2:21",
+       "fills": "White",
+       "borderRadius": "14px",
+       "children": [
+        {
+         "id": "3:14",
+         "type": "TEXT",
+         "textStyle": "Label",
+         "fills": "Ink/900",
+         "text": "Samedi 22 novembre · 9h00"
+        },
+        {
+         "id": "3:15",
+         "type": "TEXT",
+         "textStyle": "Body",
+         "fills": "Ink/900",
+         "text": "Initiation en groupe · 3 places"
+        },
+        {
+         "id": "3:16",
+         "type": "TEXT",
+         "textStyle": "Label",
+         "fills": "Ink/900",
+         "text": "45 €"
+        }
+       ]
+      },
+      {
+       "id": "3:17",
+       "type": "INSTANCE",
+       "name": "Button/Primary",
+       "componentId": "2:11",
+       "fills": "Lagoon/500",
+       "borderRadius": "999px",
+       "children": [
+        {
+         "id": "3:18",
+         "type": "TEXT",
+         "textStyle": "Label",
+         "fills": "White",
+         "text": "Réserver un créneau"
+        }
+       ]
+      },
+      {
+       "id": "3:90",
+       "type": "INSTANCE",
+       "name": "Tab bar",
+       "componentId": "2:31",
+       "fills": "White",
+       "children": [
+        {
+         "id": "3:91",
+         "type": "TEXT",
+         "textStyle": "Caption",
+         "fills": "Lagoon/500",
+         "text": "Réserver"
+        },
+        {
+         "id": "3:92",
+         "type": "TEXT",
+         "textStyle": "Caption",
+         "fills": "Ink/500",
+         "text": "Mes cours"
+        },
+        {
+         "id": "3:93",
+         "type": "TEXT",
+         "textStyle": "Caption",
+         "fills": "Ink/500",
+         "text": "Compte"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "3:20",
+     "type": "FRAME",
+     "name": "Booking",
+     "fills": "Sand/50",
+     "layout": {
+      "mode": "column",
+      "gap": "12px",
+      "padding": "20px",
+      "sizing": {
+       "horizontal": "fixed",
+       "vertical": "fixed"
+      },
+      "dimensions": {
+       "width": 390,
+       "height": 844
+      }
+     },
+     "children": [
+      {
+       "id": "3:21",
+       "type": "TEXT",
+       "textStyle": "Title",
+       "fills": "Ink/900",
+       "text": "Réserver un créneau"
+      },
+      {
+       "id": "3:22",
+       "type": "FRAME",
+       "name": "Day picker",
+       "fills": "White",
+       "children": [
+        {
+         "id": "3:23",
+         "type": "TEXT",
+         "textStyle": "Label",
+         "fills": "Lagoon/500",
+         "text": "Sam. 22"
+        },
+        {
+         "id": "3:24",
+         "type": "TEXT",
+         "textStyle": "Label",
+         "fills": "Ink/900",
+         "text": "Dim. 23"
+        },
+        {
+         "id": "3:25",
+         "type": "TEXT",
+         "textStyle": "Label",
+         "fills": "Ink/900",
+         "text": "Lun. 24"
+        }
+       ]
+      },
+      {
+       "id": "3:26",
+       "type": "INSTANCE",
+       "name": "Slot card",
+       "componentId": "2:21",
+       "fills": "White",
+       "borderRadius": "14px",
+       "children": [
+        {
+         "id": "3:27",
+         "type": "TEXT",
+         "textStyle": "Label",
+         "fills": "Ink/900",
+         "text": "9h00 · Initiation · 3 places"
+        }
+       ]
+      },
+      {
+       "id": "3:28",
+       "type": "INSTANCE",
+       "name": "Slot card",
+       "componentId": "2:21",
+       "fills": "White",
+       "borderRadius": "14px",
+       "children": [
+        {
+         "id": "3:29",
+         "type": "TEXT",
+         "textStyle": "Label",
+         "fills": "Ink/900",
+         "text": "11h00 · Cours privé · 1 place"
+        }
+       ]
+      },
+      {
+       "id": "3:39",
+       "type": "TEXT",
+       "textStyle": {
+        "fontFamily": "Inter",
+        "fontWeight": 400,
+        "fontSize": 15,
+        "lineHeight": "20px"
+       },
+       "fills": "Ink/500",
+       "text": "Acompte de 15 € à la réservation, le reste sur la plage."
+      },
+      {
+       "id": "3:90",
+       "type": "INSTANCE",
+       "name": "Tab bar",
+       "componentId": "2:31",
+       "fills": "White",
+       "children": [
+        {
+         "id": "3:91",
+         "type": "TEXT",
+         "textStyle": "Caption",
+         "fills": "Lagoon/500",
+         "text": "Réserver"
+        },
+        {
+         "id": "3:92",
+         "type": "TEXT",
+         "textStyle": "Caption",
+         "fills": "Ink/500",
+         "text": "Mes cours"
+        },
+        {
+         "id": "3:93",
+         "type": "TEXT",
+         "textStyle": "Caption",
+         "fills": "Ink/500",
+         "text": "Compte"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "3:30",
+     "type": "FRAME",
+     "name": "Slot detail",
+     "fills": "Sand/50",
+     "layout": {
+      "mode": "column",
+      "gap": "12px",
+      "padding": "20px",
+      "sizing": {
+       "horizontal": "fixed",
+       "vertical": "fixed"
+      },
+      "dimensions": {
+       "width": 390,
+       "height": 844
+      }
+     },
+     "children": [
+      {
+       "id": "3:31",
+       "type": "TEXT",
+       "textStyle": "Title",
+       "fills": "Ink/900",
+       "text": "Initiation en groupe"
+      },
+      {
+       "id": "3:32",
+       "type": "TEXT",
+       "textStyle": "Body",
+       "fills": "Ink/900",
+       "text": "Samedi 22 novembre · 9h00 – 10h30"
+      },
+      {
+       "id": "3:33",
+       "type": "TEXT",
+       "textStyle": "Body",
+       "fills": "Ink/900",
+       "text": "Combinaison et planche fournies. Rendez-vous au poste de secours."
+      },
+      {
+       "id": "3:34",
+       "type": "INSTANCE",
+       "name": "Button/Primary",
+       "componentId": "2:11",
+       "fills": "Lagoon/500",
+       "borderRadius": "999px",
+       "children": [
+        {
+         "id": "3:35",
+         "type": "TEXT",
+         "textStyle": "Label",
+         "fills": "White",
+         "text": "Payer l'acompte · 15 €"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "3:40",
+     "type": "FRAME",
+     "name": "Instructor day",
+     "fills": "Sand/50",
+     "layout": {
+      "mode": "column",
+      "gap": "12px",
+      "padding": "20px",
+      "sizing": {
+       "horizontal": "fixed",
+       "vertical": "fixed"
+      },
+      "dimensions": {
+       "width": 390,
+       "height": 844
+      }
+     },
+     "children": [
+      {
+       "id": "3:41",
+       "type": "FRAME",
+       "name": "Header",
+       "fills": [
+        "#0E7C87"
+       ],
+       "children": [
+        {
+         "id": "3:42",
+         "type": "TEXT",
+         "textStyle": "Title",
+         "fills": "White",
+         "text": "Ma journée · samedi"
+        }
+       ]
+      },
+      {
+       "id": "3:43",
+       "type": "FRAME",
+       "name": "Lesson row",
+       "fills": "White",
+       "children": [
+        {
+         "id": "3:44",
+         "type": "TEXT",
+         "textStyle": "Body",
+         "fills": "Ink/900",
+         "text": "9h00 · Initiation · 6 élèves · planches 8'0 à 9'0"
+        }
+       ]
+      },
+      {
+       "id": "3:45",
+       "type": "FRAME",
+       "name": "Lesson row",
+       "fills": "White",
+       "children": [
+        {
+         "id": "3:46",
+         "type": "TEXT",
+         "textStyle": "Body",
+         "fills": "Ink/900",
+         "text": "14h00 · Enfants · 4 élèves · planches 7'0"
+        }
+       ]
+      },
+      {
+       "id": "3:47",
+       "type": "FRAME",
+       "name": "Call button",
+       "fills": [
+        "#38C6D1"
+       ],
+       "borderRadius": "999px",
+       "children": [
+        {
+         "id": "3:48",
+         "type": "TEXT",
+         "textStyle": "Label",
+         "fills": "White",
+         "text": "Appeler l'école"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "4:1",
+   "type": "CANVAS",
+   "name": "App — Dark",
+   "children": [
+    {
+     "id": "4:10",
+     "type": "FRAME",
+     "name": "Home — dark",
+     "fills": "Night/900",
+     "layout": {
+      "mode": "column",
+      "gap": "16px",
+      "padding": "20px",
+      "sizing": {
+       "horizontal": "fixed",
+       "vertical": "fixed"
+      },
+      "dimensions": {
+       "width": 390,
+       "height": 844
+      }
+     },
+     "children": [
+      {
+       "id": "4:11",
+       "type": "TEXT",
+       "textStyle": "Display",
+       "fills": "Mist/100",
+       "text": "Ta vague t'attend"
+      },
+      {
+       "id": "4:12",
+       "type": "TEXT",
+       "textStyle": "Body",
+       "fills": "Mist/100",
+       "text": "Marée basse à 11h40 · houle 1,2 m · vent faible"
+      },
+      {
+       "id": "4:13",
+       "type": "INSTANCE",
+       "name": "Slot card",
+       "componentId": "2:21",
+       "fills": "Night/800",
+       "borderRadius": "14px",
+       "children": [
+        {
+         "id": "4:14",
+         "type": "TEXT",
+         "textStyle": "Label",
+         "fills": "Mist/100",
+         "text": "Samedi 22 novembre · 9h00"
+        },
+        {
+         "id": "4:15",
+         "type": "TEXT",
+         "textStyle": "Body",
+         "fills": "Mist/100",
+         "text": "Initiation en groupe · 3 places"
+        },
+        {
+         "id": "4:16",
+         "type": "TEXT",
+         "textStyle": "Label",
+         "fills": "Mist/100",
+         "text": "45 €"
+        }
+       ]
+      },
+      {
+       "id": "4:17",
+       "type": "INSTANCE",
+       "name": "Button/Primary",
+       "componentId": "2:11",
+       "fills": "Lagoon/500",
+       "borderRadius": "999px",
+       "children": [
+        {
+         "id": "4:18",
+         "type": "TEXT",
+         "textStyle": "Label",
+         "fills": "White",
+         "text": "Réserver un créneau"
+        }
+       ]
+      },
+      {
+       "id": "4:90",
+       "type": "INSTANCE",
+       "name": "Tab bar",
+       "componentId": "2:31",
+       "fills": "Night/800",
+       "children": [
+        {
+         "id": "4:91",
+         "type": "TEXT",
+         "textStyle": "Caption",
+         "fills": "Lagoon/500",
+         "text": "Réserver"
+        },
+        {
+         "id": "4:92",
+         "type": "TEXT",
+         "textStyle": "Caption",
+         "fills": "Mist/100",
+         "text": "Mes cours"
+        },
+        {
+         "id": "4:93",
+         "type": "TEXT",
+         "textStyle": "Caption",
+         "fills": "Mist/100",
+         "text": "Compte"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "4:20",
+     "type": "FRAME",
+     "name": "Booking — dark",
+     "fills": "Night/900",
+     "layout": {
+      "mode": "column",
+      "gap": "12px",
+      "padding": "20px",
+      "sizing": {
+       "horizontal": "fixed",
+       "vertical": "fixed"
+      },
+      "dimensions": {
+       "width": 390,
+       "height": 844
+      }
+     },
+     "children": [
+      {
+       "id": "4:21",
+       "type": "TEXT",
+       "textStyle": "Title",
+       "fills": "Mist/100",
+       "text": "Réserver un créneau"
+      },
+      {
+       "id": "4:22",
+       "type": "FRAME",
+       "name": "Day picker",
+       "fills": "Night/800",
+       "children": [
+        {
+         "id": "4:23",
+         "type": "TEXT",
+         "textStyle": "Label",
+         "fills": "Lagoon/500",
+         "text": "Sam. 22"
+        },
+        {
+         "id": "4:24",
+         "type": "TEXT",
+         "textStyle": "Label",
+         "fills": "Mist/100",
+         "text": "Dim. 23"
+        },
+        {
+         "id": "4:25",
+         "type": "TEXT",
+         "textStyle": "Label",
+         "fills": "Mist/100",
+         "text": "Lun. 24"
+        }
+       ]
+      },
+      {
+       "id": "4:26",
+       "type": "INSTANCE",
+       "name": "Slot card",
+       "componentId": "2:21",
+       "fills": "Night/800",
+       "borderRadius": "14px",
+       "children": [
+        {
+         "id": "4:27",
+         "type": "TEXT",
+         "textStyle": "Label",
+         "fills": "Mist/100",
+         "text": "9h00 · Initiation · 3 places"
+        }
+       ]
+      },
+      {
+       "id": "4:28",
+       "type": "INSTANCE",
+       "name": "Slot card",
+       "componentId": "2:21",
+       "fills": "Night/800",
+       "borderRadius": "14px",
+       "children": [
+        {
+         "id": "4:29",
+         "type": "TEXT",
+         "textStyle": "Label",
+         "fills": "Mist/100",
+         "text": "11h00 · Cours privé · 1 place"
+        }
+       ]
+      },
+      {
+       "id": "4:39",
+       "type": "TEXT",
+       "textStyle": {
+        "fontFamily": "Inter",
+        "fontWeight": 400,
+        "fontSize": 15,
+        "lineHeight": "20px"
+       },
+       "fills": "Mist/100",
+       "text": "Acompte de 15 € à la réservation, le reste sur la plage."
+      },
+      {
+       "id": "4:90",
+       "type": "INSTANCE",
+       "name": "Tab bar",
+       "componentId": "2:31",
+       "fills": "Night/800",
+       "children": [
+        {
+         "id": "4:91",
+         "type": "TEXT",
+         "textStyle": "Caption",
+         "fills": "Lagoon/500",
+         "text": "Réserver"
+        },
+        {
+         "id": "4:92",
+         "type": "TEXT",
+         "textStyle": "Caption",
+         "fills": "Mist/100",
+         "text": "Mes cours"
+        },
+        {
+         "id": "4:93",
+         "type": "TEXT",
+         "textStyle": "Caption",
+         "fills": "Mist/100",
+         "text": "Compte"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "4:40",
+     "type": "FRAME",
+     "name": "Instructor day — dark",
+     "fills": "Night/900",
+     "layout": {
+      "mode": "column",
+      "gap": "12px",
+      "padding": "20px",
+      "sizing": {
+       "horizontal": "fixed",
+       "vertical": "fixed"
+      },
+      "dimensions": {
+       "width": 390,
+       "height": 844
+      }
+     },
+     "children": [
+      {
+       "id": "4:41",
+       "type": "FRAME",
+       "name": "Header",
+       "fills": [
+        "#0E7C87"
+       ],
+       "children": [
+        {
+         "id": "4:42",
+         "type": "TEXT",
+         "textStyle": "Title",
+         "fills": "White",
+         "text": "Ma journée · samedi"
+        }
+       ]
+      },
+      {
+       "id": "4:43",
+       "type": "FRAME",
+       "name": "Lesson row",
+       "fills": "Night/800",
+       "children": [
+        {
+         "id": "4:44",
+         "type": "TEXT",
+         "textStyle": "Body",
+         "fills": "Mist/100",
+         "text": "9h00 · Initiation · 6 élèves · planches 8'0 à 9'0"
+        }
+       ]
+      },
+      {
+       "id": "4:45",
+       "type": "FRAME",
+       "name": "Lesson row",
+       "fills": "Night/800",
+       "children": [
+        {
+         "id": "4:46",
+         "type": "TEXT",
+         "textStyle": "Body",
+         "fills": "Mist/100",
+         "text": "14h00 · Enfants · 4 élèves · planches 7'0"
+        }
+       ]
+      },
+      {
+       "id": "4:47",
+       "type": "FRAME",
+       "name": "Call button",
+       "fills": [
+        "#38C6D1"
+       ],
+       "borderRadius": "999px",
+       "children": [
+        {
+         "id": "4:48",
+         "type": "TEXT",
+         "textStyle": "Label",
+         "fills": "White",
+         "text": "Appeler l'école"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "5:1",
+   "type": "CANVAS",
+   "name": "Archive (old explorations)",
+   "children": [
+    {
+     "id": "5:10",
+     "type": "FRAME",
+     "name": "Home — v0 neon",
+     "fills": [
+      "#00F5D4"
+     ],
+     "children": [
+      {
+       "id": "5:11",
+       "type": "TEXT",
+       "textStyle": {
+        "fontFamily": "Bebas Neue",
+        "fontWeight": 400,
+        "fontSize": 64,
+        "lineHeight": "64px"
+       },
+       "fills": "White",
+       "text": "SURF NOW"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
