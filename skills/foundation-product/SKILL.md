@@ -11,8 +11,8 @@ Who it's for, what they come to do, what would make them leave: every later trad
 
 **Before any question on the product, what they have, one question per step**: their documents (a
 `file` answer, « Rien d'écrit » as a way out), then the mockup (a `link`, « Pas de maquette »). Read
-it all — a mockup **lightly**, its screens and flows — and say in a few lines what you take.
-Mockup links go in `jarvis.yaml` under `figma`.
+it all — a mockup **lightly**, its screens and flows — and say briefly what you take.
+Mockup links, each with its `note`, go in `jarvis.yaml`'s `figma`.
 
 ## The product, dug out
 
