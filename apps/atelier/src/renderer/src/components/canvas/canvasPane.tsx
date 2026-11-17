@@ -107,9 +107,9 @@ export function CanvasPane({
             />
           )}
         </div>
-        {canvas?.gallery && canvas.listed !== undefined && (
+        {canvas?.listed && (
           <div className="pointer-events-auto">
-            <GalleryActions busy={working} listed={canvas.listed} onBuild={build} onOpenAll={() => void window.atelier.designGallery.open(project.path, '/')} onCaptureAll={() => void window.atelier.designGallery.capture(project.path)} />
+            <GalleryActions busy={working} onBuild={build} onOpenAll={() => void window.atelier.designGallery.open(project.path, '/')} onCaptureAll={() => void window.atelier.designGallery.capture(project.path)} />
           </div>
         )}
       </div>

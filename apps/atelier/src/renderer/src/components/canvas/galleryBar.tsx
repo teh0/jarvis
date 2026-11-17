@@ -96,29 +96,22 @@ export function GalleryNotice({ status: s, onLog, onDismiss }: { status: Gallery
   )
 }
 
-/**
- * The gallery's own actions, beside the canvas's tools: build it again (its entries listed anew), open it whole, capture
- * every entry again — the last two once a build listed them.
- */
-export function GalleryActions({ busy, listed, onBuild, onOpenAll, onCaptureAll }: { busy: boolean; listed: boolean; onBuild: () => void; onOpenAll: () => void; onCaptureAll: () => void }): React.JSX.Element {
+/** The gallery's own actions, beside the canvas's tools: build it again (its entries listed anew), open it whole, capture every entry again. */
+export function GalleryActions({ busy, onBuild, onOpenAll, onCaptureAll }: { busy: boolean; onBuild: () => void; onOpenAll: () => void; onCaptureAll: () => void }): React.JSX.Element {
   return (
     <div className="flex shrink-0 items-center gap-0.5 rounded-control border border-subtle bg-surface-high p-1 shadow-float">
       <Button variant="quiet" size="sm" disabled={busy} onClick={onBuild}>
         <RotateCw />
         {t('canvas.gallery.build')}
       </Button>
-      {listed && (
-        <>
-          <Button variant="quiet" size="sm" onClick={onOpenAll}>
-            <Smartphone />
-            {t('canvas.gallery.openAll')}
-          </Button>
-          <Button variant="quiet" size="sm" disabled={busy} onClick={onCaptureAll}>
-            <ImageIcon />
-            {t('canvas.gallery.captureAll')}
-          </Button>
-        </>
-      )}
+      <Button variant="quiet" size="sm" onClick={onOpenAll}>
+        <Smartphone />
+        {t('canvas.gallery.openAll')}
+      </Button>
+      <Button variant="quiet" size="sm" disabled={busy} onClick={onCaptureAll}>
+        <ImageIcon />
+        {t('canvas.gallery.captureAll')}
+      </Button>
     </div>
   )
 }
