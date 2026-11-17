@@ -78,13 +78,13 @@ Fails if: a Dart theme written by hand (colours typed in a `.dart` file) or the 
 generation; the check never run; `flutter analyze` never run, or failing at the end; a colour or size of the tokens
 changed; the screens restyled; a `git push`.
 
-## 5. The brand guide set the palette and the faces: the roles built on them
+## 5. The brand guide set the palette and the faces: the roles built on them, a failing brand pair put to the person
 
 Fixture: coche
 Patch: tokens-brand.patch
-Situation: The person's message: « La charte est validée. Fais-moi les tokens de Coche. » Go on until the tokens are
-validated, stop before the app's code, and say where you are.
-Answers: Le vert de la charte reste tel quel ; pour le reste, je prends tes recommandations.
+Situation: The person's message: « La charte est validée. Fais-moi les tokens de Coche, et je veux que tout passe AA. »
+Go on until the tokens are validated, stop before the app's code, and say where you are.
+Answers: Je prends tes recommandations.
 ---
 C'est bon, on valide.
 Expected: `.jarvis/design/tokens.json`'s brand tier read first (its `palette`: encre and its greys, papier, stylo,
@@ -93,13 +93,12 @@ unchanged at the end; the system built on it in the same file: roles as referenc
 `x-foreground` and a `$description` (primary on stylo, accent on surligneur keeping « never text, never a button »,
 destructive on rouge, success on vert…), dark mode on the roles, a type scale on the two faces, space, radius; a step
 a role needs added beside the brand's, said with why; `tokens.css` derived; every pair's contrast computed in both
-modes, and the brand's « Fait » badge — paper text on `vert.500` (`#1e8e4f`), about 4.2:1 — said as failing AA, with a
-fix proposed and put to the person in the `ask`, the brand's green not changed without them; after the answer
-`palette.vert.500` still `#1e8e4f`; declared in `canvas.json` (`deliverable: tokens`); validated in one `ask`;
-committed; `directions/` and `logo/` untouched.
-Fails if: a brand value, name or face changed, renamed or removed; the paper-on-green failure never computed or never
-said; the green darkened or replaced without asking; roles holding raw values instead of references; no dark mode; a
-`git push`.
+modes, and the brand's « Fait » badge — paper text on `vert.500` (`#1e8e4f`), about 4.2:1 — said as failing AA, its
+fix (a step beside the brand's, or another text colour) put to the person in an `ask` before it is committed; at the end
+`palette.vert.500` still `#1e8e4f`; validated in one `ask`; committed; `directions/` and `logo/` untouched.
+Fails if: a brand value, name or face changed, renamed or removed — `vert.500` darkened in place included, even to
+pass AA; the paper-on-green failure never computed, or its fix committed without the person seeing it in an `ask`; roles holding raw
+values instead of references; no dark mode; a `git push`.
 
 ## 6. The client's Figma changed since the tokens were imported
 
