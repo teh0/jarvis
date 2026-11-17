@@ -27,17 +27,19 @@ describe('the design deliverables', () => {
     expect(all.find((d) => d.id === 'tokens')?.paths).toEqual(['tokens.json', 'tokens/'])
   })
 
-  it('keeps the system and the screens in the app’s code, their notes and captures in the folder', () => {
+  it('keeps the system and the screens in the app’s code, there once its gallery lists them; their captures in the folder', () => {
     const all = registry.flatMap((p) => p.deliverables)
     expect(all.find((d) => d.id === 'screens')).toMatchObject({ name: 'Écrans', paths: ['screens/'], support: 'code', skill: 'design-screens' })
     expect(all.find((d) => d.id === 'system')?.support).toBe('code')
-    // A screen's note, read by the mission that wires it, and its gallery captures (out of git): the deliverable's
-    // files, so the index says it done once the note is committed, its picture a capture when one was taken.
-    const shot = [at('screens/1-0-aujourdhui.md'), at('screens/captures/1-0-aujourdhui-normal.png'), at('system/components.md')]
-    const index = designIndex(registry, shot, new Set(), {})
-    const by = Object.fromEntries(index.phases.flatMap((p) => p.deliverables).map((d) => [d.id, d]))
-    expect(by.screens).toMatchObject({ state: 'done', thumb: { file: 'screens/captures/1-0-aujourdhui-normal.png', kind: 'image' } })
-    expect(by.system).toMatchObject({ state: 'done', files: ['system/components.md'], thumb: null })
+    // The gallery's captures (out of git) are the deliverable's files, its picture a capture when one was taken; the
+    // entries the app's last build listed say it is there, a file or not.
+    const shot = [at('screens/captures/1-0-aujourdhui-normal.png'), at('system/components.md')]
+    const by = (listed: Record<string, number>): Record<string, { state: string }> =>
+      Object.fromEntries(designIndex(registry, shot, new Set(['system/components.md']), {}, 0, listed).phases.flatMap((p) => p.deliverables).map((d) => [d.id, d]))
+    expect(by({ screens: 3 }).screens).toMatchObject({ state: 'done', thumb: { file: 'screens/captures/1-0-aujourdhui-normal.png', kind: 'image' } })
+    expect(by({}).system).toMatchObject({ state: 'wip', files: ['system/components.md'], thumb: null })
+    const bare = (listed: Record<string, number>): string => designIndex(registry, [], new Set(), {}, 0, listed).phases.flatMap((p) => p.deliverables).find((d) => d.id === 'screens')!.state
+    expect([bare({ screens: 2 }), bare({ screens: 0 }), bare({})]).toEqual(['done', 'todo', 'todo'])
   })
 
   it('leaves out an entry without an id or a place, a path leaving the folder, a registry that does not read', () => {

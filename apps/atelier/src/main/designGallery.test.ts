@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { captureArgs, failureLines, needsBuild, simctl, sourceStamp, tailOf } from './designGallery'
+import { captureArgs, failureLines, needsBuild, needsList, simctl, sourceStamp, tailOf } from './designGallery'
 
 describe('the gallery build', () => {
   const command = 'flutter build ios --simulator --debug -t lib/main_gallery.dart'
@@ -40,6 +40,19 @@ describe('the commands', () => {
   it('captures without building again, one entry or all', () => {
     expect(captureArgs('/s/gallery.mjs', '/p')).toEqual(['/s/gallery.mjs', 'capture', '/p', '--no-build'])
     expect(captureArgs('/s/gallery.mjs', '/p', 'screens/a/b')).toEqual(['/s/gallery.mjs', 'capture', '/p', '--no-build', '--entry', 'screens/a/b'])
+    expect(captureArgs('/s/gallery.mjs', '/p', undefined, '/d/k.list.new.json')).toEqual(['/s/gallery.mjs', 'capture', '/p', '--no-build', '--list-out', '/d/k.list.new.json'])
+  })
+
+  it('has the app write its list once per build, to a file of the Mac', () => {
+    expect(simctl.list('UDID', 'com.example.coche', '/d/k.list.new.json')).toEqual({
+      args: ['simctl', 'launch', '--terminate-running-process', 'UDID', 'com.example.coche'],
+      env: { SIMCTL_CHILD_JARVIS_GALLERY_LIST: '/d/k.list.new.json' },
+    })
+    expect(needsList(null, 'b1')).toBe(true)
+    expect(needsList({ stamp: 'b1' }, 'b1')).toBe(false)
+    expect(needsList({ stamp: 'b1' }, 'b2')).toBe(true)
+    // Outside git, no stamp: listed again at each open.
+    expect(needsList({}, undefined)).toBe(true)
   })
 
   it('keeps the last lines that say something, colours removed', () => {

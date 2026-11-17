@@ -222,8 +222,9 @@ const atelier = {
   designRead: (slug: string, file: string): Promise<string | null> => ipcRenderer.invoke('design:read', slug, file),
   /** A diagram's source saved from the flow view; false when refused. */
   designWrite: (project: string, file: string, text: string): Promise<boolean> => ipcRenderer.invoke('design:write', project, file, text),
-  /** The app's development gallery (main/designGallery.ts): an entry, or `/`, opened live in the Simulateur panel; the captures taken in the background. */
+  /** The app's development gallery (main/designGallery.ts): built and its entries listed, an entry or `/` opened live in the Simulateur panel; the captures taken in the background. */
   designGallery: {
+    build: (project: string): Promise<void> => ipcRenderer.invoke('design:galleryBuild', project),
     open: (project: string, entry: string, mode?: string): Promise<void> => ipcRenderer.invoke('design:galleryOpen', project, entry, mode),
     capture: (project: string, entry?: string): Promise<void> => ipcRenderer.invoke('design:galleryCapture', project, entry),
     status: (project: string): Promise<import('../shared/designGallery').GalleryStatus | null> => ipcRenderer.invoke('design:galleryStatus', project),

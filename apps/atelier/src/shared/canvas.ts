@@ -6,7 +6,8 @@
  */
 
 import { layout, type Draft, type DraftSection } from './canvasLayout.js'
-import { galleryConfig, isEntry, modeOf, type GalleryConfig, type GalleryMode } from './designGallery.js'
+import { CAPTURES, GALLERY_KINDS, captureFile, galleryConfig, screenTitle, type GalleryConfig, type GalleryKind, type GalleryList, type GalleryMode } from './designGallery.js'
+import { t } from './i18n/index.js'
 
 export type FrameKind = 'html' | 'image' | 'video' | 'markdown' | 'tokens' | 'diagram'
 
@@ -46,6 +47,8 @@ export type Canvas = {
   problems: string[]
   /** how the app's gallery is built and opened, when `canvas.json` says it */
   gallery?: GalleryConfig
+  /** a deliverable drawn from the app's gallery, with a gallery to build: false until a build listed its entries */
+  listed?: boolean
 }
 
 /** A project's canvas as main sends it, with the text of its notes (drawn as they read, not snapshotted). */
@@ -97,6 +100,18 @@ const inside = (file: string): boolean => !file.startsWith('/') && !file.split(/
  */
 export type CanvasScope = { id: string; owns: (file: string) => boolean; folder: (file: string) => string }
 
+/** The kind of gallery entries a deliverable is drawn from: the one whose captures are in its folder; null for the others. */
+export const galleryKindOf = (scope: CanvasScope): GalleryKind | null => GALLERY_KINDS.find((k) => scope.owns(`${CAPTURES[k]}/x.png`)) ?? null
+
+/**
+ * What draws a deliverable of the app's gallery: its kind, the list the app wrote at its last build (null before any),
+ * and the sitemap's screens by number, for the screens' titles.
+ */
+export type GalleryDraw = { kind: GalleryKind; list: GalleryList | null; screens: Map<string, string> }
+
+/** An entry's frame: a phone, as the capture shows it. */
+const PHONE = { width: 390, height: 844 }
+
 /** The whole folder, each file under its own folder. */
 const EVERYTHING: CanvasScope = { id: '', owns: () => true, folder: (file) => file.split('/').slice(0, -1).join('/') }
 
@@ -106,9 +121,11 @@ export const stampOf = (kind: FrameKind, mtime: number, deps: number): string =>
 /**
  * The facts main gathered, drawn for `scope`: the manifest's sections that are the deliverable's — named by their
  * `deliverable`, else by their first frame's folder —, then its files no section names, one section per folder, files
- * sorted. A manifest that doesn't read is said, the folder shown meanwhile.
+ * sorted. A manifest that doesn't read is said, the folder shown meanwhile. A deliverable of the app's gallery
+ * (`draw`) is drawn from the app's list instead: its other files first, then one section per component or screen, one
+ * frame per entry; the manifest's sections are not its.
  */
-export function buildCanvas(manifest: string | null, files: AssetFile[], deps = 0, aspect?: number, scope: CanvasScope = EVERYTHING): Canvas {
+export function buildCanvas(manifest: string | null, files: AssetFile[], deps = 0, aspect?: number, scope: CanvasScope = EVERYTHING, draw?: GalleryDraw): Canvas {
   const byPath = new Map(files.map((f) => [f.path, f]))
   const frame = (file: string, id: string, extra: { title?: string; note?: string; width?: number; height?: number; at?: { x: number; y: number }; entry?: string; mode?: GalleryMode }): Draft | null => {
     const kind = kindOf(file)
@@ -137,6 +154,7 @@ export function buildCanvas(manifest: string | null, files: AssetFile[], deps = 
   if (manifest === null) return { sections: layout(fromFolder(), aspect), declared: false, problems: [] }
   const read = readManifest(manifest)
   if ('error' in read) return { sections: layout(fromFolder(), aspect), declared: false, error: read.error, problems: [] }
+  if (draw && read.gallery) return fromGallery(draw, read.gallery, frame, fromFolder, aspect)
   const firstFile = (s: ManifestSection): string | undefined => {
     const f = s.frames[0]
     return typeof f === 'string' ? f : isObject(f) ? str(f.file) : undefined
@@ -148,6 +166,8 @@ export function buildCanvas(manifest: string | null, files: AssetFile[], deps = 
   const sections = mine.map((s, si): DraftSection => {
     const frames = s.frames.flatMap((f, fi): Draft[] => {
       const entry = typeof f === 'string' ? { file: f } : f
+      // A frame naming a gallery entry, from before the app listed its own: not read (canvas.mjs says so).
+      if (isObject(entry) && 'entry' in entry) return []
       if (!isObject(entry) || !str(entry.file)) {
         problems.push(`${s.title || `section ${si + 1}`}, frame ${fi + 1}: no "file"`)
         return []
@@ -159,11 +179,7 @@ export function buildCanvas(manifest: string | null, files: AssetFile[], deps = 
       }
       const x = num(entry.x)
       const y = num(entry.y)
-      // A gallery entry: its id well formed and a gallery to open it from, else drawn as the image it names.
-      const live = 'entry' in entry && isEntry(entry.entry) && entry.entry !== '/' && read.gallery ? (entry.entry as string) : undefined
-      if ('entry' in entry && !live) problems.push(`${file}: entry « ${String(entry.entry)} » ${read.gallery ? 'is not <folder>/<name>/<state>' : 'has no "gallery" to open it from'}`)
       const made = frame(file, `${si}:${fi}:${file}`, {
-        ...(live && { entry: live, mode: modeOf(entry.mode) }),
         title: str(entry.title),
         note: str(entry.note),
         width: size(entry.width) ?? s.width,
@@ -178,6 +194,33 @@ export function buildCanvas(manifest: string | null, files: AssetFile[], deps = 
   // What the manifest doesn't name stays in view after its sections: a folder another skill filled, a page added since.
   const rest = fromFolder(new Set(sections.flatMap((s) => s.frames.map((f) => f.file))))
   return { sections: layout([...sections, ...rest], aspect), declared: true, problems, ...gallery }
+}
+
+type Frame = (file: string, id: string, extra: { title?: string; note?: string; width?: number; height?: number; entry?: string; mode?: GalleryMode }) => Draft | null
+
+/**
+ * A deliverable of the app's gallery, from the list its last build wrote: what else its folder holds first
+ * (`components.md`; the captures aside, each drawn on its entry), then each component or screen in the list's order, a
+ * screen under its sitemap number and name, each entry a phone-sized frame showing its capture. Before any build, its
+ * files alone, `listed` false.
+ */
+function fromGallery(g: GalleryDraw, config: GalleryConfig, frame: Frame, fromFolder: (named: Set<string>) => DraftSection[], aspect?: number): Canvas {
+  const isCapture = (f: string): boolean => f.startsWith(`${CAPTURES[g.kind]}/`)
+  if (!g.list) {
+    const sections = fromFolder(new Set()).map((s) => ({ ...s, frames: s.frames.filter((f) => !isCapture(f.file)) })).filter((s) => s.frames.length)
+    return { sections: layout(sections, aspect), declared: false, problems: [], gallery: config, listed: false }
+  }
+  const groups = new Map<string, Draft[]>()
+  for (const e of g.list.entries.filter((x) => x.kind === g.kind)) {
+    if (!groups.has(e.name)) groups.set(e.name, [])
+    const file = captureFile(e)
+    const title = e.mode === 'dark' ? t('canvas.gallery.darkTwin', { title: e.title }) : e.title
+    const made = frame(file, `g:${e.id}:${e.mode}`, { title, ...PHONE, entry: e.id, mode: e.mode })
+    if (made) groups.get(e.name)!.push(made)
+  }
+  const rest = fromFolder(new Set()).map((s) => ({ ...s, frames: s.frames.filter((f) => !isCapture(f.file)) })).filter((s) => s.frames.length)
+  const sections = [...groups].map(([name, frames]): DraftSection => ({ title: g.kind === 'screens' ? screenTitle(name, g.screens) : name, frames }))
+  return { sections: layout([...rest, ...sections], aspect), declared: true, problems: g.list.problems, gallery: config, listed: true }
 }
 
 type ManifestSection = { title: string; note?: string; deliverable?: string; width?: number; height?: number; at?: { x: number; y: number }; frames: unknown[] }

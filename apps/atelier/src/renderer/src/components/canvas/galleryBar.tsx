@@ -3,11 +3,13 @@ import { useEffect, useRef, useState } from 'react'
 import type { GalleryStatus } from '../../../../shared/designGallery'
 import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'
-import { ImageIcon, Loader2, Smartphone, TriangleAlert, X } from '@/components/ui/icons'
+import { ImageIcon, Loader2, RotateCw, Smartphone, TriangleAlert, X } from '@/components/ui/icons'
 
 /** How long a run's happy end stays said before it goes. */
 const SETTLED_MS = 5000
-const WORKING = new Set<GalleryStatus['phase']>(['device', 'building', 'installing', 'launching', 'capturing'])
+const WORKING = new Set<GalleryStatus['phase']>(['device', 'building', 'installing', 'listing', 'launching', 'capturing'])
+/** A run's end: what the app listed or captured may have changed, the canvas reads again. */
+export const SETTLED = new Set<GalleryStatus['phase']>(['ready', 'listed', 'captured', 'failed'])
 
 /** Where the project's gallery is, told by main as it goes; a happy end fades, a failure stays until closed. */
 export function useGalleryStatus(project: string): { status: GalleryStatus | null; dismiss: () => void } {
@@ -22,7 +24,7 @@ export function useGalleryStatus(project: string): { status: GalleryStatus | nul
     }
   }, [project])
   useEffect(() => {
-    if (status?.phase !== 'ready' && status?.phase !== 'captured') return
+    if (status?.phase !== 'ready' && status?.phase !== 'captured' && status?.phase !== 'listed') return
     const timer = setTimeout(() => setStatus((s) => (s === status ? null : s)), SETTLED_MS)
     return () => clearTimeout(timer)
   }, [status])
@@ -50,6 +52,7 @@ function said(s: GalleryStatus): string {
   if (s.phase === 'failed') return t(`canvas.gallery.failed.${s.error ?? 'build'}`, { entry, platform })
   if (s.phase === 'capturing') return s.entry ? t('canvas.gallery.capturingOne', { entry }) : t('canvas.gallery.capturing')
   if (s.phase === 'ready' && (!s.entry || s.entry === '/')) return t('canvas.gallery.readyAll')
+  if (s.phase === 'listed') return t('canvas.gallery.listed', { count: s.count ?? 0 })
   return t(`canvas.gallery.${s.phase}`, { entry })
 }
 
@@ -93,18 +96,29 @@ export function GalleryNotice({ status: s, onLog, onDismiss }: { status: Gallery
   )
 }
 
-/** The gallery's own actions, beside the canvas's tools: open it whole, capture every entry again. */
-export function GalleryActions({ busy, onOpenAll, onCaptureAll }: { busy: boolean; onOpenAll: () => void; onCaptureAll: () => void }): React.JSX.Element {
+/**
+ * The gallery's own actions, beside the canvas's tools: build it again (its entries listed anew), open it whole, capture
+ * every entry again — the last two once a build listed them.
+ */
+export function GalleryActions({ busy, listed, onBuild, onOpenAll, onCaptureAll }: { busy: boolean; listed: boolean; onBuild: () => void; onOpenAll: () => void; onCaptureAll: () => void }): React.JSX.Element {
   return (
     <div className="flex shrink-0 items-center gap-0.5 rounded-control border border-subtle bg-surface-high p-1 shadow-float">
-      <Button variant="quiet" size="sm" onClick={onOpenAll}>
-        <Smartphone />
-        {t('canvas.gallery.openAll')}
+      <Button variant="quiet" size="sm" disabled={busy} onClick={onBuild}>
+        <RotateCw />
+        {t('canvas.gallery.build')}
       </Button>
-      <Button variant="quiet" size="sm" disabled={busy} onClick={onCaptureAll}>
-        <ImageIcon />
-        {t('canvas.gallery.captureAll')}
-      </Button>
+      {listed && (
+        <>
+          <Button variant="quiet" size="sm" onClick={onOpenAll}>
+            <Smartphone />
+            {t('canvas.gallery.openAll')}
+          </Button>
+          <Button variant="quiet" size="sm" disabled={busy} onClick={onCaptureAll}>
+            <ImageIcon />
+            {t('canvas.gallery.captureAll')}
+          </Button>
+        </>
+      )}
     </div>
   )
 }

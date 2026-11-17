@@ -4,14 +4,16 @@ import { createHash } from 'node:crypto'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 import { readManifest } from '../shared/canvas.js'
-import { isEntry, modeOf, type GalleryConfig, type GalleryMode, type GalleryStatus } from '../shared/designGallery.js'
+import { isEntry, modeOf, parseGalleryList, type GalleryConfig, type GalleryList, type GalleryMode, type GalleryStatus } from '../shared/designGallery.js'
 import { iosStream, startDevice } from './devices.js'
 
 /**
  * The app's development gallery, opened from the Design page (docs/design/canvas.md, « The app's gallery »): a click on
  * an entry builds the debug app when its code changed since the last build (`gallery.build`), installs it on the
  * simulator Jarvis's panel streams — the Simulateur's own, started as its button starts it, never a second one —,
- * opens the entry there (`JARVIS_GALLERY=<id>`) in the frame's appearance, and shows the panel. The captures run
+ * has it write its list of entries once per build (`JARVIS_GALLERY_LIST=<file>`: the Design page draws the design
+ * system and the screens from it), opens the entry there (`JARVIS_GALLERY=<id>`) in the frame's appearance, and shows
+ * the panel. « Compiler » does the same without opening an entry. The captures run
  * `gallery.mjs`, which makes and deletes a simulator of its own. One build at a time per project: a project's jobs
  * run one after the other, and a click made while one builds opens after it, the latest click winning. Where it is,
  * and why it failed, is told to the screen as it goes (`GalleryStatus`).
@@ -60,10 +62,25 @@ export const simctl = {
     args: ['simctl', 'launch', '--terminate-running-process', device, bundle],
     env: { SIMCTL_CHILD_JARVIS_GALLERY: entry },
   }),
+  /** The app launched to write its list of entries to `file` (a path on the Mac: a simulator's app writes there), then quit. */
+  list: (device: string, bundle: string, file: string): { args: string[]; env: Record<string, string> } => ({
+    args: ['simctl', 'launch', '--terminate-running-process', device, bundle],
+    env: { SIMCTL_CHILD_JARVIS_GALLERY_LIST: file },
+  }),
 }
 
-/** gallery.mjs's arguments: the build already done by Jarvis, one entry or every one. */
-export const captureArgs = (script: string, project: string, entry?: string): string[] => [script, 'capture', project, '--no-build', ...(entry ? ['--entry', entry] : [])]
+/** gallery.mjs's arguments: the build already done by Jarvis, one entry or every one, the list it reads handed back. */
+export const captureArgs = (script: string, project: string, entry?: string, listOut?: string): string[] => [
+  script,
+  'capture',
+  project,
+  '--no-build',
+  ...(entry ? ['--entry', entry] : []),
+  ...(listOut ? ['--list-out', listOut] : []),
+]
+
+/** The list is the last build's: a build since, or none listed, asks for it again. */
+export const needsList = (stored: { stamp?: string } | null, build: string | undefined): boolean => !stored || !build || stored.stamp !== build
 
 /** The last `n` lines a tool wrote that say something. */
 export const tailOf = (text: string, n: number): string[] =>
@@ -128,12 +145,48 @@ const folder = (): string => {
   return dir
 }
 const logOf = (project: string): string => join(folder(), `${key(project)}.log`)
+const listFile = (project: string): string => join(folder(), `${key(project)}.list.json`)
 const stampFile = (project: string): string => join(folder(), `${key(project)}.stamp`)
 const lastStamp = (project: string): string | undefined => {
   try {
     return readFileSync(stampFile(project), 'utf8').trim() || undefined
   } catch {
     return undefined
+  }
+}
+
+/** The list as stored, `{ stamp, entries }`: the build it came from and what the app wrote. */
+function storedList(project: string): { stamp?: string; text: string } | null {
+  try {
+    const text = readFileSync(listFile(project), 'utf8')
+    const stamp = (JSON.parse(text) as { stamp?: unknown }).stamp
+    return { stamp: typeof stamp === 'string' ? stamp : undefined, text }
+  } catch {
+    return null
+  }
+}
+
+/** The entries the app listed at its last build, for the Design page; null before any (or without Jarvis's data). */
+export function readGalleryList(project: string): GalleryList | null {
+  if (!options) return null
+  const s = storedList(project)
+  const read = s && parseGalleryList(s.text)
+  return read && !('error' in read) ? read : null
+}
+
+/** A list the app wrote kept for the project, with the build it came from; false when it doesn't read. */
+function keepList(project: string, file: string): number | false {
+  try {
+    const text = readFileSync(file, 'utf8')
+    const read = parseGalleryList(text)
+    if ('error' in read) return false
+    const raw = JSON.parse(text) as unknown
+    writeFileSync(listFile(project), JSON.stringify({ stamp: lastStamp(project), entries: Array.isArray(raw) ? raw : (raw as { entries: unknown }).entries }))
+    return read.entries.length
+  } catch {
+    return false
+  } finally {
+    rmSync(file, { force: true })
   }
 }
 
@@ -220,12 +273,79 @@ async function panelDevice(): Promise<{ ok: true; url: string; device: string } 
   return startDevice('ios', s?.device ?? '')
 }
 
+const LIST_WAIT_MS = 30_000
+
+/**
+ * The app launched in its list mode on the device: it writes its entries to a file of Jarvis's and quits. Kept for the
+ * project with the build it came from; said when it never comes or doesn't read.
+ */
+async function listEntries(project: string, g: GalleryConfig, device: string, say: Say): Promise<number | false> {
+  say({ phase: 'listing' })
+  const file = join(folder(), `${key(project)}.list.new.json`)
+  rmSync(file, { force: true })
+  const l = simctl.list(device, g.bundle, file)
+  try {
+    await run('xcrun', l.args, { env: { ...process.env, ...l.env }, timeout: 60_000 })
+  } catch (e) {
+    say({ phase: 'failed', error: 'list', why: why(e) })
+    return false
+  }
+  // Launched, it writes in a second or two: read once it parses whole.
+  for (const end = Date.now() + LIST_WAIT_MS; Date.now() < end; await new Promise((r) => setTimeout(r, 250))) {
+    if (!existsSync(file)) continue
+    const read = parseGalleryList(readFileSync(file, 'utf8'))
+    if ('error' in read) continue
+    return keepList(project, file)
+  }
+  rmSync(file, { force: true })
+  say({ phase: 'failed', error: 'list', why: `no list written in ${LIST_WAIT_MS / 1000} s` })
+  return false
+}
+
 /** The build last installed on each project's device, so an entry opened again launches straight away. */
 const installed = new Map<string, string>()
 /** The latest entry asked per project: an older click still waiting gives way to it. */
 const latest = new Map<string, object>()
 
 const why = (e: unknown): string => String((e as { stderr?: string }).stderr || (e as Error).message || e).trim().split('\n').slice(-3).join(' ')
+
+type Ready = { device: string; url: string; install: () => Promise<void> }
+
+/**
+ * The app on the panel's simulator, its code's latest build installed and its list of entries the build's: the simulator
+ * started when there is none (and the panel shown when `show`), the app built when its sources moved, installed when
+ * that build isn't on the device yet, listed once per build. Null when a step failed (said) or `still` says a newer
+ * click took over.
+ */
+async function prepare(project: string, g: GalleryConfig, say: Say, o: { show: boolean; still: () => boolean }): Promise<Ready | null> {
+  say({ phase: 'device' })
+  const d = await panelDevice()
+  if (!d.ok) return say({ phase: 'failed', error: 'device', why: d.reason }), null
+  if (o.show) options!.show(d.url, project)
+  if (!(await ensureBuilt(project, g, say)) || !o.still()) return null
+  const app = join(project, g.app)
+  const build = `${d.device}:${lastStamp(project) ?? statSync(app).mtimeMs}`
+  const install = async (): Promise<void> => {
+    say({ phase: 'installing' })
+    await run('xcrun', simctl.install(d.device, app), { timeout: 120_000 })
+    installed.set(project, build)
+  }
+  try {
+    if (installed.get(project) !== build) await install()
+  } catch (e) {
+    return say({ phase: 'failed', error: 'install', why: why(e) }), null
+  }
+  if (needsList(storedList(project), lastStamp(project)) && (await listEntries(project, g, d.device, say)) === false) return null
+  return { device: d.device, url: d.url, install }
+}
+
+/** The project's gallery config for a job, or the failure said. */
+function configFor(project: string, say: Say): GalleryConfig | null {
+  const g = configOf(project)
+  if (!g) return say({ phase: 'failed', error: 'config' }), null
+  if (g.platform !== 'ios') return say({ phase: 'failed', error: 'platform', platform: g.platform }), null
+  return g
+}
 
 /** Opens an entry (or `/`, the whole gallery) live in the panel's simulator; where it is, told as it goes. */
 export function openEntry(project: string, entry: string, mode: unknown): void {
@@ -236,53 +356,49 @@ export function openEntry(project: string, entry: string, mode: unknown): void {
   void serial(project, async () => {
     if (latest.get(project) !== ask) return
     const say = sayer(project, { entry, mode: look })
-    const g = configOf(project)
-    if (!g) return say({ phase: 'failed', error: 'config' })
-    if (g.platform !== 'ios') return say({ phase: 'failed', error: 'platform', platform: g.platform })
-    say({ phase: 'device' })
-    const d = await panelDevice()
-    if (!d.ok) return say({ phase: 'failed', error: 'device', why: d.reason })
-    options!.show(d.url, project)
-    if (!(await ensureBuilt(project, g, say)) || latest.get(project) !== ask) return
-    const app = join(project, g.app)
-    const build = `${d.device}:${lastStamp(project) ?? statSync(app).mtimeMs}`
-    const install = async (): Promise<void> => {
-      say({ phase: 'installing' })
-      await run('xcrun', simctl.install(d.device, app), { timeout: 120_000 })
-      installed.set(project, build)
-    }
-    try {
-      if (installed.get(project) !== build) await install()
-    } catch (e) {
-      return say({ phase: 'failed', error: 'install', why: why(e) })
-    }
+    const g = configFor(project, say)
+    const r = g && (await prepare(project, g, say, { show: true, still: () => latest.get(project) === ask }))
+    if (!g || !r) return
     say({ phase: 'launching' })
-    const launch = simctl.launch(d.device, g.bundle, entry)
+    const launch = simctl.launch(r.device, g.bundle, entry)
     const open = (): Promise<unknown> => run('xcrun', launch.args, { env: { ...process.env, ...launch.env }, timeout: 60_000 })
     try {
-      await run('xcrun', simctl.appearance(d.device, look), { timeout: 20_000 })
+      await run('xcrun', simctl.appearance(r.device, look), { timeout: 20_000 })
       // An app the person removed from the device since: installed again, once.
       await open().catch(async () => {
-        await install()
+        await r.install()
         say({ phase: 'launching' })
         await open()
       })
     } catch (e) {
       return say({ phase: 'failed', error: 'launch', why: why(e) })
     }
-    options!.show(d.url, project)
+    options!.show(r.url, project)
     say({ phase: 'ready' })
   })
 }
 
-/** Takes the captures of every entry `canvas.json` declares, or of one, in the background; the canvas reads them as they land. */
+/** « Compiler »: the app built when its code changed and its entries listed, nothing opened; the Design page reads the list. */
+export function buildGallery(project: string): void {
+  if (!options) return
+  void serial(project, async () => {
+    const say = sayer(project, {})
+    const g = configFor(project, say)
+    if (!g || !(await prepare(project, g, say, { show: false, still: () => true }))) return
+    say({ phase: 'listed', count: readGalleryList(project)?.entries.length ?? 0 })
+  })
+}
+
+/**
+ * Takes the captures of every entry the app lists, or of one, in the background (gallery.mjs reads the list from the
+ * app it installs on its own simulator, and hands it back: kept as the build's); the canvas reads them as they land.
+ */
 export function captureEntries(project: string, entry?: string): void {
   if (!options || (entry !== undefined && (!isEntry(entry) || entry === '/'))) return
   void serial(project, async () => {
     const say = sayer(project, { entry })
-    const g = configOf(project)
-    if (!g) return say({ phase: 'failed', error: 'config' })
-    if (g.platform !== 'ios') return say({ phase: 'failed', error: 'platform', platform: g.platform })
+    const g = configFor(project, say)
+    if (!g) return
     const script = options!.script()
     if (!script || !existsSync(script)) return say({ phase: 'failed', error: 'capture', why: 'gallery.mjs not found' })
     say({ phase: 'capturing' })
@@ -291,7 +407,9 @@ export function captureEntries(project: string, entry?: string): void {
     appendFileSync(log, `\n$ gallery.mjs capture${entry ? ` --entry ${entry}` : ''}\n`)
     say({ phase: 'capturing', log, tail: [] })
     // Electron's own node runs the script: nothing to find on the machine.
-    const r = await runLogged(process.execPath, captureArgs(script, project, entry), { cwd: project, env: { ELECTRON_RUN_AS_NODE: '1' }, log, onLine: (tail) => say({ phase: 'capturing', log, tail }) })
+    const listed = join(folder(), `${key(project)}.list.new.json`)
+    const r = await runLogged(process.execPath, captureArgs(script, project, entry, listed), { cwd: project, env: { ELECTRON_RUN_AS_NODE: '1' }, log, onLine: (tail) => say({ phase: 'capturing', log, tail }) })
+    if (existsSync(listed)) keepList(project, listed)
     say(r.ok ? { phase: 'captured', log } : { phase: 'failed', error: 'capture', log, tail: r.tail })
   })
 }

@@ -3,7 +3,9 @@ import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { createHash } from 'node:crypto'
 import { basename, dirname, extname, join, relative, resolve, sep } from 'node:path'
-import { buildCanvas, kindOf, readManifest, type AssetFile, type DesignCanvas } from '../shared/canvas.js'
+import { buildCanvas, galleryKindOf, kindOf, readManifest, type AssetFile, type DesignCanvas } from '../shared/canvas.js'
+import { sitemapScreens } from '../shared/designGallery.js'
+import { readGalleryList } from './designGallery.js'
 import { designIndex, dirtyPaths, parseRegistry, scopeOf, type DesignIndex, type Phase } from '../shared/designDeliverables.js'
 import { declaredProjects } from './db.js'
 import { pluginDir } from './plugin.js'
@@ -101,10 +103,25 @@ function registry(): Phase[] {
   }
 }
 
-/** One deliverable of `.jarvis/design/` drawn to fill a view of `aspect`: the manifest's sections that are its own, or its files by folder. */
+/**
+ * One deliverable of `.jarvis/design/` drawn to fill a view of `aspect`: the manifest's sections that are its own, or
+ * its files by folder; the design system and the screens from the list the app's gallery wrote at its last build, the
+ * screens titled from the sitemap.
+ */
 export function readCanvas(project: string, deliverable: string, aspect?: number): DesignCanvas {
   const { assets, notes, deps, manifest } = gather(project)
-  return { ...buildCanvas(manifest, assets, deps, aspect, scopeOf(registry(), deliverable)), notes }
+  const scope = scopeOf(registry(), deliverable)
+  const kind = galleryKindOf(scope)
+  const sitemaps = (): string[] =>
+    assets.filter((a) => /^sitemap\/.*\.mmd$/.test(a.path)).flatMap((a) => {
+      try {
+        return [readFileSync(join(dirOf(project), a.path), 'utf8')]
+      } catch {
+        return []
+      }
+    })
+  const draw = kind ? { kind, list: readGalleryList(project), screens: kind === 'screens' ? sitemapScreens(sitemaps()) : new Map<string, string>() } : undefined
+  return { ...buildCanvas(manifest, assets, deps, aspect, scope, draw), notes }
 }
 
 const run = promisify(execFile)
@@ -125,7 +142,15 @@ export async function readDesignIndex(project: string): Promise<DesignIndex> {
     // not a repo, or no folder yet
   }
   const read = manifest === null ? { skipped: {} } : readManifest(manifest)
-  const index = designIndex(registry(), files.map((f) => byPath.get(f.path) ?? f), dirty, 'skipped' in read ? read.skipped : {}, deps)
+  const phases = registry()
+  // The design system and the screens are there once the app's gallery lists them, whatever the folder holds.
+  const list = readGalleryList(project)
+  const listed: Record<string, number> = {}
+  for (const d of phases.flatMap((p) => p.deliverables)) {
+    const kind = galleryKindOf(scopeOf(phases, d.id))
+    if (kind && list) listed[d.id] = list.entries.filter((e) => e.kind === kind).length
+  }
+  const index = designIndex(phases, files.map((f) => byPath.get(f.path) ?? f), dirty, 'skipped' in read ? read.skipped : {}, deps, listed)
   return 'error' in read ? { ...index, error: read.error } : index
 }
 

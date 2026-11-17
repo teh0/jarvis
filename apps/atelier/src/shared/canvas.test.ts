@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { boundsOf, buildCanvas, defaultSize, frameUrl, kindOf, readManifest, type AssetFile } from './canvas.js'
+import { boundsOf, buildCanvas, defaultSize, frameUrl, galleryKindOf, kindOf, readManifest, type AssetFile, type CanvasScope } from './canvas.js'
+import { parseGalleryList } from './designGallery.js'
 import { GAP } from './canvasLayout.js'
 
 const files: AssetFile[] = [
@@ -64,23 +65,49 @@ describe('the design canvas', () => {
     })
   })
 
-  it('draws a gallery entry as its capture, taken or not, with its mode; a bad id or no gallery said and drawn as an image', () => {
+  it("draws the design system and the screens from the app's list: a section per component or screen, a phone-sized frame per entry", () => {
     const gallery = { platform: 'ios', build: 'flutter build ios --simulator --debug -t lib/main_gallery.dart', app: 'build/ios/iphonesimulator/Runner.app', bundle: 'com.example.coche' }
-    const frames = [
-      { file: 'screens/captures/today-empty.png', title: 'Vide', entry: 'screens/1-0-aujourdhui/vide' },
-      { file: 'screens/captures/today-dark.png', entry: 'screens/1-0-aujourdhui/normal', mode: 'dark' },
-      { file: 'screens/captures/bad.png', entry: 'Screens/Today' },
+    const scope = (dir: string): CanvasScope => ({ id: dir, owns: (f) => f.startsWith(`${dir}/`), folder: (f) => f.split('/').slice(1, -1).join('/') })
+    const old = { title: '1.0', deliverable: 'screens', frames: [{ file: 'screens/captures/old.png', entry: 'screens/1-0-aujourdhui/vide' }] }
+    const shot: AssetFile[] = [
+      { path: 'screens/captures/1-0-aujourdhui-vide.png', mtime: 1 },
+      { path: 'screens/captures/gone-state.png', mtime: 2 },
+      { path: 'system/components.md', mtime: 3 },
     ]
-    const c = buildCanvas(manifest({ gallery, sections: [{ title: 'A', deliverable: 'screens', frames }] }), files)
-    expect(c.gallery).toEqual(gallery)
-    const [empty, dark, bad] = c.sections[0].frames
-    expect(empty).toMatchObject({ entry: 'screens/1-0-aujourdhui/vide', mode: 'light', missing: true })
-    expect(dark).toMatchObject({ entry: 'screens/1-0-aujourdhui/normal', mode: 'dark' })
-    expect(bad.entry).toBeUndefined()
-    expect(c.problems).toEqual(['screens/captures/bad.png: entry « Screens/Today » is not <folder>/<name>/<state>'])
-    const alone = buildCanvas(manifest({ sections: [{ title: 'A', frames: frames.slice(0, 1) }] }), files)
-    expect([alone.gallery, alone.sections[0].frames[0].entry]).toEqual([undefined, undefined])
-    expect(alone.problems[0]).toMatch(/no "gallery"/)
+    const list = parseGalleryList(JSON.stringify([
+      { id: 'components/task-row/a-faire', title: 'À faire' },
+      { id: 'screens/1-0-aujourdhui/vide', title: 'Vide' },
+      { id: 'screens/1-0-aujourdhui/normal', title: 'Normal' },
+      { id: 'screens/1-0-aujourdhui/normal', title: 'Normal', mode: 'dark' },
+      { id: 'screens/3-1-coche-plus/annuel', title: 'Annuel' },
+    ]))
+    if ('error' in list) throw new Error(list.error)
+    const screens = new Map([['1.0', "Aujourd'hui"]])
+    const c = buildCanvas(manifest({ gallery, sections: [old] }), shot, 0, undefined, scope('screens'), { kind: 'screens', list, screens })
+    expect([c.listed, c.gallery, c.problems]).toEqual([true, gallery, []])
+    // The manifest's old entry frames are not read, nor captures no entry names.
+    expect(c.sections.map((s) => [s.title, s.frames.map((f) => [f.title, f.file, f.entry, f.mode, f.missing, f.width, f.height])])).toEqual([
+      ["1.0 · Aujourd'hui", [
+        ['Vide', 'screens/captures/1-0-aujourdhui-vide.png', 'screens/1-0-aujourdhui/vide', 'light', false, 390, 844],
+        ['Normal', 'screens/captures/1-0-aujourdhui-normal.png', 'screens/1-0-aujourdhui/normal', 'light', true, 390, 844],
+        ['Normal · sombre', 'screens/captures/1-0-aujourdhui-normal-dark.png', 'screens/1-0-aujourdhui/normal', 'dark', true, 390, 844],
+      ]],
+      ['3.1 · coche plus', [['Annuel', 'screens/captures/3-1-coche-plus-annuel.png', 'screens/3-1-coche-plus/annuel', 'light', true, 390, 844]]],
+    ])
+    const system = buildCanvas(manifest({ gallery }), shot, 0, undefined, scope('system'), { kind: 'components', list, screens })
+    expect(system.sections.map((s) => [s.title, s.frames.map((f) => f.file)])).toEqual([
+      ['', ['system/components.md']],
+      ['task-row', ['system/captures/task-row-a-faire.png']],
+    ])
+    // Before any build: its files, said not listed yet; without a gallery to build, a folder like any other.
+    const before = buildCanvas(manifest({ gallery }), shot, 0, undefined, scope('screens'), { kind: 'screens', list: null, screens })
+    expect([before.listed, before.sections.length]).toEqual([false, 0])
+    expect(buildCanvas(manifest({}), shot, 0, undefined, scope('screens'), { kind: 'screens', list, screens }).listed).toBeUndefined()
+  })
+
+  it('takes the deliverable whose folder holds a kind of captures as drawn from the gallery', () => {
+    const scope = (dir: string): CanvasScope => ({ id: dir, owns: (f) => f.startsWith(`${dir}/`), folder: () => '' })
+    expect(['system', 'screens', 'moodboard'].map((d) => galleryKindOf(scope(d)))).toEqual(['components', 'screens', null])
   })
 
   it('follows the manifest: free sections, frames in order, titles, notes, sizes, a string as a file', () => {
