@@ -21,7 +21,6 @@ const file = (over: Partial<FigmaView['files'][number]>): FigmaView['files'][num
 describe('the Figma cards', () => {
   it('shows each file’s picture, name and note, and says what kept Figma from answering', () => {
     const view: FigmaView = {
-      tokensChanged: false,
       files: [
         file({ note: 'Design validé par le client, il fait foi', thumb: 'atelier://figma-thumb/a.png' }),
         file({ name: 'Logo', url: 'https://www.figma.com/design/LoGo1/Logo', state: 'noToken' }),

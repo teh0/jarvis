@@ -86,7 +86,6 @@ import {
 import { addToken, checkToken, decrypted as decryptedFigmaToken, removeToken, sessionFigma, figmaNote, fileAccess } from './figmaAccounts.js'
 import { figmaThumbResponse, readFigmaView, type FigmaFetch } from './designFigma.js'
 import { addProjectFigmaFile, chooseFigmaAccount, migrateAllFigmaLinks, projectFigmaFiles, removeProjectFigmaFile } from './figmaLinks.js'
-import { figmaImportOf } from '../shared/designFigma.js'
 import * as telegram from './telegram.js'
 import { wroteInstead } from '../shared/reply.js'
 import { electronCipher, nodeFetch, figmaPopups, displayState, signIn, signOut } from './figmaDisplay.js'
@@ -1392,13 +1391,11 @@ app.whenReady().then(() => {
     const links = projectFigmaFiles(project).filter((f) => !f.pending)
     const entries = links.map((f) => ({ name: f.name, url: f.link, note: f.note }))
     if (entries.length === 0) return null
-    const tokens = join(project, '.jarvis', 'design', 'tokens.json')
-    const imported = existsSync(tokens) ? figmaImportOf(readFileSync(tokens, 'utf8')) : null
     const figmaFetch: FigmaFetch = async (url, init) => {
       const r = await fetch(url, { headers: init.headers })
       return { status: r.status, json: () => r.json(), arrayBuffer: () => r.arrayBuffer() }
     }
-    return readFigmaView(entries, imported, { tokenFor: (file) => fileAccess(file, links, electronCipher), fetch: figmaFetch, data: app.getPath('userData') })
+    return readFigmaView(entries, { tokenFor: (file) => fileAccess(file, links, electronCipher), fetch: figmaFetch, data: app.getPath('userData') })
   })
   ipcMain.handle('design:snapshot', (_e, slug: string, f: Pick<CanvasFrame, 'file' | 'kind' | 'stamp' | 'width' | 'height'>) => snapshot(app.getPath('userData'), frameUrl(slug, f), f.width, f.height, f.kind === 'tokens' ? `${f.stamp}-sheet${SHEET_VERSION}` : f.stamp))
   ipcMain.handle('design:sheet', (_e, project: string, file: string) => sheetFile(project, file, app.getPath('userData')))

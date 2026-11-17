@@ -64,7 +64,7 @@ export function DeliverableIndex({
             <SectionHeader count={`${p.deliverables.filter((d) => d.state === 'done').length}/${p.deliverables.length}`}>{p.name}</SectionHeader>
             <div className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-x-4 gap-y-6">
               {p.deliverables.map((d) => (
-                <DeliverableTile key={d.id} card={d} name={d.name} picture={picture(d)} flag={d.id === 'tokens' && figma?.tokensChanged ? t('canvas.figma.changed') : undefined} onOpen={onOpen} />
+                <DeliverableTile key={d.id} card={d} name={d.name} picture={picture(d)} onOpen={onOpen} />
               ))}
             </div>
           </section>
@@ -93,14 +93,11 @@ function DeliverableTile({
   card: c,
   name,
   picture,
-  flag,
   onOpen,
 }: {
   card: DeliverableCard
   name: string
   picture?: React.ReactNode
-  /** a warning under its state: the Figma file the tokens came from changed since */
-  flag?: string
   onOpen: (id: string) => void
 }): React.JSX.Element {
   const state = c.state === 'skipped' && c.why ? `${t('canvas.index.state.skipped')} · ${c.why}` : t(`canvas.index.state.${c.state}`)
@@ -129,14 +126,6 @@ function DeliverableTile({
           <StateDot state={DOT[c.state]} />
           <span className="truncate">{c.files.length > 0 ? [state, t('canvas.index.files', { count: c.files.length })].join(' · ') : state}</span>
         </span>
-        {flag && (
-          <span className="flex min-w-0 items-center gap-1.5 text-xs text-warning-text">
-            <TriangleAlert className="size-3.5 shrink-0" />
-            <span className="truncate" title={flag}>
-              {flag}
-            </span>
-          </span>
-        )}
       </span>
     </Pressable>
   )

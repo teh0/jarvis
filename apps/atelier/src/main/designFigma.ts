@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileKeyOf } from '../shared/figma.js'
-import { changedSinceImport, type FigmaEntry, type FigmaImport, type FigmaView } from '../shared/designFigma.js'
+import type { FigmaEntry, FigmaView } from '../shared/designFigma.js'
 
 /**
  * The project's Figma files on the Design page (shared/designFigma.ts): Figma asked, with the person's token for each,
@@ -59,10 +59,9 @@ async function thumbOf(file: string, f: Facts, fetchFn: FigmaFetch, dir: string)
   return `atelier://figma-thumb/${name}`
 }
 
-/** The project's Figma files as Figma has them now, and whether the tokens' file changed since their import. */
-export async function readFigmaView(entries: FigmaEntry[], imported: FigmaImport | null, deps: { tokenFor: TokenFor; fetch: FigmaFetch; data: string; now?: number }): Promise<FigmaView> {
+/** The project's Figma files as Figma has them now. */
+export async function readFigmaView(entries: FigmaEntry[], deps: { tokenFor: TokenFor; fetch: FigmaFetch; data: string; now?: number }): Promise<FigmaView> {
   const dir = join(deps.data, FOLDER)
-  let tokensChanged = false
   const files: FigmaView['files'] = []
   for (const e of entries) {
     const file = fileKeyOf(e.url)
@@ -74,17 +73,12 @@ export async function readFigmaView(entries: FigmaEntry[], imported: FigmaImport
     }
     try {
       const f = await factsOf(file, access.token, deps.fetch, deps.now ?? Date.now())
-      // The file as a whole, not its tokens: what Figma tells without Enterprise. Its variables
-      // (`/variables/local`) are Enterprise only; its styles' `updated_at` (`/files/:key/styles`) only covers styles
-      // published to a team library and needs the `library_content:read` scope Jarvis's tokens don't ask
-      // (TOKEN_SCOPES) — so any change of the file counts, and the card says « a bougé — à vérifier », never « changed ».
-      if (imported?.file === file && changedSinceImport(imported.importedAt, f.lastModified)) tokensChanged = true
       files.push({ ...shown, state: 'ok', missing: !f.lastModified, thumb: await thumbOf(file, f, deps.fetch, dir) })
     } catch (err) {
       files.push({ ...shown, state: (err as Error).message === 'forbidden' ? 'forbidden' : 'network' })
     }
   }
-  return { files, tokensChanged }
+  return { files }
 }
 
 /** `atelier://figma-thumb/<name>`: a file's picture, from Jarvis's data folder. */
