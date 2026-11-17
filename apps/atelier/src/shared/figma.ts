@@ -8,11 +8,11 @@ import { t } from './i18n/index.js'
 // ── Figma ───────────────────────────────────────────────────────────────────
 
 /**
- * A Figma file linked to a project (Settings › Project › Figma), and the
- * account it depends on — null for a link made before accounts existed: it
- * goes to the first account (`accountOfLink`).
+ * A Figma file of a project: an entry of its foundation's `figma:` (`jarvis.yaml`, the one list of links: name, url,
+ * note), and the account that reads it, chosen in Jarvis (null: the first account, `accountOfLink`). `pending`: a link
+ * of before, still in Jarvis's base only, because the project has no `jarvis.yaml` to take it yet.
  */
-export type FigmaFile = { id: number; project: string; name: string; link: string; added_at: string; account: number | null }
+export type FigmaFile = { name: string; link: string; note: string; account: number | null; pending?: boolean }
 
 /** What the Figma tab can show: the ticket's link first, then the project's, each with its account. */
 export type FigmaChoice = { key: string; name: string; link: string; source: 'ticket' | 'project'; account: number | null }
@@ -201,7 +201,7 @@ export const targetsFrame = (link: string): boolean => /[?&]node-id=/.test(link)
  */
 export function figmaChoices(
   ticketLink: string,
-  files: (Pick<FigmaFile, 'id' | 'name' | 'link'> & { account?: number | null })[],
+  files: (Pick<FigmaFile, 'name' | 'link'> & { account?: number | null })[],
   accounts: Pick<FigmaAccountRef, 'id'>[] = [],
 ): FigmaChoice[] {
   const l: FigmaChoice[] = []
@@ -213,7 +213,7 @@ export function figmaChoices(
   }
   for (const f of files)
     if (!l.some((x) => x.link === f.link))
-      l.push({ key: `project:${f.id}`, name: f.name, link: f.link, source: 'project', account: of(f) })
+      l.push({ key: `project:${f.link}`, name: f.name, link: f.link, source: 'project', account: of(f) })
   return l
 }
 

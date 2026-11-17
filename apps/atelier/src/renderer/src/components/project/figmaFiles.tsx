@@ -2,19 +2,19 @@ import { useEffect, useState } from 'react'
 import { LogoFigma, Plus, SquareArrowOutUpRight, X } from '@/components/ui/icons'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { RelativeTime } from '@/components/ui/misc'
 import { RowGroup, SettingsRow } from '@/components/settings/section'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import {
-  accountOfLink, guessAccount, isFigmaLink, nameFromLink, targetsFrame, type FigmaAccount, type FigmaFile,
+  accountOfLink, fileKeyOf, guessAccount, isFigmaLink, nameFromLink, targetsFrame, type FigmaAccount, type FigmaFile,
 } from '../../../../shared/figma'
 import { loadFigmaFiles, isFigmaAvailable, useFigmaAccounts } from '../../lib/figma'
 import { t } from '../../../../shared/i18n'
 import { EmptyState } from '@/components/ui/empty-state'
 
 /**
- * A project's Figma files (Settings › Project › Figma): one name and one link
- * per row, and the Figma account it depends on — its tab opens in that
+ * A project's Figma files (Settings › Project › Figma): the `figma:` entries of
+ * its `.jarvis/jarvis.yaml` — added and removed here, written there —, and the
+ * Figma account that reads each, which stays in Jarvis: its tab opens in that
  * account's connection, its sessions read it through that account's
  * Framelink. A ticket's Figma tab opens on the first one when the ticket has
  * no screen of its own, and the agent reads them along with the ticket.
@@ -79,7 +79,7 @@ export default function ProjectFigmaFiles({
     <RowGroup>
       {(files ?? []).map((f) => (
         <SettingsRow
-          key={f.id}
+          key={f.link}
           icon={LogoFigma}
           label={f.name}
           description={
@@ -88,9 +88,12 @@ export default function ProjectFigmaFiles({
                 {f.link.replace(/^https:\/\/(www\.)?/, '')}
               </span>
               <span className="shrink-0">{targetsFrame(f.link) ? t('projectFigmaFiles.oneScreen') : t('projectFigmaFiles.wholeFile')}</span>
-              <span className="shrink-0">
-                {t('projectFigmaFiles.added')} <RelativeTime date={f.added_at} className="inline" />
-              </span>
+              {f.pending && <span className="shrink-0">{t('projectFigmaFiles.pending')}</span>}
+              {f.note && (
+                <span className="truncate" title={f.note}>
+                  · {f.note}
+                </span>
+              )}
             </span>
           }
         >
@@ -101,8 +104,8 @@ export default function ProjectFigmaFiles({
               label={t('projectFigmaFiles.accountOf', { name: f.name })}
               onPick={(a) =>
                 void window.atelier
-                  .setFigmaFileAccount(f.id, a)
-                  .then(() => showFiles((files ?? []).map((x) => (x.id === f.id ? { ...x, account: a } : x))))
+                  .setFigmaFileAccount(f.link, a)
+                  .then(() => showFiles((files ?? []).map((x) => (fileKeyOf(x.link) === fileKeyOf(f.link) ? { ...x, account: a } : x))))
               }
             />
           )}
@@ -123,7 +126,10 @@ export default function ProjectFigmaFiles({
       title={t('projectFigmaFiles.remove')}
       aria-label={t('projectFigmaFiles.removeNamed', { name: f.name })}
       onClick={() =>
-       void window.atelier.removeFigmaFile(f.id).then(() => showFiles((files ?? []).filter((x) => x.id !== f.id)))
+       void window.atelier
+         .removeFigmaFile(project, f.link)
+         .then(showFiles)
+         .catch((e: Error) => setError(e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '')))
       }
      >
             <X />

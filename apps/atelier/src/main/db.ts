@@ -15,7 +15,7 @@ import { handBackOf, parseHandBack } from './handBack.js'
 import { commitKnown } from './gitFacts.js'
 import { tickBox } from '../shared/planBoxes.mjs'
 import { prRepoFromUrl, type PrCheck, type PrCi, type PrState, type TicketPr } from '../shared/pr.js'
-import { accountSlug, isFigmaLink, nameFromLink, type FigmaAccount, type FigmaFile } from '../shared/figma.js'
+import { accountSlug, fileKeyOf, type FigmaAccount } from '../shared/figma.js'
 import { t } from '../shared/i18n/index.js'
 import { TICKET_KEY } from '../shared/format.js'
 
@@ -1339,6 +1339,24 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
       d.exec('delete from secret_pending')
     },
   },
+  {
+    // A project's Figma links live in its foundation (`jarvis.yaml`, `figma:`, 2026-11-17): Jarvis keeps only what is
+    // the person's, which account reads which file, by its key. The links of `figma_file` stay until main copies them
+    // into the project's `jarvis.yaml` (main/figmaLinks.ts), once, then leave.
+    name: "figma: the account that reads each file, the links themselves in jarvis.yaml",
+    run: (d) => {
+      d.exec(`
+        create table if not exists figma_file_account (
+          file       text primary key,
+          account    integer not null,
+          updated_at text not null
+        );
+      `)
+      const keep = d.prepare('insert or ignore into figma_file_account (file, account, updated_at) values (?, ?, ?)')
+      const rows = d.prepare('select link, account, added_at from figma_file where account is not null order by id').all() as { link: string; account: number; added_at: string }[]
+      for (const r of rows) if (fileKeyOf(r.link)) keep.run(fileKeyOf(r.link), r.account, r.added_at)
+    },
+  },
 ]
 
 /** A folder's GitHub repo, `owner/name`, from its `origin`; '' when it has none. */
@@ -1969,37 +1987,37 @@ export function previews(ticket: string): Preview[] {
     .all(ticket) as Preview[]
 }
 
-// ── Figma: a project's files, a ticket's screen ─────────────────────────────
+// ── Figma: which account reads which file ───────────────────────────────────
+//
+// The links themselves are the project's, in its `jarvis.yaml` (main/figmaLinks.ts). `figma_file` holds only the links
+// of before, until they are copied there.
 
-export function figmaFiles(project: string): FigmaFile[] {
-  return open(dbPath())
-    .prepare('select id, project, name, link, added_at, account from figma_file where project = ? order by id')
-    .all(project) as FigmaFile[]
+/** The account chosen for each file, by its key. */
+export function figmaFileAccounts(): Map<string, number> {
+  const rows = open(dbPath()).prepare('select file, account from figma_file_account').all() as { file: string; account: number }[]
+  return new Map(rows.map((r) => [r.file, r.account]))
 }
 
-/**
- * Link a Figma file to a project, with the account it depends on (none: the
- * first account, guessed at read time). The same link twice makes a single one.
- */
-export function addFigmaFile(project: string, name: string, link: string, account: number | null = null): FigmaFile[] {
+/** The account that reads a file (by its key); null forgets the choice: the first account then reads it. */
+export function setFigmaFileAccount(file: string, account: number | null): void {
   const db = open(dbPath())
-  const trimmed = link.trim()
-  if (!isFigmaLink(trimmed)) throw new Error(t('main.db.notFigmaLink'))
-  const existing = db.prepare('select id from figma_file where project = ? and link = ?').get(project, trimmed)
-  if (!existing)
-    db.prepare('insert into figma_file (project, name, link, added_at, account) values (?, ?, ?, ?, ?)').run(
-      project,
-      name.trim() || nameFromLink(trimmed),
-      trimmed,
-      new Date().toISOString(),
-      account,
-    )
-  return figmaFiles(project)
+  if (account === null) db.prepare('delete from figma_file_account where file = ?').run(file)
+  else
+    db.prepare('insert into figma_file_account (file, account, updated_at) values (?, ?, ?) on conflict(file) do update set account = excluded.account, updated_at = excluded.updated_at')
+      .run(file, account, new Date().toISOString())
 }
 
-/** The account a project's Figma file depends on. */
-export function setFigmaFileAccount(id: number, account: number | null): void {
-  open(dbPath()).prepare('update figma_file set account = ? where id = ?').run(account, id)
+/** A link of before, in Jarvis's base, not yet copied into its project's `jarvis.yaml`. */
+export type LegacyFigmaFile = { id: number; project: string; name: string; link: string; account: number | null }
+
+export function legacyFigmaFiles(project?: string): LegacyFigmaFile[] {
+  const db = open(dbPath())
+  const sql = 'select id, project, name, link, account from figma_file'
+  return (project === undefined ? db.prepare(`${sql} order by id`).all() : db.prepare(`${sql} where project = ? order by id`).all(project)) as LegacyFigmaFile[]
+}
+
+export function dropLegacyFigmaFile(id: number): void {
+  open(dbPath()).prepare('delete from figma_file where id = ?').run(id)
 }
 
 // ── Figma accounts ──────────────────────────────────────────────────────────
@@ -2041,8 +2059,8 @@ export function figmaAccounts(): FigmaAccount[] {
 
 /**
  * Add an account. Its slug is set once and never changes: it names its web
- * connection, its MCP server and its variable. The first account takes the
- * links that had none.
+ * connection, its MCP server and its variable. A file without a chosen
+ * account is read by the first one (`accountOfLink`).
  */
 export function addFigmaAccount(name: string): FigmaAccount[] {
   const clean = name.trim()
@@ -2050,17 +2068,15 @@ export function addFigmaAccount(name: string): FigmaAccount[] {
   const db = open(dbPath())
   const rows = accountRows()
   const slug = accountSlug(clean, rows.map((r) => r.slug))
-  const { lastInsertRowid } = db
-    .prepare('insert into figma_account (name, slug, created_at) values (?, ?, ?)')
-    .run(clean, slug, new Date().toISOString())
-  if (rows.length === 0) db.prepare('update figma_file set account = ? where account is null').run(lastInsertRowid as number)
+  db.prepare('insert into figma_account (name, slug, created_at) values (?, ?, ?)').run(clean, slug, new Date().toISOString())
   return figmaAccounts()
 }
 
-/** Remove an account and its token; its links go back to "no account" (the first one). */
+/** Remove an account and its token; its files go back to "no account" (the first one). */
 export function removeFigmaAccount(id: number): FigmaAccount[] {
   const db = open(dbPath())
   db.prepare('delete from figma_account where id = ?').run(id)
+  db.prepare('delete from figma_file_account where account = ?').run(id)
   db.prepare('update figma_file set account = null where account = ?').run(id)
   return figmaAccounts()
 }
@@ -2085,10 +2101,6 @@ export function setFigmaToken(
 /** The token answered 403: expired or revoked, to redo. */
 export function setFigmaTokenState(id: number, state: 'ok' | 'redo'): void {
   open(dbPath()).prepare('update figma_account set token_state = ? where id = ?').run(state, id)
-}
-
-export function removeFigmaFile(id: number): void {
-  open(dbPath()).prepare('delete from figma_file where id = ?').run(id)
 }
 
 /** A PR's state read from GitHub — open, merged, closed — and its CI's. */

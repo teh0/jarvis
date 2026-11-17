@@ -34,11 +34,11 @@ describe('Figma', () => {
   })
   it('puts the ticket link first, then the project files, without duplicates', () => {
     const l = figmaChoices(link, [
-      { id: 1, name: 'Basta', link: 'https://www.figma.com/design/AAA/Basta' },
-      { id: 2, name: 'Same', link: link },
+      { name: 'Basta', link: 'https://www.figma.com/design/AAA/Basta' },
+      { name: 'Same', link: link },
     ])
-    expect(l.map((c) => c.key)).toEqual(['ticket', 'project:1'])
-    expect(figmaChoices('', [{ id: 1, name: 'Basta', link: 'https://www.figma.com/design/AAA/Basta' }])[0].source).toBe(
+    expect(l.map((c) => c.key)).toEqual(['ticket', 'project:https://www.figma.com/design/AAA/Basta'])
+    expect(figmaChoices('', [{ name: 'Basta', link: 'https://www.figma.com/design/AAA/Basta' }])[0].source).toBe(
       'project',
     )
     expect(figmaChoices('https://evil.com/x', [])).toEqual([])
@@ -146,19 +146,19 @@ describe('the Figma tab', () => {
       { id: 2, name: 'Basta', slug: 'basta' },
     ]
     const files = [
-      { id: 1, name: 'Studio', link: 'https://www.figma.com/design/SSS/Studio', account: 1 },
-      { id: 2, name: 'Basta', link: 'https://www.figma.com/design/AbC123xyz/Basta', account: 2 },
+      { name: 'Studio', link: 'https://www.figma.com/design/SSS/Studio', account: 1 },
+      { name: 'Basta', link: 'https://www.figma.com/design/AbC123xyz/Basta', account: 2 },
     ]
     const l = figmaChoices(link, files, accounts)
     expect(l.map((c) => [c.key, c.account])).toEqual([
       ['ticket', 2],
-      ['project:1', 1],
-      ['project:2', 2],
+      ['project:https://www.figma.com/design/SSS/Studio', 1],
+      ['project:https://www.figma.com/design/AbC123xyz/Basta', 2],
     ])
     // A ticket screen from no project file: the project's first file's account.
     expect(figmaChoices('https://www.figma.com/design/ZZZ/x', files, accounts)[0].account).toBe(1)
     // No account at all: the shared connection.
-    expect(figmaChoices(link, [{ id: 3, name: 'x', link: 'https://www.figma.com/design/Q/x', account: null }], [])[0].account).toBeNull()
+    expect(figmaChoices(link, [{ name: 'x', link: 'https://www.figma.com/design/Q/x', account: null }], [])[0].account).toBeNull()
   })
 })
 

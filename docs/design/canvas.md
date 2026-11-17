@@ -88,8 +88,11 @@ first and untitled, each sub-folder after under its name (`moodboard/world`, `mo
 A project's Figma files — a designer's or a client's validated design, or the current app a redesign starts from —
 are read by the sessions (`skills/design/figma.md`), never copied. Their links live in one place, the foundation's
 `.jarvis/jarvis.yaml`, each with a note in the person's words of what it is to the project (free text, never a kind);
-the account that reads each stays in Jarvis (Settings › Project › Figma). No page or frame is linked: designers move and
-duplicate them, so a session finds a frame by its name when it touches it.
+the account that reads each stays in Jarvis, by file key (Settings › Project › Figma, which also adds and removes the
+entries: their lines only, the rest of the file untouched, left uncommitted — `src/main/figmaLinks.ts`). No page or
+frame is linked: designers move and duplicate them, so a session finds a frame by its name when it touches it. The
+links Jarvis kept in its base before are copied into the project's `jarvis.yaml` once, at start or when the project's
+links are read, then leave the base (a project without `jarvis.yaml` keeps them there, shown as waiting).
 
 ```yaml
 figma:
@@ -99,7 +102,7 @@ figma:
 ```
 
 - **On the index**, first, a card per file (`src/main/designFigma.ts`): its picture, its name, its note. The picture
-  is asked of Figma when the page opens, with the token of the account the project's link to that file names, else any
+  is asked of Figma when the page opens, with the token of the account chosen for that file, else any
   account's: `GET /v1/files/:key?depth=1` gives the file's last change and its `thumbnailUrl`; the picture is kept in
   Jarvis's data folder (`figma-thumbs/`) by file and last change, served at `atelier://figma-thumb/<name>`, the answer
   kept a minute. Nothing in the repo. A file Figma doesn't know: « Fichier introuvable dans Figma »; no token, a

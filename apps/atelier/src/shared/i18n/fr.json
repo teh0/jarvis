@@ -830,10 +830,10 @@
     "restart": "Redémarre Jarvis pour lier des fichiers Figma.",
     "oneScreen": "un écran",
     "wholeFile": "tout le fichier",
-    "added": "· ajouté",
+    "pending": "· dans Jarvis seulement, en attente du jarvis.yaml du projet",
     "open": "Ouvrir dans Figma",
     "openNamed": "Ouvrir {{name}} dans Figma",
-    "remove": "Retirer ce fichier du projet",
+    "remove": "Retirer ce fichier du projet (de son jarvis.yaml)",
     "removeNamed": "Retirer {{name}}",
     "none": "Aucun fichier Figma lié.",
     "name": "Nom",
@@ -1290,6 +1290,12 @@
     "db": {
       "migrationFailed": "Migration {{step}} ({{name}}) a échoué : {{error}}",
       "notFigmaLink": "Ce n'est pas un lien Figma."
+    },
+    "figmaLinks": {
+      "noFoundation": "Ce projet n’a pas encore de .jarvis/jarvis.yaml, où vivent ses liens Figma : pose sa fondation d’abord.",
+      "unreadable": "jarvis.yaml ne se lit pas : {{error}}",
+      "notAMap": "jarvis.yaml n’est pas une liste de clés.",
+      "wouldTouch": "jarvis.yaml : la modification toucherait autre chose que les liens Figma, rien n’est écrit."
     },
     "figmaToken": {
       "forbidden": "Figma refuse ce jeton : expiré, révoqué, ou sans la portée current_user:read.",

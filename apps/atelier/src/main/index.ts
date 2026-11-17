@@ -16,7 +16,7 @@ import {
   record, declaredProjects, missionWorktrees, projectSketch, setProjectSketch, projectRepos, setProjectRepos, declareProject, forgetProject, setting, setSetting, openRunOfTicketMission,
   localTickets,
   localTicket,
-  figmaFiles, addFigmaFile, removeFigmaFile, setPrState,
+  setPrState,
   sessionFor,
   recordDiscussion, discussionsAll, setDiscussionTitle, markVerdictHandled, pendingScreenRequests, answerRequest,
 } from './db.js'
@@ -60,7 +60,7 @@ import { randomUUID } from 'node:crypto'
 import { homedir, tmpdir } from 'node:os'
 import { APP_NAME, dataFolder, worktreesFolder } from './dataFolder.js'
 import {
-  figmaAccounts, addFigmaAccount, removeFigmaAccount, setFigmaFileAccount,
+  figmaAccounts, addFigmaAccount, removeFigmaAccount,
   missionOfSession,
   deleteMission,
   deleteDiscussion,
@@ -85,6 +85,7 @@ import {
 } from './db.js'
 import { addToken, checkToken, decrypted as decryptedFigmaToken, removeToken, sessionFigma, figmaNote, fileAccess } from './figmaAccounts.js'
 import { figmaThumbResponse, readFigmaView, type FigmaFetch } from './designFigma.js'
+import { addProjectFigmaFile, chooseFigmaAccount, migrateAllFigmaLinks, projectFigmaFiles, removeProjectFigmaFile } from './figmaLinks.js'
 import { figmaImportOf } from '../shared/designFigma.js'
 import * as telegram from './telegram.js'
 import { wroteInstead } from '../shared/reply.js'
@@ -113,7 +114,7 @@ function figmaForSession(
 
 /** A project's designs, for a session: its files and the ticket's screen, each with its account. */
 const projectDesigns = (project: string): { name: string; link: string; account: number | null }[] =>
-  project ? figmaChoices('', figmaFiles(project), figmaAccounts()) : []
+  project ? figmaChoices('', projectFigmaFiles(project), figmaAccounts()) : []
 
 // Installed (Jarvis.app), the sessions need the terminal's PATH: claude, git, gh, pnpm.
 if (app.isPackaged) adoptLoginPath()
@@ -468,6 +469,8 @@ app.whenReady().then(() => {
   void checkLogin()
   // Its base known: no agent outlives Jarvis, whatever was still marked running stopped with it.
   stopAllOpenRuns(new Date().toISOString())
+  // The Figma links Jarvis kept in its base go to their project's jarvis.yaml, once (main/figmaLinks.ts).
+  migrateAllFigmaLinks()
   // The hand-backs the events lost, read again from the agents' transcripts (two weeks back: the rest is history).
   repairHandBacks(new Date(Date.now() - 14 * 86_400_000).toISOString())
   // The studio's guardrails, the same for every project and every session.
@@ -1382,16 +1385,15 @@ app.whenReady().then(() => {
   /** The design canvas (docs/design/canvas.md): what `.jarvis/design/` holds, drawn; a page as a picture; the token sheet as a file. */
   ipcMain.handle('design:canvas', (_e, project: string, deliverable: string, aspect?: number) => readCanvas(project, String(deliverable), typeof aspect === 'number' && aspect > 0.2 && aspect < 8 ? aspect : undefined))
   ipcMain.handle('design:index', (_e, project: string) => readDesignIndex(project))
-  // The frames the project's design keeps in Figma, asked of Figma with the person's token (never sent to the screen).
   // The project's Figma files (its foundation's `figma:` entries), as Figma has them now, read with the person's token
   // for each (the account its link in the project names, as sessions do): never sent to the screen.
   ipcMain.handle('design:figma', async (_e, project: string) => {
     if (!declaredProjects().some((p) => p.path === project)) return null
-    const entries = foundationOf(project).foundation?.figma ?? []
+    const links = projectFigmaFiles(project).filter((f) => !f.pending)
+    const entries = links.map((f) => ({ name: f.name, url: f.link, note: f.note }))
     if (entries.length === 0) return null
     const tokens = join(project, '.jarvis', 'design', 'tokens.json')
     const imported = existsSync(tokens) ? figmaImportOf(readFileSync(tokens, 'utf8')) : null
-    const links = figmaFiles(project)
     const figmaFetch: FigmaFetch = async (url, init) => {
       const r = await fetch(url, { headers: init.headers })
       return { status: r.status, json: () => r.json(), arrayBuffer: () => r.arrayBuffer() }
@@ -2043,12 +2045,13 @@ app.whenReady().then(() => {
   ipcMain.handle('project:removeIcon', (_e, project: string) => projectIcons.removeProjectIcon(project))
   // A project's Figma files, and a ticket's Figma screen: the Figma tab opens
   // on it, and the agent reads it with the ticket.
-  ipcMain.handle('figma:project', (_e, project: string) => figmaFiles(project))
+  // The links live in the project's jarvis.yaml (main/figmaLinks.ts); the account that reads each, in Jarvis.
+  ipcMain.handle('figma:project', (_e, project: string) => projectFigmaFiles(project))
   ipcMain.handle('figma:add', (_e, project: string, name: string, link: string, account?: number | null) =>
-    addFigmaFile(project, name, link, account ?? null),
+    addProjectFigmaFile(project, String(name ?? ''), String(link ?? ''), account ?? null),
   )
-  ipcMain.handle('figma:remove', (_e, id: number) => removeFigmaFile(id))
-  ipcMain.handle('figma:fileAccount', (_e, id: number, account: number | null) => setFigmaFileAccount(id, account))
+  ipcMain.handle('figma:remove', (_e, project: string, link: string) => removeProjectFigmaFile(project, String(link ?? '')))
+  ipcMain.handle('figma:fileAccount', (_e, link: string, account: number | null) => chooseFigmaAccount(String(link ?? ''), account))
 
   // Figma accounts (Réglages › Comptes › Figma). The token comes in once, is
   // encrypted at once, and never goes back out: the screen gets who it

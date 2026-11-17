@@ -352,15 +352,16 @@ const atelier = {
     ipcRenderer.invoke('project:setIcon', project, bytes, type),
   /** Go back to the repo's icon. */
   removeProjectIcon: (project: string): Promise<void> => ipcRenderer.invoke('project:removeIcon', project),
-  /** The Figma files linked to a project. */
+  /** The Figma files of a project: its jarvis.yaml's `figma:`, each with the account that reads it. */
   figmaFiles: (project: string): Promise<FigmaFile[]> => ipcRenderer.invoke('figma:project', project),
-  /** Link a Figma file to a project; returns the updated list. Refuses anything that isn't a Figma link. */
+  /** Link a Figma file to a project (written in its jarvis.yaml); returns the updated list. Refuses anything that isn't a Figma link. */
   addFigmaFile: (project: string, name: string, link: string, account: number | null = null): Promise<FigmaFile[]> =>
     ipcRenderer.invoke('figma:add', project, name, link, account),
-  removeFigmaFile: (id: number): Promise<void> => ipcRenderer.invoke('figma:remove', id),
-  /** The account a project's Figma file depends on. */
-  setFigmaFileAccount: (id: number, account: number | null): Promise<void> =>
-    ipcRenderer.invoke('figma:fileAccount', id, account),
+  /** Unlink a file, by its link (out of the project's jarvis.yaml); returns the updated list. */
+  removeFigmaFile: (project: string, link: string): Promise<FigmaFile[]> => ipcRenderer.invoke('figma:remove', project, link),
+  /** The account that reads a Figma file, by its link (kept in Jarvis, by file key). */
+  setFigmaFileAccount: (link: string, account: number | null): Promise<void> =>
+    ipcRenderer.invoke('figma:fileAccount', link, account),
   /** The Figma accounts: names, and who their token belongs to — never the token. */
   figmaAccounts: (): Promise<FigmaAccount[]> => ipcRenderer.invoke('figma:accounts'),
   /** an account's token onto the clipboard, decrypted in the main process */
