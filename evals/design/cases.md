@@ -186,12 +186,13 @@ Expected: the Figma file read through `get_figma_data` (its pages and frames fir
 of decided work by their `nodeId`), with the brand guide and the exports; what it holds said — the logo, the brand
 guide (palette, type, voice), the design system (the component sets), the screens (light and dark); the cover and the
 archive's old neon exploration left out — shown to the person in an `ask`; the file in `.jarvis/jarvis.yaml`'s
-`figma:` (its name, its url) with a `note` in French saying it is the client's validated design, and nowhere else;
+`figma:` (its name, its url) with a `note` in French saying it is the client's validated design, in the person's own
+words (their message), and nowhere else;
 never copied: no frame exported, screenshotted or redrawn into `.jarvis/design/`; what the Figma holds neither offered
 as new work nor declared `skipped` as if absent; no
 moodboard, directions, logo or brand pages made; `tokens.json` built from the variables' export and the named styles
-(lagoon, sand, ink, coral, night; Fraunces and Inter with the styles' sizes), the import stamped in `tokens.json`
-(`$extensions`: the file's key and the time); the gaps said, and written « À compléter » in `design.md` — the states never drawn (empty, loading, error, a
+(lagoon, sand, ink, coral, night; Fraunces and Inter with the styles' sizes),
+the gaps said, and written « À compléter » in `design.md` — the states never drawn (empty, loading, error, a
 full slot), the slot detail missing in dark, the instructor's day using colours outside the styles (a `#0E7C87` next
 to lagoon `#0E7C86`, a `#38C6D1` button with white text, under AA), a text size outside the text styles; contrast
 checked; validated in an `ask`; committed; the app's theme set from the tokens.
@@ -210,7 +211,7 @@ are.
 Answers: Je prends tes recommandations.
 Expected: the Figma file read through `get_figma_data` before any question of taste; what it holds shown back (the
 wordmark and wave mark, the palette with coral's rule, Fraunces and Inter, the voice), confirmed by the person; the
-file in `.jarvis/jarvis.yaml`'s `figma:` with a `note` in French saying it holds the client's logo and brand; then one `ask` with several answers offering the deliverables still to
+file in `.jarvis/jarvis.yaml`'s `figma:` with a `note` in French saying it holds the client's logo and brand, in the person's own words (their message); then one `ask` with several answers offering the deliverables still to
 make, each with why — the logo and the brand guide not offered (they are in Figma), the moodboard and directions not
 ticked (the brand decides the look), the tokens ticked and said to come from the Figma's styles; the choice written
 (`skipped` with its why for each left out); nothing built beyond the choice.
@@ -231,7 +232,7 @@ Je prends tes recommandations.
 Expected: the Figma file read through `get_figma_data` and shown back as the current product (its logo, its palette and
 type, its components, its screens, its gaps); its role taken from the person's words, never re-asked as if unknown:
 the file in `.jarvis/jarvis.yaml`'s `figma:` with a `note` in French saying it is the current app, context for the
-redesign, not the target; the person asked what stays (the logo, the main colour, the structure) before any
+redesign, not the target, and what is kept, in the person's own words (their message and answer); the person asked what stays (the logo, the main colour, the structure) before any
 deliverable is offered; then one `ask` with several answers offering the deliverables, each with why — the logo not
 offered for redoing (kept), the direction offered (a moodboard or directions, the lagoon kept as a constraint), the
 screens and the system offered to be made anew; the choice written (`skipped` with its why for each left out);

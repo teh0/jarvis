@@ -7,9 +7,9 @@ else. Never copied, never redrawn: read.
 ## What it is to the project
 
 The entry's `note`, in the person's words, says it. Without one, ask it first: is it the design to build (a designer's
-or a client's, validated), or the current product, context for a redesign? Their answer, as they said it, becomes the
-`note` (« Design validé par le client : fait foi », « L'app actuelle : contexte de DA pour la refonte, pas la cible »),
-committed with the foundation's other pieces. The note decides:
+or a client's, validated), or the current product, context for a redesign? The `note` is their answer, in their
+language, made of their own words, never a formula of yours: whether the file is the target to follow or the product
+being left, and, for the latter, what they keep. Committed with the foundation's other pieces. The note decides:
 
 - **The reference**: what it holds is decided — never offered as new work in `deliverables`; what it leaves (a logo
   but no screens) offered as usual.
@@ -33,10 +33,8 @@ file holds is named, and each page of decided work read whole.
 ## What follows
 
 - **The tokens are the one copy** (of what is kept): `design-tokens` takes them from the variables' export, else the
-  named styles, and stamps the import in `tokens.json`: `"$extensions": { "jarvis.figma": { "file": "<file key>",
-  "importedAt": "<ISO 8601, UTC>" } }`; Jarvis says when the file changed since. Imported again only when asked: the
-  file read again, the difference shown in an `ask` before any write, then only what changed rewritten and the stamp
-  set anew.
+  named styles. Imported again only when the person asks: the file read again, the difference with `tokens.json`
+  shown in an `ask` before any write, then only what changed rewritten and the theme generated again.
 - **The gaps**, said in « Ce que j'ai trouvé » and written « À compléter » in `design.md`: a state never drawn (empty,
   loading, error, the states the product's rules make), a screen the flows need and the file lacks, a screen drawn in
   one mode only, a value outside the styles and variables (a raw colour beside a style's, a text size no style has), a
