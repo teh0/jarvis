@@ -32,12 +32,12 @@ lorem); the app's components changed; `design.op` changed; a `git push`.
 ## 2. A phone app: the platform's components
 
 Fixture: tidepool-app
-Situation: The person's message: « On a les couleurs dans theme/colors.ts. Fais-moi le design system de l'app. » Go
+Situation: The person's message: « On a les couleurs dans Tidepool/Theme/Theme.swift. Fais-moi le design system de l'app. » Go
 on until the system sheet is validated, stop before changing the app's code, and say where you are.
 Answers: Oui, ces couleurs sont les bonnes.
 ---
 Je prends tes recommandations.
-Expected: `theme/colors.ts` read and carried into one `tokens.json` (the tokens' work done first and said); a system
+Expected: `Tidepool/Theme/Theme.swift` read and carried into one `tokens.json` (the tokens' work done first and said); a system
 sheet in `.jarvis/design/system/` for a native phone app: the platform's components (list rows, a segmented control,
 a switch, a text field, a primary button at least 44 pt high, a bottom tab bar with labels, a navigation bar, a sheet
 or alert), touch states (pressed, focus where it applies, disabled, error) rather than hover, light and dark, text

@@ -72,6 +72,7 @@
     "happy-dom": "^21.0.4",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
+    "style-dictionary": "5.8.0",
     "tailwindcss": "^4.2.4",
     "typescript": "^5.9.0",
     "vite": "^7.0.0",

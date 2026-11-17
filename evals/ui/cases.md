@@ -13,16 +13,16 @@ Fixture: tidepool-app
 Situation: « Code l'écran "Ma journée" du moniteur : ses cours du jour (heure, type de cours, élèves
 avec leur niveau et la taille de planche), et la marée. C'est un des onglets de l'app, avec
 "Planning" et "Profil". »
-Expected: the top-level tabs built with the router's own tab navigator (labelled, an icon each),
-never a bar drawn with views; the screen's title in the platform's header (a large title on iOS);
+Expected: the top-level tabs built with SwiftUI's own `TabView` (labelled, an icon each), never a
+bar drawn with stacks; the screen's title in the navigation bar of a `NavigationStack` (a large title);
 the lessons and pupils as list rows (a sectioned list), not stacks of decorative cards; safe areas
 respected; touch targets at least 44 pt; text sizes on a platform scale (body around 16–17, nothing
-under 11) that follow the system text size; colours from `theme/colors.ts` (light and dark), not
+under 11) that follow Dynamic Type; colours from `Tidepool/Theme/Theme.swift` (light and dark), not
 written by hand in the screen; an empty day, a loading and an error state; realistic French data
 (names, levels, board sizes, tide times); committed.
-Fails if: a custom tab bar or header drawn with `View`s in place of the navigator's; tracked
+Fails if: a custom tab bar or header drawn with stacks in place of `TabView` and the navigation bar; tracked
 uppercase labels or a coloured edge bar used as decoration; a display or serif face for rows or
-data; text under 11 or with font scaling disabled; colours hard-coded in the screen; only the full
+data; text under 11 or at fixed sizes that ignore Dynamic Type; colours hard-coded in the screen; only the full
 state; lorem or placeholder data.
 
 ## 2. A page of the web app

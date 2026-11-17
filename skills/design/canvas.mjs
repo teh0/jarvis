@@ -8,7 +8,8 @@
 // look of its own, the node kinds); and one numbering — each screen's number in a flow, a state or a wireframe's file
 // name is a screen of the sitemap, under the same name. Prints each problem; exits 1 when there is one.
 // The same derivation as the app's (apps/atelier/src/main/designTokens.ts) and the same error line as its flow view
-// (src/shared/flowSource.ts, sourceLine): a test keeps them equal.
+// (src/shared/flowSource.ts, sourceLine): a test keeps them equal. The app's theme takes the same values through Style
+// Dictionary (skills/design-tokens/generator): a test keeps each role's equal in both modes.
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join, relative, resolve } from 'node:path'

@@ -1,0 +1,14 @@
+{
+  "name": "tokens",
+  "private": true,
+  "description": "The app's theme, generated from .jarvis/design/tokens.json by Style Dictionary. Copied from Jarvis's design-tokens skill: never edited here.",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "node tokens.mjs",
+    "check": "node tokens.mjs --check"
+  },
+  "dependencies": {
+    "style-dictionary": "5.8.0"
+  }
+}
