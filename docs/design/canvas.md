@@ -110,8 +110,9 @@ figma:
 - **A click opens the file live** in the browser panel, in its account's web connection (`persist:figma-<slug>`),
   signed in.
 - **The tokens' import**, stamped by `design-tokens` in `tokens.json`: `"$extensions": { "jarvis.figma": { "file":
-  "<key>", "importedAt": "<ISO>" } }` at the root. The tokens' card says « Figma modifié depuis l'import » once that
-  file's last change is later. A new import only when the person asks it.
+  "<key>", "importedAt": "<ISO>" } }` at the root. The tokens' card says « Le fichier Figma a bougé depuis l'import des
+  tokens — à vérifier » once that file's last change is later: any change of the file, since Figma tells no more
+  without Enterprise (its variables' API) or a published library and a scope Jarvis's tokens don't ask (its styles'). A new import only when the person asks it.
 
 ## `tokens.json` and `tokens.css`
 

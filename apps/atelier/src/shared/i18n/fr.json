@@ -207,7 +207,7 @@
       "title": "Figma",
       "file": "Fichier Figma",
       "missing": "Fichier introuvable dans Figma",
-      "changed": "Figma modifié depuis l’import",
+      "changed": "Le fichier Figma a bougé depuis l’import des tokens — à vérifier",
       "noToken": "Aucun compte Figma de Jarvis n’a de jeton pour ce fichier : il s’ouvre, sans aperçu.",
       "forbidden": "Figma refuse le jeton : expiré, ou sans accès à ce fichier.",
       "network": "Figma ne répond pas : l’aperçu reviendra."

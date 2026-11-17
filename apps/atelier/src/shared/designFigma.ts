@@ -25,7 +25,7 @@ export type FigmaView = {
     /** the web connection of the account that reads it (signed in to figma.com), to open it there */
     partition: string | null
   })[]
-  /** the tokens were imported from one of them before its last change */
+  /** the tokens were imported from one of them before its last change — of the file, any change: to check, not a sure change of the tokens */
   tokensChanged: boolean
 }
 

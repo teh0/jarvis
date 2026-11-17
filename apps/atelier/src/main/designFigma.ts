@@ -74,6 +74,10 @@ export async function readFigmaView(entries: FigmaEntry[], imported: FigmaImport
     }
     try {
       const f = await factsOf(file, access.token, deps.fetch, deps.now ?? Date.now())
+      // The file as a whole, not its tokens: what Figma tells without Enterprise. Its variables
+      // (`/variables/local`) are Enterprise only; its styles' `updated_at` (`/files/:key/styles`) only covers styles
+      // published to a team library and needs the `library_content:read` scope Jarvis's tokens don't ask
+      // (TOKEN_SCOPES) — so any change of the file counts, and the card says « a bougé — à vérifier », never « changed ».
       if (imported?.file === file && changedSinceImport(imported.importedAt, f.lastModified)) tokensChanged = true
       files.push({ ...shown, state: 'ok', missing: !f.lastModified, thumb: await thumbOf(file, f, deps.fetch, dir) })
     } catch (err) {

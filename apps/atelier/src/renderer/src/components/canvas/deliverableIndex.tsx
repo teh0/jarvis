@@ -132,7 +132,9 @@ function DeliverableTile({
         {flag && (
           <span className="flex min-w-0 items-center gap-1.5 text-xs text-warning-text">
             <TriangleAlert className="size-3.5 shrink-0" />
-            <span className="truncate">{flag}</span>
+            <span className="truncate" title={flag}>
+              {flag}
+            </span>
           </span>
         )}
       </span>

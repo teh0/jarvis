@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { changedSinceImport, figmaImportOf } from './designFigma.js'
+import { t } from './i18n/index.js'
 
 describe('the tokens taken from a Figma file', () => {
   it('reads the stamp `design-tokens` writes in tokens.json, and nothing else for one', () => {
@@ -17,5 +18,9 @@ describe('the tokens taken from a Figma file', () => {
     expect(changedSinceImport('2026-10-21T09:00:00Z', '2026-10-20T10:00:00Z')).toBe(false)
     expect(changedSinceImport(null, '2026-11-15T10:00:00Z')).toBe(false)
     expect(changedSinceImport('2026-10-21T09:00:00Z', null)).toBe(false)
+  })
+
+  it('words it as the file having moved, to check — Figma doesn’t tell which part without Enterprise', () => {
+    expect(t('canvas.figma.changed')).toBe('Le fichier Figma a bougé depuis l’import des tokens — à vérifier')
   })
 })
