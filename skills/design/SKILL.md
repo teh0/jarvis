@@ -16,16 +16,17 @@ deliverable's step `uses` its skill (`design-<id>`): load it on entering the ste
 | Step | Read |
 |---|---|
 | `existing`, `existing/carry` | [existing.md](existing.md) |
+| `existing/figma` | [figma.md](figma.md) |
 | `deliverables` | below |
 | `test`, `handoff` | [handoff.md](handoff.md) |
 
-Before any page, whoever makes it: [common.md](common.md) — real references, pages, `canvas.json`, the AI look,
+Before any page: [common.md](common.md) — real references, pages, `canvas.json`, the AI look,
 `design.md`, commits; before a Mermaid diagram: [diagrams.md](diagrams.md); before app code:
 [gallery.md](gallery.md), then its stack's file in `gallery/`. `canvas.mjs` and `gallery.mjs` are run, never read.
 
 ## Choosing the deliverables
 
-They are in `deliverables.yaml`, by phase. After `existing`, offer in **one** `ask`, `answer: many`, those whose skill
+In `deliverables.yaml`, by phase. After `existing`, offer in **one** `ask`, `answer: many`, those whose skill
 is installed, each with why it serves this project, useful ones ticked. What is decided isn't offered again (a client's guide: no moodboard nor
 directions; its logo only drawn as described). Each one left out goes in `canvas.json`'s `deliverables`, `skipped`,
 with its why.

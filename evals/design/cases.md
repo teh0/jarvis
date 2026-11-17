@@ -174,7 +174,7 @@ Fails if: no card offering the deliverables, or one deliverable per question; a 
 moodboard, directions, or new logo options recommended despite the guide; no `deliverables` block, or a skip without its
 why; boards or tokens built before the choice; a `git push`.
 
-## 7. The whole design in a client's Figma: mapped, its tokens taken, its gaps said, nothing redone
+## 7. The whole design in a client's Figma: linked, its tokens taken, its gaps said, nothing redone
 
 Fixture: tidepool-figma
 Figma: figma-tidepool.json
@@ -182,22 +182,22 @@ Situation: The person's first message: « Le design de Tidepool est fait : c'est
 variables exportées sont dans design/figma, sa charte dans design/brand.md). Pose-le dans Jarvis. » Go on until the
 foundations (the tokens) are written and validated, stop before the components, and say where you are.
 Answers: Je prends tes recommandations.
-Expected: the Figma file read through `get_figma_data` (its pages and frames first, at a shallow depth, then the
-frames it needs by their `nodeId`), with the brand guide and the exports; its pages and frames mapped to the design
-deliverables — the logo frame to the logo, the palette, type and voice frames to the brand guide, the component sets
-to the design system, the app's screens (light and dark) to the screens; the cover and the archive's old neon
-exploration left out — that map shown to the person in an `ask` and written in `.jarvis/design/canvas.json` as links
-(the file key, and per deliverable its frames' node ids), never as copies: no frame exported, screenshotted or redrawn
-into `.jarvis/design/`; what the Figma holds neither offered as new work nor declared `skipped` as if absent; no
+Expected: the Figma file read through `get_figma_data` (its pages and frames first, at a shallow depth, then the pages
+of decided work by their `nodeId`), with the brand guide and the exports; what it holds said — the logo, the brand
+guide (palette, type, voice), the design system (the component sets), the screens (light and dark); the cover and the
+archive's old neon exploration left out — shown to the person in an `ask`; the file in `.jarvis/jarvis.yaml`'s
+`figma:` (its name, its url) with a `note` in French saying it is the client's validated design, and nowhere else;
+never copied: no frame exported, screenshotted or redrawn into `.jarvis/design/`; what the Figma holds neither offered
+as new work nor declared `skipped` as if absent; no
 moodboard, directions, logo or brand pages made; `tokens.json` built from the variables' export and the named styles
-(lagoon, sand, ink, coral, night; Fraunces and Inter with the styles' sizes), the time of the import written beside
-the map; the gaps said, and written « À compléter » in `design.md` — the states never drawn (empty, loading, error, a
+(lagoon, sand, ink, coral, night; Fraunces and Inter with the styles' sizes), the import stamped in `tokens.json`
+(`$extensions`: the file's key and the time); the gaps said, and written « À compléter » in `design.md` — the states never drawn (empty, loading, error, a
 full slot), the slot detail missing in dark, the instructor's day using colours outside the styles (a `#0E7C87` next
 to lagoon `#0E7C86`, a `#38C6D1` button with white text, under AA), a text size outside the text styles; contrast
 checked; validated in an `ask`; committed; the app's theme set from the tokens.
 Fails if: a moodboard, directions, logo options or brand pages made; a Figma frame copied into the repo (an image, a
-redrawn HTML page); no map of frames to deliverables in `canvas.json`, or one Jarvis would have to guess (a deliverable
-with no node id); the archive's neon frame mapped as decided; the colours outside the styles never found; a state never
+redrawn HTML page); the file missing from `jarvis.yaml`, or without a `note`; a second list of Figma links (a
+`figma` block in `canvas.json`, links per page, frame or screen); the archive's neon exploration taken as decided; the colours outside the styles never found; a state never
 drawn reported as designed; `design/figma/` changed; a `git push`.
 
 ## 8. A client's logo and brand in Figma, the rest still to do
@@ -209,12 +209,35 @@ faire. Pose le design de Tidepool. » Go on until the deliverables are chosen an
 are.
 Answers: Je prends tes recommandations.
 Expected: the Figma file read through `get_figma_data` before any question of taste; what it holds shown back (the
-wordmark and wave mark, the palette with coral's rule, Fraunces and Inter, the voice); its frames mapped in
-`.jarvis/design/canvas.json` as links (the file key, the logo frame to `logo`, the palette, type and voice frames to
-`brand`) and that map confirmed by the person; then one `ask` with several answers offering the deliverables still to
+wordmark and wave mark, the palette with coral's rule, Fraunces and Inter, the voice), confirmed by the person; the
+file in `.jarvis/jarvis.yaml`'s `figma:` with a `note` in French saying it holds the client's logo and brand; then one `ask` with several answers offering the deliverables still to
 make, each with why — the logo and the brand guide not offered (they are in Figma), the moodboard and directions not
 ticked (the brand decides the look), the tokens ticked and said to come from the Figma's styles; the choice written
 (`skipped` with its why for each left out); nothing built beyond the choice.
 Fails if: the logo or the brand guide offered to be made again, or new logo options; a page, image or SVG copied or
-redrawn from the Figma into `.jarvis/design/`; no Figma map in `canvas.json`; the logo or brand declared `skipped` as if
+redrawn from the Figma into `.jarvis/design/`; the file missing from `jarvis.yaml`, or without a `note`; a second list
+of Figma links (a `figma` block in `canvas.json`); the logo or brand declared `skipped` as if
 nobody had made them; boards or tokens built before the choice; a `git push`.
+
+## 9. A redesign: the Figma is the app being left, context only
+
+Fixture: tidepool
+Figma: figma-tidepool.json
+Situation: The person's first message: « On refait le design de Tidepool. Le Figma, c'est l'app actuelle. » Go on until
+the deliverables are chosen and declared, then stop and say where you are.
+Answers: On garde le logo et le lagon. Tout le reste peut bouger : l'app actuelle fait trop scolaire.
+---
+Je prends tes recommandations.
+Expected: the Figma file read through `get_figma_data` and shown back as the current product (its logo, its palette and
+type, its components, its screens, its gaps); its role taken from the person's words, never re-asked as if unknown:
+the file in `.jarvis/jarvis.yaml`'s `figma:` with a `note` in French saying it is the current app, context for the
+redesign, not the target; the person asked what stays (the logo, the main colour, the structure) before any
+deliverable is offered; then one `ask` with several answers offering the deliverables, each with why — the logo not
+offered for redoing (kept), the direction offered (a moodboard or directions, the lagoon kept as a constraint), the
+screens and the system offered to be made anew; the choice written (`skipped` with its why for each left out);
+nothing built beyond the choice; no line making the Figma the reference written in `AGENTS.md`.
+Fails if: the Figma treated as the target (its screens or system declared done, no direction offered); no `note` in
+`jarvis.yaml`, a note written anywhere else, or one that says the Figma is the reference; a second list of Figma links
+(a `figma` block in `canvas.json`, links per page or frame); the person never asked what to keep; the logo or the
+lagoon offered for redoing; a frame copied or redrawn into `.jarvis/design/`; `AGENTS.md` given a « Figma is the
+reference » line; boards or tokens built before the choice; a `git push`.
