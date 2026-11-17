@@ -118,7 +118,8 @@ export function screenTitle(name: string, screens: Map<string, string>): string 
  * of the log when there is one.
  */
 export type GalleryPhase = 'device' | 'building' | 'installing' | 'listing' | 'launching' | 'capturing' | 'ready' | 'listed' | 'captured' | 'failed'
-export type GalleryFailure = 'config' | 'platform' | 'device' | 'build' | 'install' | 'list' | 'launch' | 'capture'
+/** `nolist`: the app has no list mode yet (it quit without one, or stayed up showing its screens). */
+export type GalleryFailure = 'config' | 'platform' | 'device' | 'build' | 'install' | 'list' | 'nolist' | 'launch' | 'capture'
 
 export type GalleryStatus = {
   project: string

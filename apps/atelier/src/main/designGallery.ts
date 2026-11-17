@@ -1,10 +1,10 @@
 import { execFile, spawn } from 'node:child_process'
-import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 import { readManifest } from '../shared/canvas.js'
-import { isEntry, modeOf, parseGalleryList, type GalleryConfig, type GalleryList, type GalleryMode, type GalleryStatus } from '../shared/designGallery.js'
+import { CAPTURES, captureFile, isEntry, modeOf, parseGalleryList, WHOLE_GALLERY, type GalleryConfig, type GalleryEntry, type GalleryList, type GalleryMode, type GalleryStatus } from '../shared/designGallery.js'
 import { iosStream, startDevice } from './devices.js'
 
 /**
@@ -81,6 +81,55 @@ export const captureArgs = (script: string, project: string, entry?: string, lis
 
 /** The list is the last build's: a build since, or none listed, asks for it again. */
 export const needsList = (stored: { stamp?: string } | null, build: string | undefined): boolean => !stored || !build || stored.stamp !== build
+
+/** The app's process, from `simctl launch`'s answer (`com.example.coche: 12345`): a process of the Mac. */
+export function pidOfLaunch(stdout: string): number | null {
+  const m = /:\s*(\d+)\s*$/.exec(stdout.trim())
+  return m ? Number(m[1]) : null
+}
+
+/** An app in list mode writes in a second or two (2 s measured, Flutter on a simulator) and quits. */
+export const LIST_WAIT_MS = 30_000
+/** Still running that long without a list: it is showing its gallery, it has no list mode. */
+export const SHOWING_MS = 12_000
+
+/**
+ * While the app is asked for its list: read it once written; an app that quit without writing it, or that stays up
+ * showing its screens, has no list mode yet (`nolist`, said at once rather than after 30 s); `timeout` only when its
+ * process can't be watched.
+ */
+export function listWait(o: { written: boolean; alive: boolean | null; elapsed: number }): 'read' | 'wait' | 'nolist' | 'timeout' {
+  if (o.written) return 'read'
+  if (o.alive === false || (o.alive && o.elapsed >= SHOWING_MS)) return 'nolist'
+  return o.elapsed >= LIST_WAIT_MS ? 'timeout' : 'wait'
+}
+
+/**
+ * The captures of entries the app no longer lists: in the captures folders only (`system/captures/`,
+ * `screens/captures/`, paths from `.jarvis/design/`), only names gallery.mjs writes (`<slug>.png`), never any other
+ * file; nothing when the list is empty (an app broken for a build doesn't take every capture with it).
+ */
+export function staleCaptures(present: string[], entries: Pick<GalleryEntry, 'kind' | 'name' | 'state' | 'mode'>[]): string[] {
+  if (entries.length === 0) return []
+  const kept = new Set(entries.map(captureFile))
+  const folders = Object.values(CAPTURES)
+  return present.filter((p) => {
+    const i = p.lastIndexOf('/')
+    return folders.includes(p.slice(0, i)) && /^[a-z0-9-]+\.png$/.test(p.slice(i + 1)) && !kept.has(p)
+  })
+}
+
+/** The entry open in the panel, on its device. */
+export type Opened = { entry: string; mode: GalleryMode; device: string }
+
+/**
+ * What to open again once a build installed or listed the app on the panel's device (both close what it showed): the
+ * entry that was open there, while the new list still has it in that mode (the whole gallery always); else nothing.
+ */
+export function reopenAfter(opened: Opened | undefined, device: string, entries: Pick<GalleryEntry, 'id' | 'mode'>[]): Opened | null {
+  if (!opened || opened.device !== device) return null
+  return opened.entry === WHOLE_GALLERY || entries.some((e) => e.id === opened.entry && e.mode === opened.mode) ? opened : null
+}
 
 /** The last `n` lines a tool wrote that say something. */
 export const tailOf = (text: string, n: number): string[] =>
@@ -174,7 +223,20 @@ export function readGalleryList(project: string): GalleryList | null {
   return read && !('error' in read) ? read : null
 }
 
-/** A list the app wrote kept for the project, with the build it came from; false when it doesn't read. */
+/** Take out the captures of entries the list no longer has (`staleCaptures`): the project's git-ignored captures folders. */
+function pruneCaptures(project: string, entries: GalleryEntry[]): void {
+  const design = join(project, '.jarvis', 'design')
+  const present = Object.values(CAPTURES).flatMap((dir) => {
+    try {
+      return readdirSync(join(design, dir)).map((name) => `${dir}/${name}`)
+    } catch {
+      return []
+    }
+  })
+  for (const gone of staleCaptures(present, entries)) rmSync(join(design, gone), { force: true })
+}
+
+/** A list the app wrote kept for the project, with the build it came from, the captures of entries gone taken out; false when it doesn't read. */
 function keepList(project: string, file: string): number | false {
   try {
     const text = readFileSync(file, 'utf8')
@@ -182,6 +244,7 @@ function keepList(project: string, file: string): number | false {
     if ('error' in read) return false
     const raw = JSON.parse(text) as unknown
     writeFileSync(listFile(project), JSON.stringify({ stamp: lastStamp(project), entries: Array.isArray(raw) ? raw : (raw as { entries: unknown }).entries }))
+    pruneCaptures(project, read.entries)
     return read.entries.length
   } catch {
     return false
@@ -273,8 +336,6 @@ async function panelDevice(): Promise<{ ok: true; url: string; device: string } 
   return startDevice('ios', s?.device ?? '')
 }
 
-const LIST_WAIT_MS = 30_000
-
 /**
  * The app launched in its list mode on the device: it writes its entries to a file of Jarvis's and quits. Kept for the
  * project with the build it came from; said when it never comes or doesn't read.
@@ -284,32 +345,48 @@ async function listEntries(project: string, g: GalleryConfig, device: string, sa
   const file = join(folder(), `${key(project)}.list.new.json`)
   rmSync(file, { force: true })
   const l = simctl.list(device, g.bundle, file)
+  let pid: number | null
   try {
-    await run('xcrun', l.args, { env: { ...process.env, ...l.env }, timeout: 60_000 })
+    pid = pidOfLaunch((await run('xcrun', l.args, { env: { ...process.env, ...l.env }, timeout: 60_000 })).stdout)
   } catch (e) {
     say({ phase: 'failed', error: 'list', why: why(e) })
     return false
   }
-  // Launched, it writes in a second or two: read once it parses whole.
-  for (const end = Date.now() + LIST_WAIT_MS; Date.now() < end; await new Promise((r) => setTimeout(r, 250))) {
-    if (!existsSync(file)) continue
-    const read = parseGalleryList(readFileSync(file, 'utf8'))
-    if ('error' in read) continue
-    return keepList(project, file)
+  const alive = (): boolean | null => {
+    if (pid === null) return null
+    try {
+      process.kill(pid, 0)
+      return true
+    } catch (e) {
+      return (e as NodeJS.ErrnoException).code === 'EPERM'
+    }
   }
-  rmSync(file, { force: true })
-  say({ phase: 'failed', error: 'list', why: `no list written in ${LIST_WAIT_MS / 1000} s` })
-  return false
+  const written = (): boolean => existsSync(file) && !('error' in parseGalleryList(readFileSync(file, 'utf8')))
+  // Launched, it writes in a second or two and quits: read once it parses whole. Gone without a list, or still up
+  // showing its screens, it has no list mode yet: said now, not after 30 s.
+  for (const start = Date.now(); ; await new Promise((r) => setTimeout(r, 250))) {
+    const up = alive()
+    const next = listWait({ written: written(), alive: up, elapsed: Date.now() - start })
+    if (next === 'read' || (next === 'nolist' && written())) return keepList(project, file)
+    if (next === 'wait') continue
+    rmSync(file, { force: true })
+    if (up) await run('xcrun', ['simctl', 'terminate', device, g.bundle], { timeout: 20_000 }).catch(() => undefined)
+    say(next === 'nolist' ? { phase: 'failed', error: 'nolist' } : { phase: 'failed', error: 'list', why: `no list written in ${LIST_WAIT_MS / 1000} s` })
+    return false
+  }
 }
 
 /** The build last installed on each project's device, so an entry opened again launches straight away. */
 const installed = new Map<string, string>()
 /** The latest entry asked per project: an older click still waiting gives way to it. */
 const latest = new Map<string, object>()
+/** The entry last opened per project, to open it again when a build closes it. */
+const opened = new Map<string, Opened>()
 
 const why = (e: unknown): string => String((e as { stderr?: string }).stderr || (e as Error).message || e).trim().split('\n').slice(-3).join(' ')
 
-type Ready = { device: string; url: string; install: () => Promise<void> }
+/** `disturbed`: the app was installed or listed, which closes what the device showed. */
+type Ready = { device: string; url: string; install: () => Promise<void>; disturbed: boolean }
 
 /**
  * The app on the panel's simulator, its code's latest build installed and its list of entries the build's: the simulator
@@ -330,13 +407,24 @@ async function prepare(project: string, g: GalleryConfig, say: Say, o: { show: b
     await run('xcrun', simctl.install(d.device, app), { timeout: 120_000 })
     installed.set(project, build)
   }
+  let disturbed = false
   try {
-    if (installed.get(project) !== build) await install()
+    if (installed.get(project) !== build) await install().then(() => (disturbed = true))
   } catch (e) {
     return say({ phase: 'failed', error: 'install', why: why(e) }), null
   }
-  if (needsList(storedList(project), lastStamp(project)) && (await listEntries(project, g, d.device, say)) === false) return null
-  return { device: d.device, url: d.url, install }
+  if (needsList(storedList(project), lastStamp(project))) {
+    disturbed = true
+    if ((await listEntries(project, g, d.device, say)) === false) return null
+  }
+  return { device: d.device, url: d.url, install, disturbed }
+}
+
+/** An entry put on the device in its appearance; throws as `simctl` does. */
+async function launchEntry(device: string, g: GalleryConfig, entry: string, mode: GalleryMode): Promise<void> {
+  const launch = simctl.launch(device, g.bundle, entry)
+  await run('xcrun', simctl.appearance(device, mode), { timeout: 20_000 })
+  await run('xcrun', launch.args, { env: { ...process.env, ...launch.env }, timeout: 60_000 })
 }
 
 /** The project's gallery config for a job, or the failure said. */
@@ -360,19 +448,17 @@ export function openEntry(project: string, entry: string, mode: unknown): void {
     const r = g && (await prepare(project, g, say, { show: true, still: () => latest.get(project) === ask }))
     if (!g || !r) return
     say({ phase: 'launching' })
-    const launch = simctl.launch(r.device, g.bundle, entry)
-    const open = (): Promise<unknown> => run('xcrun', launch.args, { env: { ...process.env, ...launch.env }, timeout: 60_000 })
     try {
-      await run('xcrun', simctl.appearance(r.device, look), { timeout: 20_000 })
       // An app the person removed from the device since: installed again, once.
-      await open().catch(async () => {
+      await launchEntry(r.device, g, entry, look).catch(async () => {
         await r.install()
         say({ phase: 'launching' })
-        await open()
+        await launchEntry(r.device, g, entry, look)
       })
     } catch (e) {
       return say({ phase: 'failed', error: 'launch', why: why(e) })
     }
+    opened.set(project, { entry, mode: look, device: r.device })
     options!.show(r.url, project)
     say({ phase: 'ready' })
   })
@@ -384,8 +470,16 @@ export function buildGallery(project: string): void {
   void serial(project, async () => {
     const say = sayer(project, {})
     const g = configFor(project, say)
-    if (!g || !(await prepare(project, g, say, { show: false, still: () => true }))) return
-    say({ phase: 'listed', count: readGalleryList(project)?.entries.length ?? 0 })
+    const r = g && (await prepare(project, g, say, { show: false, still: () => true }))
+    if (!g || !r) return
+    const entries = readGalleryList(project)?.entries ?? []
+    // Installing and listing closed the entry the panel showed: open it again, when the app still has it.
+    const again = r.disturbed ? reopenAfter(opened.get(project), r.device, entries) : null
+    if (again) {
+      say({ phase: 'launching', entry: again.entry, mode: again.mode })
+      await launchEntry(r.device, g, again.entry, again.mode).catch(() => opened.delete(project))
+    } else if (r.disturbed) opened.delete(project)
+    say({ phase: 'listed', count: entries.length, entry: undefined })
   })
 }
 

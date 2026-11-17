@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { captureArgs, failureLines, needsBuild, needsList, simctl, sourceStamp, tailOf } from './designGallery'
+import { captureArgs, failureLines, LIST_WAIT_MS, listWait, needsBuild, needsList, pidOfLaunch, reopenAfter, SHOWING_MS, simctl, sourceStamp, staleCaptures, tailOf } from './designGallery'
 
 describe('the gallery build', () => {
   const command = 'flutter build ios --simulator --debug -t lib/main_gallery.dart'
@@ -74,5 +74,54 @@ describe('the commands', () => {
       'Encountered error while building for simulator.',
     ])
     expect(failureLines('a\nb\nc', 2)).toEqual(['b', 'c'])
+  })
+})
+
+describe('the app asked for its list', () => {
+  it('watches the app’s own process, from simctl’s answer', () => {
+    expect(pidOfLaunch('com.example.coche: 48213\n')).toBe(48213)
+    expect(pidOfLaunch('')).toBeNull()
+  })
+
+  it('says an app without list mode at once: gone without a list, or still showing its screens', () => {
+    expect(listWait({ written: true, alive: true, elapsed: 500 })).toBe('read')
+    expect(listWait({ written: false, alive: true, elapsed: 2000 })).toBe('wait')
+    expect(listWait({ written: false, alive: false, elapsed: 800 })).toBe('nolist')
+    expect(listWait({ written: false, alive: true, elapsed: SHOWING_MS })).toBe('nolist')
+    // Its process unknown: the long wait, as before.
+    expect(listWait({ written: false, alive: null, elapsed: SHOWING_MS })).toBe('wait')
+    expect(listWait({ written: false, alive: null, elapsed: LIST_WAIT_MS })).toBe('timeout')
+  })
+})
+
+describe('after a build', () => {
+  const entries = [
+    { id: 'components/button/primary', kind: 'components' as const, name: 'button', state: 'primary', mode: 'light' as const },
+    { id: 'screens/1-0-aujourdhui/vide', kind: 'screens' as const, name: '1-0-aujourdhui', state: 'vide', mode: 'dark' as const },
+  ]
+
+  it('takes out the captures of entries gone, and nothing else', () => {
+    const present = [
+      'system/captures/button-primary.png',
+      'system/captures/button-disabled.png',
+      'screens/captures/1-0-aujourdhui-vide-dark.png',
+      'screens/captures/1-0-aujourdhui-vide.png',
+      'screens/captures/notes.md',
+      'screens/captures/Hand Made.png',
+      'screens/maquette.png',
+    ]
+    expect(staleCaptures(present, entries)).toEqual(['system/captures/button-disabled.png', 'screens/captures/1-0-aujourdhui-vide.png'])
+    // An empty list (an app broken for a build) takes nothing.
+    expect(staleCaptures(present, [])).toEqual([])
+  })
+
+  it('opens again the entry the panel showed, on its device, while the app still lists it', () => {
+    const open = { entry: 'screens/1-0-aujourdhui/vide', mode: 'dark' as const, device: 'D1' }
+    expect(reopenAfter(open, 'D1', entries)).toEqual(open)
+    expect(reopenAfter({ ...open, mode: 'light' }, 'D1', entries)).toBeNull()
+    expect(reopenAfter(open, 'D2', entries)).toBeNull()
+    expect(reopenAfter({ ...open, entry: 'screens/gone/x' }, 'D1', entries)).toBeNull()
+    expect(reopenAfter({ ...open, entry: '/' }, 'D1', [])).toEqual({ ...open, entry: '/' })
+    expect(reopenAfter(undefined, 'D1', entries)).toBeNull()
   })
 })

@@ -229,7 +229,14 @@ Code: `apps/atelier/src/main/designGallery.ts`, `src/shared/designGallery.ts`, `
   sections are not theirs.
 - **Before any build**: « Compile une fois pour voir la galerie » and « Compiler »; after, « Compiler », « Ouvrir la
   galerie » and « Tout capturer » beside the canvas's tools. « Compiler » builds when the code changed, installs,
-  lists, opens nothing; the canvas reads the list again when a build, an opening or a capture ends.
+  lists, opens nothing; the canvas and the index read the list again when a build, an opening or a capture ends.
+  Installing and listing close what the panel's simulator showed: the entry opened there last is opened again after,
+  while the new list still has it.
+- **An app without list mode** (a gallery from before): an app that quits without writing its list, or is still up
+  showing its screens after 12 s, says « La galerie de cette app ne donne pas encore sa liste : demande à @design de la
+  mettre à jour » (its process watched from `simctl launch`'s answer; 30 s only when it can't be).
+- **A list read prunes the captures** of entries it no longer has: in `system/captures/` and `screens/captures/` only,
+  only the `<slug>.png` names gallery.mjs writes, never with an empty list.
 - **A click on an entry** opens it **live**: the simulator Jarvis's Simulateur panel streams (started as its button
   starts it when there is none; a test Jarvis gives its own with `ATELIER_SIMULATOR` and `ATELIER_SIM_PORT`), built
   and listed when the sources changed, `gallery.app` installed when that build isn't on the device yet, `xcrun simctl

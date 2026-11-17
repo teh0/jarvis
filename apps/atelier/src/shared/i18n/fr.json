@@ -183,6 +183,7 @@
         "build": "La compilation a échoué.",
         "install": "Je n’ai pas pu installer l’app sur le simulateur.",
         "list": "L’app n’a pas donné la liste de sa galerie (JARVIS_GALLERY_LIST).",
+        "nolist": "La galerie de cette app ne donne pas encore sa liste : demande à @design de la mettre à jour.",
         "launch": "Je n’ai pas pu ouvrir {{entry}}.",
         "capture": "Les captures ont échoué."
       },

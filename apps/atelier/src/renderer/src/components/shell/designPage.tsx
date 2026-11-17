@@ -15,6 +15,7 @@ import type { Panel } from '@/components/shell/place'
 import { useGitWatch } from '@/lib/gitWatch'
 import { CanvasPane } from '@/components/canvas/canvasPane'
 import { cardName, DeliverableIndex } from '@/components/canvas/deliverableIndex'
+import { SETTLED } from '@/components/canvas/galleryBar'
 import { FlowView } from '@/components/flow/flowView'
 import { flowKey, useFlowState } from '@/components/flow/flowStore'
 
@@ -30,7 +31,15 @@ export function DesignPage({ project, onOpen }: { project: Project; onOpen: (p: 
   const [index, setIndex] = useState<DesignIndex | null>(null)
   const [open, setOpen] = useState<string | null>(null)
   const [flow, setFlow] = useState<string | null>(null)
-  useGitWatch(project.path, () => void window.atelier.designIndex(project.path).then(setIndex).catch(() => undefined))
+  const readIndex = (): void => void window.atelier.designIndex(project.path).then(setIndex).catch(() => undefined)
+  useGitWatch(project.path, readIndex)
+  // The design system and the screens are there once the app's list has entries: read again when a build, an opening
+  // or a capture ends, the list and the captures being in Jarvis's folder or git-ignored, where git sees nothing move.
+  useEffect(
+    () => window.atelier.designGallery.onStatus((s) => s.project === project.path && SETTLED.has(s.phase) && readIndex()),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [project.path],
+  )
   // What Figma says of the project's files: asked when the page opens, and kept a minute in main — not at every write.
   const [figma, setFigma] = useState<FigmaView | null>(null)
   useEffect(() => {
