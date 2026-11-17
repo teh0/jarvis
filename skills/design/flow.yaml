@@ -223,22 +223,36 @@ design:
           when: the person ticked the design system
           by: jarvis
           steps:
-            sheet:
+            build:
               title: Les composants
               by: jarvis
               uses: [design-system, ui]
               next: check
             check:
-              title: Ta planche
+              title: Ta galerie
               by: human
-              next: { à revoir: sheet, c'est bon: code }
-            code:
-              title: Les composants dans le code
+              next: { à revoir: build }
+    interface:
+      title: L'interface
+      by: jarvis
+      steps:
+        screens:
+          title: Les écrans
+          when: the person ticked the screens
+          by: jarvis
+          steps:
+            build:
+              title: Les écrans
               by: jarvis
-              uses: [design-system]
+              uses: [design-screens, ui]
+              next: check
+            check:
+              title: Tes écrans
+              by: human
+              next: { à revoir: build }
     test:
       title: Ton test
-      when: the person ticked the design system
+      when: the person ticked the design system or the screens
       by: human
       next: { c'est bon: handoff, à revoir: system }
     handoff:

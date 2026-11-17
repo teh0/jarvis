@@ -3,8 +3,11 @@
 # draws its index from this file (docs/design/canvas.md): a deliverable added here, with its skill, shows there — no
 # code in Jarvis.
 # `name` is said on screen, in French; `what` says to the AI what the deliverable is.
+# `support: code`: the deliverable lives in the app's code, shown in its development gallery; `.jarvis/design/` holds its
+# notes and the gallery's captures (docs/design/canvas.md), which is how the index knows its state.
 # Set aside for now (2026-11-16): the store assets (icon, screenshots at each store's sizes). The specs are no
-# deliverable of their own (2026-11-17): a mockup carries its states as variants and a short note of what it can't show.
+# deliverable of their own (2026-11-17): a screen carries its states as gallery entries and a short note of what it
+# can't show.
 phases:
   - id: research
     name: Recherche
@@ -90,15 +93,15 @@ phases:
       - id: system
         name: Design system
         paths: [system/]
-        support: html
+        support: code
         skill: design-system
-        what: The components drawn from the tokens, each with its states and variants, as pages.
+        what: The components, real code in the app on its theme generated from the tokens, each in all its states, shown in the app's development gallery; a sheet of HTML pages only while the app has no code.
   - id: interface
     name: Interface
     deliverables:
-      - id: mockups
-        name: Maquettes
-        paths: [mockups/]
-        support: html
-        skill: design-mockups
-        what: The final screens — pages for the web, real code captured in the simulator for mobile — in the tokens and components; each with its states as variants (empty, loading, error, disabled, offline) and a short note beside it of what the screen can't show — business rules, data edge cases, what happens off screen, accessibility — read by the mission that builds it.
+      - id: screens
+        name: Écrans
+        paths: [screens/]
+        support: code
+        skill: design-screens
+        what: The screens, presentational code in the app (data in as parameters, no network), named by their sitemap number, each in all its states on mock data (normal, empty, loading, error, offline, long text…), shown in the app's development gallery; beside each, a short note of what it can't show — business rules, data edge cases, what happens off screen, accessibility — read by the mission that wires it.

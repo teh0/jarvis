@@ -12,8 +12,8 @@ Before any question, read everything that already says how the project looks:
 - **An earlier design file** (`.jarvis/design/*.op`, from the design editor Jarvis used before): JSON,
   read as such — its `variables` (a value per theme: light, dark) are its tokens, its `pages`' frames its
   screens, their `content` the texts. Carried over as decided work in the `carry` step, before anything else and
-  whether or not the mockups are ticked (it is what exists, not a new deliverable): each screen redrawn as a page of
-  `mockups/` with its texts at the device's width, declared in `canvas.json`, linking `../tokens.css` already (written
+  whether or not the screens are ticked (it is what exists, not a new deliverable): each screen redrawn as a page of
+  `screens/` with its texts at the device's width, declared in `canvas.json`, linking `../tokens.css` already (written
   when `design-tokens` carries the variables into `tokens.json`: never a reason to put the screens off); the file
   itself left as it is. Never « À compléter ».
 - **A brand guide**, the live site, the store pages.

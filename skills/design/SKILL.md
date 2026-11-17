@@ -20,12 +20,13 @@ deliverable's step `uses` its skill (`design-<id>`): load it on entering the ste
 | `test`, `handoff` | [handoff.md](handoff.md) |
 
 Before any page, whoever makes it: [common.md](common.md) — real references, pages, `canvas.json`, the AI look,
-`design.md`, commits; before a Mermaid diagram: [diagrams.md](diagrams.md). `canvas.mjs` is run, never read.
+`design.md`, commits; before a Mermaid diagram: [diagrams.md](diagrams.md); before app code:
+[gallery.md](gallery.md), then its stack's file in `gallery/`. `canvas.mjs` and `gallery.mjs` are run, never read.
 
 ## Choosing the deliverables
 
 They are in `deliverables.yaml`, by phase. After `existing`, offer in **one** `ask`, `answer: many`, those whose skill
-is installed, each with one line on why it serves this project, the useful ones ticked. What is decided isn't offered again (a client's guide: no moodboard nor
+is installed, each with why it serves this project, useful ones ticked. What is decided isn't offered again (a client's guide: no moodboard nor
 directions; its logo only drawn as described). Each one left out goes in `canvas.json`'s `deliverables`, `skipped`,
 with its why.
 
@@ -33,13 +34,14 @@ with its why.
 
 - **Curious before proposing.** Read every source (`.jarvis/`, code, mockup, brand guide, live site), then ask what
   they like, dislike and would point to, before any research or option. Their leads steer the research.
-- **In phase order, inputs first.** A deliverable whose input is missing (flows without a sitemap, directions without
-  a moodboard, a brand guide without its logo and direction, a system without tokens): its input made first, or a
-  minimal version of it marked « À compléter » in `design.md` — said to the person, never skipped in silence.
+- **In phase order, inputs first.** A deliverable whose input is missing (flows without a sitemap, a brand guide
+  without its logo, a system without tokens): its input made first, or a
+  minimal version of it marked « À compléter » in `design.md` — said, never skipped in silence. System
+  and screens are app code: none yet, propose the scaffold first.
 - **What is decided is kept**, completed, replaced only when asked.
 - **Taste is theirs.** Options only where a skill offers them (directions, logo), yours recommended. Elsewhere, one
   version, recommended.
-- **Tokens are the contract.** `tokens.json` is the one source; pages and code use its roles, not raw values.
+- **Tokens are the contract.** `tokens.json` is the one source; pages and code use its roles.
 - **One question at a time:** `jarvis:grilling`. One commit per deliverable, validated; never push.
 - **Walk on.** A step done, enter the next: never hand back to ask whether to go on; the person stops you.
 
