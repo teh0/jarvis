@@ -3,7 +3,7 @@ import { useMemo } from 'react'
 import { cn } from 'cn'
 import { frameUrl } from '../../../../shared/canvas'
 import type { DeliverableCard, DeliverableState, DesignIndex } from '../../../../shared/designDeliverables'
-import { linkKey, type FigmaView } from '../../../../shared/designFigma'
+import { pageKey, type FigmaView } from '../../../../shared/designFigma'
 import { t } from '../../../../shared/i18n'
 import { TriangleAlert } from '@/components/ui/icons'
 import { Pressable } from '@/components/ui/pressable'
@@ -33,8 +33,8 @@ export function DeliverableIndex({ slug, index, figma, onOpen }: { slug: string;
   )
   const shots = useSnapshots(slug, thumbs)
   const picture = (c: DeliverableCard): React.ReactNode => {
-    // Nothing here but frames in Figma: the first one's picture, as Figma draws it now.
-    const linked = !c.thumb && c.figma?.map((l) => figma?.frames[linkKey(l)]?.thumb).find(Boolean)
+    // Nothing here but its page in Figma: its picture, as Figma draws it now.
+    const linked = !c.thumb && c.figma && figma?.pages[pageKey(c.figma)]?.thumb
     if (linked) return <img src={linked} alt="" loading="lazy" draggable={false} className="size-full object-contain object-top" />
     if (!c.thumb) return undefined
     if (c.thumb.kind === 'diagram') return <FlowThumb slug={slug} file={c.thumb.file} stamp={c.thumb.stamp} />
@@ -50,12 +50,18 @@ export function DeliverableIndex({ slug, index, figma, onOpen }: { slug: string;
             {t('canvas.index.invalid', { error: index.error })}
           </p>
         )}
+        {figma && figma.state !== 'ok' && (
+          <p className="flex items-center gap-2 px-1 text-sm text-muted">
+            <TriangleAlert className="size-4 shrink-0 text-warning-text" />
+            {t(`canvas.figma.${figma.state}`)}
+          </p>
+        )}
         {index.phases.map((p) => (
           <section key={p.id} className="flex min-w-0 flex-col gap-3">
             <SectionHeader count={`${p.deliverables.filter(isMade).length}/${p.deliverables.length}`}>{p.name}</SectionHeader>
             <div className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-x-4 gap-y-6">
               {p.deliverables.map((d) => (
-                <DeliverableTile key={d.id} card={d} name={d.name} picture={picture(d)} flag={d.id === 'tokens' && figma?.changed ? t('canvas.figma.changed') : undefined} onOpen={onOpen} />
+                <DeliverableTile key={d.id} card={d} name={d.name} picture={picture(d)} flag={flagOf(d, figma)} onOpen={onOpen} />
               ))}
             </div>
           </section>
@@ -75,6 +81,10 @@ export function DeliverableIndex({ slug, index, figma, onOpen }: { slug: string;
   )
 }
 
+/** What a card warns of: its page gone from the Figma file, or the file changed since the tokens were taken from it. */
+const flagOf = (c: DeliverableCard, figma: FigmaView | null): string | undefined =>
+  c.figma && figma?.pages[pageKey(c.figma)]?.missing ? t('canvas.figma.missing') : c.id === 'tokens' && figma?.changed ? t('canvas.figma.changed') : undefined
+
 /**
  * A deliverable as a card, as the catalogue's (storeCards.tsx): its picture in a frame on a hairline — its files' names
  * when it has no picture, a dashed frame while nothing is there —, its name, under it its state's dot and word and how
@@ -90,12 +100,12 @@ function DeliverableTile({
   card: DeliverableCard
   name: string
   picture?: React.ReactNode
-  /** a warning under its state: the Figma it was imported from changed since */
+  /** a warning under its state: its page gone from Figma, the Figma it was imported from changed since */
   flag?: string
   onOpen: (id: string) => void
 }): React.JSX.Element {
   const state = c.state === 'skipped' && c.why ? `${t('canvas.index.state.skipped')} · ${c.why}` : t(`canvas.index.state.${c.state}`)
-  // Made here and linked in Figma too (screens built in code from its frames): both said.
+  // Made here and its page in Figma too (screens built in code from it): both said.
   const where = c.figma && c.state !== 'figma' ? [state, t('canvas.index.state.figma')].join(' · ') : state
   return (
     <Pressable onClick={() => onOpen(c.id)} title={c.why} className="group flex min-w-0 flex-col gap-2.5 text-left outline-none">

@@ -168,10 +168,11 @@
       "skippedWhy": "Écarté pour ce projet : {{why}}"
     },
     "figma": {
-      "inFile": "Dans Figma · {{name}}",
-      "missing": "Frame introuvable",
+      "open": "Ouvrir dans Figma",
+      "file": "Figma",
+      "missing": "Page introuvable dans Figma",
       "changed": "Figma modifié depuis l’import",
-      "noToken": "Aucun compte Figma de Jarvis n’a de jeton pour lire ce fichier : ses frames s’ouvrent, sans aperçu. Ajoute-en un dans Réglages › Comptes › Figma.",
+      "noToken": "Aucun compte Figma de Jarvis n’a de jeton pour lire ce fichier : ses pages s’ouvrent, sans aperçu. Ajoute-en un dans Réglages › Comptes › Figma.",
       "forbidden": "Figma refuse le jeton : il a expiré ou n’a pas accès à ce fichier. Refais-le dans Réglages › Comptes › Figma.",
       "network": "Figma ne répond pas : les aperçus reviendront plus tard."
     },

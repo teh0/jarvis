@@ -4,18 +4,18 @@ import { kindOf } from '../../../../shared/canvas'
 import { flowContext } from '../../../../shared/flowSource'
 import type { Project } from '../../../../shared/types'
 import { NOTES, OTHERS, type DeliverableCard, type DesignIndex } from '../../../../shared/designDeliverables'
-import type { FigmaView } from '../../../../shared/designFigma'
+import { figmaUrl, pageKey, type FigmaView } from '../../../../shared/designFigma'
 import { t } from '../../../../shared/i18n'
 import { PAGE_ICON } from '@/components/shell/placeIcon'
 import { EmptyState } from '@/components/ui/empty-state'
-import { ChevronRight, Loader2 } from '@/components/ui/icons'
+import { ChevronRight, ExternalLink, Loader2 } from '@/components/ui/icons'
+import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'
 import { PageHeader } from '@/components/ui/section-header'
 import type { Panel } from '@/components/shell/place'
 import { useGitWatch } from '@/lib/gitWatch'
 import { CanvasPane } from '@/components/canvas/canvasPane'
 import { cardName, DeliverableIndex, isMade } from '@/components/canvas/deliverableIndex'
-import { FigmaFrames } from '@/components/canvas/figmaFrames'
 import { FlowView } from '@/components/flow/flowView'
 import { flowKey, useFlowState } from '@/components/flow/flowStore'
 
@@ -24,14 +24,16 @@ import { flowKey, useFlowState } from '@/components/flow/flowStore'
  * deliverables `skills/design/deliverables.yaml` declares, read again as `.jarvis/design/` moves; a card opens that
  * deliverable alone on the canvas (components/canvas/, docs/design/canvas.md), its breadcrumb leading back — as the
  * catalogue's product page. A flow deliverable's diagram (`.mmd`) opens its flow view (components/flow/), one level
- * deeper in the breadcrumb; a deliverable that is one diagram opens on it straight away.
+ * deeper in the breadcrumb; a deliverable that is one diagram opens on it straight away. A project whose design lives in
+ * Figma (canvas.json's `figma`): the file opens from the header, a deliverable's page from its card or its canvas's
+ * header, live in the browser panel, in the account's web connection.
  */
 export function DesignPage({ project, onOpen }: { project: Project; onOpen: (p: Panel | null) => void }): React.JSX.Element {
   const [index, setIndex] = useState<DesignIndex | null>(null)
   const [open, setOpen] = useState<string | null>(null)
   const [flow, setFlow] = useState<string | null>(null)
   useGitWatch(project.path, () => void window.atelier.designIndex(project.path).then(setIndex).catch(() => undefined))
-  // What Figma says of the linked frames: asked when the page opens and when the map changes, not at every write.
+  // What Figma says of the linked pages: asked when the page opens and when the map changes, not at every write.
   const [figma, setFigma] = useState<FigmaView | null>(null)
   const map = index?.figma ? JSON.stringify([index.figma, index.phases.map((p) => p.deliverables.map((d) => d.figma))]) : ''
   useEffect(() => {
@@ -44,8 +46,17 @@ export function DesignPage({ project, onOpen }: { project: Project; onOpen: (p: 
   }, [project.path, map])
   const card = open && index ? find(index, open) : null
   const flowText = useFlowState(flowKey(project.path, flow ?? '')).text
+  /** The Figma file, or one of its pages, live in the browser panel. */
+  const inFigma = (title: string, node?: string): void => {
+    if (!index?.figma) return
+    const url = node ? (figma?.pages[pageKey({ file: index.figma.file, node })]?.url ?? figmaUrl(index.figma.file, node)) : index.figma.url
+    onOpen({ kind: 'page', url, project: project.path, title, ...(figma?.partition && { partition: figma.partition }) })
+  }
   const choose = (id: string): void => {
-    const files = index ? (find(index, id)?.files ?? []) : []
+    const chosen = index ? find(index, id) : null
+    // Nothing of it here, its page in Figma: that page opens, there is no canvas to show.
+    if (chosen?.state === 'figma' && chosen.figma) return inFigma(chosen.name, chosen.figma.node)
+    const files = chosen?.files ?? []
     setOpen(id)
     setFlow(files.length === 1 && kindOf(files[0]) === 'diagram' ? files[0] : null)
   }
@@ -84,32 +95,19 @@ export function DesignPage({ project, onOpen }: { project: Project; onOpen: (p: 
             )
           }
           title={flow ? flowTitle : name}
+          right={!flow && card.figma && <FigmaButton onClick={() => inFigma(name, card.figma!.node)} />}
         />
         {flow ? (
           <FlowView key={flow} project={project.path} slug={project.slug} file={flow} title={flowTitle} onPanel={onOpen} />
-        ) : card.figma && card.files.length === 0 ? (
-          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-            <div className="mx-auto flex w-full max-w-page min-w-0 flex-col gap-8 px-5 pt-5 pb-24">
-              <FigmaFrames project={project} name={index?.figma?.name ?? ''} links={card.figma} view={figma} onOpen={onOpen} />
-            </div>
-          </div>
         ) : (
-          <>
-            {/* Made here from frames in Figma (screens in code): the frames above, the canvas below. */}
-            {card.figma && (
-              <div className="max-h-[40%] shrink-0 overflow-y-auto border-b border-region px-5 py-4">
-                <FigmaFrames project={project} name={index?.figma?.name ?? ''} links={card.figma} view={figma} onOpen={onOpen} />
-              </div>
-            )}
-            <CanvasPane
-              key={open}
-              project={project}
-              deliverable={open}
-              empty={card.state === 'skipped' ? (card.why ? t('canvas.index.skippedWhy', { why: card.why }) : t('canvas.index.skipped')) : t('canvas.index.nothing')}
-              onOpen={onOpen}
-              onFlow={setFlow}
-            />
-          </>
+          <CanvasPane
+            key={open}
+            project={project}
+            deliverable={open}
+            empty={card.state === 'skipped' ? (card.why ? t('canvas.index.skippedWhy', { why: card.why }) : t('canvas.index.skipped')) : t('canvas.index.nothing')}
+            onOpen={onOpen}
+            onFlow={setFlow}
+          />
         )}
       </>
     )
@@ -122,12 +120,27 @@ export function DesignPage({ project, onOpen }: { project: Project; onOpen: (p: 
         mark={<PAGE_ICON.design />}
         title={t('shell.design')}
         sub={project.name}
-        right={index && <span className="text-xs text-muted tabular-nums">{t('canvas.index.progress', { done: all.filter(isMade).length, total: all.length })}</span>}
+        right={
+          index && (
+            <span className="flex items-center gap-3">
+              <span className="text-xs text-muted tabular-nums">{t('canvas.index.progress', { done: all.filter(isMade).length, total: all.length })}</span>
+              {index.figma && <FigmaButton onClick={() => inFigma(index.figma!.name || t('canvas.figma.file'))} />}
+            </span>
+          )
+        }
       />
       {index ? <DeliverableIndex slug={project.slug} index={index} figma={figma} onOpen={choose} /> : <EmptyState icon={Loader2}>{t('canvas.loading')}</EmptyState>}
     </>
   )
 }
+
+/** « Ouvrir dans Figma »: the file, or a deliverable's page, live beside. */
+const FigmaButton = ({ onClick }: { onClick: () => void }): React.JSX.Element => (
+  <Button variant="secondary" size="sm" onClick={onClick}>
+    <ExternalLink />
+    {t('canvas.figma.open')}
+  </Button>
+)
 
 /** A card of the index by its id: a deliverable, the notes, the others. */
 const find = (index: DesignIndex, id: string): DeliverableCard | null =>

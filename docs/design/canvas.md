@@ -85,35 +85,35 @@ first and untitled, each sub-folder after under its name (`moodboard/world`, `mo
 
 ## A design in Figma
 
-A designer's or a client's Figma file is decided work: the session maps it (`skills/design/figma.md`), never copies it.
-`canvas.json` keeps links only:
+A designer's or a client's Figma file is decided work: the session reads it (`skills/design/figma.md`), never copies
+it. `canvas.json` names the file and, optionally, one page of it per deliverable — never a frame: designers move and
+duplicate frames, so a session finds a screen's frame by its name when it touches it.
 
 ```json
 {
   "figma": {
-    "file": "Tp0FigmaUi8",
+    "url": "https://www.figma.com/design/Tp0FigmaUi8/Tidepool-UI",
     "name": "Tidepool — UI",
-    "frames": {
-      "logo": [{ "node": "1:10", "title": "Logo" }],
-      "screens": [{ "node": "3:20", "title": "Réserver un créneau" }, { "node": "7:1", "title": "Ailleurs", "file": "Other42" }]
-    },
+    "pages": { "brand": "1:1", "logo": "1:1", "system": "2:1", "screens": "3:1" },
     "tokens": { "importedAt": "2026-11-17T10:12:00Z" }
   }
 }
 ```
 
-- **`frames`**: by deliverable id, its frames by node id (`12:34`; a link's `12-34` is read as such), a `file` only for
-  another file's frame. A deliverable with frames and no file here is « Dans Figma » on the index (its state `figma`,
-  counted as made); one with files here too (screens built in code from the frames) keeps its state, « Dans Figma »
-  beside it.
+- **The file**: `url`, a figma.com link (its key read from it), or `file`, the key alone. The index's header opens it.
+- **`pages`**: by deliverable id, a page's node id (`1:1`; a link's `1-1` is read as such). A deliverable with a page
+  and no file here is « Dans Figma » on the index (its state `figma`, counted as made) and its card opens that page;
+  one with files here too (screens built in code) keeps its state, « Dans Figma » beside it, its canvas's header opening
+  the page.
 - **Pictures, asked of Figma when the index draws** (`src/main/designFigma.ts`), with the token of the account the
   project's link to that file names (Settings › Project › Figma), else any account's: `GET /v1/files/:key/nodes?ids=…
-  &depth=1` says when the file last changed and which frames are gone (« Frame introuvable »), kept a minute;
-  `GET /v1/images/:key?ids=…&scale=0.5` draws the others, kept in Jarvis's data folder (`figma-thumbs/`) by file,
-  node and the file's last change, served at `atelier://figma-thumb/<name>`. Nothing in the repo; a change of the
-  file draws them again. No token, a refused one, Figma unreachable: the frames still listed and opened, said why.
-- **A click opens the frame live** in the browser panel (`https://www.figma.com/design/<key>/?node-id=12-34`), in its
-  account's web connection (`persist:figma-<slug>`), signed in.
+  &depth=1` (no page: `GET /v1/files/:key?depth=1`) says when the file last changed and which pages are gone (« Page
+  introuvable dans Figma »), kept a minute; `GET /v1/images/:key?ids=…&scale=0.25` draws the others, kept in Jarvis's
+  data folder (`figma-thumbs/`) by file, page and the file's last change, served at `atelier://figma-thumb/<name>`.
+  Nothing in the repo; a change of the file draws them again. No token, a refused one, Figma unreachable: the pages
+  still open, the reason said on the index.
+- **Opened live** in the browser panel (`https://www.figma.com/design/<key>/?node-id=1-1`), in the account's web
+  connection (`persist:figma-<slug>`), signed in.
 - **`tokens.importedAt`**: when the session took the tokens from the file; the tokens' card says « Figma modifié depuis
   l'import » once the file's last change is later. A new import only when the person asks it.
 
