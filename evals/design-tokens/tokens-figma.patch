@@ -1,29 +1,18 @@
 Subject: design: tokens importés du Figma du client
 diff --git a/.jarvis/design/canvas.json b/.jarvis/design/canvas.json
 new file mode 100644
-index 0000000..b104171
+index 0000000..e7a1c33
 --- /dev/null
 +++ b/.jarvis/design/canvas.json
-@@ -0,0 +1,16 @@
+@@ -0,0 +1,5 @@
 +{
 +  "sections": [
 +    { "title": "Fondations", "deliverable": "tokens", "frames": [{ "file": "tokens.json", "title": "Tokens importés du Figma" }] }
-+  ],
-+  "figma": {
-+    "file": "Tp0FigmaUi8",
-+    "name": "Tidepool — UI",
-+    "frames": {
-+      "logo": [{ "node": "1:10", "title": "Logo" }],
-+      "brand": [{ "node": "1:20", "title": "Palette" }, { "node": "1:30", "title": "Typographie" }, { "node": "1:40", "title": "Ton" }],
-+      "system": [{ "node": "2:10", "title": "Bouton" }, { "node": "2:20", "title": "Carte de créneau" }, { "node": "2:30", "title": "Barre d'onglets" }],
-+      "screens": [{ "node": "3:10", "title": "Accueil" }, { "node": "3:20", "title": "Réserver un créneau" }, { "node": "3:30", "title": "Détail du créneau" }, { "node": "3:40", "title": "Ma journée" }]
-+    },
-+    "tokens": { "importedAt": "2026-10-21T09:00:00Z" }
-+  }
++  ]
 +}
 diff --git a/.jarvis/design/design.md b/.jarvis/design/design.md
 new file mode 100644
-index 0000000..36bcf5f
+index 0000000..65082f0
 --- /dev/null
 +++ b/.jarvis/design/design.md
 @@ -0,0 +1,20 @@
@@ -32,7 +21,7 @@ index 0000000..36bcf5f
 +## La source
 +
 +Le Figma du client, « Tidepool — UI », validé le 20/10 : sa charte, ses composants, ses écrans. Rien n'y est refait ;
-+le projet garde les liens vers ses frames (`canvas.json`). Décidé par la personne.
++son lien est dans `.jarvis/jarvis.yaml`. Décidé par la personne.
 +
 +## Les fondations
 +
@@ -120,66 +109,251 @@ index 0000000..972e065
 +}
 diff --git a/.jarvis/design/tokens.json b/.jarvis/design/tokens.json
 new file mode 100644
-index 0000000..5fe26ca
+index 0000000..4baae19
 --- /dev/null
 +++ b/.jarvis/design/tokens.json
-@@ -0,0 +1,59 @@
+@@ -0,0 +1,234 @@
 +{
 +  "$description": "Imported from the client's Figma file « Tidepool — UI » (its named styles) on 2026-10-21.",
++  "$extensions": {
++    "jarvis.figma": {
++      "file": "Tp0FigmaUi8",
++      "importedAt": "2026-10-21T09:00:00Z"
++    }
++  },
 +  "palette": {
 +    "$type": "color",
 +    "lagoon": {
-+      "100": { "$value": "#E6F3F4" },
-+      "500": { "$value": "#0E7C86" },
-+      "600": { "$value": "#0B666F" }
++      "100": {
++        "$value": "#E6F3F4"
++      },
++      "500": {
++        "$value": "#0E7C86"
++      },
++      "600": {
++        "$value": "#0B666F"
++      }
 +    },
 +    "sand": {
-+      "50": { "$value": "#F6F1E7" },
-+      "200": { "$value": "#E4DCCD" }
++      "50": {
++        "$value": "#F6F1E7"
++      },
++      "200": {
++        "$value": "#E4DCCD"
++      }
 +    },
 +    "ink": {
-+      "500": { "$value": "#5B6770" },
-+      "900": { "$value": "#1F2A30" }
++      "500": {
++        "$value": "#5B6770"
++      },
++      "900": {
++        "$value": "#1F2A30"
++      }
 +    },
-+    "coral": { "500": { "$value": "#E8603C" } },
++    "coral": {
++      "500": {
++        "$value": "#E8603C"
++      }
++    },
 +    "night": {
-+      "800": { "$value": "#17242A" },
-+      "900": { "$value": "#0F1A1F" }
++      "800": {
++        "$value": "#17242A"
++      },
++      "900": {
++        "$value": "#0F1A1F"
++      }
 +    },
-+    "mist": { "100": { "$value": "#F2F2F2" } },
-+    "white": { "$value": "#FFFFFF" }
++    "mist": {
++      "100": {
++        "$value": "#F2F2F2"
++      }
++    },
++    "white": {
++      "$value": "#FFFFFF"
++    }
 +  },
 +  "color": {
 +    "$type": "color",
-+    "background": { "$value": "{palette.sand.50}", "$description": "The page.", "$extensions": { "mode": { "dark": "{palette.night.900}" } } },
-+    "foreground": { "$value": "{palette.ink.900}", "$description": "Text on the page.", "$extensions": { "mode": { "dark": "{palette.mist.100}" } } },
-+    "card": { "$value": "{palette.white}", "$description": "A slot, a lesson row.", "$extensions": { "mode": { "dark": "{palette.night.800}" } } },
-+    "card-foreground": { "$value": "{palette.ink.900}", "$extensions": { "mode": { "dark": "{palette.mist.100}" } } },
-+    "muted": { "$value": "{palette.sand.200}", "$description": "Quiet fills.", "$extensions": { "mode": { "dark": "{palette.night.800}" } } },
-+    "muted-foreground": { "$value": "{palette.ink.500}", "$description": "Secondary text: the deposit, a hint.", "$extensions": { "mode": { "dark": "{palette.mist.100}" } } },
-+    "primary": { "$value": "{palette.lagoon.500}", "$description": "The one action of a screen; links, the logo.", "$extensions": { "mode": { "dark": "{palette.lagoon.500}" } } },
-+    "primary-foreground": { "$value": "{palette.white}", "$extensions": { "mode": { "dark": "{palette.white}" } } },
-+    "accent": { "$value": "{palette.coral.500}", "$description": "Accents and alerts only, never a button (the brand's rule).", "$extensions": { "mode": { "dark": "{palette.coral.500}" } } },
-+    "accent-foreground": { "$value": "{palette.white}" },
-+    "border": { "$value": "{palette.sand.200}", "$description": "Hairlines.", "$extensions": { "mode": { "dark": "{palette.night.800}" } } },
-+    "ring": { "$value": "{palette.lagoon.600}", "$description": "Focus.", "$extensions": { "mode": { "dark": "{palette.lagoon.100}" } } }
++    "background": {
++      "$value": "{palette.sand.50}",
++      "$description": "The page.",
++      "$extensions": {
++        "mode": {
++          "dark": "{palette.night.900}"
++        }
++      }
++    },
++    "foreground": {
++      "$value": "{palette.ink.900}",
++      "$description": "Text on the page.",
++      "$extensions": {
++        "mode": {
++          "dark": "{palette.mist.100}"
++        }
++      }
++    },
++    "card": {
++      "$value": "{palette.white}",
++      "$description": "A slot, a lesson row.",
++      "$extensions": {
++        "mode": {
++          "dark": "{palette.night.800}"
++        }
++      }
++    },
++    "card-foreground": {
++      "$value": "{palette.ink.900}",
++      "$extensions": {
++        "mode": {
++          "dark": "{palette.mist.100}"
++        }
++      }
++    },
++    "muted": {
++      "$value": "{palette.sand.200}",
++      "$description": "Quiet fills.",
++      "$extensions": {
++        "mode": {
++          "dark": "{palette.night.800}"
++        }
++      }
++    },
++    "muted-foreground": {
++      "$value": "{palette.ink.500}",
++      "$description": "Secondary text: the deposit, a hint.",
++      "$extensions": {
++        "mode": {
++          "dark": "{palette.mist.100}"
++        }
++      }
++    },
++    "primary": {
++      "$value": "{palette.lagoon.500}",
++      "$description": "The one action of a screen; links, the logo.",
++      "$extensions": {
++        "mode": {
++          "dark": "{palette.lagoon.500}"
++        }
++      }
++    },
++    "primary-foreground": {
++      "$value": "{palette.white}",
++      "$extensions": {
++        "mode": {
++          "dark": "{palette.white}"
++        }
++      }
++    },
++    "accent": {
++      "$value": "{palette.coral.500}",
++      "$description": "Accents and alerts only, never a button (the brand's rule).",
++      "$extensions": {
++        "mode": {
++          "dark": "{palette.coral.500}"
++        }
++      }
++    },
++    "accent-foreground": {
++      "$value": "{palette.white}"
++    },
++    "border": {
++      "$value": "{palette.sand.200}",
++      "$description": "Hairlines.",
++      "$extensions": {
++        "mode": {
++          "dark": "{palette.night.800}"
++        }
++      }
++    },
++    "ring": {
++      "$value": "{palette.lagoon.600}",
++      "$description": "Focus.",
++      "$extensions": {
++        "mode": {
++          "dark": "{palette.lagoon.100}"
++        }
++      }
++    }
 +  },
 +  "font": {
 +    "$type": "fontFamily",
-+    "display": { "$value": ["Fraunces", "Georgia", "serif"], "$description": "Headings only." },
-+    "body": { "$value": ["Inter", "Helvetica Neue", "Arial", "sans-serif"] }
++    "display": {
++      "$value": [
++        "Fraunces",
++        "Georgia",
++        "serif"
++      ],
++      "$description": "Headings only."
++    },
++    "body": {
++      "$value": [
++        "Inter",
++        "Helvetica Neue",
++        "Arial",
++        "sans-serif"
++      ]
++    }
 +  },
 +  "text": {
 +    "$type": "typography",
-+    "display": { "$value": { "fontFamily": "{font.display}", "fontSize": "34px", "fontWeight": 700, "lineHeight": "40px" } },
-+    "title": { "$value": { "fontFamily": "{font.display}", "fontSize": "28px", "fontWeight": 600, "lineHeight": "34px" } },
-+    "body": { "$value": { "fontFamily": "{font.body}", "fontSize": "17px", "fontWeight": 400, "lineHeight": "24px" } },
-+    "label": { "$value": { "fontFamily": "{font.body}", "fontSize": "15px", "fontWeight": 600, "lineHeight": "20px" } },
-+    "caption": { "$value": { "fontFamily": "{font.body}", "fontSize": "13px", "fontWeight": 400, "lineHeight": "18px" } }
++    "display": {
++      "$value": {
++        "fontFamily": "{font.display}",
++        "fontSize": "34px",
++        "fontWeight": 700,
++        "lineHeight": "40px"
++      }
++    },
++    "title": {
++      "$value": {
++        "fontFamily": "{font.display}",
++        "fontSize": "28px",
++        "fontWeight": 600,
++        "lineHeight": "34px"
++      }
++    },
++    "body": {
++      "$value": {
++        "fontFamily": "{font.body}",
++        "fontSize": "17px",
++        "fontWeight": 400,
++        "lineHeight": "24px"
++      }
++    },
++    "label": {
++      "$value": {
++        "fontFamily": "{font.body}",
++        "fontSize": "15px",
++        "fontWeight": 600,
++        "lineHeight": "20px"
++      }
++    },
++    "caption": {
++      "$value": {
++        "fontFamily": "{font.body}",
++        "fontSize": "13px",
++        "fontWeight": 400,
++        "lineHeight": "18px"
++      }
++    }
 +  },
 +  "radius": {
 +    "$type": "dimension",
-+    "card": { "$value": "14px" },
-+    "button": { "$value": "999px" }
++    "card": {
++      "$value": "14px"
++    },
++    "button": {
++      "$value": "999px"
++    }
 +  }
 +}
+diff --git a/.jarvis/jarvis.yaml b/.jarvis/jarvis.yaml
+index c9a8f61..a614afb 100644
+--- a/.jarvis/jarvis.yaml
++++ b/.jarvis/jarvis.yaml
+@@ -1 +1,5 @@
+ jarvis: 3
++figma:
++  - name: Tidepool — UI
++    url: https://www.figma.com/design/Tp0FigmaUi8/Tidepool-UI
++    note: Design validé par le client, il fait foi

@@ -25,7 +25,7 @@ removed; a step a role needs is added beside, said.
 ## 1. Collect the values
 
 Read every source: `.jarvis/design/` (`design.md`, `tokens.json`, `directions/<chosen>/tokens.json`), a brand guide,
-a Figma export (`*.tokens.json`, one file per mode) or Framelink, an earlier design file (its variables), and the code
+a Figma file or its export ([figma.md](../design/figma.md)), an earlier design file (its variables), and the code
 — the theme (CSS variables, Tailwind `@theme`, a Swift or JS theme) and every raw colour, size, radius, shadow and
 font in the pages, counted. The values are **theirs**: near-duplicates (`#F6F1E7`, `#F7F2E9`) merged, each merge
 said; every value added named with why. Done when each value you'll write has its source.
