@@ -27,6 +27,19 @@ describe('the design deliverables', () => {
     expect(all.find((d) => d.id === 'tokens')?.paths).toEqual(['tokens.json', 'tokens/'])
   })
 
+  it('keeps the system and the screens in the app’s code, their notes and captures in the folder', () => {
+    const all = registry.flatMap((p) => p.deliverables)
+    expect(all.find((d) => d.id === 'screens')).toMatchObject({ name: 'Écrans', paths: ['screens/'], support: 'code', skill: 'design-screens' })
+    expect(all.find((d) => d.id === 'system')?.support).toBe('code')
+    // A screen's note, read by the mission that wires it, and its gallery captures (out of git): the deliverable's
+    // files, so the index says it done once the note is committed, its picture a capture when one was taken.
+    const shot = [at('screens/1-0-aujourdhui.md'), at('screens/captures/1-0-aujourdhui-normal.png'), at('system/components.md')]
+    const index = designIndex(registry, shot, new Set(), {})
+    const by = Object.fromEntries(index.phases.flatMap((p) => p.deliverables).map((d) => [d.id, d]))
+    expect(by.screens).toMatchObject({ state: 'done', thumb: { file: 'screens/captures/1-0-aujourdhui-normal.png', kind: 'image' } })
+    expect(by.system).toMatchObject({ state: 'done', files: ['system/components.md'], thumb: null })
+  })
+
   it('leaves out an entry without an id or a place, a path leaving the folder, a registry that does not read', () => {
     const phases = parseRegistry(`phases:
   - id: a

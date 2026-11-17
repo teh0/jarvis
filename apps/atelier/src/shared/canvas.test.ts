@@ -39,12 +39,12 @@ describe('the design canvas', () => {
   })
 
   it('draws a scope alone: the manifest sections that are its own, then its files no section names, by folder', () => {
-    const screens = { id: 'mockups', owns: (f: string) => f.startsWith('screens/'), folder: () => '' }
+    const screens = { id: 'screens', owns: (f: string) => f.startsWith('screens/'), folder: () => '' }
     expect(buildCanvas(null, files, 0, 1.6, screens).sections.map((s) => s.frames.map((f) => f.file))).toEqual([['screens/home.html', 'screens/pay.html']])
     const m = manifest({ sections: [
       { title: 'Mood', frames: ['moodboard/a.jpg'] },
       { title: 'Flow', frames: ['screens/pay.html'] },
-      { title: 'Named', deliverable: 'mockups', frames: ['notes.md'] },
+      { title: 'Named', deliverable: 'screens', frames: ['notes.md'] },
     ] })
     expect(buildCanvas(m, files, 0, 1.6, screens).sections.map((s) => [s.title, s.frames.map((f) => f.file)])).toEqual([
       ['Flow', ['screens/pay.html']],

@@ -1,0 +1,217 @@
+Subject: design: plan des écrans et wireframes (validés)
+diff --git a/.jarvis/design/canvas.json b/.jarvis/design/canvas.json
+index 46c535c..6602163 100644
+--- a/.jarvis/design/canvas.json
++++ b/.jarvis/design/canvas.json
+@@ -10,6 +10,30 @@
+         }
+       ]
+     },
++    {
++      "title": "Plan des écrans",
++      "deliverable": "sitemap",
++      "frames": [
++        {
++          "file": "sitemap/sitemap.mmd",
++          "title": "Plan des écrans"
++        }
++      ]
++    },
++    {
++      "title": "Wireframes",
++      "deliverable": "wireframes",
++      "frames": [
++        {
++          "file": "wireframes/1-0-aujourdhui.html",
++          "title": "1.0 Aujourd'hui"
++        },
++        {
++          "file": "wireframes/3-1-coche-plus.html",
++          "title": "3.1 Coche Plus"
++        }
++      ]
++    },
+     {
+       "title": "Les composants",
+       "deliverable": "system",
+diff --git a/.jarvis/design/sitemap/sitemap.mmd b/.jarvis/design/sitemap/sitemap.mmd
+new file mode 100644
+index 0000000..51e3210
+--- /dev/null
++++ b/.jarvis/design/sitemap/sitemap.mmd
+@@ -0,0 +1,33 @@
++%% title: Plan des écrans
++%% about: Les 9 écrans de Coche, du premier lancement aux trois onglets ;
++%%   une tâche écrite en un toucher depuis Aujourd'hui.
++%% decided: L'ajout rapide est en haut d'Aujourd'hui, pas derrière un bouton :
++%%   la promesse est « deux secondes ».
++%% decided: Coche Plus s'ouvre depuis Réglages et quand on touche une fonction
++%%   Plus ; sa place dans l'onboarding n'est pas décidée.
++%% deferred: Un calendrier : Coche n'organise pas la semaine, il dit aujourd'hui.
++%% deferred: Les équipes et projets de travail (mis de côté par le produit).
++flowchart LR
++  lancement([Lancement]) -.-> bienvenue["0.1 · Bienvenue<br/><small>Au 1er lancement seulement</small>"]
++  lancement --> aujourdhui & listes & reglages
++
++  subgraph tab1 [Onglet Aujourd'hui]
++    aujourdhui["1.0 · Aujourd'hui<br/><small>En retard, puis aujourd'hui ; l'ajout rapide en haut</small>"]
++    aujourdhui --> tache["1.1 · Tâche<br/><small>Date, heure, répétition, rappel, liste</small>"]
++  end
++
++  subgraph tab2 [Onglet Listes]
++    listes["2.0 · Listes<br/><small>Boîte de réception d'abord</small>"] --> liste["2.1 · Liste"]
++    liste --> partage["2.2 · Partager la liste"]
++    liste --> tache2["1.1 · Tâche"]
++  end
++
++  subgraph tab3 [Onglet Réglages]
++    reglages["3.0 · Réglages"] --> plus["3.1 · Coche Plus<br/><small>L'abonnement, ses deux formules</small>"]
++    reglages --> compte["3.2 · Compte<br/><small>Se connecter avec Apple</small>"]
++  end
++  partage -.->|liste partagée au-delà d'une, sans Plus| plus
++
++  class lancement entry
++  class bienvenue,aujourdhui,tache,listes,liste,partage,reglages,plus,compte screen
++  class tache2 ref
+diff --git a/.jarvis/design/wireframes/1-0-aujourdhui.html b/.jarvis/design/wireframes/1-0-aujourdhui.html
+new file mode 100644
+index 0000000..d910845
+--- /dev/null
++++ b/.jarvis/design/wireframes/1-0-aujourdhui.html
+@@ -0,0 +1,32 @@
++<!doctype html>
++<html lang="fr">
++<head>
++<meta charset="utf-8">
++<meta name="viewport" content="width=390, height=844">
++<title>1.0 Aujourd'hui</title>
++<link rel="stylesheet" href="wireframe.css">
++<style>
++.date { padding: 0 16px 10px; margin-top: -6px; }
++.field { margin: 0 16px 6px; height: 48px; border: 1px solid var(--line); border-radius: 10px; display: flex; align-items: center; padding: 0 14px; color: var(--ink-3); font-size: 16px; }
++.group { padding: 18px 16px 4px; font: 600 17px/1.2 var(--sans); }
++.task { display: grid; grid-template-columns: 24px 1fr; column-gap: 14px; padding: 11px 16px; border-bottom: 1px solid var(--line); }
++.task .box { width: 24px; height: 24px; border-radius: 6px; border: 2px solid var(--ink-3); }
++.task.done b { color: var(--ink-3); text-decoration: line-through; font-weight: 400; }
++.task b { display: block; font: 400 17px/1.3 var(--sans); }
++</style>
++</head>
++<body>
++<div class="status"><span>9:41</span><span><i style="width:17px"></i><i style="width:24px"></i></span></div>
++<div class="title-l">Aujourd'hui</div>
++<div class="date cap">Mardi 17 novembre</div>
++<div class="field">Appeler le garage demain 9h…</div>
++<div class="cap" style="padding:0 18px">La date, l'heure et la répétition sont lues dans les mots.</div>
++<div class="group">En retard</div>
++<div class="task"><span class="box"></span><div><b>Payer le loyer</b><div class="cap">En retard depuis le 5 · Maison · chaque mois, le 5</div></div></div>
++<div class="group">Aujourd'hui</div>
++<div class="task"><span class="box"></span><div><b>Appeler le garage</b><div class="cap">9:00 · Maison</div></div></div>
++<div class="task"><span class="box"></span><div><b>Relire le rapport de Clémence</b><div class="cap">14:30 · Boulot</div></div></div>
++<div class="task done"><span class="box"></span><div><b>Acheter du pain</b><div class="cap">Courses</div></div></div>
++<div class="tabs" style="grid-template-columns: repeat(3, 1fr)"><span class="on"><i></i>Aujourd'hui</span><span><i></i>Listes</span><span><i></i>Réglages</span></div>
++</body>
++</html>
+diff --git a/.jarvis/design/wireframes/3-1-coche-plus.html b/.jarvis/design/wireframes/3-1-coche-plus.html
+new file mode 100644
+index 0000000..9d07dcf
+--- /dev/null
++++ b/.jarvis/design/wireframes/3-1-coche-plus.html
+@@ -0,0 +1,35 @@
++<!doctype html>
++<html lang="fr">
++<head>
++<meta charset="utf-8">
++<meta name="viewport" content="width=390, height=844">
++<title>3.1 Coche Plus</title>
++<link rel="stylesheet" href="wireframe.css">
++<style>
++.lead { padding: 0 16px 18px; }
++.feat { display: flex; gap: 12px; padding: 6px 16px; font-size: 16px; }
++.plans { padding: 18px 16px 0; display: grid; gap: 8px; }
++.plan { padding: 14px; display: flex; justify-content: space-between; align-items: center; }
++.plan.on { border: 2px solid var(--strong); }
++.plan b { display: block; font: 600 17px/1.2 var(--sans); }
++</style>
++</head>
++<body>
++<div class="status"><span>9:41</span><span><i style="width:17px"></i><i style="width:24px"></i></span></div>
++<div class="nav"><span class="circle">✕</span><h1></h1><span></span></div>
++<div class="title-l">Coche Plus</div>
++<div class="lead sub">Tout ce qui demande plus que trois listes.</div>
++<div class="feat"><span class="ico"></span>Listes et listes partagées sans limite</div>
++<div class="feat"><span class="ico"></span>Rappels quand vous arrivez quelque part</div>
++<div class="feat"><span class="ico"></span>Répétitions à votre façon</div>
++<div class="feat"><span class="ico"></span>Widgets et thèmes</div>
++<div class="plans">
++  <div class="plan box on"><div><b>Annuel</b><span class="cap">7 jours offerts</span></div><span>29,99 € / an</span></div>
++  <div class="plan box"><div><b>Mensuel</b></div><span>3,99 € / mois</span></div>
++</div>
++<div class="bottom">
++  <div class="btn">Essayer 7 jours gratuits</div>
++  <div class="cap">Restaurer mes achats · Sans engagement, résiliable dans l'App Store</div>
++</div>
++</body>
++</html>
+diff --git a/.jarvis/design/wireframes/wireframe.css b/.jarvis/design/wireframes/wireframe.css
+new file mode 100644
+index 0000000..1548906
+--- /dev/null
++++ b/.jarvis/design/wireframes/wireframe.css
+@@ -0,0 +1,57 @@
++/* The wireframe kit: greys only, the system face, the platform's real sizes. No brand, no colour, no
++   token of the product — a wireframe is judged on structure and words. Every screen links this file. */
++:root {
++  --ink: #1d1d1d;
++  --ink-2: #6b6b6b;
++  --ink-3: #9a9a9a;
++  --line: #d9d9d9;
++  --fill: #e9e9e9;
++  --fill-2: #f4f4f4;
++  --strong: #2b2b2b;
++  --sans: -apple-system, "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif;
++}
++* { margin: 0; padding: 0; box-sizing: border-box; }
++html, body { width: 390px; height: 844px; overflow: hidden; }
++body { background: #fff; color: var(--ink); font: 400 17px/1.3 var(--sans); -webkit-font-smoothing: antialiased; position: relative; display: flex; flex-direction: column; }
++
++/* Status bar: time and two grey marks, nothing more. */
++.status { height: 50px; flex: none; display: flex; justify-content: space-between; align-items: center; padding: 6px 30px 0 36px; font: 600 16px/1 var(--sans); }
++.status i { display: inline-block; height: 11px; background: var(--ink); margin-left: 5px; border-radius: 2px; }
++
++/* Navigation: a glass circle for back or close, an inline title, a prominent action trailing. */
++.nav { height: 52px; flex: none; display: grid; grid-template-columns: 60px 1fr 60px; align-items: center; padding: 0 16px; }
++.nav h1 { font: 600 17px/1.2 var(--sans); text-align: center; }
++.nav h1 small { display: block; font: 400 13px/1.2 var(--sans); color: var(--ink-2); }
++.circle { width: 44px; height: 44px; border-radius: 50%; background: var(--fill-2); border: 1px solid var(--line); display: grid; place-items: center; }
++.circle.r { justify-self: end; }
++.title-l { font: 700 34px/1.1 var(--sans); padding: 2px 16px 10px; letter-spacing: -0.01em; }
++
++/* An image: a flat grey field that says what goes there. Never a photo in a wireframe. */
++.img { background: var(--fill); position: relative; display: flex; align-items: flex-end; padding: 10px 12px; font: 400 12px/1.2 var(--sans); color: var(--ink-2); }
++
++.search { margin: 0 16px; height: 40px; border-radius: 20px; background: var(--fill-2); border: 1px solid var(--line); display: flex; align-items: center; gap: 8px; padding: 0 14px; color: var(--ink-2); }
++.section { padding: 0 16px; }
++.h { font: 600 20px/1.2 var(--sans); }
++.sub { font: 400 15px/1.3 var(--sans); color: var(--ink-2); }
++.cap { font: 400 13px/1.3 var(--sans); color: var(--ink-2); }
++.row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 16px; }
++.row b { font-weight: 600; }
++.rows { border-top: 1px solid var(--line); }
++.box { border: 1px solid var(--line); border-radius: 10px; }
++.chip { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 13px; border: 1px solid var(--line); font: 500 13px/1 var(--sans); color: var(--ink); }
++
++.btn { height: 52px; border-radius: 12px; background: var(--strong); color: #fff; font: 600 17px/1 var(--sans); display: flex; align-items: center; justify-content: center; gap: 10px; padding: 0 18px; }
++.btn.split { justify-content: space-between; }
++.btn.ghost { background: #fff; color: var(--ink); border: 1.5px solid var(--strong); }
++.bottom { margin-top: auto; padding: 12px 16px 34px; border-top: 1px solid var(--line); background: #fff; }
++.bottom .cap { text-align: center; margin-top: 8px; }
++
++/* Tab bar: a floating capsule, four sections, the selected one on a lighter pill. */
++.tabs { position: absolute; left: 16px; right: 16px; bottom: 26px; height: 62px; border-radius: 31px; background: #fff; border: 1px solid var(--line); box-shadow: 0 6px 20px rgba(0,0,0,.08); display: grid; grid-template-columns: repeat(4, 1fr); padding: 5px; }
++.tabs span { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font: 500 10px/1 var(--sans); color: var(--ink-2); border-radius: 26px; }
++.tabs span i { width: 22px; height: 18px; border-radius: 4px; background: var(--ink-3); }
++.tabs span.on { background: var(--fill-2); color: var(--ink); }
++.tabs span.on i { background: var(--ink); }
++
++/* Icons: simple grey shapes, the real symbol named in a note when it matters. */
++.ico { display: inline-block; width: 18px; height: 18px; border-radius: 4px; background: var(--ink-3); flex: none; }
