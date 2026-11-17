@@ -25,7 +25,7 @@ function holderWord(w: WorktreeFacts): string {
 const heldBy = (w: WorktreeFacts): string => (w.use.kind === 'setup' ? t('settings.worktrees.list.heldBySetup') : t('settings.worktrees.list.heldByMission'))
 
 // One grid for the head and every row: box, project, what holds it, branch, never committed, size, age, actions.
-const GRID = 'grid grid-cols-[1rem_minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1.1fr)_5.5rem_4.5rem_3rem_3.5rem] items-center gap-x-4 px-3'
+const GRID = 'grid grid-cols-[1rem_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.4fr)_5.5rem_4.5rem_3rem_3.5rem] items-center gap-x-4 px-3'
 
 /**
  * Every worktree of Jarvis's (Theo, 2026-11-04: « un endroit où voir tous les worktrees de nos projets pour les gérer »),
@@ -159,18 +159,18 @@ function WorktreeRow({ w, chosen, gone, failed, choose, onDelete }: RowProps): R
     <Checkbox checked={chosen} disabled={gone || !deletable(w)} onCheckedChange={(on) => choose([w.path], on === true)} aria-label={t('settings.worktrees.list.select', { name: `${name} · ${w.branch}` })} />
   )
   return (
-    <div role="row" title={w.path} className={cn(GRID, 'group/wt h-10 border-b border-subtle text-sm last:border-b-0 hover:bg-hover', gone && 'opacity-60')}>
+    <div role="row" title={w.path} className={cn(GRID, 'group/wt h-10 border-b border-subtle text-sm font-normal last:border-b-0 hover:bg-hover', gone && 'opacity-60')}>
       {deletable(w) ? box : <Tooltip label={heldBy(w)} side="right"><span className="flex">{box}</span></Tooltip>}
       <span className="flex min-w-0 items-center gap-2">
         {w.owner ? <ProjectSquare project={w.owner.path} name={w.owner.name} size={16} radius="4px" plain /> : <span className="size-4 shrink-0 rounded-xs border border-dashed border-normal" aria-hidden />}
-        <span className={cn('truncate', w.owner ? 'text-default' : 'text-muted')}>{name}</span>
+        <span className={cn('truncate font-normal', w.owner ? 'text-default' : 'text-muted')}>{name}</span>
       </span>
-      <span className={cn('truncate', gone ? 'text-muted' : 'text-default')}>{gone ? t('settings.worktrees.list.deleting') : holderWord(w)}</span>
+      <span className={cn('truncate font-normal', gone ? 'text-muted' : 'text-default')}>{gone ? t('settings.worktrees.list.deleting') : holderWord(w)}</span>
       <span className="truncate font-mono text-xs text-muted">{w.branch || '—'}</span>
       <span className="text-right text-muted tabular-nums" title={!w.linked ? t('settings.worktrees.list.unlinked') : (w.unpushed ?? 0) > 0 ? t('settings.worktrees.list.unpushed', { count: w.unpushed ?? 0 }) : undefined}>
-        {!w.linked ? '?' : w.changed > 0 ? <span className="text-default">{w.changed}</span> : '—'}
+        {!w.linked ? '?' : w.changed > 0 ? <span className="font-normal text-default">{w.changed}</span> : '—'}
       </span>
-      <span className="text-right text-default tabular-nums">{gigabytes(w.size)}</span>
+      <span className="text-right font-normal text-default tabular-nums">{gigabytes(w.size)}</span>
       <RelativeTime date={w.modifiedAt} className="text-right text-muted" />
       <span className="flex justify-end gap-1">
         {gone ? (
