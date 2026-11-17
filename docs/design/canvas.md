@@ -15,8 +15,8 @@ its support and its skill `design-<id>`. A deliverable added there, with its ski
 the page: Jarvis holds no list of its own.
 
 - A deliverable of `support: code` (the design system, the screens) lives in the app's code and its development
-  gallery (« The app's gallery » below); its folder holds what the session writes beside the code — a note per screen,
-  `system/components.md` — and the gallery's captures. Its state is read from those files like any other's.
+  gallery (« The app's gallery » below); its folder holds `system/components.md` and the gallery's captures. It is
+  there once the app's list has entries of its kind, or a file of it is; `wip` while a file of it is changed.
 - A file belongs to the deliverable whose path it is under (`moodboard/world/a.jpg` → `moodboard`). A Markdown note at
   the root (`design.md`, `brand.md`…: the written decisions) goes to « Notes »; any other file to « Autres », so nothing
   disappears. `canvas.json` and `tokens.css` belong to none.
@@ -147,8 +147,8 @@ node centres it and marks its lines in the source; the source's cursor rings its
 ## The app's gallery
 
 The design system and the screens are code in the app, each state an **entry** of a gallery the app has in
-development only (`skills/design/gallery.md`, one file per stack in `skills/design/gallery/`). `canvas.json` says how
-to open it and which entries show:
+development only (`skills/design/gallery.md`, one file per stack in `skills/design/gallery/`). The entries are listed
+once, in the app's code; `canvas.json` says only how to build and open it:
 
 ```json
 {
@@ -157,20 +157,7 @@ to open it and which entries show:
     "build": "flutter build ios --simulator --debug -t lib/main_gallery.dart",
     "app": "build/ios/iphonesimulator/Runner.app",
     "bundle": "com.example.coche"
-  },
-  "sections": [
-    {
-      "title": "1.0 · Aujourd'hui",
-      "deliverable": "screens",
-      "width": 390,
-      "height": 844,
-      "frames": [
-        { "file": "screens/1-0-aujourdhui.md", "title": "Ce que l'écran ne montre pas" },
-        { "file": "screens/captures/1-0-aujourdhui-vide.png", "title": "Vide", "entry": "screens/1-0-aujourdhui/vide" },
-        { "file": "screens/captures/1-0-aujourdhui-normal-dark.png", "title": "Normal, sombre", "entry": "screens/1-0-aujourdhui/normal", "mode": "dark" }
-      ]
-    }
-  ]
+  }
 }
 ```
 
@@ -178,31 +165,48 @@ to open it and which entries show:
   the `.app` it leaves, from the root; `bundle`, its bundle id; `platform`, `ios` (an Android app gives its APK as
   `app` and its application id as `bundle`; a web app gives `url`, the gallery's address, an entry appended).
 - **An entry**: an id `<components|screens>/<name>/<state>`, lowercase slugs (a screen named by its sitemap number,
-  `1-0-aujourdhui`). The app opens it alone, full screen, when its environment holds `JARVIS_GALLERY=<id>`; `/` opens
-  the whole gallery. The app follows the system's appearance: `mode` (`light` unless `dark`) is set on the device.
-- **A frame with an `entry`**: its `file` is the entry's capture, a PNG 780 px wide (twice a 390 phone). It may be
-  absent: the capture is a thumbnail, made again from the code, kept out of git
-  (`.jarvis/design/**/captures/` in the project's `.gitignore`). The canvas script takes it as not yet taken.
-- **Capturing**: `node skills/design/gallery.mjs capture <project> [--entry <id>] [--device <udid>] [--no-build]`
-  builds, then on a simulator it creates (or the one given), for each frame: `xcrun simctl ui <dev> appearance
-  <mode>`, `SIMCTL_CHILD_JARVIS_GALLERY=<id> xcrun simctl launch --terminate-running-process <dev> <bundle>`, four
-  seconds, `xcrun simctl io <dev> screenshot`, resized. The status bar is pinned to 9:41, full battery.
+  `1-0-aujourdhui`), a title, light or dark. The app opens it alone, full screen, when its environment holds
+  `JARVIS_GALLERY=<id>`; `/` opens the whole gallery. The app follows the system's appearance: the entry's mode is set
+  on the device.
+- **The list**: with `JARVIS_GALLERY_LIST=<file>` the app writes its entries there and quits, showing nothing — a
+  JSON array in its order, `{ "id", "title", "kind": "components" | "screens", "name", "state", "mode"? }`, a dark
+  twin (`"mode": "dark"`) after its state. A frame with an `entry` in `canvas.json`, from before, is not read
+  (`canvas.mjs` says so, without failing).
+- **A capture**: `<system|screens>/captures/<the id after its kind, / as ->[-dark].png`, 780 px wide (twice a 390
+  phone), a thumbnail made again from the code, kept out of git (`.jarvis/design/**/captures/` in the project's
+  `.gitignore`); absent until taken.
+- **Capturing**: `node skills/design/gallery.mjs capture <project> [--entry <id>] [--device <udid>] [--no-build]
+  [--list-out <file>]` builds, then on a simulator it creates (or the one given) installs the app, reads its list, and
+  for each entry: `xcrun simctl ui <dev> appearance <mode>`, `SIMCTL_CHILD_JARVIS_GALLERY=<id> xcrun simctl launch
+  --terminate-running-process <dev> <bundle>`, four seconds, `xcrun simctl io <dev> screenshot`, resized. The status
+  bar is pinned to 9:41, full battery. `--list-out` copies the list it read.
 
 ### On the Design page
 
-Code: `apps/atelier/src/main/designGallery.ts`, `src/shared/designGallery.ts`, `src/renderer/src/components/canvas/galleryBar.tsx`.
+Code: `apps/atelier/src/main/designGallery.ts`, `src/shared/designGallery.ts`, `src/shared/canvas.ts` (`fromGallery`),
+`src/renderer/src/components/canvas/galleryBar.tsx`.
 
-- A frame with an `entry` shows its capture; absent, « Pas encore capturé » and a « Capturer » button that runs
-  `gallery.mjs capture <project> --entry <id> --no-build` in the background (« Tout capturer », every entry). The
-  canvas reads the captures as they land.
-- A click on such a frame opens the entry **live**: the simulator Jarvis's Simulateur panel streams (started as its
-  button starts it when there is none; a test Jarvis gives its own with `ATELIER_SIMULATOR` and `ATELIER_SIM_PORT`),
-  `gallery.build` run when the sources changed since the last build — by content: the commit, and git's changed, new
-  or deleted files with what they hold, `.jarvis/` aside —, `gallery.app` installed when that build isn't on the
-  device yet, `xcrun simctl ui <dev> appearance <mode>`, the launch with `JARVIS_GALLERY=<entry>`, the panel shown.
-  « Ouvrir la galerie » launches with `/`.
+- **The list, once per build**: after a build — the sources changed since the last, by content: the commit, and git's
+  changed, new or deleted files with what they hold, `.jarvis/` aside —, Jarvis installs the app on the simulator its
+  Simulateur panel streams and launches it with `JARVIS_GALLERY_LIST`; the list is kept in its data folder, per
+  project, with the build it came from (`design-gallery/<key>.list.json`). Nothing runs when the page opens.
+- **Drawn from it**: « Design system » and « Écrans » (the deliverable whose folder holds a kind's captures) show what
+  else their folder holds first (`components.md`), then one section per component or screen in the list's order — a
+  screen titled by its sitemap number and name (« 1.0 · Aujourd'hui », read from `sitemap/*.mmd`) —, one 390 × 844
+  frame per entry showing its capture; absent, « Pas encore capturé » and « Capturer » (`gallery.mjs capture
+  <project> --entry <id> --no-build --list-out …` in the background; « Tout capturer », every entry). `canvas.json`'s
+  sections are not theirs.
+- **Before any build**: « Compile une fois pour voir la galerie » and « Compiler »; after, « Compiler », « Ouvrir la
+  galerie » and « Tout capturer » beside the canvas's tools. « Compiler » builds when the code changed, installs,
+  lists, opens nothing; the canvas reads the list again when a build, an opening or a capture ends.
+- **A click on an entry** opens it **live**: the simulator Jarvis's Simulateur panel streams (started as its button
+  starts it when there is none; a test Jarvis gives its own with `ATELIER_SIMULATOR` and `ATELIER_SIM_PORT`), built
+  and listed when the sources changed, `gallery.app` installed when that build isn't on the device yet, `xcrun simctl
+  ui <dev> appearance <mode>`, the launch with `JARVIS_GALLERY=<entry>`, the panel shown. « Ouvrir la galerie »
+  launches with `/`.
 - A project's jobs run one after the other (one build at a time); a click made while one runs waits, the latest one
-  winning. Where Jarvis is (« Je compile l'app… », « Je l'installe… »), and a failure with its error lines and the full
-  log a click away, are said over the canvas. A failed build is forgotten: the next open builds again.
+  winning. Where Jarvis is (« Je compile l'app… », « Je lis la liste de la galerie… », « Je l'installe… »), and a
+  failure with its error lines and the full log a click away, are said over the canvas. A failed build is forgotten:
+  the next open builds again.
 - iOS only: another `platform` is said « pas encore ».
 - The index's picture of the deliverable: its first capture, by path.
