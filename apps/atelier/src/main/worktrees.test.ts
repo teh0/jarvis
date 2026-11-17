@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { insideRoot, listWorktrees, removeWorktree } from './worktrees'
-import { deletable, leftovers } from '../shared/worktrees'
+import { byProject, deletable, leftovers } from '../shared/worktrees'
 
 const git = (cwd: string, ...args: string[]): string => execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8' })
 let tmp = ''
@@ -54,5 +54,16 @@ describe("Jarvis's worktrees", () => {
     expect(insideRoot(root, repo)).toBe(false)
     expect(await removeWorktree(root, repo)).toBe(false)
     expect(existsSync(repo)).toBe(true)
+  })
+})
+
+describe('the worktrees by project', () => {
+  const w = (path: string, project: string, size: number, owner?: { path: string; name: string }) =>
+    ({ path, project, folder: path, branch: '', size, changed: 0, unpushed: null, linked: true, modifiedAt: '', use: { kind: 'none' as const }, owner })
+  it('groups by the declared project, the heaviest first, and keeps a worktree Jarvis no longer knows on its own', () => {
+    const shop = { path: '/code/shop', name: 'Shop' }
+    const g = byProject([w('a', 'shop', 1, shop), w('b', 'gone', 5), w('c', 'shop', 3, shop)])
+    expect(g.map((x) => [x.name, x.size, x.worktrees.map((y) => y.path)])).toEqual([['gone', 5, ['b']], ['Shop', 4, ['c', 'a']]])
+    expect(g[1].owner).toEqual(shop)
   })
 })

@@ -23,43 +23,46 @@ export function FoldersSection({ reloadProjects }: { reloadProjects: () => void 
     })
   }
 
+  const [open, setOpen] = useState(false)
   return (
     <SettingsSection id="roots" icon={Folder} title={t('settings.folders.title')} lead={t('settings.folders.lead')}>
       <RowGroup>
         {(roots ?? []).map((r) => (
-          <SettingsRow key={r} icon={Folder} label={<PathChip path={r} />}>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => persist((roots ?? []).filter((x) => x !== r))}
-            >
+          <SettingsRow key={r} icon={Folder} label={<PathChip path={r} />} className="group/root">
+            <Button variant="ghost" size="sm" className="opacity-0 group-hover/root:opacity-100 focus-visible:opacity-100" onClick={() => persist((roots ?? []).filter((x) => x !== r))}>
               {t('settings.folders.remove')}
             </Button>
           </SettingsRow>
         ))}
         {roots && roots.length === 0 && <EmptyState inline>{t('settings.folders.none')}</EmptyState>}
         {!roots && <EmptyState inline>{t('settings.reading')}</EmptyState>}
-        <form
-          className="mt-3 flex items-center gap-3 px-3"
-          onSubmit={(e) => {
-            e.preventDefault()
-            if (!adding.trim()) return
-            persist([...(roots ?? []), adding.trim()])
-            setAdding('')
-          }}
-        >
-          <Input
-            value={adding}
-            onChange={(e) => setAdding(e.target.value)}
-            placeholder={t('settings.folders.placeholder')}
-            aria-label={t('settings.folders.toAdd')}
-            className="h-9 min-w-0 flex-1 font-mono text-xs"
-          />
-          <Button type="submit" size="sm" disabled={!adding.trim()}>
-            <Plus />
-            {t('settings.add')}
-          </Button>
-        </form>
+        {/* The field only when one is added: the folders are set once, the page is for reading them. */}
+        {open ? (
+          <form
+            className="flex items-center gap-2 p-2"
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (!adding.trim()) return
+              persist([...(roots ?? []), adding.trim()])
+              setAdding('')
+              setOpen(false)
+            }}
+          >
+            <Input autoFocus value={adding} onChange={(e) => setAdding(e.target.value)} placeholder={t('settings.folders.placeholder')} aria-label={t('settings.folders.toAdd')} className="h-8 min-w-0 flex-1 font-mono text-xs" />
+            <Button type="button" size="sm" variant="quiet" onClick={() => (setOpen(false), setAdding(''))}>
+              {t('common.cancel')}
+            </Button>
+            <Button type="submit" size="sm" disabled={!adding.trim()}>
+              {t('settings.add')}
+            </Button>
+          </form>
+        ) : (
+          <SettingsRow icon={Plus} label={<span className="text-sm text-muted">{t('settings.folders.addFolder')}</span>}>
+            <Button size="sm" variant="ghost" onClick={() => setOpen(true)}>
+              {t('settings.add')}
+            </Button>
+          </SettingsRow>
+        )}
       </RowGroup>
     </SettingsSection>
   )
@@ -83,41 +86,47 @@ export function WorktreesSection(): React.JSX.Element {
     })
   }, [])
 
+  const [editing, setEditing] = useState(false)
   return (
     <SettingsSection id="worktrees" title={t('settings.worktrees.title')}>
       <RowGroup>
-        <SettingsRow
-          label={t('settings.worktrees.folder')}
-          description={
-            <>
-              {t('settings.worktrees.used')} <span className="font-mono">{effective || '…'}{t('settings.worktrees.pathPattern')}</span>
-            </>
-          }
-        />
-        <form
-          className="mt-3 flex items-center gap-3 px-3"
-          onSubmit={(e) => {
-            e.preventDefault()
-            void window.atelier.setWorktreesRoot(value).then((r) => {
-              setEffective(r)
-              setDirty(false)
-            })
-          }}
-        >
-          <Input
-            value={value}
-            onChange={(e) => {
-              setValue(e.target.value)
-              setDirty(true)
+        {editing ? (
+          <form
+            className="flex items-center gap-2 p-2"
+            onSubmit={(e) => {
+              e.preventDefault()
+              void window.atelier.setWorktreesRoot(value).then((r) => {
+                setEffective(r)
+                setDirty(false)
+                setEditing(false)
+              })
             }}
-            placeholder={t('settings.worktrees.placeholder')}
-            aria-label={t('settings.worktrees.folder')}
-            className="h-9 min-w-0 flex-1 font-mono text-xs"
-          />
-          <Button type="submit" size="sm" variant="secondary" disabled={!dirty}>
-            {t('settings.save')}
-          </Button>
-        </form>
+          >
+            <Input
+              autoFocus
+              value={value}
+              onChange={(e) => {
+                setValue(e.target.value)
+                setDirty(true)
+              }}
+              placeholder={t('settings.worktrees.placeholder')}
+              aria-label={t('settings.worktrees.folder')}
+              className="h-8 min-w-0 flex-1 font-mono text-xs"
+            />
+            <Button type="button" size="sm" variant="quiet" onClick={() => setEditing(false)}>
+              {t('common.cancel')}
+            </Button>
+            <Button type="submit" size="sm" disabled={!dirty}>
+              {t('settings.save')}
+            </Button>
+          </form>
+        ) : (
+          <SettingsRow icon={Folder} label={t('settings.worktrees.location')} description={<span className="font-mono">{effective || '…'}{t('settings.worktrees.pathPattern')}</span>}>
+            <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>
+              {t('settings.worktrees.edit')}
+            </Button>
+          </SettingsRow>
+        )}
       </RowGroup>
       <WorktreeList />
     </SettingsSection>

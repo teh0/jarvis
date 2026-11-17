@@ -29,3 +29,19 @@ export const deletable = (w: WorktreeFacts): boolean => w.use.kind === 'none' ||
 
 /** What « Delete the leftovers » takes: deletable, nothing that was never committed, and git still knows it. */
 export const leftovers = (list: WorktreeFacts[]): WorktreeFacts[] => list.filter((w) => w.use.kind === 'none' && w.changed === 0 && w.linked)
+
+/** A project's worktrees on the list: its owner when Jarvis knows it, their total size, the biggest first. */
+export type WorktreeGroup = { key: string; name: string; owner?: { path: string; name: string }; size: number; worktrees: WorktreeFacts[] }
+
+/** The worktrees by project, the heaviest project first, each one's worktrees the heaviest first. */
+export function byProject(list: WorktreeFacts[]): WorktreeGroup[] {
+  const groups = new Map<string, WorktreeGroup>()
+  for (const w of list) {
+    const key = w.owner?.path ?? w.project
+    const g = groups.get(key) ?? { key, name: w.owner?.name ?? w.project, owner: w.owner, size: 0, worktrees: [] }
+    g.size += w.size
+    g.worktrees.push(w)
+    groups.set(key, g)
+  }
+  return [...groups.values()].map((g) => ({ ...g, worktrees: [...g.worktrees].sort((a, b) => b.size - a.size) })).sort((a, b) => b.size - a.size)
+}
