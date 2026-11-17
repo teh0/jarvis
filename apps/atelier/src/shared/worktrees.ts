@@ -20,6 +20,8 @@ export type WorktreeFacts = {
   linked: boolean
   modifiedAt: string
   use: WorktreeUse
+  /** the declared project it belongs to, for its square and its name; absent when Jarvis no longer knows it */
+  owner?: { path: string; name: string }
 }
 
 /** Whether the list lets one delete it: nothing holds it, or its mission is over. */

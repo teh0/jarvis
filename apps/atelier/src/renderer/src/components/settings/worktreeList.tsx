@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react'
+import { cn } from 'cn'
 import { t } from '../../../../shared/i18n'
 import { gigabytes } from '../../../../shared/format'
 import { deletable, leftovers, type WorktreeFacts } from '../../../../shared/worktrees'
 import { Button } from '@/components/ui/button'
-import { FolderOpen, Trash2 } from '@/components/ui/icons'
+import { Checkbox } from '@/components/ui/checkbox'
+import { FolderOpen, Loader2, Trash2 } from '@/components/ui/icons'
+import { ProjectSquare } from '@/components/project/projectSquare'
 import { RelativeTime } from '@/components/ui/misc'
 import { StateDot } from '@/components/ui/state-dot'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -24,11 +27,15 @@ function holderWord(w: WorktreeFacts): string {
  * and what holds it, its branch, its size, what deleting it would lose — work never committed in amber, commits never
  * pushed —, the Finder and, when nothing live holds it, its deletion, said before it happens. « Delete the leftovers »
  * takes at once what nothing holds and holds no uncommitted work.
+ * Each row carries its project's square (Theo, 2026-11-17); the deletable ones a box to choose several and delete them
+ * in one go, and a row being deleted says so until it is gone — the list is never read again before all are done.
  */
 export function WorktreeList(): React.JSX.Element {
   const [list, setList] = useState<WorktreeFacts[] | null>(null)
   const [confirm, setConfirm] = useState<WorktreeFacts[] | null>(null)
-  const [busy, setBusy] = useState(false)
+  const [chosen, setChosen] = useState<Set<string>>(new Set())
+  const [deleting, setDeleting] = useState<Set<string>>(new Set())
+  const [failed, setFailed] = useState<Set<string>>(new Set())
   // A main process older than this window has no list: it shows none rather than break the settings.
   const read = (): void => {
     if (typeof window.atelier.worktrees !== 'function') return setList([])
@@ -40,13 +47,28 @@ export function WorktreeList(): React.JSX.Element {
   const total = list.reduce((a, w) => a + w.size, 0)
   const rest = leftovers(list)
   const restSize = rest.reduce((a, w) => a + w.size, 0)
+  const choosable = list.filter((w) => deletable(w) && !deleting.has(w.path))
+  const picked = list.filter((w) => chosen.has(w.path))
+  const toggle = (path: string, on: boolean): void => setChosen((c) => {
+    const n = new Set(c)
+    if (on) n.add(path)
+    else n.delete(path)
+    return n
+  })
+  // The dialog closes at once: each row says it is being deleted, and leaves the list as soon as its own deletion ends.
   const remove = (ws: WorktreeFacts[]): void => {
-    setBusy(true)
-    void Promise.all(ws.map((w) => window.atelier.removeWorktree(w.path))).finally(() => {
-      setBusy(false)
-      setConfirm(null)
-      read()
-    })
+    const paths = ws.map((w) => w.path)
+    setConfirm(null)
+    setChosen(new Set())
+    setFailed((f) => new Set([...f].filter((p) => !paths.includes(p))))
+    setDeleting((d) => new Set([...d, ...paths]))
+    const one = (path: string): Promise<void> =>
+      window.atelier.removeWorktree(path).catch(() => false).then((ok) => {
+        setDeleting((d) => new Set([...d].filter((p) => p !== path)))
+        if (ok) setList((l) => l && l.filter((w) => w.path !== path))
+        else setFailed((f) => new Set([...f, path]))
+      })
+    void Promise.all(paths.map(one)).then(read)
   }
   const lost = (ws: WorktreeFacts[]): string => {
     const changed = ws.reduce((a, w) => a + w.changed, 0)
@@ -55,21 +77,55 @@ export function WorktreeList(): React.JSX.Element {
   }
   return (
     <div className="mt-4 flex flex-col gap-2">
-      <div className="flex items-center gap-3 px-3">
-        <span className="min-w-0 flex-1 text-sm text-muted">{t('settings.worktrees.list.total', { count: list.length, size: gigabytes(total) })}</span>
-        {rest.length > 0 && (
+      <div className="flex min-h-8 items-center gap-3 px-3">
+        <Checkbox
+          checked={choosable.length > 0 && picked.length === choosable.length ? true : picked.length > 0 ? 'indeterminate' : false}
+          disabled={choosable.length === 0}
+          onCheckedChange={(on) => setChosen(on === true ? new Set(choosable.map((w) => w.path)) : new Set())}
+          aria-label={t('settings.worktrees.list.selectAll')}
+          title={t('settings.worktrees.list.selectAll')}
+        />
+        {picked.length > 0 ? (
+          <>
+            <span className="min-w-0 flex-1 text-sm text-default">{t('settings.worktrees.list.selected', { count: picked.length, size: gigabytes(picked.reduce((a, w) => a + w.size, 0)) })}</span>
+            <Button size="sm" variant="quiet" onClick={() => setChosen(new Set())}>
+              {t('settings.worktrees.list.clearSelection')}
+            </Button>
+            <Button size="sm" variant="danger" onClick={() => setConfirm(picked)}>
+              <Trash2 className="size-4" />
+              {t('settings.worktrees.list.deleteSelected')}
+            </Button>
+          </>
+        ) : (
+          <span className="min-w-0 flex-1 text-sm text-muted">{t('settings.worktrees.list.total', { count: list.length, size: gigabytes(total) })}</span>
+        )}
+        {picked.length === 0 && rest.length > 0 && (
           <Button size="sm" variant="secondary" onClick={() => setConfirm(rest)}>
             {t('settings.worktrees.list.clearLeftovers', { count: rest.length, size: gigabytes(restSize) })}
           </Button>
         )}
       </div>
       <RowGroup>
-        {list.map((w) => (
+        {list.map((w) => {
+          const gone = deleting.has(w.path)
+          return (
           <SettingsRow
             key={w.path}
+            className={cn(gone && 'opacity-60')}
+            before={
+              <span className="flex shrink-0 items-center gap-3">
+                {/* A box only where deleting is allowed; the others keep its place so the squares line up. */}
+                {deletable(w) ? (
+                  <Checkbox checked={chosen.has(w.path)} disabled={gone} onCheckedChange={(on) => toggle(w.path, on === true)} aria-label={t('settings.worktrees.list.select', { name: w.owner?.name ?? w.project })} />
+                ) : (
+                  <span className="size-3.5" aria-hidden />
+                )}
+                {w.owner ? <ProjectSquare project={w.owner.path} name={w.owner.name} size={20} radius="5px" plain /> : <span className="size-5 rounded-xs bg-subtle" aria-hidden />}
+              </span>
+            }
             label={
               <span className="flex min-w-0 items-center gap-2">
-                <span className="truncate text-sm font-medium text-default">{w.project}</span>
+                <span className="truncate text-sm font-medium text-default">{w.owner?.name ?? w.project}</span>
                 <span className="truncate text-sm text-muted">{holderWord(w)}</span>
               </span>
             }
@@ -94,6 +150,14 @@ export function WorktreeList(): React.JSX.Element {
               </span>
             }
           >
+            {gone ? (
+              <span className="flex items-center gap-1.5 text-xs text-muted" role="status">
+                <Loader2 className="size-4 animate-spin motion-reduce:animate-none" />
+                {t('settings.worktrees.list.deleting')}
+              </span>
+            ) : (
+            <>
+            {failed.has(w.path) && <span className="text-xs text-danger-text">{t('settings.worktrees.list.failed')}</span>}
             <Button variant="quiet" size="icon-sm" title={t('settings.worktrees.list.finder')} aria-label={t('settings.worktrees.list.finder')} onClick={() => window.atelier.revealInFinder(w.path)}>
               <FolderOpen className="size-4" />
             </Button>
@@ -102,8 +166,11 @@ export function WorktreeList(): React.JSX.Element {
                 <Trash2 className="size-4" />
               </Button>
             )}
+            </>
+            )}
           </SettingsRow>
-        ))}
+          )
+        })}
       </RowGroup>
       <AlertDialog open={confirm !== null} onOpenChange={(o) => !o && setConfirm(null)}>
         <AlertDialogContent>
@@ -115,7 +182,7 @@ export function WorktreeList(): React.JSX.Element {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
-            <AlertDialogAction variant="danger" disabled={busy} onClick={() => confirm && remove(confirm)}>
+            <AlertDialogAction variant="danger" onClick={() => confirm && remove(confirm)}>
               {t('settings.worktrees.list.delete')}
             </AlertDialogAction>
           </AlertDialogFooter>

@@ -651,7 +651,13 @@ app.whenReady().then(() => {
       return { kind: 'none' }
     }
   }
-  ipcMain.handle('worktrees:list', () => listWorktrees(worktreesRoot(), worktreeUse()))
+  ipcMain.handle('worktrees:list', async () => {
+    const owners = declaredProjects().map((d) => ({ folder: folderSlug(d.slug), path: d.path, name: d.name }))
+    return (await listWorktrees(worktreesRoot(), worktreeUse())).map((w) => {
+      const o = owners.find((x) => x.folder === w.project)
+      return o ? { ...w, owner: { path: o.path, name: o.name } } : w
+    })
+  })
   // Only what the list lets one delete: a live mission's goes with its mission, a setup's with its setup.
   ipcMain.handle('worktrees:remove', async (_e, path: string) => {
     const facts = (await listWorktrees(worktreesRoot(), worktreeUse())).find((w) => w.path === path)
