@@ -7,6 +7,7 @@
 
 import { parse } from 'yaml'
 import { defaultSize, kindOf, stampOf, type AssetFile, type CanvasFrame, type CanvasScope, type Skip } from './canvas.js'
+import type { FigmaLink, FigmaMap } from './designFigma.js'
 
 export type Deliverable = {
   id: string
@@ -27,9 +28,10 @@ export const OTHERS = 'others'
 
 /**
  * `todo`: nothing yet; `wip`: a file of it not committed (changed or new); `done`: all committed; `skipped`: the session
- * declared it left out (canvas.json's `deliverables`), and nothing of it is there.
+ * declared it left out (canvas.json's `deliverables`), and nothing of it is there; `figma`: nothing of it here, its frames
+ * linked in Figma (canvas.json's `figma`, shared/designFigma.ts).
  */
-export type DeliverableState = 'todo' | 'wip' | 'done' | 'skipped'
+export type DeliverableState = 'todo' | 'wip' | 'done' | 'skipped' | 'figma'
 
 export type DeliverableCard = {
   id: string
@@ -41,6 +43,8 @@ export type DeliverableCard = {
   files: string[]
   /** its picture: its first page, image, token sheet or diagram */
   thumb: CanvasFrame | null
+  /** its frames in Figma, when the session linked some */
+  figma?: FigmaLink[]
 }
 
 export type DesignIndex = {
@@ -48,6 +52,8 @@ export type DesignIndex = {
   /** null when empty */
   notes: DeliverableCard | null
   others: DeliverableCard | null
+  /** the Figma file the session mapped, when it did: its key, its name, when the tokens were taken from it */
+  figma?: Pick<FigmaMap, 'file' | 'name' | 'importedAt'>
   /** canvas.json could not be read: why */
   error?: string
 }
@@ -112,9 +118,9 @@ function thumbOf(id: string, files: AssetFile[], deps: number): CanvasFrame | nu
 /**
  * The index: every deliverable of the registry in its phase, done or not, its files and its state; the notes at the
  * root and what no deliverable holds after, when there are some. `files`: every file of the folder; `dirty`: those git
- * says are changed or new, from `.jarvis/design/`.
+ * says are changed or new, from `.jarvis/design/`; `figma`: canvas.json's map of Figma frames, when there is one.
  */
-export function designIndex(phases: Phase[], files: AssetFile[], dirty: Set<string>, skipped: Record<string, Skip>, deps = 0): DesignIndex {
+export function designIndex(phases: Phase[], files: AssetFile[], dirty: Set<string>, skipped: Record<string, Skip>, deps = 0, figma: FigmaMap | null = null): DesignIndex {
   const sorted = [...files].sort((a, b) => a.path.localeCompare(b.path))
   const by = new Map<string, AssetFile[]>()
   for (const f of sorted) {
@@ -123,14 +129,25 @@ export function designIndex(phases: Phase[], files: AssetFile[], dirty: Set<stri
   }
   const card = (id: string, name: string): DeliverableCard => {
     const own = by.get(id) ?? []
-    const state: DeliverableState = own.length === 0 ? (skipped[id] ? 'skipped' : 'todo') : own.some((f) => dirty.has(f.path)) ? 'wip' : 'done'
-    return { id, name, state, ...(state === 'skipped' && skipped[id].why && { why: skipped[id].why }), files: own.map((f) => f.path), thumb: thumbOf(id, own, deps) }
+    const linked = figma?.frames[id] ?? []
+    const state: DeliverableState =
+      own.length > 0 ? (own.some((f) => dirty.has(f.path)) ? 'wip' : 'done') : linked.length > 0 ? 'figma' : skipped[id] ? 'skipped' : 'todo'
+    return {
+      id,
+      name,
+      state,
+      ...(state === 'skipped' && skipped[id].why && { why: skipped[id].why }),
+      files: own.map((f) => f.path),
+      thumb: thumbOf(id, own, deps),
+      ...(linked.length > 0 && { figma: linked }),
+    }
   }
   const group = (id: string): DeliverableCard | null => (by.has(id) ? card(id, id) : null)
   return {
     phases: phases.map((p) => ({ id: p.id, name: p.name, deliverables: p.deliverables.map((d) => card(d.id, d.name)) })),
     notes: group(NOTES),
     others: group(OTHERS),
+    ...(figma && { figma: { file: figma.file, name: figma.name, importedAt: figma.importedAt } }),
   }
 }
 

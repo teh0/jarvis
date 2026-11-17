@@ -179,11 +179,13 @@ export function SidePanel({ panel, projectName, projects, onChange, onClose }: {
           <DeviceStart onStarted={(url) => onChange({ kind: 'device', url })} />
         ) : (
           <Browser
-            key={panel.kind}
+            // A webview keeps the connection it started with: another one (a Figma account's) is another webview.
+            key={`${panel.kind}:${(panel.kind === 'page' && panel.partition) || ''}`}
             url={panel.url}
             // The iPhone is Jarvis's own page of the phone, not a site: no address bar, at the panel's size.
             bare={panel.kind === 'device' && panel.phone}
             width={panel.kind === 'page' ? panel.width : undefined}
+            partition={panel.kind === 'page' ? panel.partition : undefined}
             stamp={stamp}
             ticket={`discussion:${panel.kind === 'page' ? panel.project : panel.kind}`.replace(/[^a-z0-9-]/gi, '-').slice(0, 80)}
             // A new address drops the last one's title: the page's own comes with it (a jump inside the page keeps it).

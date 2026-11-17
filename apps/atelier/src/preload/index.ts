@@ -210,6 +210,8 @@ const atelier = {
   keepAnswerImage: (data: string, mediaType: string): Promise<string | null> => ipcRenderer.invoke('answer:keepImage', data, mediaType),
   /** The Design page's index: each deliverable of `.jarvis/design/`, done or not (shared/designDeliverables.ts). */
   designIndex: (project: string): Promise<import('../shared/designDeliverables').DesignIndex> => ipcRenderer.invoke('design:index', project),
+  /** The frames the design keeps in Figma, as Figma has them now (shared/designFigma.ts); null without a Figma map. */
+  designFigma: (project: string): Promise<import('../shared/designFigma').FigmaView | null> => ipcRenderer.invoke('design:figma', project),
   /** One deliverable's canvas: its files drawn (shared/canvas.ts) to fill a view of that `aspect`, with its notes' text. */
   designCanvas: (project: string, deliverable: string, aspect?: number): Promise<import('../shared/canvas').DesignCanvas> => ipcRenderer.invoke('design:canvas', project, deliverable, aspect),
   /** A page of the canvas as a picture, drawn once per change; null when it can't be. */

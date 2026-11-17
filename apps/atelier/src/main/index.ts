@@ -83,7 +83,9 @@ import {
   clearTelegramTopics,
   shipmentsWaitingPerson,
 } from './db.js'
-import { addToken, checkToken, decrypted as decryptedFigmaToken, removeToken, sessionFigma, figmaNote } from './figmaAccounts.js'
+import { addToken, checkToken, decrypted as decryptedFigmaToken, removeToken, sessionFigma, figmaNote, fileAccess } from './figmaAccounts.js'
+import { figmaThumbResponse, readFigmaView, type FigmaFetch } from './designFigma.js'
+import { readFigmaMap } from '../shared/designFigma.js'
 import * as telegram from './telegram.js'
 import { wroteInstead } from '../shared/reply.js'
 import { electronCipher, nodeFetch, figmaPopups, displayState, signIn, signOut } from './figmaDisplay.js'
@@ -405,6 +407,8 @@ app.whenReady().then(() => {
     // atelier://design/<slug>/<path>, design-sheet/<slug>, design-snapshot/<key>: the design canvas (main/designCanvas.ts).
     if (u.hostname === 'design' || u.hostname === 'design-sheet') return designResponse(u)
     if (u.hostname === 'design-snapshot') return snapshotResponse(app.getPath('userData'), u.pathname.replace(/^\//, ''))
+    // atelier://figma-thumb/<name>: a frame of the design that lives in Figma (main/designFigma.ts).
+    if (u.hostname === 'figma-thumb') return figmaThumbResponse(app.getPath('userData'), u.pathname.replace(/^\//, ''))
     // atelier://image/<ticket>/<name>
     const segments = [u.hostname, ...u.pathname.split('/')]
       .flatMap((x) => x.split('/'))
@@ -1377,6 +1381,19 @@ app.whenReady().then(() => {
   /** The design canvas (docs/design/canvas.md): what `.jarvis/design/` holds, drawn; a page as a picture; the token sheet as a file. */
   ipcMain.handle('design:canvas', (_e, project: string, deliverable: string, aspect?: number) => readCanvas(project, String(deliverable), typeof aspect === 'number' && aspect > 0.2 && aspect < 8 ? aspect : undefined))
   ipcMain.handle('design:index', (_e, project: string) => readDesignIndex(project))
+  // The frames the project's design keeps in Figma, asked of Figma with the person's token (never sent to the screen).
+  ipcMain.handle('design:figma', async (_e, project: string) => {
+    if (!declaredProjects().some((p) => p.path === project)) return null
+    const manifest = join(project, '.jarvis', 'design', 'canvas.json')
+    const map = existsSync(manifest) ? readFigmaMap(readFileSync(manifest, 'utf8')) : null
+    if (!map) return null
+    const links = figmaFiles(project)
+    const figmaFetch: FigmaFetch = async (url, init) => {
+      const r = await fetch(url, { headers: init.headers })
+      return { status: r.status, json: () => r.json(), arrayBuffer: () => r.arrayBuffer() }
+    }
+    return readFigmaView(map, { tokenFor: (file) => fileAccess(file, links, electronCipher), fetch: figmaFetch, data: app.getPath('userData') })
+  })
   ipcMain.handle('design:snapshot', (_e, slug: string, f: Pick<CanvasFrame, 'file' | 'kind' | 'stamp' | 'width' | 'height'>) => snapshot(app.getPath('userData'), frameUrl(slug, f), f.width, f.height, f.kind === 'tokens' ? `${f.stamp}-sheet${SHEET_VERSION}` : f.stamp))
   ipcMain.handle('design:sheet', (_e, project: string, file: string) => sheetFile(project, file, app.getPath('userData')))
   ipcMain.handle('design:read', (_e, slug: string, file: string) => readDiagram(slug, file))

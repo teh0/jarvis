@@ -45,6 +45,7 @@ export default function Browser({
   onNavigate,
   onTitle,
   bare = false,
+  partition,
   width,
   stamp,
 }: {
@@ -57,6 +58,8 @@ export default function Browser({
   onTitle?: (title: string) => void
   /** a page that is a tool (the iPhone's): its page alone, no address bar */
   bare?: boolean
+  /** a web connection other than the ticket's: a Figma account's (`persist:figma-<slug>`), to open a frame signed in */
+  partition?: string
   /** the width the page is made for (a design's phone screen, 390): laid out at it, centred, zoomed out when the panel is narrower */
   width?: number
   /** changes when the page's file changes (a file on the Mac): the page is loaded again */
@@ -219,7 +222,7 @@ export default function Browser({
              neither session nor cookie. React doesn't know this Electron-only
              attribute, hence the widened object rather than redeclaring the
              type, which conflicted. */
-          {...({ partition: `persist:apercu-${ticket}` } as Record<string, string>)}
+          {...({ partition: partition ?? `persist:apercu-${ticket}` } as Record<string, string>)}
           className={cn('size-full', width && 'mx-auto', loadError && 'invisible')}
           style={width ? { width: Math.min(width, box.width || width) } : undefined}
         />}

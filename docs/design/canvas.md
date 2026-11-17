@@ -83,6 +83,40 @@ first and untitled, each sub-folder after under its name (`moodboard/world`, `mo
   folder or of a kind the canvas doesn't draw is skipped and counted on screen. A manifest that doesn't parse is said
   on screen, the folder shown meanwhile.
 
+## A design in Figma
+
+A designer's or a client's Figma file is decided work: the session maps it (`skills/design/figma.md`), never copies it.
+`canvas.json` keeps links only:
+
+```json
+{
+  "figma": {
+    "file": "Tp0FigmaUi8",
+    "name": "Tidepool — UI",
+    "frames": {
+      "logo": [{ "node": "1:10", "title": "Logo" }],
+      "screens": [{ "node": "3:20", "title": "Réserver un créneau" }, { "node": "7:1", "title": "Ailleurs", "file": "Other42" }]
+    },
+    "tokens": { "importedAt": "2026-11-17T10:12:00Z" }
+  }
+}
+```
+
+- **`frames`**: by deliverable id, its frames by node id (`12:34`; a link's `12-34` is read as such), a `file` only for
+  another file's frame. A deliverable with frames and no file here is « Dans Figma » on the index (its state `figma`,
+  counted as made); one with files here too (screens built in code from the frames) keeps its state, « Dans Figma »
+  beside it.
+- **Pictures, asked of Figma when the index draws** (`src/main/designFigma.ts`), with the token of the account the
+  project's link to that file names (Settings › Project › Figma), else any account's: `GET /v1/files/:key/nodes?ids=…
+  &depth=1` says when the file last changed and which frames are gone (« Frame introuvable »), kept a minute;
+  `GET /v1/images/:key?ids=…&scale=0.5` draws the others, kept in Jarvis's data folder (`figma-thumbs/`) by file,
+  node and the file's last change, served at `atelier://figma-thumb/<name>`. Nothing in the repo; a change of the
+  file draws them again. No token, a refused one, Figma unreachable: the frames still listed and opened, said why.
+- **A click opens the frame live** in the browser panel (`https://www.figma.com/design/<key>/?node-id=12-34`), in its
+  account's web connection (`persist:figma-<slug>`), signed in.
+- **`tokens.importedAt`**: when the session took the tokens from the file; the tokens' card says « Figma modifié depuis
+  l'import » once the file's last change is later. A new import only when the person asks it.
+
 ## `tokens.json` and `tokens.css`
 
 `tokens.json` is in the W3C Design Tokens format (DTCG 2025.10): groups; a token by its `$value`; `$type` set on it or
