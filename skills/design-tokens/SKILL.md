@@ -58,12 +58,14 @@ committed, `design: tokens`.
 
 ## 5. Into the code
 
-Before you hand back, the stack's theme is **generated** from `tokens.json` by a script in the repo (or the project's
-token tool, such as Style Dictionary), with a « generated » header, never edited by hand: a web app with Tailwind and
-shadcn — the CSS variables of `:root` and `.dark` under shadcn's names, mapped in `@theme inline`; SwiftUI — colour
-sets with their dark appearance and a `Tokens.swift`; React Native — a typed `{ light, dark }` object. The script runs
-with the project's commands. Done when the theme is regenerated from the tokens, the app builds, and it is committed,
-`design: theme from the tokens`.
+Once the app has its code, its theme is **generated** from `tokens.json` by Style Dictionary, never written by hand:
+`node <this skill's folder>/generator/tokens.mjs init <project> --<output> <path>…` (run, never read) copies the
+generator into `tool/tokens/`, writes its `config.json` and generates. Outputs, each where the architecture puts the
+theme: `--dart` (Flutter), `--swift` with `--colorsets` (SwiftUI: an asset catalog folder), `--kotlin` (Compose, under
+`java/` or `kotlin/`), `--css` (a web app with shadcn and Tailwind). The app reads it from its entry point, the
+starter's theme removed; a value it lacks goes into `tokens.json`, then `node tool/tokens/tokens.mjs`. No code yet:
+say it is for after the scaffold. Done when `node tool/tokens/tokens.mjs --check` passes, the app builds with the
+project's commands, and it is committed, `design: theme from the tokens`.
 
 ## Handing back
 
