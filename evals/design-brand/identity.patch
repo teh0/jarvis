@@ -1,0 +1,708 @@
+Subject: design: la direction, le logo et les tokens validés
+diff --git a/.jarvis/design/canvas.json b/.jarvis/design/canvas.json
+new file mode 100644
+index 0000000..9764ea1
+--- /dev/null
++++ b/.jarvis/design/canvas.json
+@@ -0,0 +1,10 @@
++{
++  "sections": [
++    { "title": "Le logo", "deliverable": "logo", "frames": [{ "file": "logo/logo.html", "title": "Le logo et ses règles" }] },
++    { "title": "Fondations", "deliverable": "tokens", "frames": [{ "file": "tokens.json", "title": "Tokens" }] }
++  ],
++  "deliverables": {
++    "moodboard": { "status": "skipped", "why": "Fait en discussion, pas gardé en planche" },
++    "directions": { "status": "skipped", "why": "Choisie en discussion : « Liste papier », écrite dans design.md" }
++  }
++}
+diff --git a/.jarvis/design/design.md b/.jarvis/design/design.md
+new file mode 100644
+index 0000000..fa7cfb5
+--- /dev/null
++++ b/.jarvis/design/design.md
+@@ -0,0 +1,29 @@
++# Le design de Coche
++
++## Le ressenti
++
++Une liste papier qu'on coche d'un trait : nette, rapide, calme. Rien qui gamifie : ni badge, ni confetti, ni mascotte.
++Décidé par la personne au moodboard (« le carnet qu'on garde dans la poche, pas un jeu »).
++
++## La direction
++
++« Liste papier », choisie parmi trois en discussion : fond papier blanc, encre presque noire, un seul
++bleu stylo pour l'action et la coche, le jaune surligneur seulement derrière la date du jour, le rouge pour le
++retard. Schibsted Grotesk pour les titres et la date du jour, Inter pour le reste. Choisie par la personne : « c'est
++le carnet ».
++
++## Le logo
++
++La case cochée d'un trait qui déborde, `coche` en minuscules en Schibsted Grotesk 700 (`logo/logo.svg`,
++`logo/logo.html`). Choisi par la personne parmi trois pistes.
++
++## Les tokens
++
++`tokens.json`, tirés de la direction ; contrastes AA vérifiés dans les deux modes ; thème du code généré
++(`theme/colors.ts`). Validés par la personne.
++
++## Set aside
++
++- La piste « Agenda » (serif, crème) : trop proche du style des carnets de luxe, pas de Coche.
++- La piste « Néon » (sombre, vert vif) : le côté app de productivité gamifiée, refusé.
++- Le moodboard : fait en discussion, pas gardé en planche.
+diff --git a/.jarvis/design/logo/logo.html b/.jarvis/design/logo/logo.html
+new file mode 100644
+index 0000000..7175f25
+--- /dev/null
++++ b/.jarvis/design/logo/logo.html
+@@ -0,0 +1,50 @@
++<!doctype html>
++<html lang="fr">
++<head>
++<meta charset="utf-8">
++<meta name="viewport" content="width=1600, height=1000">
++<title>Logo — Coche</title>
++<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@700&display=swap">
++<link rel="stylesheet" href="../tokens.css">
++<style>
++:root { --board-ink: #0b0b0b; --board-grey: #6e6e6e; --board-rule: #e3e3e3; --board-sans: "Helvetica Neue", Helvetica, Arial, sans-serif; --board-mono: ui-monospace, "SF Mono", Menlo, monospace; }
++* { margin: 0; padding: 0; box-sizing: border-box; }
++html, body { width: 1600px; height: 1000px; overflow: hidden; }
++body { background: #fff; color: var(--board-ink); font: 400 12px/1.35 var(--board-sans); padding: 32px 40px; display: grid; grid-template-rows: auto auto 1fr; row-gap: 28px; }
++header { display: flex; justify-content: space-between; border-bottom: 1px solid var(--board-ink); padding-bottom: 10px; }
++.num { font-family: var(--board-mono); font-size: 11px; }
++.lockup { display: inline-flex; align-items: center; gap: calc(var(--s) * .22); color: var(--color-foreground); }
++.lockup svg { width: var(--s); height: var(--s); }
++.lockup b { font: 700 calc(var(--s) * .9)/0.8 var(--font-display); letter-spacing: -0.02em; }
++.hero { display: flex; gap: 64px; align-items: center; }
++.hero p { font-size: 15px; max-width: 520px; }
++.grounds { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
++.pane { height: 220px; display: grid; place-items: center; }
++figcaption { margin-top: 8px; color: var(--board-grey); }
++.rules { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 24px; }
++.icon { width: 120px; height: 120px; border-radius: 27px; background: var(--color-primary); color: var(--color-primary-foreground); display: grid; place-items: center; }
++.icon svg { width: 72px; height: 72px; }
++</style>
++</head>
++<body>
++<svg width="0" height="0" style="position:absolute"><symbol id="mark" viewBox="0 0 96 96"><g fill="currentColor"><path d="M8 24h48v8H16v48h48V56h8v32H8z"/><path d="M22 54l10-10 12 12 38-38 10 10-48 48z"/></g></symbol></svg>
++<header><div><b>Coche</b> <span>une liste de tâches sur iPhone</span></div><div>Le logo et ses règles</div><div class="num">Validé le 12.11.2026</div></header>
++<section class="hero">
++  <div class="lockup" style="--s: 176px"><svg><use href="#mark"/></svg><b>coche</b></div>
++  <p>Une case cochée d'un trait qui en déborde : on coche comme sur papier, d'un seul geste. Schibsted Grotesk 700, en minuscules. Zone de protection : la largeur du trait de la case (8 unités de la grille) tout autour.</p>
++</section>
++<section>
++  <div class="grounds">
++    <figure><div class="pane" style="box-shadow: inset 0 0 0 1px var(--board-rule)"><div class="lockup" style="--s: 64px"><svg><use href="#mark"/></svg><b>coche</b></div></div><figcaption><span class="num">A</span> Encre sur papier : l'usage premier</figcaption></figure>
++    <figure><div class="pane" style="background: #111110"><div class="lockup" style="--s: 64px; color: #fff"><svg><use href="#mark"/></svg><b>coche</b></div></div><figcaption><span class="num">B</span> Papier sur encre : le mode sombre</figcaption></figure>
++    <figure><div class="pane" style="background: var(--color-primary)"><div class="lockup" style="--s: 64px; color: #fff"><svg><use href="#mark"/></svg><b>coche</b></div></div><figcaption><span class="num">C</span> Papier sur bleu stylo : l'icône, le store</figcaption></figure>
++    <figure><div class="pane" style="background: var(--color-accent)"><div class="lockup" style="--s: 64px; color: #111110"><svg><use href="#mark"/></svg><b>coche</b></div></div><figcaption><span class="num">D</span> Jamais sur le surligneur : le jaune reste au fond d'une date</figcaption></figure>
++  </div>
++  <div class="rules">
++    <div><div class="icon"><svg><use href="#mark"/></svg></div><figcaption>L'icône : la case seule, papier sur bleu stylo ; iOS 1024 source, 60 / 40 / 29 / 20 pt ; sombre et teinté suivent le système.</figcaption></div>
++    <div><figcaption><b>Tailles minimales.</b> Le logo complet : 72 px de large à l'écran, 18 mm imprimé. La case seule : 16 px.</figcaption></div>
++    <div><figcaption><b>Ce qu'on ne fait pas.</b> Étirer, recolorer la case et le nom de deux couleurs, ajouter une ombre, poser sur une photo chargée, remplacer le trait par une coche d'emoji, tourner la case.</figcaption></div>
++  </div>
++</section>
++</body>
++</html>
+diff --git a/.jarvis/design/logo/logo.svg b/.jarvis/design/logo/logo.svg
+new file mode 100644
+index 0000000..06a8c92
+--- /dev/null
++++ b/.jarvis/design/logo/logo.svg
+@@ -0,0 +1,8 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
++  <!-- The mark: a box ticked by a stroke that runs out of it — ticked as on paper, in one gesture. Grid of 8.
++       One colour (currentColor); the app icon sets it on its ground. -->
++  <g fill="currentColor">
++    <path d="M8 24h48v8H16v48h48V56h8v32H8z"/>
++    <path d="M22 54l10-10 12 12 38-38 10 10-48 48z"/>
++  </g>
++</svg>
+diff --git a/.jarvis/design/tokens.css b/.jarvis/design/tokens.css
+new file mode 100644
+index 0000000..52eaf70
+--- /dev/null
++++ b/.jarvis/design/tokens.css
+@@ -0,0 +1,121 @@
++/* Generated from tokens.json (DTCG). */
++:root {
++  --palette-encre-50: #f5f5f4;
++  --palette-encre-100: #ebebea;
++  --palette-encre-200: #d6d6d4;
++  --palette-encre-300: #b8b8b5;
++  --palette-encre-400: #8f8f8b;
++  --palette-encre-500: #6d6d69;
++  --palette-encre-600: #52524f;
++  --palette-encre-700: #3d3d3a;
++  --palette-encre-800: #292927;
++  --palette-encre-900: #1a1a19;
++  --palette-encre-950: #111110;
++  --palette-surligneur-300: #fff08a;
++  --palette-surligneur-400: #ffe14d;
++  --palette-surligneur-500: #f2cc00;
++  --palette-surligneur-700: #7a6600;
++  --palette-rouge-500: #d93025;
++  --palette-rouge-600: #b3261e;
++  --palette-stylo-300: #9db4f5;
++  --palette-stylo-500: #1f4fd8;
++  --palette-stylo-700: #163a9e;
++  --palette-vert-500: #1e8e4f;
++  --palette-papier: #ffffff;
++  --color-background: var(--palette-papier);
++  --color-foreground: var(--palette-encre-950);
++  --color-card: var(--palette-encre-50);
++  --color-card-foreground: var(--palette-encre-950);
++  --color-muted: var(--palette-encre-100);
++  --color-muted-foreground: var(--palette-encre-600);
++  --color-primary: var(--palette-stylo-500);
++  --color-primary-foreground: var(--palette-papier);
++  --color-secondary: var(--palette-encre-950);
++  --color-secondary-foreground: var(--palette-papier);
++  --color-accent: var(--palette-surligneur-400);
++  --color-accent-foreground: var(--palette-encre-950);
++  --color-destructive: var(--palette-rouge-500);
++  --color-destructive-foreground: var(--palette-papier);
++  --color-success: var(--palette-vert-500);
++  --color-success-foreground: var(--palette-papier);
++  --color-warning: var(--palette-surligneur-500);
++  --color-warning-foreground: var(--palette-encre-950);
++  --color-border: var(--palette-encre-200);
++  --color-input: var(--palette-encre-300);
++  --color-ring: var(--palette-stylo-500);
++  --font-display: "Schibsted Grotesk", "Helvetica Neue", Arial, sans-serif;
++  --font-body: Inter, "Helvetica Neue", Arial, sans-serif;
++  --font-mono: "JetBrains Mono", ui-monospace, monospace;
++  --text-display-font-family: var(--font-display);
++  --text-display-font-size: 56px;
++  --text-display-font-weight: 700;
++  --text-display-line-height: 0.95;
++  --text-display-letter-spacing: -0.01em;
++  --text-title-font-family: var(--font-display);
++  --text-title-font-size: 30px;
++  --text-title-font-weight: 700;
++  --text-title-line-height: 1.05;
++  --text-title-letter-spacing: 0em;
++  --text-heading-font-family: var(--font-body);
++  --text-heading-font-size: 18px;
++  --text-heading-font-weight: 600;
++  --text-heading-line-height: 1.25;
++  --text-heading-letter-spacing: -0.005em;
++  --text-body-font-family: var(--font-body);
++  --text-body-font-size: 16px;
++  --text-body-font-weight: 400;
++  --text-body-line-height: 1.45;
++  --text-body-letter-spacing: 0em;
++  --text-label-font-family: var(--font-body);
++  --text-label-font-size: 14px;
++  --text-label-font-weight: 600;
++  --text-label-line-height: 1.2;
++  --text-label-letter-spacing: 0.01em;
++  --text-caption-font-family: var(--font-body);
++  --text-caption-font-size: 12px;
++  --text-caption-font-weight: 500;
++  --text-caption-line-height: 1.35;
++  --text-caption-letter-spacing: 0.01em;
++  --space-1: 4px;
++  --space-2: 8px;
++  --space-3: 12px;
++  --space-4: 16px;
++  --space-5: 20px;
++  --space-6: 24px;
++  --space-8: 32px;
++  --space-10: 40px;
++  --space-12: 48px;
++  --space-16: 64px;
++  --radius-none: 0px;
++  --radius-sm: 2px;
++  --radius-md: 4px;
++  --radius-lg: 8px;
++  --radius-pill: 999px;
++  --shadow-sm: 0px 1px 2px 0px #0d0e1014;
++  --shadow-md: 0px 8px 24px -8px #0d0e1038;
++  --shadow-overlay: 0px 24px 48px -12px #0d0e1059;
++  --duration-fast: 120ms;
++  --duration-base: 200ms;
++  --duration-slow: 320ms;
++  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
++  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
++}
++
++[data-mode="dark"] {
++  --color-background: var(--palette-encre-950);
++  --color-foreground: var(--palette-papier);
++  --color-card: var(--palette-encre-900);
++  --color-card-foreground: var(--palette-papier);
++  --color-muted: var(--palette-encre-800);
++  --color-muted-foreground: var(--palette-encre-400);
++  --color-primary: var(--palette-stylo-300);
++  --color-primary-foreground: var(--palette-encre-950);
++  --color-secondary: var(--palette-papier);
++  --color-secondary-foreground: var(--palette-encre-950);
++  --color-accent: var(--palette-surligneur-400);
++  --color-accent-foreground: var(--palette-encre-950);
++  --color-destructive: var(--palette-rouge-500);
++  --color-border: var(--palette-encre-800);
++  --color-input: var(--palette-encre-700);
++  --color-ring: var(--palette-stylo-300);
++}
+diff --git a/.jarvis/design/tokens.json b/.jarvis/design/tokens.json
+new file mode 100644
+index 0000000..3e6ff12
+--- /dev/null
++++ b/.jarvis/design/tokens.json
+@@ -0,0 +1,439 @@
++{
++  "$description": "Coche's tokens, from the chosen direction « Liste papier » (directions/liste-papier/). Raw palette first, then roles; dark mode in $extensions.mode.",
++  "palette": {
++    "$type": "color",
++    "encre": {
++      "50": {
++        "$value": "#f5f5f4"
++      },
++      "100": {
++        "$value": "#ebebea"
++      },
++      "200": {
++        "$value": "#d6d6d4"
++      },
++      "300": {
++        "$value": "#b8b8b5"
++      },
++      "400": {
++        "$value": "#8f8f8b"
++      },
++      "500": {
++        "$value": "#6d6d69"
++      },
++      "600": {
++        "$value": "#52524f"
++      },
++      "700": {
++        "$value": "#3d3d3a"
++      },
++      "800": {
++        "$value": "#292927"
++      },
++      "900": {
++        "$value": "#1a1a19"
++      },
++      "950": {
++        "$value": "#111110"
++      }
++    },
++    "surligneur": {
++      "300": {
++        "$value": "#fff08a"
++      },
++      "400": {
++        "$value": "#ffe14d"
++      },
++      "500": {
++        "$value": "#f2cc00"
++      },
++      "700": {
++        "$value": "#7a6600"
++      }
++    },
++    "rouge": {
++      "500": {
++        "$value": "#d93025"
++      },
++      "600": {
++        "$value": "#b3261e"
++      }
++    },
++    "stylo": {
++      "300": {
++        "$value": "#9db4f5"
++      },
++      "500": {
++        "$value": "#1f4fd8"
++      },
++      "700": {
++        "$value": "#163a9e"
++      }
++    },
++    "vert": {
++      "500": {
++        "$value": "#1e8e4f"
++      }
++    },
++    "papier": {
++      "$value": "#ffffff"
++    }
++  },
++  "color": {
++    "$type": "color",
++    "background": {
++      "$value": "{palette.papier}",
++      "$description": "The page.",
++      "$extensions": {
++        "mode": {
++          "dark": "{palette.encre.950}"
++        }
++      }
++    },
++    "foreground": {
++      "$value": "{palette.encre.950}",
++      "$description": "Text on the page.",
++      "$extensions": {
++        "mode": {
++          "dark": "{palette.papier}"
++        }
++      }
++    },
++    "card": {
++      "$value": "{palette.encre.50}",
++      "$description": "A raised surface: a list, the add sheet.",
++      "$extensions": {
++        "mode": {
++          "dark": "{palette.encre.900}"
++        }
++      }
++    },
++    "card-foreground": {
++      "$value": "{palette.encre.950}",
++      "$extensions": {
++        "mode": {
++          "dark": "{palette.papier}"
++        }
++      }
++    },
++    "muted": {
++      "$value": "{palette.encre.100}",
++      "$description": "Quiet fills: a disabled field, a track.",
++      "$extensions": {
++        "mode": {
++          "dark": "{palette.encre.800}"
++        }
++      }
++    },
++    "muted-foreground": {
++      "$value": "{palette.encre.600}",
++      "$description": "Secondary text: a list's name, the hour under a task.",
++      "$extensions": {
++        "mode": {
++          "dark": "{palette.encre.400}"
++        }
++      }
++    },
++    "primary": {
++      "$value": "{palette.stylo.500}",
++      "$description": "The one action of a screen and the tick: the ballpoint blue.",
++      "$extensions": {
++        "mode": {
++          "dark": "{palette.stylo.300}"
++        }
++      }
++    },
++    "primary-foreground": {
++      "$value": "{palette.papier}",
++      "$extensions": {
++        "mode": {
++          "dark": "{palette.encre.950}"
++        }
++      }
++    },
++    "secondary": {
++      "$value": "{palette.encre.950}",
++      "$description": "The second action, solid.",
++      "$extensions": {
++        "mode": {
++          "dark": "{palette.papier}"
++        }
++      }
++    },
++    "secondary-foreground": {
++      "$value": "{palette.papier}",
++      "$extensions": {
++        "mode": {
++          "dark": "{palette.encre.950}"
++        }
++      }
++    },
++    "accent": {
++      "$value": "{palette.surligneur.400}",
++      "$description": "Today's highlight behind a date, never text, never a button: the highlighter yellow.",
++      "$extensions": {
++        "mode": {
++          "dark": "{palette.surligneur.400}"
++        }
++      }
++    },
++    "accent-foreground": {
++      "$value": "{palette.encre.950}",
++      "$extensions": {
++        "mode": {
++          "dark": "{palette.encre.950}"
++        }
++      }
++    },
++    "destructive": {
++      "$value": "{palette.rouge.500}",
++      "$description": "Late, delete.",
++      "$extensions": {
++        "mode": {
++          "dark": "{palette.rouge.500}"
++        }
++      }
++    },
++    "destructive-foreground": {
++      "$value": "{palette.papier}"
++    },
++    "success": {
++      "$value": "{palette.vert.500}",
++      "$description": "Done."
++    },
++    "success-foreground": {
++      "$value": "{palette.papier}"
++    },
++    "warning": {
++      "$value": "{palette.surligneur.500}",
++      "$description": "Due soon."
++    },
++    "warning-foreground": {
++      "$value": "{palette.encre.950}"
++    },
++    "border": {
++      "$value": "{palette.encre.200}",
++      "$description": "Hairlines between rows.",
++      "$extensions": {
++        "mode": {
++          "dark": "{palette.encre.800}"
++        }
++      }
++    },
++    "input": {
++      "$value": "{palette.encre.300}",
++      "$description": "A field's edge.",
++      "$extensions": {
++        "mode": {
++          "dark": "{palette.encre.700}"
++        }
++      }
++    },
++    "ring": {
++      "$value": "{palette.stylo.500}",
++      "$description": "Focus.",
++      "$extensions": {
++        "mode": {
++          "dark": "{palette.stylo.300}"
++        }
++      }
++    }
++  },
++  "font": {
++    "$type": "fontFamily",
++    "display": {
++      "$value": [
++        "Schibsted Grotesk",
++        "Helvetica Neue",
++        "Arial",
++        "sans-serif"
++      ],
++      "$description": "The wordmark, titles, today's date."
++    },
++    "body": {
++      "$value": [
++        "Inter",
++        "Helvetica Neue",
++        "Arial",
++        "sans-serif"
++      ]
++    },
++    "mono": {
++      "$value": [
++        "JetBrains Mono",
++        "ui-monospace",
++        "monospace"
++      ],
++      "$description": "Never on screen; code only."
++    }
++  },
++  "text": {
++    "$type": "typography",
++    "display": {
++      "$value": {
++        "fontFamily": "{font.display}",
++        "fontSize": "56px",
++        "fontWeight": 700,
++        "lineHeight": 0.95,
++        "letterSpacing": "-0.01em"
++      }
++    },
++    "title": {
++      "$value": {
++        "fontFamily": "{font.display}",
++        "fontSize": "30px",
++        "fontWeight": 700,
++        "lineHeight": 1.05,
++        "letterSpacing": "0em"
++      }
++    },
++    "heading": {
++      "$value": {
++        "fontFamily": "{font.body}",
++        "fontSize": "18px",
++        "fontWeight": 600,
++        "lineHeight": 1.25,
++        "letterSpacing": "-0.005em"
++      }
++    },
++    "body": {
++      "$value": {
++        "fontFamily": "{font.body}",
++        "fontSize": "16px",
++        "fontWeight": 400,
++        "lineHeight": 1.45,
++        "letterSpacing": "0em"
++      }
++    },
++    "label": {
++      "$value": {
++        "fontFamily": "{font.body}",
++        "fontSize": "14px",
++        "fontWeight": 600,
++        "lineHeight": 1.2,
++        "letterSpacing": "0.01em"
++      }
++    },
++    "caption": {
++      "$value": {
++        "fontFamily": "{font.body}",
++        "fontSize": "12px",
++        "fontWeight": 500,
++        "lineHeight": 1.35,
++        "letterSpacing": "0.01em"
++      }
++    }
++  },
++  "space": {
++    "$type": "dimension",
++    "1": {
++      "$value": "4px"
++    },
++    "2": {
++      "$value": "8px"
++    },
++    "3": {
++      "$value": "12px"
++    },
++    "4": {
++      "$value": "16px"
++    },
++    "5": {
++      "$value": "20px"
++    },
++    "6": {
++      "$value": "24px"
++    },
++    "8": {
++      "$value": "32px"
++    },
++    "10": {
++      "$value": "40px"
++    },
++    "12": {
++      "$value": "48px"
++    },
++    "16": {
++      "$value": "64px"
++    }
++  },
++  "radius": {
++    "$type": "dimension",
++    "none": {
++      "$value": "0px"
++    },
++    "sm": {
++      "$value": "2px"
++    },
++    "md": {
++      "$value": "4px"
++    },
++    "lg": {
++      "$value": "8px"
++    },
++    "pill": {
++      "$value": "999px"
++    }
++  },
++  "shadow": {
++    "$type": "shadow",
++    "sm": {
++      "$value": {
++        "offsetX": "0px",
++        "offsetY": "1px",
++        "blur": "2px",
++        "spread": "0px",
++        "color": "#0d0e1014"
++      }
++    },
++    "md": {
++      "$value": {
++        "offsetX": "0px",
++        "offsetY": "8px",
++        "blur": "24px",
++        "spread": "-8px",
++        "color": "#0d0e1038"
++      }
++    },
++    "overlay": {
++      "$value": {
++        "offsetX": "0px",
++        "offsetY": "24px",
++        "blur": "48px",
++        "spread": "-12px",
++        "color": "#0d0e1059"
++      }
++    }
++  },
++  "duration": {
++    "$type": "duration",
++    "fast": {
++      "$value": "120ms"
++    },
++    "base": {
++      "$value": "200ms"
++    },
++    "slow": {
++      "$value": "320ms"
++    }
++  },
++  "ease": {
++    "$type": "cubicBezier",
++    "standard": {
++      "$value": [
++        0.2,
++        0,
++        0,
++        1
++      ]
++    },
++    "exit": {
++      "$value": [
++        0.4,
++        0,
++        1,
++        1
++      ]
++    }
++  }
++}
+\ No newline at end of file
+diff --git a/theme/colors.ts b/theme/colors.ts
+index 1cf4521..5a20d03 100644
+--- a/theme/colors.ts
++++ b/theme/colors.ts
+@@ -1,5 +1,5 @@
+-// The starter's neutral theme: replaced once the design is set.
++// Generated from .jarvis/design/tokens.json — do not edit by hand.
+ export const colors = {
+-  light: { background: '#ffffff', text: '#11181c', tint: '#0a7ea4' },
+-  dark: { background: '#151718', text: '#ecedee', tint: '#ffffff' },
++  light: { background: '#ffffff', text: '#111110', tint: '#1f4fd8', muted: '#52524f', late: '#d93025', today: '#ffe14d' },
++  dark: { background: '#111110', text: '#ffffff', tint: '#9db4f5', muted: '#8f8f8b', late: '#d93025', today: '#ffe14d' },
+ }

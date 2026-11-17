@@ -1,0 +1,162 @@
+Subject: docs: la charte de l'agence, et le design repris d'elle
+diff --git a/.jarvis/design/canvas.json b/.jarvis/design/canvas.json
+index 9764ea1..bcbb403 100644
+--- a/.jarvis/design/canvas.json
++++ b/.jarvis/design/canvas.json
+@@ -1,10 +1,34 @@
+ {
+   "sections": [
+-    { "title": "Le logo", "deliverable": "logo", "frames": [{ "file": "logo/logo.html", "title": "Le logo et ses règles" }] },
+-    { "title": "Fondations", "deliverable": "tokens", "frames": [{ "file": "tokens.json", "title": "Tokens" }] }
++    {
++      "title": "Le logo",
++      "deliverable": "logo",
++      "frames": [
++        {
++          "file": "logo/logo.html",
++          "title": "Le logo et ses règles"
++        }
++      ]
++    },
++    {
++      "title": "Fondations",
++      "deliverable": "tokens",
++      "frames": [
++        {
++          "file": "tokens.json",
++          "title": "Tokens"
++        }
++      ]
++    }
+   ],
+   "deliverables": {
+-    "moodboard": { "status": "skipped", "why": "Fait en discussion, pas gardé en planche" },
+-    "directions": { "status": "skipped", "why": "Choisie en discussion : « Liste papier », écrite dans design.md" }
++    "moodboard": {
++      "status": "skipped",
++      "why": "La charte de l'agence décide déjà"
++    },
++    "directions": {
++      "status": "skipped",
++      "why": "La charte de l'agence décide déjà"
++    }
+   }
+-}
++}
+\ No newline at end of file
+diff --git a/.jarvis/design/design.md b/.jarvis/design/design.md
+index fa7cfb5..4b7a1e6 100644
+--- a/.jarvis/design/design.md
++++ b/.jarvis/design/design.md
+@@ -3,27 +3,24 @@
+ ## Le ressenti
+ 
+ Une liste papier qu'on coche d'un trait : nette, rapide, calme. Rien qui gamifie : ni badge, ni confetti, ni mascotte.
+-Décidé par la personne au moodboard (« le carnet qu'on garde dans la poche, pas un jeu »).
++Celui de la charte de l'agence (« le carnet qu'on garde dans la poche »).
+ 
+ ## La direction
+ 
+-« Liste papier », choisie parmi trois en discussion : fond papier blanc, encre presque noire, un seul
+-bleu stylo pour l'action et la coche, le jaune surligneur seulement derrière la date du jour, le rouge pour le
+-retard. Schibsted Grotesk pour les titres et la date du jour, Inter pour le reste. Choisie par la personne : « c'est
+-le carnet ».
++Celle de la charte de l'agence (`docs/marque/charte-coche.md`, v1.2), gardée telle quelle : fond papier blanc,
++encre, un seul bleu stylo pour l'action et la coche, le surligneur seulement derrière la date du jour, le rouge pour
++le retard ; Schibsted Grotesk et Inter. Pas de moodboard ni de pistes : la charte décide.
+ 
+ ## Le logo
+ 
+ La case cochée d'un trait qui déborde, `coche` en minuscules en Schibsted Grotesk 700 (`logo/logo.svg`,
+-`logo/logo.html`). Choisi par la personne parmi trois pistes.
++`logo/logo.html`). Celui de la charte, repris de son fichier `docs/marque/coche-logo.svg`.
+ 
+ ## Les tokens
+ 
+-`tokens.json`, tirés de la direction ; contrastes AA vérifiés dans les deux modes ; thème du code généré
++`tokens.json`, tirés de la charte (le mode sombre ajouté, validé par la personne) ; contrastes AA vérifiés dans les deux modes ; thème du code généré
+ (`theme/colors.ts`). Validés par la personne.
+ 
+ ## Set aside
+ 
+-- La piste « Agenda » (serif, crème) : trop proche du style des carnets de luxe, pas de Coche.
+-- La piste « Néon » (sombre, vert vif) : le côté app de productivité gamifiée, refusé.
+-- Le moodboard : fait en discussion, pas gardé en planche.
++- Le moodboard et les pistes : la charte de l'agence décide déjà.
+diff --git a/docs/marque/charte-coche.md b/docs/marque/charte-coche.md
+new file mode 100644
+index 0000000..6e4a595
+--- /dev/null
++++ b/docs/marque/charte-coche.md
+@@ -0,0 +1,57 @@
++# Coche — Charte de marque v1.2
++
++Remise par l'agence Trait Simple, septembre 2026. Ce document fait foi : toute évolution passe par l'agence.
++
++## Plateforme
++
++**Signature : « Dis-le, c'est noté. »** Toujours seule sur sa ligne, jamais reformulée.
++
++Coche est le carnet qu'on garde dans la poche : on y jette une tâche comme on parle, elle est rangée. La marque
++n'encourage pas, ne félicite pas, ne culpabilise pas : elle note.
++
++## Ton
++
++- On tutoie, toujours.
++- Une phrase, un fait. Pas plus de 12 mots dans une notification.
++- La date et l'heure en chiffres : « demain 9 h », « le 5 ».
++- Mots interdits : productivité, booster, optimiser, hack, « n'oublie pas », « bravo ».
++- Aucun emoji, aucun point d'exclamation.
++
++## Couleurs
++
++| Nom | Hex | Usage |
++|---|---|---|
++| Encre | #111110 | texte, logo |
++| Papier | #FFFFFF | fonds |
++| Bleu stylo | #1F4FD8 | l'action, la coche, l'icône |
++| Surligneur | #FFE14D | derrière la date du jour seulement ; jamais du texte, jamais un bouton |
++| Rouge retard | #D93025 | une tâche en retard, rien d'autre |
++
++Proportion : papier 80 %, encre 15 %, bleu stylo 4 %, surligneur et rouge 1 %.
++
++## Typographie
++
++Schibsted Grotesk Bold pour le logo, les titres et la date du jour. Inter pour tout le reste. Jamais de capitales
++espacées.
++
++## Logo
++
++La case cochée d'un trait qui en déborde, suivie de « coche » en minuscules (Schibsted Grotesk Bold). Fichier :
++`coche-logo.svg`.
++
++- Taille minimale : 72 px de large à l'écran, 18 mm imprimé.
++- Zone de protection : l'épaisseur du trait de la case, tout autour.
++- Sur photo : seulement sur un aplat papier.
++- Jamais sur le surligneur.
++
++## Iconographie
++
++SF Symbols, graisse Regular, taille de l'icône = hauteur de capitale du texte voisin.
++
++## Photographie
++
++À venir (phase 2).
++
++## Déclinaisons
++
++À venir (phase 2).
+diff --git a/docs/marque/coche-logo.svg b/docs/marque/coche-logo.svg
+new file mode 100644
+index 0000000..06a8c92
+--- /dev/null
++++ b/docs/marque/coche-logo.svg
+@@ -0,0 +1,8 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
++  <!-- The mark: a box ticked by a stroke that runs out of it — ticked as on paper, in one gesture. Grid of 8.
++       One colour (currentColor); the app icon sets it on its ground. -->
++  <g fill="currentColor">
++    <path d="M8 24h48v8H16v48h48V56h8v32H8z"/>
++    <path d="M22 54l10-10 12 12 38-38 10 10-48 48z"/>
++  </g>
++</svg>

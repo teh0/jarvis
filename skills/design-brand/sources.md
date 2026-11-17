@@ -1,32 +1,9 @@
-# Templates of the deliverables without a skill yet
+# Where the template comes from
 
-The templates of `deliverables.yaml`'s deliverables whose `design-<id>` skill doesn't exist yet, one folder each,
-filled with the fictional example of every design template (Halte, a mountain-hut booking app). Copied into
-`.jarvis/design/<deliverable>/`, every slot (an HTML comment) filled, the example replaced entirely. Read
-`common.md` first: the chrome, the tokens linked, the AI look.
+Part of `design-brand`: read when the person asks why the guide is laid out as it is, or to credit the example's
+images. What brand guides by professionals do, what the template takes from each, and the example's sources.
 
-## brand/ — the brand guide (charte graphique)
-
-Nine pages of 1600 × 1000, numbered in reading order, sharing `brand.css` (the neutral chrome, the page grid, the
-lockup and the signpost tag). Each page links `tokens.css` (`../tokens.css` in the project) and reads every colour,
-face and size from it; values shown on the page (hex, contrast, type measures) are printed from it by script.
-
-| Page | Holds |
-|---|---|
-| `01-couverture` | the lockup, the title, the contents, the version and who validated it, the photograph that says the brand |
-| `02-idee-et-voix` | the idea in ≤ 8 words, three traits « X, pas Y », « on écrit / on n'écrit pas » on real moments, writing rules |
-| `03-logo` | the two main uses, the five rules everyone needs, the logo's own board embedded live (`../logo/logo.html`): never redrawn |
-| `04-couleur` | the colours in their proportion, their token roles, text-on-ground pairs with computed contrast, the forbidden ones crossed |
-| `05-typographie` | the faces, the six text styles of the tokens with real words, the brand's typographic signature |
-| `06-photographie` | five « oui » photographs and three « non », each named; rules on subject, people, light, room for type |
-| `07-icones-panneau-grille` | the icon set and its stroke, the one graphic device with its construction, the key screen with its grid laid over |
-| `08-sur-le-telephone` | home screen (icon among the category's real apps, widget), store page, a notification in the voice |
-| `09-dans-le-monde` | the print piece the brand needs most (here the trailhead poster), social posts, the key e-mail, a small piece |
-
-A page per subject the brand has: drop one it doesn't (no widget, no print), never leave it empty; add an
-applications page when the brand prints a lot. Images in `brand/images/`, each from the research.
-
-**What the pros do, and what we take**
+## What the pros do, and what we take
 
 - **One subject per spread, rules beside the proof.** NASA's *Graphics Standards Manual* (Danne & Blackburn,
   1975; [Wikimedia scan](https://commons.wikimedia.org/wiki/File:NASA_Graphics_Standards_Manual.pdf)): a small
@@ -55,7 +32,9 @@ applications page when the brand prints a lot. Images in `brand/images/`, each f
 - **The logo once.** Guides repeat the logo rules; here the logo has its board. Taken: five rules and the board
   embedded, so it stays one source.
 
-Example images: `refuge-crete`, `frontale`, `panneau`, `refuge-tel-quel` (Unsplash, the moodboard's);
+## The example's images
+
+In `templates/images/`: `refuge-crete`, `frontale`, `panneau`, `refuge-tel-quel` (Unsplash, the moodboard's);
 `dortoir` ([Alpenverein Austria](https://commons.wikimedia.org/wiki/File:STH_Matratzenlager_(c)_Alpenverein_Austria.jpg)),
 `salle` ([Tölzer Hütte](https://commons.wikimedia.org/wiki/File:Gaststube_T%C3%B6lzer_H%C3%BCtte_(2).jpg)),
 `non-saut` ([Jump of happiness](https://commons.wikimedia.org/wiki/File:Jump_of_happiness.jpg)),
