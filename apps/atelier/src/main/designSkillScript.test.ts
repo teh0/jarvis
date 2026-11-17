@@ -49,6 +49,27 @@ describe('the design skill’s script', () => {
     ])
   })
 
+  it('takes a gallery entry’s capture as not taken yet, and names an entry it could not open', async () => {
+    const project = mkdtempSync(join(tmpdir(), 'design-script-'))
+    const dir = join(project, '.jarvis', 'design')
+    mkdirSync(join(dir, 'screens'), { recursive: true })
+    writeFileSync(join(dir, 'screens', '1-0-aujourdhui.md'), '# 1.0')
+    const frames = [
+      'screens/1-0-aujourdhui.md',
+      { file: 'screens/captures/1-0-aujourdhui-vide.png', entry: 'screens/1-0-aujourdhui/vide' },
+      { file: 'screens/captures/x.png', entry: 'Screens/Today' },
+      { file: 'screens/captures/y.jpg', entry: 'screens/1-0-aujourdhui/erreur' },
+    ]
+    const gallery = { build: 'flutter build ios --simulator --debug -t lib/main_gallery.dart', app: 'build/ios/iphonesimulator/Runner.app', bundle: 'com.example.coche' }
+    writeFileSync(join(dir, 'canvas.json'), JSON.stringify({ gallery, sections: [{ title: '1.0', deliverable: 'screens', frames }] }))
+    expect(await (await load()).check(project)).toEqual([
+      "canvas.json: screens/captures/x.png's entry « Screens/Today » is not <folder>/<component>/<state> in lowercase slugs",
+      "canvas.json: screens/captures/y.jpg, an entry's capture, is not a .png",
+    ])
+    writeFileSync(join(dir, 'canvas.json'), JSON.stringify({ sections: [{ title: '1.0', frames: frames.slice(0, 2) }] }))
+    expect(await (await load()).check(project)).toEqual(['canvas.json: screens/1-0-aujourdhui/vide has no "gallery" to open it from (build, app, bundle)'])
+  })
+
   it('reads the error line as the flow view does', async () => {
     const src = '%% title: x\n\n%% task: y\nflowchart LR\n\n  a --> b\n  %% note\n  b --> ((\n'
     for (const n of [1, 2, 3, 4]) expect((await load()).sourceLine(src, n)).toBe(sourceLine(src, n))

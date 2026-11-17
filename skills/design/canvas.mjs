@@ -130,6 +130,9 @@ export function tokensToCss(data) {
   return `/* Generated from tokens.json (DTCG). */\n${blocks.join('\n\n')}\n`
 }
 
+// A gallery entry's id: its path in the app's development gallery (gallery.mjs).
+const ENTRY = /^[a-z0-9-]+(\/[a-z0-9-]+){2,}$/
+
 const DRAWN = /\.(html?|png|jpe?g|webp|gif|svg|avif|mp4|webm|mov|m4v|md|markdown|mmd)$|(^|\/)tokens\.json$/i
 
 /** Every problem of the folder, each a line; `tokens.css` written beside each `tokens.json` on the way. */
@@ -178,6 +181,8 @@ export async function check(project) {
     return [...problems, `canvas.json: not valid JSON (${e.message})`]
   }
   if (!isObject(data) || !Array.isArray(data.sections)) return [...problems, 'canvas.json: no "sections" array']
+  const g = data.gallery
+  const galleryOk = isObject(g) && ['build', 'app', 'bundle'].every((k) => typeof g[k] === 'string' && g[k].trim())
   data.sections.forEach((s, si) => {
     const where = isObject(s) && typeof s.title === 'string' ? s.title : `section ${si + 1}`
     if (!isObject(s)) return problems.push(`canvas.json: section ${si + 1} is not an object`)
@@ -188,6 +193,13 @@ export async function check(project) {
       const clean = file.replace(/^\.\//, '')
       if (clean.startsWith('/') || clean.split(/[\\/]/).includes('..')) return problems.push(`canvas.json: ${file} is outside .jarvis/design/`)
       if (!DRAWN.test(clean)) return problems.push(`canvas.json: ${file} is not a kind the canvas draws`)
+      // A gallery entry's capture: taken from the app (gallery.mjs), absent until then.
+      if (isObject(f) && 'entry' in f) {
+        if (typeof f.entry !== 'string' || !ENTRY.test(f.entry)) return problems.push(`canvas.json: ${file}'s entry « ${f.entry} » is not <folder>/<component>/<state> in lowercase slugs`)
+        if (!/\.png$/i.test(clean)) return problems.push(`canvas.json: ${file}, an entry's capture, is not a .png`)
+        if (!galleryOk) problems.push(`canvas.json: ${f.entry} has no "gallery" to open it from (build, app, bundle)`)
+        return
+      }
       if (!existsSync(join(dir, clean))) return problems.push(`canvas.json: ${file} doesn't exist`)
       if (/\.html?$/i.test(clean)) problems.push(...pageProblems(dir, clean))
     })
