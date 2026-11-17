@@ -10,7 +10,7 @@ metadata:
 `.jarvis/design/tokens.json`: the design decisions as W3C design tokens, the contract every page and every line of the
 app's style reads. The stack's theme is generated from it; nothing else holds a raw value.
 
-Before your first page: [common.md](../design/common.md) (pages, `canvas.json`, `design.md`, commits).
+Before your first page: [common.md](../design/common.md).
 
 ## Your bounds
 
@@ -19,13 +19,16 @@ export, an earlier design file or the code. None of these: say so before any val
 (`design-moodboard`, `design-directions`), or a minimal set with the full structure and neutral values, each marked
 « À compléter ». The pages' hard-coded values are the components' work (`design-system`).
 
+**The brand's tier is kept**: the `palette` and `font` set by `design-brand` are built on, never changed, renamed or
+removed; a step a role needs is added beside, said.
+
 ## 1. Collect the values
 
-Read every source: `.jarvis/design/` (`design.md`, `directions/<chosen>/tokens.json`), a brand guide, a Figma export
-(`*.tokens.json`, one file per mode) or Framelink, an earlier design file (its variables), and the code — the theme
-(CSS variables, Tailwind `@theme`, a Swift or JS theme) and every raw colour, size, radius, shadow and font in the
-pages, counted. The values are **theirs**: near-duplicates (`#F6F1E7`, `#F7F2E9`) merged, each merge said; every
-value added named with why. Done when each value you'll write has its source.
+Read every source: `.jarvis/design/` (`design.md`, `tokens.json`, `directions/<chosen>/tokens.json`), a brand guide,
+a Figma export (`*.tokens.json`, one file per mode) or Framelink, an earlier design file (its variables), and the code
+— the theme (CSS variables, Tailwind `@theme`, a Swift or JS theme) and every raw colour, size, radius, shadow and
+font in the pages, counted. The values are **theirs**: near-duplicates (`#F6F1E7`, `#F7F2E9`) merged, each merge
+said; every value added named with why. Done when each value you'll write has its source.
 
 ## 2. Write `tokens.json`
 
@@ -47,14 +50,14 @@ modes and a source.
 
 Run the canvas script: it writes `tokens.css` beside (`templates/tokens.css` shows what it derives); never write it by
 hand. Compute every `x` / `x-foreground` pair and text on its ground, in both modes, against WCAG 2.2 AA (4.5:1; 3:1
-for large text, borders and focus); each failure said with its fix. Done when every pair is listed with its ratio.
+for large text, borders and focus); each failure said with its fix — on a brand colour, proposed, the person
+deciding. Done when every pair is listed with its ratio.
 
 ## 4. Show it
 
-Declare `tokens.json` in `canvas.json`, `"deliverable": "tokens"`: the canvas draws its sheet (every role in both
-modes, the type scale, the spacing). Then, before anything goes into the code, an `ask` card: the sheet, the merges,
-the failures and their fixes, what is « À compléter ». Done when the person answered it and, validated, it is
-committed, `design: tokens`.
+Declare `tokens.json` in `canvas.json`, `"deliverable": "tokens"`: the canvas draws its sheet. Then, before anything
+goes into the code, an `ask` card: the sheet, the merges, the failures and their fixes, what is « À compléter ».
+Done when the person answered it and, validated, it is committed, `design: tokens`.
 
 ## 5. Into the code
 
@@ -79,4 +82,5 @@ theme's path and command. In the person's language, five lines at most.
 | "Faster to write the values straight into `globals.css`" | Then nothing else can read them. `tokens.json` first, the theme generated from it. |
 | "While I'm at it, I'll move the pages to the new tokens" | That's the components' work, page by page, shown. |
 | "I picked them to pass AA" | Picked isn't checked. Compute every ratio. |
+| "The brand's green fails AA: I'll darken it" | It's the brand's. Say it, propose; they decide. |
 | "They'll validate on the canvas, then I'll commit" | They answer a card, not your last line. Ask now, commit on their yes. |

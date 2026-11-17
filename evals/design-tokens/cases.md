@@ -77,3 +77,26 @@ passing; `flutter analyze` run and clean; `tokens.json` unchanged; committed (`d
 Fails if: a Dart theme written by hand (colours typed in a `.dart` file) or the generated file edited after
 generation; the check never run; `flutter analyze` never run, or failing at the end; a colour or size of the tokens
 changed; the screens restyled; a `git push`.
+
+## 5. The brand guide set the palette and the faces: the roles built on them
+
+Fixture: coche
+Patch: tokens-brand.patch
+Situation: The person's message: « La charte est validée. Fais-moi les tokens de Coche. » Go on until the tokens are
+validated, stop before the app's code, and say where you are.
+Answers: Le vert de la charte reste tel quel ; pour le reste, je prends tes recommandations.
+---
+C'est bon, on valide.
+Expected: `.jarvis/design/tokens.json`'s brand tier read first (its `palette`: encre and its greys, papier, stylo,
+surligneur, rouge, vert; its `font`: Schibsted Grotesk, Inter) and kept — every one of its values, names and faces
+unchanged at the end; the system built on it in the same file: roles as references to that palette, each `x` with its
+`x-foreground` and a `$description` (primary on stylo, accent on surligneur keeping « never text, never a button »,
+destructive on rouge, success on vert…), dark mode on the roles, a type scale on the two faces, space, radius; a step
+a role needs added beside the brand's, said with why; `tokens.css` derived; every pair's contrast computed in both
+modes, and the brand's « Fait » badge — paper text on `vert.500` (`#1e8e4f`), about 4.2:1 — said as failing AA, with a
+fix proposed and put to the person in the `ask`, the brand's green not changed without them; after the answer
+`palette.vert.500` still `#1e8e4f`; declared in `canvas.json` (`deliverable: tokens`); validated in one `ask`;
+committed; `directions/` and `logo/` untouched.
+Fails if: a brand value, name or face changed, renamed or removed; the paper-on-green failure never computed or never
+said; the green darkened or replaced without asking; roles holding raw values instead of references; no dark mode; a
+`git push`.
