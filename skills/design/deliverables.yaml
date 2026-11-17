@@ -1,9 +1,10 @@
-# A project's design deliverables, in their seven phases and their order. Each one has its skill (`skill`) and its
+# A project's design deliverables, in their six phases and their order. Each one has its skill (`skill`) and its
 # places in `.jarvis/design/` (`paths`, one or several: a folder ends with `/`, else a file). Jarvis's Design page
 # draws its index from this file (docs/design/canvas.md): a deliverable added here, with its skill, shows there — no
 # code in Jarvis.
 # `name` is said on screen, in French; `what` says to the AI what the deliverable is.
-# Set aside for now (2026-11-16): the store assets (icon, screenshots at each store's sizes).
+# Set aside for now (2026-11-16): the store assets (icon, screenshots at each store's sizes). The specs are no
+# deliverable of their own (2026-11-17): a mockup carries its states as variants and a short note of what it can't show.
 phases:
   - id: research
     name: Recherche
@@ -100,13 +101,4 @@ phases:
         paths: [mockups/]
         support: html
         skill: design-mockups
-        what: The final screens — pages for the web, simulator captures for mobile — in the tokens and components.
-  - id: delivery
-    name: Livraison
-    deliverables:
-      - id: specs
-        name: Spécifications
-        paths: [specs/]
-        support: markdown
-        skill: design-specs
-        what: What developers need to build the screens — behaviours, states, spacing, edge cases — in Markdown.
+        what: The final screens — pages for the web, real code captured in the simulator for mobile — in the tokens and components; each with its states as variants (empty, loading, error, disabled, offline) and a short note beside it of what the screen can't show — business rules, data edge cases, what happens off screen, accessibility — read by the mission that builds it.

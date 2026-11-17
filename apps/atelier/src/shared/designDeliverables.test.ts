@@ -16,10 +16,10 @@ const files: AssetFile[] = [
 ].map((p) => at(p))
 
 describe('the design deliverables', () => {
-  it('reads the registry: seven phases in order, each deliverable its skill and its place', () => {
-    expect(registry.map((p) => p.id)).toEqual(['research', 'architecture', 'direction', 'identity', 'system', 'interface', 'delivery'])
+  it('reads the registry: six phases in order, each deliverable its skill and its place', () => {
+    expect(registry.map((p) => p.id)).toEqual(['research', 'architecture', 'direction', 'identity', 'system', 'interface'])
     const all = registry.flatMap((p) => p.deliverables)
-    expect(all).toHaveLength(14)
+    expect(all).toHaveLength(13)
     for (const d of all) {
       expect(d.skill).toBe(`design-${d.id}`)
       expect(d.name && d.what && d.paths.length).toBeTruthy()
@@ -64,7 +64,7 @@ describe('the design deliverables', () => {
   it('says each deliverable done, in progress, to do or skipped, with its files and its picture', () => {
     const index = designIndex(registry, files, new Set(['logo/a.svg']), { persona: { why: 'one user, the team' }, moodboard: {} })
     const by = Object.fromEntries(index.phases.flatMap((p) => p.deliverables).map((d) => [d.id, d]))
-    expect(index.phases).toHaveLength(7)
+    expect(index.phases).toHaveLength(6)
     expect(by.journey).toMatchObject({ state: 'todo', files: [], thumb: null })
     expect(by.persona).toMatchObject({ state: 'skipped', why: 'one user, the team' })
     // Declared skipped, but there: its files say what it is.
