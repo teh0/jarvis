@@ -34,8 +34,8 @@ with its why.
 - **Curious before proposing.** Read every source (`.jarvis/`, code, mockup, brand guide, live site), then ask what
   they like, dislike and would point to, before any research or option. Their leads steer the research.
 - **In phase order, inputs first.** A deliverable whose input is missing (flows without a sitemap, directions without
-  a moodboard, a system without tokens, a brand guide without its logo and tokens — walked after the tokens for that): its input made first, or a minimal version of it marked « À compléter » in `design.md` — said to
-  the person, never skipped in silence.
+  a moodboard, a brand guide without its logo and direction, a system without tokens): its input made first, or a
+  minimal version of it marked « À compléter » in `design.md` — said to the person, never skipped in silence.
 - **What is decided is kept**, completed, replaced only when asked.
 - **Taste is theirs.** Options only where a skill offers them (directions, logo), yours recommended. Elsewhere, one
   version, recommended.

@@ -182,6 +182,20 @@ design:
               title: Ses règles
               by: jarvis
               uses: [design-logo]
+        brand:
+          title: La charte
+          when: the person ticked the brand guide
+          by: jarvis
+          steps:
+            make:
+              title: La charte
+              by: jarvis
+              uses: [design-brand]
+              next: check
+            check:
+              title: Ta charte
+              by: human
+              next: { à revoir: make }
     system:
       title: Le système
       by: jarvis
@@ -204,20 +218,6 @@ design:
               title: Le thème du code
               by: jarvis
               uses: [design-tokens]
-        brand:
-          title: La charte
-          when: the person ticked the brand guide
-          by: jarvis
-          steps:
-            make:
-              title: La charte
-              by: jarvis
-              uses: [design-brand]
-              next: check
-            check:
-              title: Ta charte
-              by: human
-              next: { à revoir: make }
         components:
           title: Le design system
           when: the person ticked the design system

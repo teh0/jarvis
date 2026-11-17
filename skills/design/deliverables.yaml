@@ -77,7 +77,7 @@ phases:
         paths: [brand/]
         support: html
         skill: design-brand
-        what: The brand guide — logo use, colours, type, voice and imagery — as pages.
+        what: The brand guide — its palette and faces (tokens.json's first tier), logo use, voice and imagery — as pages.
   - id: system
     name: Système
     deliverables:
