@@ -806,8 +806,8 @@ export type ProjectOverviewRead = {
   commits: { hash: string; at: string; subject: string; author: string }[]
   /** how many in the fourteen days before */
   before: number
-  /** the last commit, whatever its age; null in an empty repo */
-  head: { hash: string; at: string; subject: string; author: string } | null
+  /** the last commit, whatever its age, with its whole message; null in an empty repo */
+  head: { hash: string; at: string; subject: string; author: string; message: string } | null
   branch: string
   /** local branches, the current one included */
   branches: number
@@ -817,7 +817,7 @@ export type ProjectOverviewRead = {
  * What a project's overview says of it (2026-10-26: a project's page, prettier and more telling):
  * what it is in a sentence — its README's first paragraph, else its package's description —, and its commits of the
  * last twenty-eight days on its current branch, newest first (the overview compares two fortnights); its branch, its
- * last commit whatever its age, and how many other local branches it has. Read in the repo, never declared.
+ * last commit whatever its age with its whole message, and how many other local branches it has. Read in the repo, never declared.
  */
 export async function projectOverview(path: string): Promise<ProjectOverviewRead> {
   let about = ''
@@ -848,10 +848,12 @@ export async function projectOverview(path: string): Promise<ProjectOverviewRead
         return { hash, at, author, subject: subject.join('\t') }
       })
   const format = '--format=%h%x09%cI%x09%an%x09%s'
-  const [log, last, branch, branches] = await Promise.all([
+  const [log, last, message, branch, branches] = await Promise.all([
     git(path, ['log', '--since=28.days', '-n', '200', format]).catch(() => ''),
     git(path, ['log', '-n', '1', format]).catch(() => ''),
-    git(path, ['rev-parse', '--abbrev-ref', 'HEAD']).catch(() => ''),
+    git(path, ['log', '-n', '1', '--format=%B']).catch(() => ''),
+    // A repo with no commit yet has its branch all the same.
+    git(path, ['rev-parse', '--abbrev-ref', 'HEAD']).catch(() => git(path, ['branch', '--show-current']).catch(() => '')),
     git(path, ['branch', '--format=%(refname:short)']).catch(() => ''),
   ])
   const all = lines(log)
@@ -860,7 +862,7 @@ export async function projectOverview(path: string): Promise<ProjectOverviewRead
     about: about.slice(0, 400),
     commits: all.filter((c) => Date.parse(c.at) >= since),
     before: all.filter((c) => Date.parse(c.at) < since).length,
-    head: lines(last)[0] ?? null,
+    head: lines(last).map((c) => ({ ...c, message: message.trim() || c.subject }))[0] ?? null,
     branch: branch.trim(),
     branches: branches.trim().split('\n').filter(Boolean).length,
   }

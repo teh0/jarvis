@@ -270,8 +270,8 @@ export type ProjectOverviewData = {
   commits: { hash: string; at: string; subject: string; author: string }[]
   /** how many commits in the fourteen days before */
   before?: number
-  /** the last commit, whatever its age */
-  head?: { hash: string; at: string; subject: string; author: string } | null
+  /** the last commit, whatever its age; `message` its whole message (a main process older than the window: none) */
+  head?: { hash: string; at: string; subject: string; author: string; message?: string } | null
   branch?: string
   /** local branches, the current one included */
   branches?: number
