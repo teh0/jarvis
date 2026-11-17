@@ -36,7 +36,8 @@ export type Foundation = {
   base: string
   repos: FoundationRepo[]
   parts: Part[]
-  figma: { name: string; url: string }[]
+  /** the mockups: each file's link and, in the person's words, what it is to the project (`note`, '' when unsaid) */
+  figma: { name: string; url: string; note: string }[]
 }
 
 const SEES: See[] = ['simulator', 'browser', 'terminal', 'none']
@@ -70,7 +71,7 @@ export function parseFoundation(text: string): Foundation {
       }
     })
   const figma = (Array.isArray(d['figma']) ? (d['figma'] as Record<string, unknown>[]) : [])
-    .map((f) => ({ name: str(f['name']), url: str(f['url']) }))
+    .map((f) => ({ name: str(f['name']), url: str(f['url']), note: str(f['note']) }))
     .filter((f) => f.url)
   return { name: str(d['name']), version: foundationVersionOf(d['jarvis']), base: str(d['base']), repos, parts, figma }
 }

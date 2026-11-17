@@ -5,7 +5,6 @@ import { createHash } from 'node:crypto'
 import { basename, dirname, extname, join, relative, resolve, sep } from 'node:path'
 import { buildCanvas, kindOf, readManifest, type AssetFile, type DesignCanvas } from '../shared/canvas.js'
 import { designIndex, dirtyPaths, parseRegistry, scopeOf, type DesignIndex, type Phase } from '../shared/designDeliverables.js'
-import { readFigmaMap } from '../shared/designFigma.js'
 import { declaredProjects } from './db.js'
 import { pluginDir } from './plugin.js'
 import { githubSlug } from './projects.js'
@@ -126,7 +125,7 @@ export async function readDesignIndex(project: string): Promise<DesignIndex> {
     // not a repo, or no folder yet
   }
   const read = manifest === null ? { skipped: {} } : readManifest(manifest)
-  const index = designIndex(registry(), files.map((f) => byPath.get(f.path) ?? f), dirty, 'skipped' in read ? read.skipped : {}, deps, readFigmaMap(manifest))
+  const index = designIndex(registry(), files.map((f) => byPath.get(f.path) ?? f), dirty, 'skipped' in read ? read.skipped : {}, deps)
   return 'error' in read ? { ...index, error: read.error } : index
 }
 

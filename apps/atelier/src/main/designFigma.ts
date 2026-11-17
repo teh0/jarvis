@@ -1,14 +1,14 @@
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { changedSinceImport, figmaUrl, pageKey, type FigmaMap, type FigmaView } from '../shared/designFigma.js'
+import { fileKeyOf } from '../shared/figma.js'
+import { changedSinceImport, type FigmaEntry, type FigmaImport, type FigmaView } from '../shared/designFigma.js'
 
 /**
- * The Design page's pages that live in Figma (shared/designFigma.ts): Figma asked, with the person's token for the
- * file, when the file last changed and whether each linked page is still there (`GET /v1/files/:key/nodes?ids=…
- * &depth=1`, or `GET /v1/files/:key?depth=1` with no page), then a picture of each (`GET /v1/images/:key?ids=…`). The
- * pictures are kept in Jarvis's data folder, named by the file, the page and the file's last change: drawn again only
- * when the file moved. Nothing written in the project.
+ * The project's Figma files on the Design page (shared/designFigma.ts): Figma asked, with the person's token for each,
+ * when it last changed and its picture (`GET /v1/files/:key?depth=1`: `lastModified`, `thumbnailUrl`). The pictures are
+ * kept in Jarvis's data folder, named by the file and its last change: fetched again only when the file moved. Nothing
+ * written in the project; the token never leaves main.
  */
 
 /** `fetch`, injected: the tests simulate Figma. */
@@ -19,84 +19,71 @@ export type TokenFor = (file: string) => { token: string; partition: string } | 
 
 const API = 'https://api.figma.com/v1'
 const FOLDER = 'figma-thumbs'
-/** Figma's answer about a file is kept that long: the page re-reads its index at every change of the project. */
+/** Figma's answer about a file is kept that long: the page reads its index again at every change of the project. */
 const FRESH = 60_000
 const hash = (s: string): string => createHash('sha1').update(s).digest('hex').slice(0, 16)
 
-/** A page's picture: the page, then the file's last change. */
-export const thumbName = (file: string, node: string, lastModified: string): string => `${hash(`${file}|${node}`)}-${hash(lastModified)}.png`
+/** A file's picture: the file, then its last change. */
+export const thumbName = (file: string, lastModified: string): string => `${hash(file)}-${hash(lastModified)}.png`
 export const THUMB = /^[0-9a-f]{16}-[0-9a-f]{16}\.png$/
 
-type FileFacts = { lastModified: string | null; present: Set<string> }
-const facts = new Map<string, { at: number; ids: string; value: FileFacts }>()
+type Facts = { lastModified: string | null; thumbnailUrl: string | null }
+const facts = new Map<string, { at: number; value: Facts }>()
 
-/** What Figma says of a file and these pages, kept a minute. Throws `forbidden` or `network`. */
-async function factsOf(file: string, ids: string[], token: string, fetchFn: FigmaFetch, now: number): Promise<FileFacts> {
-  const asked = [...ids].sort().join(',')
+/** What Figma says of a file, kept a minute. Throws `forbidden` or `network`; a file Figma doesn't know has no date. */
+async function factsOf(file: string, token: string, fetchFn: FigmaFetch, now: number): Promise<Facts> {
   const kept = facts.get(file)
-  if (kept && kept.ids === asked && now - kept.at < FRESH) return kept.value
-  const url = ids.length > 0 ? `${API}/files/${file}/nodes?ids=${encodeURIComponent(asked)}&depth=1` : `${API}/files/${file}?depth=1`
-  const r = await fetchFn(url, { headers: { 'X-Figma-Token': token } }).catch(() => null)
+  if (kept && now - kept.at < FRESH) return kept.value
+  const r = await fetchFn(`${API}/files/${file}?depth=1`, { headers: { 'X-Figma-Token': token } }).catch(() => null)
   if (!r) throw new Error('network')
   if (r.status === 401 || r.status === 403) throw new Error('forbidden')
-  // A file gone, or never shared with this account: every page of it is missing.
-  if (r.status === 404) return { lastModified: null, present: new Set() }
-  if (r.status !== 200) throw new Error('network')
-  const body = (await r.json().catch(() => null)) as { lastModified?: unknown; nodes?: Record<string, unknown> } | null
-  const present = new Set(Object.entries(body?.nodes ?? {}).flatMap(([id, n]) => (n ? [id] : [])))
-  const value = { lastModified: typeof body?.lastModified === 'string' ? body.lastModified : null, present }
-  facts.set(file, { at: now, ids: asked, value })
+  if (r.status !== 200 && r.status !== 404) throw new Error('network')
+  const body = r.status === 200 ? ((await r.json().catch(() => null)) as { lastModified?: unknown; thumbnailUrl?: unknown } | null) : null
+  const value = { lastModified: typeof body?.lastModified === 'string' ? body.lastModified : null, thumbnailUrl: typeof body?.thumbnailUrl === 'string' ? body.thumbnailUrl : null }
+  facts.set(file, { at: now, value })
   return value
 }
 
-/** The pictures of these pages not drawn yet for this state of the file: asked of Figma, kept; a refusal leaves none. */
-async function drawThumbs(file: string, nodes: string[], lastModified: string, token: string, fetchFn: FigmaFetch, dir: string): Promise<void> {
-  const r = await fetchFn(`${API}/images/${file}?ids=${encodeURIComponent(nodes.join(','))}&format=png&scale=0.25`, { headers: { 'X-Figma-Token': token } }).catch(() => null)
-  if (!r || r.status !== 200) return
-  const images = ((await r.json().catch(() => null)) as { images?: Record<string, string | null> } | null)?.images ?? {}
-  mkdirSync(dir, { recursive: true })
-  const names = readdirSync(dir)
-  for (const node of nodes) {
-    const src = images[node]
-    if (!src) continue
-    const got = await fetchFn(src, { headers: {} }).catch(() => null)
-    if (!got || got.status !== 200) continue
-    const name = thumbName(file, node, lastModified)
+/** The file's picture for this state of it: kept, or fetched from the address Figma gave and kept, its older one gone. */
+async function thumbOf(file: string, f: Facts, fetchFn: FigmaFetch, dir: string): Promise<string | null> {
+  if (!f.lastModified) return null
+  const name = thumbName(file, f.lastModified)
+  if (!existsSync(join(dir, name))) {
+    if (!f.thumbnailUrl) return null
+    const got = await fetchFn(f.thumbnailUrl, { headers: {} }).catch(() => null)
+    if (!got || got.status !== 200) return null
+    mkdirSync(dir, { recursive: true })
     writeFileSync(join(dir, name), Buffer.from(await got.arrayBuffer()))
-    // The page's earlier pictures go: one per page.
-    for (const old of names) if (old !== name && old.startsWith(name.slice(0, 17))) rmSync(join(dir, old), { force: true })
+    for (const old of readdirSync(dir)) if (old !== name && old.startsWith(name.slice(0, 17))) rmSync(join(dir, old), { force: true })
   }
+  return `atelier://figma-thumb/${name}`
 }
 
-/**
- * The linked pages as Figma has them now: each one's picture (`atelier://figma-thumb/<name>`), whether it was deleted,
- * its address in Figma; the web connection that opens the file signed in; whether it changed since the tokens' import.
- */
-export async function readFigmaView(map: FigmaMap, deps: { tokenFor: TokenFor; fetch: FigmaFetch; data: string; now?: number }): Promise<FigmaView> {
+/** The project's Figma files as Figma has them now, and whether the tokens' file changed since their import. */
+export async function readFigmaView(entries: FigmaEntry[], imported: FigmaImport | null, deps: { tokenFor: TokenFor; fetch: FigmaFetch; data: string; now?: number }): Promise<FigmaView> {
   const dir = join(deps.data, FOLDER)
-  const nodes = [...new Set(Object.values(map.pages).map((p) => p.node))]
-  const pages: FigmaView['pages'] = Object.fromEntries(nodes.map((node) => [pageKey({ file: map.file, node }), { thumb: null, missing: false, url: figmaUrl(map.file, node) }]))
-  const access = deps.tokenFor(map.file)
-  const view = (state: FigmaView['state'], changed = false): FigmaView => ({ state, pages, partition: access?.partition ?? null, changed })
-  if (!access) return view('noToken')
-  let f: FileFacts
-  try {
-    f = await factsOf(map.file, nodes, access.token, deps.fetch, deps.now ?? Date.now())
-  } catch (e) {
-    return view((e as Error).message === 'forbidden' ? 'forbidden' : 'network')
+  let tokensChanged = false
+  const files: FigmaView['files'] = []
+  for (const e of entries) {
+    const file = fileKeyOf(e.url)
+    const access = file ? deps.tokenFor(file) : null
+    const shown = { ...e, thumb: null, missing: false, partition: access?.partition ?? null }
+    if (!access) {
+      files.push({ ...shown, state: 'noToken' })
+      continue
+    }
+    try {
+      const f = await factsOf(file, access.token, deps.fetch, deps.now ?? Date.now())
+      if (imported?.file === file && changedSinceImport(imported.importedAt, f.lastModified)) tokensChanged = true
+      files.push({ ...shown, state: 'ok', missing: !f.lastModified, thumb: await thumbOf(file, f, deps.fetch, dir) })
+    } catch (err) {
+      files.push({ ...shown, state: (err as Error).message === 'forbidden' ? 'forbidden' : 'network' })
+    }
   }
-  const stamp = f.lastModified
-  for (const node of nodes) pages[pageKey({ file: map.file, node })].missing = !stamp || !f.present.has(node)
-  if (stamp) {
-    const there = nodes.filter((n) => f.present.has(n))
-    const toDraw = there.filter((n) => !existsSync(join(dir, thumbName(map.file, n, stamp))))
-    if (toDraw.length > 0) await drawThumbs(map.file, toDraw, stamp, access.token, deps.fetch, dir)
-    for (const n of there) if (existsSync(join(dir, thumbName(map.file, n, stamp)))) pages[pageKey({ file: map.file, node: n })].thumb = `atelier://figma-thumb/${thumbName(map.file, n, stamp)}`
-  }
-  return view('ok', changedSinceImport(map.importedAt, stamp))
+  return { files, tokensChanged }
 }
 
-/** `atelier://figma-thumb/<name>`: a page's picture, from Jarvis's data folder. */
+/** `atelier://figma-thumb/<name>`: a file's picture, from Jarvis's data folder. */
 export function figmaThumbResponse(data: string, name: string): Response {
   if (!THUMB.test(name)) return new Response('', { status: 404 })
   try {

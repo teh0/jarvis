@@ -12,7 +12,7 @@ describe('parseFoundation', () => {
   it("reads the foundation skill's example: what the repo can't say", () => {
     const f = parseFoundation(template)
     expect(f.repos).toEqual([{ name: 'infra', github: '<owner>/<repo>', role: 'Terraform and the Kubernetes manifests' }])
-    expect(f.figma).toEqual([{ name: 'App', url: 'https://www.figma.com/design/<key>/<name>' }])
+    expect(f.figma).toEqual([{ name: 'App', url: 'https://www.figma.com/design/<key>/<name>', note: 'Design validé par le client, il fait foi' }])
     expect(f.parts).toEqual([])
   })
 
@@ -24,5 +24,7 @@ describe('parseFoundation', () => {
       ['x', 'none', ''],
     ])
     expect(parseFoundation('').parts).toEqual([])
+    // A mockup written before its note: read, its note empty.
+    expect(parseFoundation('figma:\n  - {name: App, url: "https://www.figma.com/design/k/App"}\n').figma).toEqual([{ name: 'App', url: 'https://www.figma.com/design/k/App', note: '' }])
   })
 })

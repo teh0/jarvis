@@ -85,37 +85,30 @@ first and untitled, each sub-folder after under its name (`moodboard/world`, `mo
 
 ## A design in Figma
 
-A designer's or a client's Figma file is decided work: the session reads it (`skills/design/figma.md`), never copies
-it. `canvas.json` names the file and, optionally, one page of it per deliverable — never a frame: designers move and
-duplicate frames, so a session finds a screen's frame by its name when it touches it.
+A project's Figma files — a designer's or a client's validated design, or the current app a redesign starts from —
+are read by the sessions (`skills/design/figma.md`), never copied. Their links live in one place, the foundation's
+`.jarvis/jarvis.yaml`, each with a note in the person's words of what it is to the project (free text, never a kind);
+the account that reads each stays in Jarvis (Settings › Project › Figma). No page or frame is linked: designers move and
+duplicate them, so a session finds a frame by its name when it touches it.
 
-```json
-{
-  "figma": {
-    "url": "https://www.figma.com/design/Tp0FigmaUi8/Tidepool-UI",
-    "name": "Tidepool — UI",
-    "pages": { "brand": "1:1", "logo": "1:1", "system": "2:1", "screens": "3:1" },
-    "tokens": { "importedAt": "2026-11-17T10:12:00Z" }
-  }
-}
+```yaml
+figma:
+  - name: Tidepool — UI
+    url: https://www.figma.com/design/Tp0FigmaUi8/Tidepool-UI
+    note: Design validé par le client, il fait foi
 ```
 
-- **The file**: `url`, a figma.com link (its key read from it), or `file`, the key alone. The index's header opens it.
-- **`pages`**: by deliverable id, a page's node id (`1:1`; a link's `1-1` is read as such). A deliverable with a page
-  and no file here is « Dans Figma » on the index (its state `figma`, counted as made) and its card opens that page;
-  one with files here too (screens built in code) keeps its state, « Dans Figma » beside it, its canvas's header opening
-  the page.
-- **Pictures, asked of Figma when the index draws** (`src/main/designFigma.ts`), with the token of the account the
-  project's link to that file names (Settings › Project › Figma), else any account's: `GET /v1/files/:key/nodes?ids=…
-  &depth=1` (no page: `GET /v1/files/:key?depth=1`) says when the file last changed and which pages are gone (« Page
-  introuvable dans Figma »), kept a minute; `GET /v1/images/:key?ids=…&scale=0.25` draws the others, kept in Jarvis's
-  data folder (`figma-thumbs/`) by file, page and the file's last change, served at `atelier://figma-thumb/<name>`.
-  Nothing in the repo; a change of the file draws them again. No token, a refused one, Figma unreachable: the pages
-  still open, the reason said on the index.
-- **Opened live** in the browser panel (`https://www.figma.com/design/<key>/?node-id=1-1`), in the account's web
-  connection (`persist:figma-<slug>`), signed in.
-- **`tokens.importedAt`**: when the session took the tokens from the file; the tokens' card says « Figma modifié depuis
-  l'import » once the file's last change is later. A new import only when the person asks it.
+- **On the index**, first, a card per file (`src/main/designFigma.ts`): its picture, its name, its note. The picture
+  is asked of Figma when the page opens, with the token of the account the project's link to that file names, else any
+  account's: `GET /v1/files/:key?depth=1` gives the file's last change and its `thumbnailUrl`; the picture is kept in
+  Jarvis's data folder (`figma-thumbs/`) by file and last change, served at `atelier://figma-thumb/<name>`, the answer
+  kept a minute. Nothing in the repo. A file Figma doesn't know: « Fichier introuvable dans Figma »; no token, a
+  refused one, Figma unreachable: the card says why and still opens.
+- **A click opens the file live** in the browser panel, in its account's web connection (`persist:figma-<slug>`),
+  signed in.
+- **The tokens' import**, stamped by `design-tokens` in `tokens.json`: `"$extensions": { "jarvis.figma": { "file":
+  "<key>", "importedAt": "<ISO>" } }` at the root. The tokens' card says « Figma modifié depuis l'import » once that
+  file's last change is later. A new import only when the person asks it.
 
 ## `tokens.json` and `tokens.css`
 

@@ -156,7 +156,7 @@
     "loading": "Lecture de .jarvis/design…",
     "index": {
       "progress": "{{done}} sur {{total}} livrables faits",
-      "state": { "todo": "À faire", "wip": "En cours", "done": "Fait", "skipped": "Écarté", "figma": "Dans Figma" },
+      "state": { "todo": "À faire", "wip": "En cours", "done": "Fait", "skipped": "Écarté" },
       "files_one": "{{count}} fichier",
       "files_other": "{{count}} fichiers",
       "aside": "Hors livrables",
@@ -168,13 +168,13 @@
       "skippedWhy": "Écarté pour ce projet : {{why}}"
     },
     "figma": {
-      "open": "Ouvrir dans Figma",
-      "file": "Figma",
-      "missing": "Page introuvable dans Figma",
+      "title": "Figma",
+      "file": "Fichier Figma",
+      "missing": "Fichier introuvable dans Figma",
       "changed": "Figma modifié depuis l’import",
-      "noToken": "Aucun compte Figma de Jarvis n’a de jeton pour lire ce fichier : ses pages s’ouvrent, sans aperçu. Ajoute-en un dans Réglages › Comptes › Figma.",
-      "forbidden": "Figma refuse le jeton : il a expiré ou n’a pas accès à ce fichier. Refais-le dans Réglages › Comptes › Figma.",
-      "network": "Figma ne répond pas : les aperçus reviendront plus tard."
+      "noToken": "Aucun compte Figma de Jarvis n’a de jeton pour ce fichier : il s’ouvre, sans aperçu.",
+      "forbidden": "Figma refuse le jeton : expiré, ou sans accès à ce fichier.",
+      "network": "Figma ne répond pas : l’aperçu reviendra."
     },
     "invalid": "canvas.json ne se lit pas : {{error}}. Tous les fichiers sont affichés en attendant.",
     "problems_one": "{{count}} entrée de canvas.json ignorée",
