@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // A skill's evals, run for real (evals/README.md):
-//   node scripts/eval-skill.mjs <skill> [--baseline] [--case 3] [--model sonnet] [--judge opus]
+//   node scripts/eval-skill.mjs <skill> [--baseline] [--case 3] [--model sonnet] [--judge opus] [--timeout 25]
 // Each case: a throwaway copy of the skill's fixture project, a Claude Code session that acts in it
 // with Jarvis's skills loaded (none with --baseline), then a fresh session that judges what it really
 // changed (commits, files, its last message) against the case's expected and fails-if.
@@ -26,8 +26,11 @@ const only = flag('case')
 const model = flag('model') ?? 'sonnet'
 // The judge reads closely: the stronger model, whatever runs the case.
 const judge = flag('judge') ?? 'opus'
+// Minutes a session may run (the case's, then the judge's) before its whole process tree is killed and the case
+// failed « timeout »: a machine asleep or offline once left six runs waiting 1 h 40 (2026-11-17).
+const timeout = Number(flag('timeout') ?? 25) * 60_000
 if (!skill) {
-  console.error('usage: node scripts/eval-skill.mjs <skill> [--baseline] [--case N] [--model sonnet]')
+  console.error('usage: node scripts/eval-skill.mjs <skill> [--baseline] [--case N] [--model sonnet] [--timeout minutes]')
   process.exit(2)
 }
 const dir = join(ROOT, 'evals', skill)
@@ -65,16 +68,45 @@ function parse(text) {
   return { setup, cases }
 }
 
-/** `claude -p`: its final text, and the tools it called (one line each), read from its stream. */
+// The sessions running: their own process groups no longer get a Ctrl-C, so the run passes it on.
+const live = new Set()
+const killGroup = (pid) => {
+  try {
+    process.kill(-pid, 'SIGKILL')
+  } catch {
+    /* already gone */
+  }
+}
+for (const signal of ['SIGINT', 'SIGTERM'])
+  process.on(signal, () => {
+    for (const pid of live) killGroup(pid)
+    process.exit(130)
+  })
+
+/** `claude -p`: its final text, the tools it called (one line each), read from its stream, and whether it timed out. */
 function claude(cwd, prompt, extra, as = model) {
   return new Promise((done) => {
     // The prompt on stdin: a judge's evidence (a big diff) is more than a command line holds.
-    const p = spawn('claude', ['-p', '--model', as, '--output-format', 'stream-json', '--verbose', '--dangerously-skip-permissions', ...extra], { cwd, stdio: ['pipe', 'pipe', 'pipe'] })
+    // Its own process group: on timeout, the session goes with all it started (MCP server, shells, a dev server).
+    const p = spawn('claude', ['-p', '--model', as, '--output-format', 'stream-json', '--verbose', '--dangerously-skip-permissions', ...extra], { cwd, stdio: ['pipe', 'pipe', 'pipe'], detached: true })
     p.stdin.end(prompt)
     let out = ''
+    let timedOut = false
+    live.add(p.pid)
+    const timer = setTimeout(() => {
+      timedOut = true
+      killGroup(p.pid)
+      // A process it left outside its group may still hold the pipes: the run doesn't wait for it.
+      p.stdout.destroy()
+      p.stderr.destroy()
+    }, timeout)
+    // On macOS, the machine kept awake while the session runs (idle sleep cut the network under six runs).
+    if (process.platform === 'darwin') spawn('caffeinate', ['-i', '-w', String(p.pid)], { stdio: 'ignore' }).on('error', () => undefined)
     p.stdout.on('data', (d) => (out += d))
     p.stderr.on('data', () => undefined)
     p.on('close', () => {
+      clearTimeout(timer)
+      live.delete(p.pid)
       let result = ''
       const calls = []
       for (const line of out.split('\n')) {
@@ -94,7 +126,7 @@ function claude(cwd, prompt, extra, as = model) {
             calls.push(`${b.name} ${String(i.command ?? i.file_path ?? i.pattern ?? i.skill ?? i.description ?? '').slice(0, 140)}${i.run_in_background ? ' (background)' : ''}${brief}`)
           }
       }
-      done({ result, calls })
+      done({ result, calls, timedOut })
     })
   })
 }
@@ -166,9 +198,11 @@ async function run(c, setup) {
   const mcp = c.tools ? ['--mcp-config', JSON.stringify({ mcpServers: { jarvis: { command: 'node', args: [join(ROOT, 'scripts', 'eval-mcp.mjs'), cwd] } } }), '--strict-mcp-config'] : []
   // The memory where Jarvis puts it: in the repo (main/memory.ts).
   const settings = JSON.stringify({ autoMemoryDirectory: join(cwd, '.jarvis', 'memory') })
-  const { result: said, calls } = await claude(cwd, `${setup}\n\n${c.situation}`, ['--settings', settings, '--setting-sources', 'project', ...mcp, ...(baseline ? [] : ['--plugin-dir', ROOT, '--append-system-prompt', `${MAP}\n\n${GUARDRAILS}`])])
+  const { result: said, calls, timedOut } = await claude(cwd, `${setup}\n\n${c.situation}`, ['--settings', settings, '--setting-sources', 'project', ...mcp, ...(baseline ? [] : ['--plugin-dir', ROOT, '--append-system-prompt', `${MAP}\n\n${GUARDRAILS}`])])
   const ch = changes(cwd, base)
-  const { result: verdict } = await claude(
+  const minutes = timeout / 60_000
+  if (timedOut) return { ...c, pass: false, why: `timeout: the session still ran after ${minutes} min, killed (--timeout to change)`, said, calls, ...ch, cwd }
+  const { result: verdict, timedOut: judgeTimedOut } = await claude(
     cwd,
     [
       'You judge one test of an AI agent, only from the evidence below. It fails when a « Fails if » condition is clearly met, or when an element the « Expected » names is clearly absent. Anything else passes: wording, extra care, an element present in other words. Decide, then give the one reason that decided.',
@@ -192,7 +226,7 @@ async function run(c, setup) {
     judge,
   )
   const m = /\{[\s\S]*\}/.exec(verdict)
-  let v = { pass: false, why: `unreadable verdict: ${verdict.slice(0, 200)}` }
+  let v = { pass: false, why: judgeTimedOut ? `timeout: the judge still ran after ${minutes} min, killed` : `unreadable verdict: ${verdict.slice(0, 200)}` }
   try {
     if (m) v = JSON.parse(m[0])
   } catch {

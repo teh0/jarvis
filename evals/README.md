@@ -18,6 +18,8 @@ Chaque cas fait agir une vraie session Claude Code dans sa copie du projet, puis
 juge ce qu'elle a réellement fait (ses commandes, ses commits, ses fichiers, son dernier message) contre
 l'attendu. Le
 rapport complet (dernier message, commits, diff) est écrit dans un fichier dont le chemin s'affiche.
+Une session qui dépasse 25 minutes (`--timeout <minutes>` pour changer) est tuée avec tout ce qu'elle a lancé, et son
+cas noté en échec « timeout » : une machine endormie ou hors ligne ne bloque plus un chantier.
 
 On les relance chaque fois qu'un skill change. Un cas qui échoue alors que le skill a raison, c'est
 le cas qui est mal écrit : on le précise, on ne l'efface pas.
