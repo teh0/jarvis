@@ -2405,9 +2405,9 @@
   },
   "onboarding": {
     "title": "Accueil",
-    "position": "Étape {{n}} / {{of}}",
     "start": "Commencer",
     "later": "Plus tard",
+    "escape": "esc",
     "again": "Revoir l’accueil",
     "step": {
       "welcome": "Bienvenue",
@@ -2437,7 +2437,8 @@
       "title": "Claude",
       "lead": "Mes sessions tournent sur ton compte Claude.",
       "checking": "Je regarde ton compte Claude…",
-      "signIn": "Se connecter"
+      "signIn": "Se connecter",
+      "none": "Aucun compte sur ce Mac pour l’instant."
     },
     "github": {
       "title": "GitHub",
@@ -2489,7 +2490,8 @@
     },
     "ready": {
       "title": "C’est prêt",
-      "lead": "Ajoute ton premier projet : je lis son code et je te pose les questions qu’il ne dit pas.",
+      "lead": "Il ne reste qu’une chose : ton premier projet.",
+      "then": "Je lis son code et je te pose les questions qu’il ne dit pas.",
       "add": "Ajouter ton premier projet"
     }
   }

@@ -3,14 +3,13 @@ import { daysLeft, TOKEN_SCOPES, type FigmaAccount, type FigmaDisplayState } fro
 import { figmaReady } from '../../../../shared/onboarding'
 import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'
-import { EmptyState } from '@/components/ui/empty-state'
 import { Input } from '@/components/ui/input'
 import { ChevronRight, ExternalLink, Loader2, Login } from '@/components/ui/icons'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
-import { AccountSquare, RowGroup, SettingsRow } from '@/components/settings/section'
+import { AccountSquare } from '@/components/settings/section'
 import { loadFigmaAccounts } from '@/lib/figma'
 import type { StepBodyProps, StepDef } from '@/components/onboarding/step'
-import { FigmaLogo, OnboardingStatus } from '@/components/onboarding/marks'
+import { AccountCard, FigmaLogo, OnboardingStatus } from '@/components/onboarding/marks'
 
 /** A token I can read with: Figma took it, it hasn't run out. */
 const usable = (a: FigmaAccount): boolean => figmaReady([a])
@@ -31,7 +30,7 @@ function tokenLine(a: FigmaAccount): string {
 /** A numbered step of the three, its number in a small ring. */
 function Numbered({ n, children }: { n: number; children: React.ReactNode }): React.JSX.Element {
   return (
-    <li className="onboarding-rise flex gap-3" style={{ '--i': n } as React.CSSProperties}>
+    <li className="flex gap-3">
       <span className="mt-1 flex size-5 shrink-0 items-center justify-center rounded-full border border-normal font-mono text-xs text-muted">{n}</span>
       <div className="flex min-w-0 flex-1 flex-col gap-2 text-sm text-default">{children}</div>
     </li>
@@ -69,7 +68,7 @@ function FigmaToken({ save, onSaved }: { save: (token: string, days: number) => 
   useEffect(() => () => void (timer.current && clearTimeout(timer.current)), [])
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex w-full flex-col gap-5">
       <ol className="flex flex-col gap-4">
         <Numbered n={1}>
           <span className="flex min-h-7 items-center gap-3">
@@ -103,7 +102,7 @@ function FigmaToken({ save, onSaved }: { save: (token: string, days: number) => 
           <span className={reason ? 'text-xs text-danger-text' : 'text-xs text-muted'}>{busy ? t('onboarding.figma.testing') : reason || t('onboarding.figma.safe')}</span>
         </Numbered>
       </ol>
-      <Collapsible className="onboarding-rise pl-8" style={{ '--i': 4 } as React.CSSProperties}>
+      <Collapsible className="pl-8">
         <CollapsibleTrigger className="group flex items-center gap-1 text-xs text-muted outline-none hover:text-default focus-visible:text-default">
           <ChevronRight className="size-3 transition-transform group-data-[state=open]:rotate-90 motion-reduce:transition-none" />
           {t('onboarding.figma.details')}
@@ -133,7 +132,7 @@ function FigmaDisplay({ account }: { account: FigmaAccount }): React.JSX.Element
   if (display === 'checking') return null
   if (display === 'signedIn') return <OnboardingStatus state="done" label={t('onboarding.figma.shown')} />
   return (
-    <span className="onboarding-rise flex items-center gap-3" style={{ '--i': 1 } as React.CSSProperties}>
+    <span className="flex w-full items-center gap-3">
       <span className="min-w-0 flex-1 text-xs text-muted">{t('onboarding.figma.showToo')}</span>
       <Button variant="secondary" size="sm" className="onboarding-press" onClick={() => void window.atelier.figmaSignIn(account.id).then(setDisplay)}>
         <Login />
@@ -145,9 +144,9 @@ function FigmaDisplay({ account }: { account: FigmaAccount }): React.JSX.Element
 
 /**
  * Figma, the way the docs set it (docs: two mechanisms, display and MCP access): I read designs through Framelink, with
- * a personal read-only token — Figma gives a desktop app no sign-in of its own. So the token comes first; it goes to an
- * account without a usable one, else to a new one. Once I can read, the accounts ticked, and the web sign-in offered
- * for the Figma tabs.
+ * a personal read-only token — Figma gives a desktop app no sign-in of its own. So the token comes first, in three
+ * steps on the card; it goes to an account without a usable one, else to a new one. Once I can read, the card turns
+ * over to the account, « Connecté », and offers the web sign-in for the Figma tabs.
  */
 function FigmaBody({ report }: StepBodyProps): React.JSX.Element {
   const [accounts, setAccounts] = useState<FigmaAccount[] | null>(null)
@@ -160,9 +159,9 @@ function FigmaBody({ report }: StepBodyProps): React.JSX.Element {
 
   if (!accounts)
     return (
-      <RowGroup>
-        <EmptyState inline>{t('onboarding.figma.checking')}</EmptyState>
-      </RowGroup>
+      <div className="flex flex-col gap-3">
+        <AccountCard key={0} face="checking" before={<FigmaLogo />} name="Figma" detail={t('onboarding.figma.checking')} state="checking" />
+      </div>
     )
   const shown = accounts.filter((a) => a.token)
   const reading = accounts.find(usable)
@@ -174,24 +173,32 @@ function FigmaBody({ report }: StepBodyProps): React.JSX.Element {
     if (!r.ok && !free) await window.atelier.removeFigmaAccount(id)
     return r
   }
+  // What to do goes on the last card: the token while I can't read, the web sign-in once I can.
+  const action = reading ? <FigmaDisplay account={reading} /> : <FigmaToken save={save} onSaved={read} />
+  if (shown.length === 0)
+    return (
+      <div className="flex flex-col gap-3">
+        <AccountCard key={0} face="off" before={<FigmaLogo />} name="Figma" detail={t('gitHubAccount.noAccount')} state="off" status={t('gitHubAccount.disconnected')}>
+          {action}
+        </AccountCard>
+      </div>
+    )
   return (
-    <div className="flex flex-col gap-5">
-      {shown.length > 0 && (
-        <RowGroup>
-          {shown.map((a, i) => (
-            <div key={a.id} className="onboarding-rise" style={{ '--i': i } as React.CSSProperties}>
-              <SettingsRow before={<AccountSquare name={a.name} />} label={a.name} description={tokenLine(a)}>
-                {usable(a) ? (
-                  <OnboardingStatus state="done" label={t('gitHubAccount.connected')} delay={i * 90} />
-                ) : (
-                  <OnboardingStatus state="waiting" label={t('figmaAccounts.redo')} />
-                )}
-              </SettingsRow>
-            </div>
-          ))}
-        </RowGroup>
-      )}
-      {reading ? <FigmaDisplay account={reading} /> : <FigmaToken save={save} onSaved={read} />}
+    <div className="flex flex-col gap-3">
+      {shown.map((a, i) => (
+        <AccountCard
+          key={i}
+          index={i}
+          face={`${a.id}:${usable(a)}`}
+          before={<AccountSquare name={a.name} className="size-10 text-md" />}
+          name={a.name}
+          detail={tokenLine(a)}
+          state={usable(a) ? 'on' : 'off'}
+          status={usable(a) ? undefined : t('figmaAccounts.redo')}
+        >
+          {i === shown.length - 1 && action}
+        </AccountCard>
+      ))}
     </div>
   )
 }

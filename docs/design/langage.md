@@ -416,7 +416,7 @@ Les boutons, menus, lignes et barres gardent Carbon : deux vocabulaires, chacun 
 
 ## Les scènes
 
-Les pages qui ouvrent quelque chose — l'ajout d'un projet, l'accueil — sont des **scènes** (`ui/scene.tsx`,
+Les pages qui ouvrent quelque chose — l'ajout d'un projet, l'accueil, la bienvenue — sont des **scènes** (`ui/scene.tsx`,
 `ui/scene.css` ; Theo, 2026-11-18, sur l'ajout d'un projet : « ça donne envie d'appliquer cette DA de partout »,
 « j'aime bien le fond en canvas avec les points et l'anim de fond au passage de la souris »). **La vie vient du
 mouvement, pas des couleurs** : une seule touche d'accent, sobre ; une animation dit quelque chose, jamais un décor.
@@ -437,6 +437,9 @@ Une seule pièce, jamais recopiée :
 - **la carte qui grandit** (`growCard`) : la carte choisie a un double qui grandit jusqu'à remplir la page et finit en
   son sol ; la page suivante en sort sans couture (`scene-arrive-page`) ; on revient en arrière en glissant depuis la
   gauche (`scene-back-page`) ;
+- **le fil des pages** (`SceneTrail`) : quand une scène a plusieurs pages, un point par page en haut (● ━ ○), la page en
+  cours étirée en encre forte, les faites grises, celles à venir creuses, son nom à côté en `text-xs` pâle ; une page
+  qu'on peut rejoindre est un clic. Le même pour l'ajout d'un projet et la bienvenue ;
 - **ce qui se dessine en venant** (`appear` sur `ProgressRing` et `AreaChart`, `ui/appear.css`) : la part d'un anneau
   se remplit depuis rien ; la courbe d'un graphe se trace de gauche à droite, chaque point du jour quand elle l'atteint,
   le nombre de tickets livrés juste après, l'aire en dernier. Ils partent avec leur bloc.
@@ -471,6 +474,37 @@ faits en mots, le premier en ambre si quelque chose y attend), puis « Ajouter u
 scène de l'ajout. **Un jour calme** — rien n'attend, aucune mission — garde la scène : la phrase qui demande par quoi
 commencer, tes projets d'abord (tous, « Ouvrir le projet »), puis le forfait seul sur une ligne ; une page courte se
 tient au milieu, comme celle de l'ajout. Ce qui t'attend arrive pendant que tu regardes : sa carte monte à son tour.
+
+## La bienvenue
+
+`onboarding/` (`onboarding.tsx`, `ends.tsx`, `marks.tsx`, une page par étape, `onboarding.css` ; les étapes et leurs
+règles dans `shared/onboarding.ts`) : le premier lancement, **une seule scène** d'un bord à l'autre (Theo, 2026-11-18 :
+« ça peut très bien s'appliquer sur le tunnel du début »). En haut, au milieu de la bande qui déplace la fenêtre, **le fil
+des huit étapes** ; un clic va à n'importe laquelle. **Le premier moment** : je dors au milieu du noir, les yeux fermés en
+un trait ; une lumière douce s'allume derrière moi, mes yeux s'ouvrent, clignent une fois, se tournent vers toi, puis
+suivent le pointeur ; « Bienvenue dans Jarvis » s'écrit, ce que je fais en une phrase, « Commencer ». **Chaque étape**
+est une page au centre : mon visage (relié par une ligne pointillée à la marque du service quand c'en est un — la ligne
+se trace quand il est connecté), le titre qui s'écrit, une amorce, puis ce qu'elle tient ; au pied, à gauche « ↩
+Suivant · esc Plus tard », à droite « Précédent » et « Suivant » plein quand l'étape est faite, sinon « Plus tard ».
+
+- **Les outils** : un panneau, une ligne par outil avec sa marque d'une seule encre ; éteintes pendant que je cherche, une
+  lumière passe dessus ; puis **chacune s'allume à son tour** (220 ms d'écart), sa version en mono et sa coche qui se
+  trace ; il en manque un : « Absent » en ambre et la commande qui l'installe, à copier, puis « Revérifier ».
+- **Claude, GitHub, Figma** : **un compte, une carte vivante** — sa photo ou son initiale, son nom, une ligne grise, où il
+  en est à droite. **Elle se retourne à chaque réponse** (`AccountCard`, depuis son bord haut) : « Je regarde ton
+  compte… » le temps que je lise, puis « Connecté » et sa coche, ou « Déconnecté » en ambre avec, sous un filet, de quoi
+  s'y mettre (« Se connecter », le code GitHub à coller, les trois pas du jeton Figma).
+- **Les outils MCP** : Context7 sur une carte vivante, « Recommandé », son interrupteur ; les autres serveurs déjà là,
+  une carte chacun.
+- **Tes projets** : les dossiers où je cherche en pastilles côte à côte, « Ajouter un dossier… », puis les dépôts trouvés
+  qui arrivent l'un après l'autre en cartes, deux par ligne, le compte au-dessus.
+- **C'est prêt** : ma lumière se rallume ; les six étapes en cases qui **s'allument l'une après l'autre**, la coche de ce
+  qui est en place, « Plus tard » pour le reste ; puis la seule chose qui reste, « Ajouter ton premier projet », une
+  carte vivante qui **grandit** jusqu'à remplir la page et ouvre la scène de l'ajout. « Plus tard » : la scène s'efface
+  dans l'accueil.
+
+Une page en avant monte, son titre s'écrit ; en arrière, elle glisse depuis la gauche, entière. ↩ avance, Échap remet
+l'étape à plus tard (jamais la première). Sous `prefers-reduced-motion`, tout est là, immobile.
 
 ## L'aperçu d'un projet
 

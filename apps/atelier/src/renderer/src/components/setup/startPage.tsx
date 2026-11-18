@@ -1,11 +1,10 @@
 import { useRef } from 'react'
 import { cn } from 'cn'
 import { t } from '../../../../shared/i18n'
-import { Pressable } from '@/components/ui/pressable'
 import { JarvisMark } from '@/components/ui/jarvis-mark'
 import { Kbd } from '@/components/ui/kbd'
 import { InstallerFrame } from '@/components/setup/installer'
-import { Scene, SceneTitle, stillMotion } from '@/components/ui/scene'
+import { Scene, SceneTitle, SceneTrail, stillMotion } from '@/components/ui/scene'
 import { gridStep, type TrailStep } from '@/components/setup/sourceModel'
 import './startPage.css'
 
@@ -69,34 +68,11 @@ export function StartPage({
   )
 }
 
-/** The path's pages as dots: the done ones a click goes back to, the current one drawn long, its name beside. */
+/** The path's pages as dots, the scene's trail: the done ones a click goes back to. */
 function Trail({ steps, at, onGo }: { steps: TrailStep[]; at: TrailStep; onGo?: Partial<Record<TrailStep, () => void>> }): React.JSX.Element {
   const k = steps.indexOf(at)
-  return (
-    <nav aria-label={t('tunnel.trail.label')} className="flex h-10 shrink-0 items-center gap-3 pt-4">
-      <ol className="flex items-center gap-1.5">
-        {steps.map((s, i) => {
-          const look = i < k ? 'done' : i === k ? 'current' : 'later'
-          const name = t(`tunnel.trail.${s}`)
-          const go = look === 'done' ? onGo?.[s] : undefined
-          return (
-            <li key={s} className="flex" aria-current={look === 'current' ? 'step' : undefined}>
-              {go ? (
-                <Pressable className="start-dot-hit" data-look={look} title={name} aria-label={name} onClick={go}>
-                  <i className="start-dot" />
-                </Pressable>
-              ) : (
-                <span className="start-dot-hit" data-look={look} title={name}>
-                  <i className="start-dot" />
-                </span>
-              )}
-            </li>
-          )
-        })}
-      </ol>
-      <span className="text-xs text-faint">{t(`tunnel.trail.${at}`)}</span>
-    </nav>
-  )
+  const dots = steps.map((s, i) => ({ id: s, name: t(`tunnel.trail.${s}`), onGo: i < k ? onGo?.[s] : undefined }))
+  return <SceneTrail steps={dots} at={at} label={t('tunnel.trail.label')} className="h-10 shrink-0 pt-4" />
 }
 
 /** The foot's keys: what the arrows do here, and ↩. */
