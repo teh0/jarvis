@@ -473,7 +473,7 @@ const TOOLS = [
                       type: 'array',
                       items: { type: 'string' },
                       description:
-                        "A choice about something visual shows it: pass this option's files from the project's root, an image or a canvas frame of `.jarvis/design/` (`.jarvis/design/logo/a.svg`). The card draws them large.",
+                        "A choice about something visual shows it: pass this option's own files from the project's root, an image or a canvas frame of `.jarvis/design/` (`.jarvis/design/logo/a.svg`). The card draws them large.",
                     },
                     description: { type: 'string', description: 'legacy: why and cost in one text; prefer why and cost' },
                   },

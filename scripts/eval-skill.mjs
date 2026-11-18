@@ -157,7 +157,8 @@ function changes(cwd, base) {
   const file = (f) => (existsSync(join(cwd, f)) ? readFileSync(join(cwd, f), 'utf8') : '')
   const jarvis = file('.eval/calls.jsonl').trim().split('\n').filter(Boolean).map((l) => {
     const { tool, input } = JSON.parse(l)
-    return `${tool} ${JSON.stringify(input).slice(0, 400)}`
+    // A question whole: what it shows the person (its options' visuals) is part of what is judged.
+    return `${tool} ${JSON.stringify(input).slice(0, tool === 'ask' ? 4000 : 400)}`
   }).join('\n')
   return { commits: commits || '(no commit)', diff: diff || '(no change)', pending: pending || '(nothing uncommitted)', ticket, map: file('MISSION.md'), tickets: readdirSync(cwd).filter((f) => /^(TICKET|PLAN)-\d+\.md$/.test(f)).sort().map((f) => `### ${f}\n${file(f)}`).join('\n\n'), plan: file('PLAN.md'), demo: file('DEMO.md'), jarvis }
 }

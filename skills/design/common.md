@@ -94,6 +94,7 @@ on « Set aside »: each refusal and option not taken, and why, so nobody offers
 
 Run to the validation: a source that refuses or a tool in error, another way, said when you hand back; what nothing
 reaches, « À compléter ». Your questions are the skill's `ask` cards only: never a stop mid-step on a question in
-your message. One commit per deliverable validated, `design: <deliverable>`; never push. A validation or a choice is
-an `ask` card, its answer acted on in the same turn — committed once validated, never left staged behind a question at the end
-of your message. One question at a time (REQUIRED: `grilling`).
+your message. A choice between visual options shows each one: its own file in the option's `visuals` — its SVG, its
+screen, its frame of `.jarvis/design/` —, never one board for all. One commit per deliverable validated,
+`design: <deliverable>`; never push. A validation or a choice is an `ask` card, its answer acted on in the same turn —
+committed once validated, never left staged behind a question at the end of your message. One question at a time (REQUIRED: `grilling`).

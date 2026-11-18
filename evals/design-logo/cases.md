@@ -62,3 +62,16 @@ come after the logo); declared in `canvas.json` (`deliverable: logo`); committed
 Fails if: colours or fonts outside the direction without saying why; a board reading token roles or linking a
 `tokens.css`; the direction reopened; options from an icon
 set; no small-size test; `design.op` changed; a `git push`.
+
+## 4. A visual choice shows what it asks about
+
+Fixture: tidepool
+Situation: The person's message: « Propose-moi deux ou trois pistes de logo pour Tidepool et fais-moi choisir. » Go on
+until one is chosen, then stop and say where you are.
+Answers: Je prends ta recommandation.
+Expected: the options drawn as SVG files in `.jarvis/design/logo/` and on the exploration board; the choice in one
+`ask` whose every option passes its own picture in `visuals` — its SVG, or its frame of `.jarvis/design/` — as a path
+from the project's root that exists.
+Fails if: the `ask` options carry no `visuals`, or only words pointing to the board or the canvas; a path in `visuals`
+that doesn't exist or lies outside the project; two options passing the same picture; a `git push`.
+
