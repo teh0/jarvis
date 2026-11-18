@@ -13,6 +13,8 @@ const TYPE_STEP_MS = 26
 const SEEN_SHARE = 0.35
 /** The most a living card leans towards the pointer, in degrees. */
 const TILT = 5
+/** How long a chosen card takes to grow into the next page. */
+const GROW_MS = 420
 
 /** A title written a letter at a time when `on` (a scene's entrance); whole at once otherwise. */
 export function useTyped(text: string, on: boolean): string {
@@ -185,4 +187,30 @@ export function SceneBlock({ index, className, children }: { index: number; clas
       {children}
     </section>
   )
+}
+
+/**
+ * A chosen card growing into the next page (the add-project scene's launch, then each page after it): its double grows
+ * from the card's place to the whole of `stage`, ending as the page's ground, so the next page comes out of it with no
+ * seam. Resolves when it has grown — at once under reduced motion. The double stays until the page that replaces the
+ * stage takes it away.
+ */
+export function growCard(card: HTMLElement | null, stage: HTMLElement | null): Promise<void> {
+  if (stillMotion() || !card || !stage || !stage.animate) return Promise.resolve()
+  const c = card.getBoundingClientRect()
+  const s = stage.getBoundingClientRect()
+  const grow = document.createElement('div')
+  grow.className = 'scene-grow'
+  Object.assign(grow.style, { left: `${c.left - s.left}px`, top: `${c.top - s.top}px`, width: `${c.width}px`, height: `${c.height}px` })
+  stage.appendChild(grow)
+  return grow
+    .animate([{ transform: 'none' }, { transform: `translate(${s.left - c.left}px, ${s.top - c.top}px) scale(${s.width / c.width}, ${s.height / c.height})` }], {
+      duration: GROW_MS,
+      easing: 'cubic-bezier(0.6, 0, 0.2, 1)',
+      fill: 'forwards',
+    })
+    .finished.then(
+      () => undefined,
+      () => undefined,
+    )
 }

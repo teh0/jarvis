@@ -24,12 +24,6 @@
 .kind-scene[data-launch] .kind-slot:not([data-chosen]), .kind-scene[data-launch] .kind-top { opacity: 0; transform: scale(0.97); transition: opacity 0.18s, transform 0.3s; }
 .kind-scene[data-launch] .kind-slot[data-chosen] { opacity: 0; transition: opacity 0.1s 0.06s; }
 .kind-scene[data-launch] .scene-halo { opacity: 0; transition: opacity 0.2s; }
-/* Its double starts as the card and ends as the page's ground, so the next page comes out of it with no seam. */
-.kind-grow { position: absolute; z-index: 2; border-radius: var(--radius-card); background: var(--bg-surface-high); transform-origin: 0 0; pointer-events: none; }
-.kind-grow::before { content: ''; position: absolute; inset: 0; border-radius: inherit; border: 1px solid var(--border-normal); background: var(--bg-base-low); animation: kind-fade 0.42s ease-in reverse both; }
-@keyframes kind-fade { from { opacity: 0; } to { opacity: 1; } }
-@keyframes kind-arrive { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-.kind-arrive { animation: kind-arrive 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
 
 /* ── The pictures (kindArt.tsx) ───────────────────────────────────────── */
 
@@ -110,7 +104,6 @@
 
 /* Still under reduced motion: no entrance, no tilt, each picture at its telling moment. */
 @media (prefers-reduced-motion: reduce) {
-  .kind-arrive { animation: none; }
   .kind-steps, .kind-lead-line, .kind-steps li, .ka-sheet, .ka-folder-front, .ka-folder-tab { transition: none; }
   .ka-scroll, .ka-code, .ka-block, .ka-cursor, .ka-screens, .ka-phone-old, .ka-phone-new { animation: none; }
   .ka-block, .ka-phone-new { opacity: 1; }

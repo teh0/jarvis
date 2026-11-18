@@ -70,10 +70,20 @@
 .scene-go { opacity: 0; transform: translateX(-6px); transition: opacity 0.2s, transform 0.26s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .scene-card:is([data-alive], :hover, :focus-visible) .scene-go { opacity: 1; transform: none; }
 
+/* A chosen card's double grows to fill the stage (growCard): it starts as the card and ends as the page's ground, so
+   the next page comes out of it with no seam; the page then arrives (`scene-arrive-page`), or slides back in from the
+   left when one goes back (`scene-back-page`). */
+.scene-grow { position: absolute; z-index: 2; border-radius: var(--radius-card); background: var(--bg-surface-high); transform-origin: 0 0; pointer-events: none; }
+.scene-grow::before { content: ''; position: absolute; inset: 0; border-radius: inherit; border: 1px solid var(--border-normal); background: var(--bg-base-low); animation: scene-fade 0.42s ease-in reverse both; }
+@keyframes scene-page-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes scene-page-back { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
+.scene-arrive-page { animation: scene-page-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.scene-back-page { animation: scene-page-back 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+
 /* Still under reduced motion: no entrance, no tilt, no light following the pointer. */
 @media (prefers-reduced-motion: reduce) {
   .scene[data-entrance]::before, .scene[data-entrance]::after, .scene[data-entrance] .scene-mascot, .scene[data-entrance] .scene-mascot .agent-face-mark,
-  .scene[data-entrance] .scene-lead, .scene[data-entrance] .scene-rise, .scene-arrive, .scene-caret { animation: none; }
+  .scene[data-entrance] .scene-lead, .scene[data-entrance] .scene-rise, .scene-arrive, .scene-caret, .scene-arrive-page, .scene-back-page { animation: none; }
   .scene-card, .scene-mascot .agent-face-mark { transform: none; transition: border-color 0.2s; }
   .scene-go { transition: none; }
   .scene-halo, .scene-glow, .scene-rim { display: none; }

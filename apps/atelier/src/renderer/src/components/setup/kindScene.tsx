@@ -4,14 +4,12 @@ import { Button } from '@/components/ui/button'
 import { Kbd } from '@/components/ui/kbd'
 import { JarvisMark } from '@/components/ui/jarvis-mark'
 import { InstallerFrame } from '@/components/setup/installer'
-import { Scene, SceneTitle, stillMotion } from '@/components/ui/scene'
+import { growCard, Scene, SceneTitle, stillMotion } from '@/components/ui/scene'
 import { KindCard } from '@/components/setup/kindCard'
 import type { Kind } from '@/components/setup/kindArt'
 import './kindScene.css'
 
 const KINDS: Kind[] = ['import', 'create', 'copycat']
-/** How long the chosen card takes to grow into the next page. */
-const GROW_MS = 420
 
 /**
  * The first page of adding a project, one page for what were two (Theo, 2026-11-18: « très moche », « vraiment
@@ -40,24 +38,8 @@ export function KindScene({ entrance, onLaunch, onClose }: { entrance: boolean; 
   const choose = (kind: Kind): void => {
     if (launching.current) return
     launching.current = true
-    const card = cards.current[KINDS.indexOf(kind)]
-    const box = scene.current
-    if (still || !card || !box || !box.animate) return onLaunch(kind)
-    setLaunch(kind)
-    const c = card.getBoundingClientRect()
-    const s = box.getBoundingClientRect()
-    const grow = document.createElement('div')
-    grow.className = 'kind-grow'
-    Object.assign(grow.style, { left: `${c.left - s.left}px`, top: `${c.top - s.top}px`, width: `${c.width}px`, height: `${c.height}px` })
-    box.appendChild(grow)
-    const dx = s.left - c.left
-    const dy = s.top - c.top
-    grow
-      .animate(
-        [{ transform: 'none' }, { transform: `translate(${dx}px, ${dy}px) scale(${s.width / c.width}, ${s.height / c.height})` }],
-        { duration: GROW_MS, easing: 'cubic-bezier(0.6, 0, 0.2, 1)', fill: 'forwards' },
-      )
-      .finished.then(() => onLaunch(kind), () => onLaunch(kind))
+    if (!still) setLaunch(kind)
+    void growCard(cards.current[KINDS.indexOf(kind)], scene.current).then(() => onLaunch(kind))
   }
 
   return (
