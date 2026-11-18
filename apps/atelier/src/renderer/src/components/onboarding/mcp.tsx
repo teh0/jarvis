@@ -3,14 +3,12 @@ import { CATALOGUE, catalogueOf, presentAs, type McpServer } from '../../../../s
 import type { McpHealth } from '../../../../shared/mcpHealth'
 import { RECOMMENDED_MCP } from '../../../../shared/onboarding'
 import { t } from '../../../../shared/i18n'
-import { EmptyState } from '@/components/ui/empty-state'
 import { Pill } from '@/components/ui/pill'
 import { Switch } from '@/components/ui/switch'
-import { RowGroup, SettingsRow } from '@/components/settings/section'
 import ServiceMark from '@/components/project/serviceMark'
 import LoginButton from '@/components/project/loginButton'
 import type { StepBodyProps, StepDef } from '@/components/onboarding/step'
-import { OnboardingStatus } from '@/components/onboarding/marks'
+import { AccountCard, OnboardingStatus } from '@/components/onboarding/marks'
 import { Plug } from '@/components/ui/icons'
 
 const RECOMMENDED = CATALOGUE.find((c) => c.id === RECOMMENDED_MCP)!
@@ -59,9 +57,9 @@ function McpBody({ report }: StepBodyProps): React.JSX.Element {
 
   if (!servers)
     return (
-      <RowGroup>
-        <EmptyState inline>{t('onboarding.mcp.checking')}</EmptyState>
-      </RowGroup>
+      <div className="flex flex-col gap-3">
+        <AccountCard key={0} face="checking" before={<ServiceMark icon={RECOMMENDED.icon} tint={legible(RECOMMENDED.tint)} size={24} />} name={RECOMMENDED.name} detail={t('onboarding.mcp.checking')} state="checking" />
+      </div>
     )
   const name = presentAs(RECOMMENDED, servers)
   // The list answers by `mcp:changed`, which reads it again.
@@ -72,39 +70,44 @@ function McpBody({ report }: StepBodyProps): React.JSX.Element {
   }
   const others = Object.entries(servers).filter(([n]) => n !== name)
   return (
-    <div className="flex flex-col gap-4">
-      <RowGroup>
-        <div className="onboarding-rise">
-          <SettingsRow
-            before={<ServiceMark icon={RECOMMENDED.icon} tint={legible(RECOMMENDED.tint)} size={16} />}
-            label={
-              <span className="flex items-center gap-2">
-                {RECOMMENDED.name}
-                <Pill size="sm">{t('onboarding.mcp.recommended')}</Pill>
-              </span>
-            }
-            description={t('onboarding.mcp.context7')}
-          >
-            {name && <ServerState name={name} health={health[name]} />}
-            <Switch checked={!!name} disabled={busy} onCheckedChange={toggle} aria-label={RECOMMENDED.name} />
-          </SettingsRow>
-        </div>
+    <div className="flex flex-col items-center gap-3">
+      <div className="flex w-full flex-col gap-3">
+        <AccountCard
+          key={0}
+          face={RECOMMENDED.id}
+          before={<ServiceMark icon={RECOMMENDED.icon} tint={legible(RECOMMENDED.tint)} size={24} />}
+          name={
+            <span className="flex items-center gap-2">
+              {RECOMMENDED.name}
+              <Pill size="sm">{t('onboarding.mcp.recommended')}</Pill>
+            </span>
+          }
+          detail={t('onboarding.mcp.context7')}
+          state={name ? 'on' : 'off'}
+          aside={
+            <span className="flex shrink-0 items-center gap-3">
+              {name && <ServerState name={name} health={health[name]} />}
+              <Switch checked={!!name} disabled={busy} onCheckedChange={toggle} aria-label={RECOMMENDED.name} />
+            </span>
+          }
+        />
         {others.map(([n, s], i) => {
           const c = catalogueOf(n)
           return (
-            <div key={n} className="onboarding-rise" style={{ '--i': i + 1 } as React.CSSProperties}>
-              <SettingsRow
-                before={<ServiceMark icon={c?.icon} tint={legible(c?.tint)} size={16} />}
-                label={c?.name ?? n}
-                description={<span className="block truncate font-mono">{'url' in s ? s.url : `${s.command} ${(s.args ?? []).join(' ')}`}</span>}
-              >
-                <ServerState name={n} health={health[n]} delay={(i + 1) * 90} />
-              </SettingsRow>
-            </div>
+            <AccountCard
+              key={n}
+              index={i + 1}
+              face={n}
+              before={<ServiceMark icon={c?.icon} tint={legible(c?.tint)} size={24} />}
+              name={c?.name ?? n}
+              detail={<span className="font-mono">{'url' in s ? s.url : `${s.command} ${(s.args ?? []).join(' ')}`}</span>}
+              state="on"
+              aside={<ServerState name={n} health={health[n]} delay={(i + 1) * 90} />}
+            />
           )
         })}
-      </RowGroup>
-      <span className="onboarding-rise text-xs text-muted" style={{ '--i': others.length + 1 } as React.CSSProperties}>
+      </div>
+      <span className="scene-rise pt-1 text-xs text-muted" style={{ '--i': others.length + 1 } as React.CSSProperties}>
         {t('onboarding.mcp.ask')}
       </span>
     </div>

@@ -1,36 +1,95 @@
-/* The welcome's motion (onboarding.tsx): a step leaves upwards and fades, the next rises a few pixels into place; rows
-   arrive one after the other (`--i`); a check draws its stroke (`--d` its delay); the progress fills segment by
-   segment; a button gives under the finger. Short, ease-out, and nothing under reduced motion. */
+/* The welcome (onboarding.tsx), one scene from edge to edge (ui/scene.css: the ground, the lights, the mascot, the
+   entrance, the living cards, the trail). Here what is its own: I wake on the first page; a page leaves upwards, the
+   next rises, or slides in from the left going back; a tool lights up as it is found; an account card turns over to
+   its answer; the end lights each step's cell, then the scene fades into the home. Transforms, opacity and strokes
+   only; nothing under reduced motion. */
 @keyframes onboarding-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes onboarding-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-6px); } }
 @keyframes onboarding-draw { to { stroke-dashoffset: 0; } }
 
-.onboarding-step { animation: onboarding-in 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-.onboarding-leaving { animation: onboarding-out 0.16s ease-in both; }
+/* A page leaving; going back, the next one slides in from the left with nothing rising in it. */
+.onboarding-leaving { animation: onboarding-out 0.14s ease-in both; }
+.scene[data-entrance] .onboarding-back :is(.scene-rise, .scene-lead, .scene-mascot, .scene-mascot .agent-face-mark, .scene-arrive) { animation: none; }
+/* Also the rows of GitHub's sign-in (settings/githubWebLogin.tsx), wherever it shows. */
 .onboarding-rise { animation: onboarding-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 60ms + 80ms); }
+/* The welcome leaving for the home: the whole scene fades and steps back a little. */
+@keyframes onboarding-close { to { opacity: 0; transform: scale(1.015); } }
+.onboarding-closing { animation: onboarding-close 0.32s ease-in forwards; pointer-events: none; }
 
 .onboarding-tick path { stroke-dasharray: 16; stroke-dashoffset: 16; animation: onboarding-draw 0.34s ease-out forwards; animation-delay: var(--d, 0ms); }
-
-.onboarding-segment { position: relative; display: block; height: 2px; overflow: hidden; border-radius: 1px; background: var(--border-normal); }
-.onboarding-segment > span { position: absolute; inset: 0; background: var(--text-strong); transform: scaleX(0); transform-origin: left; transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.onboarding-segment[data-on] > span { transform: scaleX(1); }
 
 .onboarding-press { transition: transform 0.12s ease-out; }
 .onboarding-press:active:not(:disabled) { transform: scale(0.97); }
 
-/* A service step's picture (marks.tsx OnboardingLink): the dots drift towards the service while it waits; connected,
-   they stop and a line draws over them, left to right. */
+/* ── The first moment: I wake ─────────────────────────────────────────────
+   Asleep, my eyes shut to a line, looking down; a light comes on behind me; my eyes open, blink once, then turn to you
+   (the scene's look, later than elsewhere); the title writes itself after (ends.tsx, AWAKE_MS). */
+@keyframes onboarding-wake { 0%, 46% { transform: scaleY(0.12); } 60% { transform: scaleY(1.06); } 68% { transform: scaleY(1); } 76% { transform: scaleY(0.14); } 84%, 100% { transform: scaleY(1); } }
+/* The face sets its own blink's delay inline (agent-face.tsx), which would carry the wake with it: the list wins here. */
+.scene[data-entrance] .onboarding-wake .agent-face-eyes { animation: onboarding-wake 1.2s cubic-bezier(0.3, 0, 0.2, 1) backwards, agent-face-blink 6s infinite; animation-delay: 0s, 1.2s !important; }
+.scene[data-entrance] .onboarding-wake.scene-mascot .agent-face-mark { animation-delay: 0.95s; }
+/* The light behind me, coming on as I wake; on the end's page, as the last cell lights up. */
+@keyframes onboarding-glow { from { opacity: 0; transform: scale(0.5); } 55% { opacity: 1; } to { opacity: 0.7; transform: none; } }
+.onboarding-glow::before {
+  content: ''; position: absolute; left: 50%; top: 50%; z-index: -1; width: 320px; height: 320px; margin: -160px 0 0 -160px; pointer-events: none;
+  border-radius: 50%; background: radial-gradient(closest-side, color-mix(in oklab, var(--text-strong) 9%, transparent), transparent); opacity: 0.7;
+}
+.scene[data-entrance] .onboarding-glow::before { animation: onboarding-glow 1.1s ease-out 0.45s backwards; }
+.scene[data-entrance] .onboarding-glow-late::before { animation-delay: 1.5s; }
+/* The line once the title is written, then the button. */
+.scene[data-entrance] .onboarding-hello .scene-lead { animation-delay: 1.85s; }
+.scene[data-entrance] .onboarding-start { animation: onboarding-in 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) 2.1s backwards; }
+
+/* ── A service step's picture (marks.tsx OnboardingLink) ──────────────────
+   The dots drift towards the service while it waits; connected, they stop and a line draws over them, left to right. */
 @keyframes onboarding-drift { to { stroke-dashoffset: -8; } }
 .onboarding-link-dots { animation: onboarding-drift 1.2s linear infinite; }
-.onboarding-link-fill { stroke-dasharray: 80; stroke-dashoffset: 80; transition: stroke-dashoffset 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) 0.1s; }
+.onboarding-link-fill { stroke-dasharray: 80; stroke-dashoffset: 80; }
 .onboarding-link[data-on] .onboarding-link-dots { animation: none; opacity: 0; transition: opacity 0.3s; }
-.onboarding-link[data-on] .onboarding-link-fill { stroke-dashoffset: 0; }
+/* Drawn as the page arrives connected, or the moment it connects. */
+.onboarding-link[data-on] .onboarding-link-fill { stroke-dashoffset: 0; animation: onboarding-line 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) 0.45s backwards; }
+@keyframes onboarding-line { from { stroke-dashoffset: 80; } }
+.onboarding-link[data-on] .onboarding-link-tile { border-color: var(--border-normal); }
+
+/* ── An account card (marks.tsx AccountCard) ──────────────────────────────
+   Its face turns over at each answer, from its top edge, as a card flipped; while I look, a light passes over it. */
+@keyframes onboarding-flip { from { opacity: 0; transform: perspective(700px) rotateX(-80deg); } 60% { opacity: 1; } to { opacity: 1; transform: none; } }
+.onboarding-flip { position: relative; transform-origin: 50% 0; animation: onboarding-flip 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.onboarding-card[data-state='on'] { border-color: var(--border-normal); }
+@keyframes onboarding-sweep { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+.onboarding-card[data-state='checking'] .onboarding-flip::after,
+.onboarding-tool::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0;
+  background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--text-strong) 6%, transparent) 50%, transparent);
+}
+.onboarding-card[data-state='checking'] .onboarding-flip::after { opacity: 1; animation: onboarding-sweep 1.4s ease-in-out infinite; }
+
+/* ── The tools (tools.tsx) ────────────────────────────────────────────────
+   One panel, a row each: dim while I look, a light passing; found, each lights up in its turn (`--i`) and a light passes
+   once over it; missing, it lights up as well, in its amber word. */
+.onboarding-panel { border-radius: var(--radius-card); border: 1px solid var(--border-subtle); background: var(--bg-base-low); overflow: hidden; }
+.onboarding-panel > li + li { border-top: 1px solid var(--border-subtle); }
+.onboarding-tool { position: relative; overflow: hidden; opacity: 0.4; transition: opacity 0.45s ease-out; transition-delay: calc(var(--i) * 220ms); }
+.onboarding-tool:not([data-state='looking']) { opacity: 1; }
+.onboarding-tool-mark { color: var(--text-faint); border-color: var(--border-subtle); background: var(--bg-base-lower); transition: color 0.45s, border-color 0.45s; transition-delay: calc(var(--i) * 220ms); }
+.onboarding-tool[data-state='found'] .onboarding-tool-mark { color: var(--text-strong); border-color: var(--border-normal); }
+.onboarding-tool[data-state='missing'] .onboarding-tool-mark { color: var(--text-muted); }
+.onboarding-tool[data-state='looking']::after { opacity: 1; animation: onboarding-sweep 1.4s ease-in-out infinite; animation-delay: calc(var(--i) * 120ms); }
+.onboarding-tool[data-state='found']::after { opacity: 1; animation: onboarding-sweep 0.8s ease-out both; animation-delay: calc(var(--i) * 220ms); }
+
+/* ── Your projects (projects.tsx): the repos come one after the other, as I find them. */
+.onboarding-repo { animation: onboarding-in 0.36s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; animation-delay: calc(var(--i) * 70ms); }
+
+/* ── The end (ends.tsx) ───────────────────────────────────────────────────
+   Each step's cell lights up after the one before (`--cell`); then the card that adds the first project. */
+@keyframes onboarding-light { from { border-color: var(--border-subtle); opacity: 0.45; } to { opacity: 1; } }
+.onboarding-cell { --d: calc(0.36s + var(--i, 0) * 0.08s); }
+.scene[data-entrance] .onboarding-cell { animation: scene-rise 0.44s cubic-bezier(0.2, 0.8, 0.2, 1) var(--d) backwards, onboarding-light 0.5s ease-out calc(0.5s + var(--cell)) backwards; }
 
 @media (prefers-reduced-motion: reduce) {
-  .onboarding-link-dots { animation: none; }
-  .onboarding-link-fill { transition: none; }
-  .onboarding-step, .onboarding-leaving, .onboarding-rise { animation: none; }
+  .onboarding-link-dots, .onboarding-link[data-on] .onboarding-link-fill, .onboarding-flip, .onboarding-rise, .onboarding-leaving, .onboarding-closing, .onboarding-repo { animation: none; }
+  .onboarding-tool[data-state]::after, .onboarding-card[data-state] .onboarding-flip::after { animation: none; display: none; }
+  .onboarding-tool, .onboarding-tool-mark, .onboarding-press { transition: none; }
   .onboarding-tick path { animation: none; stroke-dashoffset: 0; }
-  .onboarding-segment > span, .onboarding-press { transition: none; }
   .onboarding-press:active:not(:disabled) { transform: none; }
 }

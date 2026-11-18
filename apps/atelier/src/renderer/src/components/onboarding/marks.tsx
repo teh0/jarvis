@@ -1,6 +1,8 @@
 import { cn } from 'cn'
+import { t } from '../../../../shared/i18n'
 import { StateDot } from '@/components/ui/state-dot'
 import { JarvisMark } from '@/components/ui/jarvis-mark'
+import { CardLight, useCardLight } from '@/components/ui/scene'
 import figmaLogo from '@/assets/brands/figma.svg'
 import './onboarding.css'
 
@@ -14,8 +16,8 @@ export function OnboardingTick({ delay = 0, className }: { delay?: number; class
 }
 
 /**
- * A row's state, small and quiet at its right: what it is in grey (a version, 'Connected'), the check drawing itself
- * once it is so; a dot while I look; the amber dot and its word when it waits on you.
+ * A state, small and quiet: what it is in grey (a version, 'Connected'), the check drawing itself once it is so; a dot
+ * while I look; the amber dot and its word when it waits on you — the one colour of a page, where you act.
  */
 export function OnboardingStatus({ state, label, mono = false, delay = 0 }: { state: 'done' | 'checking' | 'waiting'; label?: string; /** a fact of the machine: a version */ mono?: boolean; delay?: number }): React.JSX.Element {
   return (
@@ -36,25 +38,85 @@ export function FigmaLogo({ className }: { className?: string }): React.JSX.Elem
 }
 
 /**
- * A service step's picture: my face and the service's mark, joined by a dotted line whose dots drift towards it while
- * it waits; connected, a line draws itself over them, and the mark's tile takes the check (onboarding.css).
+ * A service step's picture, at the page's top in the mascot's place: my face — its eyes on the pointer — and the
+ * service's mark, joined by a dotted line whose dots drift towards it while it waits; connected, a line draws itself
+ * over them and the mark's tile takes the check (onboarding.css).
  */
 export function OnboardingLink({ brand, on }: { brand: React.ReactNode; on: boolean }): React.JSX.Element {
   return (
     <div aria-hidden className="onboarding-link flex items-center gap-2" data-on={on ? '' : undefined}>
-      <JarvisMark size={44} />
+      <JarvisMark size={40} className="scene-mascot" />
       <svg viewBox="0 0 88 8" className="h-2 w-22 text-faint">
         <line className="onboarding-link-dots" x1="4" y1="4" x2="84" y2="4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeDasharray="0 8" />
         <line className="onboarding-link-fill text-success" x1="4" y1="4" x2="84" y2="4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
       </svg>
-      <span className="relative flex size-11 items-center justify-center rounded-card border border-subtle bg-base-low [&>img]:h-6 [&>svg]:h-6 [&>svg]:w-auto">
+      <span className="onboarding-link-tile relative flex size-10 items-center justify-center rounded-card border border-subtle bg-base-low [&>img]:h-5 [&>svg]:h-5 [&>svg]:w-auto">
         {brand}
         {on && (
           <span className="absolute -right-1.5 -bottom-1.5 flex size-5 items-center justify-center rounded-full border border-subtle bg-pane">
-            <OnboardingTick delay={420} className="size-3" />
+            <OnboardingTick delay={900} className="size-3" />
           </span>
         )}
       </span>
+    </div>
+  )
+}
+
+/** Where an account stands: being looked at, connected, or waiting on you. */
+export type CardState = 'checking' | 'on' | 'off'
+
+/**
+ * An account, as a living card of the scene (its light under the pointer, its rim, its tilt): its picture, its name, a
+ * grey line, and where it stands at its right. Each time what it shows changes (`face`) — the answer coming in, the
+ * sign-in going through — its face turns over to the new one, as a card flipped. What to do waits under a rule.
+ */
+export function AccountCard({
+  face,
+  before,
+  name,
+  detail,
+  state,
+  status,
+  aside,
+  children,
+  index = 0,
+}: {
+  /** what the card shows, as a key: a change turns the card over */
+  face: string
+  before: React.ReactNode
+  name: React.ReactNode
+  detail?: React.ReactNode
+  state: CardState
+  /** the state's word, when it isn't 'Connected' */
+  status?: string
+  /** in the state's place, what the card holds at its right: a switch */
+  aside?: React.ReactNode
+  children?: React.ReactNode
+  index?: number
+}): React.JSX.Element {
+  const light = useCardLight<HTMLDivElement>()
+  // Its rise on the slot, its tilt on the card: two transforms that never fight.
+  return (
+    <div className="scene-rise" style={{ '--i': index } as React.CSSProperties}>
+    <div ref={light.face} onPointerMove={light.onPointerMove} onPointerLeave={light.onPointerLeave} className="scene-card onboarding-card" data-state={state}>
+      <CardLight />
+      <div key={face} className="onboarding-flip flex min-h-18 items-center gap-4 px-5 py-4">
+        <span className="flex size-10 shrink-0 items-center justify-center [&>img]:h-6 [&>svg]:h-6 [&>svg]:w-auto">{before}</span>
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="truncate text-md font-medium text-strong">{name}</span>
+          {detail && <span className="truncate text-xs text-muted">{detail}</span>}
+        </span>
+        {aside ?? (state === 'on' ? (
+          <span className="flex shrink-0 items-center gap-2 text-sm text-default">
+            {status ?? t('gitHubAccount.connected')}
+            <OnboardingTick delay={260} className="size-4" />
+          </span>
+        ) : (
+          <OnboardingStatus state={state === 'checking' ? 'checking' : 'waiting'} label={status} />
+        ))}
+      </div>
+      {children && <div className="relative flex flex-col items-start gap-2 border-t border-subtle px-5 py-4">{children}</div>}
+    </div>
     </div>
   )
 }
