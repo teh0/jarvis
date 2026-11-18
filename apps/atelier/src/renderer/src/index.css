@@ -265,10 +265,6 @@
 }
 .anim-check { animation: check-pop 0.32s ease-out; }
 .anim-task-done { animation: task-done 0.9s ease-out; }
-/* A ticket's row where it lands when it changes group: lit once, then back to its ground. */
-@keyframes ticket-moved { from { background-color: color-mix(in oklab, var(--accent) 22%, transparent); } to { background-color: transparent; } }
-.anim-ticket-moved { animation: ticket-moved 1.6s ease-out; }
-@media (prefers-reduced-motion: reduce) { .anim-ticket-moved { animation: none; } }
 /* A tab whose conversation waits on you, while you are elsewhere (taskbar.tsx): it blinks amber, as an OS's taskbar
    flashes a window that asks for you, until you open it. */
 @keyframes tab-calls { 0%, 100% { background-color: transparent; } 50% { background-color: color-mix(in oklab, var(--warning) 28%, transparent); } }
