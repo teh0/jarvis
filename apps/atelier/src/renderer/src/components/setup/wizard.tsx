@@ -6,13 +6,13 @@ import { Button } from '@/components/ui/button'
 import { navigation } from '@/lib/navigation'
 import { InstallerButtons, InstallerFrame } from '@/components/setup/installer'
 import ChatThread from '../conversation/thread'
-import { StateDot } from '@/components/ui/state-dot'
 import { nowOf, useSetup } from './useSetup'
 import { useChat } from '../conversation/useChat'
 import { SetupFiles } from '@/components/setup/apply'
 import { SetupArrival } from '@/components/setup/arrival'
 import { BlankColumn, FlowColumn, useFlow } from '@/components/setup/flowColumn'
-import { flowPaths } from '../../../../shared/flowAt'
+import { flowPaths, titlesUnder } from '../../../../shared/flowAt'
+import { SetupNow, SetupOpening } from '@/components/setup/setupLive'
 
 /**
  * Bringing a project into Jarvis (langage.md, 'Jarvis OS', slice 4 of the redesign): the structure of a setup
@@ -50,24 +50,12 @@ export function SetupAssistant({ project, revision = false, onClose }: { project
         onClose={onClose}
       />
     )
+  // Before the session is there: the scene already, my face and what comes — or why it could not start.
   return (
-    <InstallerFrame
-      title={title}
-      column={<BlankColumn />}
-      heading={t('assistant.step.setup')}
-      lead={t('assistant.reading.sub', { name: project.name })}
-      hint={t('assistant.hint.reading')}
-      onEscape={onClose}
-      buttons={<InstallerButtons onClose={onClose} closeLabel={t('common.close')} />}
-    >
-      {failure ? (
-        <p className="text-xs text-danger-text">{failure}</p>
-      ) : (
-        <span className="flex h-8 items-center gap-2 font-mono text-xs text-muted" role="status">
-          <StateDot state="active" pulse />
-          {t('assistant.starting')}
-        </span>
-      )}
+    <InstallerFrame title={title} column={<BlankColumn />} bare scene={{ entrance: true }} onEscape={onClose} buttons={<InstallerButtons onClose={onClose} closeLabel={t('common.close')} />}>
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        <SetupOpening name={project.name} lead={failure || t('assistant.starting')} failed={!!failure} />
+      </div>
     </InstallerFrame>
   )
 }
@@ -109,7 +97,7 @@ function Journey({
   onClose: () => void
 }): React.JSX.Element {
   const { s } = useChat(chatKey, project.path)
-  const { helpers } = nowOf(s.items, cwd)
+  const { helpers, doing } = nowOf(s.items, cwd)
   const working = s.busy || helpers !== '' || s.items.some((x) => (x.kind === 'tools' && x.calls.some((c) => c.status === 'running')) || (x.kind === 'agent' && x.working === true))
   // The foundation's workflow: its phases in the column, lit from the step the session declared (a revision too).
   const flow = useFlow(sketch.flow)
@@ -129,6 +117,8 @@ function Journey({
       title={title}
       column={flow ? <FlowColumn flow={flow} at={sketch.step} each={sketch.each} waiting={ask !== null} passed={sketch.passed} /> : <BlankColumn />}
       bare
+      // On the scenes' ground, as the pages before it: the add-project journey one piece (Theo, 2026-11-18).
+      scene={{ entrance: true }}
       // A setup that follows its workflow, now a page: its column says where it stands, it is left by going elsewhere —
       // no foot but 'Resume' when its session stopped (Theo, 2026-11-03).
       onEscape={onClose}
@@ -158,8 +148,22 @@ function Journey({
         ) : undefined
       }
     >
-      {/* The setup stays in the conversation (Theo, 2026-11-03): its questions are cards in the stream, no window. */}
-      <ChatThread chatKey={chatKey} project={project.path} cwd={cwd} folder={folder} ask={ask} askWindow={false} intro="" onOpenInside={(u) => navigation.current?.openUrl(u, project.path)} />
+      {/* The setup stays in the conversation (Theo, 2026-11-03): its questions are cards in the stream, no window. Before
+          I say anything, the opening in its middle; while I work, what I do above the box, with its picture. */}
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        {s.items.length === 0 && !s.streaming && !ask && <SetupOpening name={project.name} lead={sketch.passed.includes('repo/read') ? t('assistant.starting') : t('assistant.reading.sub', { name: project.name })} />}
+        <ChatThread
+          chatKey={chatKey}
+          project={project.path}
+          cwd={cwd}
+          folder={folder}
+          ask={ask}
+          askWindow={false}
+          intro=""
+          onOpenInside={(u) => navigation.current?.openUrl(u, project.path)}
+          live={working && alive && !ask ? <SetupNow phase={sketch.step.split('/')[0]} step={flow ? (titlesUnder(flow, sketch.step).at(-1) ?? '') : ''} doing={doing} helpers={helpers} /> : null}
+        />
+      </div>
     </InstallerFrame>
   )
 }

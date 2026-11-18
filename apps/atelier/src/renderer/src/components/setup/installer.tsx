@@ -8,6 +8,7 @@ import { Check } from '@/components/ui/icons'
 import { Count } from '@/components/ui/pill'
 import { StateDot } from '@/components/ui/state-dot'
 import { Kbd } from '@/components/ui/kbd'
+import { Scene } from '@/components/ui/scene'
 
 /**
  * The installer's frame (langage.md, 'The installer'; Theo kept the setup program's structure — it needs more
@@ -43,8 +44,11 @@ export function InstallerFrame({
   onEscape,
   bare = false,
   column,
+  scene,
   className,
 }: {
+  /** the column and the page on a scene's ground (ui/scene.tsx), its entrance played when asked */
+  scene?: { entrance: boolean }
   /** in the steps' place: a workflow's phases (`FlowColumn`); false, no column at all */
   column?: React.ReactNode
   /** the page is a conversation: no margin, no scroll of its own, it fills the space */
@@ -82,9 +86,10 @@ export function InstallerFrame({
     e.preventDefault()
     onEnter()
   }
+  const Body = scene ? Scene : 'div'
   return (
     <div className={cn('flex h-full min-h-0 flex-1 flex-col bg-surface-high text-default', className)} aria-label={title} onKeyDown={onKeyDown}>
-      <div className="flex min-h-0 flex-1">
+      <Body className="flex min-h-0 flex-1" {...(scene ? { entrance: scene.entrance } : {})}>
         {column ?? <InstallerColumn steps={steps ?? []} />}
         <div className="flex min-w-0 flex-1 flex-col">
           {bare ? (
@@ -105,7 +110,7 @@ export function InstallerFrame({
           )}
         </div>
         {aside}
-      </div>
+      </Body>
       {/* No foot when there is nothing to say nor press (a setup's conversation, its column saying where it stands). */}
       {(hint || left || buttons) && (
         <footer className="flex h-14 shrink-0 items-center gap-3 border-t border-subtle px-5">

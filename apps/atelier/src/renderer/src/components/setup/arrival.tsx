@@ -18,15 +18,16 @@ import { ApplyCard, primaryOf } from '@/components/setup/applyCard'
 import { ArrivalTick } from '@/components/setup/arrivalMarks'
 import { useApply } from '@/components/setup/useApply'
 import { Inline } from '../question/ask'
-
-const rise = (i: number): React.CSSProperties => ({ '--i': i }) as React.CSSProperties
+import { SceneBlock, SceneTitle, stillMotion } from '@/components/ui/scene'
 
 /**
  * The page once the setup's workflow is over (2026-11-12, the person: « laisse beaucoup à désirer, notamment sur
- * l'application des modifs et la disposition globale »): one calm column in the middle, as the welcome's — no step
- * column, it would say a second time what the line of checks says —; my face, « lol-overlay est prêt », each phase of the
- * workflow ticking itself in turn; the card that puts what I wrote on GitHub (or opens its pull request), each step live;
- * what is left for later, each with « En parler », which opens a discussion on it; then the first discussion.
+ * l'application des modifs et la disposition globale »), a scene since 2026-11-18 as the pages before it: one calm column
+ * in the middle — no step column, it would say a second time what the line of checks says —; my face turning to you,
+ * « lol-overlay est prêt » writing itself, the product in a line, each phase of the workflow ticking itself in turn; then
+ * the blocks rising one after the other: what we decided, the card that puts what I wrote on GitHub (or opens its pull
+ * request), each step live; what is left for later, each with « En parler », which opens a discussion on it; the way in —
+ * the project, or a first discussion.
  */
 export function SetupArrival({
   project,
@@ -59,6 +60,10 @@ export function SetupArrival({
     navigation.current?.startDiscussion(project.path, draft)
     onClose()
   }
+  const openProject = (): void => {
+    navigation.current?.openProject(project.path)
+    onClose()
+  }
   // ↩ presses the page's filled button — the card's while it waits, the first discussion once applied —, from anywhere
   // but a field, a button or an open list, which answer it themselves (the welcome's own rule).
   const enter = useRef<(() => void) | undefined>(undefined)
@@ -74,19 +79,26 @@ export function SetupArrival({
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
+  // What the setup decided, as the session declared it: the stakes settled, the parts and what they are made with.
+  const decided = [
+    ...sketch.stakes.filter((k) => k.decided).map((k) => ({ key: `k:${k.label}`, label: k.label, value: k.decided, stacks: [] as string[] })),
+    ...sketch.parts.filter((p) => p.name).map((p) => ({ key: `p:${p.name}`, label: p.name, value: p.role, stacks: p.stacks })),
+  ]
+  let i = 0
   return (
-    <InstallerFrame title={title} column={false} onEscape={onClose} buttons={undefined}>
+    <InstallerFrame title={title} column={false} scene={{ entrance: true }} onEscape={onClose} buttons={undefined}>
       <div className="flex flex-col items-center gap-10 pt-[6vh] pb-6">
-        <header className="flex flex-col items-center gap-5 text-center">
-          <JarvisMark size={56} className="arrival-rise" />
-          <h1 className="arrival-rise heading-xl text-strong" style={rise(1)}>
-            {t('setupEnd.title', { name: project.name })}
-          </h1>
+        <header className="flex flex-col items-center gap-4 text-center">
+          <JarvisMark size={56} className="scene-mascot" />
+          <div className="flex flex-col items-center gap-2">
+            <SceneTitle text={t('setupEnd.title', { name: project.name })} typing={!stillMotion()} />
+            {sketch.product.pitch && <p className="scene-lead max-w-[56ch] text-md text-balance text-muted">{sketch.product.pitch}</p>}
+          </div>
           {phases.length > 0 && (
-            <ul className="arrival-rise flex flex-wrap justify-center gap-x-5 gap-y-2" style={rise(2)} aria-label={t('assistant.steps')}>
-              {phases.map((p, i) => (
+            <ul className="scene-lead flex flex-wrap justify-center gap-x-5 gap-y-2 pt-1" aria-label={t('assistant.steps')}>
+              {phases.map((p, k) => (
                 <li key={p.id} className="flex items-center gap-1.5 text-sm text-muted">
-                  <ArrivalTick delay={360 + i * 140} />
+                  <ArrivalTick delay={900 + k * 140} className="text-default" />
                   {p.title}
                 </li>
               ))}
@@ -94,14 +106,33 @@ export function SetupArrival({
           )}
         </header>
 
+        {decided.length > 0 && (
+          <SceneBlock index={i++} className="flex w-full flex-col gap-1">
+            <SectionHeader className="flex h-7 items-center px-0" count={decided.length}>
+              {t('setupEnd.decided')}
+            </SectionHeader>
+            <ul className="flex flex-col">
+              {decided.map((d) => (
+                <li key={d.key} className="flex min-h-10 items-baseline gap-4 border-b border-subtle py-2 text-sm last:border-b-0">
+                  <span className="w-40 shrink-0 truncate text-muted">{d.label}</span>
+                  <span className="min-w-0 flex-1 text-default">
+                    <Inline text={d.value} />
+                  </span>
+                  {d.stacks.length > 0 && <span className="shrink-0 font-mono text-xs text-faint">{d.stacks.join(' · ')}</span>}
+                </li>
+              ))}
+            </ul>
+          </SceneBlock>
+        )}
+
         {card && (
-          <div className="arrival-rise w-full" style={rise(3)}>
+          <SceneBlock index={i++} className="w-full">
             <ApplyCard a={apply} name={project.name} />
-          </div>
+          </SceneBlock>
         )}
 
         {sketch.todo.length > 0 && (
-          <section className="arrival-rise flex w-full flex-col gap-1" style={rise(4)}>
+          <SceneBlock index={i++} className="flex w-full flex-col gap-1">
             <SectionHeader className="flex h-7 items-center px-0" count={sketch.todo.length}>
               {t('assistant.understood.todo')}
             </SectionHeader>
@@ -119,10 +150,14 @@ export function SetupArrival({
                 </li>
               ))}
             </ul>
-          </section>
+          </SceneBlock>
         )}
 
-        <div className="arrival-rise pt-2" style={rise(5)}>
+        {/* The way in: the first discussion, or the project itself. */}
+        <SceneBlock index={i++} className="flex items-center gap-2 pt-2">
+          <Button variant="quiet" size="lg" className="arrival-press" onClick={openProject}>
+            {t('setupEnd.openProject')}
+          </Button>
           <Button size="lg" variant={unapplied ? 'secondary' : 'primary'} className="arrival-press pr-2.5" onClick={() => discuss()}>
             {t('setupEnd.firstDiscussion')}
             {!unapplied && (
@@ -131,7 +166,7 @@ export function SetupArrival({
               </Kbd>
             )}
           </Button>
-        </div>
+        </SceneBlock>
       </div>
     </InstallerFrame>
   )

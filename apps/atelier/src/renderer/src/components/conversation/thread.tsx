@@ -49,7 +49,9 @@ export default function ChatThread({
   mission = null,
   askWindow = true,
   intro = t('chatView.msnIntro'),
+  live,
 }: {
+  /** in the typing line's place, what the host says of the work (a setup's); undefined, the typing line */ live?: React.ReactNode
   /** what an empty conversation says before the first word ('' says nothing) */
   intro?: string
   /** a question opens its window over the shell (a mission, many things at once); off, it stays a card in the stream */
@@ -370,7 +372,7 @@ export default function ChatThread({
           )}
           {(unseen || far) && <BackToPresent onClick={toEnd} fresh={unseen} />}
           {/* Who works right now, above the box as Discord's '… is typing' (GLOSSARY.md): nothing when nobody does. */}
-          <TypingLine s={s} hidden={!!ask} />
+          {live === undefined ? <TypingLine s={s} hidden={!!ask} /> : live}
           {/* What you sent while I work, not read yet: above the box until I read it, then in the thread. */}
           <Waiting s={s} onInterrupt={() => void window.atelier.chat.stop(chatKey)} />
           <Composer
