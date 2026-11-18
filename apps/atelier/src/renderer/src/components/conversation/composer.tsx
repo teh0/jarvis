@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { cn } from 'cn'
 import { withFiles } from './attachments'
 import { quoteParts } from './quote'
-import { ArrowUp, Notification, Plus, Quotes, Stop, X } from '@/components/ui/icons'
+import { Notification, Plus, Quotes, X } from '@/components/ui/icons'
 import { t } from '../../../../shared/i18n'
 import { clip } from '../../../../shared/format'
 import { Button } from '@/components/ui/button'
@@ -16,6 +16,8 @@ import { Pill } from '@/components/ui/pill'
 import { COMPOSE, CommandMenu, commandsFor, useFlowCommands } from './commandMenu'
 import { imageTag, withoutImage } from '../../../../shared/inlineImages'
 import { Attached } from './composerAttachments'
+import { SendButton } from './composerSend'
+import './composer.css'
 
 // ── The message box ────────────────────────────────────────────────────────
 
@@ -277,7 +279,7 @@ export function Composer({
             </Button>
           </div>
         )}
-        <InputFrame className={cn('flex min-w-0 flex-col', quote && 'rounded-t-none')}>
+        <InputFrame className={cn('composer-frame flex min-w-0 flex-col', quote && 'rounded-t-none')}>
           <input
             ref={picker}
             type="file"
@@ -345,30 +347,7 @@ export function Composer({
             <span className="ml-auto flex h-10 shrink-0 items-center gap-1">
               {extra}
               {tools}
-              {busy && !ready ? (
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  type="button"
-                  title={`${t('chatView.stop')} (Esc)`}
-                  aria-label={t('chatView.stop')}
-                  onClick={onStop}
-                >
-                  <Stop className="size-4" />
-                </Button>
-              ) : (
-                <Button
-                  variant={ready ? 'primary' : 'quiet'}
-                  size="icon-sm"
-                  type="button"
-                  title={`${t('chatView.send')} (↵)`}
-                  aria-label={t('chatView.send')}
-                  disabled={!ready}
-                  onClick={go}
-                >
-                  <ArrowUp className="size-4" />
-                </Button>
-              )}
+              <SendButton busy={busy} ready={ready} onSend={go} onStop={onStop} />
             </span>
           </div>
         </InputFrame>

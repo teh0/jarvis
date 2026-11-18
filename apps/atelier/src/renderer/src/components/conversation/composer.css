@@ -1,0 +1,30 @@
+/* The box (composer.tsx), shared by a conversation and a project's overview: life from motion, not colours (langage.md).
+   Focused, its rule brightens and a soft light comes from its top; the send button's arrow rises in as it fills, Stop
+   grows in. Transforms and opacity only; nothing moves under reduced motion. */
+.composer-frame { position: relative; isolation: isolate; transition: border-color 0.2s; }
+.composer-frame::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity 0.3s ease-out;
+  background: radial-gradient(70% 90px at 50% 0, color-mix(in oklab, var(--text-strong) 5%, transparent), transparent);
+}
+.composer-frame:focus-within { border-color: var(--border-normal); }
+.composer-frame:focus-within::before { opacity: 1; }
+
+@keyframes composer-send-rise { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+@keyframes composer-send-grow { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
+.composer-send { transition: background-color 0.18s, border-color 0.18s, color 0.18s, transform 0.12s; }
+.composer-send:active:not(:disabled) { transform: scale(0.92); }
+.composer-send-ready { animation: composer-send-rise 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.composer-send-stop { animation: composer-send-grow 0.2s cubic-bezier(0.2, 0.9, 0.25, 1.15) backwards; }
+
+/* The `@` commands offered above the box, rising in: the row lit takes its ground softly, its words lean a little
+   towards you. */
+.composer-menu { animation: composer-send-rise 0.16s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.composer-menu [role='option'] { transition: background-color 0.2s; }
+.composer-menu [role='option'] > * { transition: transform 0.26s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.composer-menu [role='option'][aria-selected='true'] > * { transform: translateX(3px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .composer-frame, .composer-frame::before { transition: none; }
+  .composer-send-ready, .composer-send-stop, .composer-menu { animation: none; }
+  .composer-send:active:not(:disabled), .composer-menu [role='option'][aria-selected='true'] > * { transform: none; }
+}

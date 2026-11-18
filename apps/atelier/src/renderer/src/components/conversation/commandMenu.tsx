@@ -32,11 +32,12 @@ export function commandsFor(text: string, commands: FlowCommand[]): FlowCommand[
 
 /**
  * The workflows offered above the box as soon as a message starts with `@` (Theo, 2026-11-04: a workflow starts by its
- * command, the brain suggests which): each its command and its title, the one lit picked by Enter or Tab.
+ * command, the brain suggests which): each its command and its title, the one lit picked by Enter or Tab, leaning a
+ * little towards you (composer.css).
  */
 export function CommandMenu({ commands, lit, onPick, onLight }: { commands: FlowCommand[]; lit: number; onPick: (c: FlowCommand) => void; onLight: (k: number) => void }): React.JSX.Element {
   return (
-    <div role="listbox" aria-label={t('conversation.commands.title')} className={cn(MENU_PANEL, 'absolute right-0 bottom-full left-0 z-20 mb-2 max-w-sm')}>
+    <div role="listbox" aria-label={t('conversation.commands.title')} className={cn(MENU_PANEL, 'composer-menu absolute right-0 bottom-full left-0 z-20 mb-2 max-w-sm')}>
       <div className={MENU_LABEL}>{t('conversation.commands.title')}</div>
       {commands.map((c, k) => (
         <div
