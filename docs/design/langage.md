@@ -937,15 +937,33 @@ de côté, comme le 22 octobre : son nom en `text-heading` à 600 en encre forte
 ligne ; ses champs et ses listes en lignes de 40 px — 44 sur deux lignes, l'étiquette à 500 en encre forte, la
 description en `text-small` grise d'une ligne, l'icône de leur sorte, le contrôle à droite — **réunies dans un
 cadre** au filet de 1 px, un filet fin entre deux (`components/settings/section.tsx`), des segments texte de
-28 px sur un creux pour un choix parmi deux à quatre, sans couleur. Un compte (Claude, GitHub, Figma) est une
-ligne avec son carré de 28 px à l'initiale (`AccountSquare`), son nom à 500, son forfait ou son état en gris, et
-des boutons qui disent leur verbe avec une icône (Utiliser, Connecter, Se déconnecter, Ajouter plein). Un état
+28 px sur un creux pour un choix parmi deux à quatre, sans couleur. Un compte (Claude, GitHub, Figma) est **une
+carte vivante à plat**, celle de la bienvenue (`AccountCard` `flat calm`) : sa photo ou son initiale à 40 px, son
+nom, une ligne grise (forfait et fenêtres, @login et où dort le jeton), et à droite « Connecté » ou « Utilisé » et
+sa coche qui se trace, ou son mot ambre ; ses gestes juste avant (Utiliser, Se connecter, Changer…), ceux d'un
+compte connecté qui servent rarement (Se reconnecter, Oublier) sous le pointeur ou au clavier ; ce qu'on y fait
+sous un filet (le code GitHub, un jeton), les lignes d'un compte Figma (Affichage, Accès MCP) aussi. Un état
 (compte connecté, droit manquant, identifiant en clair) passe par `StateLabel`. Un fichier de configuration
 (le `.mcp.json` d'un projet) n'est pas un bloc brut : ses entrées sont des lignes de réglage, et le fichier une
 dernière ligne dont l'action « Modifier le fichier » l'ouvre dans l'éditeur. **Éditeur par défaut** (Machine ›
 Éditeurs, `lib/editors.ts`) : partout où l'on ouvre un fichier, l'éditeur par défaut est l'action directe,
 « Ouvrir dans un autre éditeur… » le sous-niveau. L'inventaire MCP et l'organigramme des skills prennent toute
 la place. `openSettings(section)` ouvre la fenêtre sur une section.
+
+**Une page de travail, pas une scène** (Theo, 2026-11-18 ; `settings/settings.css`) : ni sol, ni entrée qui retarde ;
+le vocabulaire des scènes et un mouvement qui dit quelque chose. **La plaque de la colonne glisse** d'une entrée à
+l'autre (`useGlide` en colonne, la plaque des onglets) ; la section choisie **arrive** (`scene-arrive-page`), celle
+sur laquelle la fenêtre s'ouvre est déjà là ; son titre à l'encre forte. Ses cadres sont ceux des panneaux de la
+bienvenue (le coin d'une carte, le filet qui s'éclaire sous le pointeur), une ligne dedans carrée. Les segments
+(densité, langue, filtre MCP, vues des skills, durée d'un jeton) font glisser leur plaque. **Un champ qui a le
+focus** s'entoure d'une lumière douce, sans couleur ; ce qui s'ouvre en place (« Ajouter un dossier », « Modifier »,
+un jeton, les parties d'une entrée) se déplie depuis son haut. **L'interrupteur** (`ui/switch.css`) : le bouton
+file d'un bord à l'autre, dépasse à peine et revient, s'étire sous le doigt. Une case cochée fait sauter sa coche ;
+« Par défaut » d'un éditeur trace la sienne. **Le tableau des worktrees** garde sa forme : la ligne choisie sur le
+fond de la sélection, celle qu'on supprime avec une lumière qui passe dessus, puis elle part sur la droite et celles
+d'en dessous remontent (`useFlip`). Une liste vide qui attend un premier geste prend l'état qui invite (un dossier
+qui se range, un tableau de design qui s'assemble, une loupe qui passe) ; « Je lis… » reste une ligne grise. Sous
+`prefers-reduced-motion`, rien ne glisse ni ne s'ouvre.
 
 **Les petites fenêtres** suivent les mêmes pièces : le gestionnaire des tâches (⌘⇧Échap : onglets texte avec
 leur icône, lignes de 36 px avec le mot d'état et son signe, mémoire et tokens en mono à droite, « Basculer vers »
