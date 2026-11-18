@@ -91,13 +91,14 @@ export function Gauge({
 
 /**
  * The gauge laid in a line, for a bar (the user bar's AI): a 4 px track with rounded ends, the share filled in its tone
- * with the same soft glow. `expired`: nothing to measure any more, the track tinted amber.
+ * with the same soft glow — growing from nothing as it comes, then filling or emptying smoothly as the share moves.
+ * `expired`: nothing to measure any more, the track tinted amber.
  */
 export function Meter({ value, tone = 'calm', expired = false, className }: { value: number; tone?: ZoneTone; expired?: boolean; className?: string }): React.JSX.Element {
   const share = Math.max(0, Math.min(100, value))
   return (
     <span aria-hidden data-slot="meter" data-tone={tone} className={cn('block h-1 w-14 overflow-hidden rounded-full', expired ? 'bg-warning/35' : 'bg-text-strong/10', INK[tone], className)}>
-      <span className="gauge-glow block h-full rounded-full bg-current transition-[width] duration-200" style={{ width: `${share}%` }} />
+      <span className="gauge-glow meter-fill block h-full rounded-full bg-current transition-[width] duration-600 ease-out motion-reduce:transition-none" style={{ width: `${share}%` }} />
     </span>
   )
 }

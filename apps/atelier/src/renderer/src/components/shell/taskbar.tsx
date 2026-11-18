@@ -16,6 +16,7 @@ import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator,
 import { Avatar, githubPicture } from '@/components/ui/avatar'
 import { StateDot } from '@/components/ui/state-dot'
 import { AiGauge } from '@/components/shell/aiGauge'
+import { SelectionPlate } from '@/components/ui/selection-plate'
 import { planName, usePlan, type PlanReading } from '../../lib/plan'
 
 /** Whether a conversation is a mission's: its project's missions when read, else Home's, every project's. */
@@ -49,7 +50,7 @@ function Me({ account, reading, onSettings }: { account: string | null; reading:
  * then « plus l'air d'une tab bar d'OS, comme Windows »): across the whole window; at its left you, the settings a click
  * away; then the tabs of the things opened (tabs.ts) — the pinned first, their icon alone; a click shows one, its × closes
  * it, a double click keeps the preview one (its name in italics), a right click pins it or closes the others, those to its right, all — the pinned stay —; the one on screen lit and
- * underlined, a red dot when its conversation waits on you, blinking while you are elsewhere —; at its right, as a tray:
+ * underlined — one ground and one line, sliding to the tab shown —, a red dot when its conversation waits on you, blinking while you are elsewhere —; at its right, as a tray:
  * what plays, the AI's consumption, the time.
  */
 export function Taskbar({
@@ -111,7 +112,11 @@ export function Taskbar({
     <div className="flex h-11 shrink-0 items-center gap-1 border-t border-region bg-column px-1.5 select-none">
       <Me account={account} reading={reading} onSettings={onSettings} />
       <span aria-hidden className="mx-1 h-6 w-px shrink-0 bg-border-subtle" />
-      <nav aria-label={t('shell.tabs.label')} className="flex h-full min-w-0 flex-1 items-center gap-px overflow-x-auto [scrollbar-width:none]">
+      <nav aria-label={t('shell.tabs.label')} className="relative isolate flex h-full min-w-0 flex-1 items-center gap-px overflow-x-auto [scrollbar-width:none]">
+        {/* The lit tab's ground and its underline, as Windows's taskbar marks the window on screen: one, sliding to the tab shown. */}
+        <SelectionPlate>
+          <span className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-accent" />
+        </SelectionPlate>
         {list.map((tab, i) => (
           <TabButton
             key={JSON.stringify(tab.place)}
@@ -222,8 +227,6 @@ function TabButton({
               </>
             )}
           </Pressable>
-          {/* The window on screen underlined, as Windows's taskbar marks it. */}
-          {on && <span aria-hidden className="pointer-events-none absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-accent" />}
           {!pinned && (
             <Button
               variant="quiet"
