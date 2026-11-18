@@ -18,6 +18,7 @@ import type { Project } from '../../../../shared/types'
 import { GROUPS, groupOf, missionDetail, missionWaits, shippedOf, type Group, type Mission } from '@/lib/missions'
 import type { Tone } from '@/components/mission/parts'
 import { SHOW_SAMPLE } from '@/components/mission/channel'
+import { MissionCard } from '@/components/shell/missionCard'
 
 /**
  * A mission's state (Theo, 2026-11-02): in the glyph and ink its tickets' groups use (mission/ticketList.tsx) — waiting
@@ -139,11 +140,24 @@ function MissionList({ project: { path: project, name }, missions, waitingOn, go
       ) : (
         groups.map((g) => (
           <ListGroup key={g.key} label={t(`lists.missions.${g.key}`)} count={g.items.length}>
-            {g.items.map((m) => (
-              <ChannelMenu key={m.id} project={project} session={m.session} kind="mission" name={m.title || t('shell.untitled')} onDeleted={() => undefined}>
-                <MissionLine mission={m} waiting={missionWaits(m, waitingOn) > 0} onClick={() => go({ kind: 'channel', project, session: m.session })} />
-              </ChannelMenu>
-            ))}
+            {g.key === 'running' ? (
+              // Under way, a living card each (missionCard.tsx); done, the quiet rows.
+              <div className="@container">
+                <div className="grid grid-cols-1 gap-3 px-1 pt-1 pb-2 @2xl:grid-cols-2 @5xl:grid-cols-3">
+                  {g.items.map((m) => (
+                    <ChannelMenu key={m.id} project={project} session={m.session} kind="mission" name={m.title || t('shell.untitled')} onDeleted={() => undefined}>
+                      <MissionCard mission={m} group={missionWaits(m, waitingOn) > 0 ? 'waiting' : groupOf(m)} onClick={() => go({ kind: 'channel', project, session: m.session })} />
+                    </ChannelMenu>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              g.items.map((m) => (
+                <ChannelMenu key={m.id} project={project} session={m.session} kind="mission" name={m.title || t('shell.untitled')} onDeleted={() => undefined}>
+                  <MissionLine mission={m} waiting={missionWaits(m, waitingOn) > 0} onClick={() => go({ kind: 'channel', project, session: m.session })} />
+                </ChannelMenu>
+              ))
+            )}
           </ListGroup>
         ))
       )}

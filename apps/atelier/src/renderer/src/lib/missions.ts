@@ -33,16 +33,26 @@ export function shippedOf(m: Mission): { shipped: number; total: number } {
 }
 
 /**
- * A mission's line in its list, after its title: the ticket it is on — the one waiting on you, else the one at work —
- * by its tag and title and the step it is at, then its tickets shipped out of all; done, what shipped; a mission
- * without tickets yet, its brief.
+ * What a mission is on right now, in a line: the ticket it is on — the one waiting on you, else the one at work — by
+ * its tag and title and the step it is at; without one, its brief (a mission still talked, or resting). Done: nothing.
+ */
+export function missionNow(m: Mission, group: Group): string {
+  if (group === 'done') return ''
+  const run = m.runs.filter((r) => !r.ended_at && !r.parent).at(-1)
+  const ticket = group === 'waiting' ? ticketsAsking(m)[0] : group === 'working' ? (run ? m.tickets.find((y) => y.id === run.ticket) : m.tickets.find((y) => y.status === 'running')) : undefined
+  const on = ticket ? [`${missionTicketTag(m, ticket.id)} ${ticket.title}`.trim(), ticket.step ? t(`mission.step.${ticket.step}` as Parameters<typeof t>[0]) : ''].filter(Boolean).join(' · ') : ''
+  return on || plainText(missionLead(m))
+}
+
+/**
+ * A mission's line in its list, after its title: what it is on (`missionNow`), then its tickets shipped out of all;
+ * done, what shipped; a mission without tickets yet, its brief.
  */
 export function missionDetail(m: Mission, group: Group): string {
   const { shipped, total } = shippedOf(m)
   if (group === 'done') return t('lists.mission.shipped', { shipped, total })
-  const run = m.runs.filter((r) => !r.ended_at && !r.parent).at(-1)
-  const ticket = group === 'waiting' ? ticketsAsking(m)[0] : group === 'working' ? (run ? m.tickets.find((y) => y.id === run.ticket) : m.tickets.find((y) => y.status === 'running')) : undefined
-  const on = ticket ? [`${missionTicketTag(m, ticket.id)} ${ticket.title}`.trim(), ticket.step ? t(`mission.step.${ticket.step}` as Parameters<typeof t>[0]) : ''].filter(Boolean).join(' · ') : ''
-  if (total === 0) return on || plainText(missionLead(m))
-  return [on, t('lists.mission.tickets', { shipped, total })].filter(Boolean).join(' · ')
+  const now = missionNow(m, group)
+  if (total === 0) return now
+  const brief = plainText(missionLead(m))
+  return [now === brief ? '' : now, t('lists.mission.tickets', { shipped, total })].filter(Boolean).join(' · ')
 }
