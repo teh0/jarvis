@@ -8,7 +8,6 @@ import { codeComponents } from './code'
 import { InfoIcon, TriangleAlert, Idea } from '../ui/icons'
 import { Diagram } from '@/components/content/diagram'
 import { Chart } from '@/components/content/chart'
-import { cardClass } from '@/components/ui/card'
 import { ThreadImage } from '@/components/content/keep'
 import { MediaViewer } from '@/components/ui/media-viewer'
 import { MEDIA_CAP, MEDIA_HEIGHT } from '@/components/content/figure'
@@ -69,7 +68,7 @@ export const richComponents: Components = {
     if (!tone) return <blockquote>{children}</blockquote>
     const Icon = TONE_ICON[tone]
     return (
-      <div className={`rich-callout not-prose px-3.5 py-2.5 ${cardClass('top')}`} data-tone={tone}>
+      <div className="rich-callout not-prose rounded-card border border-subtle bg-base-low px-3.5 py-2.5" data-tone={tone}>
         <span className="rich-callout-head">
           <Icon className="size-3.5" />
           {t(`rich.callout.${tone}`)}

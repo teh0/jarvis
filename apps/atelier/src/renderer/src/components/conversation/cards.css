@@ -1,0 +1,32 @@
+/* The thread's cards (threadCard.tsx, `ThreadCard`): a result, a turn's files, a file or a link joined, a request at
+   the thread's foot — the scenes' living card (ui/scene.css) laid flat in a dense column: the page's raised ground, a
+   hairline, the card's radius (its size and air are its classes). One that opens something answers the pointer: its
+   ground lifts a breath, its rule comes up, the light follows the pointer inside it and lights its rim near it (lit.ts,
+   one listener for the whole thread), its arrow comes forward. No tilt, no lift: colours, and the arrow's transform. */
+.chat-card {
+  position: relative; isolation: isolate; overflow: hidden; text-align: left; text-decoration: none; color: inherit;
+  border-radius: var(--radius-card); border: 1px solid var(--border-subtle); background: var(--bg-base-low);
+  transition: border-color 0.2s, background-color 0.2s;
+}
+.chat-card[data-go]:is(:hover, :focus-visible) { border-color: var(--border-normal); background: color-mix(in oklab, var(--bg-base-low), var(--text-strong) 2.5%); }
+.chat-card[data-go]:focus-visible { outline: none; border-color: var(--border-strong); }
+.chat-card[data-go]:is(:hover, :focus-visible) :is(.scene-glow, .scene-rim) { opacity: 1; }
+/* What waits on you (a secret, a sign-in, a server down): its rule in a pale amber, as the question's. */
+.chat-card[data-waiting] { border-color: color-mix(in oklab, var(--warning) 40%, var(--border-subtle)); }
+
+/* « Ouvrir ↗ »: there at rest in grey, coming forward under the pointer. */
+.chat-go { display: inline-flex; align-items: center; gap: 4px; color: var(--text-muted); transition: color 0.2s; }
+.chat-go svg { transition: transform 0.26s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.chat-card[data-go]:is(:hover, :focus-visible) .chat-go { color: var(--text-strong); }
+.chat-card[data-go]:is(:hover, :focus-visible) .chat-go svg { transform: translate(2px, -2px); }
+
+/* A page's capture in its card, small at its right: the top of the page, a breath dimmed until the pointer comes. */
+.chat-shot { flex-shrink: 0; align-self: center; width: 128px; aspect-ratio: 16 / 10; object-fit: cover; object-position: top; border-radius: var(--radius-control); border: 1px solid var(--border-subtle); opacity: 0.86; transition: opacity 0.2s; }
+.chat-card[data-go]:is(:hover, :focus-visible) .chat-shot { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-go svg { transition: none; }
+  .chat-card[data-go]:is(:hover, :focus-visible) .chat-go svg { transform: none; }
+}
+/* A file's coloured icon (ui/file-icons.css) in full colour on the card under the pointer, as on a tree's row. */
+.chat-card:is(:hover, :focus-visible) .file-icon { opacity: 1; filter: none; }

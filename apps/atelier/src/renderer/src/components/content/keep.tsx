@@ -76,7 +76,7 @@ export function ThreadImage({ src, alt, title, onOpen, className }: { src: strin
   const anchor = useMemo(() => keyOf({ kind: 'image', src }), [src])
   return (
     <span data-media={anchor} className="group/media relative inline-block max-w-full align-top">
-      <Pressable onClick={onOpen} title={t('chatView.enlarge')} className="block max-w-full cursor-zoom-in rounded-md">
+      <Pressable onClick={onOpen} title={t('chatView.enlarge')} className="block max-w-full cursor-zoom-in rounded-card">
         <img src={src} alt={alt} className={className} />
       </Pressable>
       <KeepButton media={media} anchor={anchor} className="absolute top-2 right-2 opacity-0 group-hover/media:opacity-100 focus-visible:opacity-100 aria-pressed:opacity-100" />

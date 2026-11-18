@@ -55,7 +55,8 @@ import { ensureRepo, localRepos, reposIn, type LocalRepo } from './localRepos.js
 import {
   stepDurations,
 } from '../shared/demo.js'
-import { readPr } from './pr.js'
+import { commitStat, prCard, readPr } from './pr.js'
+import { keepPage, pageLook } from './pageLook.js'
 import { randomUUID } from 'node:crypto'
 import { homedir, tmpdir } from 'node:os'
 import { APP_NAME, dataFolder, worktreesFolder } from './dataFolder.js'
@@ -1256,6 +1257,15 @@ app.whenReady().then(() => {
   const syncOpts = (project: string): { base?: string; setupBranch: string } => ({ base: sketchOf(projectSketch(project)).apply.base || undefined, setupBranch: SETUP_BRANCH })
   ipcMain.handle('main:sync', (_e, project: string, force = false) => mainSync(project, { ...syncOpts(project), force }))
   ipcMain.handle('main:update', (_e, project: string) => updateMain(project, syncOpts(project)))
+
+  /**
+   * What the conversation's result cards read (shared/prCard.ts): a PR as GitHub has it now, a commit's count of lines,
+   * a page's icon and capture once Jarvis's browser has shown it — all reading only.
+   */
+  ipcMain.handle('card:pr', (_e, url: string, force = false) => prCard(url, force))
+  ipcMain.handle('card:commit', (_e, cwd: string, sha: string) => commitStat(cwd, sha))
+  ipcMain.handle('card:page', (_e, url: string) => pageLook(url))
+  ipcMain.on('card:keepPage', (_e, id: number, url: string, icon: string) => void keepPage(id, url, icon))
 
   /**
    * One discussion by its own session, whatever is on screen (Theo, 2026-10-23: the desktop, a window per mission):

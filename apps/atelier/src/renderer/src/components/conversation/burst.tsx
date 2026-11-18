@@ -136,8 +136,11 @@ function ToolRow({ call, ctx }: { call: ToolCall; ctx: Ctx }): React.JSX.Element
   )
 }
 
-/** A dark well for what the machine answered: mono, a 1 px rule, scrolled inside, never the window. */
-export const WELL = 'my-1 max-h-65 max-w-reading overflow-auto rounded-md bg-surface-highest px-3 py-2 font-mono text-xs leading-4.5 whitespace-pre-wrap break-all'
+/**
+ * A dark well for what the machine answered: the floor's ground under the thread's cards, their hairline and radius
+ * (cards.css), mono, scrolled inside, never the window.
+ */
+export const WELL = 'my-1 max-h-65 max-w-reading overflow-auto rounded-control border border-subtle bg-base-lowest px-3 py-2 font-mono text-xs leading-4.5 whitespace-pre-wrap break-all'
 
 /** A well that failed: its whole frame in a soft red, its words red — no rail at its left. */
 const FAILED_FRAME = 'border-danger/45'
@@ -175,8 +178,8 @@ function Output({ call }: { call: ToolCall }): React.JSX.Element {
 }
 
 /**
- * A command's terminal inside its row: the command on its `$` line, then what it printed; a 2 px red rail when it
- * failed. Its last lines in sight while it runs.
+ * A command's terminal inside its row: the command on its `$` line, held at the top, then what it printed; its frame
+ * red when it failed. Its last lines in sight while it runs.
  */
 function TerminalOutput({ call }: { call: ToolCall }): React.JSX.Element {
   const box = useRef<HTMLDivElement>(null)
@@ -186,10 +189,13 @@ function TerminalOutput({ call }: { call: ToolCall }): React.JSX.Element {
   }, [running, call.result])
   const command = typeof call.input.command === 'string' ? call.input.command : ''
   return (
-    <div ref={box} className={cn(WELL, 'bg-base-lowest text-default', call.status === 'error' && FAILED_FRAME)}>
-      <span className="text-muted">$ {command}</span>
-      {'\n'}
-      {running ? '…' : call.result.trim() || t('chatView.noOutput')}
+    <div ref={box} className={cn(WELL, 'px-0 py-0 text-default', call.status === 'error' && FAILED_FRAME)}>
+      {/* Its command on a line of its own, stuck at the top while what it prints scrolls under it. */}
+      <div className="sticky top-0 border-b border-subtle bg-base-lowest px-3 py-1.5 text-muted">
+        <span className="text-faint select-none">$ </span>
+        {command}
+      </div>
+      <div className={cn('px-3 py-2', running && 'text-muted')}>{running ? <span className="shimmer-text">…</span> : call.result.trim() || t('chatView.noOutput')}</div>
     </div>
   )
 }

@@ -5,6 +5,7 @@ import {
   ArrowLeft as CArrowLeft,
   ArrowsHorizontal as CArrowsHorizontal,
   ArrowRight as CArrowRight,
+  ArrowUpRight as CArrowUpRight,
   ArrowUp as CArrowUp,
   ArrowDown as CArrowDown,
   Attachment as CAttachment,
@@ -127,6 +128,8 @@ import { FlagIcon as PFlag } from '@phosphor-icons/react/dist/csr/Flag'
 import { BellIcon as PBell } from '@phosphor-icons/react/dist/csr/Bell'
 import { TrophyIcon as PTrophy } from '@phosphor-icons/react/dist/csr/Trophy'
 import { GitCommitIcon as PGitCommit } from '@phosphor-icons/react/dist/csr/GitCommit'
+import { GitPullRequestIcon as PGitPullRequest } from '@phosphor-icons/react/dist/csr/GitPullRequest'
+import { GitMergeIcon as PGitMerge } from '@phosphor-icons/react/dist/csr/GitMerge'
 import { CheckIcon as PCheck } from '@phosphor-icons/react/dist/csr/Check'
 import { FilePlusIcon as PFilePlus } from '@phosphor-icons/react/dist/csr/FilePlus'
 import { SkipForwardIcon as PSkipForward } from '@phosphor-icons/react/dist/csr/SkipForward'
@@ -214,6 +217,7 @@ export const UserAvatar = icon(CUserAvatar)
 export const UserMultiple = icon(CUserMultiple)
 export const ArrowLeft = icon(CArrowLeft)
 export const ArrowRight = icon(CArrowRight)
+export const ArrowUpRight = icon(CArrowUpRight)
 export const ArrowUp = icon(CArrowUp)
 export const ArrowDown = icon(CArrowDown)
 export const Attachment = icon(CAttachment)
@@ -349,6 +353,9 @@ export const FlagFill = filled(PFlag)
 export const BellFill = filled(PBell)
 export const TrophyFill = filled(PTrophy)
 export const GitCommitFill = filled(PGitCommit, 'bold')
+/** a pull request on its card, open, a draft or closed; merged, its merge */
+export const GitPullRequestBold = filled(PGitPullRequest, 'bold')
+export const GitMergeBold = filled(PGitMerge, 'bold')
 export const CheckBold = filled(PCheck, 'bold')
 
 /** The App Store's categories, by their key (shared/catalogue.ts `genreKey`): the Catalogue's chips and facts. */

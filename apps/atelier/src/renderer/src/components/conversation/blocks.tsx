@@ -2,6 +2,7 @@
 import { createContext, useMemo, useRef } from 'react'
 import type { Components } from 'react-markdown'
 import type { ChatItem, ChatState, ToolCall } from '../../../../shared/chat'
+import type { MissionView } from '../../../../shared/entities'
 import { t } from '../../../../shared/i18n'
 import type { Refs } from '@/components/conversation/refs'
 import { PrHover, TicketHover } from '@/components/mission/peek'
@@ -63,6 +64,12 @@ export type Ctx = {
   /** the tickets and PRs of the board it names, made links (conversation/refs.ts) */
   refs?: Refs
 }
+
+/**
+ * The mission a conversation is the brain of: its tickets' cards say where each stands. A context of its own, not the
+ * `Ctx`: the mission is read again every few seconds, and only those cards draw again, never every line.
+ */
+export const MissionOf = createContext<MissionView | null>(null)
 
 /** Inside a subagent's own work (opened under its line): its words are its, set smaller and greyer than mine. */
 export const AgentVoice = createContext(false)

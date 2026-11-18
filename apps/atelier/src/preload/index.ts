@@ -361,6 +361,19 @@ const atelier = {
   /** « Mettre à jour main »: a fast-forward only, or why not. */
   updateMain: (project: string): Promise<{ ok: boolean; refusal: import('../shared/mainSync').UpdateRefusal; reason: string; sync: import('../shared/mainSync').MainSync }> =>
     ipcRenderer.invoke('main:update', project),
+  /** What the conversation's result cards read: a PR as GitHub has it (a minute kept, `force` sooner), a commit's count, a page's look. */
+  card: {
+    pr: (url: string, force = false): Promise<import('../shared/prCard').PrCard | null> => ipcRenderer.invoke('card:pr', url, force),
+    commit: (cwd: string, sha: string): Promise<{ files: number; plus: number; minus: number } | null> => ipcRenderer.invoke('card:commit', cwd, sha),
+    page: (url: string): Promise<{ icon: string; shot: string }> => ipcRenderer.invoke('card:page', url),
+    /** the browser panel has shown a page: its webview's contents, its address, its icon's address */
+    keepPage: (id: number, url: string, icon: string): void => ipcRenderer.send('card:keepPage', id, url, icon),
+    onPage: (f: (key: string) => void): (() => void) => {
+      const h = (_e: unknown, key: string): void => f(key)
+      ipcRenderer.on('page:looked', h)
+      return () => ipcRenderer.off('page:looked', h)
+    },
+  },
   /** A project's icon: the chosen image, otherwise the app's icon found in the repo, otherwise null. */
   /** What a project is in a sentence, its commits, its repo, its last delivery. */
   projectOverview: (project: string): Promise<ProjectOverviewData> =>

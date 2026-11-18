@@ -6,7 +6,8 @@ import { codeComponents } from '@/components/content/code'
 import { richComponents, richRehype, richRemark } from '@/components/content/rich'
 import remarkGfm from 'remark-gfm'
 import { cn } from 'cn'
-import { ChevronRight, Quotes } from '@/components/ui/icons'
+import { CheckBold, ChevronRight, ClipboardCheck, Quotes, type LucideIcon } from '@/components/ui/icons'
+import { CardHead, ThreadCard } from '@/components/conversation/threadCard'
 import type { ChatItem } from '../../../../shared/chat'
 import { formatDuration } from '../../../../shared/format'
 import { t } from '../../../../shared/i18n'
@@ -22,18 +23,22 @@ import { StateDot } from '@/components/ui/state-dot'
 import { type Ctx, AgentVoice } from '@/components/conversation/blocks'
 
 /** A row of the stream: 28 px, mono at `text-xs`, grey; the dot, then its words; a chevron at the right when it opens. */
-export const ROW = 'flex h-7 w-full min-w-0 items-center gap-2 rounded-xs px-1.5 text-left font-mono text-xs text-default'
+export const ROW = 'flex h-7 w-full min-w-0 items-center gap-2 rounded-control px-1.5 text-left font-mono text-xs text-default'
 export const ROW_HOVER = 'transition-colors duration-120 hover:bg-hover'
 
+/** The way into a row's detail: faint, in the ink of the words once the row is under the pointer. */
 export function Chevron({ className }: { className?: string }): React.JSX.Element {
-  return <ChevronRight className={cn('size-3 shrink-0 text-faint transition-transform duration-120', className)} />
+  return <ChevronRight className={cn('size-3 shrink-0 text-faint transition-[transform,color] duration-120 group-hover/row:text-default', className)} />
 }
 
-/** Something that happened without anyone speaking (a memory kept, an interruption, an error): one grey line. */
-export function Event({ danger = false, children }: { danger?: boolean; children: React.ReactNode }): React.JSX.Element {
+/**
+ * Something that happened without anyone speaking (a memory kept, an interruption, an error): one grey line, its dot —
+ * or its kind's icon (`icon`: the notebook of a memory).
+ */
+export function Event({ danger = false, icon: Icon, children }: { danger?: boolean; icon?: LucideIcon; children: React.ReactNode }): React.JSX.Element {
   return (
     <p className={cn('flex min-w-0 items-start gap-2 px-1 text-xs leading-5.5', danger ? 'text-danger-text' : 'text-muted')}>
-      <StateDot state={danger ? 'danger' : 'neutral'} className="mt-2" />
+      {Icon ? <Icon className="mt-1 size-3.5 shrink-0 -mx-1" aria-hidden /> : <StateDot state={danger ? 'danger' : 'neutral'} className="mt-2" />}
       <span className="min-w-0">{children}</span>
     </p>
   )
@@ -169,27 +174,28 @@ export function Asked({ item }: { item: Extract<ChatItem, { kind: 'question' }> 
   return <AnsweredQuestion item={item} />
 }
 
-/** Its list of tasks: a grey heading with the count, one row per step — done, under way, to do. */
+/**
+ * Its list of tasks, as a card of the thread: « Tâches » and how many are done, one line per step in words — a check
+ * once done (its words grey), the dot at work on the one under way, an empty ring for those to come.
+ */
 export function Todos({ item }: { item: Extract<ChatItem, { kind: 'todos' }> }): React.JSX.Element {
   const done = item.todos.filter((x) => x.status === 'completed').length
   return (
-    <div className="flex min-w-0 flex-col px-1 font-mono text-xs">
-      <span className="flex h-5.5 items-center gap-2 text-muted">
-        <span className="size-1.5 shrink-0" aria-hidden />
-        <span className="text-default">{t('chatView.todos')}</span>
-        <span className="tabular-nums">
-          {done}/{item.todos.length}
-        </span>
-      </span>
-      {item.todos.map((x, k) => (
-        <span key={k} className="flex h-5.5 min-w-0 items-center gap-2">
-          <StateDot state={x.status === 'completed' ? 'neutral' : x.status === 'in_progress' ? 'active' : 'todo'} />
-          <span className={cn('min-w-0 truncate', x.status === 'completed' ? 'text-faint line-through' : x.status === 'in_progress' ? 'text-default' : 'text-default')}>
-            {x.status === 'in_progress' && x.activeForm ? x.activeForm : x.content}
-          </span>
-        </span>
-      ))}
-    </div>
+    <ThreadCard className="my-1 gap-1 py-2.5">
+      <CardHead icon={ClipboardCheck} kind={t('chatView.todos')} end={<span className="font-mono text-muted tabular-nums">{done}/{item.todos.length}</span>} />
+      <ul className="flex min-w-0 flex-col">
+        {item.todos.map((x, k) => (
+          <li key={k} className="flex h-6 min-w-0 items-center gap-2 text-sm">
+            <span className="grid size-3.5 shrink-0 place-items-center" aria-label={t(`chatView.todoState.${x.status}`)}>
+              {x.status === 'completed' ? <CheckBold className="size-3.5 text-success-text" /> : <StateDot state={x.status === 'in_progress' ? 'active' : 'todo'} />}
+            </span>
+            <span className={cn('min-w-0 truncate', x.status === 'completed' ? 'text-muted line-through decoration-border-strong' : x.status === 'in_progress' ? 'text-strong' : 'text-default')}>
+              {x.status === 'in_progress' && x.activeForm ? x.activeForm : x.content}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </ThreadCard>
   )
 }
 
@@ -206,10 +212,10 @@ function WordsAndImages({ text, images }: { text: string; images: string[] }): R
   )
   return (
     <>
-      {rest.length > 0 && <div className="flex flex-wrap gap-1.5">{rest.map((k) => image(k, 'max-h-40 max-w-60 rounded-md border border-strong object-contain'))}</div>}
+      {rest.length > 0 && <div className="flex flex-wrap gap-1.5">{rest.map((k) => image(k, 'max-h-40 max-w-60 rounded-card border border-subtle object-contain transition-colors duration-200 hover:border-normal'))}</div>}
       {parts.length > 0 && (
         <div className="text-md whitespace-pre-wrap text-default">
-          {parts.map((p, k) => ('image' in p ? <span key={k} className="my-1.5 block">{image(p.image, 'max-h-72 max-w-full rounded-md border border-strong object-contain')}</span> : <span key={k}>{p.text}</span>))}
+          {parts.map((p, k) => ('image' in p ? <span key={k} className="my-1.5 block">{image(p.image, 'max-h-72 max-w-full rounded-card border border-subtle object-contain transition-colors duration-200 hover:border-normal')}</span> : <span key={k}>{p.text}</span>))}
         </div>
       )}
       <MediaViewer items={images.map((src, k) => ({ kind: 'image', src, alt: t('chatView.imageN', { n: k + 1 }) }))} index={shown} onIndex={setShown} />

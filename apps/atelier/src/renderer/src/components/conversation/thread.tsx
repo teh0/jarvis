@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { ArrowUp, Quotes } from '@/components/ui/icons'
+import { Quotes } from '@/components/ui/icons'
 import type { Ask, MissionView } from '../../../../shared/entities'
 import type { ChatItem } from '../../../../shared/chat'
 import { useChat } from './useChat'
@@ -16,10 +16,10 @@ import QuestionCard from '../question/card'
 import { ComposerTools } from './composerTools'
 import { useRefs } from './refs'
 import { verbOf, targetOf } from '@/components/conversation/tools'
-import { readSeen, writeSeen, QuoteTo, COLUMN, type FeedMark, INDENT, TEAM_INDENT, type Ctx, useLinks } from '@/components/conversation/blocks'
+import { readSeen, writeSeen, QuoteTo, MissionOf, COLUMN, type FeedMark, INDENT, TEAM_INDENT, type Ctx, useLinks } from '@/components/conversation/blocks'
 import { WorkingLine } from '@/components/conversation/working'
 import { Stream } from '@/components/conversation/stream'
-import { BackToPresent, PAGE } from '@/components/conversation/older'
+import { BackToPresent, PAGE, YouAbove } from '@/components/conversation/older'
 import { type Pasted, Composer, Wizz } from '@/components/conversation/composer'
 import { Waiting } from '@/components/conversation/waiting'
 import { DropOverlay } from '@/components/ui/drop-overlay'
@@ -307,94 +307,80 @@ export default function ChatThread({
 
   return (
     <QuoteTo.Provider value={setQuote}>
-      <DropOverlay
-        onFiles={(files) => attach.current?.(files)}
-        title={t('conversation.drop.title')}
-        hint={title ? t('conversation.drop.to', { channel: clip(title, 48) }) : t('conversation.drop.toAny')}
-        note={t('conversation.drop.types')}
-        className="flex h-full min-h-0 flex-col"
-      >
-        <div ref={thread} data-thread className="relative flex h-full min-h-0 flex-col">
-          {team && <TeamNow s={s} mission={mission} asking={ask !== null} ctx={ctx} onJump={goTo} />}
-          <div ref={scroller} onScroll={onScroll} onWheel={onWheel} onMouseUp={onSelect} className="relative min-h-0 flex-1 overflow-y-auto">
-            {/* A band across the top with its shadow, never a bubble (Theo, 2026-10-26: a bubble is
-                confusing, it looks like a message in the feed). */}
-            {lastYou && youAbove && (
-              <div className="sticky top-0 z-20 h-0">
-                <Pressable
-                  onClick={() => scroller.current?.querySelector(`[data-you="${CSS.escape(lastYou.id)}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' })}
-                  title={t('chatView.toYourMessage')}
-                  className="stream-in flex h-10 w-full items-center border-b border-muted bg-base-low text-left shadow-low transition-colors duration-120 hover:bg-surface-higher"
-                >
-                  <span className="flex w-full min-w-0 items-center gap-2.5 px-4">
-                    <ArrowUp className="size-3.5 shrink-0 text-muted" />
-                    <span className="shrink-0 text-xs font-medium text-muted">{t('chatView.youSaid')}</span>
-                    <span className="min-w-0 truncate text-sm text-default">{lastYou.text || t('chatView.anImage')}</span>
-                  </span>
-                </Pressable>
+      <MissionOf.Provider value={mission}>
+        <DropOverlay
+          onFiles={(files) => attach.current?.(files)}
+          title={t('conversation.drop.title')}
+          hint={title ? t('conversation.drop.to', { channel: clip(title, 48) }) : t('conversation.drop.toAny')}
+          note={t('conversation.drop.types')}
+          className="flex h-full min-h-0 flex-col"
+        >
+          <div ref={thread} data-thread className="relative flex h-full min-h-0 flex-col">
+            {team && <TeamNow s={s} mission={mission} asking={ask !== null} ctx={ctx} onJump={goTo} />}
+            <div ref={scroller} onScroll={onScroll} onWheel={onWheel} onMouseUp={onSelect} className="relative min-h-0 flex-1 overflow-y-auto">
+              {lastYou && youAbove && <YouAbove text={lastYou.text} onClick={() => scroller.current?.querySelector(`[data-you="${CSS.escape(lastYou.id)}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' })} />}
+              <div className={COLUMN}>
+                {/* A conversation not yet begun: one grey line, before anyone spoke. */}
+                {s.items.length === 0 && !s.streaming && !ask && intro && <p className="px-4 text-sm text-muted">{intro}</p>}
+                {team ? (
+                  <TeamStream s={s} mission={mission} ctx={ctx} jump={jump} />
+                ) : (
+                  <Stream s={s} known={known} ctx={ctx} streamed={streamed.current} unread={unread.current ?? ''} marks={marks} limit={limit} onOlder={older} />
+                )}
+                {ask && (
+                  <div className={team ? TEAM_INDENT : INDENT}>
+                    <QuestionCard key={ask.qid} ask={ask} folderId={folder} window={askWindow} />
+                  </div>
+                )}
+                {/* A secret the session waits for: its form, answered here. */}
+                <SecretBlocks folder={folder} className={team ? TEAM_INDENT : INDENT} />
+                {/* A server it waits to be signed into (mcp_login): its card, signed in from here. */}
+                <McpLoginBlocks folder={folder} className={team ? TEAM_INDENT : INDENT} />
+                {/* A server of its MCP that Claude could not plug in, or that refused its token: said, with the way to fix it. */}
+                <McpAlerts chatKey={chatKey} project={project} className={team ? TEAM_INDENT : INDENT} />
               </div>
-            )}
-            <div className={COLUMN}>
-              {/* A conversation not yet begun: one grey line, before anyone spoke. */}
-              {s.items.length === 0 && !s.streaming && !ask && intro && <p className="px-4 text-sm text-muted">{intro}</p>}
-              {team ? (
-                <TeamStream s={s} mission={mission} ctx={ctx} jump={jump} />
-              ) : (
-                <Stream s={s} known={known} ctx={ctx} streamed={streamed.current} unread={unread.current ?? ''} marks={marks} limit={limit} onOlder={older} />
-              )}
-              {ask && (
-                <div className={team ? TEAM_INDENT : INDENT}>
-                  <QuestionCard key={ask.qid} ask={ask} folderId={folder} window={askWindow} />
-                </div>
-              )}
-              {/* A secret the session waits for: its form, answered here. */}
-              <SecretBlocks folder={folder} className={team ? TEAM_INDENT : INDENT} />
-              {/* A server it waits to be signed into (mcp_login): its card, signed in from here. */}
-              <McpLoginBlocks folder={folder} className={team ? TEAM_INDENT : INDENT} />
-              {/* A server of its MCP that Claude could not plug in, or that refused its token: said, with the way to fix it. */}
-              <McpAlerts chatKey={chatKey} project={project} className={team ? TEAM_INDENT : INDENT} />
             </div>
+            {cite && (
+              <Pressable
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  setQuote(cite.text)
+                  setCite(null)
+                  window.getSelection()?.removeAllRanges()
+                }}
+                style={{ left: cite.x, top: cite.y }}
+                className="absolute z-30 flex h-8 -translate-x-1/2 -translate-y-[calc(100%+6px)] items-center gap-1.5 rounded-control bg-surface-higher px-2.5 text-sm font-medium text-default shadow-low transition-colors duration-120 hover:bg-[color-mix(in_oklab,var(--bg-surface-higher),var(--text-strong)_6%)]"
+              >
+                <Quotes className="size-4" />
+                {t('conversation.quote')}
+              </Pressable>
+            )}
+            {(unseen || far) && <BackToPresent onClick={toEnd} fresh={unseen} />}
+            {/* What I do right now, above the box (working.tsx): nothing when nobody works. */}
+            {live === undefined ? <WorkingLine s={s} cwd={cwd} hidden={!!ask} /> : live}
+            {/* What you sent while I work, not read yet: above the box until I read it, then in the thread. */}
+            <Waiting s={s} onInterrupt={() => void window.atelier.chat.stop(chatKey)} />
+            <Composer
+              draftKey={`${chatKey}:${session}`}
+              busy={s.busy}
+              onSend={send}
+              onStop={() => void window.atelier.chat.stop(chatKey)}
+              asking={ask !== null}
+              channel={title}
+              quote={quote}
+              onQuote={setQuote}
+              extra={
+                <>
+                  <TeamToggle />
+                  <Wizz chatKey={chatKey} />
+                </>
+              }
+              tools={<ComposerTools chatKey={chatKey} session={session} onExport={exportConversation} />}
+              attach={attach}
+            />
           </div>
-          {cite && (
-            <Pressable
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => {
-                setQuote(cite.text)
-                setCite(null)
-                window.getSelection()?.removeAllRanges()
-              }}
-              style={{ left: cite.x, top: cite.y }}
-              className="absolute z-30 flex h-8 -translate-x-1/2 -translate-y-[calc(100%+6px)] items-center gap-1.5 rounded-control bg-surface-higher px-2.5 text-sm font-medium text-default shadow-low transition-colors duration-120 hover:bg-[color-mix(in_oklab,var(--bg-surface-higher),var(--text-strong)_6%)]"
-            >
-              <Quotes className="size-4" />
-              {t('conversation.quote')}
-            </Pressable>
-          )}
-          {(unseen || far) && <BackToPresent onClick={toEnd} fresh={unseen} />}
-          {/* What I do right now, above the box (working.tsx): nothing when nobody works. */}
-          {live === undefined ? <WorkingLine s={s} cwd={cwd} hidden={!!ask} /> : live}
-          {/* What you sent while I work, not read yet: above the box until I read it, then in the thread. */}
-          <Waiting s={s} onInterrupt={() => void window.atelier.chat.stop(chatKey)} />
-          <Composer
-            draftKey={`${chatKey}:${session}`}
-            busy={s.busy}
-            onSend={send}
-            onStop={() => void window.atelier.chat.stop(chatKey)}
-            asking={ask !== null}
-            channel={title}
-            quote={quote}
-            onQuote={setQuote}
-            extra={
-              <>
-                <TeamToggle />
-                <Wizz chatKey={chatKey} />
-              </>
-            }
-            tools={<ComposerTools chatKey={chatKey} session={session} onExport={exportConversation} />}
-            attach={attach}
-          />
-        </div>
-      </DropOverlay>
+        </DropOverlay>
+      </MissionOf.Provider>
     </QuoteTo.Provider>
   )
 }

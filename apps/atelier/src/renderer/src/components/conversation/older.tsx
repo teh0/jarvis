@@ -1,5 +1,5 @@
-// What lies beyond the view of a thread: the older groups not drawn yet, above; the present, below.
-import { ArrowDown } from '@/components/ui/icons'
+// What lies beyond the view of a thread: the older groups not drawn yet and your last message, above; the present, below.
+import { ArrowDown, ArrowUp } from '@/components/ui/icons'
 import { t } from '../../../../shared/i18n'
 import { Pressable } from '@/components/ui/pressable'
 
@@ -38,10 +38,32 @@ export function BackToPresent({ onClick, fresh }: { onClick: () => void; fresh: 
     <div className="pointer-events-none relative z-30 flex justify-center">
       <Pressable
         onClick={onClick}
-        className="stream-in pointer-events-auto absolute -top-11 flex h-8 items-center gap-1.5 rounded-full bg-surface-higher px-3.5 text-sm font-medium text-default shadow-low transition-colors duration-120 hover:bg-[color-mix(in_oklab,var(--bg-surface-higher),var(--text-strong)_6%)]"
+        className="group/back stream-in pointer-events-auto absolute -top-11 flex h-8 items-center gap-1.5 rounded-full border border-subtle bg-surface-higher px-3.5 text-sm font-medium text-default shadow-low transition-colors duration-200 hover:border-normal hover:text-strong focus-visible:border-strong focus-visible:outline-none"
       >
         {t(fresh ? 'conversation.newMessages' : 'conversation.toPresent')}
-        <ArrowDown className="size-3.5" />
+        <ArrowDown className="size-3.5 transition-transform duration-200 group-hover/back:translate-y-0.5 motion-reduce:transition-none" />
+      </Pressable>
+    </div>
+  )
+}
+
+/**
+ * Your last message, kept in sight at the top once the thread has scrolled past it (Theo, 2026-10-20): a band across the
+ * top with its shadow, never a bubble (Theo, 2026-10-26: a bubble looks like a message in the feed); a click goes back.
+ */
+export function YouAbove({ text, onClick }: { text: string; onClick: () => void }): React.JSX.Element {
+  return (
+    <div className="sticky top-0 z-20 h-0">
+      <Pressable
+        onClick={onClick}
+        title={t('chatView.toYourMessage')}
+        className="group/above stream-in flex h-10 w-full items-center border-b border-muted bg-base-low text-left shadow-low transition-colors duration-200 hover:bg-surface-higher"
+      >
+        <span className="flex w-full min-w-0 items-center gap-2.5 px-4">
+          <ArrowUp className="size-3.5 shrink-0 text-muted transition-transform duration-200 group-hover/above:-translate-y-0.5 motion-reduce:transition-none" />
+          <span className="shrink-0 text-xs font-medium text-muted">{t('chatView.youSaid')}</span>
+          <span className="min-w-0 truncate text-sm text-default">{text || t('chatView.anImage')}</span>
+        </span>
       </Pressable>
     </div>
   )

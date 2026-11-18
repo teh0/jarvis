@@ -1,13 +1,14 @@
 // The thread's stream: its days, its groups of lines, each line and its actions, a subagent's work opened under it.
 import { memo, useContext, useState } from 'react'
 import { cn } from 'cn'
-import { Check, ChevronRight, Copy, Reply } from '@/components/ui/icons'
+import { Check, ChevronRight, Copy, NotebookFill, Reply } from '@/components/ui/icons'
 import type { ChatItem, ChatState } from '../../../../shared/chat'
 import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'
 import { AuthorAvatar, authorColor, useAuthorName, type Author } from '@/components/conversation/members'
-import { ResultCard, resultsOf } from '@/components/conversation/cards'
+import { ResultCard } from '@/components/conversation/cards'
+import { resultsOf } from '@/components/conversation/results'
 import { QuoteTo, type FeedMark, INDENT, type Ctx, AgentVoice, useLinks, type Block, blocksOf, atOf, dayOf, groupsOf, HOUR, DATE, FULL, headTime, isWork } from '@/components/conversation/blocks'
 import { ROW, ROW_HOVER, Chevron, Event, YourWords, MessageProse, Said, Thinking, Asked, Todos } from '@/components/conversation/rows'
 import { CompactWork, Burst } from '@/components/conversation/burst'
@@ -225,7 +226,7 @@ function BlockLineDrawn({
             {results.length > 0 && (
               <div className="my-1 flex flex-col gap-2">
                 {results.map((r) => (
-                  <ResultCard key={r.id} result={r} openInside={ctx.openInside} />
+                  <ResultCard key={r.id} result={r} openInside={ctx.openInside} cwd={ctx.cwd} />
                 ))}
               </div>
             )}
@@ -313,7 +314,7 @@ function Item({ item, ctx }: { item: ChatItem; ctx: Ctx }): React.JSX.Element | 
       return null
     case 'memory':
       return (
-        <Event>
+        <Event icon={NotebookFill}>
           <span className="text-default">{t('chatView.remembered')}</span> {item.text}
         </Event>
       )

@@ -28,7 +28,7 @@ import { Steps } from '@/components/ui/progress'
 const GROUPS = ['upcoming', 'running', 'ready', 'shipped', 'dropped'] as const
 type Group = (typeof GROUPS)[number]
 /** Each group's glyph before its word, in its state's ink: to do the dashed circle, in progress the play, ready the parcel, shipped the check, dropped the cross (filled, as the head's). */
-const GROUP_ICON: Record<Group, [LucideIcon, Tone]> = {
+export const GROUP_ICON: Record<Group, [LucideIcon, Tone]> = {
   upcoming: [CircleDashedFill, 'neutral'],
   running: [PlayCircleFill, 'active'],
   ready: [PackageFill, 'success'],
@@ -36,7 +36,7 @@ const GROUP_ICON: Record<Group, [LucideIcon, Tone]> = {
   dropped: [XCircleFill, 'neutral'],
 }
 
-const groupOf = (x: TicketRow, gates: number | undefined): Group =>
+export const groupOf = (x: TicketRow, gates: number | undefined): Group =>
   x.status === 'waiting' ? (asksUser(x, gates) ? 'running' : 'ready')
   : x.status === 'running' ? 'running'
   : x.status === 'ready' || x.status === 'shipped' || x.status === 'dropped' ? x.status

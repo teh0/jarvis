@@ -96,6 +96,9 @@
   --palette-mauve: oklch(0.58 calc(0.09 * var(--saturation-factor)) 345);
   --palette-olive: oklch(0.62 calc(0.075 * var(--saturation-factor)) 105);
   --palette-copper: oklch(0.62 calc(0.08 * var(--saturation-factor)) 50);
+  /* A merged pull request, as GitHub draws it (its dark theme's done purple): the only state of the outside world with
+     a colour of its own, beside the states' green (open) and red (closed). */
+  --palette-purple: oklch(0.68 calc(0.17 * var(--saturation-factor)) 300);
   /* The border of a face by its model's rank (ui/model-frame.tsx): a grey, a silver, a gold, and the
      mascot's prism (build/logo.png: cyan, violet, pink). */
   --palette-frame-grey: oklch(0.56 calc(0.008 * var(--saturation-factor)) 280);
@@ -207,6 +210,7 @@
   --phase-review: var(--palette-mauve);
   --phase-demo: var(--palette-olive);
   --phase-release: var(--palette-copper);
+  --pr-merged: var(--palette-purple);
   /* Jarvis's mark: its own colours, the same in every theme. */
   --logo-plate-top: var(--palette-mark-top);
   --logo-plate-bottom: var(--palette-mark-bottom);
@@ -303,6 +307,7 @@
   --phase-review: var(--palette-mauve);
   --phase-demo: var(--palette-olive);
   --phase-release: var(--palette-copper);
+  --pr-merged: var(--palette-purple);
   --logo-plate-top: var(--palette-mark-top);
   --logo-plate-bottom: var(--palette-mark-bottom);
   --logo-cell: var(--palette-mark-cell);
@@ -392,6 +397,7 @@
   --phase-review: var(--palette-mauve);
   --phase-demo: var(--palette-olive);
   --phase-release: var(--palette-copper);
+  --pr-merged: var(--palette-purple);
   --logo-plate-top: var(--palette-mark-top);
   --logo-plate-bottom: var(--palette-mark-bottom);
   --logo-cell: var(--palette-mark-cell);
@@ -485,6 +491,7 @@
   --color-phase-review: var(--phase-review);
   --color-phase-demo: var(--phase-demo);
   --color-phase-release: var(--phase-release);
+  --color-pr-merged: var(--pr-merged);
 
   /* An ink, a ground or a rule where another family needs it: `bg-text-default` (a dot in the ink), `text-bg-base-low`
      (a glyph cut in the ground), `ring-bg-base-lowest`. */

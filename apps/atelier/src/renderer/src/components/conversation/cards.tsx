@@ -1,126 +1,134 @@
-import { cn } from 'cn'
+// What a turn produced, as its cards: a commit, a PR (prCard.tsx), a ticket of the mission, a page opened.
+import { useContext, useEffect, useState } from 'react'
 import { t } from '../../../../shared/i18n'
-import { isJarvis, type ToolCall } from '../../../../shared/chat'
-import { Commit, Globe, GitPullRequest, Ticket } from '@/components/ui/icons'
-import { Card } from '@/components/ui/card'
-import { CardLight } from '@/components/ui/scene'
+import { commitStatOf, pageKey } from '../../../../shared/prCard'
+import { missionTicketTag } from '../../../../shared/missionNumber'
+import { GitCommitFill, Globe, TicketFill } from '@/components/ui/icons'
+import { DiffStat } from '@/components/ui/diff-stat'
+import { openNamedTicket } from '@/lib/navigation'
+import { GROUP_ICON, groupOf } from '@/components/mission/ticketList'
+import { TONE_TEXT, ticketWord } from '@/components/mission/parts'
+import { asksUser } from '../../../../shared/asks'
+import { capitalize } from '../../../../shared/format'
+import { MissionOf } from '@/components/conversation/blocks'
+import { CardFoot, CardHead, ThreadCard } from '@/components/conversation/threadCard'
+import { PrResult } from '@/components/conversation/prCard'
+import type { Result } from '@/components/conversation/results'
 
 /**
- * Result cards (GLOSSARY.md, 'Result card'), as Discord's embeds: what a turn produced, set apart from the
- * words — a quiet rounded card, its kind in a tinted tile, a title, a small line of facts. Only
- * what the calls say for sure: a commit's own line printed by git, a PR's link printed by gh or linked to a ticket, a
- * mission's ticket written on its map, a page opened in the preview. Nothing guessed from prose.
+ * One result as its card (GLOSSARY.md, 'Result card'). `openInside`: a page in Jarvis's browser; `cwd`: the
+ * conversation's folder, where a commit's count is read when git's line didn't print it.
  */
-
-export type Result =
-  | { kind: 'commit'; id: string; sha: string; branch: string; subject: string; stat: string }
-  | { kind: 'pr'; id: string; url: string; repo: string; number: string; title: string }
-  | { kind: 'ticket'; id: string; position: number; title: string; type: string }
-  | { kind: 'preview'; id: string; url: string; title: string }
-
-const s = (v: unknown): string => (typeof v === 'string' ? v : '')
-const PR = /https:\/\/github\.com\/([^/\s]+\/[^/\s]+)\/pull\/(\d+)/
-
-/** The results of finished calls, in order. `seen`: the mission tickets already carded (a ticket is carded once, when first written). */
-export function resultsOf(calls: ToolCall[], seen: Set<number>): Result[] {
-  const out: Result[] = []
-  for (const c of calls) {
-    if (c.status !== 'done') continue
-    const name = c.name.split('__').pop() ?? c.name
-    if (c.name === 'Bash') {
-      const command = s(c.input.command)
-      // '[main 79cc0a3] The number of articles' then '2 files changed, 12 insertions(+)': git's own words.
-      if (/\bgit\b[^|;]*\bcommit\b/.test(command)) {
-        const m = /^\[([^\]\s]+)(?: \([^)]*\))? ([0-9a-f]{7,40})\] (.+)$/m.exec(c.result)
-        // A quiet commit (`-q`) followed by `git log --oneline -1`: its sha and subject, no branch.
-        const quiet = !m && /\bgit\b[^|;]*\blog\b[^|;]*--oneline/.test(command) ? /^([0-9a-f]{7,12}) (.+)$/m.exec(c.result) : null
-        const stat = /^\s*(\d+ files? changed.*)$/m.exec(c.result)?.[1]?.trim() ?? ''
-        if (m) out.push({ kind: 'commit', id: c.id, branch: m[1], sha: m[2], subject: m[3].trim(), stat })
-        else if (quiet) out.push({ kind: 'commit', id: c.id, branch: '', sha: quiet[1], subject: quiet[2].trim(), stat })
-      }
-      if (/\bgh\s+pr\s+create\b/.test(command)) {
-        const m = PR.exec(c.result)
-        const title = /--title[ =](?:"((?:[^"\\]|\\.)*)"|'([^']*)')/.exec(command)
-        if (m) out.push({ kind: 'pr', id: c.id, url: m[0], repo: m[1], number: m[2], title: (title?.[1] ?? title?.[2] ?? '').replace(/\\"/g, '"') })
-      }
-      continue
-    }
-    if (!isJarvis(c.name)) continue
-    if (name === 'ticket_pr') {
-      const m = PR.exec(s(c.input.url))
-      if (m) out.push({ kind: 'pr', id: c.id, url: m[0], repo: m[1], number: m[2], title: s(c.input.ticket) })
-    }
-    if (name === 'mission_ticket') {
-      const position = Number(c.input.position)
-      if (s(c.input.title) && Number.isFinite(position) && !seen.has(position)) {
-        seen.add(position)
-        out.push({ kind: 'ticket', id: c.id, position, title: s(c.input.title), type: s(c.input.type) })
-      }
-    }
-    if (name === 'preview' && s(c.input.url)) out.push({ kind: 'preview', id: c.id, url: s(c.input.url), title: s(c.input.title) })
-  }
-  return out
-}
-
-/**
- * The card's frame: a rounded surface a visible step lighter than the page (Theo, 2026-10-27: beware of weak
- * contrast), no rule around it (it weighs the card down), no rail at its side (Theo, 2026-10-27: a left border is
- * what every AI screen uses) — what kind it is said by a small rounded tile at the start of
- * its head, tinted with its colour, the icon in that colour; then its title and a muted line of facts, what it holds
- * under them.
- */
-export function Embed({
-  color,
-  icon: Icon,
-  title,
-  meta,
-  onClick,
-  href,
-  children,
-  className,
-}: {
-  color: string
-  icon: React.ComponentType<{ className?: string }>
-  title: React.ReactNode
-  meta?: React.ReactNode
-  onClick?: () => void
-  href?: string
-  children?: React.ReactNode
-  className?: string
-}): React.JSX.Element {
-  const head = (
-    <span className="flex min-w-0 items-center gap-3">
-      <span className="grid size-7 shrink-0 place-items-center rounded-md" style={{ background: `color-mix(in oklab, ${color} 14%, transparent)`, color }}>
-        <Icon className="size-4" />
-      </span>
-      <span className="flex min-w-0 flex-col">
-        <span className={cn('min-w-0 truncate text-sm font-medium text-default', (onClick || href) && 'group-hover/embed:underline')}>{title}</span>
-        {meta && <span className="min-w-0 truncate text-xs text-subtle">{meta}</span>}
-      </span>
-    </span>
-  )
-  return (
-    <Card tone="top" href={href} onClick={onClick} className={cn('group/embed flex w-fit max-w-[min(520px,100%)] min-w-65 flex-col gap-2 p-3 text-left', (onClick || href) && 'chat-lit', className)}>
-      {/* One that opens something lights up under the pointer, as the scenes' cards (lit.ts). */}
-      {(onClick || href) && <CardLight />}
-      {head}
-      {children}
-    </Card>
-  )
-}
-
-/** One result as its card. `openInside`: a page in Jarvis's browser. */
-export function ResultCard({ result: r, openInside }: { result: Result; openInside?: (url: string) => void }): React.JSX.Element {
+export function ResultCard({ result: r, openInside, cwd = '' }: { result: Result; openInside?: (url: string) => void; cwd?: string }): React.JSX.Element {
   switch (r.kind) {
     case 'commit':
-      return (
-        <Embed color="var(--chart-3)" icon={Commit} title={r.subject} meta={<span className="font-mono">{r.branch ? t('conversation.card.commitMeta', { branch: r.branch, sha: r.sha }) : r.sha}{r.stat && ` · ${r.stat}`}</span>} />
-      )
+      return <CommitResult result={r} cwd={cwd} />
     case 'pr':
-      return <Embed color="var(--chart-7)" icon={GitPullRequest} href={r.url} title={r.title || t('conversation.card.pr', { number: r.number })} meta={<span className="font-mono">{t('conversation.card.prMeta', { repo: r.repo, number: r.number })}</span>} />
+      return <PrResult result={r} />
     case 'ticket':
-      return <Embed color="var(--chart-1)" icon={Ticket} title={t('conversation.card.ticket', { position: r.position, title: r.title })} meta={t('conversation.card.ticketMeta')} />
+      return <TicketResult result={r} />
     case 'preview':
-      return <Embed color="var(--chart-2)" icon={Globe} onClick={openInside ? () => openInside(r.url) : undefined} href={openInside ? undefined : r.url} title={r.title || t('conversation.card.preview')} meta={<span className="font-mono">{r.url}</span>} />
+      return <PageResult result={r} openInside={openInside} />
   }
+}
+
+/** A commit's count: git's own line when the call printed it, else read once in the project by its sha. */
+function useCommitStat(r: Extract<Result, { kind: 'commit' }>, cwd: string): ReturnType<typeof commitStatOf> {
+  const printed = commitStatOf(r.stat)
+  const [read, setRead] = useState<ReturnType<typeof commitStatOf>>(null)
+  useEffect(() => {
+    if (printed || !cwd || typeof window.atelier.card?.commit !== 'function') return
+    let live = true
+    void window.atelier.card.commit(cwd, r.sha).then((x) => live && setRead(x))
+    return () => void (live = false)
+  }, [printed === null, cwd, r.sha])
+  return printed ?? read
+}
+
+/** A commit: « Commit · 79cc0a3 », its message on two lines, its branch, the bar of its change. Nothing to open. */
+function CommitResult({ result: r, cwd }: { result: Extract<Result, { kind: 'commit' }>; cwd: string }): React.JSX.Element {
+  const stat = useCommitStat(r, cwd)
+  return (
+    <ThreadCard>
+      <CardHead icon={GitCommitFill} kind={<span className="font-mono">{t('conversation.card.commit', { sha: r.sha })}</span>} />
+      <span className="line-clamp-2 text-md font-medium text-strong">{r.subject}</span>
+      {r.branch && <span className="truncate font-mono text-xs text-muted">{r.branch}</span>}
+      {stat && (
+        <CardFoot go={false}>
+          <DiffStat plus={stat.plus} minus={stat.minus} files={t('conversation.card.files', { count: stat.files })} />
+        </CardFoot>
+      )}
+    </ThreadCard>
+  )
+}
+
+/**
+ * A ticket written on the mission's map: its number, its title, and where it stands in the mission now — the glyph and
+ * the word of its group on the mission's page (« En cours », « Livré »…); a click opens it. Outside a mission, or
+ * before the map has it, what the call said.
+ */
+function TicketResult({ result: r }: { result: Extract<Result, { kind: 'ticket' }> }): React.JSX.Element {
+  const mission = useContext(MissionOf)
+  const x = mission?.tickets.find((y) => y.position === r.position)
+  if (!mission || !x)
+    return (
+      <ThreadCard>
+        <CardHead icon={TicketFill} kind={t('conversation.card.ticket', { position: r.position })} />
+        <span className="line-clamp-2 text-md font-medium text-strong">{r.title}</span>
+        <span className="text-xs text-muted">{t('conversation.card.ticketMeta')}</span>
+      </ThreadCard>
+    )
+  const group = groupOf(x, mission.gates)
+  const [Icon, tone] = GROUP_ICON[group]
+  // What waits on you says it in amber, as its card on the mission's page: « À tester », « Question ».
+  const waiting = asksUser(x, mission.gates)
+  return (
+    <ThreadCard onClick={() => openNamedTicket(x.id)} label={x.title} waiting={waiting}>
+      <CardHead icon={Icon} ink={waiting ? 'text-warning-text' : TONE_TEXT[tone]} word={waiting ? capitalize(ticketWord(x, mission.gates)) : t(`mission.home.group.${group}`)} kind={<span className="font-mono">{t('conversation.card.ticketTag', { tag: missionTicketTag(mission, x.id) })}</span>} />
+      <span className="line-clamp-2 text-md font-medium text-strong">{x.title || r.title}</span>
+      <CardFoot>{x.branch && <span className="truncate font-mono text-xs text-muted">{x.branch}</span>}</CardFoot>
+    </ThreadCard>
+  )
+}
+
+/** What Jarvis's browser kept of a page (main/pageLook.ts): its icon and a small capture, once it has shown it. */
+function usePageLook(url: string): { icon: string; shot: string } {
+  const [look, setLook] = useState({ icon: '', shot: '' })
+  useEffect(() => {
+    const card = window.atelier.card
+    if (typeof card?.page !== 'function') return
+    let live = true
+    const read = (): void => void card.page(url).then((x) => live && setLook(x))
+    read()
+    const off = card.onPage((key) => key === pageKey(url) && read())
+    return () => {
+      live = false
+      off()
+    }
+  }, [url])
+  return look
+}
+
+/** A page opened in Jarvis's browser: its capture when the browser took one, its site's icon, its title, its address. */
+function PageResult({ result: r, openInside }: { result: Extract<Result, { kind: 'preview' }>; openInside?: (url: string) => void }): React.JSX.Element {
+  const look = usePageLook(r.url)
+  const host = /^https?:\/\/([^/]+)/.exec(r.url)?.[1] ?? ''
+  return (
+    <ThreadCard onClick={openInside ? () => openInside(r.url) : undefined} href={openInside ? undefined : r.url} label={r.title || r.url} className={look.shot ? 'flex-row items-stretch gap-3' : undefined}>
+      <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <CardHead
+          icon={Globe}
+          mark={look.icon ? <img src={look.icon} alt="" className="size-3.5 shrink-0 rounded-xs" draggable={false} /> : undefined}
+          kind={t('conversation.card.preview')}
+          end={host && !look.shot && <span className="truncate font-mono text-muted">{host}</span>}
+        />
+        <span className="line-clamp-2 text-md font-medium text-strong">{r.title || host}</span>
+        <CardFoot>
+          <span className="truncate font-mono text-xs text-muted">{look.shot ? host : r.url}</span>
+        </CardFoot>
+      </span>
+      {/* A small capture of the page at the right, as the browser last showed it. */}
+      {look.shot && <img src={look.shot} alt="" className="chat-shot" draggable={false} />}
+    </ThreadCard>
+  )
 }

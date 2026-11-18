@@ -8,6 +8,7 @@ import { navigation } from '@/lib/navigation'
 import ServiceMark from '@/components/project/serviceMark'
 import LoginButton from '@/components/project/loginButton'
 import { useLoginAsks } from '@/components/question/mcpLoginRequests'
+import { ThreadCard } from '@/components/conversation/threadCard'
 
 /**
  * A session's MCP servers in trouble (shared/mcpAlerts.ts), at the end of its conversation: one quiet line per server —
@@ -30,28 +31,36 @@ export function McpAlerts({ chatKey, project, className }: { chatKey: string; pr
   if (shown.length === 0) return null
   return (
     <div className={cn('flex flex-col gap-1.5', className)}>
-      {shown.map((a) => {
-        const c = catalogueOf(a.server)
-        return (
-          <div key={a.server} className="flex w-full max-w-thread min-w-0 items-center gap-3 rounded-card border border-warning/35 bg-warning/8 px-3 py-2">
-            <ServiceMark icon={c?.icon} tint={c?.tint} size={16} />
-            <span className="min-w-0 flex-1 text-sm text-default">
-              {t('mcpAlerts.line', { server: c?.name ?? a.server })}
-              <span className="text-muted"> · {t(`mcpAlerts.cause.${a.cause}`)}</span>
-            </span>
-            <Button variant="ghost" size="sm" className="text-subtle" onClick={() => setHidden((h) => [...h, `${a.server}:${a.cause}`])}>
-              {t('mcpAlerts.ignore')}
-            </Button>
-            {a.cause === 'needs_login' ? (
-              <LoginButton project={project} name={a.server} chatKey={chatKey} />
-            ) : (
-              <Button variant="secondary" size="sm" onClick={() => navigation.current?.openApp('mcp', project)}>
-                {t('mcpAlerts.fix')}
-              </Button>
-            )}
-          </div>
-        )
-      })}
+      {shown.map((a) => (
+        <McpAlertLine key={a.server} alert={a} project={project} chatKey={chatKey} onIgnore={() => setHidden((h) => [...h, `${a.server}:${a.cause}`])} />
+      ))}
     </div>
+  )
+}
+
+/**
+ * One server in trouble, as a card of the thread waiting on you (its rule amber, threadCard.tsx): its mark, that it is
+ * not plugged in and why, « Ignorer », then the way to fix it.
+ */
+export function McpAlertLine({ alert: a, project, chatKey, onIgnore }: { alert: McpAlert; project: string; chatKey: string; onIgnore: () => void }): React.JSX.Element {
+  const c = catalogueOf(a.server)
+  return (
+    <ThreadCard waiting className="max-w-thread flex-row items-center gap-3 py-2 pr-2">
+      <ServiceMark icon={c?.icon} tint={c?.tint} size={16} />
+      <span className="min-w-0 flex-1 text-sm text-default">
+        {t('mcpAlerts.line', { server: c?.name ?? a.server })}
+        <span className="text-muted"> · {t(`mcpAlerts.cause.${a.cause}`)}</span>
+      </span>
+      <Button variant="ghost" size="sm" className="text-subtle" onClick={onIgnore}>
+        {t('mcpAlerts.ignore')}
+      </Button>
+      {a.cause === 'needs_login' ? (
+        <LoginButton project={project} name={a.server} chatKey={chatKey} />
+      ) : (
+        <Button variant="secondary" size="sm" onClick={() => navigation.current?.openApp('mcp', project)}>
+          {t('mcpAlerts.fix')}
+        </Button>
+      )}
+    </ThreadCard>
   )
 }

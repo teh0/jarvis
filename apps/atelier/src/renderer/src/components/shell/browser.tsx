@@ -37,6 +37,7 @@ type WebviewElement = HTMLElement & {
   getURL: () => string
   loadURL: (u: string) => Promise<void>
   setZoomFactor: (factor: number) => void
+  getWebContentsId: () => number
 }
 
 export default function Browser({
@@ -122,7 +123,13 @@ export default function Browser({
       setLoading(true)
       setLoadError('')
     }
+    // The page shown, its look kept for its card in the conversation (main/pageLook.ts): its icon, a small capture once painted.
+    let icon = ''
+    let look: ReturnType<typeof setTimeout> | undefined
+    const onIcon = (e: Event): void => void (icon = (e as Event & { favicons?: string[] }).favicons?.[0] ?? '')
     const onStop = (): void => {
+      clearTimeout(look)
+      look = setTimeout(() => window.atelier.card?.keepPage(v.getWebContentsId(), v.getURL(), icon), 700)
       setLoading(false)
       setAddress(v.getURL())
       setInput(v.getURL())
@@ -146,7 +153,10 @@ export default function Browser({
     v.addEventListener('did-start-loading', onStart)
     v.addEventListener('did-stop-loading', onStop)
     v.addEventListener('did-fail-load', onFail)
+    v.addEventListener('page-favicon-updated', onIcon)
     return () => {
+      clearTimeout(look)
+      v.removeEventListener('page-favicon-updated', onIcon)
       v.removeEventListener('dom-ready', onReady)
       v.removeEventListener('page-title-updated', onPageTitle)
       v.removeEventListener('did-start-loading', onStart)

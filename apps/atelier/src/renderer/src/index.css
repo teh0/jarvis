@@ -380,8 +380,9 @@
   .chat-prose blockquote { margin: 12px 0; padding: 6px 12px; border-radius: 8px; background: var(--input-bg); color: var(--text-muted); }
   .chat-prose blockquote p { margin: 6px 0; }
   .chat-prose hr { border: 0; border-top: 1px solid var(--border-subtle); margin: 16px 0; }
-  /* A table: one frame, its head a shade lighter, rows parted by a hairline — no grid of boxes. */
-  .chat-prose table { font-size: var(--text-sm); line-height: 18px; border-collapse: collapse; margin: 12px 0; border: 1px solid var(--border-subtle); }
+  /* A table: one frame with the thread's cards' radius (conversation/cards.css), its head a shade lighter, rows parted by
+     a hairline — no grid of boxes. */
+  .chat-prose table { font-size: var(--text-sm); line-height: 18px; border-collapse: separate; border-spacing: 0; overflow: hidden; margin: 12px 0; border: 1px solid var(--border-subtle); border-radius: var(--radius-card); }
   .chat-prose th, .chat-prose td { padding: 8px 12px; text-align: left; vertical-align: top; }
   .chat-prose tr + tr td, .chat-prose tbody tr:first-child td { border-top: 1px solid var(--border-subtle); }
   /* A heading cell never breaks inside a word ("Fichie / rs" in a narrow window). */
@@ -389,13 +390,14 @@
   .chat-prose th { font-weight: 600; color: var(--text-default); background: color-mix(in oklab, var(--text-default) 5%, transparent); }
   /* A cell that is a number (ChatThread `tableCells`): mono, on the right, so a column compares. */
   .chat-prose td[data-number] { font-family: var(--font-mono); font-size: var(--text-xs); text-align: right; }
-  .chat-prose .code-block { max-width: 800px; margin: 12px 0; overflow: hidden; border-color: var(--border-subtle); border-radius: var(--radius-md); background: var(--bg-surface-highest); }
+  /* A code block, a diagram, a chart, a picture: the frame of the thread's cards — their ground, hairline and radius. */
+  .chat-prose .code-block { max-width: 800px; margin: 12px 0; overflow: hidden; border-color: var(--border-subtle); border-radius: var(--radius-card); background: var(--bg-base-low); }
   /* Its copy button waits under the pointer. */
   .chat-prose .code-block button { opacity: 0; transition: opacity 120ms; }
   .chat-prose .code-block:hover button, .chat-prose .code-block button:focus-visible, [data-hover] .chat-prose .code-block button { opacity: 1; }
-  .chat-prose img { max-width: 100%; margin: 12px 0; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); }
+  .chat-prose img { max-width: 100%; margin: 12px 0; border: 1px solid var(--border-subtle); border-radius: var(--radius-card); }
   /* What the AI draws (components/content/rich.tsx): a diagram, a chart in the code block's frame; a formula; a callout. */
-  .chat-prose .rich-figure { margin: 12px 0; border: 1px solid var(--border-subtle); }
+  .chat-prose .rich-figure { margin: 12px 0; border: 1px solid var(--border-subtle); border-radius: var(--radius-card); overflow: hidden; }
   .chat-prose .katex-display { margin: 12px 0; overflow-x: auto; overflow-y: hidden; padding: 4px 0; }
   .chat-prose .rich-callout { margin: 12px 0; }
 }

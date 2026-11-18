@@ -1212,7 +1212,31 @@
     "sample": {
       "partApp": "App iOS",
       "partServer": "Serveur IA",
-      "now": "Je lis le dépôt du serveur…", "field": "Un champ", "check": "Un choix", "tab1": "Ticket", "tab2": "Plan", "row": "Un salon", "selected": "Le salon choisi", "sub": "Une seconde ligne", "empty": "Rien ici pour l’instant", "card": "Une carte", "composer": "Écris à Jarvis…" }
+      "now": "Je lis le dépôt du serveur…", "field": "Un champ", "check": "Un choix", "tab1": "Ticket", "tab2": "Plan", "row": "Un salon", "selected": "Le salon choisi", "sub": "Une seconde ligne", "empty": "Rien ici pour l’instant", "card": "Une carte", "composer": "Écris à Jarvis…" },
+    "conversation": "La conversation : chaque bloc du fil",
+    "conversationEnd": "Au pied du fil : ce qui t’attend, ce qui coince",
+    "chat": {
+      "quoted": "Le total peut devenir négatif avec un code promo.",
+      "you": "Refais le calcul du panier dans le domaine, et ouvre la PR quand c’est vert.",
+      "thought": "Le calcul vit dans checkout.ts ; la remise s’applique après la TVA. Je lis le panier, puis les tests.",
+      "prose": "## Ce que je vais faire\n\nLe total se calcule à **deux endroits** : je le ramène dans `ScannooDomain`.\n\n- la remise passe par `applyDiscount`\n- un total négatif lève une erreur\n\n```ts\nexport function total(price: number, code?: string): number {\n  return applyDiscount(price, code)\n}\n```\n\n| Cas | Avant | Après |\n| --- | --- | --- |\n| Sans code | 42 | 42 |\n| Code −50 % | −8 | 21 |\n\n> Le panier garde son ancien calcul tant que la PR n’est pas fusionnée.\n\n> [!WARNING]\n> Les paniers déjà payés ne sont pas recalculés.",
+      "commit": "Refacto : le calcul du panier dans ScannooDomain",
+      "prTitle": "Refacto : les règles métier dans le package ScannooDomain",
+      "ticket2": "Le panier se calcule dans le domaine",
+      "ticket3": "La remise ne rend jamais un total négatif",
+      "page": "Guide de Vite",
+      "todo1": "Lire le calcul actuel",
+      "todo2": "Déplacer le calcul dans le domaine",
+      "todo2Doing": "Je déplace le calcul dans le domaine",
+      "todo3": "Ouvrir la PR",
+      "memory": "La remise s’applique après la TVA, jamais avant",
+      "agentTask": "relire le calcul du panier",
+      "agentSaid": "rien à redire, les tests couvrent les cas limites.",
+      "agentFailedTask": "jouer le paiement sur le simulateur",
+      "error": "La session s’est arrêtée : le quota de la semaine est atteint.",
+      "closing": "C’est vert : la PR est ouverte et le ticket 3 t’attend pour le test.",
+      "secretWhy": "La clé de test de Stripe, pour jouer un paiement de bout en bout."
+    }
   },
   "palette": {
     "apps": "Applications",
@@ -1492,12 +1516,23 @@
       "close": "Fermer le fil"
     },
     "card": {
-      "commitMeta": "{{branch}} · {{sha}}",
+      "commit": "Commit · {{sha}}",
       "pr": "Pull request #{{number}}",
-      "prMeta": "{{repo}} · #{{number}}",
-      "ticket": "Ticket {{position}} · {{title}}",
+      "prLook": { "open": "Ouverte", "draft": "Brouillon", "merged": "Fusionnée", "closed": "Fermée" },
+      "checksPassed_one": "1 vérification",
+      "checksPassed_other": "{{count}} vérifications",
+      "checksFailed_one": "1 en échec",
+      "checksFailed_other": "{{count}} en échec",
+      "checksRunning_one": "1 en cours",
+      "checksRunning_other": "{{count}} en cours",
+      "files_one": "1 fichier",
+      "files_other": "{{count}} fichiers",
+      "open": "Ouvrir",
+      "openPr": "Ouvrir la pull request #{{number}} sur GitHub",
+      "ticket": "Ticket {{position}}",
+      "ticketTag": "Ticket {{tag}}",
       "ticketMeta": "Écrit sur la carte de la mission",
-      "preview": "Aperçu ouvert"
+      "preview": "Page ouverte"
     },
     "team": {
       "toggle": "Vue équipe",
@@ -1562,6 +1597,7 @@
     "interrupted": "Interrompu.",
     "compacted": "La conversation a été résumée pour continuer.",
     "todos": "Tâches",
+    "todoState": { "completed": "Fait", "in_progress": "En cours", "pending": "À faire" },
     "noOutput": "Rien en sortie.",
     "export": "Exporter la conversation en texte",
     "conversation": "Conversation",

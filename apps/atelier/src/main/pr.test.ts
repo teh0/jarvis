@@ -3,7 +3,7 @@ import { chmodSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { readPr } from './pr.js'
+import { prCard, readPr } from './pr.js'
 
 /**
  * A real git repo, a bare "origin" on disk, and a fake `gh` put at the front of
@@ -68,5 +68,29 @@ afterEach(() => {
 describe('readPr', () => {
   it('rereads the state of the PR and its CI on GitHub', async () => {
     expect(await readPr(wt, 'https://github.com/o/r/pull/7')).toEqual({ state: 'OPEN', ci: 'red', checks: [{ name: 'test', state: 'red', url: 'https://github.com/o/r/actions/runs/9' }] })
+  })
+})
+
+describe('prCard', () => {
+  it('reads a PR once a minute, keeps what it knew when GitHub fails, and hands gh nothing but a PR address', async () => {
+    const url = 'https://github.com/o/r/pull/9'
+    let calls = 0
+    let answer = '{"state":"OPEN","isDraft":false,"title":"t","additions":3,"deletions":1,"changedFiles":2}'
+    const read = async (): Promise<string> => {
+      calls++
+      if (!answer) throw new Error('gh: offline')
+      return answer
+    }
+    expect(await prCard(url, false, read)).toMatchObject({ look: 'open', additions: 3, files: 2 })
+    expect(await prCard(url, false, read)).toMatchObject({ look: 'open' })
+    expect(calls).toBe(1)
+    // Asked again at once, even forced: within ten seconds, what was read stands.
+    await prCard(url, true, read)
+    expect(calls).toBe(1)
+    expect(await prCard('https://github.com/o/r/pull/9; rm -rf ~', false, read)).toBeNull()
+    expect(await prCard('--json=x', false, read)).toBeNull()
+    expect(calls).toBe(1)
+    answer = ''
+    expect(await prCard('https://github.com/o/r/pull/10', false, read)).toBeNull()
   })
 })

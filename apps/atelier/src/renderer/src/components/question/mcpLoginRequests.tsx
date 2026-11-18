@@ -38,7 +38,7 @@ export function McpLoginBlocks({ folder, className }: { folder: string; classNam
 }
 
 /** One request: the server, what will happen, « Pas maintenant » and « Se connecter ». The session gets the result. */
-function LoginCard({ ask: a }: { ask: LoginAsk }): React.JSX.Element {
+export function LoginCard({ ask: a }: { ask: LoginAsk }): React.JSX.Element {
   const [busy, setBusy] = useState(false)
   const c = catalogueOf(a.name)
   const answer = (go: boolean): void => {

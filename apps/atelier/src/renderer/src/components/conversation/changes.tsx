@@ -1,7 +1,7 @@
 // What a turn changed: the card that ends it with the files it touched, and the panel that opens them.
 import { useEffect, useState } from 'react'
 import { cn } from 'cn'
-import { Code, FileJson, FileText, ImageIcon, X, type LucideIcon } from '@/components/ui/icons'
+import { Code, FileIcon, X } from '@/components/ui/icons'
 import { formatDuration } from '../../../../shared/format'
 import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'
@@ -9,14 +9,16 @@ import { Pressable } from '@/components/ui/pressable'
 import { DiffView, editsAsDiff } from '@/components/ui/diff-view'
 import { FileRows } from '@/components/mission/liveFiles'
 import { parseDiff, type DiffLine } from '@/lib/diff'
-import { Embed } from '@/components/conversation/cards'
+import { ThreadCard } from '@/components/conversation/threadCard'
+import { DiffBar, DiffCount } from '@/components/ui/diff-stat'
 import type { ChangedLines } from '@/components/conversation/blocks'
 import { Chevron } from '@/components/conversation/rows'
 
 /**
- * A run closes: the files I changed in it, as a result card (GLOSSARY.md, 'Result card') — their count and
- * their lines, how long I worked, 'according to git' when the main process counted them at the turn's end, else read
- * from my edits. A run that changed nothing says only how long I worked, in one quiet line.
+ * A run closes: the files I changed in it, as a card of the thread (GLOSSARY.md, 'Result card') — their count and the
+ * bar of the whole change, how long I worked, 'according to git' when the main process counted them at the turn's end,
+ * else read from my edits; each file with its kind's icon (the tree's, file-icons.tsx), its folder grey and its name,
+ * its count. A run that changed nothing says only how long I worked, in one quiet line.
  */
 export function RunEnd({
   durationMs,
@@ -46,41 +48,42 @@ export function RunEnd({
   if (files.length === 0) return <p className={cn('py-0.5 text-xs text-muted', fresh && 'stream-fade')}>{worked}</p>
   return (
     <div className={cn('my-1', fresh && 'stream-unfold')}>
-      <Embed
-        color="var(--text-default)"
-        icon={Code}
-        title={
-          <Pressable type="button" onClick={onOpen && (() => onOpen(files[0]))} disabled={!onOpen} className="text-left hover:underline disabled:no-underline">
-            {t('chatView.filesChanged', { count: files.length })}{' '}
-            <span className="font-mono text-xs font-normal tabular-nums">
-              <span className="text-success-text">+{plus}</span> <span className="text-danger-text">−{minus}</span>
-            </span>
-          </Pressable>
-        }
-        meta={`${worked}${source === 'git' ? ` · ${t('chatView.fromGit')}` : ''}`}
-        className="min-w-80"
-      >
-        <div className={cn('mt-1 flex flex-col font-mono text-xs', all && 'max-h-84 overflow-y-auto')}>
+      <ThreadCard className="min-w-80 gap-2 pb-2">
+        {/* Its head: how many files, the bar of the whole change; how long I worked, and where the count comes from. */}
+        <span className="flex min-w-0 flex-col gap-0.5">
+          <span className="flex min-w-0 items-center gap-3">
+            <Pressable type="button" onClick={onOpen && (() => onOpen(files[0]))} disabled={!onOpen} className="min-w-0 truncate text-left text-sm font-medium text-strong hover:underline disabled:no-underline">
+              {t('chatView.filesChanged', { count: files.length })}
+            </Pressable>
+            <span className="flex-1" />
+            <DiffBar plus={plus} minus={minus} />
+            <DiffCount plus={plus} minus={minus} />
+          </span>
+          <span className="truncate text-xs text-muted">{`${worked}${source === 'git' ? ` · ${t('chatView.fromGit')}` : ''}`}</span>
+        </span>
+        <div className={cn('-mx-2 flex flex-col', all && 'max-h-84 overflow-y-auto')}>
           {shown.map((f) => {
-            const Icon = fileKindIcon(f.file)
+            const path = f.file.slice(common.length)
+            const cut = path.lastIndexOf('/') + 1
             return (
-              <Pressable key={f.path} onClick={onOpen && (() => onOpen(f))} disabled={!onOpen} className="group/file chat-glide -mx-1.5 flex h-7 min-w-0 shrink-0 items-center gap-2.5 rounded-sm px-1.5 text-left hover:bg-hover disabled:hover:bg-transparent">
-                <Icon className="size-4 shrink-0 text-subtle" aria-hidden />
-                <span className="min-w-0 truncate text-default" title={f.path}>{f.file.slice(common.length)}</span>
-                <span className="ml-auto shrink-0 pl-3 tabular-nums">
-                  <span className="text-success-text">+{f.plus}</span> <span className="text-danger-text">−{f.minus}</span>
+              <Pressable key={f.path} onClick={onOpen && (() => onOpen(f))} disabled={!onOpen} title={f.path} className="group/file chat-glide flex h-7 min-w-0 shrink-0 items-center gap-2 rounded-control px-2 text-left hover:bg-hover disabled:hover:bg-transparent">
+                <FileIcon name={path.slice(cut)} />
+                <span className="min-w-0 flex-1 truncate font-mono text-xs">
+                  <span className="text-muted">{path.slice(0, cut)}</span>
+                  <span className="text-default">{path.slice(cut)}</span>
                 </span>
+                <DiffCount plus={f.plus} minus={f.minus} className="pl-3" />
               </Pressable>
             )
           })}
         </div>
         {many && (
-          <Button variant="link" size="inline" type="button" onClick={() => setAll((x) => !x)} className="flex h-7 items-center gap-2 text-xs text-subtle">
+          <Button variant="link" size="inline" type="button" onClick={() => setAll((x) => !x)} className="flex h-6 items-center gap-2 text-xs text-subtle">
             <Chevron className={cn(all && 'rotate-90')} />
             {all ? t('chatView.fewerFiles') : t('chatView.moreFiles', { count: files.length - FILES_SHOWN })}
           </Button>
         )}
-      </Embed>
+      </ThreadCard>
     </div>
   )
 }
@@ -94,15 +97,6 @@ function commonFolder(paths: string[]): string {
 
 /** A turn's card shows this many files at most, the ones that changed most, before 'See the n others'. */
 const FILES_SHOWN = 8
-
-/** The icon of a file's kind, by its extension: an image, JSON, code, else a document. */
-function fileKindIcon(file: string): LucideIcon {
-  const ext = file.toLowerCase().split('.').pop() ?? ''
-  if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'ico'].includes(ext)) return ImageIcon
-  if (['json', 'jsonc', 'yaml', 'yml', 'toml'].includes(ext)) return FileJson
-  if (['ts', 'tsx', 'js', 'jsx', 'mjs', 'cjs', 'css', 'html', 'py', 'rs', 'go', 'sh', 'sql', 'swift', 'kt', 'java', 'rb', 'php'].includes(ext)) return Code
-  return FileText
-}
 
 /**
  * What a turn changed, in the right panel (Theo, 2026-10-28: « quand on clique dessus, ouvrir le bloc de fichier qui
