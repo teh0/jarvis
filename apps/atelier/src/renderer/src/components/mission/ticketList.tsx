@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef } from 'react'
 import { cn } from 'cn'
 import { TICKET_STEPS, type MissionView, type TicketRow } from '../../../../shared/entities'
 import { asksUser } from '../../../../shared/asks'
@@ -10,7 +10,10 @@ import { RelativeTime } from '@/components/ui/misc'
 import { Pressable } from '@/components/ui/pressable'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
-import { CheckCircleFill, CircleDashedFill, PackageFill, PlayCircleFill, XCircleFill, type LucideIcon } from '@/components/ui/icons'
+import { CheckBold, CheckCircleFill, CircleDashedFill, PackageFill, PlayCircleFill, XCircleFill, type LucideIcon } from '@/components/ui/icons'
+import { CardLight, useCardLight } from '@/components/ui/scene'
+import { useFlip, useLanded } from './motion'
+import './mission.css'
 import { TONE_TEXT, stepWord, ticketWord, type Tone } from './parts'
 import { STEP_PHASE, ticketSteps, type TicketTab } from './ticketTab'
 import { Steps } from '@/components/ui/progress'
@@ -43,55 +46,36 @@ const inGroup = (m: MissionView, g: Group): TicketRow[] => {
   return m.tickets.filter((x) => groupOf(x, m.gates) === g).sort((a, b) => Number(asksUser(b, m.gates)) - Number(asksUser(a, m.gates)) || (n.get(a.id) ?? 0) - (n.get(b.id) ?? 0))
 }
 
-/**
- * The tickets that just changed group (to do → in progress → ready → shipped), seen from one poll to the next: their
- * row lights once where it lands, so a move is seen and not only found. None on the first look.
- */
-function useMoved(m: MissionView): Set<string> {
-  const seen = useRef<Map<string, Group> | null>(null)
-  const [moved, setMoved] = useState<Set<string>>(new Set())
-  const key = m.tickets.map((x) => `${x.id}:${groupOf(x, m.gates)}`).join(',')
-  useEffect(() => {
-    const now = new Map(m.tickets.map((x) => [x.id, groupOf(x, m.gates)] as const))
-    const was = seen.current
-    seen.current = now
-    if (!was) return
-    const changed = [...now].filter(([id, g]) => was.has(id) && was.get(id) !== g).map(([id]) => id)
-    if (changed.length === 0) return
-    setMoved(new Set(changed))
-    const timer = setTimeout(() => setMoved(new Set()), 1600)
-    return () => clearTimeout(timer)
-  }, [key]) // eslint-disable-line react-hooks/exhaustive-deps
-  return moved
-}
-
 /** The tickets in the list's order: by group, what waits on you first, then by number — the order the modal's previous and next follow. */
 export const ticketOrder = (m: MissionView): TicketRow[] => GROUPS.flatMap((g) => inGroup(m, g))
 
 /**
- * The groups, each a category as the side column's — its state's glyph, its word grey as typed, how many beside it —,
- * over its rows, as Linear's issue list.
+ * The groups, each under its word as the side column's categories — its state's glyph, its word grey, how many beside
+ * it —, over its cards. A ticket that changes group slides from where it stood to where it lands (useFlip), and its card
+ * is lit once there (Theo, 2026-11-18: « la vie vient du mouvement »).
  */
 export function TicketList({ mission: m, onOpen }: { mission: MissionView; onOpen: (id: string, tab?: TicketTab) => void }): React.JSX.Element {
-  const moved = useMoved(m)
+  const box = useRef<HTMLDivElement>(null)
+  const groups = new Map(m.tickets.map((x) => [x.id, groupOf(x, m.gates)] as const))
+  const landed = useLanded(groups)
+  useFlip(box, [...groups].map(([id, g]) => `${id}:${g}`).join(','))
   if (m.tickets.length === 0) return <EmptyState art="tickets">{t('mission.noTickets')}</EmptyState>
   return (
-    <div className="flex h-full flex-col overflow-y-auto pb-space-md">
+    <div ref={box} className="flex h-full flex-col gap-1 overflow-y-auto px-3 pb-space-md">
       {GROUPS.map((g) => {
         const list = inGroup(m, g)
         if (list.length === 0) return null
         const [Icon, tone] = GROUP_ICON[g]
         return (
           <section key={g} aria-label={t(`mission.home.group.${g}`)} className="flex flex-col">
-            {/* As Linear's groups: a full-width band, its state's icon, its word, how many. */}
-            <h3 className="flex h-9 items-center gap-2 bg-surface-high px-4 text-sm font-medium text-default">
+            <h3 className="flex h-9 items-center gap-2 px-1 pt-1 text-xs font-medium text-muted">
               <Icon className={cn('size-3.5 shrink-0', TONE_TEXT[tone])} aria-hidden />
               {t(`mission.home.group.${g}`)}
-              <span className="font-normal text-muted tabular-nums">{list.length}</span>
+              <span className="font-normal text-faint tabular-nums">{list.length}</span>
             </h3>
-            <div className="flex flex-col">
+            <div className="flex flex-col gap-1.5">
               {list.map((x) => (
-                <TicketCard key={x.id} ticket={x} mission={m} moved={moved.has(x.id)} onOpen={(tab) => onOpen(x.id, tab)} />
+                <TicketCard key={x.id} ticket={x} mission={m} landed={landed.has(x.id)} onOpen={(tab) => onOpen(x.id, tab)} />
               ))}
             </div>
           </section>
@@ -102,38 +86,57 @@ export function TicketList({ mission: m, onOpen }: { mission: MissionView; onOpe
 }
 
 /**
- * A ticket as a row of Linear's issue list (Theo, 2026-11-04: « trop de couleurs », « la notion de ticket est moins
- * claire », then « beaucoup de duplication »): its id in grey mono, its title; at its right the step at work in grey, or
- * what it waits on you for in amber — 'Test' alone when it is your test —, its age. Its state is its group's, said once
- * in the group's band. One line of 40 px on a hairline; what is said of it is its tooltip.
- * The whole row opens it on the tab its state calls for, 'Test' on the demo. A dropped one is struck.
+ * A ticket as a living card, flat in its stack (Theo, 2026-11-04: « trop de couleurs », then 2026-11-18: the scenes'
+ * cards): its id in grey mono and its title; at its right its age. At work or waiting on you, a second line: its six
+ * steps, the one at work breathing in its phase's colour, and the step at work in words shimmering — or what it waits on
+ * you for in amber, 'Test' alone when it is your test. Ready, the line that says it ships with the others; shipped, its
+ * check, popping when it has just landed. Under the pointer its light and its rim; `landed`, its rim lit once where it
+ * lands. The whole card opens it on the tab its state calls for, 'Test' on the demo. A dropped one is struck.
  */
-export function TicketCard({ ticket: x, mission: m, moved = false, onOpen }: { ticket: TicketRow; mission: MissionView; moved?: boolean; onOpen: (tab?: TicketTab) => void }): React.JSX.Element {
+export function TicketCard({ ticket: x, mission: m, landed = false, onOpen }: { ticket: TicketRow; mission: MissionView; landed?: boolean; onOpen: (tab?: TicketTab) => void }): React.JSX.Element {
+  const light = useCardLight<HTMLDivElement>()
   // Amber only when it really asks you something (shared/asks.ts): a release held for later asks nothing.
   const waiting = asksUser(x, m.gates)
   const group = groupOf(x, m.gates)
   const dropped = x.status === 'dropped'
   // The step at work, or the word of what waits on you: the group's head says the rest (ready, shipped).
   const word = x.status === 'running' && x.step ? stepWord(x.step) : waiting ? ticketWord(x, m.gates) : ''
-  // What it waits for or what is said of it: the row's tooltip, never a second line (one line a ticket, as Linear).
+  // What it waits for or what is said of it: the card's tooltip, the ready line under it.
   const said = x.wait_text ? plainText(x.wait_text) : group === 'ready' ? t('missionChannel.ticket.readyLine') : dropped && x.drop_reason ? plainText(x.drop_reason) : ''
   return (
-    <div title={said || undefined} className={cn('group relative flex h-10 min-w-0 items-center gap-2.5 border-b border-subtle px-4 transition-colors duration-120 hover:bg-hover', moved && 'anim-ticket-moved')}>
-      {/* The whole row opens it; its own button stands above this cover (no button inside a button). */}
-      <Pressable aria-label={x.title} onClick={() => onOpen()} className="absolute inset-0 outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-inset" />
-      <span className="pointer-events-none relative w-6 shrink-0 font-mono text-xs text-faint">{missionTicketTag(m, x.id)}</span>
-      <span className={cn('pointer-events-none relative min-w-0 flex-1 truncate text-sm text-strong', dropped && 'text-faint line-through')}>{x.title}</span>
-      {/* Its step, or what it waits on you for — but never beside « Tester », which says it already. */}
-      {word && !(waiting && x.wait_kind === 'test') && <span className={cn('pointer-events-none relative shrink-0 text-xs', waiting ? 'text-warning-text' : 'shimmer-text')}>{capitalize(word)}</span>}
-      {/* « Tester » where the step's word stands, before the steps: their column stays the same from row to row. */}
-      {waiting && x.wait_kind === 'test' && (
-        <Button size="xs" className="relative" onClick={() => onOpen('demo')}>
-          {t('missionChannel.ticket.test')}
-        </Button>
+    <div
+      ref={light.face}
+      data-flip={x.id}
+      data-flat=""
+      title={said || undefined}
+      onPointerMove={light.onPointerMove}
+      onPointerLeave={light.onPointerLeave}
+      className={cn('scene-card flex min-w-0 flex-col gap-2 px-3 py-2.5', waiting && 'border-warning/40', landed && 'mission-landed')}
+    >
+      <CardLight />
+      {/* The whole card opens it; its own button stands above this cover (no button inside a button). */}
+      <Pressable aria-label={x.title} onClick={() => onOpen()} className="absolute inset-0 rounded-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-inset" />
+      <span className="pointer-events-none relative flex min-w-0 items-baseline gap-2.5">
+        <span className="w-6 shrink-0 font-mono text-xs text-faint">{missionTicketTag(m, x.id)}</span>
+        <span className={cn('min-w-0 flex-1 truncate text-sm font-medium', group === 'shipped' ? 'text-muted' : 'text-strong', dropped && 'text-faint line-through')}>{x.title}</span>
+        {group === 'shipped' && <CheckBold className={cn('size-3.5 shrink-0 self-center text-success-text', landed && 'anim-check')} aria-label={t('mission.home.group.shipped')} />}
+        <RelativeTime date={x.updated_at} className="w-14 shrink-0 text-right text-xs whitespace-nowrap text-faint" />
+      </span>
+      {group === 'running' && (
+        <span className="relative flex min-w-0 items-center gap-3 pl-8.5">
+          {/* Its six steps in small, the one at work in its phase's colour, breathing (Theo, 2026-11-04: « on ne voit rien qui montre que ça travaille »). */}
+          <Steps steps={ticketSteps(x, waiting)} phases={TICKET_STEPS.map((s) => STEP_PHASE[s])} className="pointer-events-none w-24 shrink-0 [&_i[data-state=active]]:animate-pulse" />
+          {/* Its step, or what it waits on you for — but never beside « Tester », which says it already. */}
+          {word && !(waiting && x.wait_kind === 'test') && <span className={cn('pointer-events-none min-w-0 truncate text-xs', waiting ? 'text-warning-text' : 'shimmer-text')}>{capitalize(word)}</span>}
+          <span className="min-w-0 flex-1" />
+          {waiting && x.wait_kind === 'test' && (
+            <Button size="xs" className="relative" onClick={() => onOpen('demo')}>
+              {t('missionChannel.ticket.test')}
+            </Button>
+          )}
+        </span>
       )}
-      {/* At work or waiting on you: its six steps in small, the one at work in its phase's colour, breathing (Theo, 2026-11-04: « on ne voit rien qui montre que ça travaille »). */}
-      {group === 'running' && <Steps steps={ticketSteps(x, waiting)} phases={TICKET_STEPS.map((s) => STEP_PHASE[s])} className="pointer-events-none relative w-20 shrink-0 [&_i[data-state=active]]:animate-pulse" />}
-      <RelativeTime date={x.updated_at} className="pointer-events-none relative w-14 shrink-0 text-right text-xs whitespace-nowrap text-faint" />
+      {group === 'ready' && said && <span className="pointer-events-none relative truncate pl-8.5 text-xs text-muted">{said}</span>}
     </div>
   )
 }

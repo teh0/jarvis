@@ -708,6 +708,22 @@ volets côte à côte, chacun sous son onglet titré — la conversation, l'expl
 pied. Elle se lit dans l'ordre où l'on demande : est-ce qu'elle m'attend, où elle en est, ce qui bouge, de quoi
 elle parle.
 
+**Une page de travail, pas une scène** (Theo, 2026-11-18) : ni sol, ni mascotte, ni entrée qui retarde la lecture ;
+le vocabulaire des scènes seulement, et un mouvement qui dit quelque chose (`mission/motion.ts`, `mission/mission.css`).
+**Sa tête** dit d'abord où elle en est (`mission/headState.tsx`) : l'anneau de ses tickets livrés et `3/6 livrés`, son
+état en un mot à côté d'un seul point — ambre seulement quand elle t'attend, la seule couleur de la tête —, puis, quand
+quelque chose t'attend, **le geste qui y répond** sur un bouton au verre : le verbe (« Tester », « Valider »,
+« Répondre »), l'id et le titre du ticket ; un clic ouvre le ticket là où l'on répond, ou la zone de saisie pour une
+question du cerveau ; il glisse en place s'il arrive pendant que tu regardes. **Les tickets** (le volet Tickets) sont
+des cartes vivantes à plat dans leur pile, sous le mot de leur groupe : l'id en mono pâle, le titre, l'âge ; au
+travail ses six étapes, celle en cours qui respire, et le mot de l'étape qui scintille, ou « Tester » ; prêt, la
+phrase qui le dit ; livré, sa coche verte. **Un ticket qui change de groupe glisse** de là où il était à là où il
+arrive, les autres se rangent autour, et sa carte s'éclaire une fois là (son filet et son fond, puis le repos) ; une
+coche qui arrive saute. **Le journal** : l'agent au travail respire ; quand il finit bien, un anneau vert s'élargit
+autour de son visage et s'efface. **La démo** : ses scénarios sur une seule carte, la coche d'un scénario qui passe
+saute ; **les livraisons** : chaque livraison sur sa carte, l'historique sur la sienne. Sous mouvement réduit, rien
+ne glisse ni ne saute.
+
 - **Sa tête** (`missionHeader.tsx`) : **une seule ligne de 40 px** sur la surface du cadre. L'identité — le carré
   du projet, son nom en gris, « › », l'identifiant de la mission en mono (`APP-M1`) — est dans la barre de la
   fenêtre. Sur la ligne : **son titre** en `text-body` à 600 en encre forte, **son état en un mot mono**
@@ -788,9 +804,12 @@ mesure : 1 200 px au plus, alignée à gauche, ses actions près de son titre.
   son état en tête (le planeur vivant au travail, ambre quand elle t'attend, la graine au repos), son titre à 500,
   dessous la dernière phrase échangée en gris (`shared/lastSaid.ts` : jamais un outil), à droite « T'attend » en
   ambre et son âge ; au survol, « Renommer » à la place de l'âge. Les missions en deux groupes, En cours puis
-  Terminées : l'anneau de ses tickets livrés, son titre, sur la même ligne ce qu'elle fait (`#4 La démo · démo ·
-  3/5 tickets`), son état en un mot (ambre seulement pour « T'attend »), son âge. Sans rien : ma mascotte, une
-  phrase, « Nouvelle discussion ». Une icône par page (`PAGE_ICON`, `shell/placeIcon.tsx`), la même dans la barre
+  Terminées. **En cours, une carte vivante chacune** (`shell/missionCard.tsx`, Theo, 2026-11-18), deux ou trois
+  par ligne : son titre, dessous ce qu'elle fait maintenant (`#4 La démo · démo`, son brief sans ticket en cours),
+  qui scintille quand je travaille dessus ; à droite l'anneau de ses tickets livrés, qui se remplit en venant et
+  glisse vers sa nouvelle part quand un ticket est livré ; au pied son état en un mot à côté d'un seul point (ambre
+  seulement pour « T'attend »), `1/5 livrés` en mono, son âge, la flèche sous le pointeur. Terminées, des lignes :
+  l'anneau, le titre, ce qui a été livré, l'âge. Sans rien : ma mascotte, une phrase, « Nouvelle discussion ». Une icône par page (`PAGE_ICON`, `shell/placeIcon.tsx`), la même dans la barre
   latérale, la tête de la page et l'onglet.
 - **Un outil** s'ouvre dans le volet de droite sous **une barre de 40 px** (`PaneHead` : son icône et son nom à
   600, « Réviser la fondation » à droite, l'amorce au survol), ses onglets texte de 36 px avec leur compte sur une touche, ses listes en lignes `Row variant="pane"` de 40 px avec

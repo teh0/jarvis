@@ -89,7 +89,7 @@ export function ReleaseList({ r, mission: m, ctx, ticket = null, asking = false 
           {byDay(past).map(({ day, shipments: list }) => (
             <div key={day} className="flex flex-col gap-1">
               <h4 className="px-2 text-xs font-medium text-subtle">{dayName(day)}</h4>
-              <ol className="flex flex-col">
+              <ol className="flex flex-col rounded-card border border-subtle bg-base-low p-1">
                 {list.map((s) => (
                   <ShipmentRow
                     key={s.id}
@@ -143,7 +143,7 @@ function AwaitingYes({ count, asking, ctx }: { count: number; asking: boolean; c
 }
 
 /**
- * One release as its pipeline: what it carries and when over it, then its part's stages in their order (`trackOf`: a
+ * One release as its pipeline, on a card as the scenes' (ui/scene.css): what it carries and when over it, then its part's stages in their order (`trackOf`: a
  * retired one only if it reached it, one reached but declared nowhere after them), each the latest shipment of the
  * release there — the last one a rocket, the others a commit —; a stage that ran opens its proof, commit and links
  * under it.
@@ -180,8 +180,8 @@ function ReleasePipeline({ release: x, stages, waits, withPart, idOf, prsOf }: {
   const tags = x.tickets.map(idOf).filter(Boolean)
   const carried = carriedOf(tags)
   return (
-    <section className="flex flex-col gap-3">
-      <header className="flex min-w-0 items-baseline gap-2 px-2">
+    <section className="flex flex-col gap-3 rounded-card border border-subtle bg-base-low p-3">
+      <header className="flex min-w-0 items-baseline gap-2 px-1">
         <h3 className="shrink-0 text-sm font-medium text-default">{t(`mission.releases.standing.${standingOf(x, waits)}`)}</h3>
         <span className="min-w-0 truncate text-xs text-subtle">
           {tags.length > 3 ? (

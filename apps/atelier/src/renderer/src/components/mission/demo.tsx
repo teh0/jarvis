@@ -11,6 +11,7 @@ import { capitalize } from '../../../../shared/format'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'
+import { useJustTurned } from './motion'
 
 type DemoAttempt = Awaited<ReturnType<Window['atelier']['demo']>>['attempts'][number]
 
@@ -35,12 +36,14 @@ const DEMO_STEP_STATE: Record<DemoStepStatus, { state: StateName; label: string 
 /**
  * A step's mark, round as a checklist's in a task app (Theo, 2026-10-27: the sub-steps
  * must read clearly): a green disc ticked once passed, a red one crossed failed, an amber ring blocked, a blue ring that
- * turns while it's played, an empty ring to play.
+ * turns while it's played, an empty ring to play; the tick pops when it passes while on screen.
  */
 function StepMark({ status, running = false }: { status: DemoStepStatus; running?: boolean }): React.JSX.Element {
+  // Passed while you look: its tick pops (Theo, 2026-11-18: « la vie vient du mouvement »).
+  const passed = useJustTurned(status === 'ok')
   const box = 'grid size-4.5 shrink-0 place-items-center rounded-full'
   if (running && status === 'todo') return <span aria-label={tr('demo.result.running')} className={cn(box, 'animate-spin border-2 border-accent border-t-transparent motion-reduce:animate-none')} />
-  if (status === 'ok') return <span aria-label={DEMO_STEP_STATE.ok.label} className={cn(box, 'bg-success text-bg-base-low')}><Check className="size-3" /></span>
+  if (status === 'ok') return <span aria-label={DEMO_STEP_STATE.ok.label} className={cn(box, 'bg-success text-bg-base-low', passed && 'anim-check')}><Check className="size-3" /></span>
   if (status === 'failed') return <span aria-label={DEMO_STEP_STATE.failed.label} className={cn(box, 'bg-danger text-bg-base-low')}><X className="size-3" /></span>
   if (status === 'blocked') return <span aria-label={DEMO_STEP_STATE.blocked.label} className={cn(box, 'border-2 border-warning')}><i className="size-1.5 rounded-full bg-warning" /></span>
   return <span aria-label={DEMO_STEP_STATE.todo.label} className={cn(box, 'border-2 border-active')} />
@@ -285,6 +288,8 @@ function surfaceOf(x: Pick<DemoStep, 'action' | 'surface'>): { name: string; res
 }
 
 type Surface = { name: string; steps: DemoStep[]; label: (x: DemoStep) => string }
+/** A demo's steps, one card: the scenes' surface and hairline, a breath around it. */
+const STEPS_CARD = 'mx-3 my-2 flex flex-col overflow-hidden rounded-card border border-subtle bg-base-low p-1'
 /** The steps grouped by surface, the groups in the order they first come. */
 function groupBySurface(steps: DemoStep[]): Surface[] {
   const groups = new Map<string, DemoStep[]>()
@@ -309,7 +314,8 @@ function SurfaceGroup({ name, steps, running, current, children, bare = false }:
   useEffect(() => {
     if (current) setOpen(true)
   }, [current])
-  if (bare) return <ol className="flex flex-col py-1">{children}</ol>
+  // Its steps as one card, the scenes' (ui/scene.css): the checklist reads as one thing.
+  if (bare) return <ol className={STEPS_CARD}>{children}</ol>
   return (
     <section className="flex flex-col pb-1">
       {/* The surface's title, as every group of rows: a mono grey word with where it stands, a chevron that folds it. */}
@@ -320,7 +326,7 @@ function SurfaceGroup({ name, steps, running, current, children, bare = false }:
           · {failed ? tr('demo.v3.failed', { count: failed }) : waiting ? tr('demo.v3.waiting', { count: waiting }) : tr('demo.v3.allPassed', { count: steps.length })}
         </span>
       </Pressable>
-      {open && <ol>{children}</ol>}
+      {open && <ol className={STEPS_CARD}>{children}</ol>}
     </section>
   )
 }

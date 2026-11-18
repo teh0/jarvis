@@ -5,11 +5,12 @@ import type { TrailEvent } from '../../../../shared/trail'
 import { t, type MessageKey } from '../../../../shared/i18n'
 import { MissionDashboard } from './dashboard'
 import type { Ctx } from '@/components/mission/types'
-import { missionId, missionState, StopAll } from '@/components/mission/header'
+import { missionId, StopAll } from '@/components/mission/header'
+import { HeadState } from './headState'
 import type { FeedMark } from '@/components/conversation/blocks'
 import { ChevronRight, Copy, FolderOpen, GitBranch, ImagesFill, InfoFill, NotebookFill, PulseFill, Rocket, RocketLaunchFill, TicketFill, X, type LucideIcon } from '@/components/ui/icons'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { Count, Pill } from '@/components/ui/pill'
+import { Count } from '@/components/ui/pill'
 import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'
 import { Shortcut } from '@/components/ui/kbd'
@@ -43,8 +44,9 @@ export function ticketWord(x: TicketRow, gates: number | undefined): string {
 export const stepWord = (step: string): string => t(`mission.step.${step}` as MessageKey)
 
 /**
- * The head of a mission's channel, 48 px as the shell's other heads: the rocket, its title, its state in a chip; at the
- * right the views it opens, 'Stop everything' while something runs, and its details behind a button.
+ * The head of a mission's channel, 44 px as the shell's other heads: the rocket, its title, then where it stands
+ * (headState.tsx: its ring of tickets shipped, its state in a word, what waits on you and the verb that answers it); at
+ * the right the views it opens, 'Stop everything' while something runs, and its details behind a button.
  */
 export function MissionHead({
   mission: m,
@@ -56,6 +58,8 @@ export function MissionHead({
   cwd = '',
   onFolder,
   onFiles,
+  onTicket,
+  onAnswer,
   right,
 }: {
   mission: MissionView
@@ -70,12 +74,13 @@ export function MissionHead({
   onFolder?: () => void
   /** its whole tree, from « Fichiers » beside the git chip */
   onFiles?: () => void
+  /** a ticket waiting on you, opened where it is answered */
+  onTicket: (id: string) => void
+  /** the brain's own question: the conversation's box */
+  onAnswer: () => void
   right?: React.ReactNode
 }): React.JSX.Element {
   const git = useRepoState(cwd)
-  const state = missionState(m, asking)
-  const running = m.runs.some((r) => !r.ended_at) || m.tickets.some((x) => x.status === 'running')
-  const tone: Tone = state.attention ? 'attention' : running ? 'active' : m.status === 'done' ? 'success' : 'neutral'
   const title = m.title || t('mission.untitled')
   return (
     <header className="@container flex h-11 shrink-0 items-center gap-2 border-b border-region pr-2 pl-4 select-none">
@@ -86,7 +91,7 @@ export function MissionHead({
       <h1 className="min-w-0 shrink truncate text-sm font-medium text-strong" title={title}>
         {title}
       </h1>
-      <Pill tone={tone} size="sm" dot>{state.word}</Pill>
+      <HeadState mission={m} asking={asking} onTicket={onTicket} onAnswer={onAnswer} />
       <GitChip cwd={cwd} s={git} diff={diff} onOpen={onFolder} onFiles={onFiles} className="@max-2xl:hidden" />
       <span className="min-w-0 flex-1" />
       {right}

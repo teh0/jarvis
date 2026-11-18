@@ -1,0 +1,20 @@
+/* A mission's work page (Theo, 2026-11-18: a dense page takes the scenes' vocabulary, not their stage): its cards live
+   under the pointer (ui/scene.css), and what moves tells something — a ticket landing in its new group is lit once
+   there. Transforms, opacity and colours fading back only; nothing under reduced motion. */
+
+/* A ticket's card where it lands: its rim and its ground lit, fading back to rest. */
+@keyframes mission-land {
+  from { border-color: var(--border-strong); background-color: color-mix(in oklab, var(--text-strong) 6%, var(--bg-base-low)); }
+}
+.mission-landed { animation: mission-land 1.6s cubic-bezier(0.2, 0.8, 0.2, 1); }
+
+/* An agent's face in the journal when its work ends well: a green ring widens round it and fades, the step ticked. */
+@keyframes mission-tick {
+  from { outline: 2px solid var(--success); outline-offset: 0; }
+  to { outline: 2px solid transparent; outline-offset: 7px; }
+}
+.mission-tick { animation: mission-tick 0.9s cubic-bezier(0.2, 0.8, 0.2, 1); }
+
+@media (prefers-reduced-motion: reduce) {
+  .mission-landed, .mission-tick { animation: none; }
+}
