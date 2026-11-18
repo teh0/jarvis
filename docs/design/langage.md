@@ -615,13 +615,24 @@ et sur la même ligne sa branche en mono gris ; rien d'autre.
   ne clignote jamais ouverte puis fermée —, et se replie une fois finie, sauf si tu l'as ouvert. **Une
   modification** : une ligne mono — le chemin, son `+n −m` aux couleurs du diff —, ses premières lignes colorées
   au clic. **La réflexion** : une ligne grise « A réfléchi 3 s › », jamais ouverte seule.
-- **La ligne vivante**, au-dessus de la zone de saisie : ce que je fais en ce moment, à la première personne
-  (« Je lance pnpm test »), le temps écoulé depuis le début du tour, la marque dont les cases s'allument tour à
-  tour (1,2 s). **La seule chose à l'écran qui dit « ça tourne ».**
+- **La ligne vivante** (`conversation/working.tsx`, le vocabulaire de la ligne d'une installation), au-dessus de la
+  zone de saisie, sur une bande de 36 px qui reste là au repos pour que la zone ne bouge jamais : **un petit dessin du
+  travail** dans sa scène de 40 × 28 — la feuille lue ligne à ligne sous une bande d'accent, la loupe qui passe, la
+  ligne qui s'écrit et son curseur d'accent, les lignes du terminal qui montent, le globe qui tourne, ma bulle qui
+  s'écrit ; mon visage seul quand je réfléchis, celui de l'agent quand un agent travaille —, puis ma phrase à la
+  première personne qui luit (« Je lis… », « Je lance une commande… », « J'écris… », « Je réfléchis… », « Le
+  Chercheur travaille… ») et dessous, en mono gris, l'action (`src/items.ts`, `pnpm test`, la tâche de l'agent) ; le
+  temps du tour à droite. Elle monte en arrivant ; la phrase et l'action remontent sur place quand elles changent. La
+  même au pied du fil d'un agent, dite en son nom. **La seule chose à l'écran qui dit « ça tourne ».**
 - **Un agent** : une ligne là où il a démarré — son point, l'emoji de son rôle (`agentEmoji`), son rôle, ce qu'il
   fait (la même phrase que la carte du ticket), depuis quand ; rentré, « planner a fini · 4 min › ». Dans une
   discussion elle s'ouvre sur son travail (ses mots en plus petit et plus gris que les miens) ; dans une mission
   elle mène au journal.
+- **Les cartes du fil s'éclairent** (`conversation/lit.ts`, la carte vivante des scènes **à plat**) : une ligne
+  d'agent, une carte de résultat qui ouvre quelque chose (une PR, un aperçu), un fichier ou un lien joint — sous le
+  pointeur, une lumière qui le suit et le filet qui s'éclaire près de lui ; ni inclinaison ni montée dans une colonne
+  dense ; un seul écouteur pour tout le fil, rien au repos. Les fichiers d'un bilan : le fond vient doucement, les mots
+  glissent de 3 px.
 - **Un événement** sans que personne parle (une mémoire retenue, une interruption, une erreur) : une ligne grise.
 - **Le bilan d'un tour** : un filet « A travaillé 6 min 40 s », puis, sur une carte de la surface du cadre, les
   fichiers que j'ai changés — une ligne de 28 px chacun avec l'icône de sa sorte et ses comptes — lus dans git à
@@ -634,7 +645,10 @@ et sur la même ligne sa branche en mono gris ; rien d'autre.
   gauche (le Wizz demande au cerveau où il en est, en deux lignes), l'envoi à droite, 32 px, plein à l'encre dès
   qu'il y a quelque chose à envoyer, fantôme sinon ; un filet de 1 px qui **s'éclaircit** au focus, jamais bleu.
   **Plus rien dessous** (Theo, 2026-10-26 : « pas fan de cet affichage des infos en bas du textarea », montrant
-  ChatGPT) : à droite de la barre, avant l'envoi (`conversation/composerTools.tsx`), **l'anneau du contexte** (16 px, son arc à
+  ChatGPT) ; au focus, une lumière douce vient de son bord haut (`conversation/composer.css`, la même sur l'aperçu d'un
+  projet) ; plein, la flèche de l'envoi monte dans le bouton, et « Arrêter » y grandit quand je travaille ; les
+  commandes `@` montent au-dessus, la ligne éclairée prend son fond doucement et ses mots glissent de 3 px. À droite de
+  la barre, avant l'envoi (`conversation/composerTools.tsx`), **l'anneau du contexte** (16 px, son arc à
   l'encre douce, ambre passé 80 %) qui ouvre au survol la part du contexte, où sont partis les jetons, le coût si
   c'était l'API et « Exporter la conversation en texte » (`conversation/chatExport.ts`) ; puis **le modèle et sa réflexion**
   (« Opus 5.5 Élevée ⌄ », le nom à 500, la réflexion en encre douce), un vrai menu : les modèles du compte, puis
@@ -646,7 +660,9 @@ et sur la même ligne sa branche en mono gris ; rien d'autre.
 - **La ligne de faits** sous la barre de titre : 28 px, mono gris — `projet · branche` pour une discussion ; une
   mission les dit dans sa tête. Rien quand il n'y a pas de fait.
 - **L'air** : 16 px entre les blocs d'un tour, 28 px quand la voix change, 40 avant ton message.
-- **Le mouvement dit quelque chose, ou n'est pas** : un bloc qui arrive monte de 4 px en 160 ms, une fois ; une réponse que j'écris monte paragraphe par paragraphe (6 px, 320 ms), puis ne rejoue rien une fois entière ; un
+- **Le mouvement dit quelque chose, ou n'est pas** (Theo, 2026-11-18 : la vie vient du mouvement, pas des couleurs ;
+  ni fond de scène ni entrée ici, rien qui ralentit la lecture ou la frappe) : un bloc qui arrive monte de 6 px en
+  240 ms, une fois, à la courbe des scènes ; une réponse que j'écris monte paragraphe par paragraphe (6 px, 320 ms), puis ne rejoue rien une fois entière ; un
   curseur de 2 × 14 px clignote au bout du texte pendant que j'écris ; une ligne d'outil qui tourne compte son
   temps en mono ; le filet du bilan arrive en fondu. Ce qui était déjà là à l'ouverture s'affiche d'un coup.
   Tout cela s'éteint si le Mac demande moins de mouvement.
