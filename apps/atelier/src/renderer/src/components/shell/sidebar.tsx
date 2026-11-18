@@ -246,7 +246,7 @@ export function Sidebar({
           <Shortcut keys="⌘K" />
         </Pressable>
       </div>
-      <div className="relative isolate min-h-0 flex-1 overflow-y-auto px-2 pb-2 [scrollbar-width:none]">
+      <div className="relative isolate min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-2 pb-2 [scrollbar-width:none]">
         <SelectionPlate />
         <div className="flex flex-col gap-0.5 pt-1">
           <ChannelRow mark={<JarvisMark size={16} />} name={t('shell.home')} selected={isHome} onClick={onHome} />

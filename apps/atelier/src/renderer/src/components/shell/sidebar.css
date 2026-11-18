@@ -5,8 +5,10 @@
 /* A project's places (and a category's rows) unfolding: their height grows from nothing as they fade in. */
 @keyframes sidebar-unfold { from { grid-template-rows: 0fr; opacity: 0; } }
 @keyframes sidebar-unfold-clip { from, to { overflow: hidden; } }
-.sidebar-unfold { display: grid; grid-template-rows: 1fr; }
-.sidebar-unfold > * { min-height: 0; }
+/* One column that may shrink below its content: a long discussion title is cut by its row, never widening the bar
+   (Theo, 2026-11-18: a sideways scroll on the rail). */
+.sidebar-unfold { display: grid; grid-template-rows: 1fr; grid-template-columns: minmax(0, 1fr); }
+.sidebar-unfold > * { min-height: 0; min-width: 0; }
 .sidebar[data-live] .sidebar-unfold { animation: sidebar-unfold 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .sidebar[data-live] .sidebar-unfold > * { animation: sidebar-unfold-clip 0.22s; }
 
