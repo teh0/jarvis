@@ -1,0 +1,90 @@
+/* The step timeline (step-timeline.tsx; langage.md, 'The step timeline'). One rail joins the stages, solid and lit up to
+   the step at work, dotted after; its light slides down as a step ends. Transforms, opacity and a stroke only; nothing
+   moves while it settles (what was already done is simply there), nor under reduced motion. */
+@keyframes step-tl-draw { from { stroke-dashoffset: 16; } to { stroke-dashoffset: 0; } }
+@keyframes step-tl-breathe { 0%, 100% { opacity: 0.5; transform: scale(1); } 50% { opacity: 0; transform: scale(2.4); } }
+@keyframes step-tl-rise { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@keyframes step-tl-turn { to { transform: rotate(1turn); } }
+@keyframes step-tl-lit { 0%, 100% { background-color: transparent; } 30% { background-color: var(--interactive-hover); } }
+
+/* The marks sit on the pane's ground, which cuts the rail around them. */
+.step-tl { --step-tl-ease: cubic-bezier(0.2, 0.8, 0.2, 1); display: flex; flex-direction: column; min-width: 0; }
+
+/* How far, in the head: a hairline that fills as the steps pass. */
+.step-tl-bar { position: relative; display: block; height: 2px; border-radius: 999px; background: var(--border-subtle); overflow: hidden; }
+.step-tl-bar i { position: absolute; inset: 0; border-radius: inherit; background: var(--text-default); transform-origin: 0 50%; transition: transform 0.7s var(--step-tl-ease); }
+
+/* The rail, at the centre of the stages' marks (10 px in): dotted, its light solid from the top down to the step at work. */
+.step-tl-stages { position: relative; display: flex; flex-direction: column; }
+.step-tl-rail { position: absolute; left: 10px; width: 2px; margin-left: -1px; pointer-events: none;
+  background: repeating-linear-gradient(to bottom, var(--border-strong) 0 2px, transparent 2px 6px); }
+.step-tl-rail i { position: absolute; inset: 0; border-radius: 999px; background: var(--text-muted); transform-origin: 50% 0; transform: scaleY(var(--fill, 0)); }
+.step-tl[data-settled] .step-tl-rail i { transition: transform 0.6s var(--step-tl-ease); }
+/* Steps described, not run: one plain hairline, no light. */
+.step-tl[data-map] .step-tl-rail { width: 1px; margin-left: -0.5px; background: var(--border-subtle); }
+.step-tl[data-map] .step-tl-rail i { display: none; }
+
+/* A stage: its mark on the rail, its name, its count, its chevron. */
+.step-tl-stage { position: relative; display: flex; flex-direction: column; border-radius: var(--radius-control); }
+.step-tl-stage[data-lit] { animation: step-tl-lit 1.6s ease-out; }
+.step-tl-head { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 34px; padding: 0 8px 0 0; border-radius: var(--radius-control); text-align: left; outline: none; transition: background-color 0.12s; }
+button.step-tl-head:hover, button.step-tl-head:focus-visible { background: var(--interactive-hover); }
+button.step-tl-head:focus-visible, .step-tl-line:focus-visible { outline: 1px solid var(--border-focus); outline-offset: -1px; }
+
+/* A stage's mark: hollow to come, its check once done, a full dot breathing at work — amber when a question waits. */
+.step-tl-mark { position: relative; display: grid; place-items: center; flex-shrink: 0; width: 20px; height: 20px; border-radius: 999px;
+  background: var(--bg-pane); color: var(--text-muted); }
+.step-tl-mark i { display: block; width: 10px; height: 10px; border-radius: 999px; border: 1.5px solid var(--border-strong); background: var(--bg-pane); transition: background-color 0.2s, border-color 0.2s; }
+.step-tl-mark[data-state='done'] { background: var(--bg-surface-highest); }
+.step-tl-mark[data-state='current'] { border: 1.5px solid var(--text-strong); }
+.step-tl-mark[data-state='current'] i { width: 8px; height: 8px; border: 0; background: var(--text-strong); }
+.step-tl-mark[data-state='current']::after { content: ''; position: absolute; inset: 4.5px; border-radius: 999px; background: var(--text-strong); animation: step-tl-breathe 2.4s ease-out infinite; }
+.step-tl-mark[data-waiting] { border-color: var(--warning); }
+.step-tl-mark[data-waiting] i, .step-tl-mark[data-waiting]::after { background: var(--warning); }
+.step-tl[data-map] .step-tl-mark i { border-color: var(--border-normal); }
+
+/* An open stage's steps, right of the rail. */
+.step-tl-body { display: flex; flex-direction: column; gap: 4px; padding: 2px 0 8px 30px; }
+.step-tl[data-settled] .step-tl-body { animation: step-tl-rise 0.24s var(--step-tl-ease); }
+.step-tl-group { padding: 6px 0 2px 22px; }
+.step-tl-line { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 28px; padding: 3px 8px 3px 0; border-radius: var(--radius-control); text-align: left; outline: none; }
+button.step-tl-line { transition: background-color 0.12s; }
+button.step-tl-line:hover { background: var(--interactive-hover); }
+
+/* A step's mark: a hollow ring to come, a check done, a full dot at work. */
+.step-tl-dot { position: relative; display: grid; place-items: center; flex-shrink: 0; width: 14px; height: 14px; color: var(--text-muted); }
+.step-tl-dot i { display: block; width: 7px; height: 7px; border-radius: 999px; border: 1px solid var(--border-strong); }
+.step-tl-dot[data-state='current'] i { width: 8px; height: 8px; border: 0; background: var(--text-strong); }
+.step-tl-dot[data-state='current']::after { content: ''; position: absolute; inset: 3px; border-radius: 999px; background: var(--text-strong); animation: step-tl-breathe 2.4s ease-out infinite; }
+.step-tl-dot[data-waiting] i, .step-tl-dot[data-waiting]::after { background: var(--warning); }
+
+/* The step at work as a small card: a raised ground, a hairline; amber's hairline only when a question waits. */
+.step-tl-card { display: flex; flex-direction: column; gap: 6px; margin: 2px 0 2px -8px; padding: 4px 10px 8px 8px; border-radius: var(--radius-control);
+  background: var(--bg-surface-high); border: 1px solid var(--border-subtle); }
+.step-tl-card .step-tl-line { min-height: 26px; padding-right: 0; }
+.step-tl-card[data-waiting] { border-color: color-mix(in oklab, var(--warning) 55%, transparent); }
+.step-tl-card-bare { margin: 2px 0 8px 22px; padding-top: 8px; }
+.step-tl[data-settled] .step-tl-card[data-now] { animation: step-tl-rise 0.28s var(--step-tl-ease); }
+
+/* An item of a step done one by one: a chip. */
+.step-tl-chip { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; height: 22px; padding: 0 8px 0 6px; border-radius: 999px;
+  border: 1px solid var(--border-subtle); font-size: var(--text-xs); color: var(--text-faint); }
+.step-tl-chip[data-state='done'] { color: var(--text-muted); }
+.step-tl-chip[data-state='current'] { color: var(--text-strong); border-color: var(--border-strong); }
+.step-tl-chip-mark { display: grid; place-items: center; flex-shrink: 0; width: 12px; height: 12px; color: var(--text-muted); }
+.step-tl-chip-mark i { display: block; width: 8px; height: 8px; border-radius: 999px; border: 1px solid var(--border-strong); }
+.step-tl-chip-mark[data-state='current'] i { width: 10px; height: 10px; border: 1.5px dashed var(--text-strong); animation: step-tl-turn 3s linear infinite; }
+
+/* A check, whole; it draws its stroke only when its step has just ended. */
+.step-tl-tick { width: 12px; height: 12px; }
+.step-tl-dot .step-tl-tick { width: 11px; height: 11px; }
+.step-tl-chip-mark .step-tl-tick { width: 10px; height: 10px; }
+.step-tl-tick path { stroke-dasharray: 16; }
+.step-tl[data-settled] [data-fresh] .step-tl-tick path { animation: step-tl-draw 0.36s cubic-bezier(0.3, 0, 0.2, 1) 0.08s backwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  .step-tl-bar i, .step-tl-mark i, .step-tl[data-settled] .step-tl-rail i { transition: none; }
+  .step-tl-mark[data-state='current']::after, .step-tl-dot[data-state='current']::after { animation: none; opacity: 0; }
+  .step-tl-chip-mark[data-state='current'] i, .step-tl-stage[data-lit], .step-tl[data-settled] .step-tl-body, .step-tl[data-settled] .step-tl-card[data-now],
+  .step-tl[data-settled] [data-fresh] .step-tl-tick path { animation: none; }
+}

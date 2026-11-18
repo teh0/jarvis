@@ -742,6 +742,46 @@ un filet de 1 px qui **respire vers un ambre pâle** tant qu'elle t'attend (2,4 
 (`project_sheet_propose`), l'avant et l'après en blocs mono, le pourquoi ; Accepter, Refuser, ou ton propre
 texte. L'agent attend.
 
+## La timeline d'étapes
+
+`ui/step-timeline.tsx`, `ui/step-timeline.css`, son modèle `shared/stepTimeline.ts` et sa lecture d'un workflow
+`shared/flowTimeline.ts` (Theo, 2026-11-18 : « on peut faire mieux en termes d'affichage de la timeline d'étapes ») :
+**une seule pièce partout où l'on montre des étapes** — la colonne de la mise en place, un workflow dans les Réglages,
+le plan d'un ticket. Générique : l'hôte dit ses étapes (le `flow.yaml` déclare, l'écran dessine ; un plan donne ses
+tâches), aucun workflow n'a de cas à lui.
+
+```
+ La mise en place                    10/18
+ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━░░░░░░░░░░░░░
+ ●━━ Le dépôt                    ✓  2/2  ›
+ ┃
+ ◉━━ La technique                   3/6  ⌄
+ ┃    ✓ Les parties de l'app
+ ┃  ┌──────────────────────────────────┐
+ ┃  │ ◉ L'organisation du code         │
+ ┃  │   ✓ App iOS   ◌ Serveur IA       │
+ ┃  │   Je lis le dépôt du serveur…    │
+ ┃  └──────────────────────────────────┘
+ ┆    ○ Les briques, en code
+ ○── Tester et livrer               0/3  ›
+```
+
+- **Un rail continu** relie les étapes : plein et éclairé jusqu'au pas en cours, en pointillés après ; quand un pas
+  finit, sa lumière glisse jusqu'au suivant (600 ms). Mesuré sur l'écran, jamais deviné.
+- **Une étape finie se replie** sur une ligne — sa coche dans son disque, son compte en mono (`2/2`) — ; un clic la
+  rouvre. Celle en cours ouverte avec son compte ; celles à venir creuses, à l'encre douce, repliées. Un pas à venir est
+  pâle, un pas fait gris ; seul celui en cours est à l'encre forte.
+- **Le pas en cours est une petite carte** sur la surface levée : ses éléments (`each`) en pastilles — ✓ fait, ◌ en
+  cours (un anneau en tirets qui tourne), ○ à faire — ; une ligne de ce que je fais maintenant, qui luit, quand l'hôte
+  la donne ; **ambre seulement quand une question y attend** (son point, son filet, « t'attend » sur son étape).
+- **Un pas d'une personne** (`by: human` : « Ton choix », « Ta validation ») porte un petit personnage gris, son mot
+  pour un lecteur d'écran ; ceux de Jarvis et des agents n'en ont pas.
+- **Décrit plutôt que joué** (`map`, les Réglages) : tout ouvert, ni compte ni barre, un filet sans lumière ; l'agent
+  d'un pas en mono à droite ; un clic sur un pas ouvre sa carte (qui le fait, ses skills, ses choix en mots).
+- **Le mouvement** : une coche se trace quand son pas vient de finir, jamais à l'ouverture (ce qui était fait est là) ;
+  une étape ouverte et la carte qui arrive montent de 4 px ; le point en cours respire. Transformations, opacité et
+  tracés ; rien sous `prefers-reduced-motion`. Chaque étape et chaque pas cliquable est un bouton, au clavier.
+
 ## La mission
 
 Une fenêtre par mission, **composée comme le 22 octobre** (Theo, 2026-10-26 : « tout ne se joue pas dans le

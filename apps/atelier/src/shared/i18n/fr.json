@@ -46,6 +46,13 @@
     "emptyFolder": "Le dossier est encore vide : les fichiers apparaîtront ici au fur et à mesure.",
     "reading": "Je lis le dépôt avant la première question…"
   },
+  "stepTimeline": {
+    "waiting": "t'attend",
+    "human": "Une étape pour toi",
+    "steps_one": "{{count}} étape",
+    "steps_other": "{{count}} étapes",
+    "state": { "done": "fait", "current": "en cours", "todo": "à faire" }
+  },
   "setupLive": {
     "reading": "Je lis le dépôt…",
     "building": "Je pose le squelette du projet…",
