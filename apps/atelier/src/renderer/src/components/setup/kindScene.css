@@ -1,65 +1,10 @@
-/* The add-project scene (kindScene.tsx, kindArt.tsx; Theo, 2026-11-18: « vraiment attractive et plus sensationnelle »).
-   Transforms and opacity only. The entrance: the mascot, the title that writes itself, the three cards one after the
-   other, under a second. A card: a light under the pointer, its rim lit near it, a slight tilt; its picture slow at
-   rest, alive under the pointer (the speed is set by useLiveArt). Nothing moves under reduced motion. */
+/* The add-project scene (kindScene.tsx, kindArt.tsx; Theo, 2026-11-18: « vraiment attractive et plus sensationnelle »),
+   on the scene's ground (ui/scene.css: the dots, the lights, the mascot, the entrance, the living cards). Transforms and
+   opacity only. Here: each card's picture, slow at rest, alive under the pointer (the speed is set by useLiveArt), its
+   steps over its line, and the launch. Nothing moves under reduced motion. */
 
-@keyframes kind-rise { from { opacity: 0; transform: translateY(18px) scale(0.98); } to { opacity: 1; transform: none; } }
-@keyframes kind-appear { from { opacity: 0; transform: scale(0.72); } 60% { opacity: 1; } to { opacity: 1; transform: none; } }
-@keyframes kind-fade { from { opacity: 0; } to { opacity: 1; } }
-@keyframes kind-caret { 50% { opacity: 0; } }
-
-.kind-scene { position: relative; isolation: isolate; }
-/* The ground: a grid of faint dots, as the app's cells, lit from above the mascot and fading out towards the edges. */
-.kind-scene::before {
-  content: ''; position: absolute; inset: 0; z-index: -2; pointer-events: none;
-  background-image: radial-gradient(circle, color-mix(in oklab, var(--text-strong) 9%, transparent) 1px, transparent 1.4px);
-  background-size: 22px 22px; background-position: center top;
-  -webkit-mask-image: radial-gradient(70% 60% at 50% 30%, #000, transparent); mask-image: radial-gradient(70% 60% at 50% 30%, #000, transparent);
-}
-.kind-scene::after {
-  content: ''; position: absolute; left: 50%; top: -220px; z-index: -1; width: 900px; height: 560px; margin-left: -450px; pointer-events: none;
-  background: radial-gradient(closest-side, color-mix(in oklab, var(--text-strong) 6%, transparent), transparent);
-}
-.kind-scene[data-entrance]::before, .kind-scene[data-entrance]::after { animation: kind-fade 0.9s ease-out backwards; }
-.kind-scene[data-entrance] .kind-mascot { animation: kind-appear 0.42s cubic-bezier(0.2, 0.9, 0.25, 1.15) backwards; }
-.kind-scene[data-entrance] .kind-lead { animation: kind-fade 0.4s ease-out 0.5s backwards; }
-.kind-scene[data-entrance] .kind-slot { animation: kind-rise 0.44s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; animation-delay: calc(0.36s + var(--i) * 0.08s); }
-
-.kind-caret { display: inline-block; width: 2px; height: 0.9em; margin-left: 2px; vertical-align: -0.08em; background: var(--text-strong); animation: kind-caret 0.8s steps(1) infinite; }
-
-/* The mascot looks where the pointer is: its eyes move a little inside their screen. Coming in, they glance down
-   and aside, then turn to you. */
-.kind-mascot .agent-face-mark { transform: translate(var(--look-x, 0px), var(--look-y, 0px)); transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); }
-@keyframes kind-look { from, 45% { transform: translate(-1.6px, 1.3px); } to { transform: none; } }
-.kind-scene[data-entrance] .kind-mascot .agent-face-mark { animation: kind-look 0.62s cubic-bezier(0.3, 0, 0.2, 1) 0.12s backwards; }
-
-/* A wide light under the cards, following the pointer across the scene. */
-.kind-halo {
-  position: absolute; left: 0; top: 0; z-index: -1; width: 720px; height: 720px; margin: -360px 0 0 -360px; pointer-events: none;
-  border-radius: 50%; background: radial-gradient(closest-side, color-mix(in oklab, var(--text-strong) 5%, transparent), transparent);
-  transform: translate(var(--hx, 50vw), var(--hy, 50vh)); opacity: var(--halo, 0); transition: opacity 0.6s ease-out;
-}
-
-/* A card: its tilt and lift on the inner face, the entrance on its slot, so the two never fight over `transform`. */
-.kind-card {
-  position: relative; display: flex; flex-direction: column; width: 100%; height: 100%; overflow: hidden; text-align: left;
-  border-radius: var(--radius-card); border: 1px solid var(--border-subtle); background: var(--bg-base-low); outline: none;
-  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(var(--lift, 0px));
-  transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.2s;
-  will-change: transform;
-}
-.kind-card[data-alive] { --lift: -4px; border-color: var(--border-normal); }
-.kind-card:focus-visible { border-color: var(--border-strong); }
-/* The light under the pointer, and the rim lit near it (a ring masked to the card's edge). */
-.kind-glow, .kind-rim i {
-  position: absolute; left: 0; top: 0; width: 360px; height: 360px; margin: -180px 0 0 -180px; border-radius: 50%; pointer-events: none;
-  transform: translate(var(--mx, 50%), var(--my, 50%));
-}
-.kind-glow { background: radial-gradient(closest-side, color-mix(in oklab, var(--text-strong) 7%, transparent), transparent); opacity: 0; transition: opacity 0.3s; }
-.kind-rim { position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none; opacity: 0; transition: opacity 0.3s;
-  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
-.kind-rim i { background: radial-gradient(closest-side, color-mix(in oklab, var(--text-strong) 55%, transparent), transparent); }
-.kind-card[data-alive] .kind-glow, .kind-card[data-alive] .kind-rim { opacity: 1; }
+/* A card's own shape; its light, rim and tilt are the scene's living card (ui/scene.css, `scene-card`). */
+.kind-card { display: flex; flex-direction: column; width: 100%; height: 100%; }
 
 /* The picture's stage, a step under the card; dimmer at rest. */
 .kind-stage { position: relative; margin: 6px 6px 0; border-radius: calc(var(--radius-card) - 4px); overflow: hidden;
@@ -74,16 +19,15 @@
 .kind-card[data-alive] .kind-steps { opacity: 1; transform: none; }
 .kind-steps li { opacity: 0; transform: translateY(6px); transition: opacity 0.2s, transform 0.26s cubic-bezier(0.2, 0.8, 0.2, 1); transition-delay: calc(var(--i) * 45ms); }
 .kind-card[data-alive] .kind-steps li { opacity: 1; transform: none; }
-.kind-go { opacity: 0; transform: translateX(-6px); transition: opacity 0.2s, transform 0.26s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.kind-card[data-alive] .kind-go { opacity: 1; transform: none; }
 
 /* The launch: the chosen card's double grows to fill the scene (kindScene.tsx animates it); the rest steps back. */
 .kind-scene[data-launch] .kind-slot:not([data-chosen]), .kind-scene[data-launch] .kind-top { opacity: 0; transform: scale(0.97); transition: opacity 0.18s, transform 0.3s; }
 .kind-scene[data-launch] .kind-slot[data-chosen] { opacity: 0; transition: opacity 0.1s 0.06s; }
-.kind-scene[data-launch] .kind-halo { opacity: 0; transition: opacity 0.2s; }
+.kind-scene[data-launch] .scene-halo { opacity: 0; transition: opacity 0.2s; }
 /* Its double starts as the card and ends as the page's ground, so the next page comes out of it with no seam. */
 .kind-grow { position: absolute; z-index: 2; border-radius: var(--radius-card); background: var(--bg-surface-high); transform-origin: 0 0; pointer-events: none; }
 .kind-grow::before { content: ''; position: absolute; inset: 0; border-radius: inherit; border: 1px solid var(--border-normal); background: var(--bg-base-low); animation: kind-fade 0.42s ease-in reverse both; }
+@keyframes kind-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes kind-arrive { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .kind-arrive { animation: kind-arrive 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
 
@@ -166,12 +110,10 @@
 
 /* Still under reduced motion: no entrance, no tilt, each picture at its telling moment. */
 @media (prefers-reduced-motion: reduce) {
-  .kind-scene[data-entrance] .kind-mascot, .kind-scene[data-entrance] .kind-mascot .agent-face-mark, .kind-scene[data-entrance]::before, .kind-scene[data-entrance]::after, .kind-scene[data-entrance] .kind-lead, .kind-scene[data-entrance] .kind-slot, .kind-arrive, .kind-caret { animation: none; }
-  .kind-card, .kind-mascot .agent-face-mark { transform: none; transition: border-color 0.2s; }
-  .kind-steps, .kind-lead-line, .kind-steps li, .kind-go, .ka-sheet, .ka-folder-front, .ka-folder-tab { transition: none; }
+  .kind-arrive { animation: none; }
+  .kind-steps, .kind-lead-line, .kind-steps li, .ka-sheet, .ka-folder-front, .ka-folder-tab { transition: none; }
   .ka-scroll, .ka-code, .ka-block, .ka-cursor, .ka-screens, .ka-phone-old, .ka-phone-new { animation: none; }
   .ka-block, .ka-phone-new { opacity: 1; }
   .ka-phone-old { opacity: 0.45; }
   .ka-code:nth-child(-n + 6) { opacity: 0.55; }
-  .kind-halo, .kind-glow, .kind-rim { display: none; }
 }

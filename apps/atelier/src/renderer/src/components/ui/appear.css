@@ -1,0 +1,19 @@
+/* What draws itself in as it comes (`appear` on ProgressRing and AreaChart): a ring's share from nothing, a chart's line
+   from its left, then its area and its days. In a scene's rising block they start with it (`--d`, ui/scene.css).
+   Transforms, opacity and dash offsets only; nothing under reduced motion. */
+@keyframes appear-ring { from { stroke-dashoffset: var(--share); } }
+@keyframes appear-draw { from { stroke-dashoffset: 1; } }
+@keyframes appear-fade { from { opacity: 0; } }
+@keyframes appear-pop { from { opacity: 0; transform: scale(0); } }
+
+.ring-appear .ring-share { animation: appear-ring 0.9s cubic-bezier(0.3, 0, 0.2, 1) calc(var(--d, 0s) + 0.12s) backwards; }
+
+[data-appear] .area-line { stroke-dasharray: 1; animation: appear-draw 1s cubic-bezier(0.4, 0, 0.2, 1) calc(var(--d, 0s) + 0.12s) backwards; }
+[data-appear] .area-fill { animation: appear-fade 0.6s ease-out calc(var(--d, 0s) + 0.5s) backwards; }
+/* Each day's dot as the line reaches it, its count of tickets shipped just after. */
+[data-appear] .area-dot { transform-box: fill-box; transform-origin: center; animation: appear-pop 0.28s cubic-bezier(0.2, 0.9, 0.25, 1.2) calc(var(--d, 0s) + 0.12s + var(--k) * 0.07s) backwards; }
+[data-appear] .area-mark { animation: appear-fade 0.3s ease-out calc(var(--d, 0s) + 0.3s + var(--k) * 0.07s) backwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ring-appear .ring-share, [data-appear] .area-line, [data-appear] .area-fill, [data-appear] .area-dot, [data-appear] .area-mark { animation: none; }
+}

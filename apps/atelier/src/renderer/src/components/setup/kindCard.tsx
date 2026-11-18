@@ -3,12 +3,10 @@ import { t, type MessageKey } from '../../../../shared/i18n'
 import { Pressable } from '@/components/ui/pressable'
 import { ArrowRight } from '@/components/ui/icons'
 import { ART, type Kind } from '@/components/setup/kindArt'
+import { CardLight, useCardLight } from '@/components/ui/scene'
 
 /** How fast a picture runs at rest, against 1 under the pointer: slow and discreet, never stopped. */
 const AT_REST = 0.35
-/** The most a card leans towards the pointer, in degrees. */
-const TILT = 5
-export const stillMotion = (): boolean => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 
 /**
  * A picture's animations at the card's pace (`alive`: full speed, else slow), paused while it is off screen or the window
@@ -40,8 +38,8 @@ function useLiveArt(stage: React.RefObject<HTMLElement | null>, alive: boolean):
 
 /**
  * One path, as a card one clicks to launch it (Theo, 2026-11-18): its picture at the top, its name, a line; under the
- * pointer or the focus, its three steps over the line, the picture at full speed, a light that follows the pointer, its
- * rim lit near it, a slight tilt towards it.
+ * pointer or the focus, its three steps over the line, the picture at full speed, and the scene's living card: a light
+ * that follows the pointer, its rim lit near it, a slight tilt towards it (ui/scene.tsx).
  */
 export function KindCard({
   kind,
@@ -60,32 +58,11 @@ export function KindCard({
   const [focus, setFocus] = useState(false)
   const alive = hover || focus
   const stage = useRef<HTMLDivElement>(null)
-  const face = useRef<HTMLButtonElement | null>(null)
-  const frame = useRef(0)
+  const light = useCardLight<HTMLButtonElement>()
   useLiveArt(stage, alive)
-  useEffect(() => () => cancelAnimationFrame(frame.current), [])
 
-  // The pointer's place on the card, as the light's position and the tilt, once a frame.
-  const onPointerMove = (e: React.PointerEvent): void => {
-    const el = face.current
-    if (!el) return
-    const { clientX, clientY } = e
-    cancelAnimationFrame(frame.current)
-    frame.current = requestAnimationFrame(() => {
-      const r = el.getBoundingClientRect()
-      const x = (clientX - r.left) / r.width
-      const y = (clientY - r.top) / r.height
-      el.style.setProperty('--mx', `${Math.round(x * r.width)}px`)
-      el.style.setProperty('--my', `${Math.round(y * r.height)}px`)
-      if (stillMotion()) return
-      el.style.setProperty('--ry', `${((x - 0.5) * 2 * TILT).toFixed(2)}deg`)
-      el.style.setProperty('--rx', `${((0.5 - y) * 2 * TILT).toFixed(2)}deg`)
-    })
-  }
   const onPointerLeave = (): void => {
-    cancelAnimationFrame(frame.current)
-    face.current?.style.setProperty('--rx', '0deg')
-    face.current?.style.setProperty('--ry', '0deg')
+    light.onPointerLeave()
     setHover(false)
   }
   const onKeyDown = (e: React.KeyboardEvent): void => {
@@ -97,7 +74,7 @@ export function KindCard({
   return (
     <Pressable
       ref={(el) => {
-        face.current = el
+        light.face.current = el
         register(el)
       }}
       data-alive={alive || undefined}
@@ -105,14 +82,14 @@ export function KindCard({
       onClick={onLaunch}
       onKeyDown={onKeyDown}
       onPointerEnter={() => setHover(true)}
-      onPointerMove={onPointerMove}
+      onPointerMove={light.onPointerMove}
       onPointerLeave={onPointerLeave}
       // The steps for a keyboard's focus, not a click's: a mouse already has the pointer for that.
       onFocus={(e) => setFocus(e.currentTarget.matches(':focus-visible'))}
       onBlur={() => setFocus(false)}
-      className="kind-card"
+      className="scene-card kind-card"
     >
-      <span className="kind-glow" aria-hidden />
+      <CardLight />
       <div ref={stage} className="kind-stage">
         <Art />
       </div>
@@ -120,7 +97,7 @@ export function KindCard({
         <span className="flex items-center gap-2">
           <span className="heading-md text-strong">{t(`tunnel.type.${kind}`)}</span>
           <span className="flex-1" />
-          <ArrowRight className="kind-go size-4 text-default" aria-hidden />
+          <ArrowRight className="scene-go size-4 text-default" aria-hidden />
         </span>
         {/* The line and the steps in one cell: the card is as tall as the longer, whatever the width. */}
         <span className="grid">
@@ -134,9 +111,6 @@ export function KindCard({
             ))}
           </ol>
         </span>
-      </span>
-      <span className="kind-rim" aria-hidden>
-        <i />
       </span>
     </Pressable>
   )

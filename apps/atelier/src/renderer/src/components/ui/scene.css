@@ -1,0 +1,80 @@
+/* A scene (scene.tsx), the ground of the « scène » pages — adding a project, the home (Theo, 2026-11-18: « ça donne envie
+   d'appliquer cette DA de partout »). The life comes from motion, not colours: transforms and opacity only, nothing
+   runs at rest, nothing moves under reduced motion. */
+
+@keyframes scene-rise { from { opacity: 0; transform: translateY(18px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes scene-appear { from { opacity: 0; transform: scale(0.72); } 60% { opacity: 1; } to { opacity: 1; transform: none; } }
+@keyframes scene-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes scene-caret { 50% { opacity: 0; } }
+
+.scene { position: relative; isolation: isolate; }
+/* The ground: a grid of faint dots, as the app's cells, lit from above the mascot and fading out towards the edges. */
+.scene::before {
+  content: ''; position: absolute; inset: 0; z-index: -2; pointer-events: none;
+  background-image: radial-gradient(circle, color-mix(in oklab, var(--text-strong) 9%, transparent) 1px, transparent 1.4px);
+  background-size: 22px 22px; background-position: center top;
+  -webkit-mask-image: radial-gradient(70% 60% at 50% 30%, #000, transparent); mask-image: radial-gradient(70% 60% at 50% 30%, #000, transparent);
+}
+.scene::after {
+  content: ''; position: absolute; left: 50%; top: -220px; z-index: -1; width: 900px; height: 560px; margin-left: -450px; pointer-events: none;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--text-strong) 6%, transparent), transparent);
+}
+.scene[data-entrance]::before, .scene[data-entrance]::after { animation: scene-fade 0.9s ease-out backwards; }
+
+/* A wide light following the pointer across the scene. */
+.scene-halo {
+  position: absolute; left: 0; top: 0; z-index: -1; width: 720px; height: 720px; margin: -360px 0 0 -360px; pointer-events: none;
+  border-radius: 50%; background: radial-gradient(closest-side, color-mix(in oklab, var(--text-strong) 5%, transparent), transparent);
+  transform: translate(var(--hx, 50vw), var(--hy, 50vh)); opacity: var(--halo, 0); transition: opacity 0.6s ease-out;
+}
+
+/* The mascot looks where the pointer is: its eyes move a little inside their screen. Coming in, it appears, its eyes
+   glance down and aside, then turn to you. */
+.scene-mascot .agent-face-mark { transform: translate(var(--look-x, 0px), var(--look-y, 0px)); transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes scene-look { from, 45% { transform: translate(-1.6px, 1.3px); } to { transform: none; } }
+.scene[data-entrance] .scene-mascot { animation: scene-appear 0.42s cubic-bezier(0.2, 0.9, 0.25, 1.15) backwards; }
+.scene[data-entrance] .scene-mascot .agent-face-mark { animation: scene-look 0.62s cubic-bezier(0.3, 0, 0.2, 1) 0.12s backwards; }
+
+.scene-caret { display: inline-block; width: 2px; height: 0.9em; margin-left: 2px; vertical-align: -0.08em; background: var(--text-strong); animation: scene-caret 0.8s steps(1) infinite; }
+/* The line under the title, once it is written. */
+.scene[data-entrance] .scene-lead { animation: scene-fade 0.4s ease-out 0.5s backwards; }
+/* The blocks, one after the other; `--d` is when each comes, for what draws itself inside it (a ring, a chart). */
+.scene-rise { --d: calc(0.36s + var(--i, 0) * 0.08s); }
+.scene[data-entrance] .scene-rise { animation: scene-rise 0.44s cubic-bezier(0.2, 0.8, 0.2, 1) var(--d) backwards; }
+/* A block below the fold waits, unseen, until it scrolls into view (SceneBlock), then comes at once. */
+.scene[data-entrance] .scene-rise[data-seen='no'], .scene[data-entrance] .scene-rise[data-seen='no'] * { animation-play-state: paused; }
+.scene-rise[data-seen='late'] { --d: 0.04s; }
+/* What comes once the scene is open (a new thing waiting on you) rises on its own. */
+.scene-arrive { animation: scene-rise 0.44s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+
+/* A living card: its tilt and lift on the card, its light under the pointer, its rim lit near it (a ring masked to the
+   card's edge). Lit under the pointer or a keyboard's focus, or when its owner says so (`data-alive`). */
+.scene-card {
+  position: relative; overflow: hidden; text-align: left; outline: none;
+  border-radius: var(--radius-card); border: 1px solid var(--border-subtle); background: var(--bg-base-low);
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(var(--lift, 0px));
+  transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.2s;
+}
+.scene-card:is([data-alive], :hover, :focus-visible) { --lift: -4px; border-color: var(--border-normal); will-change: transform; }
+.scene-card:focus-visible { border-color: var(--border-strong); }
+.scene-glow, .scene-rim i {
+  position: absolute; left: 0; top: 0; width: 360px; height: 360px; margin: -180px 0 0 -180px; border-radius: 50%; pointer-events: none;
+  transform: translate(var(--mx, 50%), var(--my, 50%));
+}
+.scene-glow { background: radial-gradient(closest-side, color-mix(in oklab, var(--text-strong) 7%, transparent), transparent); opacity: 0; transition: opacity 0.3s; }
+.scene-rim { position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none; opacity: 0; transition: opacity 0.3s;
+  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.scene-rim i { background: radial-gradient(closest-side, color-mix(in oklab, var(--text-strong) 55%, transparent), transparent); }
+.scene-card:is([data-alive], :hover) .scene-glow, .scene-card:is([data-alive], :hover) .scene-rim { opacity: 1; }
+/* The arrow that says a click goes there, coming under the pointer. */
+.scene-go { opacity: 0; transform: translateX(-6px); transition: opacity 0.2s, transform 0.26s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.scene-card:is([data-alive], :hover, :focus-visible) .scene-go { opacity: 1; transform: none; }
+
+/* Still under reduced motion: no entrance, no tilt, no light following the pointer. */
+@media (prefers-reduced-motion: reduce) {
+  .scene[data-entrance]::before, .scene[data-entrance]::after, .scene[data-entrance] .scene-mascot, .scene[data-entrance] .scene-mascot .agent-face-mark,
+  .scene[data-entrance] .scene-lead, .scene[data-entrance] .scene-rise, .scene-arrive, .scene-caret { animation: none; }
+  .scene-card, .scene-mascot .agent-face-mark { transform: none; transition: border-color 0.2s; }
+  .scene-go { transition: none; }
+  .scene-halo, .scene-glow, .scene-rim { display: none; }
+}

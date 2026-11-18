@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Kbd } from '@/components/ui/kbd'
 import { Pressable } from '@/components/ui/pressable'
 import { JarvisMark } from '@/components/ui/jarvis-mark'
+import { stillMotion } from '@/components/ui/scene'
 import { OnboardingLink, OnboardingTick } from '@/components/onboarding/marks'
 import type { StepDef } from '@/components/onboarding/step'
 import { toolsStep } from '@/components/onboarding/tools'
@@ -23,7 +24,6 @@ const STEPS: Record<Middle, StepDef> = { tools: toolsStep, claude: claudeStep, g
 const MIDDLE = ONBOARDING_STEPS.filter((id): id is Middle => id in STEPS)
 /** How long a step takes to leave before the next one comes (onboarding.css, `onboarding-out`). */
 const LEAVE_MS = 160
-const stillMotion = (): boolean => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 
 /** The filled button of a page, its ↩ on a cap. */
 function OnboardingNext({ label, onClick }: { label: string; onClick: () => void }): React.JSX.Element {

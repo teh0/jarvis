@@ -1,6 +1,7 @@
 import * as React from "react"
 import { cn } from "cn"
 import { Tooltip } from "@/components/ui/tooltip"
+import "./appear.css"
 
 /** One day of an area chart: its value, its initial under the axis, what its bubble says, and an optional count marked above its point. */
 export type AreaPoint = { value: number; tick: string; tip: React.ReactNode; mark?: number }
@@ -46,9 +47,10 @@ export function smoothPath(xs: number[], ys: number[]): string {
  * fading to nothing, a small dot a day, the last day's larger and ringed, two faint guides and the floor, no numbers
  * up the side; each day's initial under it in small grey type, the last in the default ink. A day with a `mark` (tickets
  * shipped) carries its count in a small green pill above its point. Under the pointer, a day's guide, its dot, and its
- * bubble (the kit Tooltip) saying `tip`.
+ * bubble (the kit Tooltip) saying `tip`. `appear`: the line draws itself from the left as the chart comes, each day's dot
+ * as it reaches it, then the area (appear.css).
  */
-function AreaChart({ points, height = 120, label, className }: { points: AreaPoint[]; height?: number; label: string; className?: string }): React.JSX.Element {
+function AreaChart({ points, height = 120, label, appear = false, className }: { points: AreaPoint[]; height?: number; label: string; appear?: boolean; className?: string }): React.JSX.Element {
   const box = React.useRef<HTMLDivElement>(null)
   const [width, setWidth] = React.useState(560)
   const [at, setAt] = React.useState<number | null>(null)
@@ -71,7 +73,7 @@ function AreaChart({ points, height = 120, label, className }: { points: AreaPoi
   const area = n > 0 ? `${line}L${xs[n - 1].toFixed(1)},${floor}L${xs[0].toFixed(1)},${floor}Z` : ""
   const band = n > 1 ? (width - 2 * PAD.side) / (n - 1) : width
   return (
-    <div data-slot="area-chart" className={cn("flex flex-col gap-2", className)}>
+    <div data-slot="area-chart" data-appear={appear || undefined} className={cn("flex flex-col gap-2", className)}>
       <div ref={box} className="relative" onMouseLeave={() => setAt(null)}>
         <svg width={width} height={height} role="img" aria-label={label} className="block overflow-visible text-accent">
           <defs>
@@ -85,16 +87,16 @@ function AreaChart({ points, height = 120, label, className }: { points: AreaPoi
           ))}
           <line x1={0} x2={width} y1={floor} y2={floor} className="stroke-border-muted" shapeRendering="crispEdges" />
           {at !== null && <line x1={xs[at]} x2={xs[at]} y1={PAD.top - 8} y2={floor} className="stroke-border-strong" shapeRendering="crispEdges" />}
-          <path d={area} fill={`url(#${CSS.escape(gradient)})`} />
-          <path d={line} fill="none" className="stroke-accent" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+          <path d={area} fill={`url(#${CSS.escape(gradient)})`} className="area-fill" />
+          <path d={line} pathLength={1} fill="none" className="area-line stroke-accent" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
           {points.map((p, k) => {
             const last = k === n - 1
             const big = last || at === k
             return (
-              <g key={k}>
-                <circle cx={xs[k]} cy={ys[k]} r={big ? 4 : 2.5} stroke={big ? "var(--bg-surface-high)" : undefined} strokeWidth={big ? 2 : 0} className={cn("fill-accent", !big && "opacity-70")} />
+              <g key={k} style={{ "--k": k } as React.CSSProperties}>
+                <circle cx={xs[k]} cy={ys[k]} r={big ? 4 : 2.5} stroke={big ? "var(--bg-surface-high)" : undefined} strokeWidth={big ? 2 : 0} className={cn("area-dot fill-accent", !big && "opacity-70")} />
                 {!!p.mark && (
-                  <g data-mark={p.mark}>
+                  <g data-mark={p.mark} className="area-mark">
                     <rect x={xs[k] - 9} y={ys[k] - 24} width={18} height={16} rx={8} className="fill-success/18" />
                     <text x={xs[k]} y={ys[k] - 16} dy="0.34em" textAnchor="middle" className="fill-success-text text-xs font-medium tabular-nums">
                       {p.mark}
