@@ -96,6 +96,11 @@ sarcelle, mauve, olive, sourdes (chroma ≤ 0,09) et loin des cinq tons d'état.
 appartient à telle phase », toujours avec le nom de la phase à côté ou au survol. Elles ne servent pas à
 distinguer des séries dans un graphique : elles échouent au contrôle daltonien.
 
+**L'état d'une PR, troisième exception.** Sur la carte d'une PR dans le fil, son état est celui de GitHub, avec ses
+couleurs (Theo, 2026-11-18) : ouverte en vert (`--success`), fusionnée en violet (`--pr-merged`, le seul rôle qui ne
+dit qu'elle), fermée en rouge (`--danger`), brouillon en gris. Il ne dit pas un état de Jarvis mais celui du monde
+dehors ; toujours avec son signe et son mot (« Fusionnée »).
+
 **Jamais la couleur seule** [12][15][24][32] : un état s'affiche avec son signe (le point, l'icône de cases)
 **et** son mot. Le signe seul n'est permis que dans une ligne dense dont le mot est lu juste à côté (une ligne
 d'outil, une carte de ticket sous sa colonne) ; il garde alors son mot en info-bulle et pour les lecteurs
@@ -264,8 +269,8 @@ ligne (une clé pour un secret, un livre pour une décision).
 
 **Une autre exception, voulue** : **l'icône d'un fichier ou d'un dossier dans un arbre** est en couleur, celle du
 Material Icon Theme de VS Code (Theo, 2026-11-18 : « plus d'icônes de dossier ou de fichier en fonction de
-l'extension ») — le seul endroit où la couleur aide à s'y retrouver (« L'arbre des fichiers »). Elles ne servent
-nulle part ailleurs.
+l'extension ») — le seul endroit où la couleur aide à s'y retrouver (« L'arbre des fichiers »). Elles servent aussi,
+les mêmes, partout où le fil montre un fichier : un fichier joint, les fichiers d'un bilan. Nulle part ailleurs.
 
 **Interdits** : les emojis dans l'interface (VS Code, Primer [14][28]), les étincelles et `Sparkles`, les
 dégradés, tout ce qui signale « IA » plutôt qu'un état [8].
@@ -670,9 +675,9 @@ et sur la même ligne sa branche en mono gris ; rien d'autre.
   ligne qui reste** : l'appel en cours, sinon le dernier fini jusqu'à ce que le suivant commence ; l'appel suivant
   prend la même ligne, ses mots changent sur place (Theo, 2026-10-26 : « il affiche très rapidement une commande avant
   de l'enlever, comme un blink »). Jamais une ligne qui apparaît pour se replier un instant après.
-- **Le terminal d'une commande**, dans sa ligne : un creux au niveau du sol (`--bureau-console`) au filet de
-  1 px, la commande sur sa ligne `$`, puis ce qu'elle a imprimé, défilé dedans, jamais la fenêtre ; un rail rouge
-  de 2 px en échec. Il ne s'ouvre seul, en se dépliant (200 ms), qu'après **3 s** de travail — une commande rapide
+- **Le terminal d'une commande**, dans sa ligne : un creux au niveau du sol au filet et au rayon des cartes du fil,
+  la commande sur sa ligne `$`, tenue en haut, puis ce qu'elle a imprimé, défilé dedans, jamais la fenêtre ; tout son
+  cadre rouge en échec, jamais un rail. Il ne s'ouvre seul, en se dépliant (200 ms), qu'après **3 s** de travail — une commande rapide
   ne clignote jamais ouverte puis fermée —, et se replie une fois finie, sauf si tu l'as ouvert. **Une
   modification** : une ligne mono — le chemin, son `+n −m` aux couleurs du diff —, ses premières lignes colorées
   au clic. **La réflexion** : une ligne grise « A réfléchi 3 s › », jamais ouverte seule.
@@ -689,14 +694,24 @@ et sur la même ligne sa branche en mono gris ; rien d'autre.
   fait (la même phrase que la carte du ticket), depuis quand ; rentré, « planner a fini · 4 min › ». Dans une
   discussion elle s'ouvre sur son travail (ses mots en plus petit et plus gris que les miens) ; dans une mission
   elle mène au journal.
-- **Les cartes du fil s'éclairent** (`conversation/lit.ts`, la carte vivante des scènes **à plat**) : une ligne
-  d'agent, une carte de résultat qui ouvre quelque chose (une PR, un aperçu), un fichier ou un lien joint — sous le
-  pointeur, une lumière qui le suit et le filet qui s'éclaire près de lui ; ni inclinaison ni montée dans une colonne
-  dense ; un seul écouteur pour tout le fil, rien au repos. Les fichiers d'un bilan : le fond vient doucement, les mots
+- **Les cartes du fil** (`conversation/threadCard.tsx`, `cards.css` ; Theo, 2026-11-18 : « les blocs comme ça peuvent
+  être plus stylés par rapport à la refonte graphique ») : la carte vivante des scènes **à plat** — le sol levé
+  (`--bg-base-low`), un filet de 1 px, le rayon des cartes, 12 × 14 px d'air, 520 px au plus. **Sa tête** dit ce qu'elle
+  est : un signe et un mot dans l'encre de son état (« Fusionnée », « En cours », « À tester »), puis sa sorte en gris
+  (« Pull request #2 », « Commit · 79cc0a3 ») et, à droite, ce qui se vérifie (« ✓ 30 vérifications »). Puis son
+  titre en entier sur deux lignes au plus (`text-md` à 500, encre forte), une ligne mono grise (le dépôt et ses
+  branches `refacto/domain → main`, une branche, une adresse), et **son pied** : le poids d'un changement (`DiffStat` :
+  dix cases vertes puis rouges selon la part ajoutée et retirée, comme GitHub ; une petite modification n'allume que
+  ses lignes) avec `+412 −187 · 23 fichiers`, et « Ouvrir ↗ » à droite quand un clic ouvre quelque chose. **Une qui
+  ouvre** répond au pointeur et au clavier : son fond monte d'un souffle, son filet s'éclaire, une lumière le suit
+  dedans et allume le bord près de lui, sa flèche avance ; ni inclinaison ni montée dans une colonne dense ; un seul
+  écouteur pour tout le fil (`lit.ts`), rien au repos, rien sous mouvement réduit. **Une qui t'attend** a son filet
+  ambre pâle. Une ligne d'agent s'éclaire de même ; les fichiers d'un bilan : le fond vient doucement, les mots
   glissent de 3 px.
 - **Un événement** sans que personne parle (une mémoire retenue, une interruption, une erreur) : une ligne grise.
-- **Le bilan d'un tour** : un filet « A travaillé 6 min 40 s », puis, sur une carte de la surface du cadre, les
-  fichiers que j'ai changés — une ligne de 28 px chacun avec l'icône de sa sorte et ses comptes — lus dans git à
+- **Le bilan d'un tour** : sur une carte du fil, « 6 fichiers changés » et la barre du changement entier, « J'ai
+  travaillé 15 min · d'après git » en gris, puis les fichiers que j'ai changés — une ligne de 28 px chacun avec l'icône
+  de sa sorte (celle de l'arbre), son dossier gris et son nom, ses comptes — lus dans git à
   la fin du tour quand le dossier est un dépôt (la ligne grise dit alors « d'après git »), dans mes modifications
   sinon. Seulement si j'ai fait quelque chose. **Huit fichiers au plus** : au-delà, la tête dit aussi le total `+n −m`, la carte montre
   les huit qui ont le plus changé et « Voir les n autres » ouvre le reste dans une liste qui défile en elle-même (Theo,
@@ -727,8 +742,60 @@ et sur la même ligne sa branche en mono gris ; rien d'autre.
   curseur de 2 × 14 px clignote au bout du texte pendant que j'écris ; une ligne d'outil qui tourne compte son
   temps en mono ; le filet du bilan arrive en fondu. Ce qui était déjà là à l'ouverture s'affiche d'un coup.
   Tout cela s'éteint si le Mac demande moins de mouvement.
-- **« ↓ Nouveaux messages »** : une pastille sur la surface du cadre (filet de 1 px) au-dessus de la zone de
-  saisie, seulement quand le fil a grandi pendant que tu étais remonté ; un clic redescend.
+- **« ↓ Nouveaux messages »** : une pastille sur la surface levée (filet de 1 px qui s'éclaire sous le pointeur, sa
+  flèche qui descend d'un pas) au-dessus de la zone de saisie, seulement quand le fil a grandi pendant que tu étais
+  remonté ; un clic redescend.
+
+### Les blocs du fil
+
+Tout ce que le fil dessine, chacun dans la page Kit (`conversation/kitConversation.tsx`, sur un échantillon joué par
+le vrai réducteur, `kitSample.ts`). Une carte, c'est la carte du fil ; une ligne, la ligne de 28 px ; un creux, le
+puits mono des sorties.
+
+| Bloc | Où | Forme |
+|---|---|---|
+| Tes mots, ta citation | `rows.tsx` `YourWords` | le texte, la citation sur le creux avec ses guillemets |
+| Une image envoyée | `rows.tsx`, `content/keep.tsx` | au rayon des cartes, son filet qui s'éclaire ; un clic l'agrandit |
+| Un fichier, un lien joints | `attachmentCards.tsx` | une carte : l'icône de sa sorte (celle de l'arbre) ou le logo de Figma, son nom, sa sorte et son dossier |
+| Ma prose | `rows.tsx` `MessageProse`, `.chat-prose` | titres, listes, code en ligne, liens |
+| Un bloc de code, un schéma, un graphique, une image | `content/code.tsx`, `content/rich.tsx` | le cadre des cartes : sol levé, filet, rayon |
+| Un tableau | `.chat-prose table` | un cadre au rayon des cartes, sa tête plus claire |
+| Une citation, un encadré | `.chat-prose blockquote`, `rich.tsx` | le creux ; l'encadré sur le sol des cartes, son mot dans le ton de l'état |
+| La réflexion | `rows.tsx` `Thinking` | une ligne « J'ai réfléchi 3 s › » |
+| Un appel d'outil | `burst.tsx` `ToolRow` | une ligne : point, verbe, cible, comptes, temps ; son chevron s'éclaire sous le pointeur |
+| Une rafale | `burst.tsx` `Burst` | la phrase « J'ai lu 2 fichiers, lancé 4 commandes… › », l'appel en cours dessous |
+| Le terminal d'une commande | `burst.tsx` `TerminalOutput` | un creux, sa ligne `$` tenue en haut |
+| Une modification, une sortie | `burst.tsx` `Output` | un creux mono, les lignes du diff sur leur fond |
+| Un commit | `cards.tsx` | une carte : message, branche, barre et comptes (lus par `git show` s'il ne les a pas imprimés) |
+| Une PR | `prCard.tsx` | une carte vivante, lue sur GitHub (ci-dessous) |
+| Un ticket de la mission | `cards.tsx` | une carte : son numéro, son titre, son état sur la page de la mission ; un clic l'ouvre |
+| Une page ouverte | `cards.tsx` | une carte : l'icône du site, son titre, son adresse, une petite capture à droite quand le navigateur de Jarvis l'a montrée |
+| Une liste de tâches | `rows.tsx` `Todos` | une carte : « Tâches 1/3 », une coche, le point au travail, un anneau |
+| Une mémoire retenue | `stream.tsx` | une ligne grise, le carnet devant |
+| Une interruption, une erreur | `rows.tsx` `Event` | une ligne grise, rouge pour l'erreur |
+| Un agent | `agents.tsx` `AgentLine` | une ligne qui s'éclaire : son visage, son rôle, sa tâche, ce qu'il fait ou dit, son temps |
+| La question, une question répondue | `question/card.tsx`, `answered.tsx` | « La question » |
+| Le bilan d'un tour | `changes.tsx` `RunEnd` | une carte, ses fichiers |
+| Un secret demandé, une connexion demandée | `question/secretRequests.tsx`, `mcpLoginRequests.tsx` | le cadre de la question, qui t'attend |
+| Un serveur MCP qui coince | `mcpAlerts.tsx` `McpAlertLine` | une carte qui t'attend : sa marque, pourquoi, « Ignorer », « Réparer » ou « Se connecter » |
+| Un jour, « Nouveau » | `stream.tsx` | un filet et la date ; le filet rouge et son mot |
+| « Messages précédents » | `older.tsx` `Older` | un bouton gris en haut du fil |
+| Ton dernier message, collé en haut | `older.tsx` `YouAbove` | une bande sur la surface du cadre, sa flèche monte sous le pointeur |
+| « ↓ Nouveaux messages » | `older.tsx` `BackToPresent` | la pastille |
+| Ce que j'écris, la ligne vivante, ce qui attend | `writing.tsx`, `working.tsx`, `waiting.tsx` | ci-dessus |
+
+**La carte d'une PR, vivante** (`conversation/prCard.tsx`, `main/pr.ts` `prCard`, `shared/prCard.ts`) : ce que GitHub
+en dit maintenant, lu par `gh pr view <url> --json state,isDraft,title,additions,deletions,changedFiles,headRefName,
+baseRefName,statusCheckRollup,author` côté main, en lecture seule, gardé une minute, relu chaque minute tant qu'elle
+est à l'écran et quand la fenêtre revient devant (dix secondes au moins entre deux) ; une PR fusionnée n'est plus
+relue. Son état aux couleurs de GitHub (« Couleur »), son titre entier, son dépôt et ses branches, sa barre, ses
+fichiers, ses vérifications (« ✓ 30 vérifications », « ✗ 1 en échec », « 2 en cours » qui tourne). Fusionnée pendant la
+discussion, elle dit « Fusionnée ». Tant que GitHub n'a pas répondu, ou s'il ne répond pas, ce que l'appel disait :
+le titre, le dépôt, le numéro — jamais une erreur.
+
+**La page ouverte** : son icône, celle que la page nomme (`<link rel="icon">`) sinon `/favicon.ico`, cherchée une fois
+par site côté main ; une capture prise par le navigateur de Jarvis quand il l'a montrée (`main/pageLook.ts`, la page
+à 480 px de large), posée petite à droite de la carte.
 
 ## La question
 

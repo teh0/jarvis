@@ -252,9 +252,10 @@ _À éviter_ : non-lus.
 « Répondre ») posé au-dessus de la barre de saisie, et envoyé en tête de ton prochain message.
 
 **Carte de résultat** — ce qu'un tour a produit, posé dans le message comme les cartes de Discord :
-un commit, une PR, un ticket écrit, une page ouverte en aperçu, les fichiers changés. Une surface
-calme, son genre dit par une petite tuile teintée, jamais par un filet à gauche. Seulement ce que les
-appels disent à coup sûr, jamais deviné dans le texte.
+un commit, une PR, un ticket écrit, une page ouverte en aperçu, les fichiers changés. Une carte du fil
+(la carte vivante des scènes, à plat) : son genre et son état dits en tête par un signe et un mot, jamais
+par un filet à gauche. Seulement ce que les appels disent à coup sûr, jamais deviné dans le texte — puis,
+pour une PR, ce que GitHub en dit maintenant (son état, ses vérifications, son poids).
 
 **Agent dans le fil** — dans tout salon (mission ou discussion), un agent qui travaille, même en
 fond, poste sous son nom et son avatar, et sa ligne bouge en direct, comme un membre qui parle sur
