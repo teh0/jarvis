@@ -1,0 +1,8 @@
+/* The ⌘K (commandPalette.tsx): opened a hundred times a day, so it comes in a short scale and fade from its top and
+   goes quicker still; nothing under reduced motion. */
+@keyframes palette-in { from { opacity: 0; transform: scale(0.97); } }
+@keyframes palette-out { to { opacity: 0; transform: scale(0.98); } }
+.palette { transform-origin: 50% 0; }
+.palette[data-state='open'] { animation: palette-in 0.14s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.palette[data-state='closed'] { animation: palette-out 0.1s ease-in forwards; }
+@media (prefers-reduced-motion: reduce) { .palette[data-state] { animation: none; } }

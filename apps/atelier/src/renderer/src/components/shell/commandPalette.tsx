@@ -12,13 +12,16 @@ import { AppIcon, type AppIconId } from '@/components/shell/appIcon'
 import { ProjectSquare } from '@/components/project/projectSquare'
 import { StateDot } from '@/components/ui/state-dot'
 import { JarvisMark } from '@/components/ui/jarvis-mark'
+import { SelectionPlate } from '@/components/ui/selection-plate'
+import './commandPalette.css'
 
 /**
  * The search, ⌘K (langage.md, 'Shortcuts'; menu.tsx for the look): a 560 px panel, a 44 px search field at its head
  * with the Search glyph and 'Type to search…', under it what matches in rows of 36 px — the projects with their
  * square, the missions under way with their dot, the applications with their Carbon icon, the commands —, each with
- * its kind in mono grey at the right; the row that is lit sits on the lifted surface, Enter opens it. At the foot, a
- * bar of key hints: ↩ open · ↑↓ navigate · ⌘K close.
+ * its kind in grey at the right; the row that is lit sits on a plate that slides from row to row with the arrows and the
+ * pointer, Enter opens it. At the foot, a bar of key hints: ↩ open · ↑↓ navigate · ⌘K close. It comes in a short
+ * scale and fade from its top, nothing more: it is opened a hundred times a day.
  */
 
 /** A result's kind, a word in grey at the end of its row. */
@@ -66,12 +69,13 @@ export default function CommandPalette({
     // Dialog + Command rather than CommandDialog: the latter forces 48 px rows
     // through descendant selectors that no class can undo.
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent showCloseButton={false} className="top-[14%] translate-y-0 gap-0 overflow-hidden rounded-lg p-0 sm:max-w-dialog-lg">
+      <DialogContent showCloseButton={false} className="palette top-[14%] translate-y-0 gap-0 overflow-hidden rounded-lg p-0 sm:max-w-dialog-lg">
         <DialogTitle className="sr-only">{tr('palette.title')}</DialogTitle>
         <DialogDescription className="sr-only">{tr('palette.description')}</DialogDescription>
         <Command className="bg-surface-high">
           <CommandInput value={search} onValueChange={setSearch} placeholder={tr('palette.placeholder')} autoFocus />
-          <CommandList className="max-h-100 p-2">
+          <CommandList className="max-h-100 p-2 [&_[cmdk-list-sizer]]:relative [&_[cmdk-list-sizer]]:isolate">
+            <SelectionPlate selector="[cmdk-item][data-selected='true']" ground="active" />
             <CommandEmpty className="py-0">
               <EmptyState art="search" small>{tr('palette.noResults')}</EmptyState>
             </CommandEmpty>
