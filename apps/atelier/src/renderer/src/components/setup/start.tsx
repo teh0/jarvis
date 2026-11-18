@@ -1,4 +1,4 @@
-// The installer's pages before the project exists: welcome, kind, source, other repos, a prepared repo, the apps to remake, a new project's name.
+// The installer's pages before the project exists: the kind, source, other repos, a prepared repo, the apps to remake, a new project's name.
 import { useEffect, useMemo, useState } from 'react'
 import { cn } from 'cn'
 import type { Project } from '../../../../shared/types'
@@ -7,23 +7,23 @@ import { rowStates } from '@/components/ui/row'
 import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'
 import { Input } from '@/components/ui/input'
-import { Book, Folder, FolderOpen, Idea, Smartphone, X } from '@/components/ui/icons'
+import { Folder, FolderOpen, X } from '@/components/ui/icons'
 import { RelativeTime } from '@/components/ui/misc'
 import { CheckBox, CheckList, CheckRow } from '@/components/ui/check-list'
 import { InstallerButtons, InstallerFrame, type InstallerStep, type StepLook } from '@/components/setup/installer'
-import { JarvisMark } from '@/components/ui/jarvis-mark'
 import { SectionHeader } from '@/components/ui/section-header'
 import { copycatMessage } from '../../../../shared/storeLinks'
 import { appsReady, StoreApps, type PastedApp } from '@/components/setup/storeApps'
+import { KindScene } from '@/components/setup/kindScene'
+import type { Kind } from '@/components/setup/kindArt'
 
 type Repo = { path: string; name: string; touchedAt: number; inJarvis: string | null }
 type Chosen = { path: string; name: string; stacks: string[] }
 const home = (p: string): string => p.replace(/^\/Users\/[^/]+/, '~')
 const parentOf = (p: string): string => home(p.slice(0, p.lastIndexOf('/') + 1))
 
-/** Where the installer stands before the project exists: welcome, the kind, then the import's or the creation's pages. */
-type Start = 'welcome' | 'type' | 'source' | 'others' | 'prepared' | 'apps' | 'name'
-type Kind = 'import' | 'create' | 'copycat'
+/** Where the installer stands before the project exists: the kind, then the import's or the creation's pages. */
+type Start = 'type' | 'source' | 'others' | 'prepared' | 'apps' | 'name'
 /** Each kind's first page after the kind. */
 const FIRST: Record<Kind, Start> = { import: 'source', create: 'name', copycat: 'apps' }
 
@@ -35,15 +35,15 @@ const FIRST: Record<Kind, Start> = { import: 'source', create: 'name', copycat: 
 function startSteps(kind: Kind | null, at: Start, go: Partial<Record<Start, () => void>>, prepared = false): InstallerStep[] {
   const ids: string[] =
     kind === 'create'
-      ? ['welcome', 'type', 'name', 'setup', 'end']
+      ? ['type', 'name', 'setup', 'end']
       : kind === 'copycat'
-        ? ['welcome', 'type', 'apps', 'name', 'end']
+        ? ['type', 'apps', 'name', 'end']
         : prepared
-        ? ['welcome', 'type', 'source', 'others', 'prepared', 'end']
-        : ['welcome', 'type', 'source', 'others', 'setup', 'end']
+        ? ['type', 'source', 'others', 'prepared', 'end']
+        : ['type', 'source', 'others', 'setup', 'end']
   const k = ids.indexOf(at)
   const label = (id: string): string =>
-    id === 'welcome' || id === 'setup' || id === 'end' ? t(`assistant.step.${id}`) : t(`tunnel.step.${id}` as 'tunnel.step.type')
+    id === 'setup' || id === 'end' ? t(`assistant.step.${id}`) : t(`tunnel.step.${id}` as 'tunnel.step.type')
   return ids.map((id, i) => {
     const look: StepLook = i < k ? 'done' : i === k ? 'current' : 'later'
     return { name: label(id), look, onGo: look === 'done' ? go[id as Start] : undefined }
@@ -51,8 +51,8 @@ function startSteps(kind: Kind | null, at: Start, go: Partial<Record<Start, () =
 }
 
 /**
- * The installer's pages before the project exists (Theo, 2026-10-26), one step a page as an OS's installer: the
- * welcome; the kind — 'Import a project' or 'Create a project', two cards —; to import, the repo on this Mac
+ * The installer's pages before the project exists (Theo, 2026-10-26), one step a page as an OS's installer: the kind —
+ * the scene of three cards, one click launching a path (Theo, 2026-11-18: the welcome went into it) —; to import, the repo on this Mac
  * (one, the primary), then the others it lives in (a front and an API…, optional), then: a repo already set up for
  * Jarvis (`.jarvis/`) gets its own page — add it as it is, make a pass again, or cancel —, any other goes on to the
  * reading; to create, the project's name and where its folder goes, then the interview. The project made, the same
@@ -66,8 +66,14 @@ export function SetupStart({
   /** the project made, and what comes next; a remake's discussion, with its first message (`@copycat` and the links) */
   onDone: (p: Project, then: 'setup' | 'revise' | 'project' | 'discussion', first?: string) => void
 }): React.JSX.Element {
-  const [page, setPage] = useState<Start>('welcome')
+  const [page, setPage] = useState<Start>('type')
+  // The scene's entrance plays once; coming back to it ('Previous'), it is simply there. A page reached from it arrives.
+  const [launched, setLaunched] = useState(false)
+  const [arriving, setArriving] = useState(false)
   const [kind, setKind] = useState<Kind | null>(null)
+  useEffect(() => {
+    if (page !== 'type' && kind && page !== FIRST[kind]) setArriving(false)
+  }, [page, kind])
   const [repos, setRepos] = useState<Repo[] | null>(null)
   const [chosen, setChosen] = useState<Chosen[]>([])
   const [prepared, setPrepared] = useState<string[] | null>(null)
@@ -130,71 +136,33 @@ export function SetupStart({
   }
   // Neutral until the kind is chosen; then 'New project' or 'Import a project'.
   const title = kind === 'create' ? t('assistant.title.new') : kind === 'import' ? t('assistant.title.import') : t('desktop.addProject')
-  const go: Partial<Record<Start, () => void>> = { welcome: () => setPage('welcome'), type: () => setPage('type'), source: () => setPage('source'), others: () => setPage('others'), apps: () => setPage('apps') }
+  const go: Partial<Record<Start, () => void>> = { type: () => setPage('type'), source: () => setPage('source'), others: () => setPage('others'), apps: () => setPage('apps') }
   const steps = startSteps(kind, page, go, page === 'prepared')
   // No column before the project exists (Theo, 2026-11-03: steps shown before the folder is even chosen felt odd):
   // these pages take the whole width; the workflow's column comes with the conversation.
   const column = false
 
-  if (page === 'welcome')
+  if (page === 'type')
     return (
-      <InstallerFrame title={title} steps={steps} column={column} hint={t('assistant.hint.welcome')} onEnter={() => setPage('type')} onEscape={onClose} buttons={<InstallerButtons onClose={onClose} onNext={() => setPage('type')} />}>
-        <div className="flex max-w-[60ch] flex-col gap-6 pt-2">
-          <JarvisMark size={56} />
-          <div className="flex flex-col gap-1.5">
-            <h2 className="heading-lg text-default">{t('assistant.welcome.title')}</h2>
-            <p className="text-sm text-muted">{t('assistant.welcome.lead')}</p>
-          </div>
-          {/* The three things I do, an icon each: the folder I read, the questions I ask, the foundation I write. */}
-          <ol className="flex flex-col gap-4 text-sm text-default">
-            {([['one', FolderOpen], ['two', Idea], ['three', Book]] as const).map(([k, Icon]) => (
-              <li key={k} className="flex items-start gap-3">
-                <span className="flex size-7 shrink-0 items-center justify-center rounded-control border border-normal bg-base-low">
-                  <Icon className="size-4 text-muted" aria-hidden />
-                </span>
-                <span className="pt-0.5">{t(`assistant.welcome.${k}`)}</span>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </InstallerFrame>
+      <KindScene
+        entrance={!launched}
+        onClose={onClose}
+        onLaunch={(k) => {
+          setKind(k)
+          setLaunched(true)
+          setArriving(true)
+          setPage(FIRST[k])
+        }}
+      />
     )
 
-  if (page === 'type') {
-    const next = (): void => {
-      if (kind) setPage(FIRST[kind])
-    }
-    return (
-      <InstallerFrame title={title} steps={steps} column={column} heading={t('tunnel.type.title')} lead={t('tunnel.type.lead')} onEnter={next} onEscape={onClose} buttons={<InstallerButtons onClose={onClose} onBack={() => setPage('welcome')} onNext={next} nextDisabled={!kind} />}>
-        <div role="radiogroup" className="grid grid-cols-3 gap-3">
-          {([['import', FolderOpen], ['create', Idea], ['copycat', Smartphone]] as const).map(([k, Icon]) => (
-            <Pressable
-              key={k}
-              role="radio"
-              aria-checked={kind === k}
-              onClick={() => setKind(k)}
-              onDoubleClick={() => (setKind(k), setPage(FIRST[k]))}
-              className={cn('flex min-h-45 flex-col gap-3 rounded-card border p-5 text-left transition-colors duration-120', kind === k ? 'border-active bg-surface-highest' : 'border-subtle hover:border-strong')}
-            >
-              <span className="flex items-center justify-between">
-                <span className="flex size-10 items-center justify-center rounded-control border border-normal bg-base-low">
-                  <Icon className="size-5 text-default" aria-hidden />
-                </span>
-                <CheckBox state={kind === k ? 'done' : 'todo'} />
-              </span>
-              <span className="heading-md text-default">{t(`tunnel.type.${k}`)}</span>
-              <span className="text-sm text-muted">{t(`tunnel.type.${k}Lead`)}</span>
-            </Pressable>
-          ))}
-        </div>
-      </InstallerFrame>
-    )
-  }
+  // The first page of a path comes in from the scene's card, once; the others as they always did.
+  const arrive = arriving ? 'kind-arrive' : undefined
 
   if (page === 'apps') {
     const next = (): void => void (appsReady(apps) && setPage('name'))
     return (
-      <InstallerFrame title={title} steps={steps} column={column} heading={t('tunnel.apps.title')} lead={t('tunnel.apps.lead')} onEnter={next} onEscape={onClose} buttons={<InstallerButtons onClose={onClose} onBack={() => setPage('type')} onNext={next} nextDisabled={!appsReady(apps)} />}>
+      <InstallerFrame title={title} steps={steps} column={column} className={arrive} heading={t('tunnel.apps.title')} lead={t('tunnel.apps.lead')} onEnter={next} onEscape={onClose} buttons={<InstallerButtons onClose={onClose} onBack={() => setPage('type')} onNext={next} nextDisabled={!appsReady(apps)} />}>
         <StoreApps apps={apps} onChange={setApps} onNext={next} />
       </InstallerFrame>
     )
@@ -202,7 +170,7 @@ export function SetupStart({
 
   if (page === 'name')
     return (
-      <InstallerFrame title={title} steps={steps} column={column} heading={t('tunnel.name.title')} lead={t(kind === 'copycat' ? 'tunnel.name.copycatLead' : 'tunnel.name.lead')} onEnter={() => void createHere()} onEscape={onClose} buttons={<InstallerButtons onClose={onClose} onBack={() => setPage(kind === 'copycat' ? 'apps' : 'type')} onNext={() => void createHere()} nextDisabled={!place?.empty || making} nextLabel={making ? t('assistant.making') : t('assistant.next')} />}>
+      <InstallerFrame title={title} steps={steps} column={column} className={arrive} heading={t('tunnel.name.title')} lead={t(kind === 'copycat' ? 'tunnel.name.copycatLead' : 'tunnel.name.lead')} onEnter={() => void createHere()} onEscape={onClose} buttons={<InstallerButtons onClose={onClose} onBack={() => setPage(kind === 'copycat' ? 'apps' : 'type')} onNext={() => void createHere()} nextDisabled={!place?.empty || making} nextLabel={making ? t('assistant.making') : t('assistant.next')} />}>
         <div className="flex max-w-[60ch] flex-col gap-3">
           {place && (
             <span className={cn('flex h-11 items-center gap-3 rounded-control border px-3', place.empty ? 'border-active bg-surface-highest' : 'border-danger')}>
@@ -274,6 +242,7 @@ export function SetupStart({
     <InstallerFrame
       title={title}
       steps={steps} column={column}
+      className={arrive}
       heading={t(primary ? 'tunnel.source.title' : 'tunnel.others.title')}
       lead={t(primary ? 'tunnel.source.lead' : 'tunnel.others.lead')}
       onEnter={next}

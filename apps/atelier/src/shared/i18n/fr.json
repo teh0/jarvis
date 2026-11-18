@@ -12,19 +12,10 @@
     },
     "tracker": "Ce que j’ai établi",
     "step": {
-      "welcome": "Bienvenue",
       "setup": "La mise en place",
       "end": "Terminé"
     },
-    "welcome": {
-      "title": "Bienvenue",
-      "lead": "Trois choses, dans l’ordre, et ton projet est prêt pour Jarvis.",
-      "one": "Je trouve le code du projet sur ton Mac et je lis son dossier pour comprendre ce qui existe déjà.",
-      "two": "Je te pose les questions que le code ne dit pas, étape par étape, avec ce que j’ai lu sous les yeux.",
-      "three": "J’écris la fondation du projet dans son dépôt (.jarvis/, AGENTS.md), sur une branche à part : rien ne part sans ton accord."
-    },
     "hint": {
-      "welcome": "Puis : importer ou créer",
       "reading": "Je lis le dossier"
     },
     "chosen": "Le code choisi",
@@ -1736,13 +1727,31 @@
     "step": { "type": "Type", "source": "Source", "others": "Autres dépôts", "prepared": "Projet déjà préparé", "apps": "Apps", "name": "Emplacement" },
     "type": {
       "title": "Que veux-tu faire ?",
-      "lead": "Jarvis peut prendre en main un projet qui existe déjà sur ton Mac, en créer un avec toi depuis zéro, ou refaire une app de l'App Store en mieux.",
+      "lead": "Trois chemins. Choisis-en un, je m’occupe du reste.",
       "import": "Importer un projet",
-      "importLead": "Un projet déjà commencé, dans un dossier de ton Mac. Je le lis, je te dis ce que j'en comprends, puis on fait l'entretien.",
+      "importLead": "Un projet déjà commencé, dans un dossier de ton Mac.",
       "create": "Créer un projet",
-      "createLead": "Un projet neuf. On en parle ensemble, et je pose la première pierre : le dossier, la stack, le squelette.",
+      "createLead": "Une idée, une page blanche : on part de zéro.",
       "copycat": "Refaire une app",
-      "copycatLead": "Une ou plusieurs apps existantes, par leurs liens App Store. Je les parcours sur ton iPhone, je trouve ce qu'on peut faire mieux, et je construis la nôtre."
+      "copycatLead": "Une app de l’App Store, refaite en mieux.",
+      "steps": {
+        "import": {
+          "one": "Tu montres le dossier du projet",
+          "two": "Je lis son code, je te dis ce que j’y vois",
+          "three": "On complète ce que le code ne dit pas"
+        },
+        "create": {
+          "one": "Tu choisis un dossier vide",
+          "two": "On parle de l’idée et des écrans",
+          "three": "Je pose la première pierre"
+        },
+        "copycat": {
+          "one": "Tu colles les liens App Store",
+          "two": "Je parcours les apps sur ton iPhone",
+          "three": "Je construis la nôtre, en mieux"
+        }
+      },
+      "keys": { "move": "choisir", "launch": "lancer" }
     },
     "apps": {
       "title": "Quelles apps refaire ?",
