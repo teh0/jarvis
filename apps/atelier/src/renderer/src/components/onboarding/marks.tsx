@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { cn } from 'cn'
 import { t } from '../../../../shared/i18n'
 import { StateDot } from '@/components/ui/state-dot'
@@ -69,6 +70,9 @@ export type CardState = 'checking' | 'on' | 'off'
  * An account, as a living card of the scene (its light under the pointer, its rim, its tilt): its picture, its name, a
  * grey line, and where it stands at its right. Each time what it shows changes (`face`) — the answer coming in, the
  * sign-in going through — its face turns over to the new one, as a card flipped. What to do waits under a rule.
+ * On a work page (the settings): `flat`, its light and rim without tilt nor lift; `calm`, the face it opens on is just
+ * there — only an answer coming later turns it over, the check still drawing itself; `actions` before its state, which keeps the card's right edge;
+ * `flush`, what is under the rule laid as rows, edge to edge.
  */
 export function AccountCard({
   face,
@@ -78,8 +82,12 @@ export function AccountCard({
   state,
   status,
   aside,
+  actions,
   children,
   index = 0,
+  flat = false,
+  calm = false,
+  flush = false,
 }: {
   /** what the card shows, as a key: a change turns the card over */
   face: string
@@ -91,21 +99,29 @@ export function AccountCard({
   status?: string
   /** in the state's place, what the card holds at its right: a switch */
   aside?: React.ReactNode
+  /** beside its state: what one does with the account ('Use', 'Reconnect') */
+  actions?: React.ReactNode
   children?: React.ReactNode
   index?: number
+  flat?: boolean
+  calm?: boolean
+  flush?: boolean
 }): React.JSX.Element {
   const light = useCardLight<HTMLDivElement>()
+  const first = useRef(face)
+  const turn = !calm || face !== first.current
   // Its rise on the slot, its tilt on the card: two transforms that never fight.
   return (
     <div className="scene-rise" style={{ '--i': index } as React.CSSProperties}>
-    <div ref={light.face} onPointerMove={light.onPointerMove} onPointerLeave={light.onPointerLeave} className="scene-card onboarding-card" data-state={state}>
+    <div ref={light.face} onPointerMove={light.onPointerMove} onPointerLeave={light.onPointerLeave} className="scene-card onboarding-card" data-state={state} data-flat={flat || undefined}>
       <CardLight />
-      <div key={face} className="onboarding-flip flex min-h-18 items-center gap-4 px-5 py-4">
+      <div key={face} className={cn('onboarding-face relative flex min-h-18 items-center gap-4 px-5 py-4', turn && 'onboarding-flip')}>
         <span className="flex size-10 shrink-0 items-center justify-center [&>img]:h-6 [&>svg]:h-6 [&>svg]:w-auto">{before}</span>
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="truncate text-md font-medium text-strong">{name}</span>
           {detail && <span className="truncate text-xs text-muted">{detail}</span>}
         </span>
+        {actions && <span className="flex shrink-0 items-center gap-2">{actions}</span>}
         {aside ?? (state === 'on' ? (
           <span className="flex shrink-0 items-center gap-2 text-sm text-default">
             {status ?? t('gitHubAccount.connected')}
@@ -115,7 +131,9 @@ export function AccountCard({
           <OnboardingStatus state={state === 'checking' ? 'checking' : 'waiting'} label={status} />
         ))}
       </div>
-      {children && <div className="relative flex flex-col items-start gap-2 border-t border-subtle px-5 py-4">{children}</div>}
+      {children && (
+        <div className={cn('relative flex flex-col border-t border-subtle', flush ? 'divide-y divide-subtle [&>[data-slot=row]]:rounded-none' : 'items-start gap-2 px-5 py-4')}>{children}</div>
+      )}
     </div>
     </div>
   )
