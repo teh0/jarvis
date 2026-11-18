@@ -262,6 +262,11 @@ l'icône d'état. Une icône complète un mot, elle ne le remplace pas (Primer [
 dans la barre, joindre et le Wizz dans la zone de saisie, un onglet texte, une entrée de colonne, la sorte d'une
 ligne (une clé pour un secret, un livre pour une décision).
 
+**Une autre exception, voulue** : **l'icône d'un fichier ou d'un dossier dans un arbre** est en couleur, celle du
+Material Icon Theme de VS Code (Theo, 2026-11-18 : « plus d'icônes de dossier ou de fichier en fonction de
+l'extension ») — le seul endroit où la couleur aide à s'y retrouver (« L'arbre des fichiers »). Elles ne servent
+nulle part ailleurs.
+
 **Interdits** : les emojis dans l'interface (VS Code, Primer [14][28]), les étincelles et `Sparkles`, les
 dégradés, tout ce qui signale « IA » plutôt qu'un état [8].
 
@@ -590,6 +595,35 @@ strict (l'arbre des projets, Aperçu · Missions · Discussions · Design, Outil
 
 Rien ne joue au premier affichage (la barre n'est vivante qu'à partir de sa deuxième image, `data-live`). Sous
 `prefers-reduced-motion`, tout est là, immobile.
+
+## L'arbre des fichiers
+
+`project/files.tsx` (l'`Explorer`), `fileTree.tsx` et `fileTree.css` (ses lignes), `filePeek.tsx` (l'aperçu au survol) ;
+les icônes dans `ui/file-icons.tsx`, leur choix dans `ui/file-icon-names.ts` (testé). L'arbre d'un dossier, d'une mise
+en place, des Modifs (Theo, 2026-11-18 : « le rendre plus beau ») : le vocabulaire de la barre, et la couleur aux icônes.
+
+- **Une icône par sorte de fichier**, celles du Material Icon Theme (MIT, sa licence à côté : `assets/file-icons/`),
+  un jeu choisi et non le paquet entier : le nom entier d'abord (`package.json`, `Podfile`, `pubspec.yaml`), puis
+  l'extension la plus longue (`d.ts` avant `ts`) ; un nom inconnu, le fichier simple. **Adoucies** au repos (un peu
+  moins saturées et opaques, une règle CSS), en pleine couleur sur la ligne survolée ou choisie.
+- **Des dossiers qui disent quelque chose** : ouverts ou fermés, une icône à eux pour les noms courants (`src`, `lib`,
+  `assets`/`Resources`/`res`, `test`, `docs`, `ios`, `android`, `components`, `screens`, `.github`, `node_modules`,
+  `build`/`dist`…) et pour un paquet d'Xcode ; `.jarvis` porte ma marque. Une chaîne lue d'une ligne
+  (`.github/workflows`) prend l'icône du plus profond de ses noms qui en a une.
+- **Des guides** : un filet de 1 px par niveau sous le chevron du dossier, un cran plus clair sur la branche de la
+  ligne survolée ou choisie.
+- **Le mouvement** : un dossier se déplie en douceur, sa hauteur depuis rien (220 ms, comme la barre ; un dossier de
+  plus de 120 lignes s'ouvre d'un coup), le chevron tourne, le survol éclaire doucement, la sélection glisse sur la
+  plaque commune (`SelectionPlate`). Le fichier qui vient d'être écrit s'éclaire un moment puis s'éteint. Rien au
+  premier affichage, rien au repos ; immobile sous `prefers-reduced-motion`.
+- **Git en points nets**, au bout de la ligne : vert nouveau, ambre modifié, rouge supprimé (les jetons d'état), le mot
+  au survol et pour un lecteur d'écran ; le nom dans la même encre (supprimé : barré, gris). Un dossier qui contient
+  un changement porte un petit point gris, discret. Ignoré par git : aucun point, le nom en olive grisé. L'ambre
+  dit ici « modifié », comme dans tout éditeur : c'est l'exception de l'arbre, pas un « t'attend ».
+- Les mots de la session à côté d'un dossier (« la fondation », « l'app iOS ») en encre pâle ; un nom trop long se
+  coupe par « … », jamais il n'élargit le volet.
+- **Des milliers de lignes** restent fluides : une image par icône, aucun effet propre à chaque ligne, l'aperçu au
+  survol monté seulement sur la ligne sous le pointeur.
 
 ## La conversation
 

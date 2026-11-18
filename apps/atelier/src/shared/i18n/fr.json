@@ -277,6 +277,10 @@
     "emptyFolder": "vide",
     "emptyFile": "Fichier vide",
     "ignored": "Ignoré par git",
+    "new": "Nouveau",
+    "modified": "Modifié",
+    "deleted": "Supprimé",
+    "changedInside": "Des fichiers ont changé dedans",
     "more_one": "… et 1 autre",
     "more_other": "… et {{count}} autres"
   },

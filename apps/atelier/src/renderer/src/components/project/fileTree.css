@@ -1,0 +1,36 @@
+/* A project's tree of files (files.tsx, fileTree.tsx), in the sidebar's vocabulary: a row softly lit under the pointer,
+   the selection's plate sliding to the file chosen, a folder unfolding from nothing, a thin guide per level. Nothing on
+   its first paint (`data-live`), nothing at rest, still under reduced motion; no effect of its own on each of thousands
+   of rows. */
+
+/* The rows inset a little from the panel's sides, rounded as the plate that slides under them. */
+.tree { padding-inline: 6px; }
+.tree-row { border-radius: var(--radius-control); transition: background-color 0.16s ease-out; }
+.tree-row:hover { background-color: var(--interactive-hover); }
+
+/* The file just written, lit a moment then let go. */
+@keyframes tree-fresh { from, 60% { background-color: color-mix(in oklab, var(--accent) 15%, transparent); } }
+.tree-row[data-fresh] { animation: tree-fresh 6s ease-out; }
+
+/* A folder's content: its height grows from nothing as it fades in (the sidebar's unfold); one column that may shrink
+   below its content, so a long name is cut by its row and never widens the panel. A big folder opens at once. */
+@keyframes tree-unfold { from { grid-template-rows: 0fr; opacity: 0; } }
+@keyframes tree-unfold-clip { from, to { overflow: hidden; } }
+.tree-unfold { display: grid; grid-template-rows: 1fr; grid-template-columns: minmax(0, 1fr); }
+.tree-unfold > * { min-height: 0; min-width: 0; }
+.tree[data-live] .tree-unfold:not([data-big]) { animation: tree-unfold 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.tree[data-live] .tree-unfold:not([data-big]) > * { animation: tree-unfold-clip 0.22s; }
+
+/* The guide of a level: one thin line under the chevron of the folder it belongs to, a little brighter on the branch of
+   the row under the pointer or chosen. */
+.tree-children { position: relative; }
+.tree-children::before {
+  content: ''; position: absolute; top: 0; bottom: 0; left: var(--guide); width: 1px; pointer-events: none;
+  background-color: var(--border-muted); transition: background-color 0.16s ease-out;
+}
+.tree-children:has(> .tree-row:is(:hover, [aria-current='true']), > .tree-folder > .tree-row:hover)::before { background-color: var(--border-strong); }
+
+@media (prefers-reduced-motion: reduce) {
+  .tree[data-live] :is(.tree-unfold, .tree-unfold > *) { animation: none; }
+  .tree-row[data-fresh] { animation: none; background-color: color-mix(in oklab, var(--accent) 15%, transparent); }
+}

@@ -6,7 +6,7 @@ import type { ProjectSketch } from '../../../../shared/sketch'
 import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import { X } from '@/components/ui/icons'
-import { FileReader } from '@/components/project/files'
+import { FileReader } from '@/components/project/fileReader'
 import { SetupExplorer } from '@/components/setup/explorer'
 
 /**

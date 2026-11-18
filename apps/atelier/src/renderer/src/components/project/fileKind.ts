@@ -1,9 +1,6 @@
-import { Code, FileText, ImageIcon, KeyRound, Settings, Terminal } from '@/components/ui/icons'
-
 /**
- * What a file is, read from its name, for its icon in the explorer (Theo, 2026-11-03: « tout tristounet »): code,
- * text, settings and data, a script, an image, a secret — each its icon, in a quiet ink of its own, so code, docs
- * and configuration tell apart at a glance. Any name not listed is text.
+ * What a file is, read from its name: code, text, settings and data, a script, an image, a secret. The explorer keeps a
+ * secret's and an image's lines from its peek (its icons: components/ui/file-icon-names.ts). Any name not listed is text.
  */
 export type FileKind = 'code' | 'text' | 'data' | 'script' | 'image' | 'secret'
 
@@ -23,16 +20,6 @@ export function fileKind(name: string): FileKind {
   const ext = name.includes('.') ? name.split('.').pop()!.toLowerCase() : ''
   return BY_EXTENSION[ext] ?? 'text'
 }
-
-export const KIND_ICON = { code: Code, text: FileText, data: Settings, script: Terminal, image: ImageIcon, secret: KeyRound } as const
-export const KIND_TEXT = {
-  code: 'text-accent-text/80',
-  text: 'text-faint',
-  data: 'text-warning-text/70',
-  script: 'text-success-text/70',
-  image: 'text-success-text/70',
-  secret: 'text-danger-text/70',
-} as const
 
 /** A folder that is one thing to its tools (`Ritmo.xcodeproj`, `Assets.xcassets`): a name with an extension. */
 export const isBundle = (name: string): boolean => /\.[a-z]+$/i.test(name) && !name.startsWith('.')
