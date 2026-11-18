@@ -5,12 +5,16 @@ import type { LoginProblem } from '../../../../shared/claudeAccount'
 import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { StateLabel } from '@/components/ui/state'
-import { RowGroup, SettingsRow } from '@/components/settings/section'
+import { AccountSquare, RowGroup } from '@/components/settings/section'
 import { nameOf, type PlanWindow } from '../../lib/plan'
-import { AccountSquare } from '@/components/settings/section'
 import { Login, Plus } from '@/components/ui/icons'
 import { EmptyState } from '@/components/ui/empty-state'
+import { AccountCard } from '@/components/onboarding/marks'
+import ServiceMark from '@/components/project/serviceMark'
+
+const CLAUDE = <ServiceMark icon="siClaude" size={24} />
+/** A gesture kept out of the way on a signed-in card: it comes under the pointer, or the keyboard's focus. */
+const QUIET = 'opacity-0 transition-opacity duration-200 group-hover/account:opacity-100 focus-visible:opacity-100'
 
 /**
  * The Claude accounts of this Mac (main/claudeAccounts.ts), as every screen that shows them reads them: each with its
@@ -110,58 +114,70 @@ function detailOf(x: ClaudeAccountView): React.ReactNode {
 }
 
 /**
- * Settings › Accounts › Claude: the accounts in the Control Panel's frame, as GitHub's and Figma's beside it — each a
- * row (its email, its plan and windows, the one in use ticked), 'Use' to move onto another, 'Forget' to drop
- * it; 'Add an account' logs one in through the browser; 'Reconnect', on every row (the Mac's own too), logs it back in
- * where it is (Theo, 2026-11-02, 2026-11-09). A row whose token is another account than it should be, or the same as
- * another row's, says so, with what to check in the browser first (main/claudeIdentity.ts).
+ * Settings › Accounts › Claude: each account a living card, as the welcome's (`AccountCard`, laid flat) — its email, its
+ * plan and windows, « Utilisé » and its check on the one in use, « Connecté » on the others with 'Use' to move onto one;
+ * logged out or refused, its amber word and 'Reconnect'. 'Reconnect' and 'Forget' on a signed-in card come under the
+ * pointer or the keyboard (Theo, 2026-11-02, 2026-11-09). A card whose token is another account than it should be, or
+ * the same as another card's, says so, with what to check in the browser first (main/claudeIdentity.ts). 'Add an
+ * account' logs one in through the browser.
  */
 export default function ClaudeAccounts(): React.JSX.Element {
   const a = useClaudeAccounts(true)
   return (
     <div className="flex flex-col gap-3">
-      <RowGroup>
-        {a.list === null && <EmptyState inline>{t('settings.reading')}</EmptyState>}
-        {a.list?.length === 0 && <EmptyState inline>{t('claudeAccounts.none')}</EmptyState>}
-        {a.list?.map((x) => (
-          <SettingsRow
-            key={x.slug || 'mac'}
-            before={<AccountSquare name={x.email || '?'} />}
-            label={x.email || t('footer.accounts.unknown')}
-            description={detailOf(x)}
-          >
-            {!x.loggedIn || a.lost === x.slug ? (
-              <>
-                <StateLabel state="waitingOnYou" label={t(x.loggedIn ? 'claudeAccounts.refused' : 'footer.accounts.loggedOut')} />
-                <Button variant="secondary" size="sm" disabled={a.adding} onClick={() => a.reconnect(x.slug)}>
-                  <Login />
-                  {t('claudeAccounts.reconnect')}
-                </Button>
-              </>
-            ) : (
-              <>
-                {x.active ? (
-                  <StateLabel state="done" label={t('claudeAccounts.inUse')} />
+      {a.list === null && (
+        <AccountCard flat calm face="checking" before={CLAUDE} name="Claude" detail={t('settings.reading')} state="checking" />
+      )}
+      {a.list?.map((x) => {
+        const on = x.loggedIn && a.lost !== x.slug
+        const forget = x.slug && (
+          <Button variant="ghost" size="sm" className={cn(on && QUIET)} onClick={() => a.remove(x.slug)}>
+            {t('claudeAccounts.forget')}
+          </Button>
+        )
+        return (
+          <div key={x.slug || 'mac'} className="group/account">
+            <AccountCard
+              flat
+              calm
+              face={`${on}:${x.active}`}
+              before={<AccountSquare name={x.email || '?'} className="size-10 text-md" />}
+              name={x.email || t('footer.accounts.unknown')}
+              detail={detailOf(x)}
+              state={on ? 'on' : 'off'}
+              status={on ? (x.active ? t('claudeAccounts.inUse') : undefined) : t(x.loggedIn ? 'claudeAccounts.refused' : 'footer.accounts.loggedOut')}
+              actions={
+                on ? (
+                  <>
+                    <Button variant="ghost" size="sm" className={QUIET} disabled={a.adding} onClick={() => a.reconnect(x.slug)}>
+                      {t('claudeAccounts.reconnect')}
+                    </Button>
+                    {forget}
+                    {!x.active && (
+                      <Button variant="secondary" size="sm" onClick={() => a.use(x.slug)}>
+                        <Login />
+                        {t('claudeAccounts.use')}
+                      </Button>
+                    )}
+                  </>
                 ) : (
-                  <Button variant="secondary" size="sm" onClick={() => a.use(x.slug)}>
-                    <Login />
-                    {t('claudeAccounts.use')}
-                  </Button>
-                )}
-                <Button variant="ghost" size="sm" disabled={a.adding} onClick={() => a.reconnect(x.slug)}>
-                  {t('claudeAccounts.reconnect')}
-                </Button>
-              </>
-            )}
-            {x.slug && (
-              <Button variant="ghost" size="sm" onClick={() => a.remove(x.slug)}>
-                {t('claudeAccounts.forget')}
-              </Button>
-            )}
-          </SettingsRow>
-        ))}
+                  <>
+                    {forget}
+                    <Button variant="secondary" size="sm" disabled={a.adding} onClick={() => a.reconnect(x.slug)}>
+                      <Login />
+                      {t('claudeAccounts.reconnect')}
+                    </Button>
+                  </>
+                )
+              }
+            />
+          </div>
+        )
+      })}
+      <RowGroup>
+        {a.list?.length === 0 && <EmptyState inline>{t('claudeAccounts.none')}</EmptyState>}
         {a.adding ? (
-          <LoginWaiting login={a} className="mt-3 px-3" />
+          <LoginWaiting login={a} className="settings-open px-3 py-3" />
         ) : (
           <EmptyState inline
             action={

@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { RowGroup, SettingsRow, SettingsSection } from '@/components/settings/section'
 import { StateIcon } from '@/components/ui/state'
-import { Checkbox } from '@/components/ui/checkbox'
+import { Switch } from '@/components/ui/switch'
 import type { TelegramStatus } from '../../../../shared/telegram'
 import { Count } from '@/components/ui/pill'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -54,7 +54,7 @@ export function PhoneSection(): React.JSX.Element {
           </SettingsRow>
           {(!s.hasToken || changing) && (
             <form
-              className="mt-3 flex flex-col gap-2 px-3"
+              className="settings-open flex flex-col gap-2 p-3"
               onSubmit={(e) => {
                 e.preventDefault()
                 if (token.trim() && !busy) save()
@@ -78,11 +78,11 @@ export function PhoneSection(): React.JSX.Element {
             </form>
           )}
           <SettingsRow label={t('settings.phone.on')} description={t('settings.phone.onHelp')}>
-            <Checkbox
+            <Switch
               checked={s.on}
               disabled={!s.hasToken}
               aria-label={t('settings.phone.on')}
-              onCheckedChange={(v) => void window.atelier.telegram.setOn(v === true).then(() => window.atelier.telegram.status().then(setS))}
+              onCheckedChange={(v) => void window.atelier.telegram.setOn(v).then(() => window.atelier.telegram.status().then(setS))}
             />
           </SettingsRow>
           <SettingsRow
@@ -102,7 +102,7 @@ export function PhoneSection(): React.JSX.Element {
             )}
           </SettingsRow>
           {!s.paired && s.hasToken && s.on && s.code && (
-            <div className="mt-3 flex items-center gap-3 px-3">
+            <div className="settings-open flex items-center gap-3 p-3">
               <Input readOnly value={command} aria-label={t('settings.phone.codeHelp')} onFocus={(e) => e.target.select()} className="h-9 min-w-0 flex-1 font-mono text-xs tracking-wider" />
               <Button variant="secondary" size="sm" onClick={() => window.atelier.copyToClipboard(command)}>
                 {t('settings.phone.copy')}

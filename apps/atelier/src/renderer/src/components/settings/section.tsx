@@ -45,7 +45,7 @@ export function SettingsSection({
         <header className="flex flex-col gap-1.5">
           {(title !== page || action) && (
             <span className="flex min-h-7 items-center gap-3">
-              {title !== page && <h2 className="min-w-0 flex-1 heading-lg text-default">{title}</h2>}
+              {title !== page && <h2 className="min-w-0 flex-1 heading-lg text-strong">{title}</h2>}
               {action}
             </span>
           )}
@@ -58,7 +58,7 @@ export function SettingsSection({
     <section id={id && `settings-${id}`} className={cn('mb-8 flex flex-col gap-3 last:mb-0', className)}>
       <header className="flex flex-col gap-1">
         <span className="flex min-h-7 items-center gap-3">
-          <h2 className="min-w-0 flex-1 heading-md text-default">{title}</h2>
+          <h2 className="min-w-0 flex-1 heading-md text-strong">{title}</h2>
           {action}
         </span>
         {lead && <p className="max-w-[70ch] text-xs text-muted">{lead}</p>}
@@ -68,9 +68,21 @@ export function SettingsSection({
   )
 }
 
-/** The rows of a section in one frame, as on 2026-10-22: a 1 px rule round them, a fine rule between two. */
+/**
+ * The rows of a section in one frame, as the scenes' panels (the welcome's tools): the card's corner and its 1 px rule,
+ * a fine rule between two rows, its rule a step brighter under the pointer; a row inside is square, lit edge to edge.
+ */
 export function RowGroup({ children, className }: { children: React.ReactNode; className?: string }): React.JSX.Element {
-  return <div className={cn('flex flex-col divide-y divide-subtle overflow-hidden rounded-card border border-subtle', className)}>{children}</div>
+  return (
+    <div
+      className={cn(
+        'flex flex-col divide-y divide-subtle overflow-hidden rounded-card border border-subtle bg-base-low transition-colors duration-200 hover:border-normal [&>[data-slot=row]]:rounded-none',
+        className,
+      )}
+    >
+      {children}
+    </div>
+  )
 }
 
 /**

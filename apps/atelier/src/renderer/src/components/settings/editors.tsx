@@ -1,6 +1,7 @@
 // The settings' section 'Editors': the editor files open in.
 import { useEffect, useState } from 'react'
-import { Check, Code } from '@/components/ui/icons'
+import { Code } from '@/components/ui/icons'
+import { OnboardingTick } from '@/components/onboarding/marks'
 import { setDefaultEditor, useEditors } from '@/lib/editors'
 import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'
@@ -34,7 +35,7 @@ export function EditorsSection(): React.JSX.Element {
           >
             {e.id === defaultEditor?.id ? (
               <span className="flex h-8 items-center gap-1.5 px-2 text-sm text-muted">
-                <Check className="size-4" aria-hidden />
+                <OnboardingTick className="size-4" />
                 {t('settings.editors.default')}
               </span>
             ) : (

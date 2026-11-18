@@ -785,7 +785,6 @@
     "checking": "Vérification de GitHub…",
     "cli": "GitHub CLI",
     "install": "Installe-le avec « brew install gh », puis relis le disque.",
-    "connectedAs": "Connecté en",
     "noAccount": "Aucun compte connecté",
     "tokenIn": "Jeton dans {{storage}}. Tout agent qui lance gh hérite de ce compte.",
     "keyring": "le trousseau macOS",

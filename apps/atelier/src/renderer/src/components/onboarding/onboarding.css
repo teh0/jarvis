@@ -57,12 +57,12 @@
 .onboarding-flip { position: relative; transform-origin: 50% 0; animation: onboarding-flip 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
 .onboarding-card[data-state='on'] { border-color: var(--border-normal); }
 @keyframes onboarding-sweep { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
-.onboarding-card[data-state='checking'] .onboarding-flip::after,
+.onboarding-card[data-state='checking'] .onboarding-face::after,
 .onboarding-tool::after {
   content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0;
   background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--text-strong) 6%, transparent) 50%, transparent);
 }
-.onboarding-card[data-state='checking'] .onboarding-flip::after { opacity: 1; animation: onboarding-sweep 1.4s ease-in-out infinite; }
+.onboarding-card[data-state='checking'] .onboarding-face::after { opacity: 1; animation: onboarding-sweep 1.4s ease-in-out infinite; }
 
 /* ── The tools (tools.tsx) ────────────────────────────────────────────────
    One panel, a row each: dim while I look, a light passing; found, each lights up in its turn (`--i`) and a light passes
@@ -88,7 +88,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .onboarding-link-dots, .onboarding-link[data-on] .onboarding-link-fill, .onboarding-flip, .onboarding-rise, .onboarding-leaving, .onboarding-closing, .onboarding-repo { animation: none; }
-  .onboarding-tool[data-state]::after, .onboarding-card[data-state] .onboarding-flip::after { animation: none; display: none; }
+  .onboarding-tool[data-state]::after, .onboarding-card[data-state] .onboarding-face::after { animation: none; display: none; }
   .onboarding-tool, .onboarding-tool-mark, .onboarding-press { transition: none; }
   .onboarding-tick path { animation: none; stroke-dashoffset: 0; }
   .onboarding-press:active:not(:disabled) { transform: none; }

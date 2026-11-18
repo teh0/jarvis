@@ -64,33 +64,39 @@ function Tabs<T extends string>({
   )
 }
 
+/** Where a glide finds the chosen item, the items it watches, and whether the plate also follows them down a column. */
+type GlideAt = { chosen?: string; items?: string; column?: boolean }
+
 /**
  * The sliding plate of `glide` tabs: set under the chosen tab — at once the first time, then sliding (tabs.css) — and
- * again when a tab's width changes (a count that grows).
+ * again when a tab's width changes (a count that grows). `column`: the plate of a column's entries (the settings'),
+ * taking the chosen one's height and sliding up or down to it; its owner draws it (`tabs-plate` `data-axis="column"`).
  */
-function useGlide(on: boolean, value: string | null): { bar: React.RefObject<HTMLDivElement | null>; plate: React.RefObject<HTMLSpanElement | null> } {
-  const bar = useRef<HTMLDivElement>(null)
+function useGlide<T extends HTMLElement = HTMLDivElement>(on: boolean, value: string | null, at: GlideAt = {}): { bar: React.RefObject<T | null>; plate: React.RefObject<HTMLSpanElement | null> } {
+  const { chosen: pick = '[aria-selected="true"], [aria-checked="true"]', items = "[role=tab], [role=radio]", column = false } = at
+  const bar = useRef<T>(null)
   const plate = useRef<HTMLSpanElement>(null)
   useLayoutEffect(() => {
     const box = bar.current
     const el = plate.current
     if (!on || !box || !el) return
     const place = (): void => {
-      const chosen = box.querySelector<HTMLElement>('[aria-selected="true"], [aria-checked="true"]')
+      const chosen = box.querySelector<HTMLElement>(pick)
       el.style.opacity = chosen ? "1" : "0"
       if (!chosen) return
       el.style.width = `${chosen.offsetWidth}px`
-      el.style.transform = `translateX(${chosen.offsetLeft}px)`
+      if (column) el.style.height = `${chosen.offsetHeight}px`
+      el.style.transform = column ? `translate(${chosen.offsetLeft}px, ${chosen.offsetTop}px)` : `translateX(${chosen.offsetLeft}px)`
     }
     place()
     // Placed: from now on it slides.
     requestAnimationFrame(() => el.setAttribute("data-ready", ""))
     if (typeof ResizeObserver === "undefined") return
     const watch = new ResizeObserver(place)
-    box.querySelectorAll("[role=tab], [role=radio]").forEach((t) => watch.observe(t))
+    box.querySelectorAll(items).forEach((t) => watch.observe(t))
     return () => watch.disconnect()
-  }, [on, value])
+  }, [on, value, pick, items, column])
   return { bar, plate }
 }
 
-export { Tabs }
+export { Tabs, useGlide }
