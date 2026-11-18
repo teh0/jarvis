@@ -199,6 +199,7 @@ celle de Discord (2026-10-28), est dans `index.css` ; le garde-fou compte toute 
 | `text-md` | 15 / 22 | ce qu'on lit longtemps : les messages d'une conversation, un nom d'auteur |
 | `text-lg` | 18 / 24 | un grand chiffre en mots |
 | `heading-sm` · `-md` · `-lg` · `-xl` | 14/18 · 16/20 · 18/24 · 22/28, à 600 | un titre : section, dialogue ou question, page |
+| `heading-2xl` | 30/36, à 600 | le titre qui ouvre une scène : l'ajout d'un projet, seul |
 
 Les titres sont à 600 (500 en Martian Mono) ; le texte à 400 ; 500 aussi pour un nom, ce qui se clique, une étiquette. Le gras
 pour un titre, jamais dans une phrase pour attirer l'œil. Pas de phrase d'accroche sous un titre [2] : une amorce
@@ -669,8 +670,23 @@ mesure : 1 200 px au plus, alignée à gauche, ses actions près de son titre.
 envisager plus d'étapes »), dans la peau du bureau. Une fenêtre de 880 × 600 :
 
 **Étape par étape, trois chemins** (Theo, 2026-10-26 : « reprendre les codes de l'installation d'une app sur un OS ») :
-d'abord **Bienvenue**, puis **Type** — deux grandes cartes, « Importer un projet » (un dossier du Mac) ou « Créer un
-projet », une case à cocher en haut à droite de la choisie. **Importer** : **Source** (le dépôt principal, une liste
+d'abord **la scène** (`kindScene.tsx`, `kindCard.tsx`, `kindArt.tsx`, `kindScene.css` ; Theo, 2026-11-18 : « très
+moche », « vraiment attractive et plus sensationnelle »), une page au lieu de Bienvenue puis Type. **L'entrée**, en
+moins d'une seconde : la mascotte au centre (64 px) apparaît, ses yeux glissent vers toi, puis suivent le pointeur ; le
+titre « Que veux-tu faire ? » s'écrit lettre à lettre (`heading-2xl`, 30/36, le seul) ; une amorce d'une ligne ; les trois
+cartes montent l'une après l'autre (80 ms d'écart). Derrière, une trame de points pâles éclairée d'en haut. **Trois
+cartes** — « Importer un projet », « Créer un projet », « Refaire une app » — chacune avec son dessin animé, en code, aux
+encres de l'app, une seule touche d'accent : **Importer**, un dossier où une feuille de code défile, chaque ligne
+s'allume en passant la bande où je lis, puis reste lue — au survol le dossier s'ouvre et la feuille monte ; **Créer**,
+une page blanche sur une trame de points où un pointeur pose le squelette d'une app bloc par bloc ; **Refaire**, un
+iPhone dont les écrans défilent, puis une version plus nette glisse par-dessus. Au repos ils tournent lentement (×0,35)
+et un peu éteints ; sous le pointeur ou le focus du clavier, à pleine vitesse, et les trois étapes du chemin (01 02 03)
+prennent la place de l'amorce. Sous le pointeur aussi : une lumière qui le suit dans la carte, son filet éclairé près de
+lui, une inclinaison de 5° au plus ; une grande lumière pâle suit le pointeur sous les cartes. **Un clic lance le
+chemin** — ni case ni « Suivant » — : la carte grandit jusqu'à remplir la page, et la première page du chemin en sort.
+← → (et ↑ ↓) passent d'une carte à l'autre, ↩ lance, Échap annule ; au pied, ces touches à gauche, « Annuler » à droite.
+Transformations et opacité seulement ; un dessin hors de l'écran ou une fenêtre cachée s'arrêtent ; si le Mac demande
+moins de mouvement, rien ne bouge et chaque dessin montre son moment parlant. **Importer** : **Source** (le dépôt principal, une liste
 des dépôts du Mac et « Parcourir… »), **Autres dépôts** (facultatif : un front et une API…, « Rendre principal »),
 puis Jarvis regarde le dossier : **déjà préparé** (`.jarvis/` présent) — une page « Ce projet est déjà préparé pour
 Jarvis » qui liste ce qu'il a trouvé en cases cochées, et trois sorties : « L'ajouter tel quel » (plein, ouvre le
@@ -693,8 +709,8 @@ côté de « Fermer ».
 Tout fini et rien n'attend : la fin, comme avant. La fenêtre s'ouvre en 1 240 × 780. Le titre reste « Ajouter un projet » tant que le type n'est pas choisi.
 
 - **sa tête** — « Nouveau projet » ou « Importer un projet », un seul fait en mono à droite, « étape 3 / 8 » ;
-- **une colonne** de 220 px où chaque étape est un mot numéroté en mono (01 Bienvenue, 02 Le code, 03 Analyse du
-  dossier, 04 Ce que j'ai compris, un chapitre par étape, Terminé) sur des lignes de 36 px, le numéro sur une
+- **une colonne** de 220 px où chaque étape est un mot numéroté en mono (01 Le code, 02 Analyse du
+  dossier, 03 Ce que j'ai compris, un chapitre par étape, Terminé) sur des lignes de 36 px, le numéro sur une
   touche : l'étape en cours sur la surface levée en encre forte à 500, les faites en gris avec une coche verte à
   la place du numéro (un clic y revient), les suivantes pâles, **un point ambre sur le chapitre où une question
   attend** ;
@@ -707,8 +723,7 @@ Tout fini et rien n'attend : la fin, comme avant. La fenêtre s'ouvre en 1 240 �
   droite « Fermer », « Précédent » au verre, « Suivant » le seul bouton plein, son ↩ sur une touche. ↩ hors d'un
   champ avance, Échap ferme.
 
-Bienvenue : la marque à 56 px, un titre en `text-display`, une amorce, trois lignes illustrées (le dossier,
-l'ampoule, le livre) sur des cases de 28 px. Terminé : une coche de 48 px sur le fond vert, « Le projet est
+Terminé : une coche de 48 px sur le fond vert, « Le projet est
 prêt », ce qui est écrit coché en vert, ce qui reste à compléter, « Ouvrir le projet » plein.
 
 ## Les réglages
