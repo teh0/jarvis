@@ -4,7 +4,7 @@ import { cn } from 'cn'
 import { ArrowLeft, X } from '@/components/ui/icons'
 import { chatOf, type ChatItem, type ChatState } from '../../../../shared/chat'
 import { useChat } from '@/components/conversation/useChat'
-import { capitalize, formatDuration } from '../../../../shared/format'
+import { formatDuration } from '../../../../shared/format'
 import { useNow } from '@/lib/useNow'
 import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'
@@ -13,7 +13,8 @@ import { navigation } from '@/lib/navigation'
 import { StateDot } from '@/components/ui/state-dot'
 import { AuthorAvatar, authorColor, roleName, roleOf, roleThe, type Author } from '@/components/conversation/members'
 import { COLUMN, INDENT, type Ctx, useLinks, HOUR } from '@/components/conversation/blocks'
-import { useAgentLog, TypingDots } from '@/components/conversation/agents'
+import { useAgentLog } from '@/components/conversation/agents'
+import { WorkingLine } from '@/components/conversation/working'
 import { agentState, agentWorking } from '@/components/conversation/agentModel'
 import { Stream } from '@/components/conversation/stream'
 
@@ -117,14 +118,8 @@ export function AgentThread({
           )}
         </div>
       </div>
-      <div className="flex h-7 shrink-0 items-center gap-1.5 px-4 text-xs text-default" role="status">
-        {state.running && (
-          <>
-            <TypingDots />
-            <span className="truncate">{capitalize(t('conversation.typing.one', { names: roleThe(role) }))}…</span>
-          </>
-        )}
-      </div>
+      {/* What it does right now, as the conversation's own line (working.tsx), said in its name. */}
+      <WorkingLine s={thread ?? { ...chatOf([]), busy: state.running }} cwd={cwd} voice={roleThe(role)} />
     </div>
   )
 }

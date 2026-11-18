@@ -1414,6 +1414,16 @@
       "error": "Erreur",
       "memory": "Mémoire"
     },
+    "working": {
+      "read": "Je lis…",
+      "search": "Je cherche…",
+      "edit": "Je modifie le code…",
+      "bash": "Je lance une commande…",
+      "web": "Je cherche sur le web…",
+      "tools": "Je travaille…",
+      "writing": "J’écris…",
+      "thinking": "Je réfléchis…"
+    },
     "typing": {
       "jarvis": "Jarvis écrit",
       "one": "{{names}} travaille",

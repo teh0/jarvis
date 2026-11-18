@@ -17,7 +17,7 @@ import { ComposerTools } from './composerTools'
 import { useRefs } from './refs'
 import { verbOf, targetOf } from '@/components/conversation/tools'
 import { readSeen, writeSeen, QuoteTo, COLUMN, type FeedMark, INDENT, TEAM_INDENT, type Ctx, useLinks } from '@/components/conversation/blocks'
-import { TypingLine } from '@/components/conversation/agents'
+import { WorkingLine } from '@/components/conversation/working'
 import { Stream } from '@/components/conversation/stream'
 import { BackToPresent, PAGE } from '@/components/conversation/older'
 import { type Pasted, Composer, Wizz } from '@/components/conversation/composer'
@@ -371,8 +371,8 @@ export default function ChatThread({
             </Pressable>
           )}
           {(unseen || far) && <BackToPresent onClick={toEnd} fresh={unseen} />}
-          {/* Who works right now, above the box as Discord's '… is typing' (GLOSSARY.md): nothing when nobody does. */}
-          {live === undefined ? <TypingLine s={s} hidden={!!ask} /> : live}
+          {/* What I do right now, above the box (working.tsx): nothing when nobody works. */}
+          {live === undefined ? <WorkingLine s={s} cwd={cwd} hidden={!!ask} /> : live}
           {/* What you sent while I work, not read yet: above the box until I read it, then in the thread. */}
           <Waiting s={s} onInterrupt={() => void window.atelier.chat.stop(chatKey)} />
           <Composer
