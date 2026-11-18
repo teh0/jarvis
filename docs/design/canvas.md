@@ -11,7 +11,7 @@ deliverables), `src/main/designTokens.ts` (the tokens), `src/shared/flowSource.t
 The Design page opens on an index of the project's design deliverables, done or not, in their phases. They are
 declared in `skills/design/deliverables.yaml` — each its id, its French name, its places in `.jarvis/design/` (`paths`,
 one or several: a folder ends with `/`; the benchmark holds `benchmark/` and the apps an analysis copied in `apps/`),
-its support and its skill `design-<id>`. A deliverable added there, with its skill, shows on
+its support, its skill `design-<id>` and its `art` (the picture the index draws of it while it is to do). A deliverable added there, with its skill, shows on
 the page: Jarvis holds no list of its own.
 
 - A deliverable of `support: code` (the design system, the screens) lives in the app's code and its development
@@ -23,7 +23,8 @@ the page: Jarvis holds no list of its own.
 - A deliverable's state: `todo` without a file; `wip` while one of its files is changed or new for git; `done` when
   all are committed (outside a git repo: `done`); `skipped` when the session declared it left out and none of its files
   is there — files there say what it is.
-- Its picture on the index: its first page, image, token sheet or diagram, by path.
+- Its picture on the index: its first page, image, token sheet or diagram, by path; while it is to do, the small
+  picture its `art` names (`components/canvas/deliverableArt.tsx`), a page when the code draws none.
 - A click opens it alone on the canvas: its files only, laid out as below. A deliverable that is one diagram
   opens straight on its flow view (« Diagrams » below).
 

@@ -526,6 +526,28 @@ longueur), la zone de saisie monte, puis les blocs ; ce qui t'attend en cartes v
 la ligne du projet ; les lignes de « Reprendre » glissent de 3 px sous le pointeur, l'anneau des missions se remplit ;
 les barres des 14 jours poussent depuis leur pied, un jour après l'autre.
 
+## La page Design
+
+`canvas/deliverableIndex.tsx`, `indexCard.tsx`, `deliverableArt.tsx`, `designIndex.css` : l'index des livrables de design
+d'un projet, **une scène** (Theo, 2026-11-18 : la vie vient du mouvement, pas des couleurs). La trame et la lumière
+derrière sa tête seulement. **En tête**, où en est le design, en mots qui s'écrivent — « 6 livrables sur 12 » (ceux
+qu'on n'a pas écartés), « Rien de dessiné encore » avant le premier — ; dessous ce qui vient — « User flows en cours. »,
+« Prochain : Moodboard. », « Tout est fait. » — ; à droite le seul geste, plein : « Lancer @design » avant tout,
+« Continuer » ensuite, rien quand tout est fait — il ouvre une discussion, `@design` écrit dans sa zone de saisie (le
+départ de l'aperçu). Sous la tête, **une case par livrable**, rangées par phase : faites à l'encre, celle en cours dans
+l'accent, à faire en creux ; elles se remplissent de gauche à droite à l'entrée. **Puis les phases**, une rangée de
+cartes vivantes chacune (les fichiers Figma du projet d'abord, les mêmes cartes) : l'image du livrable dans son cadre,
+son nom, son état en un mot après son point ; sous le pointeur ou le focus, la carte monte, sa lumière, sa flèche.
+**Un livrable à faire** montre, au lieu d'un cadre vide, un petit dessin de ce qu'il sera, sur la trame de points :
+des écrans comparés, un portrait qui apparaît, la courbe d'un parcours, un arbre qui pousse, un flow dont les flèches se
+tracent, des blocs gris qui se posent, les tuiles d'un moodboard qui se rangent, la piste choisie qui se lève, une marque
+tracée, une charte qui s'ouvre, des tokens ligne à ligne, des composants qui arrivent, un écran dans ses états. Le
+registre nomme le dessin (`art`) ; il raconte une fois quand sa carte vient et de nouveau sous le pointeur, une touche
+d'accent au plus ; un livrable écarté garde son dessin immobile et pâle. **Notes** et **Autres** viennent en dernier,
+plus calmes : une ligne plate chacune, son icône, son nom, ses fichiers. ← → passent d'une carte à l'autre, ↑ ↓ à la
+rangée voisine, ↩ ouvre. L'entrée ne se joue qu'à la première venue ; au retour d'un livrable la page est là. Sous
+`prefers-reduced-motion`, tout est là, immobile.
+
 ## La conversation
 
 `conversation/thread.tsx`, d'après l'app de bureau de Claude Code et Codex, que les collègues connaissent. **Deux voix
