@@ -6,7 +6,7 @@ import { Inline } from '@/components/question/ask'
 import { t, type MessageKey } from '../../../../shared/i18n'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Timeline, TimelineItem, withDays, type TimelineTone } from '@/components/ui/timeline'
-import { ArrowBendDownRightFill, BellFill, CheckCircleFill, FlagFill, GavelFill, LightbulbFill, NotebookFill, TrophyFill, XCircleFill, type LucideIcon } from '@/components/ui/icons'
+import { ArrowBendDownRightFill, BellFill, CheckCircleFill, FlagFill, GavelFill, LightbulbFill, TrophyFill, XCircleFill, type LucideIcon } from '@/components/ui/icons'
 import { NoteBrief } from '@/components/mission/noteBrief'
 import { HOUR } from '@/components/conversation/blocks'
 import { missionMarks, type MissionMark } from './marks'
@@ -88,7 +88,7 @@ export function NoteTimeline({ mission: m }: { mission: MissionView }): React.JS
   return (
     <section className="flex max-w-thread flex-col gap-section px-6 pt-4 pb-10">
       {m.brief?.trim() && <NoteBrief mission={m} />}
-      {moments.length === 0 && !m.brief?.trim() && <EmptyState icon={NotebookFill}>{t('mission.nothing')}</EmptyState>}
+      {moments.length === 0 && !m.brief?.trim() && <EmptyState art="write">{t('mission.nothing')}</EmptyState>}
       {(moments.length > 0 || m.brief?.trim()) && (
         <div className="flex flex-col gap-row">
           <h3 className="heading-md text-default">{t('mission.history')}</h3>

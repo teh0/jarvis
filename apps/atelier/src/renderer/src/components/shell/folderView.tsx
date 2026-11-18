@@ -60,12 +60,12 @@ export function FolderView({ cwd, tab: first = 'changes' }: { cwd: string; tab?:
           <FileReader key={`${open.against}:${open.path}`} cwd={cwd} path={open.path} against={open.against} mark={open.mark} onBack={() => setOpen(null)} live={tab === 'changes'} />
         ) : tab === 'files' ? (
           files && files.length === 0 ? (
-            <EmptyState className="pt-10">{t('folderView.noFiles')}</EmptyState>
+            <EmptyState art="folder">{t('folderView.noFiles')}</EmptyState>
           ) : (
             <Explorer files={files ?? []} title="" head={false} empty="" closed cwd={cwd} onOpen={(path) => setOpen({ path, against: 'worktree', mark: files?.find((f) => f.path === path)?.mark ?? '' })} />
           )
         ) : n === 0 ? (
-          <EmptyState className="pt-10">{t('folderView.clean')}</EmptyState>
+          <EmptyState art="clean">{t('folderView.clean')}</EmptyState>
         ) : (
           <div className="h-full overflow-y-auto pb-2">
             <Rows title={t('folderView.uncommitted')} rows={uncommitted} cwd={cwd} onOpen={(path) => setOpen({ path, against: 'worktree' })} />

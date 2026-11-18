@@ -48,7 +48,7 @@ export function WorktreeList(): React.JSX.Element {
   }
   useEffect(read, [])
   if (!list) return <p className="pt-3 text-sm text-muted">{t('settings.worktrees.list.reading')}</p>
-  if (list.length === 0) return <EmptyState inline className="pt-3">{t('settings.worktrees.list.none')}</EmptyState>
+  if (list.length === 0) return <EmptyState art="branch" small>{t('settings.worktrees.list.none')}</EmptyState>
 
   const total = list.reduce((a, w) => a + w.size, 0)
   const rest = leftovers(list)

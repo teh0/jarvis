@@ -65,7 +65,7 @@ export function ReleaseList({ r, mission: m, ctx, ticket = null, asking = false 
   const [open, setOpen] = useState<string | null>(null)
   const idOf = (id: string): string => missionTicketTag(m, id)
   const shipments = (r?.shipments ?? []).filter((s) => !ticket || s.tickets.includes(ticket)).sort((a, b) => b.updated_at.localeCompare(a.updated_at))
-  if (!r || shipments.length === 0) return <EmptyState icon={RocketLaunchFill}>{t(ticket ? 'mission.releases.noneTicket' : 'mission.releases.none')}</EmptyState>
+  if (!r || shipments.length === 0) return <EmptyState art="ship">{t(ticket ? 'mission.releases.noneTicket' : 'mission.releases.none')}</EmptyState>
   // The part named only when the project ships more than one.
   const parts = new Set(r.stages.map((s) => s.part)).size
   // The yes still awaited: a ticket shipped or dropped, or a stage passed since, waits on no one (shared/releases.ts).

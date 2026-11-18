@@ -10,7 +10,7 @@ import { useAgentModel, useAgentNow } from '@/components/conversation/agents'
 import { STEP_PHASE, ticketSteps, type TicketTab } from './ticketTab'
 import { asksUser } from '../../../../shared/asks'
 import PlanView from './plan'
-import { Check, ChevronDown, ChevronUpIcon, ListChecked, Play } from '@/components/ui/icons'
+import { Check, ChevronDown, ChevronUpIcon, Play } from '@/components/ui/icons'
 import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'
 import { AuthorAvatar, authorColor, roleName, roleOf } from '@/components/conversation/members'
@@ -130,7 +130,7 @@ export function TicketPanel({
               </div>
               <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-6 pb-6">
                 {tab === 'ticket' && <TicketDetail ticket={x} />}
-                {tab === 'plan' && (x.plan?.trim() ? <PlanView text={x.plan} /> : <EmptyState icon={ListChecked}>{t('mission.peek.noPlan')}</EmptyState>)}
+                {tab === 'plan' && (x.plan?.trim() ? <PlanView text={x.plan} /> : <EmptyState art="plan">{t('mission.peek.noPlan')}</EmptyState>)}
                 {tab === 'demo' && <TicketDemo ticket={x} ctx={ctx} decision={false} />}
                 {tab === 'release' && <TicketRelease ticket={x} runs={m.runs} ctx={ctx} mission={m} />}
               </div>

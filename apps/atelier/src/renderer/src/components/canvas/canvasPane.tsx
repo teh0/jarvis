@@ -5,7 +5,6 @@ import type { CanvasFrame, DesignCanvas } from '../../../../shared/canvas'
 import { t } from '../../../../shared/i18n'
 import { Loader2, RotateCw, TriangleAlert } from '@/components/ui/icons'
 import { Button } from '@/components/ui/button'
-import { PAGE_ICON } from '@/components/shell/placeIcon'
 import { EmptyState } from '@/components/ui/empty-state'
 import type { Panel } from '@/components/shell/place'
 import { useGitWatch } from '@/lib/gitWatch'
@@ -78,7 +77,7 @@ export function CanvasPane({
       {!canvas ? (
         <EmptyState icon={Loader2}>{t('canvas.loading')}</EmptyState>
       ) : empty ? (
-        <EmptyState icon={PAGE_ICON.design} action={notBuilt && !working ? buildAction : undefined}>
+        <EmptyState art="board" action={notBuilt && !working ? buildAction : undefined}>
           {notBuilt ? t('canvas.gallery.notBuilt') : nothing}
         </EmptyState>
       ) : (

@@ -5,6 +5,7 @@ import { t as tr } from '../../../../shared/i18n'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
 import { Shortcut } from '@/components/ui/kbd'
+import { EmptyState } from '@/components/ui/empty-state'
 import { Chat } from '@/components/ui/icons'
 import { navigation, type AppId } from '@/lib/navigation'
 import { AppIcon, type AppIconId } from '@/components/shell/appIcon'
@@ -71,7 +72,9 @@ export default function CommandPalette({
         <Command className="bg-surface-high">
           <CommandInput value={search} onValueChange={setSearch} placeholder={tr('palette.placeholder')} autoFocus />
           <CommandList className="max-h-100 p-2">
-            <CommandEmpty>{tr('palette.noResults')}</CommandEmpty>
+            <CommandEmpty className="py-0">
+              <EmptyState art="search" small>{tr('palette.noResults')}</EmptyState>
+            </CommandEmpty>
             {projects.length > 0 && (
               <CommandGroup heading={tr('desktop.projects')}>
                 {projects.map((p) => (

@@ -10,7 +10,6 @@ import { Pill } from '@/components/ui/pill'
 import { StateLabel, type StateName } from '@/components/ui/state'
 import { ProgressRing } from '@/components/ui/progress'
 import { EmptyState } from '@/components/ui/empty-state'
-import { JarvisMark } from '@/components/ui/jarvis-mark'
 import { ChannelMenu, RenameDialog } from '@/components/shell/channelMenu'
 import { ListGroup, ListPage, ListRow } from '@/components/shell/listPage'
 import { byPeriod, matchesFilter, type Talk } from '@/components/shell/lists'
@@ -75,7 +74,7 @@ function TalkList({ project: { path: project, name }, talks, waitingOn, go }: Pr
       action={talks.length > 0 && <NewDiscussion onStart={onStart} />}
     >
       {talks.length === 0 ? (
-        <EmptyState mark={<JarvisMark size={48} />} action={<NewDiscussion onStart={onStart} primary />}>
+        <EmptyState art="talk" action={<NewDiscussion onStart={onStart} primary />}>
           {t('lists.emptyDiscussions')}
         </EmptyState>
       ) : shown.length === 0 ? (
@@ -130,7 +129,7 @@ function MissionList({ project: { path: project, name }, missions, waitingOn, go
       {missions === null ? null : all.length === 0 ? (
         // A mission is never made from here (Theo, 2026-11-05: « on part toujours d'une conversation et c'est le
         // @mission qui la transforme en mission »): only a discussion starts.
-        <EmptyState mark={<JarvisMark size={48} />} action={<NewDiscussion onStart={() => go({ kind: 'new', project, n: Date.now() })} primary />}>
+        <EmptyState art="tickets" action={<NewDiscussion onStart={() => go({ kind: 'new', project, n: Date.now() })} primary />}>
           {t('shell.emptyMissions')}
         </EmptyState>
       ) : shown.length === 0 ? (

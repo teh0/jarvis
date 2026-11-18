@@ -212,7 +212,7 @@ export default function Browser({
       <div ref={boxRef} className="relative min-h-0 flex-1 overflow-hidden bg-surface-high">
         {!mounted && (
           <div className="absolute inset-0 flex flex-col bg-surface-high">
-            <EmptyState icon={Globe}>{t('browser.noPage')}</EmptyState>
+            <EmptyState art="page">{t('browser.noPage')}</EmptyState>
           </div>
         )}
         {mounted && <webview

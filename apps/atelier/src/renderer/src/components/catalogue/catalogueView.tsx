@@ -10,7 +10,7 @@ import { CatalogueTrouble, FilterChip, Shelf } from '@/components/catalogue/cata
 import { AppTile, GridCard, OnboardingStrip, type OpenAt } from '@/components/catalogue/storeCards'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
-import { Catalog, genreIcon } from '@/components/ui/icons'
+import { genreIcon } from '@/components/ui/icons'
 import { Tabs } from '@/components/ui/tabs'
 
 type Segment = 'all' | 'paywalls' | 'onboardings' | 'apps'
@@ -69,7 +69,7 @@ export function CatalogueView(): React.JSX.Element {
     <ListPage mark={<AppIcon app="catalogue" />} title={t('desktop.app.catalogue')} project="" count={all.length} filter={words} onFilter={setWords}>
       {reply === null && <p className="px-2.5 py-3 text-sm text-muted">{t('catalogue.reading')}</p>}
       {reply && !reply.ok && <CatalogueTrouble reason={reply.reason} onRetry={read} />}
-      {reply?.ok && all.length === 0 && <EmptyState icon={Catalog}>{t('catalogue.empty')}</EmptyState>}
+      {reply?.ok && all.length === 0 && <EmptyState art="capture">{t('catalogue.empty')}</EmptyState>}
       {all.length > 0 && (
         <div className="mx-auto flex w-full max-w-page min-w-0 flex-col gap-8 px-5 pt-4 pb-24">
           <div className="flex min-w-0 flex-col gap-3">

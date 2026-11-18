@@ -26,7 +26,7 @@ export function GitView(): React.JSX.Element {
   const shown = (projects ?? []).filter((p) => p.folders.length > 0)
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-2 pb-space-md">
-      {projects && shown.length === 0 && <EmptyState className="pt-10">{t('gitView.empty')}</EmptyState>}
+      {projects && shown.length === 0 && <EmptyState art="branch">{t('gitView.empty')}</EmptyState>}
       {shown.map((p) => (
         <ProjectGit key={p.project} project={p.project} name={p.name} folders={p.folders} />
       ))}

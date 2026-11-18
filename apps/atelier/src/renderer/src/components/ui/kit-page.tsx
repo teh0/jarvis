@@ -7,6 +7,7 @@ import { Card } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Switch } from '@/components/ui/switch'
 import { EmptyState } from '@/components/ui/empty-state'
+import { ART_KINDS } from '@/components/ui/emptyArt'
 import { Input, InputFrame } from '@/components/ui/input'
 import { JarvisMark } from '@/components/ui/jarvis-mark'
 import { Kbd } from '@/components/ui/kbd'
@@ -79,6 +80,16 @@ export function KitPage(): React.JSX.Element {
       </div>
       <SectionHeader>{t('kit.questions')}</SectionHeader>
       <KitQuestions />
+      <SectionHeader count={ART_KINDS.length}>{t('kit.empties')}</SectionHeader>
+      <div className="grid grid-cols-4 gap-4">
+        {ART_KINDS.map((kind) => (
+          <Card key={kind} tone="sunken" className="flex">
+            <EmptyState art={kind}>
+              <span className="font-mono text-xs">{kind}</span>
+            </EmptyState>
+          </Card>
+        ))}
+      </div>
     </div>
   )
 }

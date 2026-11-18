@@ -12,7 +12,7 @@ import { landOn } from '@/lib/landOn'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
-import { ImagesFill, Trash2 } from '@/components/ui/icons'
+import { Trash2 } from '@/components/ui/icons'
 import { MediaViewer, type Media } from '@/components/ui/media-viewer'
 import { Pressable } from '@/components/ui/pressable'
 import { Tooltip } from '@/components/ui/tooltip'
@@ -122,7 +122,7 @@ function usePresent(items: GalleryItem[]): ReadonlySet<string> {
 export function MissionGallery({ items, reach }: { items: GalleryItem[]; reach: GalleryReach }): React.JSX.Element {
   const [shown, setShown] = useState<number | null>(null)
   const present = usePresent(items)
-  if (items.length === 0) return <EmptyState icon={ImagesFill}>{t('gallery.empty')}</EmptyState>
+  if (items.length === 0) return <EmptyState art="keep">{t('gallery.empty')}</EmptyState>
   const media: Media[] = items.map((x) =>
     x.kind === 'image' ?
       { kind: 'image', src: imageOf(x), alt: x.title, title: x.title, caption: momentOf(x) }

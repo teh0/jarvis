@@ -19,7 +19,7 @@ import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'
 import { Steps } from '@/components/ui/progress'
 import { EmptyState } from '@/components/ui/empty-state'
-import { CircleDashedFill, PlayCircleFill, TicketFill } from '@/components/ui/icons'
+import { CircleDashedFill } from '@/components/ui/icons'
 import { focusMissionComposer } from '@/components/mission/dashboard'
 import type { Ctx } from '@/components/mission/types'
 
@@ -57,7 +57,7 @@ export function TicketDemo({ ticket: x, ctx, decision = true }: { ticket: Ticket
         </p>
       )}
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-        {state.played ? <Demo ticket={x.id} plain summary={!decision} /> : <EmptyState icon={PlayCircleFill}>{t(waitingTest && !decision ? 'mission.peek.noDemoTest' : 'mission.peek.noDemo')}</EmptyState>}
+        {state.played ? <Demo ticket={x.id} plain summary={!decision} /> : <EmptyState art="plan">{t(waitingTest && !decision ? 'mission.peek.noDemoTest' : 'mission.peek.noDemo')}</EmptyState>}
       </div>
       {/* The foot: replay on the left, a quiet link; the decision on the right, when the ticket waits on your test. */}
       {ctx.say && decision && (state.played || waitingTest) && (
@@ -124,7 +124,7 @@ export function TicketDetail({ ticket: x }: { ticket: TicketRow }): React.JSX.El
   // A rough ticket says so, at its head (Theo, 2026-11-04: « un peu léger la teneur du ticket »): it is written in full
   // just before it starts, with what the tickets before it taught.
   const rough = x.detail === 'rough' && x.status !== 'shipped' && x.status !== 'dropped'
-  if (!x.body?.trim() && !x.request?.trim() && !rough) return <EmptyState icon={TicketFill}>{t('mission.peek.noBody')}</EmptyState>
+  if (!x.body?.trim() && !x.request?.trim() && !rough) return <EmptyState art="write">{t('mission.peek.noBody')}</EmptyState>
   return (
     <div className="flex h-full min-h-0 flex-col">
       {/* One narrow column in the middle, a page to read, as Linear's issue and Notion's page. */}

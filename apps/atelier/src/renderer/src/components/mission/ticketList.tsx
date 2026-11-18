@@ -74,7 +74,7 @@ export const ticketOrder = (m: MissionView): TicketRow[] => GROUPS.flatMap((g) =
  */
 export function TicketList({ mission: m, onOpen }: { mission: MissionView; onOpen: (id: string, tab?: TicketTab) => void }): React.JSX.Element {
   const moved = useMoved(m)
-  if (m.tickets.length === 0) return <EmptyState>{t('mission.noTickets')}</EmptyState>
+  if (m.tickets.length === 0) return <EmptyState art="tickets">{t('mission.noTickets')}</EmptyState>
   return (
     <div className="flex h-full flex-col overflow-y-auto pb-space-md">
       {GROUPS.map((g) => {

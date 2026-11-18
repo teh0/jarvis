@@ -935,7 +935,7 @@
     "keptShort": "Gardé",
     "failed": "Je n'ai pas pu le garder dans la galerie.",
     "failedLine": "Une image se garde jusqu'à 15 Mo, en PNG, JPEG, GIF ou WebP, depuis le projet, la conversation ou le web public.",
-    "empty": "Rien de gardé pour l'instant. Garde un schéma, un graphique ou une image de la conversation avec « Garder » à son survol ; j'y mets aussi ce que tu voudras retrouver.",
+    "empty": "Rien de gardé pour l'instant : « Garder », au survol d'un schéma, d'un graphique ou d'une image, le pose ici.",
     "open": "Voir « {{title}} » en grand",
     "byJarvis": "Gardé par Jarvis · {{when}}",
     "byYou": "Gardé par toi · {{when}}",
@@ -1149,6 +1149,7 @@
   "kit": {
     "theme": { "title": "Thème", "ash": "Cendre", "dark": "Sombre", "onyx": "Onyx" },
     "pieces": "Pièces du kit",
+    "empties": "Les états vides : ce qui se passera là",
     "questions": "Les questions : chaque forme de réponse, chaque allure",
     "relief": "Le relief",
     "roles": "Rôles",
@@ -1890,7 +1891,7 @@
       "release": "Livraison à valider"
     },
     "releases": {
-      "none": "Aucune livraison déclarée pour l'instant : l'agent de livraison décrit les étapes du projet à son premier envoi.",
+      "none": "Aucune livraison pour l'instant : l'agent de livraison décrit les étapes du projet à son premier envoi.",
       "noneTicket": "Ce ticket n'a encore été envoyé nulle part.",
       "retry": "nouvel essai",
       "ref": "Envoyé :",
