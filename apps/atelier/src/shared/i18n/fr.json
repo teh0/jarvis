@@ -12,15 +12,11 @@
     },
     "tracker": "Ce que j’ai établi",
     "step": {
-      "setup": "La mise en place",
-      "end": "Terminé"
+      "setup": "La mise en place"
     },
     "hint": {
       "reading": "Je lis le dossier"
     },
-    "chosen": "Le code choisi",
-    "onThisMac": "Les dépôts de ton Mac",
-    "browse": "Parcourir…",
     "starting": "Je prépare la mise en place…",
     "reading": {
       "sub": "Je lis {{name}} pour comprendre ce qui existe déjà."
@@ -1719,29 +1715,46 @@
       "makePrimary": "Rendre principal",
       "remove": "Retirer",
       "roles": "Le principal porte la fondation (.jarvis/) et les sessions partent de lui ; elles voient aussi les secondaires, qui gardent leurs propres règles.",
-      "search": "Chercher sur ton Mac",
       "looking": "Je cherche les dépôts sur ton Mac…",
-      "none": "Aucun dépôt ici. Choisis un autre dossier, ou pars d’un dossier neuf.",
-      "inJarvis": "déjà dans Jarvis : {{name}}"
+      "none": "Aucun dépôt ici. Choisis un autre dossier, ou pars d’un dossier neuf."
     },
-    "step": { "type": "Type", "source": "Source", "others": "Autres dépôts", "prepared": "Projet déjà préparé", "apps": "Apps", "name": "Emplacement" },
+    "trail": {
+      "label": "Les étapes",
+      "source": "Le dépôt",
+      "clone": "Le clone",
+      "others": "Autres dépôts",
+      "prepared": "Déjà préparé",
+      "reading": "La lecture",
+      "apps": "Les apps",
+      "name": "Le dossier",
+      "setup": "L’entretien",
+      "discussion": "La discussion"
+    },
+    "keys": { "take": "prendre", "add": "ajouter", "next": "continuer", "nextLabel": "Continuer" },
+    "card": {
+      "chosen": "Choisi",
+      "inJarvis": "Déjà dans Jarvis",
+      "inJarvisTitle": "Déjà dans Jarvis : {{name}}",
+      "onMac": "Déjà sur ton Mac",
+      "private": "Privé"
+    },
     "type": {
       "title": "Que veux-tu faire ?",
       "lead": "Trois chemins. Choisis-en un, je m’occupe du reste.",
       "import": "Importer un projet",
-      "importLead": "Un projet déjà commencé, dans un dossier de ton Mac.",
+      "importLead": "Un projet déjà commencé, sur ton Mac ou sur GitHub.",
       "create": "Créer un projet",
       "createLead": "Une idée, une page blanche : on part de zéro.",
       "copycat": "Refaire une app",
       "copycatLead": "Une app de l’App Store, refaite en mieux.",
       "steps": {
         "import": {
-          "one": "Tu montres le dossier du projet",
+          "one": "Tu choisis son dépôt, sur ton Mac ou GitHub",
           "two": "Je lis son code, je te dis ce que j’y vois",
           "three": "On complète ce que le code ne dit pas"
         },
         "create": {
-          "one": "Tu choisis un dossier vide",
+          "one": "Tu lui donnes un nom",
           "two": "On parle de l’idée et des écrans",
           "three": "Je pose la première pierre"
         },
@@ -1755,8 +1768,9 @@
     },
     "apps": {
       "title": "Quelles apps refaire ?",
-      "lead": "Colle le lien App Store de chaque app, une ou plusieurs. Je lis leur fiche pour être sûr qu'on parle des mêmes.",
+      "lead": "Colle leurs liens App Store. Je lis leur fiche pour être sûr qu’on parle des mêmes.",
       "placeholder": "https://apps.apple.com/fr/app/…/id…",
+      "hint": "Une ou plusieurs, collées d’un coup ou l’une après l’autre.",
       "notLink": "Je ne reconnais pas ce lien : il me faut la page d'une app sur apps.apple.com, qui finit par id et des chiffres.",
       "chosen": "Les apps",
       "reading": "Je lis sa fiche…",
@@ -1764,30 +1778,75 @@
     },
     "source": {
       "title": "Où est le projet ?",
-      "lead": "Choisis le dossier de son dépôt principal. S'il en a d'autres (un front et une API par exemple), tu les ajouteras à l'étape suivante."
+      "lead": "Choisis son dépôt principal. S’il en a d’autres, tu les ajouteras juste après.",
+      "where": "Où chercher",
+      "mac": "Sur ton Mac",
+      "github": "Sur GitHub",
+      "searchMac": "Chercher un dépôt sur ton Mac…",
+      "searchGithub": "Chercher un dépôt sur GitHub…",
+      "noMatch": "Aucun dépôt ne correspond.",
+      "other": "Un autre dossier",
+      "otherLead": "Le choisir dans le Finder"
+    },
+    "github": {
+      "looking": "Je lis tes dépôts GitHub…",
+      "noGh": "Il me faut l’outil gh pour lire GitHub : installe-le, puis reviens ici.",
+      "signedOut": "Connecte ton compte GitHub dans les Réglages, puis reviens ici.",
+      "failed": "GitHub ne répond pas. Réessaie dans un instant.",
+      "retry": "Réessayer",
+      "owners": "Les comptes",
+      "all": "Tous"
+    },
+    "clone": {
+      "title": "Où le cloner ?",
+      "lead": "Je copie {{name}} depuis GitHub dans ce dossier, puis on continue.",
+      "field": "Le dossier du clone",
+      "go": "Cloner ici",
+      "taken": "Ce dossier n’est pas vide : choisis-en un autre.",
+      "starting": "Je clone…",
+      "counting": "Je prépare le clone… {{percent}} %",
+      "receiving": "Je clone… {{percent}} %",
+      "resolving": "Je range le code… {{percent}} %",
+      "checkout": "Je pose les fichiers… {{percent}} %",
+      "failed": {
+        "auth": "GitHub refuse l’accès : vérifie ton compte dans les Réglages.",
+        "exists": "Ce dossier existe déjà et n’est pas vide : choisis-en un autre.",
+        "network": "Je n’arrive pas à joindre GitHub. Vérifie ta connexion, puis réessaie.",
+        "notFound": "Ce dépôt est introuvable, ou ton compte n’y a pas accès.",
+        "other": "Le clone a échoué."
+      }
+    },
+    "place": {
+      "change": "Changer…",
+      "free": "Un nouveau dossier : je le crée.",
+      "empty": "Un dossier vide, parfait."
     },
     "others": {
       "title": "D'autres dépôts pour ce projet ?",
-      "lead": "Si le projet vit dans plusieurs dépôts, ajoute-les ici. Sinon, passe : tu pourras en ajouter plus tard.",
-      "add": "Ajouter un dépôt",
+      "lead": "Un front et une API, par exemple. Sinon, passe : tu pourras en ajouter plus tard.",
+      "chosen": "Les dépôts du projet",
+      "add": "Un autre dossier",
+      "skip": "Passer",
       "checking": "Je regarde le dossier…"
     },
     "prepared": {
       "title": "Ce projet est déjà préparé pour Jarvis",
-      "lead": "Son dépôt a déjà un dossier .jarvis/ : la fondation d'une mise en place précédente. Tu peux l'ajouter tel quel, refaire une passe pour la revoir, ou annuler si tu t'es trompé de dossier.",
+      "lead": "Son dépôt a déjà un dossier .jarvis/, la fondation d’une mise en place précédente.",
       "found": "Ce que j'ai trouvé",
       "folder": "{{home}}/.jarvis/",
       "asIs": "L'ajouter tel quel",
+      "asIsLead": "J’ouvre le projet tel qu’il est.",
       "again": "Refaire une passe",
-      "cancel": "Annuler"
+      "againLead": "Je relis le dépôt et on revoit sa fondation ensemble."
     },
     "name": {
       "title": "Où créer le projet ?",
-      "lead": "Choisis un dossier vide pour le projet, ou crée-le depuis la fenêtre du Mac avec « Nouveau dossier ». Son nom sera celui du projet. La stack, le squelette et tout le reste, on les décide ensemble dans l'entretien.",
-      "copycatLead": "Choisis un dossier vide pour notre app, ou crée-le depuis la fenêtre du Mac avec « Nouveau dossier ». Son nom sera celui du projet. Ensuite, la discussion s'ouvre et je pars sur les apps : leur fiche, leur marché, puis ton iPhone.",
-      "pick": "Choisir un dossier vide…",
-      "other": "Choisir un autre dossier…",
-      "notEmpty": "Ce dossier n'est pas vide. Pour un projet qui existe déjà, reviens en arrière et choisis « Importer un projet »."
+      "lead": "Donne-lui un nom, je crée son dossier. La stack et le reste, on en parle juste après.",
+      "copycatLead": "Donne un nom à notre app, je crée son dossier. Puis je pars sur les apps : leur fiche, leur marché, ton iPhone.",
+      "field": "Nom du projet",
+      "placeholder": "mon-projet",
+      "go": "Créer le projet",
+      "notEmpty": "Ce dossier n'est pas vide. Pour un projet qui existe déjà, reviens en arrière et choisis « Importer un projet »."
     }
   },
   "links": {

@@ -202,6 +202,8 @@ import { buildGallery, captureEntries, galleryStatus, initDesignGallery, openEnt
 import { startIphone, stopIphone } from './iphone.js'
 import { gitWatch } from './gitWatch.js'
 import { storeApp } from './storeApp.js'
+import { cancelClone, cloneRepo, defaultDestination, githubRepos, placeState, remoteSlug } from './githubRepos.js'
+import { homeRoot } from '../shared/githubRepos.js'
 import { catalogueAnalysis, catalogueApps } from './catalogue.js'
 
 /** A declared project's sub-projects, as the detection sees them now. */
@@ -509,7 +511,8 @@ app.whenReady().then(() => {
   // ── The tunnel: bringing a project in, its repositories first (Theo, 2026-10-15) ──
   // Local first: the repos on this Mac, under the roots and beside the projects already here.
   let reposCache: { at: number; list: LocalRepo[] } | null = null
-  ipcMain.handle('tunnel:repos', () => {
+  /** This Mac's repos, each with the project it is already in (its name), or null. */
+  const localList = (): (LocalRepo & { inJarvis: string | null })[] => {
     if (!reposCache || Date.now() - reposCache.at > 60_000) {
       const beside = declaredProjects().map((d) => dirname(d.path))
       reposCache = { at: Date.now(), list: localRepos([...new Set([...roots(), ...beside])], [worktreesRoot()]) }
@@ -517,7 +520,36 @@ app.whenReady().then(() => {
     const declared = declaredProjects()
     const attached = new Map(declared.flatMap((d) => projectRepos(d.path).map((r) => [r, d.name] as const)))
     return reposCache.list.map((r) => ({ ...r, inJarvis: declared.find((d) => d.path === r.path)?.name ?? attached.get(r.path) ?? null }))
+  }
+  ipcMain.handle('tunnel:repos', () => localList())
+  /**
+   * The person's GitHub repos and their organisations' (Theo, 2026-11-18: import from GitHub too), each with its
+   * clone on this Mac when there is one (its origin), and the project that clone is already in.
+   */
+  ipcMain.handle('tunnel:github', async (_e, fresh: boolean) => {
+    const list = await githubRepos(fresh)
+    const here = new Map<string, { path: string; inJarvis: string | null }>()
+    for (const r of localList()) {
+      const slug = remoteSlug(r.path)
+      if (slug && !here.has(slug)) here.set(slug, { path: r.path, inJarvis: r.inJarvis })
+    }
+    return { ...list, repos: list.repos.map((r) => ({ ...r, local: here.get(r.slug.toLowerCase())?.path ?? null, inJarvis: here.get(r.slug.toLowerCase())?.inJarvis ?? null })) }
   })
+  /** Where a GitHub repo is cloned by default, under the folders Jarvis looks in. */
+  ipcMain.handle('tunnel:cloneTarget', async (_e, slug: string) => defaultDestination(roots(), (await githubRepos()).login, slug))
+  /** Where a folder stands for a new project or a clone: free, empty, or taken. */
+  /** A folder as the page writes it (`~/Sites/x`), whole. */
+  const expandHome = (p: string): string => (p === '~' || p.startsWith('~/') ? join(homedir(), p.slice(1)) : p)
+  ipcMain.handle('tunnel:place', (_e, path: string) => placeState(expandHome(path.trim())))
+  /** The folder a new project's folder goes in by default. */
+  ipcMain.handle('tunnel:newRoot', () => homeRoot(roots(), homedir()))
+  /** The clone, in the background, its progress sent to the window that asked. */
+  ipcMain.handle('tunnel:clone', async (e, slug: string, dest: string) => {
+    const r = await cloneRepo(slug, expandHome(dest.trim()), (p) => !e.sender.isDestroyed() && e.sender.send('tunnel:cloneProgress', p))
+    if (r.ok) reposCache = null
+    return r
+  })
+  ipcMain.handle('tunnel:cancelClone', () => cancelClone())
   /** A chosen repo's stacks, as the project page would show them: the main ones, a few. */
   ipcMain.handle('tunnel:stacks', (_e, path: string) => [...new Set(scopes(path).flatMap((x) => x.stacks.map((h) => h.stack)))].slice(0, 4))
   /** "Another folder…": a repo, or the repos inside it, or a folder to make one. */
@@ -531,6 +563,8 @@ app.whenReady().then(() => {
     return { path, isRepo, inside: isRepo ? [] : reposIn(path) }
   })
   ipcMain.handle('tunnel:makeRepo', (_e, path: string) => {
+    // A new project's folder, named in the page, is made here.
+    if (!existsSync(path)) mkdirSync(path, { recursive: true })
     ensureRepo(path)
     reposCache = null
   })

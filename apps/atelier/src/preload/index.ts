@@ -184,6 +184,21 @@ const atelier = {
     prepared: (path: string): Promise<{ prepared: boolean; pieces: string[] }> => ipcRenderer.invoke('tunnel:prepared', path),
     /** 'Remake an app': an App Store app by its id — its name, seller and icon (a data address) — or null if unknown. */
     storeApp: (id: string): Promise<{ id: string; name: string; seller: string; icon: string } | null> => ipcRenderer.invoke('tunnel:storeApp', id),
+    /** 'On GitHub': the person's repos and their organisations', each with its clone here if any. */
+    github: (fresh = false): Promise<import('../shared/githubRepos').GithubList> => ipcRenderer.invoke('tunnel:github', fresh),
+    /** Where a GitHub repo is cloned by default. */
+    cloneTarget: (slug: string): Promise<string> => ipcRenderer.invoke('tunnel:cloneTarget', slug),
+    /** Whether a folder can take a project: free, empty, or taken. */
+    place: (path: string): Promise<'free' | 'empty' | 'taken'> => ipcRenderer.invoke('tunnel:place', path),
+    /** The folder a new project's folder goes in by default. */
+    newRoot: (): Promise<string> => ipcRenderer.invoke('tunnel:newRoot'),
+    clone: (slug: string, dest: string): Promise<import('../shared/githubRepos').CloneResult> => ipcRenderer.invoke('tunnel:clone', slug, dest),
+    cancelClone: (): Promise<void> => ipcRenderer.invoke('tunnel:cancelClone'),
+    onCloneProgress: (f: (p: import('../shared/githubRepos').CloneProgress) => void): (() => void) => {
+      const h = (_e: unknown, p: import('../shared/githubRepos').CloneProgress): void => f(p)
+      ipcRenderer.on('tunnel:cloneProgress', h)
+      return () => ipcRenderer.off('tunnel:cloneProgress', h)
+    },
   },
   /** The setup screen: the setup's state, the map its session draws (project_sketch), a word to it. */
   mission: {

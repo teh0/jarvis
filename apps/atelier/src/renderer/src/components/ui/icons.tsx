@@ -48,6 +48,7 @@ import {
   Json as CJson,
   Keyboard as CKeyboard,
   Launch as CLaunch,
+  Laptop as CLaptop,
   Layers as CLayers,
   ListChecked as CListChecked,
   LogoFigma as CLogoFigma,
@@ -197,6 +198,7 @@ export const Idea = icon(CIdea)
 export const ListChecked = icon(CListChecked)
 export const LogoFigma = icon(CLogoFigma)
 export const LogoGithub = icon(CLogoGithub)
+export const Laptop = icon(CLaptop)
 export const Notebook = icon(CNotebook)
 export const Chat = icon(CChat)
 /** A tab pinned to the bar's head (shell/taskbar.tsx). */

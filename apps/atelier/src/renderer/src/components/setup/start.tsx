@@ -1,62 +1,36 @@
-// The installer's pages before the project exists: the kind, source, other repos, a prepared repo, the apps to remake, a new project's name.
-import { useEffect, useMemo, useState } from 'react'
-import { cn } from 'cn'
+// The installer's pages before the project exists: the kind, the repo (this Mac's or GitHub's), its clone, the other
+// repos, a prepared repo, the apps to remake, a new project's folder.
+import { useEffect, useRef, useState } from 'react'
 import type { Project } from '../../../../shared/types'
+import type { GithubListed } from '../../../../shared/githubRepos'
 import { t } from '../../../../shared/i18n'
-import { rowStates } from '@/components/ui/row'
 import { Button } from '@/components/ui/button'
-import { Pressable } from '@/components/ui/pressable'
-import { Input } from '@/components/ui/input'
-import { Folder, FolderOpen, X } from '@/components/ui/icons'
-import { RelativeTime } from '@/components/ui/misc'
-import { CheckBox, CheckList, CheckRow } from '@/components/ui/check-list'
-import { InstallerButtons, InstallerFrame, type InstallerStep, type StepLook } from '@/components/setup/installer'
-import { SectionHeader } from '@/components/ui/section-header'
+import { Kbd } from '@/components/ui/kbd'
+import { growCard } from '@/components/ui/scene'
 import { copycatMessage } from '../../../../shared/storeLinks'
 import { appsReady, StoreApps, type PastedApp } from '@/components/setup/storeApps'
 import { KindScene } from '@/components/setup/kindScene'
 import type { Kind } from '@/components/setup/kindArt'
-
-type Repo = { path: string; name: string; touchedAt: number; inJarvis: string | null }
-type Chosen = { path: string; name: string; stacks: string[] }
-const home = (p: string): string => p.replace(/^\/Users\/[^/]+/, '~')
-const parentOf = (p: string): string => home(p.slice(0, p.lastIndexOf('/') + 1))
+import { PageKeys, StartPage, type PageMotion } from '@/components/setup/startPage'
+import { SourcePicker, type Source } from '@/components/setup/sourcePicker'
+import { ClonePage, PlacePage, type Frame } from '@/components/setup/folderPages'
+import { ChosenStrip, PreparedPage } from '@/components/setup/importPages'
+import { trailOf, type LocalRepo, type TrailStep } from '@/components/setup/sourceModel'
 
 /** Where the installer stands before the project exists: the kind, then the import's or the creation's pages. */
-type Start = 'type' | 'source' | 'others' | 'prepared' | 'apps' | 'name'
+type Start = 'type' | 'source' | 'clone' | 'others' | 'prepared' | 'apps' | 'name'
 /** Each kind's first page after the kind. */
 const FIRST: Record<Kind, Start> = { import: 'source', create: 'name', copycat: 'apps' }
 
 /**
- * The installer's column before the project exists, by kind (Theo, 2026-10-26: go step by step, the three
- * paths): to import, the source and the other repos; to create, the name and the place — then the setup, whose steps its
- * own column shows (the foundation's flow), and the end; a repo already prepared, its own page then the end.
- */
-function startSteps(kind: Kind | null, at: Start, go: Partial<Record<Start, () => void>>, prepared = false): InstallerStep[] {
-  const ids: string[] =
-    kind === 'create'
-      ? ['type', 'name', 'setup', 'end']
-      : kind === 'copycat'
-        ? ['type', 'apps', 'name', 'end']
-        : prepared
-        ? ['type', 'source', 'others', 'prepared', 'end']
-        : ['type', 'source', 'others', 'setup', 'end']
-  const k = ids.indexOf(at)
-  const label = (id: string): string =>
-    id === 'setup' || id === 'end' ? t(`assistant.step.${id}`) : t(`tunnel.step.${id}` as 'tunnel.step.type')
-  return ids.map((id, i) => {
-    const look: StepLook = i < k ? 'done' : i === k ? 'current' : 'later'
-    return { name: label(id), look, onGo: look === 'done' ? go[id as Start] : undefined }
-  })
-}
-
-/**
- * The installer's pages before the project exists (Theo, 2026-10-26), one step a page as an OS's installer: the kind —
- * the scene of three cards, one click launching a path (Theo, 2026-11-18: the welcome went into it) —; to import, the repo on this Mac
- * (one, the primary), then the others it lives in (a front and an API…, optional), then: a repo already set up for
- * Jarvis (`.jarvis/`) gets its own page — add it as it is, make a pass again, or cancel —, any other goes on to the
- * reading; to create, the project's name and where its folder goes, then the interview. The project made, the same
- * window goes on (`onDone` says to what: the setup, the revision, or the project's window).
+ * The installer's pages before the project exists (Theo, 2026-10-26: one step a page, as an OS's installer; 2026-11-18:
+ * each on the add-project scene's ground, « c'est si décevant les pages d'après »): the kind — the scene of three cards,
+ * one click launching a path —; to import, the repo — this Mac's or GitHub's, as cards, one click going on; one of
+ * GitHub's not cloned here yet asks where to clone it, then clones it —, then the others it lives in (a front and an
+ * API…, optional), then: a repo already set up for Jarvis (`.jarvis/`) gets its own page — add it as it is, make a pass
+ * again, or go back —, any other goes on to the reading; to create, the project's name and its folder, then the
+ * interview; to remake, the apps, then the folder, then the discussion. A card clicked grows into the next page; going
+ * back slides in from the left. The project made, the same window goes on (`onDone` says to what).
  */
 export function SetupStart({
   onClose,
@@ -67,42 +41,68 @@ export function SetupStart({
   onDone: (p: Project, then: 'setup' | 'revise' | 'project' | 'discussion', first?: string) => void
 }): React.JSX.Element {
   const [page, setPage] = useState<Start>('type')
-  // The scene's entrance plays once; coming back to it ('Previous'), it is simply there. A page reached from it arrives.
+  const [motion, setMotion] = useState<PageMotion>('grow')
+  // The scene's entrance plays once; coming back to it, it is simply there.
   const [launched, setLaunched] = useState(false)
-  const [arriving, setArriving] = useState(false)
   const [kind, setKind] = useState<Kind | null>(null)
-  useEffect(() => {
-    if (page !== 'type' && kind && page !== FIRST[kind]) setArriving(false)
-  }, [page, kind])
-  const [repos, setRepos] = useState<Repo[] | null>(null)
-  const [chosen, setChosen] = useState<Chosen[]>([])
-  const [prepared, setPrepared] = useState<string[] | null>(null)
-  const [place, setPlace] = useState<{ path: string; empty: boolean } | null>(null)
+  const [repos, setRepos] = useState<LocalRepo[] | null>(null)
+  const [chosen, setChosen] = useState<string[]>([])
+  const [source, setSource] = useState<Source>('mac')
+  const [cloning, setCloning] = useState<{ repo: GithubListed; from: 'source' | 'others' } | null>(null)
+  const [prepared, setPrepared] = useState<string[]>([])
   const [apps, setApps] = useState<PastedApp[]>([])
   const [error, setError] = useState('')
   const [making, setMaking] = useState(false)
+  const stage = useRef<HTMLDivElement>(null)
+  const moving = useRef(false)
 
   const load = (): void => void window.atelier.tunnel.repos().then(setRepos)
   useEffect(load, [])
 
-  const choose = (path: string, primary = false): void => {
-    if (chosen.some((c) => c.path === path)) return
-    const one: Chosen = { path, name: path.split('/').pop() ?? path, stacks: [] }
-    setChosen((l) => (primary ? [one, ...l.slice(1)] : [...l, one]))
-    void window.atelier.tunnel.stacks(path).then((stacks) => setChosen((l) => l.map((c) => (c.path === path ? { ...c, stacks } : c))))
+  /** To another page: grown out of `card` when one was clicked, else coming forward or back. */
+  const go = (next: Start, how: PageMotion, card?: HTMLElement): void => {
+    if (moving.current) return
+    setError('')
+    if (how !== 'grow' || !card) return void (setMotion(how === 'grow' ? 'forward' : how), setPage(next))
+    moving.current = true
+    void growCard(card, stage.current).then(() => {
+      moving.current = false
+      setMotion('grow')
+      setPage(next)
+    })
   }
-  const pick = async (primary: boolean): Promise<void> => {
+
+  // The repo: the primary on the first page (its others kept), one more on the second — or one less, clicked again.
+  const take = (path: string, card?: HTMLElement): void => {
+    if (page === 'others') {
+      if (path === chosen[0]) return
+      return setChosen((l) => (l.includes(path) ? l.filter((p) => p !== path) : [...l, path]))
+    }
+    setChosen((l) => [path, ...l.filter((p) => p !== path)])
+    go('others', 'grow', card)
+  }
+  const takeGithub = (repo: GithubListed, card: HTMLElement): void => {
+    if (repo.local) return take(repo.local, card)
+    setCloning({ repo, from: page === 'others' ? 'others' : 'source' })
+    go('clone', 'grow', card)
+  }
+  const pick = async (): Promise<void> => {
     const f = await window.atelier.tunnel.pick()
     if (!f) return
-    if (f.isRepo) return choose(f.path, primary)
-    if (f.inside.length > 0) return f.inside.forEach((p, i) => choose(p, primary && i === 0))
-    await window.atelier.tunnel.makeRepo(f.path)
-    choose(f.path, primary)
+    let found = f.isRepo ? [f.path] : f.inside
+    if (found.length === 0) {
+      await window.atelier.tunnel.makeRepo(f.path)
+      found = [f.path]
+    }
+    if (page === 'others') return setChosen((l) => [...l, ...found.filter((p) => !l.includes(p))])
+    setChosen((l) => [...found, ...l.filter((p) => !found.includes(p))])
+    go('others', 'forward')
   }
+
   const make = async (then: 'setup' | 'revise' | 'project'): Promise<void> => {
     if (chosen.length === 0 || making) return
     setMaking(true)
-    const p = await window.atelier.tunnel.create(chosen[0].path, chosen.slice(1).map((c) => c.path))
+    const p = await window.atelier.tunnel.create(chosen[0], chosen.slice(1))
     setMaking(false)
     if (p) onDone(p, then)
     else setError(t('tunnel.failed'))
@@ -111,38 +111,26 @@ export function SetupStart({
   const afterOthers = async (): Promise<void> => {
     if (chosen.length === 0 || making) return
     setMaking(true)
-    const r = await window.atelier.tunnel.prepared(chosen[0].path)
+    const r = await window.atelier.tunnel.prepared(chosen[0])
     setMaking(false)
-    if (r.prepared) {
-      setPrepared(r.pieces)
-      setPage('prepared')
-    } else void make('setup')
+    if (!r.prepared) return void make('setup')
+    setPrepared(r.pieces)
+    go('prepared', 'forward')
   }
-  // 'Create a project': an empty folder picked (or made) in the Mac's dialog, made a repo, then the project.
-  const pickPlace = async (): Promise<void> => {
-    const f = await window.atelier.tunnel.pickEmpty()
-    if (f) setPlace(f)
-  }
-  const createHere = async (): Promise<void> => {
-    if (!place?.empty || making) return
+  // 'Create a project': its folder made (or an empty one taken), made a repo, then the project.
+  const createHere = async (path: string): Promise<void> => {
+    if (making) return
     setMaking(true)
-    await window.atelier.tunnel.makeRepo(place.path)
-    const p = await window.atelier.tunnel.create(place.path, [])
+    await window.atelier.tunnel.makeRepo(path)
+    const p = await window.atelier.tunnel.create(path, [])
     setMaking(false)
     // A remake goes on in a discussion, its workflow started by its first message; a creation, in the setup.
     if (p && kind === 'copycat') onDone(p, 'discussion', copycatMessage(apps))
     else if (p) onDone(p, 'setup')
     else setError(t('tunnel.failed'))
   }
-  // Neutral until the kind is chosen; then 'New project' or 'Import a project'.
-  const title = kind === 'create' ? t('assistant.title.new') : kind === 'import' ? t('assistant.title.import') : t('desktop.addProject')
-  const go: Partial<Record<Start, () => void>> = { type: () => setPage('type'), source: () => setPage('source'), others: () => setPage('others'), apps: () => setPage('apps') }
-  const steps = startSteps(kind, page, go, page === 'prepared')
-  // No column before the project exists (Theo, 2026-11-03: steps shown before the folder is even chosen felt odd):
-  // these pages take the whole width; the workflow's column comes with the conversation.
-  const column = false
 
-  if (page === 'type')
+  if (page === 'type' || !kind)
     return (
       <KindScene
         entrance={!launched}
@@ -150,182 +138,91 @@ export function SetupStart({
         onLaunch={(k) => {
           setKind(k)
           setLaunched(true)
-          setArriving(true)
+          setMotion('grow')
           setPage(FIRST[k])
         }}
       />
     )
 
-  // The first page of a path comes in from the scene's card, once; the others as they always did.
-  const arrive = arriving ? 'kind-arrive' : undefined
+  // What every page shares: its name, its trail (a done dot goes back), how it comes, the stage a card grows in.
+  const label = kind === 'create' ? t('assistant.title.new') : kind === 'import' ? t('assistant.title.import') : t('desktop.addProject')
+  const at: TrailStep = page === 'clone' && cloning?.from === 'others' ? 'others' : page
+  const toSource = (): void => (setCloning(null), go('source', 'back'))
+  const back: Partial<Record<TrailStep, () => void>> = { source: toSource, others: () => go('others', 'back'), apps: () => go('apps', 'back') }
+  const frame: Frame = { label, trail: { steps: trailOf(kind, { cloning: cloning?.from === 'source', prepared: page === 'prepared' }), at, onGo: back }, motion, stage, onEscape: onClose }
+  const cancel = (
+    <Button variant="quiet" size="sm" onClick={onClose}>
+      {t('common.cancel')}
+    </Button>
+  )
+  const toKinds = (): void => setPage('type')
 
   if (page === 'apps') {
-    const next = (): void => void (appsReady(apps) && setPage('name'))
+    const next = (): void => void (appsReady(apps) && go('name', 'forward'))
     return (
-      <InstallerFrame title={title} steps={steps} column={column} className={arrive} heading={t('tunnel.apps.title')} lead={t('tunnel.apps.lead')} onEnter={next} onEscape={onClose} buttons={<InstallerButtons onClose={onClose} onBack={() => setPage('type')} onNext={next} nextDisabled={!appsReady(apps)} />}>
+      <StartPage key={page} {...frame} heading={t('tunnel.apps.title')} lead={t('tunnel.apps.lead')} onEnter={next} keys={<PageKeys arrows={false} enter={t('tunnel.keys.next')} />} buttons={<>{cancel}<Button variant="quiet" size="sm" onClick={toKinds}>{t('assistant.back')}</Button><NextButton label={t('tunnel.keys.nextLabel')} disabled={!appsReady(apps)} onClick={next} /></>}>
         <StoreApps apps={apps} onChange={setApps} onNext={next} />
-      </InstallerFrame>
+      </StartPage>
     )
   }
 
   if (page === 'name')
+    return <PlacePage key={page} frame={frame} copycat={kind === 'copycat'} making={making} error={error} onClose={onClose} onBack={() => (kind === 'copycat' ? go('apps', 'back') : toKinds())} onCreate={(p) => void createHere(p)} />
+
+  if (page === 'clone' && cloning)
     return (
-      <InstallerFrame title={title} steps={steps} column={column} className={arrive} heading={t('tunnel.name.title')} lead={t(kind === 'copycat' ? 'tunnel.name.copycatLead' : 'tunnel.name.lead')} onEnter={() => void createHere()} onEscape={onClose} buttons={<InstallerButtons onClose={onClose} onBack={() => setPage(kind === 'copycat' ? 'apps' : 'type')} onNext={() => void createHere()} nextDisabled={!place?.empty || making} nextLabel={making ? t('assistant.making') : t('assistant.next')} />}>
-        <div className="flex max-w-[60ch] flex-col gap-3">
-          {place && (
-            <span className={cn('flex h-11 items-center gap-3 rounded-control border px-3', place.empty ? 'border-active bg-surface-highest' : 'border-danger')}>
-              <Folder className="size-4 shrink-0 text-muted" aria-hidden />
-              <span className="shrink-0 text-sm font-medium text-default">{place.path.split('/').pop()}</span>
-              <span className="min-w-0 flex-1 truncate font-mono text-xs text-muted" title={place.path}>
-                {home(place.path)}
-              </span>
-              {place.empty && <CheckBox state="done" />}
-            </span>
-          )}
-          {place && !place.empty && <p className="text-xs text-danger-text">{t('tunnel.name.notEmpty')}</p>}
-          <span>
-            <Button variant={place ? 'secondary' : 'primary'} size="sm" onClick={() => void pickPlace()}>
-              <FolderOpen />
-              {place ? t('tunnel.name.other') : t('tunnel.name.pick')}
-            </Button>
-          </span>
-          {error && <p className="text-xs text-danger-text">{error}</p>}
-        </div>
-      </InstallerFrame>
+      <ClonePage
+        key={page}
+        frame={frame}
+        repo={cloning.repo}
+        onClose={onClose}
+        onBack={() => (cloning.from === 'source' ? toSource() : go('others', 'back'))}
+        onCloned={(path) => {
+          load()
+          if (cloning.from === 'others') setChosen((l) => [...l, path])
+          else setChosen((l) => [path, ...l.filter((p) => p !== path)])
+          go('others', 'forward')
+        }}
+      />
     )
 
   if (page === 'prepared')
-    return (
-      <InstallerFrame
-        title={title}
-        steps={steps} column={column}
-        heading={t('tunnel.prepared.title')}
-        lead={t('tunnel.prepared.lead')}
-        onEnter={() => void make('project')}
-        onEscape={onClose}
-        buttons={
-          <>
-            <Button variant="quiet" size="sm" onClick={() => (setPrepared(null), setPage('source'))}>
-              {t('tunnel.prepared.cancel')}
-            </Button>
-            <Button variant="secondary" size="sm" disabled={making} onClick={() => void make('revise')}>
-              {t('tunnel.prepared.again')}
-            </Button>
-            <Button size="sm" disabled={making} onClick={() => void make('project')}>
-              {t('tunnel.prepared.asIs')}
-            </Button>
-          </>
-        }
-      >
-        <section className="flex flex-col gap-2">
-          <SectionHeader className="flex h-7 items-center px-0">{t('tunnel.prepared.found')}</SectionHeader>
-          <span className="flex items-center gap-2 font-mono text-xs text-muted">
-            <Folder className="size-3.5" aria-hidden />
-            {t('tunnel.prepared.folder', { home: home(chosen[0]?.path ?? '') })}
-          </span>
-          <CheckList>
-            {(prepared ?? []).map((piece) => (
-              <CheckRow key={piece} state="done">
-                <span className="font-mono text-sm">{piece}</span>
-              </CheckRow>
-            ))}
-          </CheckList>
-        </section>
-        {error && <p className="text-xs text-danger-text">{error}</p>}
-      </InstallerFrame>
-    )
+    return <PreparedPage key={page} frame={frame} folder={chosen[0] ?? ''} pieces={prepared} making={making} error={error} onAsIs={() => void make('project')} onAgain={() => void make('revise')} onBack={toSource} onClose={onClose} />
 
-  // The source (one repo, the primary) and the others (optional): the same list of this Mac's repos.
+  // The repo (one, the primary) and the others (optional): the same cards, this Mac's or GitHub's.
   const primary = page === 'source'
-  const next = primary ? (): void => void (chosen.length > 0 && setPage('others')) : (): void => void afterOthers()
+  const next = (): void => void afterOthers()
   return (
-    <InstallerFrame
-      title={title}
-      steps={steps} column={column}
-      className={arrive}
+    <StartPage
+      key={page}
+      {...frame}
       heading={t(primary ? 'tunnel.source.title' : 'tunnel.others.title')}
       lead={t(primary ? 'tunnel.source.lead' : 'tunnel.others.lead')}
-      onEnter={next}
-      onEscape={onClose}
-      buttons={<InstallerButtons onClose={onClose} onBack={() => setPage(primary ? 'type' : 'source')} onNext={next} nextDisabled={chosen.length === 0 || making} nextLabel={making ? t('tunnel.others.checking') : t('assistant.next')} />}
+      onEnter={primary ? undefined : next}
+      keys={<PageKeys enter={t(primary ? 'tunnel.keys.take' : 'tunnel.keys.add')} />}
+      buttons={
+        <>
+          {cancel}
+          <Button variant="quiet" size="sm" onClick={primary ? toKinds : toSource}>
+            {t('assistant.back')}
+          </Button>
+          {!primary && <NextButton label={making ? t('tunnel.others.checking') : chosen.length > 1 ? t('tunnel.keys.nextLabel') : t('tunnel.others.skip')} disabled={making} onClick={next} />}
+        </>
+      }
     >
-      {chosen.length > 0 && (
-        <section className="flex flex-col">
-          <SectionHeader className="flex h-7 items-center px-0">{t('assistant.chosen')}</SectionHeader>
-          {(primary ? chosen.slice(0, 1) : chosen).map((c, i) => (
-            <div key={c.path} className={cn(rowStates(), 'group/row -mx-2 flex h-8 min-w-0 items-center gap-3 px-2')}>
-              <span className="shrink-0 text-sm text-default">{c.name}</span>
-              {i === 0 && <span className="shrink-0 font-mono text-xs text-faint">{t('tunnel.code.primary').toLowerCase()}</span>}
-              {c.stacks.length > 0 && <span className="shrink-0 font-mono text-xs text-muted">{c.stacks.join(' · ')}</span>}
-              <span className="min-w-0 flex-1 truncate font-mono text-xs text-muted" title={c.path}>
-                {home(c.path)}
-              </span>
-              {!primary && i > 0 && (
-                <Button variant="link" size="inline" type="button" className="shrink-0 text-xs opacity-0 transition-opacity duration-120 group-hover/row:opacity-100" onClick={() => setChosen((l) => [c, ...l.filter((x) => x.path !== c.path)])}>
-                  {t('tunnel.code.makePrimary')}
-                </Button>
-              )}
-              <Button variant="quiet" size="icon-xs" aria-label={t('tunnel.code.remove')} title={t('tunnel.code.remove')} onClick={() => setChosen((l) => l.filter((x) => x.path !== c.path))}>
-                <X />
-              </Button>
-            </div>
-          ))}
-          {!primary && chosen.length > 1 && <p className="mt-1 max-w-[64ch] text-xs text-muted">{t('tunnel.code.roles')}</p>}
-        </section>
-      )}
-      <RepoList repos={repos} chosen={chosen} onChoose={(path) => choose(path, primary)} onBrowse={() => void pick(primary)} browseLabel={primary ? t('assistant.browse') : t('tunnel.others.add')} />
-      {error && <p className="text-xs text-danger-text">{error}</p>}
-    </InstallerFrame>
+      {!primary && <ChosenStrip paths={chosen} onPrimary={(p) => setChosen((l) => [p, ...l.filter((x) => x !== p)])} onRemove={(p) => setChosen((l) => l.filter((x) => x !== p))} />}
+      <SourcePicker repos={repos} chosen={chosen} source={source} onSource={setSource} onLocal={take} onGithub={takeGithub} onPick={() => void pick()} pickLabel={t(primary ? 'tunnel.source.other' : 'tunnel.others.add')} />
+      {error && <p className="pb-4 text-xs text-danger-text">{error}</p>}
+    </StartPage>
   )
 }
 
-/** This Mac's repos in one list with a search, the ones already in Jarvis greyed; 'Browse' for any other folder. */
-function RepoList({ repos, chosen, onChoose, onBrowse, browseLabel }: { repos: Repo[] | null; chosen: Chosen[]; onChoose: (path: string) => void; onBrowse: () => void; browseLabel: string }): React.JSX.Element {
-  const [query, setQuery] = useState('')
-  const shown = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    return (repos ?? []).filter((r) => !chosen.some((c) => c.path === r.path) && (!q || r.path.toLowerCase().includes(q)))
-  }, [repos, chosen, query])
+/** The page's one filled button, its ↩ on a cap. */
+function NextButton({ label, disabled, onClick }: { label: string; disabled: boolean; onClick: () => void }): React.JSX.Element {
   return (
-    <section className="flex flex-col gap-1">
-      <span className="flex items-center gap-3">
-        <SectionHeader className="flex h-7 items-center px-0">{t('assistant.onThisMac')}</SectionHeader>
-        <span className="flex-1" />
-        <Input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={t('tunnel.code.search')}
-          className="h-7 w-55 border-subtle bg-input text-xs shadow-none focus-visible:border-active focus-visible:ring-0"
-        />
-      </span>
-      <div className="-mx-2 flex max-h-60 flex-col overflow-y-auto" role="listbox">
-        {repos === null ? (
-          <span className="px-2 py-2 text-xs text-muted">{t('tunnel.code.looking')}</span>
-        ) : shown.length === 0 ? (
-          <span className="px-2 py-2 text-xs text-muted">{t('tunnel.code.none')}</span>
-        ) : (
-          shown.slice(0, 60).map((r) => (
-            <Pressable
-              key={r.path}
-              role="option"
-              aria-selected={false}
-              disabled={r.inJarvis !== null}
-              onClick={() => onChoose(r.path)}
-              title={r.inJarvis ? t('tunnel.code.inJarvis', { name: r.inJarvis }) : home(r.path)}
-              className={cn(rowStates(), 'flex h-7 shrink-0 items-center gap-3 px-2 text-left outline-none focus-visible:bg-hover', r.inJarvis && 'opacity-50')}
-            >
-              <span className="w-45 shrink-0 truncate text-sm text-default">{r.name}</span>
-              <span className="min-w-0 flex-1 truncate font-mono text-xs text-muted">{r.inJarvis ? t('tunnel.code.inJarvis', { name: r.inJarvis }) : parentOf(r.path)}</span>
-              {r.touchedAt > 0 && <RelativeTime date={new Date(r.touchedAt).toISOString()} className="font-mono text-faint" />}
-            </Pressable>
-          ))
-        )}
-      </div>
-      <span className="flex flex-wrap items-center gap-2 pt-2">
-        <Button variant="secondary" size="xs" onClick={onBrowse}>
-          {browseLabel}
-        </Button>
-      </span>
-    </section>
+    <Button size="sm" className="min-w-24 pr-2" disabled={disabled} onClick={onClick}>
+      {label}
+      <Kbd aria-hidden className="ml-1">↩</Kbd>
+    </Button>
   )
 }

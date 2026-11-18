@@ -1,0 +1,33 @@
+/* The pages before a project exists (startPage.tsx), on the scene's ground (ui/scene.css). Transforms and opacity only;
+   nothing moves under reduced motion. */
+
+/* The trail: a dot a page, the done ones grey (a click goes back), the current one drawn long, the ones to come hollow. */
+.start-dot-hit { display: grid; place-items: center; height: 16px; padding: 0 2px; border-radius: 999px; outline: none; }
+.start-dot { display: block; width: 6px; height: 6px; border-radius: 999px; background: var(--text-muted); transition: width 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.2s; }
+.start-dot-hit[data-look='current'] .start-dot { width: 18px; background: var(--text-strong); }
+.start-dot-hit[data-look='later'] .start-dot { background: transparent; border: 1px solid var(--border-strong); }
+button.start-dot-hit:is(:hover, :focus-visible) .start-dot { background: var(--text-default); }
+button.start-dot-hit:focus-visible { outline: 1px solid var(--border-strong); outline-offset: 2px; }
+
+/* The cards scroll under the page's field, faded in at the top and out at the bottom. */
+.start-scroll { -webkit-mask-image: linear-gradient(transparent, #000 14px, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(transparent, #000 14px, #000 calc(100% - 40px), transparent); scrollbar-width: thin; }
+
+/* A card that can't be taken (a project of Jarvis already): greyed and still, no light. */
+.scene-card.start-card:disabled { opacity: 0.5; --lift: 0px; cursor: default; }
+.scene-card.start-card:disabled :is(.scene-glow, .scene-rim) { display: none; }
+/* A card taken for this project: its rim lit for good. */
+.scene-card.start-card[data-state='chosen'] { border-color: var(--border-strong); }
+
+/* A folder, cut at its start when it is too long: what tells it apart is its end. */
+.start-path { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; direction: rtl; text-align: left; }
+/* The owners, when more than fit: faded at the right, the rest a scroll away. */
+.start-owners { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 48px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 48px), transparent); padding-right: 40px; }
+
+/* The big field in the middle of a page: the search, a name, a link. */
+.start-field { height: 44px; padding-inline: 14px; border-radius: var(--radius-card); background: var(--bg-base-low); }
+.start-field:focus-within { border-color: var(--border-strong); }
+.start-field[data-invalid] { border-color: var(--danger); }
+
+@media (prefers-reduced-motion: reduce) {
+  .start-dot { transition: none; }
+}
