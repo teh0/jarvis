@@ -8,6 +8,7 @@ import { useNow } from '@/lib/useNow'
 import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'
+import { CardLight } from '@/components/ui/scene'
 import { navigation } from '@/lib/navigation'
 import { AuthorAvatar, authorColor, roleName, roleOf, type Author } from '@/components/conversation/members'
 import { verbOf, doingOf } from '@/components/conversation/tools'
@@ -115,12 +116,14 @@ export function AgentLine({ item, ctx }: { item: Extract<ChatItem, { kind: 'agen
   return (
     <div className="flex w-full max-w-thread min-w-0 items-center">
       {/* One line of activity, as Linear's (Theo, 2026-11-04: « énormément de blocs qui s'enchaînent »): no card —
-          its tile, who, its task, then what it does or says in grey; how long and the way to its thread at the right. */}
+          its tile, who, its task, then what it does or says in grey; how long and the way to its thread at the right; lit
+          under the pointer as the thread's cards (lit.ts). */}
       <Pressable
         onClick={() => openAgentThread(ctx, item)}
         title={t('conversation.openThread')}
-        className="group/agent -mx-2 flex h-8 min-w-0 flex-1 items-center gap-2 rounded-control px-2 text-left text-sm transition-colors duration-120 hover:bg-hover"
+        className="group/agent chat-lit -mx-2 flex h-8 min-w-0 flex-1 items-center gap-2 rounded-control px-2 text-left text-sm hover:bg-hover"
       >
+        <CardLight />
         <AuthorAvatar author={author} size={18} working={running} />
         <span className="shrink-0 font-medium" style={{ color: authorColor(author) }}>
           {roleName(role)}

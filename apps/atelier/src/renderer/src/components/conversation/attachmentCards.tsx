@@ -1,9 +1,11 @@
-// What a message or an answer joins: a file, a link — as cards, never the paths or addresses the AI reads.
+// What a message or an answer joins: a file, a link — as cards lit under the pointer (lit.ts), never the paths or
+// addresses the AI reads.
 import { t } from '../../../../shared/i18n'
 import { navigation } from '@/lib/navigation'
 import StackLogo from '@/components/project/stackLogo'
 import { FileText, Globe } from '@/components/ui/icons'
 import { Pressable } from '@/components/ui/pressable'
+import { CardLight } from '@/components/ui/scene'
 import { fileParts, linkParts } from './attachments'
 
 /**
@@ -16,8 +18,9 @@ export function FileCard({ path }: { path: string }): React.JSX.Element {
     <Pressable
       onClick={() => window.atelier.revealInFinder(path)}
       title={path}
-      className="flex w-fit max-w-thread min-w-0 items-center gap-3 rounded-card border border-subtle bg-input py-2 pr-4 pl-2 text-left transition-colors duration-120 hover:border-strong"
+      className="flex w-fit max-w-thread min-w-0 items-center gap-3 rounded-card border border-subtle bg-input py-2 pr-4 pl-2 text-left chat-lit"
     >
+      <CardLight />
       <span className="grid size-10 shrink-0 place-items-center rounded-control bg-hover text-muted">
         <FileText className="size-5" aria-hidden />
       </span>
@@ -37,8 +40,9 @@ export function LinkCard({ url }: { url: string }): React.JSX.Element {
     <Pressable
       onClick={() => navigation.current?.openUrl(url)}
       title={url}
-      className="flex w-fit max-w-thread min-w-0 items-center gap-3 rounded-card border border-subtle bg-input py-2 pr-4 pl-2 text-left transition-colors duration-120 hover:border-strong"
+      className="flex w-fit max-w-thread min-w-0 items-center gap-3 rounded-card border border-subtle bg-input py-2 pr-4 pl-2 text-left chat-lit"
     >
+      <CardLight />
       <span className="grid size-10 shrink-0 place-items-center rounded-control bg-hover text-muted">
         {figma ? <StackLogo stack="Figma" size={20} /> : <Globe className="size-5" aria-hidden />}
       </span>

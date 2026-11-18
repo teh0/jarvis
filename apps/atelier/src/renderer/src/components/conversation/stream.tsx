@@ -18,6 +18,7 @@ import { useCopied } from '@/lib/useCopied'
 import { sameLine, sigOf, type LineProps } from '@/components/conversation/sameLine'
 import { openAgentThread, useAgentLog, AgentLine } from '@/components/conversation/agents'
 import { firstDrawn, Older } from '@/components/conversation/older'
+import { useCardLights } from '@/components/conversation/lit'
 import './stream.css'
 
 /**
@@ -50,6 +51,7 @@ export function Stream({
   limit?: number
   onOlder?: () => void
 }): React.JSX.Element {
+  useCardLights()
   const blocks = blocksOf(s, ctx.cwd)
   if (s.streaming) blocks.push({ kind: 'writing', id: 'writing', text: s.streaming })
   const all = groupsOf(blocks, voice, unread)
