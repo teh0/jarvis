@@ -115,7 +115,7 @@ function Journey({
   return (
     <InstallerFrame
       title={title}
-      column={flow ? <FlowColumn flow={flow} at={sketch.step} each={sketch.each} waiting={ask !== null} passed={sketch.passed} /> : <BlankColumn />}
+      column={flow ? <FlowColumn flow={flow} at={sketch.step} each={sketch.each} waiting={ask !== null} now={working && alive && !ask ? helpers || doing : undefined} passed={sketch.passed} /> : <BlankColumn />}
       bare
       // On the scenes' ground, as the pages before it: the add-project journey one piece (Theo, 2026-11-18).
       scene={{ entrance: true }}

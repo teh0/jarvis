@@ -991,13 +991,10 @@ d'un seul tenant) : la trame de points et la lumière qui suit le pointeur derri
   bloc — sinon mon visage au travail ; puis la phrase à la première personne qui luit (« Je lis le dépôt… », « Je pose
   le squelette du projet… », « J'avance sur « Le produit »… ») et, dessous en mono pâle, l'appel en cours ou ce que
   font mes aides. Jamais un tourniquet.
-- **La colonne** (`flowColumn.tsx`, `flowColumn.css`), 288 px, sur un voile du sol : en tête le nom du workflow, `2/19`
-  en mono et un filet qui se remplit à mesure que les étapes passent ; chaque phase un numéro dans un rond et son nom
-  (en cours : rond au filet fort, encre forte ; passée : sa coche ; à venir : douce), ses étapes pendues à un fil sous
-  le numéro. **L'étape en cours est allumée** : encre forte, une lumière douce qui part de son point et vient de la
-  gauche quand elle commence, son point plein qui respire ; **ambre si une question y attend** (et « t'attend » sur sa
-  phase), la seule couleur ; **une étape passée trace sa coche** (360 ms) ; celles à venir creuses et pâles. Ce qui
-  était déjà fait à l'ouverture est simplement là. La colonne suit l'étape en cours. Un clic sur une phase la replie.
+- **La colonne** (`flowColumn.tsx`), 288 px, sur un voile du sol : **la timeline d'étapes** (« La timeline d'étapes ») du
+  workflow, son nom et `12/22` en tête ; l'étape en cours sur sa carte, ses parties en pastilles, dessous en mono pâle
+  l'appel en cours ou ce que font mes aides (le même que « Ce que je fais ») ; **ambre si une question y attend** (et
+  « t'attend » sur sa phase). La colonne suit l'étape en cours.
 - **À droite, rien tant que le code n'a pas bougé** (Theo, 2026-10-26 : « tu crois que ça donne envie de lire ? ») ;
   dès qu'un fichier change, l'arbre du projet (`SetupFiles`, 360 px, sur toute la hauteur) avec ce que la mise en
   place a écrit marqué, un clic ouvre le fichier dessous. Ce que l'enquête a appris se dit dans la conversation,

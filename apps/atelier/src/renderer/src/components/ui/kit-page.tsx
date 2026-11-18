@@ -32,6 +32,7 @@ import { IndexCard } from '@/components/canvas/indexCard'
 import { DELIVERABLE_ARTS } from '@/components/canvas/deliverableArt'
 import { MODEL_TIERS, modelLabel } from '../../../../shared/models'
 import { KitQuestions } from '@/components/question/kitQuestions'
+import { FlowColumn, useFlow } from '@/components/setup/flowColumn'
 
 const THEMES = ['ash', 'dark', 'onyx'] as const
 const BUTTONS = ['primary', 'secondary', 'danger', 'ghost', 'quiet', 'link'] as const
@@ -80,6 +81,8 @@ export function KitPage(): React.JSX.Element {
           <Column key={theme} theme={theme} />
         ))}
       </div>
+      <SectionHeader>{t('kit.timeline')}</SectionHeader>
+      <KitTimelines />
       <SectionHeader>{t('kit.questions')}</SectionHeader>
       <KitQuestions />
       <SectionHeader count={ART_KINDS.length}>{t('kit.empties')}</SectionHeader>
@@ -98,6 +101,23 @@ export function KitPage(): React.JSX.Element {
           <IndexCard key={art} frame={{ art }} name={art} lines={<span className="text-xs text-muted">{t('canvas.index.state.todo')}</span>} onOpen={() => undefined} />
         ))}
       </div>
+    </div>
+  )
+}
+
+/**
+ * The step timeline as a setup's column draws it, on the real setup workflow (`foundation`): at work on a step done per
+ * part, what I do under it; then a question waiting on the person's step — amber, the only colour.
+ */
+function KitTimelines(): React.JSX.Element | null {
+  const flow = useFlow('foundation')
+  if (!flow) return null
+  const parts = [t('kit.sample.partApp'), t('kit.sample.partServer')]
+  return (
+    <div className="flex h-140 gap-4">
+      <FlowColumn flow={flow} at="tech/layers" each={{ step: 'tech/layers', items: parts, at: parts[1] }} waiting={false} now={t('kit.sample.now')} />
+      <FlowColumn flow={flow} at="tech/stack-ok" waiting />
+      <FlowColumn flow={flow} at="tidy" waiting={false} over />
     </div>
   )
 }
