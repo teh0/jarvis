@@ -565,6 +565,32 @@ plus calmes : une ligne plate chacune, son icône, son nom, ses fichiers. ← �
 rangée voisine, ↩ ouvre. L'entrée ne se joue qu'à la première venue ; au retour d'un livrable la page est là. Sous
 `prefers-reduced-motion`, tout est là, immobile.
 
+## La barre, ⌘K et la barre du bas
+
+`shell/sidebar.tsx`, `columns.tsx`, `rows.tsx`, `sidebar.css`, `commandPalette.tsx`, `taskbar.tsx` : ce qui est toujours à
+l'écran (Theo, 2026-11-18 : finir la passe globale). **Le vocabulaire commun seul, net et rapide** : ni trame ni entrée ;
+la vie vient du mouvement, une seule touche de couleur, et rien ne bouge au repos. La structure reste celle de Linear
+strict (l'arbre des projets, Aperçu · Missions · Discussions · Design, Outils, le rail replié).
+
+- **La plaque de sélection** (`SelectionPlate`, `ui/selection-plate.tsx`) : le sol de ce qui est choisi est **un seul**, et
+  il glisse d'une ligne à l'autre comme la plaque des onglets (`Tabs glide`) — dans la barre (pleine ou en rail), dans les
+  résultats de ⌘K (aux flèches comme au pointeur), sous l'onglet de la barre du bas (son trait d'accent avec lui). Quand
+  la liste bouge seulement sous elle (un projet qui se déplie au-dessus, une chose qui arrive), elle suit sans glisser.
+- **Un projet qui s'ouvre** déplie ses entrées en douceur, leur hauteur depuis rien (220 ms) ; une catégorie aussi.
+- **Les compteurs** : ce qui t'attend (le rouge) fait un saut quand il change ; un simple nombre (les discussions) monte
+  de 3 px en venant.
+- **« T'attend »** : une chose qui se met à t'attendre monte dans la liste, son sol éclairé d'ambre une fois puis éteint
+  (1,6 s) — la seule couleur de la barre.
+- **Le rail** : les noms en info-bulles nettes, la première après 300 ms, les suivantes tout de suite tant que le pointeur
+  passe d'icône en icône (`TooltipGroup`).
+- **⌘K** vient d'un fondu et d'une légère mise à l'échelle depuis son haut (140 ms) et part plus vite encore ; aucun
+  résultat : l'état qui invite, la loupe qui passe.
+- **La barre du bas** : les vues ouvertes en onglets, survol doux, la plaque et le trait qui glissent vers celui qu'on
+  montre ; la jauge de l'IA se remplit depuis rien en venant puis suit la part en douceur (600 ms).
+
+Rien ne joue au premier affichage (la barre n'est vivante qu'à partir de sa deuxième image, `data-live`). Sous
+`prefers-reduced-motion`, tout est là, immobile.
+
 ## La conversation
 
 `conversation/thread.tsx`, d'après l'app de bureau de Claude Code et Codex, que les collègues connaissent. **Deux voix
