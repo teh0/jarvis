@@ -1,0 +1,12 @@
+/* The selection's sliding ground (selection-plate.tsx): under the chosen row, sliding to the next one chosen; the row it
+   lies under drops its own ground. Transforms and sizes of one small element only; still under reduced motion. */
+.selection-plate {
+  position: absolute; left: 0; top: 0; z-index: -1; pointer-events: none; opacity: 0;
+  border-radius: var(--radius-control); background-color: var(--interactive-selected);
+}
+.selection-plate[data-slide] {
+  transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), width 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), height 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.selection-plate[data-ground='active'] { background-color: var(--interactive-active); }
+[data-plated] { background-color: transparent; }
+@media (prefers-reduced-motion: reduce) { .selection-plate[data-slide] { transition: none; } }
