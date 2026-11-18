@@ -1,0 +1,54 @@
+/* A setup's column (flowColumn.tsx), on the scene's ground (ui/scene.css). The step at work lit, a passed one drawing its
+   check, the ones to come quiet; amber only where a question waits. Transforms, opacity and a stroke only; nothing
+   moves under reduced motion, nor while the column settles (what was already done is simply there). */
+@keyframes flow-draw { to { stroke-dashoffset: 0; } }
+@keyframes flow-breathe { 0%, 100% { opacity: 0.55; transform: scale(1); } 50% { opacity: 0; transform: scale(2.6); } }
+@keyframes flow-lit { from { opacity: 0; transform: translateX(-12px); } to { opacity: 1; transform: none; } }
+
+/* On the scene: no ground of its own, a faint veil so the dots stay under the words. */
+.flow-col { background: color-mix(in oklab, var(--bg-base-low) 72%, transparent); scrollbar-width: thin; }
+
+/* How far: a hairline that fills as the steps pass. */
+.flow-bar { position: relative; display: block; height: 2px; border-radius: 999px; background: var(--border-subtle); overflow: hidden; }
+.flow-bar i { position: absolute; inset: 0; border-radius: inherit; background: var(--text-default); transform-origin: 0 50%; transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1); }
+
+/* A phase: its number, its name. */
+.flow-phase { display: flex; align-items: center; gap: 12px; width: 100%; height: 36px; padding: 0 8px; border-radius: var(--radius-control); text-align: left; outline: none; transition: background-color 0.12s; }
+button.flow-phase:hover, button.flow-phase:focus-visible { background: var(--interactive-hover); }
+.flow-num { display: grid; place-items: center; flex-shrink: 0; width: 22px; height: 22px; border-radius: 999px; border: 1px solid var(--border-subtle);
+  font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text-faint); font-variant-numeric: tabular-nums; transition: color 0.2s, border-color 0.2s, background-color 0.2s; }
+.flow-num[data-state='current'] { border-color: var(--border-strong); background: var(--bg-surface-high); color: var(--text-strong); }
+.flow-num[data-state='done'] { border-color: transparent; background: var(--bg-surface-high); color: var(--text-muted); }
+
+/* A check that draws itself as its step passes. */
+.flow-tick { width: 12px; height: 12px; }
+.flow-tick path { stroke-dasharray: 16; stroke-dashoffset: 16; animation: flow-draw 0.36s cubic-bezier(0.3, 0, 0.2, 1) 0.08s forwards; }
+.flow-col:not([data-settled]) .flow-tick path { animation: none; stroke-dashoffset: 0; }
+
+/* The steps hang on a thread from under the phase's number (its centre, 19 px in). */
+.flow-thread { position: relative; display: flex; flex-direction: column; padding: 2px 0 6px; }
+.flow-thread::before { content: ''; position: absolute; left: 19px; top: 0; bottom: 14px; width: 1px; background: var(--border-subtle); }
+.flow-step { position: relative; display: flex; flex-direction: column; padding-left: 12px; }
+.flow-step-row { position: relative; display: flex; align-items: center; gap: 10px; min-height: 30px; padding: 4px 8px 4px 0; }
+/* The step at work: a soft light from its dot, coming in from the left as it begins. */
+.flow-step[data-now]::before { content: ''; position: absolute; inset: 0 0 0 0; z-index: -1; border-radius: var(--radius-control);
+  background: radial-gradient(120% 140% at 7px 50%, color-mix(in oklab, var(--text-strong) 8%, transparent), transparent 70%); animation: flow-lit 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.flow-step[data-now] { isolation: isolate; }
+
+/* A step's dot on the thread: hollow to come, a check passed, lit and breathing at work. */
+.flow-dot { position: relative; display: grid; place-items: center; flex-shrink: 0; width: 14px; height: 14px; color: var(--text-muted); }
+.flow-dot i { display: block; width: 7px; height: 7px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--bg-base-low); transition: background-color 0.2s, border-color 0.2s; }
+.flow-dot[data-state='done'] { border-radius: 999px; background: var(--bg-base-low); }
+.flow-dot[data-state='current'] i { width: 8px; height: 8px; border-color: transparent; background: var(--text-strong); }
+.flow-dot[data-state='current']::after { content: ''; position: absolute; inset: 3px; border-radius: 999px; background: var(--text-strong); animation: flow-breathe 2.4s ease-out infinite; }
+.flow-dot[data-waiting] i, .flow-dot[data-waiting]::after { background: var(--warning); }
+.flow-dot[data-small] { width: 12px; height: 12px; }
+.flow-dot[data-small] i { width: 5px; height: 5px; }
+.flow-dot[data-small] .flow-tick { width: 10px; height: 10px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .flow-bar i, .flow-num, .flow-dot i { transition: none; }
+  .flow-tick path { animation: none; stroke-dashoffset: 0; }
+  .flow-step[data-now]::before, .flow-dot[data-state='current']::after { animation: none; }
+  .flow-dot[data-state='current']::after { opacity: 0; }
+}

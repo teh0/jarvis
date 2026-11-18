@@ -14,9 +14,6 @@
     "step": {
       "setup": "La mise en place"
     },
-    "hint": {
-      "reading": "Je lis le dossier"
-    },
     "starting": "Je prépare la mise en place…",
     "reading": {
       "sub": "Je lis {{name}} pour comprendre ce qui existe déjà."
@@ -49,6 +46,12 @@
     "emptyFolder": "Le dossier est encore vide : les fichiers apparaîtront ici au fur et à mesure.",
     "reading": "Je lis le dépôt avant la première question…"
   },
+  "setupLive": {
+    "reading": "Je lis le dépôt…",
+    "building": "Je pose le squelette du projet…",
+    "on": "J’avance sur « {{step}} »…",
+    "thinking": "Je réfléchis…"
+  },
   "setupEnd": {
     "title": "{{name}} est prêt",
     "reading": "Je regarde ce qui part…",
@@ -58,6 +61,8 @@
     "talk": "En parler",
     "talkAbout": "Dans la mise en place, ce point est resté à compléter plus tard : {{item}}. On en parle ?",
     "firstDiscussion": "Ouvrir une première discussion",
+    "openProject": "Ouvrir le projet",
+    "decided": "Ce qu’on a décidé",
     "github": {
       "title": "Mettre {{name}} sur GitHub",
       "owner": "Compte GitHub",

@@ -432,7 +432,8 @@ Une seule pièce, jamais recopiée :
   attend qu'on y descende, et vient alors tout de suite : ce qui se dessine dedans se voit se dessiner ;
 - **la carte vivante** (`LiveCard`, `useCardLight`, `scene-card`) : un clic l'ouvre ; sous le pointeur ou le focus du
   clavier, elle monte de 4 px, une lumière la suit dedans, son filet s'éclaire près de lui, elle penche de 5° au plus
-  vers lui, la flèche vient (`scene-go`) ;
+  vers lui, la flèche vient (`scene-go`) ; **à plat** dans une pile (`data-flat`, les choix d'une question), seulement
+  sa lumière et son filet, sans pencher ni monter ;
 - **la carte qui grandit** (`growCard`) : la carte choisie a un double qui grandit jusqu'à remplir la page et finit en
   son sol ; la page suivante en sort sans couture (`scene-arrive-page`) ; on revient en arrière en glissant depuis la
   gauche (`scene-back-page`) ;
@@ -595,8 +596,10 @@ un filet de 1 px qui **respire vers un ambre pâle** tant qu'elle t'attend (2,4 
   case quand plusieurs réponses vont ensemble), les mots en `text-body` à 500 en encre forte ; dessous, sa raison
   en gris ; puis **« Coût : »** en ambre (`--state-attention-text`) et ce qu'il coûte en gris — c'est ce qui
   tranche ; **« recommandé »**, une petite pastille au filet vert (`--state-success`) en Martian Mono `text-caption`,
-  à côté des mots du choix que je prendrais ; **son chiffre** à droite, en mono gris pâle. Le choix éclairé
-  ou pris **se lève** : la surface levée (`--bureau-bubble`) et le filet du focus (`--bureau-filet-focus`). Angles droits.
+  à côté des mots du choix que je prendrais ; **son chiffre** à droite, en mono gris pâle. **Chaque choix est une carte
+  vivante à plat** (`Choice`, `question/choice.css` ; Theo, 2026-11-18 : la vie vient du mouvement) : sous le pointeur
+  ou éclairé au clavier, une lumière le suit et son filet s'éclaire près de lui ; le choix pris sur la surface levée,
+  au filet fort.
 - **Au clavier** : ↑↓ déplacent, ↩ prend la ligne éclairée (la recommandée d'abord), 1–9 choisissent, Esc passe,
   Espace coche.
 - **Tes propres mots** s'écrivent dans la carte : « Autre… » y ouvre un champ qui ne répond qu'à cette question (la zone de saisie, elle, répond à toute la série). **Une question qui attend un texte
@@ -799,32 +802,39 @@ fait monter la page suivante ; « Précédent » la fait glisser depuis la gauch
 **Puis l'enquête, en conversation** (Theo, 2026-10-26 : « l'installation devrait être une conversation, et Jarvis mène
 une véritable enquête un peu comme grilling ») : une fois le projet créé, la page de l'installeur devient la
 conversation (la même que celle d'une mission : ce que je lis, ce que je comprends, mes questions par rondes dans
-leur carte, tes réponses dans tes mots) ; plus de pages à tourner ni de « Précédent / Suivant », seulement
-« Fermer ». La colonne suit les chapitres tels que la session les déclare (l'analyse du dossier d'abord pour un
-import), le point ambre sur celui où une question attend. **À droite, rien tant que le code n'a pas bougé** (Theo,
-2026-10-26 : « tu crois que ça donne envie de lire ? ») ; dès qu'un fichier change, l'arbre du projet (`SetupFiles`,
-360 px, sur toute la hauteur) avec ce que la mise en place a écrit marqué, un clic ouvre le fichier dessous. Ce que
-l'enquête a appris se dit dans la conversation, jamais une seconde fois ici. Une session arrêtée : « Reprendre » à
-côté de « Fermer ».
-Tout fini et rien n'attend : la fin, comme avant. La fenêtre s'ouvre en 1 240 × 780. Le titre reste « Ajouter un projet » tant que le type n'est pas choisi.
+leur carte, tes réponses dans tes mots) ; plus de pages à tourner ni de « Précédent / Suivant ». **Sur le sol des
+scènes, comme les pages d'avant** (`wizard.tsx`, `InstallerFrame` `scene` ; Theo, 2026-11-18 : tout l'ajout d'un projet
+d'un seul tenant) : la trame de points et la lumière qui suit le pointeur derrière la colonne et la conversation.
 
-- **sa tête** — « Nouveau projet » ou « Importer un projet », un seul fait en mono à droite, « étape 3 / 8 » ;
-- **une colonne** de 220 px où chaque étape est un mot numéroté en mono (01 Le code, 02 Analyse du
-  dossier, 03 Ce que j'ai compris, un chapitre par étape, Terminé) sur des lignes de 36 px, le numéro sur une
-  touche : l'étape en cours sur la surface levée en encre forte à 500, les faites en gris avec une coche verte à
-  la place du numéro (un clic y revient), les suivantes pâles, **un point ambre sur le chapitre où une question
-  attend** ;
-- **la page** : le titre de l'étape en `text-title` (Figtree à 600), une amorce grise, puis les faits lus en
-  lignes de 36 px avec l'icône de leur sorte, la valeur en mono, « Ce que j'ai compris » en prose, les points
-  d'un chapitre en lignes (coche, mot, valeur, d'où ça vient) ; là où je travaille, la ligne vivante et le journal
-  de ce que je lis en lignes mono ; une question vient **dans la carte de la conversation**, sous ce que je sais,
-  jamais seule ;
-- **le pied** sous un filet : à gauche en gris ce qui vient (« Je lis le dossier ») et « Parler à Jarvis » ; à
-  droite « Fermer », « Précédent » au verre, « Suivant » le seul bouton plein, son ↩ sur une touche. ↩ hors d'un
-  champ avance, Échap ferme.
+- **L'ouverture** (`SetupOpening`, `setupLive.tsx`) : tant que je n'ai rien dit, au milieu, la mascotte au travail, le
+  nom du projet qui s'écrit, une ligne de ce qui vient (« Je lis pocket pour comprendre ce qui existe déjà. ») ; elle
+  part dès ma première ligne. Avant que la session soit là, la même, « Je prépare la mise en place… » (ou, en rouge,
+  pourquoi elle n'a pas démarré).
+- **Ce que je fais** (`SetupNow`), à la place de la ligne qui dit « Jarvis écrit… », au-dessus de la zone de saisie,
+  seulement quand je travaille et que rien ne t'attend : **une image du travail lui-même**, les dessins de la scène des
+  chemins (`kindArt.tsx`, dans leur allure vivante, `kind-art-alive`) — je lis le dépôt : la feuille de code sort du
+  dossier, chaque ligne s'allume en passant la bande où je lis ; je pose le squelette : l'app se construit bloc par
+  bloc — sinon mon visage au travail ; puis la phrase à la première personne qui luit (« Je lis le dépôt… », « Je pose
+  le squelette du projet… », « J'avance sur « Le produit »… ») et, dessous en mono pâle, l'appel en cours ou ce que
+  font mes aides. Jamais un tourniquet.
+- **La colonne** (`flowColumn.tsx`, `flowColumn.css`), 288 px, sur un voile du sol : en tête le nom du workflow, `2/19`
+  en mono et un filet qui se remplit à mesure que les étapes passent ; chaque phase un numéro dans un rond et son nom
+  (en cours : rond au filet fort, encre forte ; passée : sa coche ; à venir : douce), ses étapes pendues à un fil sous
+  le numéro. **L'étape en cours est allumée** : encre forte, une lumière douce qui part de son point et vient de la
+  gauche quand elle commence, son point plein qui respire ; **ambre si une question y attend** (et « t'attend » sur sa
+  phase), la seule couleur ; **une étape passée trace sa coche** (360 ms) ; celles à venir creuses et pâles. Ce qui
+  était déjà fait à l'ouverture est simplement là. La colonne suit l'étape en cours. Un clic sur une phase la replie.
+- **À droite, rien tant que le code n'a pas bougé** (Theo, 2026-10-26 : « tu crois que ça donne envie de lire ? ») ;
+  dès qu'un fichier change, l'arbre du projet (`SetupFiles`, 360 px, sur toute la hauteur) avec ce que la mise en
+  place a écrit marqué, un clic ouvre le fichier dessous. Ce que l'enquête a appris se dit dans la conversation,
+  jamais une seconde fois ici. Une session arrêtée : « Reprendre ».
 
-Terminé : une coche de 48 px sur le fond vert, « Le projet est
-prêt », ce qui est écrit coché en vert, ce qui reste à compléter, « Ouvrir le projet » plein.
+**La fin** (`arrival.tsx`), quand la session a dit son workflow fini et que rien n'attend, est une scène : la mascotte
+qui se tourne vers toi, « pocket est prêt » qui s'écrit, le produit en une ligne, chaque phase qui trace sa coche à
+son tour ; puis les blocs montent l'un après l'autre : **ce qu'on a décidé** (les enjeux tranchés, les parties et
+leurs stacks, tels que la session les a déclarés), la carte qui met le travail sur GitHub, ce qui reste à compléter
+(« En parler »), **le chemin pour entrer** — « Ouvrir le projet » au verre, « Ouvrir une première discussion » le
+bouton plein, son ↩. Rien ne bouge si le Mac demande moins de mouvement : tout est là, entier.
 
 ## Les réglages
 

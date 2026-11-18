@@ -1,0 +1,3 @@
+/* A question's choice (view.tsx, `Choice`), a living card of the scenes (ui/scene.css) laid flat in its stack: the one
+   taken on the lifted surface with the strong rim. */
+.question-choice[data-on] { border-color: var(--border-strong); background: var(--bg-surface-high); }

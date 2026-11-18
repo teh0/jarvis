@@ -1,7 +1,8 @@
 /* The add-project scene (kindScene.tsx, kindArt.tsx; Theo, 2026-11-18: « vraiment attractive et plus sensationnelle »),
    on the scene's ground (ui/scene.css: the dots, the lights, the mascot, the entrance, the living cards). Transforms and
    opacity only. Here: each card's picture, slow at rest, alive under the pointer (the speed is set by useLiveArt), its
-   steps over its line, and the launch. Nothing moves under reduced motion. */
+   steps over its line, and the launch. A picture shown at work elsewhere (a setup's line, setupLive.tsx) takes the
+   card's live look with `kind-art-alive`. Nothing moves under reduced motion. */
 
 /* A card's own shape; its light, rim and tilt are the scene's living card (ui/scene.css, `scene-card`). */
 .kind-card { display: flex; flex-direction: column; width: 100%; height: 100%; }
@@ -10,7 +11,7 @@
 .kind-stage { position: relative; margin: 6px 6px 0; border-radius: calc(var(--radius-card) - 4px); overflow: hidden;
   background: radial-gradient(90% 80% at 50% 0%, color-mix(in oklab, var(--text-strong) 4%, transparent), transparent 70%), var(--bg-base-lower); }
 .kind-art { display: block; width: 100%; height: auto; opacity: 0.7; transition: opacity 0.4s; }
-.kind-card[data-alive] .kind-art { opacity: 1; }
+:is(.kind-card[data-alive], .kind-art-alive) .kind-art { opacity: 1; }
 
 /* The words: the lead at rest, the path's three steps over it under the pointer or the focus. */
 .kind-lead-line, .kind-steps { transition: opacity 0.22s ease-out, transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
@@ -33,9 +34,9 @@
 .ka-folder-tab { fill: var(--border-strong); transform-box: fill-box; transform-origin: 50% 100%; transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .ka-paper { fill: var(--bg-base-lowest); stroke: var(--border-normal); }
 .ka-sheet { transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.kind-card[data-alive] .ka-sheet { transform: translateY(-12px); }
-.kind-card[data-alive] .ka-folder-front { transform: perspective(300px) rotateX(28deg); }
-.kind-card[data-alive] .ka-folder-tab { transform: translateY(6px) scaleY(0.6); }
+:is(.kind-card[data-alive], .kind-art-alive) .ka-sheet { transform: translateY(-12px); }
+:is(.kind-card[data-alive], .kind-art-alive) .ka-folder-front { transform: perspective(300px) rotateX(28deg); }
+:is(.kind-card[data-alive], .kind-art-alive) .ka-folder-tab { transform: translateY(6px) scaleY(0.6); }
 .ka-scroll { animation: ka-scroll 9s linear infinite; }
 @keyframes ka-scroll { to { transform: translateY(var(--pass)); } }
 .ka-code { fill: var(--text-strong); opacity: 0.2; animation: ka-read 9s linear infinite; animation-delay: calc(var(--p) * -9s); }
