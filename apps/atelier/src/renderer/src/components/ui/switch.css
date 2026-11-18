@@ -1,0 +1,14 @@
+/* The switch's motion (switch.tsx): the thumb springs across, a little past its place and back, and stretches while
+   pressed, as a real switch gives under the finger; the track takes its ground as the thumb lands. Transforms only;
+   at once under reduced motion. */
+[data-slot='switch'] { transition: background-color 0.18s ease-out, border-color 0.18s ease-out; }
+[data-slot='switch-thumb'] {
+  transform-origin: left center;
+  transition: translate 0.26s cubic-bezier(0.3, 1.5, 0.5, 1), transform 0.16s ease-out, background-color 0.18s ease-out;
+}
+[data-slot='switch-thumb'][data-state='checked'] { transform-origin: right center; }
+[data-slot='switch']:active:not(:disabled) [data-slot='switch-thumb'] { transform: scaleX(1.25); }
+@media (prefers-reduced-motion: reduce) {
+  [data-slot='switch'], [data-slot='switch-thumb'] { transition: none; }
+  [data-slot='switch']:active:not(:disabled) [data-slot='switch-thumb'] { transform: none; }
+}

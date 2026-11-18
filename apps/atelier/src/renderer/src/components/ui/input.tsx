@@ -13,6 +13,7 @@ function Input({ className, type, variant = "field", ...props }: React.Component
     <input
       type={type}
       data-slot="input"
+      data-variant={variant}
       className={cn(
         "h-8 w-full min-w-0 rounded-control border border-subtle bg-input text-sm px-2.5 py-1 transition-[color,border-color] duration-120 outline-none file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-default placeholder:text-faint disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50",
         "hover:border-normal focus-visible:border-strong",

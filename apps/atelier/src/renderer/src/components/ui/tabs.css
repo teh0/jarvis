@@ -6,3 +6,7 @@
 }
 .tabs-plate[data-ready] { transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), width 0.32s cubic-bezier(0.2, 0.8, 0.2, 1); }
 @media (prefers-reduced-motion: reduce) { .tabs-plate[data-ready] { transition: none; } }
+/* A column's plate (the settings' entries): the chosen entry's height, sliding up or down to the next one chosen. */
+.tabs-plate[data-axis='column'] { top: 0; margin-top: 0; height: 2.25rem; }
+.tabs-plate[data-axis='column'][data-ready] { transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), width 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), height 0.32s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@media (prefers-reduced-motion: reduce) { .tabs-plate[data-axis='column'][data-ready] { transition: none; } }
