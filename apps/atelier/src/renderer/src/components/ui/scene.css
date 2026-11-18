@@ -57,6 +57,8 @@
 }
 .scene-card:is([data-alive], :hover, :focus-visible) { --lift: -4px; border-color: var(--border-normal); will-change: transform; }
 .scene-card:focus-visible { border-color: var(--border-strong); }
+/* Laid flat, in a stack (a question's choices): its light and rim only, no tilt nor lift. */
+.scene-card[data-flat] { transform: none; }
 .scene-glow, .scene-rim i {
   position: absolute; left: 0; top: 0; width: 360px; height: 360px; margin: -180px 0 0 -180px; border-radius: 50%; pointer-events: none;
   transform: translate(var(--mx, 50%), var(--my, 50%));

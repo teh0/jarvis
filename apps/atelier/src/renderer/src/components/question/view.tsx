@@ -14,6 +14,8 @@ import { ArrowLeft, ChevronRight } from '@/components/ui/icons'
 import { Pill } from '@/components/ui/pill'
 import { Head, Mark } from '@/components/question/frame'
 import { useShown } from '@/lib/shown'
+import { CardLight, useCardLight } from '@/components/ui/scene'
+import './choice.css'
 
 /** Question windows open now: while one is, the cards in the stream leave the keys to it. */
 let windows = 0
@@ -149,17 +151,15 @@ export function QuestionView({
     const cost = o.cost?.trim() || parsed.cost
     const on = !said && (multi ? picked.includes(names[k]) : chosen === k)
     const pressable = (
-      <Pressable
+      <Choice
         role={multi ? 'checkbox' : 'radio'}
         aria-checked={on}
+        data-on={on || undefined}
+        data-alive={(hi === k && !on) || undefined}
         onMouseEnter={() => setHi(k)}
         onClick={() => take(k)}
         onDoubleClick={multi ? undefined : () => onAnswer(names[k])}
-        className={cn(
-          'flex w-full min-w-0 items-start gap-3 rounded-control text-left transition-colors duration-120',
-          inWindow ? 'px-3 py-3' : 'px-2.5 py-2',
-          on ? 'bg-selected' : hi === k ? 'bg-hover' : '',
-        )}
+        className={cn('flex w-full min-w-0 items-start gap-3', inWindow ? 'px-3.5 py-3' : 'px-3 py-2.5')}
       >
         <Mark multi={multi} on={on} />
         {look.art?.(o)}
@@ -180,7 +180,7 @@ export function QuestionView({
           )}
         </span>
         {k < 9 && <Kbd className="mt-0.5 shrink-0">{k + 1}</Kbd>}
-      </Pressable>
+      </Choice>
     )
     // Its preview, when the look has one: floating beside the choice under the pointer, taking no room in the card.
     const shown = look.hover?.(o)
@@ -198,7 +198,7 @@ export function QuestionView({
   // The option lit, for what a look shows under the list (its guide): the one pointed at, else the one chosen.
   const lit = q.options[hi < count ? hi : chosen] ?? q.options[Math.max(0, recommended)]
   const list = count > 0 && (
-    <div role={multi ? 'group' : 'radiogroup'} className={cn('flex min-w-0 flex-1 flex-col', inWindow ? 'gap-inline' : 'gap-0.5', !inWindow && '-mx-2.5')}>
+    <div role={multi ? 'group' : 'radiogroup'} className={cn('flex min-w-0 flex-1 flex-col', inWindow ? 'gap-inline' : 'gap-1.5')}>
       {families.map((g) => (
         <div key={g} className="flex flex-col gap-1">
           {grouped && <span className="px-3 pt-2 text-xs font-medium tracking-wide text-muted uppercase">{g}</span>}
@@ -247,6 +247,32 @@ export function QuestionView({
       {body}
       <div className="flex flex-wrap items-center gap-1">{footer}</div>
     </div>
+  )
+}
+
+/**
+ * A choice, each in its frame, living as the scenes' cards (ui/scene.tsx; Theo, 2026-11-18: the life from motion): under
+ * the pointer a light follows it and its rim lights near it, flat — no tilt, no lift, in a stack —; the one lit by the
+ * keys (`data-alive`) the same; the one taken (`data-on`) on the lifted surface with the strong rim.
+ */
+function Choice({ ref, className, children, onPointerMove, onPointerLeave, ...props }: React.ComponentProps<typeof Pressable>): React.JSX.Element {
+  const light = useCardLight<HTMLButtonElement>()
+  return (
+    <Pressable
+      {...props}
+      ref={(el) => {
+        light.face.current = el
+        if (typeof ref === 'function') ref(el)
+        else if (ref) ref.current = el
+      }}
+      onPointerMove={(e) => (onPointerMove?.(e), light.onPointerMove(e))}
+      onPointerLeave={(e) => (onPointerLeave?.(e), light.onPointerLeave())}
+      data-flat
+      className={cn('scene-card question-choice', className)}
+    >
+      <CardLight />
+      {children}
+    </Pressable>
   )
 }
 
