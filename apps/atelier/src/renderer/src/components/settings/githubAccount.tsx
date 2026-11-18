@@ -4,13 +4,23 @@ import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { StateLabel } from '@/components/ui/state'
-import { AccountSquare, RowGroup, SettingsRow } from '@/components/settings/section'
+import { RowGroup, SettingsRow } from '@/components/settings/section'
 import { Login, Locked, LogoGithub } from '@/components/ui/icons'
-import { EmptyState } from '@/components/ui/empty-state'
+import { Avatar, githubPicture } from '@/components/ui/avatar'
 import { GhLoginCode, useGhWebLogin } from '@/components/settings/githubWebLogin'
+import { AccountCard } from '@/components/onboarding/marks'
+import ServiceMark from '@/components/project/serviceMark'
 
 type Scope = { name: string; reason: string; required: boolean }
 
+const GITHUB = <ServiceMark icon="siGithub" tint="var(--text-strong)" size={24} />
+
+/**
+ * Settings › Accounts › GitHub: the agents' account as a living card, as the welcome's (`AccountCard`, laid flat) — its
+ * picture, its name, @login and where its token is kept, « Connecté » and its check once it has every right the chain
+ * needs, else its amber word and 'Sign in' through the browser (the code to paste under its rule); 'Change…' pastes a
+ * token instead. Under it, each right the chain asks for, granted or missing.
+ */
 export default function GitHubAccount({
   gh,
   reload,
@@ -48,74 +58,22 @@ export default function GitHubAccount({
       .finally(() => setBusy(false))
   }
 
-  if (!gh)
-    return (
-      <RowGroup>
-        <EmptyState inline>{t('gitHubAccount.checking')}</EmptyState>
-      </RowGroup>
-    )
+  if (!gh) return <AccountCard flat calm face="checking" before={GITHUB} name="GitHub" detail={t('gitHubAccount.checking')} state="checking" />
 
   if (!gh.installed)
-    return (
-      <RowGroup>
-        <SettingsRow label={t('gitHubAccount.cli')} description={t('gitHubAccount.install')}>
-          <StateLabel state="error" label={t('settings.absent')} />
-        </SettingsRow>
-      </RowGroup>
-    )
+    return <AccountCard flat calm face="nocli" before={GITHUB} name={t('gitHubAccount.cli')} detail={t('gitHubAccount.install')} state="off" status={t('settings.absent')} />
 
-  const state = !gh.connected ? 'error' : gh.missing.length ? 'waitingOnYou' : 'done'
-
-  return (
-    <RowGroup>
-      <SettingsRow
-        before={gh.connected ? <AccountSquare name={gh.account ?? ''} /> : undefined}
-        icon={gh.connected ? undefined : LogoGithub}
-        label={gh.connected ? <>{t('gitHubAccount.connectedAs')} <span className="font-mono">{gh.account}</span></> : t('gitHubAccount.noAccount')}
-        description={
-          gh.connected
-            ? t('gitHubAccount.tokenIn', { storage: gh.storage === 'keyring' ? t('gitHubAccount.keyring') : String(gh.storage) })
-            : t('gitHubAccount.agentsBlind')
-        }
-      >
-        <StateLabel state={state} label={state === 'done' ? t('gitHubAccount.connected') : state === 'waitingOnYou' ? t('gitHubAccount.missingRights') : t('gitHubAccount.disconnected')} />
-        {!login.live && state !== 'done' && (
-          <Button size="sm" onClick={login.start}>
-            <LogoGithub />
-            {gh.connected ? t('onboarding.github.grant') : t('gitHubLogin.signIn')}
-          </Button>
-        )}
-        <Button variant={gh.connected ? 'secondary' : 'quiet'} size="sm" disabled={login.live} onClick={() => setInput((v) => !v)}>
-          <Login />
-          {gh.connected ? t('gitHubAccount.change') : t('gitHubAccount.pasteToken')}
-        </Button>
-      </SettingsRow>
-
-      {login.live && (
-        <div className="px-3 py-4">
-          <GhLoginCode login={login} />
-        </div>
-      )}
-      {!login.live && login.failure && <span className="block px-3 pt-2 text-xs text-danger-text">{login.failure}</span>}
-
-      {scopes.map((x) => {
-        const a = gh.scopes.includes(x.name)
-        return (
-          <SettingsRow key={x.name} icon={Locked} label={x.name} mono description={x.reason}>
-            {a ? (
-              <StateLabel state="done" label={t('gitHubAccount.granted')} />
-            ) : x.required ? (
-              <StateLabel state="error" label={t('gitHubAccount.missing')} />
-            ) : (
-              <StateLabel state="pending" label={t('gitHubAccount.optional')} />
-            )}
-          </SettingsRow>
-        )
-      })}
-
+  const done = gh.connected && gh.missing.length === 0
+  const name = gh.name || gh.account || ''
+  // What is under the card's rule: the code to paste while the browser signs in, why it failed, the token pasted.
+  const under = login.live ? (
+    <GhLoginCode login={login} />
+  ) : login.failure || input ? (
+    <>
+      {login.failure && <span className="text-xs text-danger-text">{login.failure}</span>}
       {input && (
         <form
-          className="mt-3 flex flex-col gap-2 px-3"
+          className="settings-open flex w-full flex-col gap-2"
           onSubmit={(e) => {
             e.preventDefault()
             if (token.trim() && !busy) connect()
@@ -135,12 +93,70 @@ export default function GitHubAccount({
               {busy ? t('gitHubAccount.connecting') : t('gitHubAccount.connect')}
             </Button>
           </div>
-          <span className="text-xs text-muted">
-            {t('gitHubAccount.tokenHelp')}
-          </span>
+          <span className="text-xs text-muted">{t('gitHubAccount.tokenHelp')}</span>
           {reason && <span className="text-xs text-danger-text">{reason}</span>}
         </form>
       )}
-    </RowGroup>
+    </>
+  ) : null
+
+  return (
+    <div className="flex flex-col gap-3">
+      <AccountCard
+        flat
+        calm
+        face={`${gh.account}:${done}`}
+        before={gh.connected ? <Avatar name={name} src={gh.avatar || githubPicture(gh.account)} size={40} /> : GITHUB}
+        name={gh.connected ? name : t('gitHubAccount.noAccount')}
+        detail={
+          gh.connected ? (
+            <>
+              <span className="font-mono">@{gh.account}</span>
+              {' · '}
+              {t('gitHubAccount.tokenIn', { storage: gh.storage === 'keyring' ? t('gitHubAccount.keyring') : String(gh.storage) })}
+            </>
+          ) : (
+            t('gitHubAccount.agentsBlind')
+          )
+        }
+        state={done ? 'on' : 'off'}
+        status={done ? undefined : gh.connected ? t('gitHubAccount.missingRights') : t('gitHubAccount.disconnected')}
+        actions={
+          <>
+            {!login.live && !done && (
+              <Button size="sm" onClick={login.start}>
+                <LogoGithub />
+                {gh.connected ? t('onboarding.github.grant') : t('gitHubLogin.signIn')}
+              </Button>
+            )}
+            <Button variant={gh.connected ? 'secondary' : 'quiet'} size="sm" disabled={login.live} onClick={() => setInput((v) => !v)}>
+              <Login />
+              {gh.connected ? t('gitHubAccount.change') : t('gitHubAccount.pasteToken')}
+            </Button>
+          </>
+        }
+      >
+        {under}
+      </AccountCard>
+
+      {scopes.length > 0 && (
+        <RowGroup>
+          {scopes.map((x) => {
+            const a = gh.scopes.includes(x.name)
+            return (
+              <SettingsRow key={x.name} icon={Locked} label={x.name} mono description={x.reason}>
+                {a ? (
+                  <StateLabel state="done" label={t('gitHubAccount.granted')} />
+                ) : x.required ? (
+                  <StateLabel state="error" label={t('gitHubAccount.missing')} />
+                ) : (
+                  <StateLabel state="pending" label={t('gitHubAccount.optional')} />
+                )}
+              </SettingsRow>
+            )
+          })}
+        </RowGroup>
+      )}
+    </div>
   )
 }

@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { CopySecret } from '@/components/ui/copy-secret'
 import { Input } from '@/components/ui/input'
 import { StateLabel } from '@/components/ui/state'
+import { AccountCard } from '@/components/onboarding/marks'
 import { AccountSquare, RowGroup, SettingsRow } from '@/components/settings/section'
 import { Tabs } from '@/components/ui/tabs'
 import { daysLeft, TOKEN_DAYS, TOKEN_SCOPES, type FigmaAccount, type FigmaDisplayState } from '../../../../shared/figma'
@@ -38,7 +39,7 @@ export default function FigmaAccounts(): React.JSX.Element {
   const replace = (a: FigmaAccount): void => setAccounts((l) => (l ?? []).map((x) => (x.id === a.id ? a : x)))
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-3">
       {(accounts ?? []).map((a) => (
         <Account
           key={a.id}
@@ -48,10 +49,10 @@ export default function FigmaAccounts(): React.JSX.Element {
         />
       ))}
       <RowGroup>
-        {accounts && accounts.length === 0 && <EmptyState inline>{t('figmaAccounts.none')}</EmptyState>}
+        {accounts && accounts.length === 0 && <EmptyState art="board" small>{t('figmaAccounts.none')}</EmptyState>}
         {!accounts && <EmptyState inline>{t('settings.reading')}</EmptyState>}
         <form
-          className="mt-3 flex items-center gap-3 px-3"
+          className="flex items-center gap-3 p-3"
           onSubmit={(e) => {
             e.preventDefault()
             if (!name.trim()) return
@@ -114,10 +115,21 @@ function Account({
   const left = a.token ? daysLeft(a.token.expiresAt) : null
   const redo = a.token?.state === 'redo' || left === 0
 
+  // Connected once it shows its designs or reads them; still being asked while the display is checked.
+  const on = display === 'signedIn' || (a.token !== null && !redo)
   return (
-    <RowGroup>
-      <SettingsRow before={<AccountSquare name={a.name} />} label={a.name} description={t('figmaAccounts.accountHelp')}>
-        {confirming ? (
+    <AccountCard
+      flat
+      calm
+      flush
+      face={display === 'checking' ? 'checking' : String(on)}
+      before={<AccountSquare name={a.name} className="size-10 text-md" />}
+      name={a.name}
+      detail={t('figmaAccounts.accountHelp')}
+      state={display === 'checking' ? 'checking' : on ? 'on' : 'off'}
+      status={on ? undefined : t('figmaAccounts.notConnected')}
+      actions={
+        confirming ? (
           <>
             <span className="text-xs text-muted">{t('figmaAccounts.confirmRemove', { name: a.name })}</span>
             <Button variant="ghost" size="sm" onClick={() => setConfirming(false)}>
@@ -136,8 +148,9 @@ function Account({
           <Button variant="ghost" size="sm" onClick={() => setConfirming(true)}>
             {t('figmaAccounts.remove')}
           </Button>
-        )}
-      </SettingsRow>
+        )
+      }
+    >
 
       <SettingsRow
         label={t('figmaAccounts.display')}
@@ -224,7 +237,7 @@ function Account({
           }}
         />
       )}
-    </RowGroup>
+    </AccountCard>
   )
 }
 
@@ -255,7 +268,7 @@ function TokenForm({ id, onSaved }: { id: number; onSaved: () => void }): React.
 
   return (
     <form
-      className="mt-2 flex flex-col gap-3 rounded-sm bg-base-low px-4 py-4"
+      className="settings-open flex flex-col gap-3 px-4 py-4"
       onSubmit={(e) => {
         e.preventDefault()
         if (token.trim() && !busy) save()
@@ -282,7 +295,7 @@ function TokenForm({ id, onSaved }: { id: number; onSaved: () => void }): React.
         </Button>
         <span className="flex-1" />
         <span className="text-xs text-muted">{t('figmaAccounts.duration')}</span>
-        <Tabs role="radio"
+        <Tabs role="radio" glide
           label={t('figmaAccounts.duration')}
           value={days}
           tabs={TOKEN_DAYS.map((d) => ({ id: String(d), name: t('figmaAccounts.days', { count: d }) }))}
