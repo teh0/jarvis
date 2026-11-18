@@ -1027,7 +1027,8 @@ sous un filet (le code GitHub, un jeton), les lignes d'un compte Figma (Affichag
 dernière ligne dont l'action « Modifier le fichier » l'ouvre dans l'éditeur. **Éditeur par défaut** (Machine ›
 Éditeurs, `lib/editors.ts`) : partout où l'on ouvre un fichier, l'éditeur par défaut est l'action directe,
 « Ouvrir dans un autre éditeur… » le sous-niveau. L'inventaire MCP et l'organigramme des skills prennent toute
-la place. `openSettings(section)` ouvre la fenêtre sur une section.
+la place. Un workflow ouvert s'y lit sur la timeline d'étapes, décrite plutôt que
+jouée (« La timeline d'étapes »). `openSettings(section)` ouvre la fenêtre sur une section.
 
 **Une page de travail, pas une scène** (Theo, 2026-11-18 ; `settings/settings.css`) : ni sol, ni entrée qui retarde ;
 le vocabulaire des scènes et un mouvement qui dit quelque chose. **La plaque de la colonne glisse** d'une entrée à
