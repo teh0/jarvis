@@ -115,6 +115,7 @@ export function ProjectOverview({
           pending={(overview?.delivery?.pending ?? 0) + waiting.filter((w) => w.kind === 'release').length}
           home={home}
           project={project.path}
+          name={project.name}
           talks={talks}
         />
       </SceneBlock>

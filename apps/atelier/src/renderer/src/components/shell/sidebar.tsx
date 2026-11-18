@@ -18,6 +18,7 @@ import { homeGroups, type Talk } from '@/components/shell/lists'
 import { pageName, type RecentPage } from '@/lib/recentPages'
 import { RAIL, keep, read, type Place } from '@/components/shell/place'
 import type { SetupUnderway } from './setupsUnderway'
+import { updateMain } from '@/lib/mainSync'
 import './sidebar.css'
 
 /**
@@ -127,7 +128,28 @@ export function Sidebar({
   const git = place.kind === 'app' && place.app === 'git'
   const catalogue = place.kind === 'app' && place.app === 'catalogue'
   const waitingTitle = (s: (typeof waiting)[number]): string => `${s.title || t('shell.untitled')} · ${t(s.kind === 'mission' ? 'shell.kind.mission' : 'shell.kind.discussion', { project: s.projectName })}`
-  const projectTitle = (p: Project, setup: SetupUnderway | undefined): string => (setup ? (setup.ready ? t('shell.toApply', { name: p.name }) : t('shell.underway', { name: p.name, step: setup.step })) : p.name)
+  const projectTitle = (p: Project, setup: SetupUnderway | undefined): string =>
+    setup ? (setup.ready ? t(`shell.setupStage.${setup.stage ?? 'open'}.title`, { name: p.name, base: setup.base ?? 'main' }) : t('shell.underway', { name: p.name, step: setup.step })) : p.name
+  /**
+   * A setup over, its word at the row's right (Theo, 2026-11-18: « à appliquer » said nothing once the PR was merged):
+   * « PR à ouvrir » opens its end page, as the row does; « PR à fusionner » opens the PR on GitHub; « main à mettre à
+   * jour » brings it up to date — a click on the word itself, discreet, apart from the row's.
+   */
+  const acting = (setup: SetupUnderway): boolean => setup.ready && (setup.stage === 'update' || (setup.stage === 'merge' && !!setup.url))
+  const stageWord = (p: Project, setup: SetupUnderway): React.ReactNode => {
+    if (!acting(setup)) return null
+    const word = t(`shell.setupStage.${setup.stage ?? 'open'}.word`, { base: setup.base ?? 'main' })
+    const act = setup.stage === 'merge' ? () => window.open(setup.url, '_blank') : () => void updateMain(p.path, p.name)
+    return (
+      <Pressable
+        onClick={act}
+        title={projectTitle(p, setup)}
+        className="absolute top-0 right-8 flex h-8 items-center rounded-control px-1 text-xs text-muted underline-offset-2 transition-colors duration-120 hover:text-strong hover:underline focus-visible:text-strong"
+      >
+        {word}
+      </Pressable>
+    )
+  }
   const projectClick = (p: Project): void => (underway.has(p.path) ? onSetUp(p.path) : onProject(p.path))
   const browserMenu = (
     <DropdownMenuContent side="right" align="start" sideOffset={6} className="w-menu">
@@ -290,8 +312,16 @@ export function Sidebar({
                     <ChevronRight className={cn('size-3 shrink-0 text-faint transition-transform duration-150', open && 'rotate-90')} />
                     <ProjectSquare project={p.path} name={p.name} size={18} radius="5px" plain className={cn(setup && 'opacity-60')} />
                     <span className="min-w-0 flex-1 truncate font-medium">{p.name}</span>
-                    {setup ? <span className="shrink-0 text-xs text-faint">{setup.ready ? t('shell.setupReady') : t('shell.setupUnderway')}</span> : !open && <Count key={n} n={n} tone="alert" className="sidebar-bump" />}
+                    {setup ? (
+                      // A word a click acts on lies over this one, kept here unseen to hold its place.
+                      <span className={cn('shrink-0 px-1 text-xs text-faint', acting(setup) && 'invisible')} aria-hidden={acting(setup) || undefined}>
+                        {setup.ready ? t(`shell.setupStage.${setup.stage ?? 'open'}.word`, { base: setup.base ?? 'main' }) : t('shell.setupUnderway')}
+                      </span>
+                    ) : (
+                      !open && <Count key={n} n={n} tone="alert" className="sidebar-bump" />
+                    )}
                   </Pressable>
+                  {setup && stageWord(p, setup)}
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button variant="quiet" size="icon-xs" aria-label={t('shell.projectMenu', { name: p.name })} title={t('shell.projectMenu', { name: p.name })} className="absolute top-1 right-1 opacity-0 group-hover/project:opacity-100 data-[state=open]:opacity-100">

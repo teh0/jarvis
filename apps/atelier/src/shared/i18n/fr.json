@@ -2199,14 +2199,36 @@
     "missions": { "running": "En cours", "done": "Terminées" },
     "mission": { "tickets": "{{shipped}}/{{total}} tickets", "shipped": "{{shipped}}/{{total}} tickets livrés" }
   },
+  "mainSync": {
+    "behind_one": "{{count}} commit sur GitHub à récupérer",
+    "behind_other": "{{count}} commits sur GitHub à récupérer",
+    "behindLabel": "{{base}} en retard sur GitHub",
+    "update": "Mettre à jour {{base}}",
+    "updateShort": "Mettre à jour",
+    "updating": "Je mets {{base}} à jour…",
+    "done": "{{base}} est à jour",
+    "failed": "Je n’ai pas pu mettre {{base}} à jour",
+    "untouched": "{{base}} n’a pas bougé",
+    "refusal": {
+      "noRemote": "{{name}} n’a pas de dépôt sur GitHub",
+      "branch": "Tu es sur {{current}}, pas sur {{base}} : je ne touche à rien",
+      "dirty": "Des changements sont en cours sur {{name}} : je ne touche à rien",
+      "diverged": "{{base}} a des commits que GitHub n’a pas : je ne fusionne rien",
+      "upToDate": "{{base}} est déjà à jour"
+    }
+  },
   "shell": {
     "home": "Accueil",
     "projects": "Projets",
     "underway": "{{name}} · en création : {{step}}",
-    "toApply": "{{name}} · prêt, à appliquer au dépôt",
     "tools": "Outils",
     "workspace": "Jarvis",
-    "setupReady": "à appliquer",
+    "setupStage": {
+      "local": { "word": "prêt", "title": "{{name}} · prêt : à mettre sur GitHub ou à garder sur ton Mac" },
+      "open": { "word": "PR à ouvrir", "title": "{{name}} · prêt : sa PR reste à ouvrir" },
+      "merge": { "word": "PR à fusionner", "title": "{{name}} · sa PR attend d’être fusionnée sur GitHub : un clic l’ouvre" },
+      "update": { "word": "{{base}} à mettre à jour", "title": "{{name}} · PR fusionnée : un clic met {{base}} à jour sur ton Mac" }
+    },
     "setupUnderway": "en création",
     "addProject": "Ajouter un projet",
     "search": "Rechercher ou lancer…",
