@@ -28,6 +28,8 @@ import { Mention } from '@/components/ui/mention'
 import { AttachmentCard } from '@/components/ui/attachment'
 import { ReplyLine } from '@/components/ui/reply-line'
 import { AuthorAvatar, ROLES as MEMBERS, roleName } from '@/components/conversation/members'
+import { IndexCard } from '@/components/canvas/indexCard'
+import { DELIVERABLE_ARTS } from '@/components/canvas/deliverableArt'
 import { MODEL_TIERS, modelLabel } from '../../../../shared/models'
 import { KitQuestions } from '@/components/question/kitQuestions'
 
@@ -88,6 +90,12 @@ export function KitPage(): React.JSX.Element {
               <span className="font-mono text-xs">{kind}</span>
             </EmptyState>
           </Card>
+        ))}
+      </div>
+      <SectionHeader count={DELIVERABLE_ARTS.length}>{t('kit.deliverables')}</SectionHeader>
+      <div className="grid grid-cols-4 gap-4">
+        {DELIVERABLE_ARTS.map((art) => (
+          <IndexCard key={art} frame={{ art }} name={art} lines={<span className="text-xs text-muted">{t('canvas.index.state.todo')}</span>} onOpen={() => undefined} />
         ))}
       </div>
     </div>

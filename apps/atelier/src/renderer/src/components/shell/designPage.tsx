@@ -1,5 +1,5 @@
 // A project's Design page: the index of its design deliverables, and one of them open on its canvas.
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { kindOf } from '../../../../shared/canvas'
 import { flowContext } from '../../../../shared/flowSource'
 import type { Project } from '../../../../shared/types'
@@ -25,9 +25,11 @@ import { flowKey, useFlowState } from '@/components/flow/flowStore'
  * deliverable alone on the canvas (components/canvas/, docs/design/canvas.md), its breadcrumb leading back — as the
  * catalogue's product page. A flow deliverable's diagram (`.mmd`) opens its flow view (components/flow/), one level
  * deeper in the breadcrumb; a deliverable that is one diagram opens on it straight away. The project's Figma files (its
- * foundation's `figma:`) head the index, each opening live in the browser panel, in its account's web connection.
+ * foundation's `figma:`) head the index, each opening live in the browser panel, in its account's web connection. The
+ * index is a scene, its entrance played the first time it shows; its head goes on with the design in a discussion
+ * (`onStart`, `@design` written in its box).
  */
-export function DesignPage({ project, onOpen }: { project: Project; onOpen: (p: Panel | null) => void }): React.JSX.Element {
+export function DesignPage({ project, onOpen, onStart }: { project: Project; onOpen: (p: Panel | null) => void; onStart: (draft: string) => void }): React.JSX.Element {
   const [index, setIndex] = useState<DesignIndex | null>(null)
   const [open, setOpen] = useState<string | null>(null)
   const [flow, setFlow] = useState<string | null>(null)
@@ -50,6 +52,11 @@ export function DesignPage({ project, onOpen }: { project: Project; onOpen: (p: 
       alive = false
     }
   }, [project.path])
+  // The index comes in as a scene once; back from a deliverable, it is simply there.
+  const entered = useRef(false)
+  useEffect(() => {
+    if (open) entered.current = true
+  }, [open])
   const card = open && index ? find(index, open) : null
   const flowText = useFlowState(flowKey(project.path, flow ?? '')).text
   const choose = (id: string): void => {
@@ -108,21 +115,16 @@ export function DesignPage({ project, onOpen }: { project: Project; onOpen: (p: 
       </>
     )
   }
-  const all = index?.phases.flatMap((p) => p.deliverables) ?? []
   return (
     <>
-      <PageHeader
-        size="shell"
-        mark={<PAGE_ICON.design />}
-        title={t('shell.design')}
-        sub={project.name}
-        right={index && <span className="text-xs text-muted tabular-nums">{t('canvas.index.progress', { done: all.filter((d) => d.state === 'done').length, total: all.length })}</span>}
-      />
+      <PageHeader size="shell" mark={<PAGE_ICON.design />} title={t('shell.design')} sub={project.name} />
       {index ? (
         <DeliverableIndex
           slug={project.slug}
           index={index}
           figma={figma}
+          entrance={!entered.current}
+          onStart={onStart}
           onOpen={choose}
           onFigma={(f) => onOpen({ kind: 'page', url: f.url, project: project.path, title: f.name, ...(f.partition && { partition: f.partition }) })}
         />

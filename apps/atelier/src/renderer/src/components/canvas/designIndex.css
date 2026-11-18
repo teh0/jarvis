@@ -1,0 +1,64 @@
+/* The Design page's index as a scene (deliverableIndex.tsx; Theo, 2026-11-18: the life from motion, not colours), on
+   the scene's ground (ui/scene.css): its dots and light behind its head, its cards living. Here: the head's progress
+   line filling in, a card's picture frame, the pictures of what a deliverable to do will be (deliverableArt.tsx, in
+   the inks of ui/emptyArt.css). Transforms, opacity and dash offsets only; nothing moves under reduced motion. */
+
+/* The ground behind the head only: the phases keep the plain ground. The page scrolls down, never across. */
+.design-scene { overflow-x: clip; }
+.design-scene::before {
+  -webkit-mask-image: radial-gradient(64% 360px at 50% 0, #000, transparent); mask-image: radial-gradient(64% 360px at 50% 0, #000, transparent);
+}
+
+/* The progress: a cell a deliverable, grouped by phase; the ones done or under way fill in from the left, one after
+   the other, as the head comes. */
+@keyframes dp-fill { from { transform: scaleX(0); } }
+.dp-cell { position: relative; display: block; height: 4px; flex: 1 1 0; overflow: hidden; border-radius: 999px; background: color-mix(in oklab, var(--text-strong) 12%, transparent); }
+.dp-cell::after { content: ''; position: absolute; inset: 0; border-radius: inherit; transform-origin: 0 50%; }
+.dp-cell[data-state='done']::after { background: var(--text-default); }
+.dp-cell[data-state='wip']::after { background: var(--accent); }
+.scene[data-entrance] .dp-cell::after { animation: dp-fill 0.36s cubic-bezier(0.2, 0.8, 0.2, 1) calc(0.45s + var(--k) * 0.05s) backwards; }
+
+/* A card's picture, in its frame a step under the card, as the add-project scene's (setup/kindScene.css). */
+.index-frame {
+  position: relative; display: block; margin: 6px 6px 0; aspect-ratio: 16 / 10; overflow: hidden; border-radius: calc(var(--radius-card) - 4px);
+  background: var(--bg-input);
+}
+/* Nothing yet: the picture of what it will be on a little ground of the scene's dots. */
+.index-frame[data-todo] {
+  display: grid; place-items: center;
+  background: radial-gradient(90% 80% at 50% 0%, color-mix(in oklab, var(--text-strong) 4%, transparent), transparent 70%), var(--bg-base-lower);
+}
+.index-frame[data-todo]::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background-image: radial-gradient(circle, color-mix(in oklab, var(--text-strong) 9%, transparent) 1px, transparent 1.4px); background-size: 11px 11px; background-position: center;
+  -webkit-mask-image: radial-gradient(closest-side, #000, transparent); mask-image: radial-gradient(closest-side, #000, transparent);
+}
+/* Left out: the picture of what it would have been, still and faded. */
+.index-frame[data-skipped] .dh-art { opacity: 0.3; }
+.index-frame[data-skipped] .dh-art * { animation: none; }
+.index-frame > img { transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.scene-card:is([data-alive], :hover, :focus-visible) .index-frame > img { transform: scale(1.02); }
+
+/* The picture of a deliverable to do: dimmer at rest, whole under the pointer. Its story waits for its card to come
+   (`--t0`, the block's `--d`); told again under the pointer, at once. */
+.dh-art { position: relative; display: block; width: 78%; height: auto; overflow: visible; opacity: 0.75; transition: opacity 0.3s; }
+.scene-card:is(:hover, :focus-visible) .index-frame:not([data-skipped]) .dh-art { opacity: 1; }
+.scene[data-entrance] .dh-art { --t0: var(--d, 0s); }
+.scene .dh-art[data-again] { --t0: 0s; }
+/* The connectors finer than an empty state's: a card is smaller. */
+.dh-art .ea-stroke { stroke-width: 1.4; }
+.dh-settle, .dh-lift, .dh-slide { transform-box: fill-box; transform-origin: center; }
+@keyframes dh-settle { from { opacity: 0; transform: translateY(-10px) rotate(var(--r, 0deg)) scale(0.92); } 60% { opacity: 1; } }
+.dh-settle { animation: dh-settle 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) var(--t) both; }
+/* The direction recommended lifts out of its row once the three are laid. */
+@keyframes dh-lift { from { opacity: 0; transform: translateY(8px); } 40% { opacity: 1; transform: none; } 70% { transform: none; } to { transform: translateY(-6px); } }
+.dh-lift { animation: dh-lift 1.3s cubic-bezier(0.2, 0.8, 0.2, 1) var(--t) both; }
+/* A switch's knob sliding on. */
+@keyframes dh-slide { from { transform: translateX(var(--x, 0px)); } }
+.dh-slide { animation: dh-slide 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) var(--t) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .scene[data-entrance] .dp-cell::after, .dh-art * { animation: none; }
+  .index-frame > img, .dh-art { transition: none; }
+  .scene-card:is([data-alive], :hover, :focus-visible) .index-frame > img { transform: none; }
+}
