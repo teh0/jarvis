@@ -18,6 +18,8 @@ export type Deliverable = {
   skill: string
   /** what it is, for the AI */
   what: string
+  /** the small picture the index draws of it while it is to do (its `art`), empty for a page */
+  art: string
 }
 export type Phase = { id: string; name: string; deliverables: Deliverable[] }
 
@@ -41,6 +43,8 @@ export type DeliverableCard = {
   files: string[]
   /** its picture: its first page, image, token sheet or diagram */
   thumb: CanvasFrame | null
+  /** the picture of what it will be, while it is to do: the registry's `art` */
+  art?: string
 }
 
 export type DesignIndex = {
@@ -70,7 +74,7 @@ export function parseRegistry(source: string): Phase[] {
     const deliverables = (p.deliverables as Record<string, unknown>[]).flatMap((d): Deliverable[] => {
       const paths = Array.isArray(d?.paths) ? d.paths.map(text).filter((x) => x && !x.startsWith('/') && !x.split('/').includes('..')) : []
       if (!ID.test(text(d?.id)) || paths.length === 0 || d.id === NOTES || d.id === OTHERS) return []
-      return [{ id: text(d.id), name: text(d.name) || text(d.id), paths, support: text(d.support), skill: text(d.skill), what: text(d.what) }]
+      return [{ id: text(d.id), name: text(d.name) || text(d.id), paths, support: text(d.support), skill: text(d.skill), what: text(d.what), art: text(d.art) }]
     })
     return [{ id: text(p.id), name: text(p.name) || text(p.id), deliverables }]
   })
@@ -122,15 +126,15 @@ export function designIndex(phases: Phase[], files: AssetFile[], dirty: Set<stri
     const owner = ownerOf(phases, f.path)
     if (owner) by.set(owner, [...(by.get(owner) ?? []), f])
   }
-  const card = (id: string, name: string): DeliverableCard => {
+  const card = (id: string, name: string, art = ''): DeliverableCard => {
     const own = by.get(id) ?? []
     const there = own.length > 0 || (listed[id] ?? 0) > 0
     const state: DeliverableState = !there ? (skipped[id] ? 'skipped' : 'todo') : own.some((f) => dirty.has(f.path)) ? 'wip' : 'done'
-    return { id, name, state, ...(state === 'skipped' && skipped[id].why && { why: skipped[id].why }), files: own.map((f) => f.path), thumb: thumbOf(id, own, deps) }
+    return { id, name, state, ...(state === 'skipped' && skipped[id].why && { why: skipped[id].why }), files: own.map((f) => f.path), thumb: thumbOf(id, own, deps), ...(art && { art }) }
   }
   const group = (id: string): DeliverableCard | null => (by.has(id) ? card(id, id) : null)
   return {
-    phases: phases.map((p) => ({ id: p.id, name: p.name, deliverables: p.deliverables.map((d) => card(d.id, d.name)) })),
+    phases: phases.map((p) => ({ id: p.id, name: p.name, deliverables: p.deliverables.map((d) => card(d.id, d.name, d.art)) })),
     notes: group(NOTES),
     others: group(OTHERS),
   }

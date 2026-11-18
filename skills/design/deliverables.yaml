@@ -2,7 +2,8 @@
 # places in `.jarvis/design/` (`paths`, one or several: a folder ends with `/`, else a file). Jarvis's Design page
 # draws its index from this file (docs/design/canvas.md): a deliverable added here, with its skill, shows there — no
 # code in Jarvis.
-# `name` is said on screen, in French; `what` says to the AI what the deliverable is.
+# `name` is said on screen, in French; `what` says to the AI what the deliverable is; `art` names the small picture the
+# index draws of it while it is still to do (components/canvas/deliverableArt.tsx), a page when it names none.
 # `support: code`: the deliverable lives in the app's code, shown in its development gallery; the index knows it is there
 # from the entries the app lists, and `.jarvis/design/` holds the gallery's captures (docs/design/canvas.md).
 # Set aside for now (2026-11-16): the store assets (icon, screenshots at each store's sizes). The specs are no
@@ -16,18 +17,21 @@ phases:
         paths: [benchmark/, apps/]
         support: html
         skill: design-benchmark
+        art: compare
         what: The products the project competes with or learns from, captured and compared screen by screen; the apps an app analysis copied (apps/<app>/) are part of it.
       - id: persona
         name: Personas
         paths: [personas/]
         support: html
         skill: design-persona
+        art: portrait
         what: The people the product serves — their goals, context and frustrations — each on one page.
       - id: journey
         name: User journey map
         paths: [journey/]
         support: html
         skill: design-journey
+        art: journey
         what: A persona's path through the problem, step by step, with what they do, think and feel at each.
   - id: architecture
     name: Architecture
@@ -37,18 +41,21 @@ phases:
         paths: [sitemap/]
         support: mermaid
         skill: design-sitemap
+        art: tree
         what: The product's sections and screens as a tree, with what each holds and how they are reached.
       - id: flows
         name: User flows
         paths: [flows/]
         support: mermaid
         skill: design-flows
+        art: flow
         what: The key tasks as diagrams of screens, choices and outcomes, from entry to done.
       - id: wireframes
         name: Wireframes
         paths: [wireframes/]
         support: html
         skill: design-wireframes
+        art: wireframe
         what: The key screens in grey boxes — layout, hierarchy and content — before any visual style.
   - id: direction
     name: Direction artistique
@@ -58,12 +65,14 @@ phases:
         paths: [moodboard/]
         support: html
         skill: design-moodboard
+        art: moodboard
         what: Images from the world and from products that set the feel, each with a short caption of why it is there.
       - id: directions
         name: Pistes créatives
         paths: [directions/]
         support: html
         skill: design-directions
+        art: directions
         what: Two or three distinct visual directions, each on one board with its colours, type and a sample screen.
   - id: identity
     name: Identité
@@ -73,12 +82,14 @@ phases:
         paths: [logo/]
         support: svg
         skill: design-logo
+        art: mark
         what: The mark and its variants as SVG, on light and dark, with the board that compares them.
       - id: brand
         name: Charte graphique
         paths: [brand/]
         support: html
         skill: design-brand
+        art: guide
         what: The brand guide — its palette and faces (tokens.json's first tier), logo use, voice and imagery — as pages.
   - id: system
     name: Système
@@ -88,12 +99,14 @@ phases:
         paths: [tokens.json, tokens/]
         support: tokens
         skill: design-tokens
+        art: tokens
         what: The design decisions as W3C design tokens (tokens.json), palette then roles, with their modes.
       - id: system
         name: Design system
         paths: [system/]
         support: code
         skill: design-system
+        art: components
         what: The components, real code in the app on its theme generated from the tokens, each in all its states, shown in the app's development gallery; a sheet of HTML pages only while the app has no code.
   - id: interface
     name: Interface
@@ -103,4 +116,5 @@ phases:
         paths: [screens/]
         support: code
         skill: design-screens
+        art: screens
         what: The screens, presentational code in the app (data in as parameters, no network), named by their sitemap number, each in all its states on mock data (normal, empty, loading, error, offline, long text…), shown in the app's development gallery; their business rules in the product docs, read by the mission that wires them.

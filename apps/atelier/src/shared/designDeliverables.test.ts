@@ -22,7 +22,7 @@ describe('the design deliverables', () => {
     expect(all).toHaveLength(13)
     for (const d of all) {
       expect(d.skill).toBe(`design-${d.id}`)
-      expect(d.name && d.what && d.paths.length).toBeTruthy()
+      expect(d.name && d.what && d.art && d.paths.length).toBeTruthy()
     }
     expect(all.find((d) => d.id === 'tokens')?.paths).toEqual(['tokens.json', 'tokens/'])
   })
@@ -80,7 +80,7 @@ describe('the design deliverables', () => {
     const index = designIndex(registry, files, new Set(['logo/a.svg']), { persona: { why: 'one user, the team' }, moodboard: {} })
     const by = Object.fromEntries(index.phases.flatMap((p) => p.deliverables).map((d) => [d.id, d]))
     expect(index.phases).toHaveLength(6)
-    expect(by.journey).toMatchObject({ state: 'todo', files: [], thumb: null })
+    expect(by.journey).toMatchObject({ state: 'todo', files: [], thumb: null, art: 'journey' })
     expect(by.persona).toMatchObject({ state: 'skipped', why: 'one user, the team' })
     // Declared skipped, but there: its files say what it is.
     expect(by.moodboard.state).toBe('done')
