@@ -1,6 +1,5 @@
 {
   "assistant": {
-    "flow": { "waiting": "t'attend" },
     "steps": "Les étapes",
     "back": "Précédent",
     "next": "Suivant",
@@ -45,6 +44,13 @@
     "toCommit_other": "{{count}} à commiter",
     "emptyFolder": "Le dossier est encore vide : les fichiers apparaîtront ici au fur et à mesure.",
     "reading": "Je lis le dépôt avant la première question…"
+  },
+  "stepTimeline": {
+    "waiting": "t'attend",
+    "human": "Une étape pour toi",
+    "steps_one": "{{count}} étape",
+    "steps_other": "{{count}} étapes",
+    "state": { "done": "fait", "current": "en cours", "todo": "à faire" }
   },
   "setupLive": {
     "reading": "Je lis le dépôt…",
@@ -858,13 +864,8 @@
     "allDone_one": "La tâche est faite",
     "allDone_other": "Les {{count}} tâches sont faites",
     "tasks": "Tâches",
-    "state": {
-      "todo": "À faire",
-      "done": "Faite"
-    },
     "blockedBy": "Après : {{tasks}}",
     "builder": "Pour l'implémenteur",
-    "detail": "Détail",
     "commit": "Commit",
     "writing": "Le plan s’écrit…",
     "fullPlan": "Le détail du plan",
@@ -1168,6 +1169,7 @@
     "empties": "Les états vides : ce qui se passera là",
     "deliverables": "Les livrables à faire : ce qu’ils seront",
     "questions": "Les questions : chaque forme de réponse, chaque allure",
+    "timeline": "La timeline d’étapes : où en est un workflow",
     "relief": "Le relief",
     "roles": "Rôles",
     "faces": "Visages et cadres",
@@ -1190,7 +1192,10 @@
       "headingLg": "Le titre d’une fenêtre, d’une question",
       "headingXl": "Le titre d’une page"
     },
-    "sample": { "field": "Un champ", "check": "Un choix", "tab1": "Ticket", "tab2": "Plan", "row": "Un salon", "selected": "Le salon choisi", "sub": "Une seconde ligne", "empty": "Rien ici pour l’instant", "card": "Une carte", "composer": "Écris à Jarvis…" }
+    "sample": {
+      "partApp": "App iOS",
+      "partServer": "Serveur IA",
+      "now": "Je lis le dépôt du serveur…", "field": "Un champ", "check": "Un choix", "tab1": "Ticket", "tab2": "Plan", "row": "Un salon", "selected": "Le salon choisi", "sub": "Une seconde ligne", "empty": "Rien ici pour l’instant", "card": "Une carte", "composer": "Écris à Jarvis…" }
   },
   "palette": {
     "apps": "Applications",

@@ -1,18 +1,18 @@
 // The skills page's Workflows view: the workflows one can start, then one read top to bottom as a pipeline.
-import { cn } from 'cn'
-import { bricks, type AgentFacts, type Step, type StepPath } from '../../../../shared/flow'
+import { ACTORS, bricks, type AgentFacts, type Step, type StepPath } from '../../../../shared/flow'
+import { flowStages } from '../../../../shared/flowTimeline'
 import { t } from '../../../../shared/i18n'
 import { Chip } from '@/components/settings/skillParts'
 import { RowGroup, SettingsRow, SettingsSection } from '@/components/settings/section'
-import { ArrowLeft, ChevronRight, FlagFill, PackageFill, PlayCircleFill, type LucideIcon } from '@/components/ui/icons'
+import { ArrowLeft, ChevronRight } from '@/components/ui/icons'
 import { Button } from '@/components/ui/button'
-import { Pipeline, type PipelineNode } from '@/components/ui/pipeline'
+import { StepTimeline } from '@/components/ui/step-timeline'
 
 /**
- * A workflow as the settings show a release (langage.md, 'Settings'; docs/manifeste-des-workflows.md): the
- * workflows in a frame of rows, then the one opened as a pipeline, top to bottom — a step a row, its disc, its name,
- * who does it and with which skills in grey; a human's step on the amber bell, as everywhere something waits on you.
- * A choice or a way back is a line of words, not an arrow. A composed step opens its own steps under it, in place.
+ * The workflows in the settings (langage.md, 'Settings'; docs/manifeste-des-workflows.md): in a frame of rows, then the
+ * one opened on the step timeline every place shares (langage.md, 'The step timeline'), described rather than run —
+ * every phase open, its steps on the rail, the agent who does each in mono, a person's step with its person mark. A
+ * click on a step opens its card: who does it, with which skills, a choice or a way back in words.
  */
 export function WorkflowsView({
   flows,
@@ -62,6 +62,11 @@ export function WorkflowsView({
       </div>
     )
   }
+  const stages = flowStages(flow, { map: true, fact: (s) => (s.flow ? t('settings.skills.brick') : s.by && !(ACTORS as readonly string[]).includes(s.by) ? s.by : undefined) })
+  // The step picked, from the path: a step, a phase, or the first step inside a composed one picked elsewhere.
+  const sel = path.slice(1).join('/')
+  const ids = stages.flatMap((s) => [s.id, ...s.steps.map((l) => l.id)])
+  const picked = sel ? (ids.find((id) => id === sel) ?? ids.find((id) => id.startsWith(`${sel}/`)) ?? null) : null
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex h-10 shrink-0 items-center gap-2 border-b border-subtle px-3">
@@ -73,9 +78,15 @@ export function WorkflowsView({
         <span className="text-sm font-medium text-default">{flow.title}</span>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
-        <div className="max-w-[78ch]">
-          <FlowSteps steps={flow.steps} prefix={[flow.id]} path={path} onPath={onPath} agents={agents} onAgent={onAgent} onSkill={onSkill} />
-        </div>
+        <StepTimeline
+          className="max-w-[78ch]"
+          stages={stages}
+          label={flow.title}
+          map
+          selected={picked}
+          onSelect={(id) => onPath(id ? [flow.id, ...id.split('/')] : [flow.id])}
+          detail={(id) => <WorkflowStepDetail flow={flow} id={id} agents={agents} onAgent={onAgent} onSkill={onSkill} />}
+        />
       </div>
     </div>
   )
@@ -88,11 +99,13 @@ function actor(s: Step): string {
   return s.by ?? ''
 }
 
-/** The disc's glyph: a human's is the state's bell; a composed step, a package of steps; Jarvis, its flag; an agent, a play. */
-function glyph(s: Step): LucideIcon {
-  if (s.steps.length > 0) return PackageFill
-  if (s.by === 'jarvis') return FlagFill
-  return PlayCircleFill
+/** A step by its path in the flow, with the steps beside it. */
+function stepAt(flow: Step, id: string): { step: Step; siblings: Step[] } | null {
+  const parts = id.split('/')
+  let siblings = flow.steps
+  for (const part of parts.slice(0, -1)) siblings = siblings.find((s) => s.id === part)?.steps ?? []
+  const step = siblings.find((s) => s.id === parts.at(-1))
+  return step ? { step, siblings } : null
 }
 
 /** What the step's order alone doesn't say, in words: a choice's ways out, a way back, a repetition, a condition. */
@@ -109,72 +122,39 @@ function notes(s: Step, siblings: Step[]): string[] {
   return out
 }
 
-function FlowSteps({
-  steps,
-  prefix,
-  path,
-  onPath,
-  agents,
-  onAgent,
-  onSkill,
-}: {
-  steps: Step[]
-  prefix: StepPath
-  path: StepPath
-  onPath: (p: StepPath) => void
-  agents: AgentFacts[]
-  onAgent: (name: string) => void
-  onSkill: (name: string) => void
-}): React.JSX.Element {
-  const here = path.slice(0, prefix.length).join('/') === prefix.join('/') ? (path[prefix.length] ?? null) : null
-  const nodes: PipelineNode[] = steps.map((s) => {
-    const who = [s.flow ? t('settings.skills.brick') : actor(s), s.steps.length > 0 ? t('settings.skills.stepCount', { count: s.steps.length }) : s.uses.join(', ')].filter(Boolean)
-    const said = notes(s, steps)
-    const agent = agents.find((a) => a.name === s.by)
-    return {
-      id: s.id,
-      label: s.title,
-      state: s.by === 'human' ? 'waiting' : 'step',
-      icon: glyph(s),
-      status: who.join(' · '),
-      proof: said.length ? said.join(' · ') : undefined,
-      detail: (
-        <div className="flex flex-col gap-3 pb-2">
-          {s.by === 'human' && <p className="text-sm text-muted">{t('settings.skills.humanHelp')}</p>}
-          {s.by === 'jarvis' && <p className="text-sm text-muted">{t('settings.skills.jarvisHelp')}</p>}
-          {agent && (
-            <div className="flex flex-wrap items-center gap-2">
-              <p className="text-sm text-muted">{agent.description}</p>
-              <Button variant="quiet" size="sm" onClick={() => onAgent(agent.name)}>
-                {t('settings.skills.seeAgent')}
-              </Button>
-            </div>
-          )}
-          {s.uses.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-xs text-faint">{t('settings.skills.uses')}</span>
-              {s.uses.map((u) => (
-                <Chip key={u} onClick={() => onSkill(u)}>
-                  {u}
-                </Chip>
-              ))}
-            </div>
-          )}
-          {s.steps.length > 0 && (
-            <div className={cn('border-l border-subtle pl-2')}>
-              <FlowSteps steps={s.steps} prefix={[...prefix, s.id]} path={path} onPath={onPath} agents={agents} onAgent={onAgent} onSkill={onSkill} />
-            </div>
-          )}
-        </div>
-      ),
-    }
-  })
+/** A step's card: who does it and how, its skills to open, what its order doesn't say. */
+function WorkflowStepDetail({ flow, id, agents, onAgent, onSkill }: { flow: Step; id: string; agents: AgentFacts[]; onAgent: (name: string) => void; onSkill: (name: string) => void }): React.JSX.Element | null {
+  const found = stepAt(flow, id)
+  if (!found) return null
+  const { step: s, siblings } = found
+  const agent = agents.find((a) => a.name === s.by)
+  const said = notes(s, siblings)
   return (
-    <Pipeline
-      nodes={nodes}
-      label={t('settings.skills.tab.workflows')}
-      selected={here}
-      onSelect={(id) => onPath(here === id ? prefix : [...prefix, id])}
-    />
+    <div className="flex flex-col gap-2 pl-5.5">
+      <p className="text-xs text-muted">
+        {actor(s)}
+        {s.by === 'human' && ` · ${t('settings.skills.humanHelp')}`}
+        {s.by === 'jarvis' && ` · ${t('settings.skills.jarvisHelp')}`}
+      </p>
+      {said.length > 0 && <p className="text-xs text-subtle">{said.join(' · ')}</p>}
+      {agent && (
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="text-xs text-muted">{agent.description}</p>
+          <Button variant="quiet" size="sm" onClick={() => onAgent(agent.name)}>
+            {t('settings.skills.seeAgent')}
+          </Button>
+        </div>
+      )}
+      {s.uses.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-xs text-faint">{t('settings.skills.uses')}</span>
+          {s.uses.map((u) => (
+            <Chip key={u} onClick={() => onSkill(u)}>
+              {u}
+            </Chip>
+          ))}
+        </div>
+      )}
+    </div>
   )
 }

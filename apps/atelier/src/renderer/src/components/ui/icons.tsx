@@ -83,6 +83,7 @@ import {
   Task as CTask,
   TaskComplete as CTaskComplete,
   TrashCan as CTrashCan,
+  User as CUser,
   UserAvatar as CUserAvatar,
   UserMultiple as CUserMultiple,
   WarningAlt as CWarningAlt,
@@ -207,6 +208,8 @@ export const Home = icon(CHome)
 export const Plug = icon(CPlug)
 export const Rocket = icon(CRocket)
 export const Task = icon(CTask)
+/** A step a person does (`by: human`), on the step timeline. */
+export const Person = icon(CUser)
 export const UserAvatar = icon(CUserAvatar)
 export const UserMultiple = icon(CUserMultiple)
 export const ArrowLeft = icon(CArrowLeft)

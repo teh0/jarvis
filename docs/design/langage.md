@@ -776,6 +776,46 @@ un filet de 1 px qui **respire vers un ambre pâle** tant qu'elle t'attend (2,4 
 (`project_sheet_propose`), l'avant et l'après en blocs mono, le pourquoi ; Accepter, Refuser, ou ton propre
 texte. L'agent attend.
 
+## La timeline d'étapes
+
+`ui/step-timeline.tsx`, `ui/step-timeline.css`, son modèle `shared/stepTimeline.ts` et sa lecture d'un workflow
+`shared/flowTimeline.ts` (Theo, 2026-11-18 : « on peut faire mieux en termes d'affichage de la timeline d'étapes ») :
+**une seule pièce partout où l'on montre des étapes** — la colonne de la mise en place, un workflow dans les Réglages,
+le plan d'un ticket. Générique : l'hôte dit ses étapes (le `flow.yaml` déclare, l'écran dessine ; un plan donne ses
+tâches), aucun workflow n'a de cas à lui.
+
+```
+ La mise en place                    10/18
+ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━░░░░░░░░░░░░░
+ ●━━ Le dépôt                    ✓  2/2  ›
+ ┃
+ ◉━━ La technique                   3/6  ⌄
+ ┃    ✓ Les parties de l'app
+ ┃  ┌──────────────────────────────────┐
+ ┃  │ ◉ L'organisation du code         │
+ ┃  │   ✓ App iOS   ◌ Serveur IA       │
+ ┃  │   Je lis le dépôt du serveur…    │
+ ┃  └──────────────────────────────────┘
+ ┆    ○ Les briques, en code
+ ○── Tester et livrer               0/3  ›
+```
+
+- **Un rail continu** relie les étapes : plein et éclairé jusqu'au pas en cours, en pointillés après ; quand un pas
+  finit, sa lumière glisse jusqu'au suivant (600 ms). Mesuré sur l'écran, jamais deviné.
+- **Une étape finie se replie** sur une ligne — sa coche dans son disque, son compte en mono (`2/2`) — ; un clic la
+  rouvre. Celle en cours ouverte avec son compte ; celles à venir creuses, à l'encre douce, repliées. Un pas à venir est
+  pâle, un pas fait gris ; seul celui en cours est à l'encre forte.
+- **Le pas en cours est une petite carte** sur la surface levée : ses éléments (`each`) en pastilles — ✓ fait, ◌ en
+  cours (un anneau en tirets qui tourne), ○ à faire — ; une ligne de ce que je fais maintenant, qui luit, quand l'hôte
+  la donne ; **ambre seulement quand une question y attend** (son point, son filet, « t'attend » sur son étape).
+- **Un pas d'une personne** (`by: human` : « Ton choix », « Ta validation ») porte un petit personnage gris, son mot
+  pour un lecteur d'écran ; ceux de Jarvis et des agents n'en ont pas.
+- **Décrit plutôt que joué** (`map`, les Réglages) : tout ouvert, ni compte ni barre, un filet sans lumière ; l'agent
+  d'un pas en mono à droite ; un clic sur un pas ouvre sa carte (qui le fait, ses skills, ses choix en mots).
+- **Le mouvement** : une coche se trace quand son pas vient de finir, jamais à l'ouverture (ce qui était fait est là) ;
+  une étape ouverte et la carte qui arrive montent de 4 px ; le point en cours respire. Transformations, opacité et
+  tracés ; rien sous `prefers-reduced-motion`. Chaque étape et chaque pas cliquable est un bouton, au clavier.
+
 ## La mission
 
 Une fenêtre par mission, **composée comme le 22 octobre** (Theo, 2026-10-26 : « tout ne se joue pas dans le
@@ -836,9 +876,11 @@ ne glisse ni ne saute.
 - **Les livraisons** : les tickets avec leurs PR et leur CI en liens texte ; chaque partie du projet en groupe,
   une ligne par étape (signe et mot d'état dans une seule teinte, la dernière preuve et ses liens) ; l'historique
   des envois ligne par ligne.
-- **Le plan** (`mission/plan.tsx`) : une liste numérotée — numéro en mono pâle, ✓ vert pour une tâche faite en gris,
-  le point bleu pour la tâche en cours en encre forte sur la surface levée, ses cases en ✓ et · —, une ligne mono
-  en tête (« 1 tâche sur 4 faite »), le choix Tâches / Texte. **La note**, comme le 22 : 20 px de côté, « Brief » en
+- **Le plan** (`mission/plan.tsx`) : **la timeline d'étapes** (« La timeline d'étapes ») — une tâche par étape du rail,
+  ses pas dessous (le commit en dernier, son hash une fois fait), « Tâche 2 sur 4 » et `4/13` en tête ; une tâche ouverte
+  dit d'abord ce qu'on verra, ce qu'elle attend, ses fichiers, « Pour l'implémenteur » replié ; le pas en cours sur sa
+  carte avec son détail, un pas cliqué montre le sien ; un clic sur l'atterrissage d'une tâche l'ouvre, la montre et
+  l'éclaire une fois ; puis le choix Tâches / Texte. **La note**, comme le 22 : 20 px de côté, « Brief » en
   étiquette mono grise puis sa prose ; sous un filet, « En route » en étiquette mono avec son compte, puis ses
   lignes — le type et l'heure en mono gris, les mots en `text-reading` —, 12 px entre deux.
 - **La fiche d'un ticket** (`TicketSheet`, la fenêtre d'un ticket aussi), allégée (Theo, 2026-10-26 : « il y a
@@ -985,13 +1027,10 @@ d'un seul tenant) : la trame de points et la lumière qui suit le pointeur derri
   bloc — sinon mon visage au travail ; puis la phrase à la première personne qui luit (« Je lis le dépôt… », « Je pose
   le squelette du projet… », « J'avance sur « Le produit »… ») et, dessous en mono pâle, l'appel en cours ou ce que
   font mes aides. Jamais un tourniquet.
-- **La colonne** (`flowColumn.tsx`, `flowColumn.css`), 288 px, sur un voile du sol : en tête le nom du workflow, `2/19`
-  en mono et un filet qui se remplit à mesure que les étapes passent ; chaque phase un numéro dans un rond et son nom
-  (en cours : rond au filet fort, encre forte ; passée : sa coche ; à venir : douce), ses étapes pendues à un fil sous
-  le numéro. **L'étape en cours est allumée** : encre forte, une lumière douce qui part de son point et vient de la
-  gauche quand elle commence, son point plein qui respire ; **ambre si une question y attend** (et « t'attend » sur sa
-  phase), la seule couleur ; **une étape passée trace sa coche** (360 ms) ; celles à venir creuses et pâles. Ce qui
-  était déjà fait à l'ouverture est simplement là. La colonne suit l'étape en cours. Un clic sur une phase la replie.
+- **La colonne** (`flowColumn.tsx`), 288 px, sur un voile du sol : **la timeline d'étapes** (« La timeline d'étapes ») du
+  workflow, son nom et `12/22` en tête ; l'étape en cours sur sa carte, ses parties en pastilles, dessous en mono pâle
+  l'appel en cours ou ce que font mes aides (le même que « Ce que je fais ») ; **ambre si une question y attend** (et
+  « t'attend » sur sa phase). La colonne suit l'étape en cours.
 - **À droite, rien tant que le code n'a pas bougé** (Theo, 2026-10-26 : « tu crois que ça donne envie de lire ? ») ;
   dès qu'un fichier change, l'arbre du projet (`SetupFiles`, 360 px, sur toute la hauteur) avec ce que la mise en
   place a écrit marqué, un clic ouvre le fichier dessous. Ce que l'enquête a appris se dit dans la conversation,
@@ -1024,7 +1063,8 @@ sous un filet (le code GitHub, un jeton), les lignes d'un compte Figma (Affichag
 dernière ligne dont l'action « Modifier le fichier » l'ouvre dans l'éditeur. **Éditeur par défaut** (Machine ›
 Éditeurs, `lib/editors.ts`) : partout où l'on ouvre un fichier, l'éditeur par défaut est l'action directe,
 « Ouvrir dans un autre éditeur… » le sous-niveau. L'inventaire MCP et l'organigramme des skills prennent toute
-la place. `openSettings(section)` ouvre la fenêtre sur une section.
+la place. Un workflow ouvert s'y lit sur la timeline d'étapes, décrite plutôt que
+jouée (« La timeline d'étapes »). `openSettings(section)` ouvre la fenêtre sur une section.
 
 **Une page de travail, pas une scène** (Theo, 2026-11-18 ; `settings/settings.css`) : ni sol, ni entrée qui retarde ;
 le vocabulaire des scènes et un mouvement qui dit quelque chose. **La plaque de la colonne glisse** d'une entrée à
