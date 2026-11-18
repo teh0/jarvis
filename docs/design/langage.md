@@ -433,6 +433,9 @@ Une seule pièce, jamais recopiée :
 - **la carte vivante** (`LiveCard`, `useCardLight`, `scene-card`) : un clic l'ouvre ; sous le pointeur ou le focus du
   clavier, elle monte de 4 px, une lumière la suit dedans, son filet s'éclaire près de lui, elle penche de 5° au plus
   vers lui, la flèche vient (`scene-go`) ;
+- **la carte qui grandit** (`growCard`) : la carte choisie a un double qui grandit jusqu'à remplir la page et finit en
+  son sol ; la page suivante en sort sans couture (`scene-arrive-page`) ; on revient en arrière en glissant depuis la
+  gauche (`scene-back-page`) ;
 - **ce qui se dessine en venant** (`appear` sur `ProgressRing` et `AreaChart`, `ui/appear.css`) : la part d'un anneau
   se remplit depuis rien ; la courbe d'un graphe se trace de gauche à droite, chaque point du jour quand elle l'atteint,
   le nombre de tickets livrés juste après, l'aire en dernier. Ils partent avec leur bloc.
@@ -731,15 +734,52 @@ lui, une inclinaison de 5° au plus ; une grande lumière pâle suit le pointeur
 chemin** — ni case ni « Suivant » — : la carte grandit jusqu'à remplir la page, et la première page du chemin en sort.
 ← → (et ↑ ↓) passent d'une carte à l'autre, ↩ lance, Échap annule ; au pied, ces touches à gauche, « Annuler » à droite.
 Transformations et opacité seulement ; un dessin hors de l'écran ou une fenêtre cachée s'arrêtent ; si le Mac demande
-moins de mouvement, rien ne bouge et chaque dessin montre son moment parlant. **Importer** : **Source** (le dépôt principal, une liste
-des dépôts du Mac et « Parcourir… »), **Autres dépôts** (facultatif : un front et une API…, « Rendre principal »),
-puis Jarvis regarde le dossier : **déjà préparé** (`.jarvis/` présent) — une page « Ce projet est déjà préparé pour
-Jarvis » qui liste ce qu'il a trouvé en cases cochées, et trois sorties : « L'ajouter tel quel » (plein, ouvre le
-projet), « Refaire une passe » (au verre, la révision), « Annuler » (retour à la source, un import par erreur) ; sinon
-l'analyse, ce que j'ai compris, l'entretien. **Créer** : **Emplacement** — un dossier vide choisi, ou créé depuis la
-fenêtre du Mac (« Nouveau dossier ») ; son nom devient celui du projet ; un dossier qui n'est pas vide est refusé,
-en rouge, avec le chemin vers « Importer » (« c'est bizarre de rentrer un dossier, plutôt importer un dossier
-vide ») —, puis l'entretien, dont le chapitre « Créer », qui décide de tout le reste.
+moins de mouvement, rien ne bouge et chaque dessin montre son moment parlant.
+
+**Les pages d'après, jusqu'à ce que le projet existe** (`start.tsx`, `startPage.tsx`, `sourcePicker.tsx`,
+`repoCards.tsx`, `folderPages.tsx`, `importPages.tsx`, `startPage.css` ; Theo, 2026-11-18 : « c'est si décevant les
+pages d'après quand on choisit d'importer un projet ») : le même sol de scène, jamais un formulaire. **Chaque page**
+(`StartPage`) : en haut, discret, **le fil du chemin** — un point par page (● ━ ○), la page en cours étirée, les faites
+grises (un clic y revient), celles à venir creuses, le nom de la page en cours à côté, en `text-xs` pâle ; la mascotte
+(40 px) qui suit le pointeur ; le titre au centre qui s'écrit (`heading-2xl`) ; une amorce d'une ligne, équilibrée ;
+puis **un grand champ au centre** (44 px, le coin des cartes) ou **des cartes**. **Un clic sur une carte avance** : elle
+grandit jusqu'à remplir la page (`growCard`, la même que la scène des chemins) et la page suivante en sort ; un bouton
+fait monter la page suivante ; « Précédent » la fait glisser depuis la gauche. Au pied, les touches à gauche, « Annuler »,
+« Précédent » et, seulement quand un clic ne suffit pas, le bouton plein et son ↩.
+
+- **Importer — « Où est le projet ? »** : deux sources en onglets, « Sur ton Mac » / « Sur GitHub », un grand champ de
+  recherche, puis **les dépôts en cartes vivantes** sur trois colonnes qui défilent sous le champ, fondues en haut et en
+  bas : le logo du projet quand il en a un (celui que Jarvis trouve déjà, `ProjectSquare`), son nom, son dossier en
+  petit, coupé par le début (c'est la fin qui le distingue), ses stacks lues comme sur la page du projet (logo et nom),
+  sa dernière activité ; un dépôt déjà dans Jarvis est grisé, « Déjà dans Jarvis », et ne se prend pas. La première
+  carte, en pointillés : « Un autre dossier », la fenêtre du Mac. ↓ du champ va aux cartes, ← → ↑ ↓ entre elles (une
+  carte grisée garde sa case et se saute), ↑ du premier rang remonte au champ, ↩ dans le champ prend le premier dépôt
+  trouvé, Échap le vide.
+- **Sur GitHub** : les dépôts de la personne et de ses organisations (`gh`, en lecture), les mêmes cartes : la photo du
+  compte (ou le logo du clone quand il est là), le nom, le compte, la description sur deux lignes, le langage, le dernier
+  push, un cadenas s'il est privé ; les comptes en onglets fondus à droite quand ils débordent. Un dépôt déjà cloné ici
+  dit « Déjà sur ton Mac » et prend son dossier. Pendant la lecture, la phrase scintille (« Je lis tes dépôts
+  GitHub… ») ; sans `gh`, déconnecté ou sans réponse, une phrase qui dit quoi faire (et « Réessayer »).
+- **« Où le cloner ? »** : le dépôt sur une ligne, puis le dossier dans le grand champ, prérempli sous les dossiers où
+  Jarvis cherche (`~/Sites/<organisation>/<dépôt>`, ou `~/Sites/<dépôt>` pour son propre compte), « Changer… » pour la
+  fenêtre du Mac ; sous le champ, ce qu'est le dossier (« Un nouveau dossier : je le crée. », vide, ou pris : en rouge,
+  et le bouton s'éteint — jamais dans un dossier qui n'est pas vide). « Cloner ici » : la barre se remplit et je dis où
+  j'en suis (« Je clone… 45 % ») ; une erreur se dit en clair (l'accès, le dossier, le réseau, un dépôt introuvable), le
+  bouton reste là pour réessayer ; partir pendant le clone l'arrête et retire ce qu'il avait écrit. Puis l'import
+  continue comme pour un dépôt du Mac.
+- **« D'autres dépôts pour ce projet ? »** : les dépôts pris en pastilles sous l'amorce (le principal nommé, son rôle
+  dans l'infobulle ; les autres « Rendre principal » au survol et une croix), puis les mêmes sources et les mêmes
+  cartes : un clic ajoute (la carte garde son filet allumé et sa coche), un second retire. « Passer », ou « Continuer »
+  dès qu'il y en a un.
+- **Déjà préparé** (`.jarvis/` présent) : ce que j'ai trouvé en pastilles mono, puis deux cartes — « L'ajouter tel
+  quel » (ouvre le projet), « Refaire une passe » (la révision) ; « Précédent » revient au dépôt, pour un import par
+  erreur. Sinon, l'analyse, ce que j'ai compris, l'entretien.
+- **Créer — « Où créer le projet ? »** : un grand champ, le nom ; dessous, le dossier qu'il fera (`~/Sites/<nom>`) et
+  « Changer… » (la fenêtre du Mac : un dossier vide, ou un nouveau) ; un dossier qui n'est pas vide est refusé en rouge,
+  avec le chemin vers « Importer » ; « Créer le projet », puis l'entretien, dont le chapitre « Créer », qui décide de
+  tout le reste.
+- **Refaire — « Quelles apps refaire ? »** : un grand champ où l'on colle les liens App Store, chaque app lue devient
+  une carte (son icône, son nom, son éditeur, une croix) ; puis le dossier, comme pour créer, puis la discussion.
 
 **Puis l'enquête, en conversation** (Theo, 2026-10-26 : « l'installation devrait être une conversation, et Jarvis mène
 une véritable enquête un peu comme grilling ») : une fois le projet créé, la page de l'installeur devient la
