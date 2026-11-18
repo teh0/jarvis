@@ -244,7 +244,7 @@ export default function Shell({
 
   // At a launch, once what waits on you and what works is known, the tabs not seen for a day close (tabs.ts).
   useTidyAtLaunch(home !== null, () => tabs.tidy((p) => samePlace(p, place) || (p.kind === 'channel' && (busyIn(home, talks, p.session) || secretsFor.has(p.session)))))
-  const views: Views = { projects, home, talks, you, missionsOf, talksOf, setPanel, renderApp, keep: tabs.keep }
+  const views: Views = { projects, home, talks, you, missionsOf, talksOf, setPanel, renderApp, keep: tabs.keep, addProject: () => openApp('setup') }
   const nameOf = (path: string): string => projects.find((p) => p.path === path)?.name ?? ''
   const setupProject = setup ? projects.find((p) => p.path === setup.project) : undefined
 

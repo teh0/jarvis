@@ -1,5 +1,4 @@
 import { t } from '../../../../shared/i18n'
-import { formatTokens } from '../../../../shared/format'
 
 /** 'Bonjour' from 5 h to 18 h, 'Bonsoir' until 22 h, 'Bonne nuit' through the night. */
 export function greetingWord(hour: number): string {
@@ -13,39 +12,19 @@ export function nameToGreet(name: string | null | undefined, login: string | nul
   return name?.trim().split(/\s+/)[0] || login || ''
 }
 
-const WEEKDAY = new Intl.DateTimeFormat('fr-FR', { weekday: 'long' })
-
-export type HomeFacts = {
-  /** the first thing waiting on you: its verb and its title */
-  waiting: { verb: string; title: string }[]
-  working: number
-  shipped7: number
-  tokens7: number
-  /** the plan's week: the share used, and when it resets */
-  plan: { percent: number; resetsAt: string | null } | null
-}
+/** What makes the day: what waits on you, what I work on besides, and whether there is any project at all. */
+export type DayFacts = { waiting: number; working: number; projects: number }
 
 /**
- * What I have to say under the greeting, in my first person, built from the facts: what waits on you, what I did this
- * week, what I am doing, what is left of the plan. A fact at zero is left out rather than said as '0'.
+ * The day in one short sentence under the greeting, in my first person (Theo, 2026-11-18: « 2 choses t'attendent, 3
+ * missions tournent »): what waits on you, then what I work on besides; a calm day says so and asks where to start; with
+ * no project yet, the first thing to do. A count at zero is left out rather than said.
  */
-export function homeSentence(f: HomeFacts, now = Date.now()): string {
-  const parts: string[] = []
-  if (f.waiting.length === 1) parts.push(t('shell.recap.say.waitingOne', { verb: f.waiting[0].verb.toLocaleLowerCase('fr-FR'), title: f.waiting[0].title }))
-  else if (f.waiting.length > 1) parts.push(t('shell.recap.say.waitingMany', { count: f.waiting.length }))
-  else parts.push(t('shell.recap.say.nothingWaits'))
-  if (f.shipped7 > 0 && f.tokens7 > 0) parts.push(t('shell.recap.say.shippedWith', { count: f.shipped7, tokens: formatTokens(f.tokens7) }))
-  else if (f.shipped7 > 0) parts.push(t('shell.recap.say.shipped', { count: f.shipped7 }))
-  else if (f.tokens7 > 0) parts.push(t('shell.recap.say.tokens', { tokens: formatTokens(f.tokens7) }))
-  if (f.working > 0) parts.push(t('shell.recap.say.working', { count: f.working }))
-  if (f.plan) {
-    const left = Math.max(0, Math.min(100, Math.round(100 - f.plan.percent)))
-    const reset = f.plan.resetsAt ? Date.parse(f.plan.resetsAt) : NaN
-    parts.push(
-      Number.isFinite(reset) && reset > now && reset - now < 6 * 86_400_000
-        ? t('shell.recap.say.planUntil', { percent: left, day: WEEKDAY.format(reset) })
-        : t('shell.recap.say.plan', { percent: left }),
-    )
+export function daySentence(f: DayFacts): string {
+  if (f.projects === 0 && f.waiting === 0 && f.working === 0) return t('shell.recap.say.first')
+  if (f.waiting > 0) {
+    const waiting = t('shell.recap.say.waiting', { count: f.waiting })
+    return f.working > 0 ? t('shell.recap.say.waitingWorking', { waiting, others: t('shell.recap.say.others', { count: f.working }) }) : t('shell.recap.say.waitingOnly', { waiting })
   }
-  return parts.join(' ')
+  return f.working > 0 ? t('shell.recap.say.working', { count: f.working }) : t('shell.recap.say.calm')
 }

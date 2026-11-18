@@ -15,7 +15,7 @@ import { JarvisMark } from '@/components/ui/jarvis-mark'
 import { PAGE_ICON } from '@/components/shell/placeIcon'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/ui/section-header'
-import { HomeRecap } from '@/components/shell/homeRecap'
+import { HomeScene } from '@/components/shell/homeScene'
 import { waitingOn, type Talk } from '@/components/shell/lists'
 import { DesignPage } from '@/components/shell/designPage'
 import { ProjectOverview } from '../project/overview'
@@ -37,6 +37,8 @@ export type Views = {
   renderApp: (app: AppId, project: Project | undefined, close: () => void) => React.ReactNode
   /** the person acted in a view: its preview tab is kept (tabs.ts) */
   keep: (p: Place) => void
+  /** adding a project: its scene (setup/kindScene.tsx) */
+  addProject: () => void
 }
 
 /** A view, its own navigation going through `go`: a list's click opens the conversation in the same view. */
@@ -50,7 +52,7 @@ export function PlaceView({ place, go, v }: { place: Place; go: (p: Place) => vo
     ) : (
       <>
         <PageHeader size="shell" mark={<JarvisMark size={16} />} title={t('shell.home')} />
-        <HomeRecap home={v.home} talks={v.talks} projects={v.projects} you={v.you} onOpen={openChannel} onProject={(path) => go({ kind: 'overview', project: path })} />
+        <HomeScene home={v.home} talks={v.talks} projects={v.projects} you={v.you} onOpen={openChannel} onProject={(path) => go({ kind: 'overview', project: path })} onAddProject={v.addProject} />
       </>
     )
   switch (place.kind) {

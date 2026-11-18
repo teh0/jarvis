@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { greetingWord, homeSentence, nameToGreet } from './homeSay'
+import { daySentence, greetingWord, nameToGreet } from './homeSay'
 
 describe("Home's greeting", () => {
   it('says bonjour in the day, bonsoir in the evening, bonne nuit at night', () => {
@@ -18,15 +18,16 @@ describe("Home's greeting", () => {
 })
 
 describe("Home's sentence", () => {
-  const now = Date.parse('2026-10-28T20:00:00')
-  it('says what waits, the week and the plan, in my first person', () => {
-    const s = homeSentence({ waiting: [{ verb: 'Tester', title: "Le nombre d'articles" }], working: 0, shipped7: 1, tokens7: 867_000, plan: { percent: 75, resetsAt: '2026-10-29T10:00:00' } }, now)
-    expect(s).toBe("Une chose t'attend : tester « Le nombre d'articles ». Cette semaine j'ai livré un ticket avec 867 k tokens. Il te reste 25 % du forfait jusqu'à jeudi.")
+  it('says what waits on you, then what I work on besides', () => {
+    expect(daySentence({ waiting: 2, working: 3, projects: 2 })).toBe("2 choses t'attendent, je travaille sur 3 autres.")
+    expect(daySentence({ waiting: 1, working: 1, projects: 2 })).toBe("Une chose t'attend, je travaille sur une autre.")
+    expect(daySentence({ waiting: 1, working: 0, projects: 2 })).toBe("Une chose t'attend.")
+    expect(daySentence({ waiting: 0, working: 2, projects: 2 })).toBe("Rien ne t'attend, je travaille sur 2 choses.")
   })
 
-  it('says less rather than zero', () => {
-    const s = homeSentence({ waiting: [], working: 2, shipped7: 0, tokens7: 0, plan: null }, now)
-    expect(s).toBe("Rien ne t'attend. Je travaille sur 2 choses en ce moment.")
-    expect(s).not.toMatch(/\b0\b/)
+  it('says a calm day, or the first thing to do, never a zero', () => {
+    expect(daySentence({ waiting: 0, working: 0, projects: 2 })).toBe("Rien ne t'attend. Par quoi on commence ?")
+    expect(daySentence({ waiting: 0, working: 0, projects: 0 })).toBe("Ajoute un premier projet, je m'occupe du reste.")
+    expect(daySentence({ waiting: 0, working: 0, projects: 2 })).not.toMatch(/\b0\b/)
   })
 })

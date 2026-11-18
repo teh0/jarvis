@@ -38,7 +38,7 @@
    *   text-lg  18/24  a big figure in words
    *   font-normal 400 · font-medium 500 (a card's title, a choice, a name) · font-semibold 600 (an unread name, a badge)
    *   heading-sm 14/18 · heading-md 16/20 · heading-lg 18/24 (a dialog's, a question's title) · heading-xl 22/28 (a page's)
-   *   · heading-2xl 30/36 (a scene's opening title: adding a project)
+   *   · heading-2xl 30/36 (a scene's opening title: adding a project, the home's greeting)
    *
    * Figtree for the text, Martian Mono (`font-display`) only for a big figure, an id, a path — never a title.
    */
@@ -121,7 +121,7 @@
 @utility heading-md { font-size: var(--heading-md); line-height: 20px; font-weight: 600; }
 @utility heading-lg { font-size: var(--heading-lg); line-height: 24px; font-weight: 600; letter-spacing: -0.005em; }
 @utility heading-xl { font-size: var(--heading-xl); line-height: 28px; font-weight: 600; letter-spacing: -0.01em; }
-/* The one title that opens a scene (adding a project, Theo 2026-11-18: « une typo forte »), nowhere else. */
+/* The title that opens a scene (adding a project, the home's greeting; Theo 2026-11-18: « une typo forte »), nowhere else. */
 @utility heading-2xl { font-size: var(--heading-2xl); line-height: 36px; font-weight: 600; letter-spacing: -0.02em; }
 
 @layer base {

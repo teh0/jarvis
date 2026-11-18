@@ -14,6 +14,7 @@ import { Avatar } from '@/components/ui/avatar'
 import { Plate } from '@/components/ui/plate'
 import { Count, Pill, type PillTone } from '@/components/ui/pill'
 import { Progress, ProgressRing, ShareBar } from '@/components/ui/progress'
+import { LiveCard } from '@/components/ui/scene'
 import { Gauge, Meter } from '@/components/ui/gauge'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Row } from '@/components/ui/row'
@@ -112,6 +113,11 @@ function Column({ theme }: { theme: (typeof THEMES)[number] }): React.JSX.Elemen
           <JarvisMark size={24} />
         </div>
         <Tabs tabs={[{ id: 'one', name: t('kit.sample.tab1') }, { id: 'two', name: t('kit.sample.tab2'), count: 2 }]} value={tab} onChange={setTab} label={t('kit.pieces')} />
+        {/* A scene's living card (scene.tsx): its light, its rim and its tilt under the pointer. */}
+        <LiveCard className="flex flex-col gap-1 p-3">
+          <span className="text-sm font-medium text-strong">{t('shell.addProject')}</span>
+          <span className="text-xs text-muted">{t('shell.recap.addLead')}</span>
+        </LiveCard>
         <div className="flex flex-wrap items-center gap-2">
           {PILLS.map((p) => (
             <Pill key={p} tone={p} dot>
