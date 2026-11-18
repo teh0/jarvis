@@ -13,6 +13,8 @@ import { Timeline, TimelineItem, withDays } from '@/components/ui/timeline'
 import { EmptyState } from '@/components/ui/empty-state'
 import { missionMarks, type MissionMark } from './marks'
 import { MARK_KIND, MarkSentence, noteDay } from './notes'
+import { useJustTurned } from './motion'
+import './mission.css'
 
 type Entry = { kind: 'run'; key: string; at: string; run: RunRow } | { kind: 'mark'; key: string; at: string; mark: MissionMark }
 
@@ -70,19 +72,26 @@ export function MissionJournal({ mission: m, ctx, now, onTicket }: { mission: Mi
 const outcomeWord = (r: RunRow): string => t(`mission.agents.outcome.${r.outcome || 'done'}` as MessageKey)
 
 /**
- * An agent sent, as a moment: its face on the spine, breathing while it works; its role in its colour and its hour;
- * its ticket's id and its task, and while it works what it does right now in words; at the right how long it took — in
- * red when it failed —, its outcome when it gave a question back or was stopped. A click opens its thread.
+ * An agent sent, as a moment: its face on the spine, breathing while it works and glowing once when it ends well; its
+ * role in its colour and its hour; its ticket's id and its task, and while it works what it does right now in words; at
+ * the right how long it took — in red when it failed —, its outcome when it gave a question back or was stopped. A
+ * click opens its thread.
  */
 function RunMoment({ run: r, ctx, now, ticketId, fresh }: { run: RunRow; ctx: Ctx; now: number; ticketId: string; fresh: boolean }): React.JSX.Element {
   const running = !r.ended_at
   const author = { kind: 'agent' as const, role: roleOf(r.agent), model: useAgentModel(ctx, r.id, running) }
   const ms = Math.max(0, (r.ended_at ? Date.parse(r.ended_at) : now) - Date.parse(r.started_at))
   const doing = useAgentNow(ctx.chatKey, ctx.project, ctx.cwd, r.id, running)
+  // Its work ended well while you look: its face glows once, the step ticked (Theo, 2026-11-18: « la vie vient du mouvement »).
+  const ticked = useJustTurned(!running && (!r.outcome || r.outcome === 'done'))
   const open = (): void => void navigation.current?.openAgent?.({ chatKey: ctx.chatKey, project: ctx.project, cwd: ctx.cwd, callId: r.id, type: r.agent, task: r.description, at: r.started_at })
   return (
     <TimelineItem
-      node={<AuthorAvatar author={author} size={20} />}
+      node={
+        <span className={cn('grid rounded-[inherit]', ticked && 'mission-tick')}>
+          <AuthorAvatar author={author} size={20} />
+        </span>
+      }
       kind={roleName(author.role)}
       time={HOUR.format(new Date(r.started_at))}
       timeTitle={new Date(r.started_at).toLocaleString('fr-FR')}
