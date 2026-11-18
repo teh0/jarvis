@@ -439,6 +439,16 @@ Une seule pièce, jamais recopiée :
 - **ce qui se dessine en venant** (`appear` sur `ProgressRing` et `AreaChart`, `ui/appear.css`) : la part d'un anneau
   se remplit depuis rien ; la courbe d'un graphe se trace de gauche à droite, chaque point du jour quand elle l'atteint,
   le nombre de tickets livrés juste après, l'aire en dernier. Ils partent avec leur bloc.
+- **l'état vide qui invite** (`EmptyState` avec `art`, `ui/emptyArt.tsx`, `ui/emptyArt.css`) : là où rien ne s'est
+  encore passé, un petit dessin de ce qui s'y passera, sur un carré de la trame de points — une bulle où l'on écrit puis
+  où je réponds (pas de discussion), une discussion d'où tombent des tickets (pas de mission, pas de ticket), un tableau
+  qui s'assemble (un livrable de design vide), un téléphone dont les écrans sont capturés (le Catalogue vide), une
+  branche qui pousse (aucun worktree, aucun dépôt), une loupe qui passe (aucun résultat), un graphique gardé dans la
+  galerie, un colis d'étape en étape (aucune livraison), une page qui s'ouvre (le navigateur), une feuille qui s'écrit
+  ou un plan qui se coche, un dossier rangé. Il raconte une fois en venant et de nouveau sous le pointeur, puis se tait
+  sur son moment parlant — celui qu'on voit sous mouvement réduit ; une seule touche d'accent. Dessous, une phrase
+  courte et, quand une action existe, son bouton. Une liste dense d'une page de travail (réglages, panneaux d'une
+  mission) garde sa ligne grise (`inline`).
 
 Transformations, opacité et tracés seulement, 60 images par seconde. Sous `prefers-reduced-motion` : ni entrée, ni
 lumière qui suit, ni inclinaison ; tout est là, entier et immobile.
@@ -474,7 +484,12 @@ t'attend**, une carte par chose, le verbe (« Répondre », « Tester », « Val
 les missions en cours puis les dernières discussions, les lignes de leurs listes — à côté du **dépôt** en quatre
 lignes : la branche, le dernier commit (son sujet seul sur une ligne, le message entier en info-bulle), la dernière
 livraison et ce qui est en route, les 14 jours en une ligne (une barre par jour, les chiffres, la comparaison au
-survol). Vide, il garde la zone de saisie en tête et dit en quelques mots ce qui manque.
+survol). Vide, il garde la zone de saisie en tête et dit en quelques mots ce qui manque (« Reprendre » vide : l'état
+qui invite, la bulle). **C'est une scène** (Theo, 2026-11-18) : la trame et la lumière derrière sa tête seulement ; en
+moins d'une seconde, son carré apparaît, son nom vient, la phrase du README s'écrit (en 0,6 s quelle que soit sa
+longueur), la zone de saisie monte, puis les blocs ; ce qui t'attend en cartes vivantes, les mêmes que l'accueil sans
+la ligne du projet ; les lignes de « Reprendre » glissent de 3 px sous le pointeur, l'anneau des missions se remplit ;
+les barres des 14 jours poussent depuis leur pied, un jour après l'autre.
 
 ## La conversation
 
