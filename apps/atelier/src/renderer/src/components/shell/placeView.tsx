@@ -84,7 +84,7 @@ export function PlaceView({ place, go, v }: { place: Place; go: (p: Place) => vo
     case 'list':
       return <ConversationList key={`${project.path}:${place.of}`} of={place.of} project={project} missions={missions} talks={v.talksOf(project.path)} waitingOn={(session) => waitingOn(v.home, v.talks, session)} go={go} />
     case 'design':
-      return <DesignPage key={project.path} project={project} onOpen={v.setPanel} />
+      return <DesignPage key={project.path} project={project} onOpen={v.setPanel} onStart={(draft) => go({ kind: 'new', project: project.path, n: Date.now(), draft })} />
     case 'tool':
       return (
         <>
