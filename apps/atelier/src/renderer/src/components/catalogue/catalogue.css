@@ -1,0 +1,64 @@
+/* The Catalogue (catalogueView.tsx; Theo, 2026-11-18: the scenes' DA everywhere, the life from motion, not colours):
+   a store to browse on the scene's ground — its captures as living cards, its shelves on rails that scroll sideways —,
+   an app's page to read, its head coming quickly. Transforms and opacity only; nothing moves under reduced motion. */
+
+/* The ground behind the store's head only: its shelves stand on the plain ground. The page scrolls down, never across. */
+.cat-scene { overflow-x: clip; }
+.cat-scene::before {
+  -webkit-mask-image: radial-gradient(70% 360px at 30% 0, #000, transparent); mask-image: radial-gradient(70% 360px at 30% 0, #000, transparent);
+}
+.cat-scene::after { left: 30%; }
+
+/* A card holding a capture (`cat-card`): under the pointer or a keyboard's focus, its capture lifts and lights, as a
+   living card does (ui/scene.css), wherever on the card the pointer is. */
+.cat-card { outline: none; }
+.cat-card:is(:hover, :focus-visible) .cat-shot { --lift: -5px; border-color: var(--border-normal); }
+.cat-card:focus-visible .cat-shot { border-color: var(--border-strong); }
+.cat-card:is(:hover, :focus-visible) .cat-shot :is(.scene-glow, .scene-rim) { opacity: 1; }
+.cat-card .cat-name { transition: color 0.2s; }
+.cat-card:is(:hover, :focus-visible) .cat-name { color: var(--text-strong); }
+
+/* A capture in a filmstrip (an onboarding's, an app's flows): it rises a little under the pointer. */
+.cat-lift { transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.2s; }
+:is(:hover, :focus-visible) > .cat-lift { transform: translateY(-4px); border-color: var(--border-strong); }
+
+/* A rail: scrolling smoothly, its cards settling on their edge, its sides fading where more lies beyond. */
+.cat-rail { margin-inline: calc(var(--bleed) * -1); }
+.cat-rail-track {
+  padding-inline: var(--bleed); scroll-padding-inline: var(--bleed); scroll-behavior: smooth; scroll-snap-type: x proximity; scrollbar-width: none;
+  --fade-start: 0px; --fade-end: 0px;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent);
+}
+.cat-rail-track::-webkit-scrollbar { display: none; }
+.cat-rail-track > * { scroll-snap-align: start; }
+.cat-rail:is([data-more='start'], [data-more='both']) .cat-rail-track { --fade-start: 48px; }
+.cat-rail:is([data-more='end'], [data-more='both']) .cat-rail-track { --fade-end: 48px; }
+/* Its arrows, under the pointer, on a side that has more. */
+.cat-rail-arrow {
+  position: absolute; top: 40%; z-index: 1; display: grid; place-items: center; width: 28px; height: 28px; margin-top: -14px;
+  border-radius: 999px; border: 1px solid var(--border-normal); background: var(--bg-surface-high); color: var(--text-default);
+  opacity: 0; pointer-events: none; transform: scale(0.9); transition: opacity 0.2s, transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), color 0.2s;
+}
+.cat-rail-arrow:hover { color: var(--text-strong); border-color: var(--border-strong); }
+.cat-rail-arrow[data-side='start'] { left: calc(var(--bleed) - 14px); }
+.cat-rail-arrow[data-side='end'] { right: calc(var(--bleed) - 14px); }
+.cat-rail:hover:is([data-more='start'], [data-more='both']) .cat-rail-arrow[data-side='start'],
+.cat-rail:hover:is([data-more='end'], [data-more='both']) .cat-rail-arrow[data-side='end'] { opacity: 1; pointer-events: auto; transform: none; }
+
+/* A filter's chip answers softly: its ground and rim fade, it gives a little under the click. */
+.cat-chip { transition: background-color 0.2s, border-color 0.2s, color 0.2s, transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.cat-chip:active { transform: scale(0.96); }
+
+/* An app's page, a page to read: its head comes quickly — the icon appears, the name, then the facts one after the other. */
+.cat-head-icon { animation: scene-appear 0.36s cubic-bezier(0.2, 0.9, 0.25, 1.15) backwards; }
+.cat-head-name { animation: scene-fade 0.26s ease-out 0.06s backwards; }
+.cat-fact { animation: scene-fade 0.3s ease-out calc(0.12s + var(--k, 0) * 0.04s) backwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cat-rail-track { scroll-behavior: auto; }
+  .cat-lift, :is(:hover, :focus-visible) > .cat-lift { transform: none; transition: border-color 0.2s; }
+  .cat-chip, .cat-chip:active { transform: none; }
+  .cat-rail-arrow { transform: none; transition: opacity 0.2s; }
+  .cat-head-icon, .cat-head-name, .cat-fact { animation: none; }
+}

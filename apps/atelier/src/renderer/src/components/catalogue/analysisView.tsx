@@ -5,7 +5,7 @@ import { dayOf, genreKey, genreName, screensByFlow, withoutTitle, type Catalogue
 import { leadScreen } from '../../../../shared/catalogueBrowse'
 import { Prose } from '@/components/content/prose'
 import { AppIcon } from '@/components/shell/appIcon'
-import { PhoneShot, StoreIcon } from '@/components/catalogue/catalogueParts'
+import { PhoneShot, Rail, StoreIcon } from '@/components/catalogue/catalogueParts'
 import { GridSection } from '@/components/catalogue/gridSection'
 import { Button } from '@/components/ui/button'
 import { ExternalLink, genreIcon } from '@/components/ui/icons'
@@ -22,7 +22,9 @@ const flowName = (flow: string): string => (FLOWS[flow] ? t(FLOWS[flow]) : flow)
  * An analysis as a product page (veille 2026-11-15, the Mac App Store's): its head — the store's icon at 80, the name,
  * the seller, the store's link — over a strip of facts, each a value over its small word; then its captures, a strip per
  * flow that scrolls sideways; each grid beside its leading capture; its market in prose. Opened on a grid (`focus`, a
- * paywall's card), it scrolls to it. A capture opens them all in the app's one viewer.
+ * paywall's card), it scrolls to it. A capture opens them all in the app's one viewer. A page to read (Theo, 2026-11-18):
+ * no ground nor entrance that holds it back — its head comes quickly, its strips scroll smoothly, a capture rises under
+ * the pointer (catalogue.css).
  */
 export function AnalysisView({ a, focus, onBack }: { a: CatalogueAnalysis; focus?: number; onBack: () => void }): React.JSX.Element {
   const [shown, setShown] = useState<number | null>(null)
@@ -63,13 +65,13 @@ export function AnalysisView({ a, focus, onBack }: { a: CatalogueAnalysis; focus
                   {flowName(f.flow)}
                   <span className="font-mono text-xs font-normal text-muted tabular-nums">{f.screens.length}</span>
                 </h3>
-                <div className="-mx-8 flex gap-2 overflow-x-auto px-8 pb-2 [scrollbar-width:thin]">
+                <Rail gap="gap-2" bleed={32}>
                   {f.screens.map((s) => (
-                    <Pressable key={s.file} onClick={() => openFile(s.file)} title={s.file} aria-label={t('catalogue.openScreen', { n: s.position })} className="group shrink-0 cursor-zoom-in outline-none">
-                      <PhoneShot screen={s} className="w-32 transition-colors duration-120 group-hover:border-strong group-focus-visible:border-strong" />
+                    <Pressable key={s.file} onClick={() => openFile(s.file)} title={s.file} aria-label={t('catalogue.openScreen', { n: s.position })} className="shrink-0 cursor-zoom-in rounded-card outline-none">
+                      <PhoneShot screen={s} className="cat-lift w-32" />
                     </Pressable>
                   ))}
-                </div>
+                </Rail>
               </div>
             ))}
           </section>
@@ -101,7 +103,8 @@ function gridTitle(a: CatalogueAnalysis, k: number): string {
 
 /**
  * The product page's head: the icon at 80, the name, the seller and category in grey, the store's page at the right;
- * under them the facts as the App Store's strip — each a value over its small grey word, a hairline between two.
+ * under them the facts as the App Store's strip — each a value over its small grey word, a hairline between two. It comes
+ * in under half a second: the icon appears, the name, then the facts one after the other.
  */
 function ProductHead({ a }: { a: CatalogueAnalysis }): React.JSX.Element {
   const r = Number(a.rating)
@@ -116,8 +119,10 @@ function ProductHead({ a }: { a: CatalogueAnalysis }): React.JSX.Element {
   return (
     <header className="flex flex-col gap-6">
       <div className="flex items-start gap-5">
-        <StoreIcon url={a.icon_url} size="lg" />
-        <div className="flex min-w-0 flex-1 flex-col gap-1 pt-1">
+        <span className="cat-head-icon shrink-0">
+          <StoreIcon url={a.icon_url} size="lg" />
+        </span>
+        <div className="cat-head-name flex min-w-0 flex-1 flex-col gap-1 pt-1">
           <h1 className="heading-xl text-strong">{a.name}</h1>
           <p className="truncate text-sm text-muted">{a.seller}</p>
         </div>
@@ -130,7 +135,7 @@ function ProductHead({ a }: { a: CatalogueAnalysis }): React.JSX.Element {
       </div>
       <dl className="flex min-w-0 divide-x divide-subtle overflow-x-auto border-y border-subtle py-3">
         {facts.map((f, k) => (
-          <div key={k} className="flex min-w-32 flex-col-reverse items-center gap-0.5 px-4 text-center">
+          <div key={k} className="cat-fact flex min-w-32 flex-col-reverse items-center gap-0.5 px-4 text-center" style={{ '--k': k } as React.CSSProperties}>
             <dt className="truncate text-xs text-muted">{f.word}</dt>
             <dd className="truncate heading-md text-default">{f.value}</dd>
           </div>

@@ -1,8 +1,10 @@
 // A grid of an analysis — its onboarding, a paywall —: what the analysis skills said of it, field by field.
+import { cn } from 'cn'
 import { t, type MessageKey } from '../../../../shared/i18n'
 import { codeWord, fieldName, orderedFields, valueLines, type CatalogueField, type CatalogueGrid, type CatalogueScreen } from '../../../../shared/catalogue'
 import { PhoneShot } from '@/components/catalogue/catalogueParts'
 import { RowGroup } from '@/components/settings/section'
+import { cardClass } from '@/components/ui/card'
 import { Pressable } from '@/components/ui/pressable'
 import { SectionHeader } from '@/components/ui/section-header'
 
@@ -17,25 +19,26 @@ const SUMMARY: { key: 'good' | 'bad' | 'take'; label: MessageKey }[] = [
  * fields in one frame as a settings section's rows (settings/section.tsx): the field's name in French — its code, as
  * the grids and the search's tags name it, on the pointer —, its value, its quote, its note in grey; at the right « déduit » when it was inferred, and
  * how many screenshots show it, a click opening the first in the viewer. Beside it all, its leading capture large (`lead`),
- * held in view while the fields scroll: the paywall one opened from its card, its words beside it.
+ * held in view while the fields scroll: the paywall one opened from its card, its words beside it. The summary lines are
+ * three quiet cards side by side, when the column is wide enough, one under the other otherwise.
  */
 export function GridSection({ grid, title, lead, onScreen }: { grid: CatalogueGrid; title: string; lead: CatalogueScreen | null; onScreen: (file: string) => void }): React.JSX.Element {
   const summary = SUMMARY.filter((s) => grid.summary?.[s.key])
   return (
     <section className="flex min-w-0 items-start gap-8">
       {lead && (
-        <Pressable onClick={() => onScreen(lead.file)} title={lead.file} className="group sticky top-6 shrink-0 cursor-zoom-in outline-none">
-          <PhoneShot screen={lead} className="w-56 transition-colors duration-120 group-hover:border-strong" />
+        <Pressable onClick={() => onScreen(lead.file)} title={lead.file} className="sticky top-6 shrink-0 cursor-zoom-in rounded-card outline-none">
+          <PhoneShot screen={lead} className="cat-lift w-56" />
         </Pressable>
       )}
-      <div className="flex min-w-0 flex-1 flex-col gap-3">
+      <div className="@container flex min-w-0 flex-1 flex-col gap-3">
         <SectionHeader>{title}</SectionHeader>
         {summary.length > 0 && (
-          <dl className="flex flex-col gap-3 px-1 pb-1">
+          <dl className="grid grid-cols-1 gap-2 pb-1 @2xl:grid-cols-3">
             {summary.map((s) => (
-              <div key={s.key} className="flex flex-col gap-0.5">
+              <div key={s.key} className={cn(cardClass('sunken'), 'flex flex-col gap-1 p-3')}>
                 <dt className="text-xs font-medium text-muted">{t(s.label)}</dt>
-                <dd className="max-w-[78ch] text-sm text-default">{grid.summary?.[s.key]}</dd>
+                <dd className="text-sm text-default">{grid.summary?.[s.key]}</dd>
               </div>
             ))}
           </dl>

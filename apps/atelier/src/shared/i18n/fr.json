@@ -2059,6 +2059,10 @@
     "rating_other": "{{mark}} · {{n}} notes",
     "reading": "Je lis le catalogue…",
     "empty": "Le catalogue est vide pour l'instant : une analyse publiée par @app-analysis arrive ici.",
+    "hero": {
+      "title": "Ce que font les autres apps",
+      "lead": "Leurs paywalls et leurs onboardings, écran par écran, analysés par le studio."
+    },
     "trouble": {
       "gh": "GitHub n'est pas connecté sur ce Mac : lance gh auth login dans un terminal, puis réessaie.",
       "member": "Le catalogue est réservé aux membres de l'organisation Les-Ignobles sur GitHub, et ton compte n'en fait pas partie.",
