@@ -221,8 +221,10 @@ export type Ask = {
     multiSelect?: boolean
     input?: { kind: 'link' | 'text'; placeholder?: string }
     /** `why`, `cost`, `recommended` from Jarvis's ask tool; Claude Code's own tool gives `description` only; `stacks`
-     *  and `preview` make its look (`lookOf`) */
-    options: { label: string; description?: string; why?: string; cost?: string; recommended?: boolean; stacks?: string[]; preview?: string; guide?: string; group?: string }[]
+     *  and `preview` make its look (`lookOf`); `visuals`, files of the project drawn as its picture (questionVisuals.ts) */
+    options: { label: string; description?: string; why?: string; cost?: string; recommended?: boolean; stacks?: string[]; preview?: string; guide?: string; group?: string; visuals?: string[] }[]
+    /** where on the Design page what it asks about lives: the card links there (questionVisuals.ts) */
+    canvas?: { deliverable: string; section?: string }
   }[]
 }
 

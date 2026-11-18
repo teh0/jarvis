@@ -168,7 +168,9 @@ import type { GhLoginView } from '../shared/githubLogin.js'
 import { checkTools } from './tools.js'
 import { ONBOARDED } from '../shared/onboarding.js'
 import * as draft from './draft.js'
-import { listWorktrees, removeWorktree } from './worktrees.js'
+import { insideRoot, listWorktrees, removeWorktree } from './worktrees.js'
+import { projectFileResponse, questionVisuals } from './questionVisuals.js'
+import { MAX_VISUALS } from '../shared/questionVisuals.js'
 import { deletable, type WorktreeUse } from '../shared/worktrees.js'
 import { startKeptDelivery } from './keptAnswers.js'
 import * as mcp from './mcp.js'
@@ -411,6 +413,8 @@ app.whenReady().then(() => {
     const u = new URL(request.url)
     // atelier://design/<slug>/<path>, design-sheet/<slug>, design-snapshot/<key>: the design canvas (main/designCanvas.ts).
     if (u.hostname === 'design' || u.hostname === 'design-sheet') return designResponse(u)
+    // atelier://project-file/<slug>/<path>: an image of a project, a question's picture (main/questionVisuals.ts).
+    if (u.hostname === 'project-file') return projectFileResponse(u)
     if (u.hostname === 'design-snapshot') return snapshotResponse(app.getPath('userData'), u.pathname.replace(/^\//, ''))
     // atelier://figma-thumb/<name>: a frame of the design that lives in Figma (main/designFigma.ts).
     if (u.hostname === 'figma-thumb') return figmaThumbResponse(app.getPath('userData'), u.pathname.replace(/^\//, ''))
@@ -1438,6 +1442,15 @@ app.whenReady().then(() => {
   /** The design canvas (docs/design/canvas.md): what `.jarvis/design/` holds, drawn; a page as a picture; the token sheet as a file. */
   ipcMain.handle('design:canvas', (_e, project: string, deliverable: string, aspect?: number) => readCanvas(project, String(deliverable), typeof aspect === 'number' && aspect > 0.2 && aspect < 8 ? aspect : undefined))
   ipcMain.handle('design:index', (_e, project: string) => readDesignIndex(project))
+  // A question's pictures (main/questionVisuals.ts): only a project Jarvis knows; an absolute path read from it or from
+  // the session's folder when that is the project or one of Jarvis's worktrees.
+  ipcMain.handle('question:visuals', (_e, project: unknown, cwd: unknown, paths: unknown, canvas: unknown) => {
+    const p = declaredProjects().find((x) => x.path === project)
+    if (!p || !Array.isArray(paths)) return null
+    const roots = [p.path, ...(typeof cwd === 'string' && cwd && cwd !== p.path && insideRoot(worktreesRoot(), cwd) ? [cwd] : [])]
+    const asked = paths.filter((x): x is string => typeof x === 'string').slice(0, MAX_VISUALS)
+    return questionVisuals(p.path, p.slug, roots, asked, canvas && typeof canvas === 'object' ? (canvas as { deliverable?: unknown; section?: unknown }) : undefined)
+  })
   // The project's Figma files (its foundation's `figma:` entries), as Figma has them now, read with the person's token
   // for each (the account its link in the project names, as sessions do): never sent to the screen.
   ipcMain.handle('design:figma', async (_e, project: string) => {

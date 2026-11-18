@@ -9,8 +9,8 @@ import { QUESTION_PREVIEWS } from './questionPreviews.mjs'
 /** What the person gives back: one choice, several, a text, a link, a file. A secret has its own tool. */
 export const ANSWERS = ['one', 'many', 'text', 'link', 'file']
 
-/** How a choice shows: its words, its stacks' logos, or a preview of screens going by. */
-export const LOOKS = ['text', 'logo', 'preview']
+/** How a choice shows: its words, its stacks' logos, a preview of screens going by, or its own pictures from the project. */
+export const LOOKS = ['text', 'logo', 'preview', 'visual']
 
 /** The previews Jarvis can draw, by name (`questionPreviews.mjs`): the ask tool lists them. */
 export const PREVIEWS = Object.keys(QUESTION_PREVIEWS)
@@ -23,9 +23,10 @@ export function answerOf(q) {
   return Array.isArray(q?.options) && q.options.length > 0 ? 'one' : 'text'
 }
 
-/** How a question's choices show: a preview when one has a known preview, logos when one names stacks, else words. */
+/** How a question's choices show: pictures when one has its files, a preview when one has a known preview, logos when one names stacks, else words. */
 export function lookOf(q) {
   const options = Array.isArray(q?.options) ? q.options : []
+  if (options.some((o) => Array.isArray(o?.visuals) && o.visuals.length > 0)) return 'visual'
   if (options.some((o) => PREVIEWS.includes(o?.preview))) return 'preview'
   if (options.some((o) => Array.isArray(o?.stacks) && o.stacks.length > 0)) return 'logo'
   return 'text'

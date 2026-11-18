@@ -18,6 +18,7 @@ import { cardName, DeliverableIndex } from '@/components/canvas/deliverableIndex
 import { SETTLED } from '@/components/canvas/galleryBar'
 import { FlowView } from '@/components/flow/flowView'
 import { flowKey, useFlowState } from '@/components/flow/flowStore'
+import { useDesignFocus } from '@/lib/designFocus'
 
 /**
  * The Design page (Theo, 2026-11-05: « avoir un Design dans le scope du projet »): it opens on the index of the
@@ -57,6 +58,13 @@ export function DesignPage({ project, onOpen, onStart }: { project: Project; onO
   useEffect(() => {
     if (open) entered.current = true
   }, [open])
+  // Asked from elsewhere (a question's « Voir sur le canevas »): that deliverable opens, its canvas on the place asked.
+  const focus = useDesignFocus(project.path)
+  useEffect(() => {
+    if (!focus) return
+    setFlow(null)
+    setOpen(focus.deliverable)
+  }, [focus])
   const card = open && index ? find(index, open) : null
   const flowText = useFlowState(flowKey(project.path, flow ?? '')).text
   const choose = (id: string): void => {
@@ -110,6 +118,7 @@ export function DesignPage({ project, onOpen, onStart }: { project: Project; onO
             empty={card.state === 'skipped' ? (card.why ? t('canvas.index.skippedWhy', { why: card.why }) : t('canvas.index.skipped')) : t('canvas.index.nothing')}
             onOpen={onOpen}
             onFlow={setFlow}
+            focus={focus?.deliverable === open ? focus : null}
           />
         )}
       </>

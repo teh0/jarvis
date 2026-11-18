@@ -840,6 +840,21 @@ un filet de 1 px qui **respire vers un ambre pâle** tant qu'elle t'attend (2,4 
 - **Répondue**, le filet cesse de respirer ; la carte dit « 3 questions répondues » sous une coche verte, puis chaque
   question en court et ta réponse dessous ; « Détail » la rouvre avec la réponse marquée. Une question restée sans réponse le dit en mots, jamais l'erreur de connexion.
 
+- **Une question sur quelque chose de visuel le montre** (`question/visuals.tsx`, `main/questionVisuals.ts` ; Theo,
+  2026-11-18 : « elle parle d'un truc qui se situe quelque part dans l'onglet design. Aucun lien entre la conv et les
+  ressources pour lesquelles on demande mon avis ») : la session passe à chaque choix ses fichiers (`visuals` : une image
+  du projet, une page ou un cadre de `.jarvis/design/`). Les choix deviennent **des cartes côte à côte** (deux, trois par
+  rangée), chacune une carte vivante à plat : **l'image d'abord**, grande — une marque (un SVG) sur son papier clair, et
+  dessous aux tailles où elle vivra (32, 24, 16 px sur le clair, 32 et 16 sur la nuit) ; des écrans en téléphones côte à
+  côte, dessinés par le même rendu que le canevas (`FrameBody`, la capture d'une page) —, puis son point, son nom, la
+  pastille « recommandé », son chiffre et sa raison sur deux lignes ; la raison entière et le coût derrière « Lire le
+  détail » sous la rangée. Un clic sur l'image l'ouvre en grand dans la visionneuse de l'app (une page vivante à sa
+  taille, ← → d'un choix à l'autre, Esc), sans quitter la question ; un clic sur les mots coche, un double-clic répond ;
+  ← → aussi entre les cartes. Sous la question, **« Voir sur le canevas › Logo › Le logo »** ouvre la page Design à côté
+  de la conversation, sur ce livrable et cette section, les cadres demandés cerclés dans l'accent ; la question reste
+  ouverte. Les chemins sont vérifiés côté main (un projet connu, rien hors de lui, une image ou une page du design) ; un
+  fichier absent devient une case pointillée qui dit pourquoi et son nom, jamais une carte cassée.
+
 **Proposition de fiche** — un agent ne modifie jamais la fiche d'un projet : il la propose par la même carte
 (`project_sheet_propose`), l'avant et l'après en blocs mono, le pourquoi ; Accepter, Refuser, ou ton propre
 texte. L'agent attend.

@@ -30,6 +30,8 @@ export const OPTION_LOOKS: Record<Look, { art?: (o: Option) => React.ReactNode; 
     },
     below: (o) => (o?.guide ? <GuideReader key={o.guide} path={o.guide} /> : null),
   },
+  // Its own pictures, from the project: the choices laid out as cards side by side (visuals.tsx), not rows.
+  visual: {},
 }
 
 /** « Read the guide »: the guide behind the option lit, unfolded in the card, the conversation never left. */

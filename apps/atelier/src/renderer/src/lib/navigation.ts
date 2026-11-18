@@ -27,6 +27,8 @@ export const navigation: {
     openChanges?: (c: { project: string; cwd: string; head: string; files: ChangedLines[]; file: string }) => void
     /** a working folder — a project's, a mission's worktree —: what moved in it and its files, in the right panel */
     openFolder?: (f: { project: string; cwd: string; tab?: 'changes' | 'files' }) => void
+    /** the project's Design page beside the view on screen, where lib/designFocus.ts asked it to look */
+    openDesign?: (project: string) => void
   }
 } = { current: null }
 

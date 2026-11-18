@@ -15,6 +15,7 @@ import { Pill } from '@/components/ui/pill'
 import { Head, Mark } from '@/components/question/frame'
 import { useShown } from '@/lib/shown'
 import { CardLight, useCardLight } from '@/components/ui/scene'
+import { CanvasLink, useQuestionVisuals, VisualChoices } from '@/components/question/visuals'
 import './choice.css'
 
 /** Question windows open now: while one is, the cards in the stream leave the keys to it. */
@@ -59,7 +60,11 @@ export function QuestionView({
 }): React.JSX.Element {
   const inWindow = frame === 'window'
   const form = answerOf(q)
-  const look = OPTION_LOOKS[lookOf(q)]
+  const lookName = lookOf(q)
+  const look = OPTION_LOOKS[lookName]
+  // A choice about something visual: its pictures, read in the project, and where they live on the canvas.
+  const visual = lookName === 'visual'
+  const visuals = useQuestionVisuals(q)
   const { Field, placeholder } = ANSWER_FIELDS[form]
   const multi = form === 'many'
   const names = q.options.map((o) => optionLabel(o.label))
@@ -109,6 +114,8 @@ export function QuestionView({
     const onKey = (e: KeyboardEvent): void => {
       if (!inWindow && windows > 0) return
       const el = e.target as HTMLElement | null
+      // A picture shown large (the viewer, a dialog) keeps its own keys: ← →, Esc.
+      if (el?.closest?.('[role="dialog"]')) return
       const inField = !!el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT')
       const typing = inField && (el as HTMLInputElement).value.trim() !== ''
       if (typing || e.isComposing || e.metaKey || e.ctrlKey || e.altKey) return
@@ -117,6 +124,8 @@ export function QuestionView({
       if (e.key === 'Escape' && !inWindow) onSkip()
       else if (e.key === 'ArrowDown') step(1)
       else if (e.key === 'ArrowUp') step(-1)
+      else if (visual && !inField && e.key === 'ArrowRight') step(1)
+      else if (visual && !inField && e.key === 'ArrowLeft') step(-1)
       else if (e.key === 'Enter' && !e.shiftKey) {
         if (!multi && chosen < 0 && hi < count) onAnswer(names[hi])
         else send()
@@ -197,7 +206,43 @@ export function QuestionView({
 
   // The option lit, for what a look shows under the list (its guide): the one pointed at, else the one chosen.
   const lit = q.options[hi < count ? hi : chosen] ?? q.options[Math.max(0, recommended)]
-  const list = count > 0 && (
+  // A choice with its pictures: a card, its pictures first, then its words — its name and one line —, picked as a row is.
+  const visualRow = (k: number, picture: React.ReactNode): React.JSX.Element => {
+    const o = q.options[k]
+    const why = o.why?.trim() || splitCost(o.description ?? '').why
+    const on = !said && (multi ? picked.includes(names[k]) : chosen === k)
+    return (
+      <ChoiceCard key={names[k]} data-on={on || undefined} data-alive={(hi === k && !on) || undefined} onMouseEnter={() => setHi(k)} className="flex min-w-0 flex-col overflow-hidden">
+        {picture}
+        <Pressable
+          role={multi ? 'checkbox' : 'radio'}
+          aria-checked={on}
+          onClick={() => take(k)}
+          onDoubleClick={multi ? undefined : () => onAnswer(names[k])}
+          className="relative flex w-full min-w-0 items-start gap-2.5 border-t border-subtle px-3 py-2.5 text-left"
+        >
+          <Mark multi={multi} on={on} />
+          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium text-default">
+              <Inline text={names[k]} />
+              {o.recommended === true && <Pill tone="success" size="sm">{t('questionDialog.recommended')}</Pill>}
+            </span>
+            {why && (
+              <span className="line-clamp-2 text-xs text-subtle" title={why}>
+                {why}
+              </span>
+            )}
+          </span>
+          {k < 9 && <Kbd className="mt-0.5 shrink-0">{k + 1}</Kbd>}
+        </Pressable>
+      </ChoiceCard>
+    )
+  }
+  const list = count > 0 && visual ? (
+    <div role={multi ? 'group' : 'radiogroup'} className="min-w-0">
+      <VisualChoices q={q} visuals={visuals} row={visualRow} />
+    </div>
+  ) : count > 0 && (
     <div role={multi ? 'group' : 'radiogroup'} className={cn('flex min-w-0 flex-1 flex-col', inWindow ? 'gap-inline' : 'gap-1.5')}>
       {families.map((g) => (
         <div key={g} className="flex flex-col gap-1">
@@ -217,6 +262,7 @@ export function QuestionView({
     <div ref={box} tabIndex={-1} className="flex min-w-0 flex-col gap-4 outline-none">
       {/* The card's own head already says 'Jarvis asks you': the question comes straight under it. */}
       <Head q={q} size={inWindow ? 'window' : 'card'} />
+      {visual && <CanvasLink visuals={visuals} />}
       {list}
       {look.below?.(lit)}
       {/* The field of its answer form, always: 'Something else…', a text, links, files. ↵ sends. */}
@@ -273,6 +319,24 @@ function Choice({ ref, className, children, onPointerMove, onPointerLeave, ...pr
       <CardLight />
       {children}
     </Pressable>
+  )
+}
+
+/** A choice with its pictures (visuals.tsx): the same living card laid flat, holding its picture and its pressable words. */
+function ChoiceCard({ className, children, onPointerMove, onPointerLeave, ...props }: React.ComponentProps<'div'>): React.JSX.Element {
+  const light = useCardLight<HTMLDivElement>()
+  return (
+    <div
+      {...props}
+      ref={light.face}
+      onPointerMove={(e) => (onPointerMove?.(e), light.onPointerMove(e))}
+      onPointerLeave={(e) => (onPointerLeave?.(e), light.onPointerLeave())}
+      data-flat
+      className={cn('scene-card question-choice', className)}
+    >
+      <CardLight />
+      {children}
+    </div>
   )
 }
 

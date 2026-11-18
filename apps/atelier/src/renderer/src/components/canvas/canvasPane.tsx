@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import type { Panel } from '@/components/shell/place'
 import { useGitWatch } from '@/lib/gitWatch'
+import type { DesignFocus } from '@/lib/designFocus'
 import { CanvasView } from './canvasView'
 import { GalleryActions, GalleryNotice, SETTLED, useGalleryStatus } from './galleryBar'
 
@@ -27,6 +28,7 @@ export function CanvasPane({
   empty: nothing,
   onOpen,
   onFlow,
+  focus,
 }: {
   project: Project
   deliverable: string
@@ -34,6 +36,8 @@ export function CanvasPane({
   onOpen: (p: Panel) => void
   /** a diagram chosen: its flow view opens in place of the canvas */
   onFlow: (file: string) => void
+  /** a place asked from elsewhere: its section shown, its frames marked */
+  focus?: DesignFocus | null
 }): React.JSX.Element {
   const [canvas, setCanvas] = useState<DesignCanvas | null>(null)
   // Laid out to the view's shape, so « Tout voir » fills it; the shape of its first read kept, so a panel opened beside
@@ -81,7 +85,7 @@ export function CanvasPane({
           {notBuilt ? t('canvas.gallery.notBuilt') : nothing}
         </EmptyState>
       ) : (
-        <CanvasView slug={project.slug} room={deliverable} canvas={canvas} onOpen={open} onCapture={canvas.listed ? capture : undefined} />
+        <CanvasView slug={project.slug} room={deliverable} canvas={canvas} onOpen={open} onCapture={canvas.listed ? capture : undefined} focus={focus} />
       )}
       {/* What is said over the canvas on the left, the gallery's actions on the right: side by side, never one over the other. */}
       <div className="pointer-events-none absolute inset-x-3 top-3 flex items-start gap-3">

@@ -434,6 +434,12 @@ const TOOLS = [
                 description:
                   "What the person gives back. `one` (the default with options): one choice. `many`: the options don't exclude each other (the platforms, the languages, what the product deliberately doesn't do) — mark `recommended` on each you advise. `text`: something only the person has (the idea in their words, who it's for, a name). `link`: a link (the mockup); it may come back as several lines « name : link », keep each with its name. `file`: a document (a spec, notes); its path comes back, read it. For `text`, `link` and `file`, options only from what you know: proposals drawn from what the person already said or the repo, or real other ways out (« No mockup », in their language); never answers made up from nothing. Never for a secret: secret_request. A question with nothing to choose and nothing to fill is not a card: ask it in your message.",
               },
+              canvas: {
+                type: 'object',
+                description: "Where on the Design page what you ask about lives, when it isn't in the options' visuals: the card links there.",
+                properties: { deliverable: { type: 'string', description: "its id in skills/design/deliverables.yaml (`logo`)" }, section: { type: 'string', description: "its section's title in canvas.json" } },
+                required: ['deliverable'],
+              },
               placeholder: { type: 'string', description: "for text, link, file: what goes in, in a few words, in the person's language — e.g. « Paste the mockup link »" },
               options: {
                 type: 'array',
@@ -462,6 +468,12 @@ const TOOLS = [
                       type: 'string',
                       description:
                         'a guide of Jarvis\'s skills behind this option, by its path under skills/ (`foundation-architecture/guides/clean-architecture-legere.md`): the person can unfold it in the card and read it whole.',
+                    },
+                    visuals: {
+                      type: 'array',
+                      items: { type: 'string' },
+                      description:
+                        "A choice about something visual shows it: pass this option's files from the project's root, an image or a canvas frame of `.jarvis/design/` (`.jarvis/design/logo/a.svg`). The card draws them large.",
                     },
                     description: { type: 'string', description: 'legacy: why and cost in one text; prefer why and cost' },
                   },

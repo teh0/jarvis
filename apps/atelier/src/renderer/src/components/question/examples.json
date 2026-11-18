@@ -65,5 +65,24 @@
       { "label": "Par fonctionnalité, sans couches", "why": "Plus court à écrire.", "cost": "À revoir dès que les règles grossissent.", "preview": "architecture/feature-first", "guide": "foundation-architecture/guides/feature-first.md" },
       { "label": "MVVM modulaire", "why": "Pour une app native très liée au téléphone.", "preview": "architecture/mvvm-modular", "guide": "foundation-architecture/guides/mvvm-modulaire.md" }
     ]
+  },
+  {
+    "header": "Logo",
+    "question": "Laquelle de ces trois marques devient celle de l'app ?",
+    "lead": "Trois pistes passées par les mêmes essais : seules, en icône d'app, à 24 et 16 px.",
+    "options": [
+      { "label": "Guilloche", "why": "Des lignes fines qui se croisent, comme un billet : la confiance d'un document officiel.", "cost": "Fragile sous 24 px, il faut une version simplifiée.", "recommended": true, "visuals": [".jarvis/design/logo/guilloche.svg"] },
+      { "label": "Éventail", "why": "Des feuillets qui s'ouvrent : l'idée de ranger ses papiers, lisible à toutes les tailles.", "cost": "Proche de marques de classeurs déjà connues.", "visuals": [".jarvis/design/logo/eventail.svg"] },
+      { "label": "Veilleuse", "why": "Une petite lumière gardée : l'app veille sur tes documents.", "cost": "Le sens se perd sans le nom à côté.", "visuals": [".jarvis/design/logo/veilleuse.svg"] }
+    ]
+  },
+  {
+    "header": "Direction",
+    "question": "Quelle piste donne le ton de l'app ?",
+    "lead": "Deux pistes, chacune sur son écran clé, clair et sombre.",
+    "options": [
+      { "label": "Papier calme", "why": "Un blanc cassé, une serif douce : un carnet qu'on garde.", "recommended": true, "visuals": [".jarvis/design/directions/papier/accueil.html", ".jarvis/design/directions/papier/accueil-sombre.html"] },
+      { "label": "Atelier net", "why": "Du gris, une grotesque, un accent vif : un outil précis.", "cost": "Plus froid au premier regard.", "visuals": [".jarvis/design/directions/atelier/accueil.html", ".jarvis/design/directions/atelier/absent.html"] }
+    ]
   }
 ]

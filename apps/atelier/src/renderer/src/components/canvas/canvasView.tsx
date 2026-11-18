@@ -11,6 +11,7 @@ import { pickLive, type Camera } from './camera'
 import { CanvasFrame } from './canvasFrame'
 import { useSnapshots } from './useSnapshots'
 import { useCamera } from './useCamera'
+import type { DesignFocus } from '@/lib/designFocus'
 
 /**
  * The person's gestures move the camera (useCamera.ts): a trackpad's two fingers pan, its pinch — or ⌘ and the wheel —
@@ -18,7 +19,22 @@ import { useCamera } from './useCamera'
  * opens it beside, where it is interactive; a double click comes close to it; a section's title brings the whole
  * section in view.
  */
-export function CanvasView({ slug, room, canvas, onOpen, onCapture }: { slug: string; room: string; canvas: DesignCanvas; onOpen: (f: Frame) => void; onCapture?: (f: Frame) => void }): React.JSX.Element {
+export function CanvasView({
+  slug,
+  room,
+  canvas,
+  onOpen,
+  onCapture,
+  focus,
+}: {
+  slug: string
+  room: string
+  canvas: DesignCanvas
+  onOpen: (f: Frame) => void
+  onCapture?: (f: Frame) => void
+  /** a place asked from elsewhere (a question): its section brought in view, its frames marked */
+  focus?: DesignFocus | null
+}): React.JSX.Element {
   const zoomText = useRef<HTMLSpanElement | null>(null)
   const [live, setLive] = useState<string[]>([])
   const [selected, setSelected] = useState<string | null>(null)
@@ -46,6 +62,18 @@ export function CanvasView({ slug, room, canvas, onOpen, onCapture }: { slug: st
   const { root, world, show, zoomBy, dragged } = camera
   // A change of choice or of the frames brings the live pages up to date.
   useEffect(() => pick(camera.cam.current, camera.view.current), [selected, frames]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // A place asked (a question's « Voir sur le canevas »): its frames marked, its section — else its frames — in view, once per ask.
+  const marked = useMemo(() => new Set(focus ? frames.filter((f) => focus.frames.includes(f.file)).map((f) => f.id) : []), [focus, frames])
+  const shownFocus = useRef(0)
+  useEffect(() => {
+    if (!focus || shownFocus.current === focus.n) return
+    const section = focus.section ? canvas.sections.find((s) => s.title === focus.section) : undefined
+    const box = section ?? around(frames.filter((f) => marked.has(f.id)))
+    if (!box) return
+    shownFocus.current = focus.n
+    show(box)
+  }, [focus, canvas, frames, marked, show])
 
   const choose = useCallback(
     (f: Frame) => {
@@ -90,7 +118,7 @@ export function CanvasView({ slug, room, canvas, onOpen, onCapture }: { slug: st
       <div ref={world} className="canvas-world">
         {canvas.sections.map((s, i) => s.title && <SectionTitle key={`${i}:${s.title}`} section={s} onShow={() => show(s)} />)}
         {frames.map((f) => (
-          <CanvasFrame key={f.id} frame={f} slug={slug} url={frameUrl(slug, f)} snapshot={shots[f.id]} live={live.includes(f.id)} note={canvas.notes[f.file]} selected={selected === f.id} onChoose={choose} onCapture={onCapture} />
+          <CanvasFrame key={f.id} frame={f} slug={slug} url={frameUrl(slug, f)} snapshot={shots[f.id]} live={live.includes(f.id)} note={canvas.notes[f.file]} selected={selected === f.id} marked={marked.has(f.id)} onChoose={choose} onCapture={onCapture} />
         ))}
       </div>
       <div className="absolute right-3 bottom-3 flex items-center gap-0.5 rounded-control border border-subtle bg-surface-high p-1 shadow-float">
@@ -123,6 +151,14 @@ export function CanvasView({ slug, room, canvas, onOpen, onCapture }: { slug: st
       </div>
     </div>
   )
+}
+
+/** The box around some frames, null for none. */
+function around(frames: Frame[]): { x: number; y: number; width: number; height: number } | null {
+  if (frames.length === 0) return null
+  const x = Math.min(...frames.map((f) => f.x))
+  const y = Math.min(...frames.map((f) => f.y))
+  return { x, y, width: Math.max(...frames.map((f) => f.x + f.width)) - x, height: Math.max(...frames.map((f) => f.y + f.height)) - y }
 }
 
 /** A section's name, large, above its frames, at its size on screen; a click brings the section in view. */

@@ -173,8 +173,8 @@ export default function Shell({
   }
 
   // The shell's gestures, for what lives outside it: a session's page, a link, a notification, the ⌘K.
-  const surface = useRef({ openProject, openChannel, startDiscussion, openApp, setPanel, go })
-  surface.current = { openProject, openChannel, startDiscussion, openApp, setPanel, go }
+  const surface = useRef({ openProject, openChannel, startDiscussion, openApp, setPanel, go, openBeside })
+  surface.current = { openProject, openChannel, startDiscussion, openApp, setPanel, go, openBeside }
   useEffect(() => {
     navigation.current = {
       openUrl: (url, project = '') => surface.current.setPanel({ kind: 'page', url, project }),
@@ -194,6 +194,7 @@ export default function Shell({
       openApp: (app, project) => surface.current.openApp(app, project),
       openAgent: (a) => surface.current.setPanel({ kind: 'agent', ...a }),
       openChanges: (c) => surface.current.setPanel({ kind: 'changes', ...c }), openFolder: (f) => surface.current.setPanel({ kind: 'folder', ...f }),
+      openDesign: (project) => surface.current.openBeside({ kind: 'design', project }),
     }
     return () => {
       navigation.current = null

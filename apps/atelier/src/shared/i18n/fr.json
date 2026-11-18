@@ -2220,7 +2220,14 @@
     "none": "Passée",
     "otherThing": "Autre chose…",
     "keys_one": "1 pour choisir · ↵",
-    "keys_other": "1–{{count}} pour choisir · ↑↓ · ↵"
+    "keys_other": "1–{{count}} pour choisir · ↑↓ · ↵",
+    "visual": {
+      "onCanvas": "Voir sur le canevas",
+      "enlarge": "Agrandir « {{name}} »",
+      "missing": "Fichier introuvable",
+      "outside": "Hors du projet",
+      "kind": "Ni une image ni une page du design"
+    }
   },
   "telegram": {
     "untitled": "Discussion",

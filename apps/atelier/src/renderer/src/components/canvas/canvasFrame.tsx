@@ -24,6 +24,7 @@ export const CanvasFrame = memo(function CanvasFrame({
   live,
   note,
   selected,
+  marked = false,
   onChoose,
   onCapture,
 }: {
@@ -37,6 +38,8 @@ export const CanvasFrame = memo(function CanvasFrame({
   /** a note's text */
   note?: string
   selected: boolean
+  /** asked about elsewhere (a question): ringed in the accent */
+  marked?: boolean
   onChoose: (f: Frame) => void
   /** an entry's capture asked for */
   onCapture?: (f: Frame) => void
@@ -44,8 +47,8 @@ export const CanvasFrame = memo(function CanvasFrame({
   return (
     <div
       data-frame={f.id}
-      className={cn('absolute bg-surface-high', selected && 'outline-solid outline-focus')}
-      style={{ left: f.x, top: f.y, width: f.width, height: f.height, outlineWidth: selected ? 'calc(2px * var(--inv))' : undefined }}
+      className={cn('absolute bg-surface-high', selected ? 'outline-solid outline-focus' : marked && 'outline-solid outline-accent')}
+      style={{ left: f.x, top: f.y, width: f.width, height: f.height, outlineWidth: selected || marked ? `calc(${selected ? 2 : 3}px * var(--inv))` : undefined, outlineOffset: marked && !selected ? 'calc(6px * var(--inv))' : undefined }}
     >
       <div className="canvas-label flex items-end" style={{ maxWidth: `calc(${f.width}px * var(--z))` }}>
         <Pressable className={cn('flex min-w-0 items-center gap-1 truncate text-xs whitespace-nowrap', selected ? 'text-strong' : 'text-muted hover:text-default')} title={f.entry ? `${t('canvas.gallery.openLive')} · ${f.entry}` : f.file} onClick={() => onChoose(f)}>
@@ -53,7 +56,7 @@ export const CanvasFrame = memo(function CanvasFrame({
           <span className="truncate">{f.title}</span>
         </Pressable>
       </div>
-      <div className="absolute inset-0 overflow-hidden">{f.entry && f.missing ? notCaptured(f, onCapture) : body(f, slug, url, snapshot, live, note)}</div>
+      <div className="absolute inset-0 overflow-hidden">{f.entry && f.missing ? notCaptured(f, onCapture) : <FrameBody frame={f} slug={slug} url={url} snapshot={snapshot} live={live} note={note} />}</div>
       {f.note && (
         <p className="canvas-note text-xs text-subtle" style={{ width: `calc(${f.width}px * var(--z))` }}>
           {f.note}
@@ -79,7 +82,11 @@ function notCaptured(f: Frame, onCapture?: (f: Frame) => void): React.ReactNode 
   )
 }
 
-function body(f: Frame, slug: string, url: string, snapshot: string | null | undefined, live: boolean, note?: string): React.ReactNode {
+/**
+ * What a frame holds, at the frame's own size: the canvas's one drawing of a design file, reused wherever one is shown
+ * (a question's pictures, question/visuals.tsx).
+ */
+export function FrameBody({ frame: f, slug, url, snapshot, live, note }: { frame: Frame; slug: string; url: string; snapshot: string | null | undefined; live: boolean; note?: string }): React.ReactNode {
   if (f.missing)
     return (
       <div className="flex h-full flex-col items-center justify-center gap-1 border border-dashed border-normal p-4 text-center">

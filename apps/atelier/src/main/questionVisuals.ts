@@ -1,0 +1,121 @@
+// What a question shows of what it asks about, main's side (shared/questionVisuals.ts): each picture's path checked and
+// read, and the images of a project served to its card.
+import { closeSync, existsSync, openSync, readFileSync, readSync, statSync } from 'node:fs'
+import { extname, join, resolve, sep } from 'node:path'
+import { frameUrl, defaultSize, type CanvasFrame, type DesignCanvas } from '../shared/canvas.js'
+import { ownerOf } from '../shared/designDeliverables.js'
+import { designPath, projectPath, visualKind, type QuestionPlace, type QuestionVisual, type QuestionVisuals } from '../shared/questionVisuals.js'
+import { imageSize } from './assetSize.js'
+import { knownProject, readCanvas, registry } from './designCanvas.js'
+
+/** The first bytes of a file, enough for an image's header. */
+function head(path: string): Buffer {
+  const fd = openSync(path, 'r')
+  try {
+    const b = Buffer.alloc(64 * 1024)
+    return b.subarray(0, readSync(fd, b, 0, b.length, 0))
+  } finally {
+    closeSync(fd)
+  }
+}
+
+/** The address of an image of the project outside its design, served by `projectFileResponse`. */
+const fileUrl = (slug: string, path: string, stamp: string): string => `atelier://project-file/${encodeURIComponent(slug)}/${path.split('/').map(encodeURIComponent).join('/')}?v=${stamp}`
+
+/**
+ * A question's pictures in `project` (a project Jarvis knows, `slug` its name in addresses): each path from its root,
+ * or absolute under one of `roots`; a page only from `.jarvis/design/`, an image from anywhere in it. A picture of the
+ * design is the canvas's own frame for it — its size, its stamp, its picture —, and says where the question lives:
+ * `canvas` when the session named it, else the deliverable and section of the first picture of the design.
+ */
+export function questionVisuals(project: string, slug: string, roots: string[], paths: string[], canvas?: { deliverable?: unknown; section?: unknown }): QuestionVisuals {
+  const phases = registry()
+  const canvases = new Map<string, DesignCanvas>()
+  const canvasOf = (deliverable: string): DesignCanvas => {
+    if (!canvases.has(deliverable)) canvases.set(deliverable, readCanvas(project, deliverable))
+    return canvases.get(deliverable)!
+  }
+  const visuals: Record<string, QuestionVisual> = {}
+  const frames: { file: string; owner: string; section?: string }[] = []
+  for (const raw of paths) {
+    const path = projectPath(raw, roots)
+    if (!path) {
+      visuals[raw] = { path: raw, frame: null, url: '', problem: 'outside' }
+      continue
+    }
+    const kind = visualKind(path)
+    const full = join(project, path)
+    if (!kind) {
+      visuals[raw] = { path, frame: null, url: '', problem: 'kind' }
+      continue
+    }
+    if (!existsSync(full)) {
+      visuals[raw] = { path, frame: null, url: '', problem: 'missing' }
+      continue
+    }
+    const inDesign = designPath(path)
+    if (inDesign !== null) {
+      const owner = ownerOf(phases, inDesign) ?? ''
+      const drawn = owner ? canvasOf(owner) : null
+      const section = drawn?.sections.find((s) => s.frames.some((f) => f.file === inDesign))
+      const frame = section?.frames.find((f) => f.file === inDesign)
+      if (frame && !frame.missing) {
+        // Its own id: two deliverables' canvases may name frames alike, the card draws them side by side.
+        visuals[raw] = { path, frame: { ...frame, id: `q:${path}` }, url: frameUrl(slug, frame) }
+        frames.push({ file: inDesign, owner, section: section?.title || undefined })
+        continue
+      }
+    }
+    // An image the canvas doesn't draw (outside the design, or deeper than it looks): its own frame, as the canvas makes one.
+    let natural: { width: number; height: number } | undefined
+    try {
+      natural = imageSize(head(full)) ?? undefined
+    } catch {
+      natural = undefined
+    }
+    const stamp = String(Math.round(statSync(full).mtimeMs))
+    const frame: CanvasFrame = { id: `q:${path}`, file: inDesign ?? path, kind: 'image', title: path.split('/').pop()!, ...defaultSize('image', natural), x: 0, y: 0, missing: false, stamp }
+    visuals[raw] = { path, frame, url: inDesign !== null ? frameUrl(slug, frame) : fileUrl(slug, path, stamp) }
+  }
+  return { slug, visuals, place: placeOf(phases, canvas, frames) }
+}
+
+/** Where the question lives on the Design page: as the session named it, else where its first picture of the design is. */
+function placeOf(phases: ReturnType<typeof registry>, canvas: { deliverable?: unknown; section?: unknown } | undefined, frames: { file: string; owner: string; section?: string }[]): QuestionPlace | null {
+  const deliverables = phases.flatMap((p) => p.deliverables)
+  const named = typeof canvas?.deliverable === 'string' ? deliverables.find((d) => d.id === canvas.deliverable) : undefined
+  const first = frames.find((f) => deliverables.some((d) => d.id === f.owner))
+  const deliverable = named ?? deliverables.find((d) => d.id === first?.owner)
+  if (!deliverable) return null
+  const section = named && typeof canvas?.section === 'string' && canvas.section.trim() ? canvas.section.trim() : frames.find((f) => f.owner === deliverable.id)?.section
+  return { deliverable: deliverable.id, name: deliverable.name, ...(section && { section }), frames: frames.filter((f) => f.owner === deliverable.id).map((f) => f.file) }
+}
+
+const IMAGES: Record<string, string> = {
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.gif': 'image/gif',
+  '.webp': 'image/webp',
+  '.avif': 'image/avif',
+  '.svg': 'image/svg+xml',
+}
+
+/**
+ * `atelier://project-file/<slug>/<path>`: an image of a project Jarvis knows, for a question's card — an image only,
+ * inside the project, never in its `.git`. Its design's files go by `atelier://design/` (designCanvas.ts).
+ */
+export function projectFileResponse(u: URL): Response {
+  const [slug, ...rest] = u.pathname.split('/').filter(Boolean)
+  const project = slug ? knownProject(decodeURIComponent(slug)) : null
+  if (!project) return new Response('', { status: 404 })
+  const file = resolve(project, rest.map(decodeURIComponent).join('/'))
+  const type = IMAGES[extname(file).toLowerCase()]
+  if (!file.startsWith(`${project}${sep}`) || file.slice(project.length + 1).split(sep)[0] === '.git' || !type) return new Response('', { status: 403 })
+  try {
+    return new Response(readFileSync(file) as unknown as BodyInit, { headers: { 'content-type': type, 'cache-control': 'no-store' } })
+  } catch {
+    return new Response('', { status: 404 })
+  }
+}
+

@@ -13,6 +13,7 @@ import { SecretBlocks } from '@/components/question/secretRequests'
 import { McpLoginBlocks } from '@/components/question/mcpLoginRequests'
 import { McpAlerts } from '@/components/conversation/mcpAlerts'
 import QuestionCard from '../question/card'
+import { QuestionWhere } from '@/components/question/visuals'
 import { ComposerTools } from './composerTools'
 import { useRefs } from './refs'
 import { verbOf, targetOf } from '@/components/conversation/tools'
@@ -262,6 +263,8 @@ export default function ChatThread({
   // The same link opener across renders, whatever the host hands: a new one would draw every line again (stream.tsx, `sameLine`).
   const openInside = useRef(onOpenInside)
   openInside.current = onOpenInside
+  // Where its questions' pictures are read: the project, and the session's folder.
+  const where = useMemo(() => ({ project, cwd }), [project, cwd])
   const ctx = useMemo<Ctx>(() => ({ cwd, links, chatKey, project, openInside: (url) => openInside.current(url), refs }), [cwd, links, chatKey, project, refs])
   // In the team view, a message the strip over it leads to.
   const [jump, goTo] = useTeamJump()
@@ -329,7 +332,9 @@ export default function ChatThread({
                 )}
                 {ask && (
                   <div className={team ? TEAM_INDENT : INDENT}>
-                    <QuestionCard key={ask.qid} ask={ask} folderId={folder} window={askWindow} />
+                    <QuestionWhere.Provider value={where}>
+                      <QuestionCard key={ask.qid} ask={ask} folderId={folder} window={askWindow} />
+                    </QuestionWhere.Provider>
                   </div>
                 )}
                 {/* A secret the session waits for: its form, answered here. */}

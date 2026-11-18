@@ -93,7 +93,7 @@ function gather(project: string): { files: AssetFile[]; assets: AssetFile[]; not
 }
 
 /** The design deliverables Jarvis's skills declare (skills/design/deliverables.yaml); none without the plugin. */
-function registry(): Phase[] {
+export function registry(): Phase[] {
   const dir = pluginDir()
   const file = dir ? join(dir, 'skills', 'design', 'deliverables.yaml') : ''
   try {
@@ -188,7 +188,7 @@ const repoSlug = (path: string): string | null => {
 }
 
 /** The project a URL names by its slug, if Jarvis knows it: nothing else on the disk is served. */
-const knownProject = (slug: string): string | null =>
+export const knownProject = (slug: string): string | null =>
   declaredProjects().find((p) => p.slug === slug || repoSlug(p.path) === slug)?.path ?? null
 
 /**

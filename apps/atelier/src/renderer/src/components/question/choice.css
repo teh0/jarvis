@@ -1,3 +1,7 @@
 /* A question's choice (view.tsx, `Choice`), a living card of the scenes (ui/scene.css) laid flat in its stack: the one
    taken on the lifted surface with the strong rim. */
 .question-choice[data-on] { border-color: var(--border-strong); background: var(--bg-surface-high); }
+
+/* A question's pictures (visuals.tsx): a mark drawn black on its light paper, and white on the night by inverting it. */
+.question-paper { background: var(--text-strong); }
+.question-night { filter: invert(1); }

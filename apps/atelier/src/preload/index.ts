@@ -230,6 +230,9 @@ const atelier = {
   /** One deliverable's canvas: its files drawn (shared/canvas.ts) to fill a view of that `aspect`, with its notes' text. */
   designCanvas: (project: string, deliverable: string, aspect?: number): Promise<import('../shared/canvas').DesignCanvas> => ipcRenderer.invoke('design:canvas', project, deliverable, aspect),
   /** A page of the canvas as a picture, drawn once per change; null when it can't be. */
+  /** a question's pictures, checked and read in the project (main/questionVisuals.ts); null for a project Jarvis doesn't know */
+  questionVisuals: (project: string, cwd: string, paths: string[], canvas?: { deliverable: string; section?: string }): Promise<import('../shared/questionVisuals').QuestionVisuals | null> =>
+    ipcRenderer.invoke('question:visuals', project, cwd, paths, canvas),
   designSnapshot: (slug: string, f: Pick<import('../shared/canvas').CanvasFrame, 'file' | 'kind' | 'stamp' | 'width' | 'height'>): Promise<string | null> => ipcRenderer.invoke('design:snapshot', slug, f),
   /** A page on the disk inside a project: a stamp that changes with it or what lies beside it, empty elsewhere. */
   fileStamp: (path: string): Promise<string> => ipcRenderer.invoke('file:stamp', path),
