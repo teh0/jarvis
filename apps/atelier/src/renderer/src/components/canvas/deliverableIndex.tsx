@@ -70,7 +70,8 @@ export function DeliverableIndex({
   let at = 0
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-      <Scene entrance={entrance} onKeyDown={walkCards} className="design-scene mx-auto flex w-full max-w-5xl flex-col gap-10 px-8 pt-10 pb-24">
+      <Scene entrance={entrance} onKeyDown={walkCards} className="design-scene flex w-full min-w-0 flex-col">
+        <div className="mx-auto flex w-full max-w-5xl flex-col gap-10 px-8 pt-10 pb-24">
         <DesignHead index={index} typing={entrance && !stillMotion()} onStart={onStart} />
         {index.error && (
           <p className="flex items-center gap-2 px-1 text-sm text-muted">
@@ -103,6 +104,7 @@ export function DeliverableIndex({
             </div>
           </SceneBlock>
         )}
+        </div>
       </Scene>
     </div>
   )

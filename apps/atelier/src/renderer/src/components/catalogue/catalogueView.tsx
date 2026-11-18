@@ -85,7 +85,8 @@ export function CatalogueView(): React.JSX.Element {
 
   return (
     <ListPage mark={<AppIcon app="catalogue" />} title={t('desktop.app.catalogue')} project="" count={all.length} filter={words} onFilter={setWords}>
-      <Scene entrance={!settled} className="cat-scene mx-auto flex w-full max-w-page min-w-0 flex-col gap-8 px-5 pt-8 pb-24">
+      <Scene entrance={!settled} className="cat-scene -mx-3 flex min-w-0 flex-col">
+        <div className="mx-auto flex w-full max-w-page min-w-0 flex-col gap-8 px-5 pt-8 pb-24">
         <header className="flex flex-col gap-2">
           <SceneTitle text={t('catalogue.hero.title')} typing={!settled} />
           <p className="scene-lead text-md text-muted">{t('catalogue.hero.lead')}</p>
@@ -151,6 +152,7 @@ export function CatalogueView(): React.JSX.Element {
             </div>
           </>
         )}
+        </div>
       </Scene>
     </ListPage>
   )

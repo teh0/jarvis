@@ -91,7 +91,8 @@ export function ProjectOverview({
   ]
 
   return (
-    <Scene entrance className="overview-scene @container mx-auto flex w-full max-w-5xl flex-col gap-10 px-8 pt-10 pb-24">
+    <Scene entrance className="overview-scene flex w-full min-w-0 flex-col">
+      <div className="@container mx-auto flex w-full max-w-5xl flex-col gap-10 px-8 pt-10 pb-24">
       <div className="flex flex-col gap-8">
         <OverviewHeader project={project} about={overview ? overview.about : null} stacks={stacks} links={links} actions={actions} typing={!stillMotion()} />
         <div className="scene-rise" style={{ '--i': 0 } as React.CSSProperties}>
@@ -117,6 +118,7 @@ export function ProjectOverview({
           talks={talks}
         />
       </SceneBlock>
+      </div>
     </Scene>
   )
 }

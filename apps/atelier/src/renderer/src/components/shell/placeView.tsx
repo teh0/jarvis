@@ -61,7 +61,7 @@ export function PlaceView({ place, go, v }: { place: Place; go: (p: Place) => vo
         <>
           <PageHeader size="shell" mark={<PAGE_ICON.overview />} title={t('shell.overview')} sub={project.name} />
           <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-            <div className="mx-auto flex min-h-full w-full max-w-page flex-col">
+            <div className="flex min-h-full w-full flex-col">
               <ProjectOverview
                 project={project}
                 missions={missions}
