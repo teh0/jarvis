@@ -85,7 +85,13 @@ export function Category({
           </Button>
         )}
       </div>
-      {!folded && <div className="mt-1 flex flex-col gap-0.5">{children}</div>}
+      {!folded && (
+        <div className="sidebar-unfold">
+          <div>
+            <div className="mt-1 flex flex-col gap-0.5">{children}</div>
+          </div>
+        </div>
+      )}
     </section>
   )
 }
@@ -105,6 +111,7 @@ export function ChannelRow({
   muted = false,
   title,
   twin,
+  className,
   onClick,
 }: {
   mark?: React.ReactNode
@@ -120,6 +127,7 @@ export function ChannelRow({
   /** done, at rest: its name a step fainter */
   muted?: boolean
   title?: string
+  className?: string
   onClick: () => void
 }): React.JSX.Element {
   return (
@@ -130,8 +138,8 @@ export function ChannelRow({
       sub={sub}
       selected={selected}
       size={sub ? undefined : 'sm'}
-      trailing={waiting > 0 ? <Count n={waiting} tone="alert" /> : working ? <StateDot state="active" size="md" /> : null}
-      className={cn('text-sm', !sub && 'gap-2', selected ? 'text-strong' : 'text-subtle', waiting > 0 && !selected && 'font-semibold text-strong', muted && !selected && waiting === 0 && 'text-faint')}
+      trailing={waiting > 0 ? <Count key={waiting} n={waiting} tone="alert" className="sidebar-bump" /> : working ? <StateDot state="active" size="md" /> : null}
+      className={cn('text-sm', !sub && 'gap-2', selected ? 'text-strong' : 'text-subtle', waiting > 0 && !selected && 'font-semibold text-strong', muted && !selected && waiting === 0 && 'text-faint', className)}
     >
       {name}
       <Twin of={twin} />
@@ -194,7 +202,7 @@ export function RailItem({
         {...props}
       >
         {mark}
-        <Count n={waiting} tone="alert" className="absolute -top-1 -right-1" />
+        <Count key={waiting} n={waiting} tone="alert" className="sidebar-bump absolute -top-1 -right-1" />
       </Pressable>
     </Tooltip>
   )

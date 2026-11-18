@@ -1,0 +1,28 @@
+/* The sidebar's motion (sidebar.tsx, columns.tsx, rows.tsx). Always on screen, so crisp and short: no entrance, nothing
+   at rest; what moves says something changed. Only once the bar is up (`data-live`), never on its first paint; still
+   under reduced motion. */
+
+/* A project's places (and a category's rows) unfolding: their height grows from nothing as they fade in. */
+@keyframes sidebar-unfold { from { grid-template-rows: 0fr; opacity: 0; } }
+@keyframes sidebar-unfold-clip { from, to { overflow: hidden; } }
+.sidebar-unfold { display: grid; grid-template-rows: 1fr; }
+.sidebar-unfold > * { min-height: 0; }
+.sidebar[data-live] .sidebar-unfold { animation: sidebar-unfold 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.sidebar[data-live] .sidebar-unfold > * { animation: sidebar-unfold-clip 0.22s; }
+
+/* A count that changes: what waits on you pops once, a plain number slides in from below. */
+@keyframes sidebar-bump { from { transform: scale(0.55); } 60% { transform: scale(1.15); } to { transform: none; } }
+@keyframes sidebar-tick { from { opacity: 0; transform: translateY(3px); } }
+.sidebar[data-live] .sidebar-bump { animation: sidebar-bump 0.36s cubic-bezier(0.3, 0, 0.3, 1); }
+.sidebar[data-live] .sidebar-tick { animation: sidebar-tick 0.2s ease-out; }
+
+/* Something new waits on you: its row rises into « T'attend », its ground lit amber once — the bar's one colour touch. */
+@keyframes sidebar-arrive { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes sidebar-arrive-lit { from, 30% { background-color: color-mix(in oklab, var(--warning) 16%, transparent); } }
+.sidebar[data-live] .sidebar-arrive {
+  animation: sidebar-arrive 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), sidebar-arrive-lit 1.6s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar[data-live] :is(.sidebar-unfold, .sidebar-unfold > *, .sidebar-bump, .sidebar-tick, .sidebar-arrive) { animation: none; }
+}

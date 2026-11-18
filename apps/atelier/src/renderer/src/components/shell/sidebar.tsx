@@ -11,12 +11,14 @@ import { Count } from '@/components/ui/pill'
 import { Pressable } from '@/components/ui/pressable'
 import { Shortcut } from '@/components/ui/kbd'
 import { ProjectSquare } from '@/components/project/projectSquare'
-import { Tooltip } from '@/components/ui/tooltip'
+import { Tooltip, TooltipGroup } from '@/components/ui/tooltip'
+import { SelectionPlate } from '@/components/ui/selection-plate'
 import { Category, ChannelRow, RailItem } from '@/components/shell/rows'
 import { homeGroups, type Talk } from '@/components/shell/lists'
 import { pageName, type RecentPage } from '@/lib/recentPages'
 import { RAIL, keep, read, type Place } from '@/components/shell/place'
 import type { SetupUnderway } from './setupsUnderway'
+import './sidebar.css'
 
 /**
  * Whether the sidebar is folded into its rail of icons, remembered across launches, and its switch; ⌘\ folds and
@@ -37,6 +39,19 @@ export function useRail(): [boolean, () => void] {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
   return [rail, toggle]
+}
+
+/**
+ * Whether the bar is up — from its second frame, the rail and the full bar each their own —: its motion (sidebar.css)
+ * plays only then, for what changes while one looks, never for what was there when it came.
+ */
+function useLive(rail: boolean): boolean {
+  const [live, setLive] = useState<boolean | null>(null)
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setLive(rail))
+    return () => cancelAnimationFrame(frame)
+  }, [rail])
+  return live === rail
 }
 
 /**
@@ -106,6 +121,7 @@ export function Sidebar({
   rail: boolean
   onRail: () => void
 }): React.JSX.Element {
+  const live = useLive(rail)
   const waiting = homeGroups(home, talks).waiting
   const isHome = place.kind === 'home'
   const git = place.kind === 'app' && place.app === 'git'
@@ -153,11 +169,13 @@ export function Sidebar({
 
   if (rail)
     return (
-      <aside aria-label={t('shell.projects')} className="flex min-h-0 w-rail flex-1 flex-col items-center select-none">
+      <TooltipGroup>
+      <aside aria-label={t('shell.projects')} data-live={live || undefined} className="sidebar flex min-h-0 w-rail flex-1 flex-col items-center select-none">
         <div className="pt-1 pb-1">
           <RailItem mark={<Search className="size-4" />} label={t('shell.search')} shortcut="⌘K" onClick={onSearch} />
         </div>
-        <div className="flex min-h-0 w-full flex-1 flex-col items-center gap-1 overflow-y-auto px-2 pt-1 pb-2 [scrollbar-width:none]">
+        <div className="relative isolate flex min-h-0 w-full flex-1 flex-col items-center gap-1 overflow-y-auto px-2 pt-1 pb-2 [scrollbar-width:none]">
+          <SelectionPlate />
           <RailItem mark={<JarvisMark size={16} />} label={t('shell.home')} selected={isHome} onClick={onHome} />
           {waiting.length > 0 && (
             <>
@@ -169,6 +187,7 @@ export function Sidebar({
                   label={waitingTitle(s)}
                   selected={place.kind === 'channel' && place.session === s.session}
                   waiting={s.waiting}
+                  className="sidebar-arrive"
                   onClick={() => onOpen(s.project, s.session)}
                 />
               ))}
@@ -190,7 +209,13 @@ export function Sidebar({
                   waiting={open || setup ? 0 : waitingIn(p.path)}
                   onClick={() => projectClick(p)}
                 />
-                {items}
+                {items && (
+                  <div className="sidebar-unfold">
+                    <div>
+                      <div className="flex flex-col items-center gap-1">{items}</div>
+                    </div>
+                  </div>
+                )}
               </div>
             )
           })}
@@ -208,10 +233,11 @@ export function Sidebar({
         </div>
         <div className="pb-2">{fold}</div>
       </aside>
+      </TooltipGroup>
     )
 
   return (
-    <aside aria-label={t('shell.projects')} className="flex min-h-0 w-sidebar flex-1 flex-col select-none">
+    <aside aria-label={t('shell.projects')} data-live={live || undefined} className="sidebar flex min-h-0 w-sidebar flex-1 flex-col select-none">
       {/* The search on top, where Jarvis's name stood: the mark went down to the taskbar, as a start button (Theo, 2026-11-06). */}
       <div className="px-2 pt-1">
         <Pressable onClick={onSearch} className="mb-1 flex h-8 w-full min-w-0 items-center gap-2 rounded-control border border-subtle px-2.5 text-left text-sm text-faint transition-colors duration-120 hover:border-normal hover:text-muted">
@@ -220,7 +246,8 @@ export function Sidebar({
           <Shortcut keys="⌘K" />
         </Pressable>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-2 [scrollbar-width:none]">
+      <div className="relative isolate min-h-0 flex-1 overflow-y-auto px-2 pb-2 [scrollbar-width:none]">
+        <SelectionPlate />
         <div className="flex flex-col gap-0.5 pt-1">
           <ChannelRow mark={<JarvisMark size={16} />} name={t('shell.home')} selected={isHome} onClick={onHome} />
         </div>
@@ -235,6 +262,7 @@ export function Sidebar({
                 title={waitingTitle(s)}
                 selected={place.kind === 'channel' && place.session === s.session}
                 waiting={s.waiting}
+                className="sidebar-arrive"
                 onClick={() => onOpen(s.project, s.session)}
               />
             ))}
@@ -253,6 +281,7 @@ export function Sidebar({
                     onClick={() => projectClick(p)}
                     title={projectTitle(p, setup)}
                     aria-expanded={open}
+                    aria-current={here === p.path && !items ? 'page' : undefined}
                     className={cn(
                       'flex h-8 w-full min-w-0 items-center gap-2 rounded-control pr-8 pl-2 text-left text-sm transition-colors duration-120',
                       here === p.path && !items ? 'bg-selected text-strong' : 'text-default hover:bg-hover hover:text-strong',
@@ -261,7 +290,7 @@ export function Sidebar({
                     <ChevronRight className={cn('size-3 shrink-0 text-faint transition-transform duration-150', open && 'rotate-90')} />
                     <ProjectSquare project={p.path} name={p.name} size={18} radius="5px" plain className={cn(setup && 'opacity-60')} />
                     <span className="min-w-0 flex-1 truncate font-medium">{p.name}</span>
-                    {setup ? <span className="shrink-0 text-xs text-faint">{setup.ready ? t('shell.setupReady') : t('shell.setupUnderway')}</span> : !open && <Count n={n} tone="alert" />}
+                    {setup ? <span className="shrink-0 text-xs text-faint">{setup.ready ? t('shell.setupReady') : t('shell.setupUnderway')}</span> : !open && <Count key={n} n={n} tone="alert" className="sidebar-bump" />}
                   </Pressable>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
@@ -276,7 +305,13 @@ export function Sidebar({
                 </div>
                 {/* Its places hang from its square by a thin guide, as Linear's teams (Theo, 2026-11-05: « retravailler
                     l'indentation pour que ce soit plus clair »). */}
-                {items && <div className="mt-px mb-2 ml-9 flex flex-col gap-px border-l border-subtle pl-1.5">{items}</div>}
+                {items && (
+                  <div className="sidebar-unfold">
+                    <div>
+                      <div className="mt-px mb-2 ml-9 flex flex-col gap-px border-l border-subtle pl-1.5">{items}</div>
+                    </div>
+                  </div>
+                )}
               </div>
             )
           })}

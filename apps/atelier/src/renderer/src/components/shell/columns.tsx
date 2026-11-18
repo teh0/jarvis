@@ -115,13 +115,14 @@ export function ProjectEntries({
               <ChannelMenu key={m.id} project={project.path} session={m.session} kind="mission" name={name} onDeleted={() => go({ kind: 'list', project: project.path, of: 'missions' })}>
                 <Pressable
                   onClick={open({ kind: 'channel', project: project.path, session: m.session })}
+                  aria-current={isOpen(m.session) ? 'page' : undefined}
                   title={`${t(`missions.state.${group}`)} · ${name}`}
                   className={cn('flex h-7 w-full min-w-0 items-center gap-2 rounded-control px-2 text-left text-sm transition-colors duration-120', isOpen(m.session) ? 'bg-selected text-strong' : 'text-subtle hover:bg-hover hover:text-default')}
                 >
                   <Icon className={cn('size-3.5 shrink-0', TONE_TEXT[tone])} aria-label={t(`missions.state.${group}`)} />
                   <span className="min-w-0 flex-1 truncate">{name}</span>
                   {paneOf((b) => b.kind === 'channel' && b.session === m.session) > 0 && <PaneMap n={paneOf((b) => b.kind === 'channel' && b.session === m.session)} of={shown.length} active={isOpen(m.session)} />}
-                  <Count n={waitsIn(m)} tone="alert" />
+                  <Count key={waitsIn(m)} n={waitsIn(m)} tone="alert" className="sidebar-bump" />
                 </Pressable>
               </ChannelMenu>
             )
@@ -153,6 +154,7 @@ export function ProjectEntries({
               <ChannelMenu key={d.session} project={project.path} session={d.session} kind="discussion" name={name} onDeleted={() => go({ kind: 'list', project: project.path, of: 'discussions' })}>
                 <Pressable
                   onClick={open({ kind: 'channel', project: project.path, session: d.session })}
+                  aria-current={isOpen(d.session) ? 'page' : undefined}
                   title={[working && t('missionChannel.members.working'), name, d.twin].filter(Boolean).join(' · ')}
                   className={cn('flex h-7 w-full min-w-0 items-center gap-2 rounded-control px-2 text-left text-sm transition-colors duration-120', isOpen(d.session) ? 'bg-selected text-strong' : 'text-subtle hover:bg-hover hover:text-default')}
                 >
@@ -161,7 +163,7 @@ export function ProjectEntries({
                     <Twin of={d.twin} />
                   </span>
                   {n > 0 && <PaneMap n={n} of={shown.length} active={isOpen(d.session)} />}
-                  <Count n={waits} tone="alert" />
+                  <Count key={waits} n={waits} tone="alert" className="sidebar-bump" />
                   {working && <StateDot state="active" size="md" pulse="ping" className="mr-1" />}
                 </Pressable>
               </ChannelMenu>
@@ -216,13 +218,22 @@ function PlaceEntry({
     <div className="group/entry relative">
       <Pressable
         onClick={onClick}
+        aria-current={selected ? 'page' : undefined}
         className={cn('flex h-7 w-full min-w-0 items-center gap-2 rounded-control px-2 text-left text-sm transition-colors duration-120', selected ? 'bg-selected text-strong' : 'text-subtle hover:bg-hover hover:text-default')}
       >
         <Icon className="size-4 shrink-0 text-muted" />
         <span className="min-w-0 flex-1 truncate">{name}</span>
         <span className={cn('flex shrink-0 items-center gap-2', onAdd && 'group-hover/entry:invisible')}>
           {pane > 0 && <PaneMap n={pane} of={shownCount} active={selected} />}
-          {waiting > 0 ? <Count n={waiting} tone="alert" /> : count > 0 && <span className="text-xs text-faint tabular-nums">{count}</span>}
+          {waiting > 0 ? (
+            <Count key={waiting} n={waiting} tone="alert" className="sidebar-bump" />
+          ) : (
+            count > 0 && (
+              <span key={count} className="sidebar-tick text-xs text-faint tabular-nums">
+                {count}
+              </span>
+            )
+          )}
         </span>
       </Pressable>
       {onAdd && (
