@@ -10,6 +10,8 @@ import { FolderOpen, Globe, Smartphone } from '@/components/ui/icons'
 import { OverviewHeader, Resume, WaitingCards, type HeadAction } from '@/components/project/overviewParts'
 import { OverviewStart } from '@/components/project/overviewStart'
 import { RepoCard } from '@/components/project/overviewStats'
+import { Scene, SceneBlock, stillMotion } from '@/components/ui/scene'
+import './overview.css'
 
 /** The stacks that run on a phone: the overview offers the simulator for them. */
 const MOBILE = ['Expo', 'React Native', 'Flutter', 'iOS', 'Android']
@@ -20,7 +22,9 @@ const MOBILE = ['Expo', 'React Native', 'Flutter', 'iOS', 'Android']
  * links and stacks, what one opens from here in quiet icons —; then the discussions' own box to start one, a few ways
  * in under it; what waits on you, a card each; what to pick up again beside the state of its repo — branch, last commit,
  * deliveries, its fortnight in one line. All read — in git, in Jarvis, in what its release agent declared —, never typed
- * in. An empty project opens on the box, with what it lacks said in a few words.
+ * in. An empty project opens on the box, with what it lacks said in a few words. A scene (Theo, 2026-11-18: the life
+ * from motion, not colours): the dots and the light behind its head, and under a second the square, the name, the
+ * README's sentence writing itself, the box rising, then the blocks — the fortnight's bars growing in.
  */
 export function ProjectOverview({
   project,
@@ -66,6 +70,13 @@ export function ProjectOverview({
     }
   }, [project.path, project.slug])
 
+  // Open once the entrance is over: what starts waiting on you after it rises on its own.
+  const [open, setOpen] = useState(false)
+  useEffect(() => {
+    const timer = setTimeout(() => setOpen(true), 1200)
+    return () => clearTimeout(timer)
+  }, [])
+
   const waiting = (home?.waiting ?? []).filter((w) => w.project === project.path)
   const running = (missions ?? [])
     .filter((m) => groupOf(m) !== 'done')
@@ -80,15 +91,21 @@ export function ProjectOverview({
   ]
 
   return (
-    <div className="@container mx-auto flex w-full max-w-5xl flex-col gap-10 px-8 pt-10 pb-24">
+    <Scene entrance className="overview-scene @container mx-auto flex w-full max-w-5xl flex-col gap-10 px-8 pt-10 pb-24">
       <div className="flex flex-col gap-8">
-        <OverviewHeader project={project} about={overview?.about ?? ''} stacks={stacks} links={links} actions={actions} />
-        <OverviewStart project={project.path} name={project.name} onSend={onSend} />
+        <OverviewHeader project={project} about={overview ? overview.about : null} stacks={stacks} links={links} actions={actions} typing={!stillMotion()} />
+        <div className="scene-rise" style={{ '--i': 0 } as React.CSSProperties}>
+          <OverviewStart project={project.path} name={project.name} onSend={onSend} />
+        </div>
       </div>
 
-      <WaitingCards waiting={waiting} onOpen={onOpen} />
+      {waiting.length > 0 && (
+        <SceneBlock index={1}>
+          <WaitingCards waiting={waiting} late={open} onOpen={onOpen} />
+        </SceneBlock>
+      )}
 
-      <div className="grid grid-cols-1 gap-10 @min-3xl:grid-cols-[minmax(0,1fr)_minmax(0,380px)]">
+      <SceneBlock index={2} className="grid grid-cols-1 gap-10 @min-3xl:grid-cols-[minmax(0,1fr)_minmax(0,380px)]">
         <Resume missions={running} talks={talks} waitingOn={waitingOn} onOpen={onOpen} onMore={() => onEntry(running.length > 0 && talks.length === 0 ? 'missions' : 'discussions')} />
         <RepoCard
           overview={overview}
@@ -99,7 +116,7 @@ export function ProjectOverview({
           project={project.path}
           talks={talks}
         />
-      </div>
-    </div>
+      </SceneBlock>
+    </Scene>
   )
 }

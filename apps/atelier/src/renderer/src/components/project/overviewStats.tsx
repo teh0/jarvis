@@ -116,7 +116,7 @@ function Fortnight({ overview, home, project, talks }: { overview: ProjectOvervi
       {/* A bar a day, the busiest at full height; a day at zero keeps a hairline so the days stay in place. */}
       <span className="flex h-4 w-18 shrink-0 items-end gap-px" role="img" aria-label={t('overview.kpi.perDay')}>
         {perDay.map((n, k) => (
-          <i key={k} title={`${DAY_LABEL.format(days[k])} : ${t('overview.commits', { count: n })}`} className={cn('flex-1 rounded-t-cell', n > 0 ? 'bg-text-muted' : 'bg-border-muted')} style={{ height: n > 0 ? `${Math.max(25, (n / top) * 100)}%` : 1 }} />
+          <i key={k} title={`${DAY_LABEL.format(days[k])} : ${t('overview.commits', { count: n })}`} className={cn('ov-bar flex-1 rounded-t-cell', n > 0 ? 'bg-text-muted' : 'bg-border-muted')} style={{ height: n > 0 ? `${Math.max(25, (n / top) * 100)}%` : 1, '--k': k } as React.CSSProperties} />
         ))}
       </span>
       <Tooltip

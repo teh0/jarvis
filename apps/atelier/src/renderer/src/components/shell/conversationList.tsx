@@ -152,13 +152,16 @@ function MissionList({ project: { path: project, name }, missions, waitingOn, go
   )
 }
 
-/** A mission: its tickets shipped in a ring, its title, what it is on, its state in a word — amber when it waits on you —, its age. */
-export function MissionLine({ mission: m, waiting, onClick }: { mission: Mission; waiting: boolean; onClick: () => void }): React.JSX.Element {
+/**
+ * A mission: its tickets shipped in a ring, its title, what it is on, its state in a word — amber when it waits on you —,
+ * its age. `appear`: its ring fills itself in as it comes (a scene's block).
+ */
+export function MissionLine({ mission: m, waiting, appear = false, onClick }: { mission: Mission; waiting: boolean; appear?: boolean; onClick: () => void }): React.JSX.Element {
   const group: Group = waiting ? 'waiting' : groupOf(m)
   const { shipped, total } = shippedOf(m)
   return (
     <ListRow
-      mark={<ProgressRing value={shipped} total={total} tone={group === 'working' ? 'active' : 'default'} label={t('shell.recap.mission.progress', { shipped, total })} />}
+      mark={<ProgressRing appear={appear} value={shipped} total={total} tone={group === 'working' ? 'active' : 'default'} label={t('shell.recap.mission.progress', { shipped, total })} />}
       title={m.title || t('shell.untitled')}
       detail={missionDetail(m, group)}
       trailing={

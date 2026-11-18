@@ -25,17 +25,19 @@ const sum = (a: number[]): number => a.reduce((s, v) => s + v, 0)
  * What waits on you, a living card each (Theo, 2026-11-18, the add-project scene's cards): the project's square and
  * name, what it is, a grey line of why, and at its foot the verb that leads to it with its amber dot — the one colour,
  * where one acts —; under the pointer its light, its rim, its tilt and the arrow; one click opens it. `late`: it came
- * once the scene was open, and rises on its own.
+ * once the scene was open, and rises on its own. `bare`: in its project's own page, without the project's line.
  */
-export function WaitingCard({ w, late, onOpen }: { w: Waiting; late: boolean; onOpen: () => void }): React.JSX.Element {
+export function WaitingCard({ w, late, bare = false, onOpen }: { w: Waiting; late: boolean; bare?: boolean; onOpen: () => void }): React.JSX.Element {
   const [arrive] = useState(late)
   return (
     <LiveCard onClick={onOpen} className={cn('flex min-w-0 flex-col gap-2 p-4', arrive && 'scene-arrive')}>
-      <span className="flex items-center gap-2 text-sm text-muted">
-        <ProjectSquare project={w.project} name={w.projectName} size={20} radius="5px" />
-        <span className="min-w-0 truncate">{w.projectName}</span>
-      </span>
-      <span className="mt-1 line-clamp-2 text-md font-medium text-strong">{w.title}</span>
+      {!bare && (
+        <span className="mb-1 flex items-center gap-2 text-sm text-muted">
+          <ProjectSquare project={w.project} name={w.projectName} size={20} radius="5px" />
+          <span className="min-w-0 truncate">{w.projectName}</span>
+        </span>
+      )}
+      <span className="line-clamp-2 text-md font-medium text-strong">{w.title}</span>
       {w.detail && <span className="line-clamp-2 text-sm text-muted">{plainText(w.detail)}</span>}
       <span className="mt-auto flex items-center gap-2 pt-2 text-sm font-medium text-default">
         <StateDot state="attention" size="md" />

@@ -16,8 +16,8 @@ const TILT = 5
 /** How long a chosen card takes to grow into the next page. */
 const GROW_MS = 420
 
-/** A title written a letter at a time when `on` (a scene's entrance); whole at once otherwise. */
-export function useTyped(text: string, on: boolean): string {
+/** A title written a letter at a time when `on` (a scene's entrance), `step` ms a letter; whole at once otherwise. */
+export function useTyped(text: string, on: boolean, step = TYPE_STEP_MS): string {
   const [n, setN] = useState(on ? 0 : text.length)
   useEffect(() => {
     if (!on) return setN(text.length)
@@ -26,11 +26,11 @@ export function useTyped(text: string, on: boolean): string {
     let timer: ReturnType<typeof setTimeout>
     const tick = (): void => {
       setN(++k)
-      if (k < text.length) timer = setTimeout(tick, TYPE_STEP_MS)
+      if (k < text.length) timer = setTimeout(tick, step)
     }
     timer = setTimeout(tick, TYPE_START_MS)
     return () => clearTimeout(timer)
-  }, [text, on])
+  }, [text, on, step])
   return text.slice(0, n)
 }
 

@@ -1,0 +1,28 @@
+/* A project's overview as a scene (overview.tsx; Theo, 2026-11-18: the life from motion, not colours), on the scene's
+   ground (ui/scene.css): its dots and light kept behind its head, its entrance under a second. Transforms and opacity
+   only; nothing moves under reduced motion. */
+
+/* The ground behind the head only: a long page keeps its blocks on the plain ground. The page scrolls down, never across. */
+.overview-scene { overflow-x: clip; }
+.overview-scene::before {
+  -webkit-mask-image: radial-gradient(64% 400px at 50% 0, #000, transparent); mask-image: radial-gradient(64% 400px at 50% 0, #000, transparent);
+}
+
+/* The entrance: the square appears as the scenes' mascot does, the name comes, the README's sentence writes itself
+   (OverviewHeader), its chips and the quiet icons after it. */
+.scene[data-entrance] .ov-square { animation: scene-appear 0.42s cubic-bezier(0.2, 0.9, 0.25, 1.15) backwards; }
+.scene[data-entrance] .ov-name { animation: scene-fade 0.3s ease-out 0.08s backwards; }
+.scene[data-entrance] .ov-after { animation: scene-fade 0.4s ease-out 0.6s backwards; }
+
+/* The fortnight's bars grow from their foot, one day after the other, as their block comes (`--d`, ui/scene.css). */
+@keyframes ov-grow { from { transform: scaleY(0); } }
+.scene[data-entrance] .ov-bar { transform-origin: 50% 100%; animation: ov-grow 0.46s cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--d, 0s) + 0.2s + var(--k) * 0.03s) backwards; }
+
+/* What to pick up again: a row leans a little towards the pointer, its light coming softly. */
+.ov-resume [data-slot='row'] { transition: background-color 0.2s, color 0.2s, transform 0.26s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.ov-resume [data-slot='row']:hover { transform: translateX(3px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .scene[data-entrance] :is(.ov-square, .ov-name, .ov-after, .ov-bar) { animation: none; }
+  .ov-resume [data-slot='row'], .ov-resume [data-slot='row']:hover { transform: none; transition: background-color 0.2s, color 0.2s; }
+}

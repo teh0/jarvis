@@ -8,12 +8,13 @@ import type { Mission } from '@/lib/missions'
 import { ProjectSquare } from '@/components/project/projectSquare'
 import { navigation } from '@/lib/navigation'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
+import { EmptyState } from '@/components/ui/empty-state'
 import { Pressable } from '@/components/ui/pressable'
 import { Tooltip } from '@/components/ui/tooltip'
-import { ArrowRight, ChartBar, Globe, LogoGithub } from '@/components/ui/icons'
+import { ChartBar, Globe, LogoGithub } from '@/components/ui/icons'
+import { useTyped } from '@/components/ui/scene'
 import StackLogo from '@/components/project/stackLogo'
-import { StateDot } from '@/components/ui/state-dot'
+import { WaitingCard } from '@/components/shell/homeBlocks'
 import { SectionHeader } from '@/components/ui/section-header'
 import { StateLabel } from '@/components/ui/state'
 import { Pill } from '@/components/ui/pill'
@@ -24,22 +25,32 @@ import type { Talk } from '@/components/shell/lists'
 /** A gesture of the head: its icon alone, quiet, its words in a tooltip. */
 export type HeadAction = { label: string; icon: React.ReactNode; onClick: () => void }
 
+/** The README's sentence writes itself in this long at most, whatever its length: the entrance stays under a second. */
+const ABOUT_MS = 560
+
 /**
  * Who the project is, airy (Theo, 2026-11-17: « plus alléchante »): its square at 48, its name, its README's sentence;
  * under them its repo, its links and its stacks as small quiet chips; at its right what one opens from here, in quiet
- * icons — the Finder, the production, the simulator.
+ * icons — the Finder, the production, the simulator. `typing`: the scene's entrance — the square appears, the name
+ * comes, the sentence writes itself once read (`about` null until then), the chips and icons after it.
  */
-export function OverviewHeader({ project, about, stacks, links, actions }: { project: Project; about: string; stacks: string[]; links: { kind: string; label: string; url: string }[]; actions: HeadAction[] }): React.JSX.Element {
+export function OverviewHeader({ project, about, stacks, links, actions, typing }: { project: Project; about: string | null; stacks: string[]; links: { kind: string; label: string; url: string }[]; actions: HeadAction[]; typing: boolean }): React.JSX.Element {
+  const sentence = about === null ? '' : about ? plainText(about) : t('overview.noAbout')
+  const typed = useTyped(sentence, typing, Math.max(4, Math.min(26, ABOUT_MS / Math.max(1, sentence.length))))
   return (
     <header className="flex items-start gap-5">
-      <ProjectSquare project={project.path} name={project.name} size={48} radius="12px" />
+      <ProjectSquare project={project.path} name={project.name} size={48} radius="12px" className="ov-square" />
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         <div className="flex min-w-0 flex-col gap-1.5">
-          <h1 className="heading-xl text-strong">{project.name}</h1>
-          <p className="line-clamp-2 max-w-[72ch] text-md text-muted">{about ? plainText(about) : t('overview.noAbout')}</p>
+          <h1 className="ov-name heading-xl text-strong">{project.name}</h1>
+          {/* Its place kept while it is read and written, so nothing under it jumps; read whole by a screen reader. */}
+          <p className="line-clamp-2 max-w-[72ch] text-md text-muted" aria-label={sentence || undefined}>
+            <span aria-hidden>{typed || '\u00a0'}</span>
+            {typed.length < sentence.length && <span className="scene-caret" aria-hidden />}
+          </p>
         </div>
         {(project.slug || links.length > 0 || stacks.length > 0) && (
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="ov-after flex flex-wrap items-center gap-1.5">
             {project.slug && <Property icon={<LogoGithub className="size-3.5" />} label={project.slug} mono onClick={() => window.open(`https://github.com/${project.slug}`)} />}
             {links.map((l) => (
               <Property key={l.url} icon={l.kind === 'monitor' ? <ChartBar className="size-3.5" /> : <Globe className="size-3.5" />} label={l.label} onClick={() => navigation.current?.openUrl(l.url, project.path)} />
@@ -50,7 +61,7 @@ export function OverviewHeader({ project, about, stacks, links, actions }: { pro
           </div>
         )}
       </div>
-      <div className="flex shrink-0 items-center gap-0.5">
+      <div className="ov-after flex shrink-0 items-center gap-0.5">
         {actions.map((a) => (
           <Tooltip key={a.label} label={a.label}>
             <Button variant="quiet" size="icon-sm" type="button" aria-label={a.label} onClick={a.onClick}>
@@ -82,28 +93,22 @@ function Property({ icon, label, mono = false, onClick }: { icon: React.ReactNod
 }
 
 /**
- * What waits on you, a card each (a question to answer, a demo to test, a shipment to validate): the verb that leads
- * to it with its amber dot — where one acts —, what it is, a grey line of why.
+ * What waits on you, the home's living card each (a question to answer, a demo to test, a shipment to validate): what
+ * it is, a grey line of why, and at its foot the verb that leads to it with its amber dot — where one acts. `late`: what
+ * comes once the page is open rises on its own.
  */
-export function WaitingCards({ waiting, onOpen }: { waiting: HomeData['waiting']; onOpen: (session: string) => void }): React.JSX.Element | null {
-  if (waiting.length === 0) return null
+export function WaitingCards({ waiting, late, onOpen }: { waiting: HomeData['waiting']; late: boolean; onOpen: (session: string) => void }): React.JSX.Element {
   return (
-    <section className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3">
       <SectionHeader count={waiting.length > 1 ? waiting.length : undefined}>{t('overview.waiting')}</SectionHeader>
       <div className="grid grid-cols-1 gap-3 @min-2xl:grid-cols-2 @min-4xl:grid-cols-3">
-        {waiting.map((w) => (
-          <Card key={`${w.mission}:${w.kind}:${w.detail}`} onClick={() => onOpen(w.session)} className="group flex min-w-0 flex-col gap-2 p-4">
-            <span className="flex items-center gap-2 text-sm font-medium text-default">
-              <StateDot state="attention" size="md" />
-              {t(`overview.go.${w.kind}`)}
-              <ArrowRight className="ml-auto size-3.5 text-muted transition-colors duration-120 group-hover:text-default" />
-            </span>
-            <span className="line-clamp-2 text-sm font-medium text-strong">{w.label}</span>
-            {w.detail && <span className="line-clamp-2 text-xs text-muted">{plainText(w.detail)}</span>}
-          </Card>
-        ))}
+        {waiting.map((w) => {
+          const key = `${w.mission}:${w.kind}:${w.detail}`
+          const card = { key, project: w.project, projectName: w.projectName, session: w.session, verb: t(`overview.go.${w.kind}`), title: w.label, detail: w.detail }
+          return <WaitingCard key={key} w={card} bare late={late} onOpen={() => onOpen(w.session)} />
+        })}
       </div>
-    </section>
+    </div>
   )
 }
 
@@ -129,11 +134,13 @@ export function Resume({ missions, talks, waitingOn, onOpen, onMore }: { mission
         {t('overview.resume')}
       </SectionHeader>
       {shownMissions.length + shownTalks.length === 0 ? (
-        <p className="px-1 text-sm text-muted">{t('overview.resumeNone')}</p>
+        <EmptyState art="talk" small className="py-4">
+          {t('overview.resumeNone')}
+        </EmptyState>
       ) : (
-        <div className="flex flex-col gap-px">
+        <div className="ov-resume flex flex-col gap-px">
           {shownMissions.map((m) => (
-            <MissionLine key={m.id} mission={m} waiting={waitingOn(m.session) > 0} onClick={() => onOpen(m.session)} />
+            <MissionLine key={m.id} appear mission={m} waiting={waitingOn(m.session) > 0} onClick={() => onOpen(m.session)} />
           ))}
           {shownTalks.map((d) => {
             const waiting = waitingOn(d.session) > 0
