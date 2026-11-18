@@ -429,6 +429,13 @@ describe('Tabs', () => {
     expect(nonRoles(getByRole('tablist'))).toEqual([])
   })
 
+  it('slides one plate under the chosen tab when it glides', () => {
+    const { getByRole, container } = render(<Tabs glide label="Filtre" tabs={[...tabs]} value="all" onChange={() => {}} />)
+    expect(getByRole('tab', { name: 'Tous 3' }).className).not.toContain('relief-selected')
+    expect(container.querySelectorAll('[data-slot="tabs-plate"]')).toHaveLength(1)
+    expect(nonRoles(getByRole('tablist'))).toEqual([])
+  })
+
   it('is a radio group when it chooses a value', () => {
     const { getByRole } = render(<Tabs role="radio" label="Langue" tabs={[{ id: 'fr', name: 'Français' }, { id: 'en', name: 'English' }]} value="en" onChange={() => {}} />)
     expect(getByRole('radiogroup', { name: 'Langue' })).toBeTruthy()

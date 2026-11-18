@@ -1,6 +1,8 @@
 import * as React from "react"
+import { useLayoutEffect, useRef } from "react"
 import { cn } from "cn"
 import { Pressable } from "@/components/ui/pressable"
+import "./tabs.css"
 
 /** One tab: its id, its word, an optional icon before it and a count after it (nothing at zero). */
 export type Tab<T extends string> = { id: T; name: string; icon?: React.ReactNode; count?: number }
@@ -9,7 +11,8 @@ export type Tab<T extends string> = { id: T; name: string; icon?: React.ReactNod
  * The kit's one set of tabs, as Discord's (its Friends page: 'Online · All · Pending'): plain words in a row,
  * no track around them; the chosen one on a flat plate a step lighter (`relief-selected`), the others grey and lit under the pointer. For a
  * panel's views (`role="tab"`) and for a choice among a few values (`role="radio"`: the language, a filter). A bar
- * that holds them (a rule under it, a way back before them) belongs to the screen, not to the tabs.
+ * that holds them (a rule under it, a way back before them) belongs to the screen, not to the tabs. `glide`: the plate is
+ * one, sliding from the tab left to the one chosen (a store's segments, the Catalogue) — still under reduced motion.
  */
 function Tabs<T extends string>({
   tabs,
@@ -17,6 +20,7 @@ function Tabs<T extends string>({
   onChange,
   label,
   role = "tab",
+  glide = false,
   className,
 }: {
   tabs: Tab<T>[]
@@ -24,15 +28,19 @@ function Tabs<T extends string>({
   onChange: (id: T) => void
   label: string
   role?: "tab" | "radio"
+  glide?: boolean
   className?: string
 }): React.JSX.Element {
+  const plate = useGlide(glide, value)
   return (
     <div
+      ref={plate.bar}
       role={role === "tab" ? "tablist" : "radiogroup"}
       aria-label={label}
       data-slot="tabs"
-      className={cn("flex min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none]", className)}
+      className={cn("flex min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none]", glide && "relative isolate", className)}
     >
+      {glide && <span ref={plate.plate} data-slot="tabs-plate" aria-hidden className="tabs-plate" />}
       {tabs.map((x) => {
         const on = value === x.id
         return (
@@ -43,7 +51,7 @@ function Tabs<T extends string>({
             onClick={() => onChange(x.id)}
             className={cn(
               "flex h-7 shrink-0 items-center gap-1.5 rounded-control px-2.5 text-sm font-medium whitespace-nowrap transition-colors duration-120 [&_svg]:size-3.5 [&_svg]:shrink-0",
-              on ? "relief-selected" : "text-muted hover:bg-hover hover:text-default",
+              on ? (glide ? "text-strong" : "relief-selected") : "text-muted hover:bg-hover hover:text-default",
             )}
           >
             {x.icon}
@@ -54,6 +62,35 @@ function Tabs<T extends string>({
       })}
     </div>
   )
+}
+
+/**
+ * The sliding plate of `glide` tabs: set under the chosen tab — at once the first time, then sliding (tabs.css) — and
+ * again when a tab's width changes (a count that grows).
+ */
+function useGlide(on: boolean, value: string | null): { bar: React.RefObject<HTMLDivElement | null>; plate: React.RefObject<HTMLSpanElement | null> } {
+  const bar = useRef<HTMLDivElement>(null)
+  const plate = useRef<HTMLSpanElement>(null)
+  useLayoutEffect(() => {
+    const box = bar.current
+    const el = plate.current
+    if (!on || !box || !el) return
+    const place = (): void => {
+      const chosen = box.querySelector<HTMLElement>('[aria-selected="true"], [aria-checked="true"]')
+      el.style.opacity = chosen ? "1" : "0"
+      if (!chosen) return
+      el.style.width = `${chosen.offsetWidth}px`
+      el.style.transform = `translateX(${chosen.offsetLeft}px)`
+    }
+    place()
+    // Placed: from now on it slides.
+    requestAnimationFrame(() => el.setAttribute("data-ready", ""))
+    if (typeof ResizeObserver === "undefined") return
+    const watch = new ResizeObserver(place)
+    box.querySelectorAll("[role=tab], [role=radio]").forEach((t) => watch.observe(t))
+    return () => watch.disconnect()
+  }, [on, value])
+  return { bar, plate }
 }
 
 export { Tabs }

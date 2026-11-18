@@ -1,0 +1,8 @@
+/* The sliding plate of `glide` tabs (tabs.tsx): the selection's ground, under the chosen tab's word, sliding to the next
+   one chosen. Transforms only; still under reduced motion. */
+.tabs-plate {
+  position: absolute; left: 0; top: 50%; z-index: -1; height: 1.75rem; margin-top: -0.875rem; pointer-events: none;
+  border-radius: var(--radius-control); background-color: var(--interactive-selected); opacity: 0;
+}
+.tabs-plate[data-ready] { transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), width 0.32s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@media (prefers-reduced-motion: reduce) { .tabs-plate[data-ready] { transition: none; } }
