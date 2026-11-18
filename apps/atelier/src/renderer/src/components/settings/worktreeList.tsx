@@ -1,15 +1,18 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { cn } from 'cn'
 import { t } from '../../../../shared/i18n'
 import { gigabytes } from '../../../../shared/format'
 import { byProject, deletable, leftovers, type WorktreeFacts } from '../../../../shared/worktrees'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
-import { FolderOpen, Loader2, Trash2 } from '@/components/ui/icons'
+import { FolderOpen, Trash2 } from '@/components/ui/icons'
 import { RelativeTime } from '@/components/ui/misc'
 import { Progress } from '@/components/ui/progress'
 import { Tooltip } from '@/components/ui/tooltip'
 import { EmptyState } from '@/components/ui/empty-state'
+import { rowStates } from '@/components/ui/row'
+import { stillMotion } from '@/components/ui/scene'
+import { useFlip } from '@/components/mission/motion'
 import { ProjectSquare } from '@/components/project/projectSquare'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 
@@ -24,6 +27,9 @@ function holderWord(w: WorktreeFacts): string {
 /** Why a worktree has no box: what still holds it. */
 const heldBy = (w: WorktreeFacts): string => (w.use.kind === 'setup' ? t('settings.worktrees.list.heldBySetup') : t('settings.worktrees.list.heldByMission'))
 
+/** How long a deleted row takes to leave (settings.css `settings-leave`) before the rows under it slide up. */
+const LEAVE_MS = 240
+
 // One grid for the head and every row: box, project, what holds it, branch, never committed, size, age, actions.
 const GRID = 'grid grid-cols-[1rem_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.4fr)_5.5rem_4.5rem_3rem_3.5rem] items-center gap-x-4 px-3'
 
@@ -33,7 +39,8 @@ const GRID = 'grid grid-cols-[1rem_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.4fr)_5
  * propre »): one head of column names, one kind of row, every row the same height and type size — the project's square
  * and name, what holds it, its branch, its work never committed as a plain count, its size, its age —, a box on every
  * row, dimmed with what holds it when it can't be deleted. The disk on top with its freeable share and « Tout libérer »;
- * a deletion says « Suppression… » on its rows until each is gone; the Finder and the bin under the pointer.
+ * a deletion says « Suppression… » on its rows, a light passing over each, until it leaves to the right and the rows
+ * under it slide up; a chosen row on the selection's ground; the Finder and the bin under the pointer (settings.css).
  */
 export function WorktreeList(): React.JSX.Element {
   const [list, setList] = useState<WorktreeFacts[] | null>(null)
@@ -41,6 +48,9 @@ export function WorktreeList(): React.JSX.Element {
   const [chosen, setChosen] = useState<Set<string>>(new Set())
   const [deleting, setDeleting] = useState<Set<string>>(new Set())
   const [failed, setFailed] = useState<Set<string>>(new Set())
+  const [leaving, setLeaving] = useState<Set<string>>(new Set())
+  const table = useRef<HTMLDivElement>(null)
+  useFlip(table, list?.map((w) => w.path).join('\n') ?? '')
   // A main process older than this window has no list: it shows none rather than break the settings.
   const read = (): void => {
     if (typeof window.atelier.worktrees !== 'function') return setList([])
@@ -71,8 +81,13 @@ export function WorktreeList(): React.JSX.Element {
     const one = (path: string): Promise<void> =>
       window.atelier.removeWorktree(path).catch(() => false).then((ok) => {
         setDeleting((d) => new Set([...d].filter((p) => p !== path)))
-        if (ok) setList((l) => l && l.filter((w) => w.path !== path))
-        else setFailed((f) => new Set([...f, path]))
+        if (!ok) return setFailed((f) => new Set([...f, path]))
+        // Gone: the row leaves, then the list closes over it.
+        setLeaving((g) => new Set([...g, path]))
+        setTimeout(() => {
+          setList((l) => l && l.filter((w) => w.path !== path))
+          setLeaving((g) => new Set([...g].filter((p) => p !== path)))
+        }, stillMotion() ? 0 : LEAVE_MS)
       })
     void Promise.all(paths.map(one)).then(read)
   }
@@ -110,7 +125,7 @@ export function WorktreeList(): React.JSX.Element {
           <Progress value={(restSize / total) * 100} tone="success" />
         </div>
       )}
-      <div role="table" className="flex flex-col overflow-hidden rounded-card border border-subtle">
+      <div ref={table} role="table" className="flex flex-col overflow-hidden rounded-card border border-subtle">
         <div role="row" className={cn(GRID, 'h-9 border-b border-subtle text-xs text-muted')}>
           <Checkbox
             checked={choosable.length > 0 && choosable.every((w) => chosen.has(w.path)) ? true : picked.length > 0 ? 'indeterminate' : false}
@@ -127,7 +142,7 @@ export function WorktreeList(): React.JSX.Element {
           <span />
         </div>
         {byProject(list).flatMap((g) => g.worktrees).map((w) => (
-          <WorktreeRow key={w.path} w={w} chosen={chosen.has(w.path)} gone={deleting.has(w.path)} failed={failed.has(w.path)} choose={choose} onDelete={() => setConfirm([w])} />
+          <WorktreeRow key={w.path} w={w} chosen={chosen.has(w.path)} gone={deleting.has(w.path)} leaving={leaving.has(w.path)} failed={failed.has(w.path)} choose={choose} onDelete={() => setConfirm([w])} />
         ))}
       </div>
       <AlertDialog open={confirm !== null} onOpenChange={(o) => !o && setConfirm(null)}>
@@ -150,22 +165,30 @@ export function WorktreeList(): React.JSX.Element {
   )
 }
 
-type RowProps = { w: WorktreeFacts; chosen: boolean; gone: boolean; failed: boolean; choose: (paths: string[], on: boolean) => void; onDelete: () => void }
+type RowProps = { w: WorktreeFacts; chosen: boolean; gone: boolean; leaving: boolean; failed: boolean; choose: (paths: string[], on: boolean) => void; onDelete: () => void }
 
 /** One worktree: its box, its project, what holds it, its branch, its work never committed, its size, its age. */
-function WorktreeRow({ w, chosen, gone, failed, choose, onDelete }: RowProps): React.JSX.Element {
+function WorktreeRow({ w, chosen, gone, leaving, failed, choose, onDelete }: RowProps): React.JSX.Element {
   const name = w.owner?.name ?? w.project
   const box = (
     <Checkbox checked={chosen} disabled={gone || !deletable(w)} onCheckedChange={(on) => choose([w.path], on === true)} aria-label={t('settings.worktrees.list.select', { name: `${name} · ${w.branch}` })} />
   )
   return (
-    <div role="row" title={w.path} className={cn(GRID, 'group/wt h-10 border-b border-subtle text-sm font-normal last:border-b-0 hover:bg-hover', gone && 'opacity-60')}>
+    <div
+      role="row"
+      title={w.path}
+      data-flip={w.path}
+      data-chosen={chosen || undefined}
+      data-gone={gone || undefined}
+      data-leaving={leaving || undefined}
+      className={cn(GRID, rowStates(), 'settings-wt group/wt h-10 border-b border-subtle text-sm font-normal last:border-b-0')}
+    >
       {deletable(w) ? box : <Tooltip label={heldBy(w)} side="right"><span className="flex">{box}</span></Tooltip>}
       <span className="flex min-w-0 items-center gap-2">
         {w.owner ? <ProjectSquare project={w.owner.path} name={w.owner.name} size={16} radius="4px" plain /> : <span className="size-4 shrink-0 rounded-xs border border-dashed border-normal" aria-hidden />}
         <span className={cn('truncate font-normal', w.owner ? 'text-default' : 'text-muted')}>{name}</span>
       </span>
-      <span className={cn('truncate font-normal', gone ? 'text-muted' : 'text-default')}>{gone ? t('settings.worktrees.list.deleting') : holderWord(w)}</span>
+      <span className={cn('truncate font-normal', gone || leaving ? 'text-muted' : 'text-default')}>{gone || leaving ? t('settings.worktrees.list.deleting') : holderWord(w)}</span>
       <span className="truncate font-mono text-xs text-muted">{w.branch || '—'}</span>
       <span className="text-right text-muted tabular-nums" title={!w.linked ? t('settings.worktrees.list.unlinked') : (w.unpushed ?? 0) > 0 ? t('settings.worktrees.list.unpushed', { count: w.unpushed ?? 0 }) : undefined}>
         {!w.linked ? '?' : w.changed > 0 ? <span className="font-normal text-default">{w.changed}</span> : '—'}
@@ -173,9 +196,7 @@ function WorktreeRow({ w, chosen, gone, failed, choose, onDelete }: RowProps): R
       <span className="text-right font-normal text-default tabular-nums">{gigabytes(w.size)}</span>
       <RelativeTime date={w.modifiedAt} className="text-right text-muted" />
       <span className="flex justify-end gap-1">
-        {gone ? (
-          <Loader2 className="size-4 animate-spin text-muted motion-reduce:animate-none" aria-label={t('settings.worktrees.list.deleting')} />
-        ) : failed ? (
+        {gone || leaving ? null : failed ? (
           <span className="text-xs text-danger-text">{t('settings.worktrees.list.failed')}</span>
         ) : (
           <>
