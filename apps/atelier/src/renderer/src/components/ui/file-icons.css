@@ -1,0 +1,4 @@
+/* A tree's coloured file icons (file-icons.tsx), toned down so they sit in the dark UI, and in full colour on the row
+   under the pointer, focused or chosen. One image each: an opacity and a filter, no layer of their own. */
+.file-icon { opacity: 0.82; filter: saturate(0.7); transition: opacity 0.12s, filter 0.12s; }
+:is(:hover, :focus-visible, [aria-current='true']) > .file-icon { opacity: 1; filter: none; }

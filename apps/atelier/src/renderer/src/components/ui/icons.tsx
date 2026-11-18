@@ -384,3 +384,6 @@ export const genreIcon = (key: string): LucideIcon => {
   if (!genreIcons.has(key)) genreIcons.set(key, filled(GENRE_ICONS[key] ?? GSquaresFour))
   return genreIcons.get(key)!
 }
+
+/** A file's and a folder's icon in a tree, coloured by what they are (the Material Icon Theme's, file-icons.tsx). */
+export { FileIcon, FolderIcon } from './file-icons'
