@@ -4,7 +4,7 @@
 
 /* The ground behind the head only: a long page keeps its blocks on the plain ground. The page scrolls down, never across. */
 .overview-scene { overflow-x: clip; }
-.overview-scene::before {
+.overview-scene .scene-ground::before {
   -webkit-mask-image: radial-gradient(64% 400px at 50% 0, #000, transparent); mask-image: radial-gradient(64% 400px at 50% 0, #000, transparent);
 }
 

@@ -8,18 +8,21 @@
 @keyframes scene-caret { 50% { opacity: 0; } }
 
 .scene { position: relative; isolation: isolate; }
+/* The ground and the pointer's light in a layer of their own, clipped to the scene: the light near an edge and the wide
+   glow above must never widen the page (Theo, 2026-11-18: « un padding indésirable et un petit décalage horizontal »). */
+.scene-ground { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
 /* The ground: a grid of faint dots, as the app's cells, lit from above the mascot and fading out towards the edges. */
-.scene::before {
+.scene-ground::before {
   content: ''; position: absolute; inset: 0; z-index: -2; pointer-events: none;
   background-image: radial-gradient(circle, color-mix(in oklab, var(--text-strong) 9%, transparent) 1px, transparent 1.4px);
   background-size: 22px 22px; background-position: center top;
   -webkit-mask-image: radial-gradient(70% 60% at 50% 30%, #000, transparent); mask-image: radial-gradient(70% 60% at 50% 30%, #000, transparent);
 }
-.scene::after {
+.scene-ground::after {
   content: ''; position: absolute; left: 50%; top: -220px; z-index: -1; width: 900px; height: 560px; margin-left: -450px; pointer-events: none;
   background: radial-gradient(closest-side, color-mix(in oklab, var(--text-strong) 6%, transparent), transparent);
 }
-.scene[data-entrance]::before, .scene[data-entrance]::after { animation: scene-fade 0.9s ease-out backwards; }
+.scene[data-entrance] .scene-ground::before, .scene[data-entrance] .scene-ground::after { animation: scene-fade 0.9s ease-out backwards; }
 
 /* A light following the pointer across the scene, 360 px (Theo, 2026-11-18: 720 was « un peu trop grande »). */
 .scene-halo {

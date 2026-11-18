@@ -133,7 +133,9 @@ export function Scene({ entrance = false, className, children, ref, onPointerMov
         box.current?.style.setProperty('--halo', '0')
       }}
     >
-      <span className="scene-halo" aria-hidden />
+      <span className="scene-ground" aria-hidden>
+        <span className="scene-halo" />
+      </span>
       {children}
     </div>
   )

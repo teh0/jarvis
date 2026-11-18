@@ -5,7 +5,7 @@
 
 /* The ground behind the head only: the phases keep the plain ground. The page scrolls down, never across. */
 .design-scene { overflow-x: clip; }
-.design-scene::before {
+.design-scene .scene-ground::before {
   -webkit-mask-image: radial-gradient(64% 360px at 50% 0, #000, transparent); mask-image: radial-gradient(64% 360px at 50% 0, #000, transparent);
 }
 

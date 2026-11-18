@@ -4,10 +4,10 @@
 
 /* The ground behind the store's head only: its shelves stand on the plain ground. The page scrolls down, never across. */
 .cat-scene { overflow-x: clip; }
-.cat-scene::before {
+.cat-scene .scene-ground::before {
   -webkit-mask-image: radial-gradient(70% 360px at 30% 0, #000, transparent); mask-image: radial-gradient(70% 360px at 30% 0, #000, transparent);
 }
-.cat-scene::after { left: 30%; }
+.cat-scene .scene-ground::after { left: 30%; }
 
 /* A card holding a capture (`cat-card`): under the pointer or a keyboard's focus, its capture lifts and lights, as a
    living card does (ui/scene.css), wherever on the card the pointer is. */
