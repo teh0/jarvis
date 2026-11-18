@@ -47,8 +47,8 @@ celle de l'OS ; seule la peau change. Un thème ne change que l'habillage, jamai
   compte. Jamais deux fois dans la même fenêtre.
 - **La structure se sent, elle ne se voit pas** : un filet de 1 px ou une nuance de fond [2] ; une ombre
   seulement sous ce qui flotte.
-- **Une seule chose bouge par écran**, et seulement quand quelque chose tourne. Rien sous
-  `prefers-reduced-motion`.
+- **Une seule chose bouge par écran**, et seulement quand quelque chose tourne. Une scène (« Les scènes ») bouge à son
+  entrée et sous le pointeur, puis se tait. Rien sous `prefers-reduced-motion`.
 - **shadcn pour le comportement, nos jetons pour l'habit.** On ne réécrit pas un composant ; on lui donne les
   valeurs du bureau. Sur-mesure seulement sans équivalent (la fenêtre, la colonne, la jauge).
 
@@ -199,7 +199,7 @@ celle de Discord (2026-10-28), est dans `index.css` ; le garde-fou compte toute 
 | `text-md` | 15 / 22 | ce qu'on lit longtemps : les messages d'une conversation, un nom d'auteur |
 | `text-lg` | 18 / 24 | un grand chiffre en mots |
 | `heading-sm` · `-md` · `-lg` · `-xl` | 14/18 · 16/20 · 18/24 · 22/28, à 600 | un titre : section, dialogue ou question, page |
-| `heading-2xl` | 30/36, à 600 | le titre qui ouvre une scène : l'ajout d'un projet, seul |
+| `heading-2xl` | 30/36, à 600 | le titre qui ouvre une scène : l'ajout d'un projet, le bonjour de l'accueil — nulle part ailleurs |
 
 Les titres sont à 600 (500 en Martian Mono) ; le texte à 400 ; 500 aussi pour un nom, ce qui se clique, une étiquette. Le gras
 pour un titre, jamais dans une phrase pour attirer l'œil. Pas de phrase d'accroche sous un titre [2] : une amorce
@@ -413,6 +413,50 @@ cette DA, qui remplaceraient certains Carbon ». Un corps sombre éclairé de la
 se lire encore à 22 px. **Elles disent un lieu ou une chose, jamais une action** : le bureau, la colonne d'un projet
 (Aperçu, Missions, Discussions, Fondation, Mémoire, Figma, Secrets, MCP, à 22 px), une tête de page, un écran vide.
 Les boutons, menus, lignes et barres gardent Carbon : deux vocabulaires, chacun à sa place, jamais dans la même ligne.
+
+## Les scènes
+
+Les pages qui ouvrent quelque chose — l'ajout d'un projet, l'accueil — sont des **scènes** (`ui/scene.tsx`,
+`ui/scene.css` ; Theo, 2026-11-18, sur l'ajout d'un projet : « ça donne envie d'appliquer cette DA de partout »,
+« j'aime bien le fond en canvas avec les points et l'anim de fond au passage de la souris »). **La vie vient du
+mouvement, pas des couleurs** : une seule touche d'accent, sobre ; une animation dit quelque chose, jamais un décor.
+Une seule pièce, jamais recopiée :
+
+- **le sol** (`Scene`) : une trame de points pâles tous les 22 px, éclairée d'en haut et qui s'efface vers les bords, une
+  lumière douce posée au-dessus de la mascotte ; **une grande lumière pâle suit le pointeur** ; les yeux de la mascotte
+  (`scene-mascot`, la marque de Jarvis) le regardent, un pixel et demi au plus. Rien ne tourne au repos : la lumière ne
+  bouge qu'avec le pointeur ;
+- **l'entrée**, en moins d'une seconde : le sol apparaît, la mascotte aussi, ses yeux glissent vers toi ; le titre
+  s'écrit lettre à lettre (`SceneTitle`, `heading-2xl`) ; l'amorce vient quand il est écrit (`scene-lead`) ; puis les
+  blocs montent l'un après l'autre, 80 ms d'écart (`scene-rise`, `SceneBlock`). Un bloc coupé par le bas de la page
+  attend qu'on y descende, et vient alors tout de suite : ce qui se dessine dedans se voit se dessiner ;
+- **la carte vivante** (`LiveCard`, `useCardLight`, `scene-card`) : un clic l'ouvre ; sous le pointeur ou le focus du
+  clavier, elle monte de 4 px, une lumière la suit dedans, son filet s'éclaire près de lui, elle penche de 5° au plus
+  vers lui, la flèche vient (`scene-go`) ;
+- **ce qui se dessine en venant** (`appear` sur `ProgressRing` et `AreaChart`, `ui/appear.css`) : la part d'un anneau
+  se remplit depuis rien ; la courbe d'un graphe se trace de gauche à droite, chaque point du jour quand elle l'atteint,
+  le nombre de tickets livrés juste après, l'aire en dernier. Ils partent avec leur bloc.
+
+Transformations, opacité et tracés seulement, 60 images par seconde. Sous `prefers-reduced-motion` : ni entrée, ni
+lumière qui suit, ni inclinaison ; tout est là, entier et immobile.
+
+## L'accueil
+
+`shell/homeScene.tsx`, `homeBlocks.tsx`, `homeSay.ts` : la page hors de tout projet, une scène (Theo, 2026-11-18).
+**En tête**, au centre : la mascotte à 56 px, qui travaille quand je travaille ; « Bonjour Theo » qui s'écrit
+(« Bonsoir », « Bonne nuit » selon l'heure) ; **le jour en une phrase**, à la première personne, tirée des mêmes faits
+que le reste — « 2 choses t'attendent, je travaille sur 3 autres. », « Rien ne t'attend, je travaille sur une
+chose. », « Rien ne t'attend. Par quoi on commence ? », sans projet « Ajoute un premier projet, je m'occupe du
+reste. » ; jamais un zéro. **Puis les blocs**, dans cet ordre : **ce qui t'attend**, une carte vivante par chose — le
+carré du projet et son nom, ce que c'est, une ligne grise de pourquoi, au pied le verbe (« Tester », « Répondre »,
+« Dire oui à la prod ») et son point ambre, la seule couleur, là où l'on agit ; deux par ligne, trois au-delà de deux ;
+**les missions en cours**, une ligne chacune comme dans la colonne, son anneau de tickets livrés qui se remplit ; **les
+14 derniers jours**, la courbe des tokens qui se trace, les jours qui ont livré marqués, à côté de l'anneau du forfait
+de la semaine qui se remplit ; **tes projets**, une carte vivante par projet qui a bougé en quatorze jours (un ou deux
+faits en mots, le premier en ambre si quelque chose y attend), puis « Ajouter un projet », en pointillés, qui ouvre la
+scène de l'ajout. **Un jour calme** — rien n'attend, aucune mission — garde la scène : la phrase qui demande par quoi
+commencer, tes projets d'abord (tous, « Ouvrir le projet »), puis le forfait seul sur une ligne ; une page courte se
+tient au milieu, comme celle de l'ajout. Ce qui t'attend arrive pendant que tu regardes : sa carte monte à son tour.
 
 ## L'aperçu d'un projet
 
@@ -670,10 +714,11 @@ mesure : 1 200 px au plus, alignée à gauche, ses actions près de son titre.
 envisager plus d'étapes »), dans la peau du bureau. Une fenêtre de 880 × 600 :
 
 **Étape par étape, trois chemins** (Theo, 2026-10-26 : « reprendre les codes de l'installation d'une app sur un OS ») :
-d'abord **la scène** (`kindScene.tsx`, `kindCard.tsx`, `kindArt.tsx`, `kindScene.css` ; Theo, 2026-11-18 : « très
+d'abord **la scène** (`kindScene.tsx`, `kindCard.tsx`, `kindArt.tsx`, `kindScene.css`, sur le sol commun des scènes —
+« Les scènes » ; Theo, 2026-11-18 : « très
 moche », « vraiment attractive et plus sensationnelle »), une page au lieu de Bienvenue puis Type. **L'entrée**, en
 moins d'une seconde : la mascotte au centre (64 px) apparaît, ses yeux glissent vers toi, puis suivent le pointeur ; le
-titre « Que veux-tu faire ? » s'écrit lettre à lettre (`heading-2xl`, 30/36, le seul) ; une amorce d'une ligne ; les trois
+titre « Que veux-tu faire ? » s'écrit lettre à lettre (`heading-2xl`, 30/36) ; une amorce d'une ligne ; les trois
 cartes montent l'une après l'autre (80 ms d'écart). Derrière, une trame de points pâles éclairée d'en haut. **Trois
 cartes** — « Importer un projet », « Créer un projet », « Refaire une app » — chacune avec son dessin animé, en code, aux
 encres de l'app, une seule touche d'accent : **Importer**, un dossier où une feuille de code défile, chaque ligne

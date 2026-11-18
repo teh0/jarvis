@@ -192,8 +192,9 @@ tâches ni de fenêtres flottantes : l'OS façon Windows est abandonné. La form
 avec une identité propre à Jarvis. La DA cubique d'avant (angles droits, carrés en guise de
 contrôles ou d'états) s'en va : tout est arrondi, sauf le logo vivant en cellules.
 
-**Accueil** — l'écran hors de tout projet. Au centre, le récap : ce qui t'attend (avec le verbe
-qui y mène), en cours, la semaine en chiffres, devant le logo de Jarvis vivant en cellules. À
+**Accueil** — l'écran hors de tout projet. Au centre, une scène : je te salue, le jour en une
+phrase, ce qui t'attend (avec le verbe qui y mène), les missions en cours, les quatorze jours et le
+forfait, tes projets et « Ajouter un projet ». À
 gauche, les discussions et missions de tous les projets, rangées par état : T'attend, En cours,
 Récent ; chaque ligne dit sur sa seconde ligne ce qu'elle est et de quel projet (« Mission · larder »,
 « Discussion · larder »), comme les messages privés de Discord.
