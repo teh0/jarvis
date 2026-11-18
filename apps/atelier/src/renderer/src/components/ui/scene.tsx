@@ -16,8 +16,8 @@ const TILT = 5
 /** How long a chosen card takes to grow into the next page. */
 const GROW_MS = 420
 
-/** A title written a letter at a time when `on` (a scene's entrance); whole at once otherwise. */
-export function useTyped(text: string, on: boolean): string {
+/** A title written a letter at a time when `on` (a scene's entrance), starting `delay` ms in; whole at once otherwise. */
+export function useTyped(text: string, on: boolean, delay = TYPE_START_MS): string {
   const [n, setN] = useState(on ? 0 : text.length)
   useEffect(() => {
     if (!on) return setN(text.length)
@@ -28,20 +28,57 @@ export function useTyped(text: string, on: boolean): string {
       setN(++k)
       if (k < text.length) timer = setTimeout(tick, TYPE_STEP_MS)
     }
-    timer = setTimeout(tick, TYPE_START_MS)
+    timer = setTimeout(tick, delay)
     return () => clearTimeout(timer)
-  }, [text, on])
+  }, [text, on, delay])
   return text.slice(0, n)
 }
 
-/** A scene's opening title, writing itself on the entrance, its caret blinking until it is whole; read whole by a screen reader. */
-export function SceneTitle({ text, typing, className }: { text: string; typing: boolean; className?: string }): React.JSX.Element {
-  const typed = useTyped(text, typing)
+/**
+ * A scene's opening title, writing itself on the entrance (`delay`: when it starts, after what comes first), its caret
+ * blinking until it is whole; read whole by a screen reader.
+ */
+export function SceneTitle({ text, typing, delay, className }: { text: string; typing: boolean; delay?: number; className?: string }): React.JSX.Element {
+  const typed = useTyped(text, typing, delay)
   return (
     <h2 className={cn('heading-2xl text-strong', className)} aria-label={text}>
       <span aria-hidden>{typed}</span>
       {typed.length < text.length && <span className="scene-caret" aria-hidden />}
     </h2>
+  )
+}
+
+/** One page of a scene's trail: its name, and the way back to it when there is one. */
+export type TrailDot = { id: string; name: string; onGo?: () => void }
+
+/**
+ * The trail of a scene's pages, small at its top (● ━ ○): a dot a page, the done ones grey, the current one drawn long,
+ * the ones to come hollow; a page with `onGo` is a click away. The current page's name beside, pale.
+ */
+export function SceneTrail({ steps, at, label, className }: { steps: TrailDot[]; at: string; label: string; className?: string }): React.JSX.Element {
+  const k = steps.findIndex((s) => s.id === at)
+  return (
+    <nav aria-label={label} className={cn('flex items-center gap-3', className)}>
+      <ol className="flex items-center gap-1.5">
+        {steps.map((s, i) => {
+          const look = i < k ? 'done' : i === k ? 'current' : 'later'
+          return (
+            <li key={s.id} className="flex" aria-current={look === 'current' ? 'step' : undefined}>
+              {s.onGo && look !== 'current' ? (
+                <Pressable className="scene-dot-hit" data-look={look} title={s.name} aria-label={s.name} onClick={s.onGo}>
+                  <i className="scene-dot" />
+                </Pressable>
+              ) : (
+                <span className="scene-dot-hit" data-look={look} title={s.name}>
+                  <i className="scene-dot" />
+                </span>
+              )}
+            </li>
+          )
+        })}
+      </ol>
+      <span className="text-xs text-faint">{steps[k]?.name}</span>
+    </nav>
   )
 }
 

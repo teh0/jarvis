@@ -80,11 +80,20 @@
 .scene-arrive-page { animation: scene-page-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
 .scene-back-page { animation: scene-page-back 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
 
+/* A scene's trail (SceneTrail): a dot a page, the done ones grey (a click goes back), the current one drawn long, the
+   ones to come hollow. */
+.scene-dot-hit { display: grid; place-items: center; height: 16px; padding: 0 2px; border-radius: 999px; outline: none; }
+.scene-dot { display: block; width: 6px; height: 6px; border-radius: 999px; background: var(--text-muted); transition: width 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.2s; }
+.scene-dot-hit[data-look='current'] .scene-dot { width: 18px; background: var(--text-strong); }
+.scene-dot-hit[data-look='later'] .scene-dot { background: transparent; border: 1px solid var(--border-strong); }
+button.scene-dot-hit:is(:hover, :focus-visible) .scene-dot { background: var(--text-default); }
+button.scene-dot-hit:focus-visible { outline: 1px solid var(--border-strong); outline-offset: 2px; }
+
 /* Still under reduced motion: no entrance, no tilt, no light following the pointer. */
 @media (prefers-reduced-motion: reduce) {
   .scene[data-entrance]::before, .scene[data-entrance]::after, .scene[data-entrance] .scene-mascot, .scene[data-entrance] .scene-mascot .agent-face-mark,
   .scene[data-entrance] .scene-lead, .scene[data-entrance] .scene-rise, .scene-arrive, .scene-caret, .scene-arrive-page, .scene-back-page { animation: none; }
   .scene-card, .scene-mascot .agent-face-mark { transform: none; transition: border-color 0.2s; }
-  .scene-go { transition: none; }
+  .scene-go, .scene-dot { transition: none; }
   .scene-halo, .scene-glow, .scene-rim { display: none; }
 }
