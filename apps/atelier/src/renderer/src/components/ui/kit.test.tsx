@@ -9,7 +9,7 @@ import { JarvisMark } from './jarvis-mark'
 import { AgentFace } from './agent-face'
 import { ModelFrame } from './model-frame'
 import { Avatar } from './avatar'
-import { Milestones, Progress, ProgressRing, ShareBar, Steps } from './progress'
+import { Progress, ProgressRing, ShareBar, Steps } from './progress'
 import { Gauge, Meter } from './gauge'
 import { Button } from './button'
 import { Kbd, Shortcut } from './kbd'
@@ -338,22 +338,6 @@ describe('Steps', () => {
     await userEvent.click(buttons[2])
     expect(onPick).toHaveBeenCalledWith(2)
     expect(nonRoles(container)).toEqual([])
-  })
-})
-
-describe('Milestones', () => {
-  it('puts a dot at the middle of each stage, fills green what is done and cyan up to the one at work', () => {
-    const { container } = render(<Milestones steps={['done', 'active', 'todo', 'todo']} labels={['a', 'b', 'c', 'd']} />)
-    const dots = [...container.querySelectorAll('[data-slot=milestones] > i')] as HTMLElement[]
-    expect(dots.map((i) => [i.dataset.state, i.style.left, i.title])).toEqual([['done', '12.5%', 'a'], ['active', '37.5%', 'b'], ['todo', '62.5%', 'c'], ['todo', '87.5%', 'd']])
-    const fill = [...container.querySelectorAll('[data-slot=progress] i')] as HTMLElement[]
-    expect(fill.map((i) => i.style.width)).toEqual(['25%', '12.5%'])
-    expect(nonRoles(container)).toEqual([])
-  })
-
-  it('fills the whole line green once all is done', () => {
-    const { container } = render(<Milestones steps={['done', 'done']} />)
-    expect(([...container.querySelectorAll('[data-slot=progress] i')] as HTMLElement[]).map((i) => i.style.width)).toEqual(['100%'])
   })
 })
 

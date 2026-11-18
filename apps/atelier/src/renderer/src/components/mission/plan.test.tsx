@@ -2,7 +2,8 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, fireEvent, render } from '@testing-library/react'
 import { t } from '../../../../shared/i18n'
-import PlanView from './plan'
+import PlanView, { planStages } from './plan'
+import { parsePlan } from '../../../../shared/planTasks'
 
 afterEach(cleanup)
 
@@ -30,5 +31,13 @@ describe('PlanView', () => {
     expect(queryByText(/une portion à 0 renvoie/)).toBeNull()
     fireEvent.click(getByRole('button', { name: new RegExp(t('planView.fullPlan')) }))
     expect(queryByText(/une portion à 0 renvoie/)).not.toBeNull()
+  })
+})
+
+describe('planStages', () => {
+  it('makes each task a stage, its steps under it, the commit last with its hash, the first step left undone at work', () => {
+    const stages = planStages(parsePlan(PLAN).tasks)
+    expect(stages.map((s) => `${s.id}:${s.state}`)).toEqual(['task-1:done', 'task-2:current'])
+    expect(stages[1].steps.map((l) => `${l.title}:${l.state}`)).toEqual(['Rouge : le rendu affiche « 1 recette »:done', `Vert : \`CartView\` lit \`portions\`:current`, `${t('planView.commit')}:todo`])
   })
 })

@@ -1,5 +1,5 @@
 import { cn } from 'cn'
-import { CheckBold, ChevronRight, type LucideIcon } from '@/components/ui/icons'
+import type { LucideIcon } from '@/components/ui/icons'
 import { Pressable } from '@/components/ui/pressable'
 
 /**
@@ -134,119 +134,6 @@ export function TimelineItem({
         <div className={box}>{body}</div>
       )}
       <span aria-hidden className={cn(SPINE, milestone ? 'top-9' : 'top-6.5')} />
-    </li>
-  )
-}
-
-export type TimelineStepState = 'done' | 'current' | 'todo'
-
-/** A stage's tile: a done one green with its check, the one at work cyan and breathing, those to come grey. */
-const STAGE: Record<TimelineStepState, string> = {
-  done: 'bg-success text-bg-frame',
-  current: 'ring-1 ring-current/40 bg-surface-highest text-accent-text',
-  todo: 'bg-surface-highest text-muted',
-}
-
-/**
- * One stage of a sequence on the spine (a plan's task): its tile holds its number — a green check once done, the one
- * at work cyan with its halo, breathing —, its title (a heading for the one at work, dimmed once done), one plain line
- * under it, a fact at the right (how many of its steps are done). `onToggle`: the stage opens on a click, `children`
- * under it. `justDone`: it has just been finished, its check pops (still without motion).
- */
-export function TimelineStep({
-  n,
-  state,
-  title,
-  summary,
-  trailing,
-  open = false,
-  onToggle,
-  justDone = false,
-  id,
-  className,
-  children,
-}: {
-  n: number
-  state: TimelineStepState
-  title: React.ReactNode
-  summary?: React.ReactNode
-  trailing?: React.ReactNode
-  open?: boolean
-  onToggle?: () => void
-  justDone?: boolean
-  id?: string
-  className?: string
-  children?: React.ReactNode
-}): React.JSX.Element {
-  const current = state === 'current'
-  const head = (
-    <>
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className={cn(current ? 'heading-sm text-strong' : 'text-sm font-medium', state === 'done' ? 'text-muted' : state === 'todo' && 'text-default')}>{title}</span>
-        {summary && <span className={cn('text-sm', state === 'done' ? 'text-faint' : 'text-subtle')}>{summary}</span>}
-      </span>
-      {trailing && <span className="flex h-4.5 shrink-0 items-center">{trailing}</span>}
-      {onToggle && children && <ChevronRight aria-hidden className={cn('mt-0.5 size-3.5 shrink-0 text-subtle transition-transform duration-120', open && 'rotate-90')} />}
-    </>
-  )
-  const box = '-mx-inline flex min-w-0 items-start gap-inline rounded-control px-inline py-1 text-left'
-  return (
-    <li id={id} data-slot="timeline-step" data-state={state} className={cn('group/moment relative flex items-start gap-row', className)}>
-      <span className="flex w-8 shrink-0 justify-center">
-        <span data-slot="timeline-tile" className={cn('relative grid size-7 shrink-0 place-items-center rounded-full text-sm font-semibold tabular-nums transition-colors duration-120', STAGE[state], justDone && 'anim-task-done')}>
-          {current && <span aria-hidden className="absolute -inset-0.5 rounded-full bg-current/20 motion-safe:animate-pulse" />}
-          {state === 'done' ? <CheckBold className={cn('size-4', justDone && 'anim-check')} aria-label={String(n)} /> : n}
-        </span>
-      </span>
-      <div className="flex min-w-0 flex-1 flex-col">
-        {onToggle && children ? (
-          <Pressable onClick={onToggle} aria-expanded={open} className={cn(box, 'transition-colors duration-120 hover:bg-hover')}>
-            {head}
-          </Pressable>
-        ) : (
-          <div className={box}>{head}</div>
-        )}
-        {open && children && <div className="pt-1 pb-inline">{children}</div>}
-      </div>
-      <span aria-hidden className={cn(SPINE, 'top-8')} />
-    </li>
-  )
-}
-
-/**
- * What a stage is made of, hanging under it (a task's steps): a thin line drops from under its head and turns, in a
- * rounded elbow, into each leaf's mark; it stops at the last one. Quiet, the spine's hairline — a link between marks,
- * not a bar.
- */
-export function TreeBranch({ children, className, label }: { children: React.ReactNode; className?: string; label?: string }): React.JSX.Element {
-  return (
-    <ul data-slot="tree-branch" aria-label={label} className={cn('flex flex-col', className)}>
-      {children}
-    </ul>
-  )
-}
-
-/**
- * A leaf of the branch: its elbow comes from the line into `mark` (a box, a glyph), its words beside it. `done`: its
- * elbow takes a faint green. `apart`: set off from the leaves above (the last word of a list, the commit), the line
- * longer to reach it.
- */
-export function TreeLeaf({ mark, done = false, apart = false, className, children }: { mark: React.ReactNode; done?: boolean; apart?: boolean; className?: string; children: React.ReactNode }): React.JSX.Element {
-  return (
-    <li data-slot="tree-leaf" className={cn('group/leaf relative flex items-start gap-inline pl-7', apart ? 'pt-3 pb-1' : 'py-1', className)}>
-      {/* the line on to the next leaf; none under the last */}
-      <span aria-hidden className="pointer-events-none absolute top-0 bottom-0 left-2 w-0.5 -translate-x-1/2 bg-border-subtle group-last/leaf:hidden" />
-      <span
-        aria-hidden
-        data-slot="tree-elbow"
-        className={cn(
-          'pointer-events-none absolute top-0 left-2 w-4 -translate-x-px rounded-bl-lg border-b-2 border-l-2',
-          apart ? 'h-5.5' : 'h-3.5',
-          done ? 'border-success/40' : 'border-subtle',
-        )}
-      />
-      <span className="grid h-5 shrink-0 place-items-center">{mark}</span>
-      <div className="min-w-0 flex-1">{children}</div>
     </li>
   )
 }

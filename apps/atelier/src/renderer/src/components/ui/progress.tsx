@@ -65,40 +65,6 @@ export function ShareBar({ shares, className }: { shares: Share[]; className?: s
 /** held: its turn came and it waits on no one — a release grouped with others, later. */
 export type StepState = 'done' | 'active' | 'attention' | 'held' | 'todo'
 
-/**
- * A sequence's stages as milestones on a progress line (a plan's tasks): a small dot at the middle of each one's share —
- * green passed, cyan with a soft ring the one at work, hollow to come —, the line filled green over what is done and cyan
- * up to the stage at work. `labels`: each dot's name, on hovering.
- */
-export function Milestones({ steps, labels, className }: { steps: StepState[]; labels?: string[]; className?: string }): React.JSX.Element {
-  const n = steps.length
-  const done = steps.filter((s) => s === 'done').length
-  const at = steps.findIndex((s) => s === 'active' || s === 'attention')
-  const share = (k: number): number => (n > 0 ? (k / n) * 100 : 0)
-  const parts: { value: number; tone: ProgressTone }[] = done === n ? [{ value: 100, tone: 'success' }] : [{ value: share(done), tone: 'success' }, { value: at >= 0 ? Math.max(0, share(at + 0.5) - share(done)) : 0, tone: 'active' }]
-  return (
-    <span data-slot="milestones" className={cn('relative flex h-3 items-center', className)}>
-      <Progress parts={parts} className="h-1 w-full" />
-      {steps.map((s, k) => (
-        <i
-          key={k}
-          data-state={s}
-          title={labels?.[k]}
-          style={{ left: `${share(k + 0.5)}%` }}
-          className={cn(
-            'absolute top-1/2 size-2.5 -translate-1/2 rounded-full transition-colors duration-120',
-            s === 'done' && 'bg-success',
-            s === 'active' && 'size-3 bg-accent ring-3 ring-accent/25',
-            s === 'attention' && 'size-3 bg-warning ring-3 ring-warning/25',
-            s === 'held' && 'bg-text-faint',
-            s === 'todo' && 'border border-strong bg-surface-highest',
-          )}
-        />
-      ))}
-    </span>
-  )
-}
-
 const PHASE_FILL: Record<Phase, string> = { plan: 'bg-phase-plan/70', implement: 'bg-phase-implement/70', review: 'bg-phase-review/70', demo: 'bg-phase-demo/70', release: 'bg-phase-release/70' }
 
 /**

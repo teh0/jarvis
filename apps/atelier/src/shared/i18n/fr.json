@@ -860,13 +860,8 @@
     "allDone_one": "La tâche est faite",
     "allDone_other": "Les {{count}} tâches sont faites",
     "tasks": "Tâches",
-    "state": {
-      "todo": "À faire",
-      "done": "Faite"
-    },
     "blockedBy": "Après : {{tasks}}",
     "builder": "Pour l'implémenteur",
-    "detail": "Détail",
     "commit": "Commit",
     "writing": "Le plan s’écrit…",
     "fullPlan": "Le détail du plan",

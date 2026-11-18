@@ -842,9 +842,11 @@ ne glisse ni ne saute.
 - **Les livraisons** : les tickets avec leurs PR et leur CI en liens texte ; chaque partie du projet en groupe,
   une ligne par étape (signe et mot d'état dans une seule teinte, la dernière preuve et ses liens) ; l'historique
   des envois ligne par ligne.
-- **Le plan** (`mission/plan.tsx`) : une liste numérotée — numéro en mono pâle, ✓ vert pour une tâche faite en gris,
-  le point bleu pour la tâche en cours en encre forte sur la surface levée, ses cases en ✓ et · —, une ligne mono
-  en tête (« 1 tâche sur 4 faite »), le choix Tâches / Texte. **La note**, comme le 22 : 20 px de côté, « Brief » en
+- **Le plan** (`mission/plan.tsx`) : **la timeline d'étapes** (« La timeline d'étapes ») — une tâche par étape du rail,
+  ses pas dessous (le commit en dernier, son hash une fois fait), « Tâche 2 sur 4 » et `4/13` en tête ; une tâche ouverte
+  dit d'abord ce qu'on verra, ce qu'elle attend, ses fichiers, « Pour l'implémenteur » replié ; le pas en cours sur sa
+  carte avec son détail, un pas cliqué montre le sien ; un clic sur l'atterrissage d'une tâche l'ouvre, la montre et
+  l'éclaire une fois ; puis le choix Tâches / Texte. **La note**, comme le 22 : 20 px de côté, « Brief » en
   étiquette mono grise puis sa prose ; sous un filet, « En route » en étiquette mono avec son compte, puis ses
   lignes — le type et l'heure en mono gris, les mots en `text-reading` —, 12 px entre deux.
 - **La fiche d'un ticket** (`TicketSheet`, la fenêtre d'un ticket aussi), allégée (Theo, 2026-10-26 : « il y a
