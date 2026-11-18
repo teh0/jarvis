@@ -64,7 +64,7 @@ export function RunEnd({
           {shown.map((f) => {
             const Icon = fileKindIcon(f.file)
             return (
-              <Pressable key={f.path} onClick={onOpen && (() => onOpen(f))} disabled={!onOpen} className="group/file -mx-1.5 flex h-7 min-w-0 shrink-0 items-center gap-2.5 rounded-sm px-1.5 text-left hover:bg-hover disabled:hover:bg-transparent">
+              <Pressable key={f.path} onClick={onOpen && (() => onOpen(f))} disabled={!onOpen} className="group/file chat-glide -mx-1.5 flex h-7 min-w-0 shrink-0 items-center gap-2.5 rounded-sm px-1.5 text-left hover:bg-hover disabled:hover:bg-transparent">
                 <Icon className="size-4 shrink-0 text-subtle" aria-hidden />
                 <span className="min-w-0 truncate text-default" title={f.path}>{f.file.slice(common.length)}</span>
                 <span className="ml-auto shrink-0 pl-3 tabular-nums">

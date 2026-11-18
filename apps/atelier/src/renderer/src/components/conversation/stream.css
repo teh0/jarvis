@@ -3,3 +3,16 @@
    the height it last had so the scroll doesn't jump. The clip margin lets a message's floating actions, above its
    first line, still show. */
 .stream-group { content-visibility: auto; contain-intrinsic-size: auto 120px; overflow-clip-margin: 24px; }
+/* A card of the thread lit under the pointer (lit.ts): the scenes' light and rim (ui/scene.css, `CardLight`) laid flat —
+   no tilt, no lift in a dense column —, its rule a step brighter. Nothing at rest; no light under reduced motion. */
+.chat-lit { position: relative; overflow: hidden; transition: border-color 0.2s, background-color 0.2s; }
+.chat-lit:is(:hover, :focus-visible) { border-color: var(--border-normal); }
+.chat-lit:is(:hover, :focus-visible) :is(.scene-glow, .scene-rim) { opacity: 1; }
+/* A row of a card's list (a turn's files): its ground comes softly, its words lean a little towards the pointer, as
+   the overview's rows — the words alone, so the ground stays inside the card. */
+.chat-glide { transition: background-color 0.2s; }
+.chat-glide > * { transition: transform 0.26s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.chat-glide:hover:not(:disabled) > * { transform: translateX(3px); }
+@media (prefers-reduced-motion: reduce) {
+  .chat-glide:hover:not(:disabled) > * { transform: none; }
+}

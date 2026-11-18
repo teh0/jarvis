@@ -6,7 +6,7 @@ import type { Ask } from '../../../../shared/entities'
 import type { ChatState } from '../../../../shared/chat'
 import QuestionCard from '@/components/question/card'
 import { COLUMN, type FeedMark, INDENT, type Ctx, useLinks } from '@/components/conversation/blocks'
-import { TypingLine } from '@/components/conversation/agents'
+import { WorkingLine } from '@/components/conversation/working'
 import { Stream } from '@/components/conversation/stream'
 import { BackToPresent } from '@/components/conversation/older'
 import { Composer, Wizz } from '@/components/conversation/composer'
@@ -76,7 +76,7 @@ export function ConversationPreview({
         </div>
       </div>
       {unseen && <BackToPresent fresh onClick={() => scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: 'smooth' })} />}
-      <TypingLine s={s} hidden={!!ask} />
+      <WorkingLine s={s} cwd={cwd} hidden={!!ask} />
       <Waiting s={s} />
       <Composer
         draftKey="preview:"

@@ -1,0 +1,52 @@
+/* What I am doing, above the box (working.tsx), in a setup line's vocabulary (setup/setupLive.css): the picture of the
+   work in its small stage, the sentence that shimmers, the action under it. It rises in as I start; the sentence and the
+   action rise again in place when they change. Transforms and opacity only; nothing moves under reduced motion. */
+@keyframes working-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes working-swap { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+
+.working-line { animation: working-in 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.working-swap { animation: working-swap 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.working-art {
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: 40px; height: 28px; overflow: hidden;
+  border-radius: var(--radius-control); border: 1px solid var(--border-subtle);
+  background: radial-gradient(90% 80% at 50% 0%, color-mix(in oklab, var(--text-strong) 5%, transparent), transparent 70%), var(--bg-base-lower);
+  animation: working-swap 0.22s ease-out backwards;
+}
+/* A face (mine thinking, an agent's at work) stands on its own. */
+.working-art[data-face] { border-color: transparent; background: none; }
+
+/* The pictures' inks: the paper, its lines, the glass; one touch of accent (the band read, the caret). */
+.wa-paper { fill: var(--bg-base-lowest); stroke: var(--border-normal); stroke-width: 0.8; }
+.wa-well { fill: var(--bg-base-lowest); stroke: var(--border-normal); stroke-width: 0.8; }
+.wa-line { fill: var(--text-strong); opacity: 0.28; }
+.wa-strong { opacity: 0.6; }
+.wa-band { fill: color-mix(in oklab, var(--accent) 22%, transparent); stroke: color-mix(in oklab, var(--accent) 55%, transparent); stroke-width: 0.5; }
+.wa-glass { fill: color-mix(in oklab, var(--bg-base-lowest) 70%, transparent); stroke: var(--text-strong); stroke-opacity: 0.7; stroke-width: 1.2; }
+.wa-handle, .wa-meridian, .wa-prompt { fill: none; stroke: var(--text-strong); stroke-opacity: 0.7; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
+.wa-caret { fill: var(--accent); }
+
+/* Read: the band goes down the sheet a line at a time. */
+.wa-band { animation: wa-read 3s steps(5, end) infinite; }
+@keyframes wa-read { to { transform: translateY(18px); } }
+/* Search: the lens passes over the lines, back and forth. */
+.wa-lens { animation: wa-pass 1.8s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate; }
+@keyframes wa-pass { to { transform: translateX(16px); } }
+/* Edit: the last line written from its left, the caret ahead of it; a pause, then again. */
+.wa-typing { transform-box: fill-box; transform-origin: 0 50%; animation: wa-type 2.2s linear infinite; }
+.wa-caret { animation: wa-caret 2.2s linear infinite; }
+@keyframes wa-type { 0% { transform: scaleX(0); } 70%, 100% { transform: none; } }
+@keyframes wa-caret { 0% { transform: none; } 70%, 100% { transform: translateX(22px); } }
+/* A command: its lines go up the terminal, without end. */
+.wa-scroll { animation: wa-scroll 2.6s linear infinite; }
+@keyframes wa-scroll { to { transform: translateY(-20px); } }
+/* The web: the globe turns. */
+.wa-meridian { transform-box: fill-box; transform-origin: center; animation: wa-turn 2.4s linear infinite; }
+@keyframes wa-turn { 0% { transform: scaleX(1); } 50% { transform: scaleX(-1); } 100% { transform: scaleX(1); } }
+/* Writing: my lines one after the other, then again. */
+.wa-write { transform-box: fill-box; transform-origin: 0 50%; animation: wa-write 2.4s cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--k) * 0.35s) infinite backwards; }
+@keyframes wa-write { 0% { transform: scaleX(0); } 30%, 100% { transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .working-line, .working-swap, .working-art, .wa-band, .wa-lens, .wa-typing, .wa-scroll, .wa-meridian, .wa-write { animation: none; }
+  .wa-caret { animation: none; transform: translateX(22px); }
+}

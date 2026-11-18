@@ -3,6 +3,7 @@ import { t } from '../../../../shared/i18n'
 import { isJarvis, type ToolCall } from '../../../../shared/chat'
 import { Commit, Globe, GitPullRequest, Ticket } from '@/components/ui/icons'
 import { Card } from '@/components/ui/card'
+import { CardLight } from '@/components/ui/scene'
 
 /**
  * Result cards (GLOSSARY.md, 'Result card'), as Discord's embeds: what a turn produced, set apart from the
@@ -99,7 +100,9 @@ export function Embed({
     </span>
   )
   return (
-    <Card tone="top" href={href} onClick={onClick} className={cn('group/embed flex w-fit max-w-[min(520px,100%)] min-w-65 flex-col gap-2 p-3 text-left', className)}>
+    <Card tone="top" href={href} onClick={onClick} className={cn('group/embed flex w-fit max-w-[min(520px,100%)] min-w-65 flex-col gap-2 p-3 text-left', (onClick || href) && 'chat-lit', className)}>
+      {/* One that opens something lights up under the pointer, as the scenes' cards (lit.ts). */}
+      {(onClick || href) && <CardLight />}
       {head}
       {children}
     </Card>

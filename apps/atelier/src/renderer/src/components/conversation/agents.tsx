@@ -3,13 +3,14 @@ import { useEffect, useState } from 'react'
 import { cn } from 'cn'
 import { ChevronRight } from '@/components/ui/icons'
 import { categoryOf, chatOf, type Category, type ChatItem, type ChatState } from '../../../../shared/chat'
-import { capitalize, formatDuration } from '../../../../shared/format'
+import { formatDuration } from '../../../../shared/format'
 import { useNow } from '@/lib/useNow'
 import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'
+import { CardLight } from '@/components/ui/scene'
 import { navigation } from '@/lib/navigation'
-import { AuthorAvatar, authorColor, roleName, roleOf, roleThe, type Author } from '@/components/conversation/members'
+import { AuthorAvatar, authorColor, roleName, roleOf, type Author } from '@/components/conversation/members'
 import { verbOf, doingOf } from '@/components/conversation/tools'
 import type { Ctx } from '@/components/conversation/blocks'
 import { agentState, agentWorking } from '@/components/conversation/agentModel'
@@ -115,12 +116,14 @@ export function AgentLine({ item, ctx }: { item: Extract<ChatItem, { kind: 'agen
   return (
     <div className="flex w-full max-w-thread min-w-0 items-center">
       {/* One line of activity, as Linear's (Theo, 2026-11-04: « énormément de blocs qui s'enchaînent »): no card —
-          its tile, who, its task, then what it does or says in grey; how long and the way to its thread at the right. */}
+          its tile, who, its task, then what it does or says in grey; how long and the way to its thread at the right; lit
+          under the pointer as the thread's cards (lit.ts). */}
       <Pressable
         onClick={() => openAgentThread(ctx, item)}
         title={t('conversation.openThread')}
-        className="group/agent -mx-2 flex h-8 min-w-0 flex-1 items-center gap-2 rounded-control px-2 text-left text-sm transition-colors duration-120 hover:bg-hover"
+        className="group/agent chat-lit -mx-2 flex h-8 min-w-0 flex-1 items-center gap-2 rounded-control px-2 text-left text-sm hover:bg-hover"
       >
+        <CardLight />
         <AuthorAvatar author={author} size={18} working={running} />
         <span className="shrink-0 font-medium" style={{ color: authorColor(author) }}>
           {roleName(role)}
@@ -146,30 +149,6 @@ export function AgentLine({ item, ctx }: { item: Extract<ChatItem, { kind: 'agen
         <Button variant="quiet" size="inline" type="button" onClick={() => void window.atelier.chat.stopTask(ctx.chatKey, item.taskId ?? '')} className="ml-1 rounded-control px-2 py-1 text-xs font-normal">
           {t('conversation.agent.stop')}
         </Button>
-      )}
-    </div>
-  )
-}
-
-/**
- * Who works right now, just above the box as Discord's '… is typing' (GLOSSARY.md): 'The Researcher and the
- * Reviewer are working…' while subagents do, 'Jarvis is writing…' while I do alone — always after the same three
- * dots (Theo, 2026-10-28: one way to say it, the dots); an empty strip otherwise, so the box never moves.
- */
-export function TypingLine({ s, hidden = false }: { s: ChatState; hidden?: boolean }): React.JSX.Element {
-  const roles = [...new Set([...s.agents.values()].filter(agentWorking).map((a) => roleOf(a.call.input.subagent_type)))]
-  const names = roles.map(roleThe)
-  const joined = names.length > 1 ? `${names.slice(0, -1).join(', ')}${t('conversation.typing.and')}${names.at(-1)}` : (names[0] ?? '')
-  const text = hidden ? '' : names.length > 0 ? capitalize(t(names.length > 1 ? 'conversation.typing.many' : 'conversation.typing.one', { names: joined })) : s.busy ? t('conversation.typing.jarvis') : ''
-  return (
-    <div className="flex h-6 shrink-0 items-center gap-1.5 px-5 text-xs text-default" role="status">
-      {text && (
-        <>
-          <TypingDots />
-          <span className="min-w-0 truncate">
-            <span className="font-medium">{text}</span>…
-          </span>
-        </>
       )}
     </div>
   )
