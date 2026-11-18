@@ -21,6 +21,7 @@ import { Shortcut } from '@/components/ui/kbd'
 import { ArrowLeft, ArrowRight } from '@/components/ui/icons'
 import { canStep, NO_HISTORY, step, stepOfKey, visit, type PaneHistory } from './paneHistory'
 import { useShown } from '@/lib/shown'
+import { focusMissionComposer } from './dashboard'
 
 /** What the page's right panel holds: one of the mission's views. */
 type Pane = { kind: 'view'; view: PaneView }
@@ -141,6 +142,8 @@ export function MissionPage({ mission: m, projectName, asking, diff, ctx, events
         cwd={ctx.cwd}
         onFolder={() => open({ kind: 'view', view: 'files' }, 'changes')}
         onFiles={() => open({ kind: 'view', view: 'files' }, 'files')}
+        onTicket={(id) => openTicket(id)}
+        onAnswer={focusMissionComposer}
         right={
           <>
             <PaneTabs
