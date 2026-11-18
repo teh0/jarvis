@@ -118,27 +118,86 @@ export function lookedUp(json) {
   return r ? { bundleId: String(r.bundleId), name: String(r.trackName ?? r.bundleId) } : null
 }
 
+/* What WDA's source leaves out: attributes it fetches from the app one element at a time (a round trip each, many on a
+   web view). `visible` stays: the list keeps what's shown, not what lies behind a popup. */
+const SOURCE_SKIPS = 'accessible,nativeAccessibilityElement,focused,enabled,traits,nativeFrame,frame,placeholderValue,minValue,maxValue'
+
+/**
+ * Why a call to WDA failed, as an Error with a `kind`: `timeout` (no whole answer in time), `unreachable` (nothing
+ * listens, or the line dropped), `unreadable` (an answer that isn't WDA's JSON, or a picture that isn't one), `wda`
+ * (WDA said no, with its words).
+ */
+export function wdaError(kind, message, extra = {}) {
+  return Object.assign(new Error(message), { kind, ...extra })
+}
+
+/** A fetch that failed, named: the timeout, or the network's own code (`fetch failed` alone says nothing). */
+function failure(e, path, ms, reading) {
+  if (e?.name === 'TimeoutError' || e?.name === 'AbortError')
+    return wdaError('timeout', `${path}: ${reading ? 'its answer stopped coming' : 'no answer'} within ${Math.round(ms / 1000)} s`)
+  // fetch says a network failure with a TypeError (« fetch failed », « terminated »); anything else is no network's.
+  if (!(e instanceof TypeError)) return e
+  const why = [e?.cause?.code, e?.cause?.message, e?.code, e?.message].filter(Boolean).join(' ')
+  return wdaError('unreachable', `${path}: the driver can't be reached (${why.slice(0, 160) || 'no connection'})`)
+}
+
+/** A picture's bytes, checked: a PNG or a JPEG, whole enough to be one. */
+export function pictureOf(value) {
+  if (typeof value !== 'string' || !value) throw wdaError('unreadable', '/screenshot came back without a picture')
+  const b = Buffer.from(value, 'base64')
+  const png = b.length > 64 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47
+  const jpeg = b.length > 64 && b[0] === 0xff && b[1] === 0xd8
+  if (!png && !jpeg) throw wdaError('unreadable', `/screenshot came back with ${b.length} bytes that aren't a picture`)
+  return b
+}
+
+/* One call at a time per WDA, in this process: WDA answers on its main thread, one request after the other, so calls sent
+   together only wait there — and a call given up on here still runs there, ahead of the next. */
+const lines = new Map()
+function inTurn(url, job) {
+  const next = (lines.get(url) ?? Promise.resolve()).then(job)
+  lines.set(url, next.catch(() => undefined))
+  return next
+}
+
 /**
  * A thin client of WDA's HTTP API at `url` (`http://192.168.1.20:8100`). WDA keeps one session at a time: the client
- * takes the one running (the panel's or another session's) before making its own.
+ * takes the one running (the panel's or another session's) before making its own. Every answer is checked: a call
+ * either gives what it promises or throws a `wdaError`.
  */
-export function wdaClient(url, timeout = 30000) {
-  const call = async (method, path, body) => {
-    const r = await fetch(`${url}${path}`, {
-      method,
-      headers: body ? { 'Content-Type': 'application/json' } : undefined,
-      body: body ? JSON.stringify(body) : undefined,
-      signal: AbortSignal.timeout(timeout),
+export function wdaClient(url, timeout = 15000) {
+  const call = (method, path, body, ms = timeout) =>
+    inTurn(url, async () => {
+      let r
+      try {
+        r = await fetch(`${url}${path}`, {
+          method,
+          headers: body ? { 'Content-Type': 'application/json' } : undefined,
+          body: body ? JSON.stringify(body) : undefined,
+          signal: AbortSignal.timeout(Math.round(ms)),
+        })
+      } catch (e) {
+        throw failure(e, path.split('?')[0], ms, false)
+      }
+      let raw
+      try {
+        raw = await r.text()
+      } catch (e) {
+        throw failure(e, path.split('?')[0], ms, true)
+      }
+      let json = null
+      try {
+        json = raw ? JSON.parse(raw) : null
+      } catch {
+        /* not JSON: said below */
+      }
+      if (!r.ok || json?.value?.error) {
+        const message = String(json?.value?.message ?? json?.value?.error ?? `HTTP ${r.status}`).split('\n')[0].slice(0, 300)
+        throw wdaError('wda', `${path.split('?')[0]}: ${message}`, { status: r.status, code: json?.value?.error ?? '' })
+      }
+      if (!json || typeof json !== 'object') throw wdaError('unreadable', `${path.split('?')[0]}: an answer that isn't the driver's (${raw.length} bytes)`)
+      return json
     })
-    const json = await r.json().catch(() => ({}))
-    if (!r.ok || json?.value?.error) {
-      const e = new Error(String(json?.value?.message ?? json?.value?.error ?? `HTTP ${r.status}`).split('\n')[0].slice(0, 300))
-      e.status = r.status
-      e.code = json?.value?.error ?? ''
-      throw e
-    }
-    return json
-  }
   let sid = ''
   const session = async () => {
     if (sid) return sid
@@ -152,20 +211,30 @@ export function wdaClient(url, timeout = 30000) {
     try {
       return await call(method, `/session/${await session()}${path}`, body)
     } catch (e) {
-      if (e.status !== 404 && !/session/i.test(String(e.code))) throw e
+      if (e.kind !== 'wda' || (e.status !== 404 && !/session/i.test(String(e.code)))) throw e
       sid = ''
       return call(method, `/session/${await session()}${path}`, body)
     }
   }
+  /* WDA's « no » (no alert, say) is an empty answer; a driver gone is still an error. */
+  const orNone = (none) => (e) => {
+    if (e?.kind === 'wda') return none
+    throw e
+  }
   const pointer = (moves) => inSession('POST', '/actions', { actions: [{ type: 'pointer', id: 'finger1', parameters: { pointerType: 'touch' }, actions: moves }] })
   return {
-    ready: async () => (await call('GET', '/status').catch(() => null))?.value?.ready === true,
+    ready: async (ms = timeout) => (await call('GET', '/status', undefined, ms).catch(() => null))?.value?.ready === true,
     screen: async () => (await call('GET', '/wda/screen')).value,
-    screenshot: async () => Buffer.from((await call('GET', '/screenshot')).value, 'base64'),
-    source: async () => (await call('GET', '/source?format=json')).value,
-    activeApp: async () => (await call('GET', '/wda/activeAppInfo')).value ?? {},
-    alertText: async () => (await call('GET', '/alert/text').catch(() => null))?.value ?? '',
-    alertButtons: async () => (await inSession('GET', '/wda/alert/buttons').catch(() => null))?.value ?? [],
+    // WDA gives itself 20 s to take one, then encodes and sends a PNG of a few MB: 30 s by default.
+    screenshot: async () => pictureOf((await call('GET', '/screenshot', undefined, timeout * 2)).value),
+    source: async () => {
+      const tree = (await call('GET', `/source?format=json&excluded_attributes=${SOURCE_SKIPS}`, undefined, (timeout * 5) / 3)).value
+      if (!tree || typeof tree !== 'object') throw wdaError('unreadable', '/source came back without a tree')
+      return tree
+    },
+    activeApp: async () => (await call('GET', '/wda/activeAppInfo').catch(orNone(null)))?.value ?? {},
+    alertText: async () => (await call('GET', '/alert/text').catch(orNone(null)))?.value ?? '',
+    alertButtons: async () => (await inSession('GET', '/wda/alert/buttons').catch(orNone(null)))?.value ?? [],
     alert: (action, name) => call('POST', `/alert/${action}`, name ? { name } : {}),
     tap: (x, y) => pointer([{ type: 'pointerMove', duration: 0, x, y }, { type: 'pointerDown', button: 0 }, { type: 'pause', duration: 80 }, { type: 'pointerUp', button: 0 }]),
     swipe: (from, to, ms = 400) =>

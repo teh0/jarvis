@@ -35,10 +35,13 @@ export const PHONE_TOOLS = [
   {
     name: 'phone_screen',
     description:
-      'What the iPhone shows now: a screenshot at point scale (a pixel of it is a point to tap) and its elements, each with a ref and its centre. Call it after each action before deciding the next.',
+      'What the iPhone shows now: a screenshot at point scale (a pixel of it is a point to tap) and its elements, each with a ref and its centre. Call it after each action before deciding the next. When one half fails, the other still comes, saying why.',
     inputSchema: {
       type: 'object',
-      properties: { save: { type: 'string', description: 'optional: an absolute .png path where the full-resolution screenshot is kept' } },
+      properties: {
+        save: { type: 'string', description: 'optional: an absolute .png path where the full-resolution screenshot is kept' },
+        elements: { type: 'boolean', description: 'optional, false: the picture alone, faster (no refs to tap until the next full phone_screen)' },
+      },
       additionalProperties: false,
     },
   },
@@ -109,14 +112,22 @@ const WHY_NOT_STARTED = {
   timeout: "The driver didn't start within three minutes: ask the user to unlock the iPhone and keep it awake, then call phone_start again.",
 }
 
-/** The phone tools of one session: `request` asks Jarvis's main process and waits for its answer. */
-export function phoneTools({ setting, request }) {
+/**
+ * The phone tools of one session: `request` asks Jarvis's main process and waits for its answer. `timeout` is a plain
+ * call's to WDA; a screenshot gets twice as long, the tree five thirds.
+ */
+export function phoneTools({ setting, request, timeout = 15000 }) {
+  const probe = Math.min(8000, timeout)
   let last = { list: [], bundleId: '' }
   let size = null
+  let client = { url: '', w: null }
+  /* One client per address: its line of calls and its WDA session last between tools. */
   const wda = () => {
     try {
-      const w = JSON.parse(setting(WDA_SETTING) || 'null')
-      return w?.url ? wdaClient(w.url) : null
+      const url = JSON.parse(setting(WDA_SETTING) || 'null')?.url ?? ''
+      if (!url) return null
+      if (client.url !== url) client = { url, w: wdaClient(url, timeout) }
+      return client.w
     } catch {
       return null
     }
@@ -124,9 +135,11 @@ export function phoneTools({ setting, request }) {
   const pointsOf = async (w) => (size ??= (await w.screen()).screenSize)
 
   /** The screen as rules read it: its elements, the app in front, whether Apple's payment sheet is up. */
-  const read = async (w) => {
-    const [tree, app, alert] = await Promise.all([w.source(), w.activeApp().catch(() => ({})), w.alertText()])
-    const list = compactElements(tree, await pointsOf(w))
+  const read = async (w, withElements = true) => {
+    // One after the other: WDA answers one at a time anyway.
+    const list = withElements ? compactElements(await w.source(), await pointsOf(w)) : []
+    const app = await w.activeApp()
+    const alert = await w.alertText()
     const bundleId = app.bundleId ?? ''
     const texts = [...list.map((e) => e.label), alert]
     last = { list, bundleId }
@@ -169,19 +182,42 @@ export function phoneTools({ setting, request }) {
     async phone_screen(w, a) {
       const save = String(a.save ?? '').trim()
       if (save && (!isAbsolute(save) || !save.endsWith('.png'))) return text('`save` is an absolute path ending in .png.', true)
-      const [png, s] = await Promise.all([w.screenshot(), read(w)])
-      if (save) {
+      const withElements = a.elements !== false
+      // The picture, then the tree: if one fails, the other is still worth giving — unless the driver itself is gone.
+      let png = null
+      let s = null
+      const missed = []
+      try {
+        png = await w.screenshot()
+      } catch (e) {
+        // A screenshot that hangs holds WDA: if it doesn't answer its status now, it won't give the tree either.
+        if (e.kind === 'unreachable' || (e.kind === 'timeout' && !(await w.ready(probe)))) throw e
+        missed.push(`(screenshot unavailable: ${e.message})`)
+      }
+      try {
+        s = await read(w, withElements)
+      } catch (e) {
+        if (e.kind === 'unreachable' || !png) throw e
+        last = { list: [], bundleId: '' }
+        missed.push(`(element list unavailable: ${e.message} — tap by x and y read on the picture, or call phone_screen again)`)
+      }
+      if (save && png) {
         mkdirSync(dirname(save), { recursive: true })
         writeFileSync(save, png)
       }
+      const picture = png ? shrink(png, await pointsOf(w)) : null
       const head = [
-        `App in front: ${s.bundleId || 'unknown'}.`,
-        s.sheet ? SHEET : '',
-        s.alert ? `A system popup is up: « ${s.alert.replace(/\s+/g, ' ').slice(0, 200)} »${await w.alertButtons().then((b) => (b.length ? ` — buttons: ${b.map((x) => `« ${x} »`).join(', ')}` : '')).catch(() => '')}. phone_alert answers it.` : '',
-        s.paywall ? 'This screen is a paywall: only what leaves it (close, not now, skip) can be tapped.' : '',
-        save ? `Full-resolution screenshot kept at ${save}.` : '',
+        s ? `App in front: ${s.bundleId || 'unknown'}.` : '',
+        ...missed,
+        picture?.blank ? `The picture is one flat colour: the screen may still be drawing, or iOS didn't paint it for the driver${s?.list.length ? ' — the elements below are what is on screen' : ''}; call phone_screen again in a moment.` : '',
+        s?.sheet ? SHEET : '',
+        s?.alert ? `A system popup is up: « ${s.alert.replace(/\s+/g, ' ').slice(0, 200)} »${await w.alertButtons().then((b) => (b.length ? ` — buttons: ${b.map((x) => `« ${x} »`).join(', ')}` : '')).catch(() => '')}. phone_alert answers it.` : '',
+        s?.paywall ? 'This screen is a paywall: only what leaves it (close, not now, skip) can be tapped.' : '',
+        save ? (png ? `Full-resolution screenshot kept at ${save}.` : `Nothing kept at ${save}: no picture.`) : '',
       ].filter(Boolean)
-      return { content: [{ type: 'image', data: smaller(png, await pointsOf(w)), mimeType: 'image/jpeg' }, { type: 'text', text: `${head.join('\n')}\n\n${formatElements(s.list) || '(no element listed)'}` }], isError: false }
+      const list = !s ? '' : withElements ? formatElements(s.list) || '(no element listed)' : '(elements not read: call phone_screen without `elements: false` to get refs)'
+      const body = { type: 'text', text: `${head.join('\n')}${list ? `\n\n${list}` : ''}` }
+      return { content: picture ? [{ type: 'image', data: picture.jpeg, mimeType: 'image/jpeg' }, body] : [body], isError: false }
     },
 
     async phone_tap(w, a) {
@@ -254,28 +290,81 @@ export function phoneTools({ setting, request }) {
     },
   }
 
+  /* Calls that only look, or land the phone where it would be anyway: safe to make again once the driver is back. */
+  const AGAIN = new Set(['phone_screen', 'phone_open', 'phone_home'])
+  /** Whether the driver is gone, after a call failed: nothing listens, or it doesn't even answer its status. */
+  const gone = async (w, e) => (e?.kind === 'unreachable' || e?.kind === 'timeout') && !(await w.ready(probe))
+
   return async (name, a) => {
     const handler = handlers[name]
     if (name === 'phone_start' || name === 'phone_stop') return handler(null, a)
     const w = wda()
-    if (!w || !(await w.ready())) return text("The iPhone isn't started: call phone_start first.", true)
+    if (!w) return text("The iPhone isn't started: call phone_start first.", true)
     try {
       return await handler(w, a)
     } catch (e) {
-      return text(`The iPhone didn't do it: ${e.message}`, true)
+      if (!(await gone(w, e))) return text(`The iPhone didn't do it: ${e.message}`, true)
+      // The driver quit or hung (a heavy screen, the Wi-Fi): Jarvis starts it again, once, and the call is made again.
+      const back = await request('phone')
+      if (!back?.ok)
+        return text(`The iPhone's driver stopped answering (${e.message}), and starting it again failed: ${back ? WHY_NOT_STARTED[back.reason] ?? back.reason : "Jarvis didn't answer"}`, true)
+      size = null
+      last = { list: [], bundleId: '' }
+      const note = `The iPhone's driver had stopped answering (${e.message}); Jarvis started it again.`
+      if (!AGAIN.has(name)) return text(`${note} Your ${name} may not have happened: call phone_screen to see where the phone is.`, true)
+      try {
+        const r = await handler(wda() ?? w, a)
+        const t = r.content.find((c) => c.type === 'text')
+        if (t) t.text = `${note}\n${t.text}`
+        return r
+      } catch (again) {
+        return text(`${note} Then it failed again: ${again.message}. Ask the user to keep the iPhone unlocked, awake and on the Mac's Wi-Fi; if this screen keeps stopping the driver, go on without it (phone_home, or the next app).`, true)
+      }
     }
   }
 }
 
-/** The screenshot at point scale, as a JPEG: light for the conversation, a pixel per point to tap. */
-function smaller(png, size) {
+/**
+ * The screenshot at point scale, as a JPEG: light for the conversation, a pixel per point to tap. And whether it is
+ * blank: one flat colour, read on a thumbnail of it.
+ */
+function shrink(png, size) {
   const dir = mkdtempSync(join(tmpdir(), 'jarvis-phone-'))
   try {
     writeFileSync(join(dir, 'in.png'), png)
     execFileSync('sips', ['-s', 'format', 'jpeg', '-s', 'formatOptions', '70', '-z', String(Math.round(size.height)), String(Math.round(size.width)), join(dir, 'in.png'), '--out', join(dir, 'out.jpg')], { stdio: 'ignore' })
-    return readFileSync(join(dir, 'out.jpg')).toString('base64')
+    let blank = false
+    try {
+      execFileSync('sips', ['-s', 'format', 'bmp', '-z', '32', '16', join(dir, 'in.png'), '--out', join(dir, 'thumb.bmp')], { stdio: 'ignore' })
+      blank = flat(readFileSync(join(dir, 'thumb.bmp')))
+    } catch {
+      /* no thumbnail: not said blank */
+    }
+    return { jpeg: readFileSync(join(dir, 'out.jpg')).toString('base64'), blank }
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
 }
 
+/** Whether a 24- or 32-bit BMP is one colour, give or take a few levels on each channel. */
+export function flat(bmp) {
+  if (bmp.length < 54 || bmp.toString('latin1', 0, 2) !== 'BM') return false
+  const offset = bmp.readUInt32LE(10)
+  const width = bmp.readInt32LE(18)
+  const height = Math.abs(bmp.readInt32LE(22))
+  const bytes = bmp.readUInt16LE(28) / 8
+  if (bytes < 3 || width <= 0 || height <= 0) return false
+  const stride = Math.ceil((width * bytes) / 4) * 4
+  const min = [255, 255, 255]
+  const max = [0, 0, 0]
+  for (let y = 0; y < height; y += 1)
+    for (let x = 0; x < width; x += 1) {
+      const at = offset + y * stride + x * bytes
+      if (at + 2 >= bmp.length) return false
+      for (let c = 0; c < 3; c += 1) {
+        min[c] = Math.min(min[c], bmp[at + c])
+        max[c] = Math.max(max[c], bmp[at + c])
+      }
+    }
+  return max.every((m, c) => m - min[c] <= 6)
+}

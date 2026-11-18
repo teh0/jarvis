@@ -37,7 +37,7 @@ export declare function lookedUp(json: unknown): { bundleId: string; name: strin
 
 type Point = { x: number; y: number }
 export type WdaClient = {
-  ready(): Promise<boolean>
+  ready(ms?: number): Promise<boolean>
   screen(): Promise<{ screenSize: { width: number; height: number }; scale: number }>
   screenshot(): Promise<Buffer>
   source(): Promise<SourceNode>
@@ -54,4 +54,8 @@ export type WdaClient = {
   openUrl(url: string): Promise<unknown>
   settings(s: Record<string, unknown>): Promise<unknown>
 }
+export type WdaErrorKind = 'timeout' | 'unreachable' | 'unreadable' | 'wda'
+export type WdaError = Error & { kind: WdaErrorKind; status?: number; code?: string }
+export declare function wdaError(kind: WdaErrorKind, message: string, extra?: Record<string, unknown>): WdaError
+export declare function pictureOf(value: unknown): Buffer
 export declare function wdaClient(url: string, timeout?: number): WdaClient
