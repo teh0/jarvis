@@ -172,6 +172,7 @@ import { deletable, type WorktreeUse } from '../shared/worktrees.js'
 import { startKeptDelivery } from './keptAnswers.js'
 import * as mcp from './mcp.js'
 import * as repo from './repo.js'
+import { mainSync, updateMain } from './mainSync.js'
 import * as transcript from './transcript.js'
 import { sentinelTick, SILENT_MS, type SentinelMemory } from './sentinel.js'
 import { agentLastSeen } from './handBack.js'
@@ -1246,6 +1247,15 @@ app.whenReady().then(() => {
       ? repo.applyBranch(setupDirOf(project), project, SETUP_BRANCH, tr('main.setupPrTitle'), sketchOf(projectSketch(project)).apply.base, stepsTo(e.sender, project))
       : { ok: false, reason: tr('main.unknownProject'), url: '' },
   )
+
+  /**
+   * A project's default branch against its remote, and bringing it up to date on the person's click (main/mainSync.ts;
+   * Theo, 2026-11-18: the setup's PR merged on GitHub, his `main` behind, Jarvis still said « à appliquer »). Its
+   * setup's branch says whether the PR is merged; the base, the one the setup declared, else the remote's.
+   */
+  const syncOpts = (project: string): { base?: string; setupBranch: string } => ({ base: sketchOf(projectSketch(project)).apply.base || undefined, setupBranch: SETUP_BRANCH })
+  ipcMain.handle('main:sync', (_e, project: string, force = false) => mainSync(project, { ...syncOpts(project), force }))
+  ipcMain.handle('main:update', (_e, project: string) => updateMain(project, syncOpts(project)))
 
   /**
    * One discussion by its own session, whatever is on screen (Theo, 2026-10-23: the desktop, a window per mission):

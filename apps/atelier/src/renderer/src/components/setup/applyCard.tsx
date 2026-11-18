@@ -1,41 +1,67 @@
-// The end page's card: putting what the setup wrote where it belongs — a new GitHub repository, a pull request, or the
-// Mac — and each step of it, live.
+// The end page's hero: bringing what the setup wrote into the project's main — its pull request opened, merged, main
+// brought up to date on the Mac; or, a project with no remote, a new GitHub repository (or the Mac) — each step live.
 import { useState } from 'react'
 import { cn } from 'cn'
-import { repoNameProblem, type ApplyRow } from '../../../../shared/applySteps'
+import { repoNameProblem } from '../../../../shared/applySteps'
 import { SETUP_BRANCH } from '../../../../shared/discussion'
+import type { MainSync } from '../../../../shared/mainSync'
 import { t } from '../../../../shared/i18n'
 import { Avatar, githubPicture } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
-import { ChevronRight, ExternalLink, GitPullRequest, LogoGithub, TriangleAlert } from '@/components/ui/icons'
+import { ChevronRight, ExternalLink, GitBranch, GitPullRequest, LogoGithub, TriangleAlert } from '@/components/ui/icons'
 import { Input } from '@/components/ui/input'
 import { Kbd } from '@/components/ui/kbd'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { StateDot } from '@/components/ui/state-dot'
+import { CardLight, useCardLight } from '@/components/ui/scene'
 import type { Apply } from '@/components/setup/useApply'
 import { ArrivalTick, StepSpinner } from '@/components/setup/arrivalMarks'
+import { ApplyStatus, ApplyTrail, trailOf, type HeroStage } from '@/components/setup/applyTrail'
+import type { Updated } from '@/lib/mainSync'
 
-/** The card's head: the service's mark, what the card does. */
-function CardHead({ icon, title, children }: { icon: React.ReactNode; title: string; children?: React.ReactNode }): React.JSX.Element {
+/** What the hero reads besides the apply: the project's main against its remote, and « Mettre à jour main ». */
+export type Landing = { sync: MainSync | null; update: { busy: boolean; last: Updated | null; run: () => Promise<Updated> } }
+
+/** Where the card stands (`HeroStage`): the PR merged first — whatever this page did —, then what this page did, then what the project has. */
+export function stageOf(a: Apply, { sync, update }: Landing): HeroStage {
+  const p = a.preview
+  if (!p) return 'reading'
+  if (p.remote && sync?.setup?.merged) return update.last?.ok || sync.behind === 0 ? 'updated' : 'merged'
+  if (a.phase === 'running' || a.phase === 'failed') return a.phase
+  if (a.phase === 'done') return a.way === 'pr' ? 'opened' : 'done'
+  if (p.remote && sync?.setup?.url) return 'opened'
+  if (p.dirty) return 'dirty'
+  return p.remote ? 'pr' : 'publish'
+}
+
+/** The hero's filled button, the gesture ↩ does anywhere on the page; none while it runs, nor when it can't. */
+export function primaryOf(a: Apply, stage: HeroStage, l: Landing): (() => void) | undefined {
+  const url = a.url || l.sync?.setup?.url || ''
+  if (stage === 'pr') return () => a.run('pr')
+  if (stage === 'failed') return () => a.run(a.way ?? 'local')
+  if (stage === 'opened' && url) return () => window.open(url, '_blank')
+  if (stage === 'merged' && !l.update.busy) return () => void l.update.run()
+  if (stage !== 'publish') return undefined
+  if (a.owners?.length === 0) return () => a.run('local')
+  return a.owner && !repoNameProblem(a.name) ? () => a.run('publish') : undefined
+}
+
+/** The filled button, large; its ↩ on a cap: ↩ anywhere on the page presses it. */
+function Primary({ label, icon, onClick, disabled = false }: { label: string; icon?: React.ReactNode; onClick?: () => void; disabled?: boolean }): React.JSX.Element {
   return (
-    <div className="flex items-center gap-2.5">
-      <span className="flex size-5 shrink-0 items-center justify-center text-strong">{icon}</span>
-      <h2 className="min-w-0 flex-1 truncate heading-md text-strong">{title}</h2>
-      {children}
-    </div>
+    <Button size="lg" className="arrival-press h-10 shrink-0 gap-2 pr-2.5 pl-4 text-md" disabled={disabled || !onClick} onClick={onClick}>
+      {label}
+      {icon}
+      <Kbd aria-hidden className="ml-1">↩</Kbd>
+    </Button>
   )
 }
 
-/**
- * The card's foot: « Détails » at the left — what a line leaves unsaid, folded, opening under the whole foot —, its
- * buttons at the right.
- */
-function CardFoot({ details, children }: { details: string; children: React.ReactNode }): React.JSX.Element {
+/** « Détails »: what a line leaves unsaid, folded, opening under the whole foot. */
+function Details({ text, children }: { text: string; children: React.ReactNode }): React.JSX.Element {
   return (
     <Collapsible className="flex flex-col">
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <CollapsibleTrigger asChild>
           <Button variant="quiet" size="xs" className="group -ml-2 text-faint">
             <ChevronRight className="transition-transform duration-120 group-data-[state=open]:rotate-90" />
@@ -46,19 +72,9 @@ function CardFoot({ details, children }: { details: string; children: React.Reac
         {children}
       </div>
       <CollapsibleContent>
-        <p className="max-w-[64ch] pt-3 text-sm text-muted">{details}</p>
+        <p className="max-w-[64ch] pt-3 text-sm text-muted">{text}</p>
       </CollapsibleContent>
     </Collapsible>
-  )
-}
-
-/** The filled button of the card, its ↩ on a cap: ↩ anywhere on the page presses it. */
-function Primary({ label, onClick, disabled = false }: { label: string; onClick: () => void; disabled?: boolean }): React.JSX.Element {
-  return (
-    <Button size="lg" className="arrival-press pr-2.5" disabled={disabled} onClick={onClick}>
-      {label}
-      <Kbd aria-hidden className="ml-1">↩</Kbd>
-    </Button>
   )
 }
 
@@ -87,14 +103,7 @@ function VisibilityToggle({ a }: { a: Apply }): React.JSX.Element {
   return (
     <span role="group" aria-label={t('setupEnd.github.visibility')} className="flex h-9 shrink-0 items-center gap-0.5 rounded-control border border-subtle bg-input p-0.5">
       {(['private', 'public'] as const).map((v) => (
-        <Button
-          key={v}
-          variant="ghost"
-          size="sm"
-          aria-pressed={a.visibility === v}
-          onClick={() => a.setVisibility(v)}
-          className={cn('h-7 px-3', a.visibility === v ? 'bg-surface-higher text-strong' : 'text-muted')}
-        >
+        <Button key={v} variant="ghost" size="sm" aria-pressed={a.visibility === v} onClick={() => a.setVisibility(v)} className={cn('h-7 px-3', a.visibility === v ? 'bg-surface-higher text-strong' : 'text-muted')}>
           {t(`setupEnd.github.${v}`)}
         </Button>
       ))}
@@ -102,76 +111,8 @@ function VisibilityToggle({ a }: { a: Apply }): React.JSX.Element {
   )
 }
 
-/** A step's words: at work, done, failed — and, to come, what it will be once done, paler. */
-const wordsOf = (a: Apply, row: ApplyRow): string => {
-  const key = a.way === 'pr' && row.id === 'push' ? 'pushBranch' : row.id
-  const state = row.state === 'todo' ? 'done' : row.state
-  return t(`setupEnd.step.${key}.${state}`, { base: a.preview?.base || 'main', repo: `${a.owner}/${a.name}`, branch: SETUP_BRANCH })
-}
-
-/** The steps under way, each as it stands: drawn tick, turning ring, the failure and why on the one that failed. */
-function StepRows({ a }: { a: Apply }): React.JSX.Element {
-  return (
-    <ol className="flex flex-col" aria-live="polite">
-      {a.rows.map((row) => (
-        <li key={row.id} className="flex flex-col py-1.5">
-          <span className="flex items-center gap-3 text-sm">
-            <span className="flex size-4 shrink-0 items-center justify-center">
-              {row.state === 'done' ? <ArrivalTick /> : row.state === 'running' ? <StepSpinner /> : row.state === 'failed' ? <TriangleAlert className="size-3.5 text-danger-text" /> : <StateDot state="todo" />}
-            </span>
-            <span className={cn('min-w-0 flex-1', row.state === 'todo' ? 'text-faint' : row.state === 'failed' ? 'text-danger-text' : row.state === 'running' ? 'text-strong' : 'text-default')}>{wordsOf(a, row)}</span>
-          </span>
-          {row.state === 'failed' && row.reason && <span className="ml-7 pt-1 font-mono text-xs break-words whitespace-pre-wrap text-muted">{row.reason}</span>}
-        </li>
-      ))}
-    </ol>
-  )
-}
-
-/** Once every step is done: where it is now, and the way to it. */
-function DoneLine({ a }: { a: Apply }): React.JSX.Element {
-  const way = a.way ?? 'local'
-  return (
-    <div className="flex min-h-9 items-center gap-3 border-t border-subtle pt-3 text-sm">
-      <ArrivalTick delay={120} className="size-4" />
-      <span className="flex min-w-0 flex-1 items-baseline gap-2">
-        <span className="shrink-0 font-medium text-strong">{t(`setupEnd.done.${way}`)}</span>
-        {a.url && <span className="min-w-0 truncate font-mono text-xs text-muted">{a.url.replace(/^https:\/\//, '')}</span>}
-      </span>
-      {a.url && (
-        <Button variant="secondary" size="sm" className="arrival-press" onClick={() => window.open(a.url, '_blank')}>
-          {way === 'pr' ? t('setupEnd.pr.open') : t('setupEnd.github.open')}
-          <ExternalLink />
-        </Button>
-      )}
-    </div>
-  )
-}
-
-/** Under the steps: what to do from where it stands — try again after a failure, or the result once done. */
-function ApplyProgress({ a }: { a: Apply }): React.JSX.Element {
-  return (
-    <div className="flex flex-col gap-3">
-      <StepRows a={a} />
-      {a.phase === 'failed' && (
-        <div className="flex items-center gap-2">
-          {a.failure && <span className="min-w-0 flex-1 text-sm text-danger-text">{a.failure}</span>}
-          <span className="flex-1" />
-          {a.way === 'publish' && (
-            <Button variant="quiet" size="sm" onClick={a.edit}>
-              {t('setupEnd.edit')}
-            </Button>
-          )}
-          <Primary label={t('setupEnd.retry')} onClick={() => a.run(a.way ?? 'local')} />
-        </div>
-      )}
-      {a.phase === 'done' && <DoneLine a={a} />}
-    </div>
-  )
-}
-
 /** A project with no remote: its new repository's owner, name and visibility, then « Créer le dépôt et pousser ». */
-function PublishForm({ a }: { a: Apply }): React.JSX.Element {
+function PublishForm({ a, primary }: { a: Apply; primary: (() => void) | undefined }): React.JSX.Element {
   const [touched, setTouched] = useState(false)
   const problem = repoNameProblem(a.name)
   if (a.owners && a.owners.length === 0)
@@ -179,14 +120,14 @@ function PublishForm({ a }: { a: Apply }): React.JSX.Element {
       <div className="flex flex-col gap-4">
         <p className="text-sm text-muted">{t('setupEnd.github.noAccount')}</p>
         <span className="flex justify-end">
-          <Primary label={t('setupEnd.github.local')} onClick={() => a.run('local')} />
+          <Primary label={t('setupEnd.github.local')} onClick={primary} />
         </span>
       </div>
     )
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1.5">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <OwnerPicker a={a} />
           <span className="text-md text-faint" aria-hidden>
             /
@@ -201,90 +142,135 @@ function PublishForm({ a }: { a: Apply }): React.JSX.Element {
               a.setName(e.target.value.trim())
             }}
             onKeyDown={(e) => e.key === 'Enter' && !e.nativeEvent.isComposing && (e.preventDefault(), a.run('publish'))}
-            className="h-9 min-w-0 flex-1 font-mono"
+            className="h-9 min-w-40 flex-1 font-mono"
           />
           <VisibilityToggle a={a} />
         </div>
         {touched && problem && <span className="text-xs text-danger-text">{t(`setupEnd.github.problem.${problem}`)}</span>}
       </div>
-      <CardFoot details={t('setupEnd.github.details', { base: a.preview?.base || 'main' })}>
+      <Details text={t('setupEnd.github.details', { base: a.preview?.base || 'main' })}>
         <Button variant="quiet" size="lg" className="arrival-press" onClick={() => a.run('local')}>
           {t('setupEnd.github.local')}
         </Button>
-        <Primary label={t('setupEnd.github.create')} disabled={!a.owner || problem !== ''} onClick={() => a.run('publish')} />
-      </CardFoot>
+        <Primary label={t('setupEnd.github.create')} onClick={primary} />
+      </Details>
     </div>
   )
 }
 
+/** Which words the head says: the stage's, the PR's while it is under way, a new repository's otherwise. */
+function headOf(stage: HeroStage, way: 'pr' | 'publish', taken: Apply['way']): 'dirty' | 'pr' | 'opened' | 'merged' | 'updated' | 'publish' | 'done.publish' | 'done.local' {
+  if (stage === 'dirty') return 'dirty'
+  if (way === 'pr') return stage === 'opened' || stage === 'merged' || stage === 'updated' ? stage : 'pr'
+  if (stage === 'done') return taken === 'local' ? 'done.local' : 'done.publish'
+  return 'publish'
+}
+
+/** The head's mark in its tile: the PR, GitHub, the warning, or a tick once main has it. */
+function Tile({ stage, way }: { stage: HeroStage; way: 'pr' | 'publish' }): React.JSX.Element {
+  const icon =
+    stage === 'updated' || stage === 'done' ? <ArrivalTick delay={200} className="size-5 text-default" /> : stage === 'dirty' ? <TriangleAlert className="size-5 text-warning-text" /> : way === 'pr' ? <GitPullRequest className="size-5" /> : <LogoGithub className="size-5" />
+  return <span className="flex size-10 shrink-0 items-center justify-center rounded-control border border-subtle bg-base-low text-strong">{icon}</span>
+}
+
 /**
- * The card, by what the project has: no remote — « Mettre … sur GitHub », its form, then each step live; a remote —
- * « Ouvrir la PR », the commits and folders that go, then its steps; work left uncommitted — said, and read again on a
- * click. Its primary button answers ↩ anywhere on the page (`primaryOf`).
+ * The hero (Theo, 2026-11-18: « mettre plus en avant le fait d'ouvrir la PR pour préparer le jarvis setup dans main »):
+ * a card the width of the page, its light under the pointer; its mark, what it does in plain words and why it matters
+ * — the foundation lives on `jarvis/setup` and must be in main for every session to start from it —, the branch → main
+ * quietly; the whole way in one line, live (branch ready, sent, PR opened, merged, main up to date); then one large
+ * filled button, the next gesture: open the PR, read it on GitHub, bring main up to date — or try again. A project
+ * with no remote: its new repository's form in the same card.
  */
-export function ApplyCard({ a, name }: { a: Apply; name: string }): React.JSX.Element {
+export function ApplyCard({ a, name, stage, landing, primary }: { a: Apply; name: string; stage: HeroStage; landing: Landing; primary: (() => void) | undefined }): React.JSX.Element {
+  const light = useCardLight<HTMLElement>()
   const p = a.preview
-  let head: React.ReactNode
-  let body: React.ReactNode
-  if (!p) {
-    head = null
-    body = (
-      <span className="flex h-9 items-center gap-3 text-sm text-muted" role="status">
-        <StepSpinner />
-        {t('setupEnd.reading')}
+  const way = a.way === 'pr' || (!a.way && p?.remote) ? 'pr' : 'publish'
+  const base = p?.base || landing.sync?.base || 'main'
+  const url = a.url || landing.sync?.setup?.url || ''
+  const vars = { base, branch: SETUP_BRANCH, name }
+  const head = headOf(stage, way, a.way)
+  const showTrail = stage !== 'reading' && stage !== 'dirty' && stage !== 'publish'
+  const updateSaid = landing.update.last && !landing.update.last.ok ? landing.update.last : null
+
+  let foot: React.ReactNode = null
+  if (stage === 'pr') foot = <Details text={t('setupEnd.pr.details', vars)}><Primary label={t('setupEnd.hero.open')} onClick={primary} /></Details>
+  else if (stage === 'failed')
+    foot = (
+      <span className="flex flex-wrap items-center justify-end gap-2">
+        {a.way === 'publish' && (
+          <Button variant="quiet" size="lg" onClick={a.edit}>
+            {t('setupEnd.edit')}
+          </Button>
+        )}
+        <Primary label={t('setupEnd.retry')} onClick={primary} />
       </span>
     )
-  } else if (p.dirty && !a.way) {
-    head = <CardHead icon={<TriangleAlert className="size-4 text-warning-text" />} title={t('setupEnd.dirty.title')} />
-    body = (
-      <div className="flex flex-col gap-4">
-        <p className="text-sm text-muted">{t('setupEnd.dirty.text')}</p>
-        <span className="flex justify-end">
-          <Button variant="secondary" size="lg" className="arrival-press" onClick={a.read}>
-            {t('setupEnd.dirty.check')}
-          </Button>
-        </span>
-      </div>
+  else if (stage === 'opened') foot = <span className="flex justify-end"><Primary label={t('setupEnd.hero.review')} icon={<ExternalLink />} onClick={primary} /></span>
+  else if (stage === 'merged')
+    foot = <span className="flex justify-end"><Primary label={landing.update.busy ? t('mainSync.updating', { base }) : t('mainSync.update', { base })} onClick={primary} /></span>
+  else if (stage === 'dirty')
+    foot = (
+      <span className="flex justify-end">
+        <Button variant="secondary" size="lg" className="arrival-press" onClick={a.read}>
+          {t('setupEnd.dirty.check')}
+        </Button>
+      </span>
     )
-  } else if (!p.remote) {
-    head = <CardHead icon={<LogoGithub className="size-5" />} title={t('setupEnd.github.title', { name })} />
-    body = a.way ? <ApplyProgress a={a} /> : <PublishForm a={a} />
-  } else {
-    head = (
-      <CardHead icon={<GitPullRequest className="size-5" />} title={t('setupEnd.pr.title')}>
-        <span className="shrink-0 font-mono text-xs text-muted">{SETUP_BRANCH} → {p.base}</span>
-      </CardHead>
+  else if (stage === 'done' && a.url)
+    foot = (
+      <span className="flex justify-end">
+        <Button variant="secondary" size="lg" className="arrival-press" onClick={() => window.open(a.url, '_blank')}>
+          {t('setupEnd.github.open')}
+          <ExternalLink />
+        </Button>
+      </span>
     )
-    body = a.way ? (
-      <ApplyProgress a={a} />
-    ) : (
-      <div className="flex flex-col gap-4">
-        <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm text-default">
-          {t('setupEnd.pr.what', { count: p.commits, base: p.base })}
-          {p.folders.length > 0 && <span className="font-mono text-xs text-muted">{p.folders.join('  ')}</span>}
-        </p>
-        <CardFoot details={t('setupEnd.pr.details', { branch: SETUP_BRANCH, base: p.base })}>
-          <Primary label={t('setupEnd.pr.create')} onClick={() => a.run('pr')} />
-        </CardFoot>
-      </div>
-    )
-  }
+
   return (
-    <Card className="flex w-full flex-col gap-4 px-5 py-4">
-      {head}
-      {body}
-    </Card>
+    <article ref={light.face} onPointerMove={light.onPointerMove} onPointerLeave={light.onPointerLeave} data-flat className="scene-card flex w-full flex-col gap-5 bg-surface-high p-6" aria-label={t(`setupEnd.hero.${head}.title`, vars)}>
+      <CardLight />
+      {stage === 'reading' ? (
+        <span className="flex h-10 items-center gap-3 text-sm text-muted" role="status">
+          <StepSpinner />
+          {t('setupEnd.reading')}
+        </span>
+      ) : (
+        <div className="flex items-start gap-4">
+          <Tile stage={stage} way={way} />
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+            <h2 className="heading-lg text-strong">{t(`setupEnd.hero.${head}.title`, vars)}</h2>
+            <p className="max-w-[72ch] text-md text-balance text-muted">{t(`setupEnd.hero.${head}.lead`, vars)}</p>
+            {/* What goes, quietly: the commits and the folders they touch, then the PR's address once it is opened. */}
+            {stage === 'pr' && p && (
+              <p className="flex flex-wrap items-baseline gap-x-2 pt-1 text-sm text-default">
+                {t('setupEnd.pr.what', { count: p.commits, base })}
+                {p.folders.length > 0 && <span className="font-mono text-xs text-muted">{p.folders.join('  ')}</span>}
+              </p>
+            )}
+            {stage === 'opened' && url && <span className="truncate pt-1 font-mono text-xs text-muted">{url.replace(/^https:\/\//, '')}</span>}
+          </div>
+          {way === 'pr' && (
+            <span className="hidden shrink-0 items-center gap-1.5 pt-1 font-mono text-xs text-faint @min-3xl:flex">
+              <GitBranch className="size-3.5" />
+              {SETUP_BRANCH} → {base}
+            </span>
+          )}
+        </div>
+      )}
+      {stage === 'publish' && <PublishForm a={a} primary={primary} />}
+      {showTrail && (
+        <div className="flex flex-col gap-3 border-t border-subtle pt-4">
+          <ApplyTrail nodes={trailOf(a, stage, landing.update.busy)} />
+          <ApplyStatus a={a} />
+          {updateSaid && (
+            <div className="flex min-w-0 flex-col gap-1" role="status">
+              <span className="text-sm text-warning-text">{updateSaid.said}</span>
+              {updateSaid.reason && <span className="font-mono text-xs break-words whitespace-pre-wrap text-muted">{updateSaid.reason}</span>}
+            </div>
+          )}
+        </div>
+      )}
+      {foot}
+    </article>
   )
 }
-
-/** What ↩ does on the page while the card waits: its primary button's gesture — « Réessayer » after a failure —; nothing while it runs, nor when it can't. */
-export function primaryOf(a: Apply): (() => void) | undefined {
-  const p = a.preview
-  const way = a.way
-  if (a.phase === 'failed' && way) return () => a.run(way)
-  if (!p || a.way || p.dirty) return undefined
-  if (p.remote) return () => a.run('pr')
-  if (a.owners?.length === 0) return () => a.run('local')
-  return a.owner && !repoNameProblem(a.name) ? () => a.run('publish') : undefined
-}
-

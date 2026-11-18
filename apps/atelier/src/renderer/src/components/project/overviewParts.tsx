@@ -75,7 +75,7 @@ export function OverviewHeader({ project, about, stacks, links, actions, typing 
 }
 
 /** A property of the project in its head: its icon, its word, a hairline round it; a link when it leads somewhere. */
-function Property({ icon, label, mono = false, onClick }: { icon: React.ReactNode; label: string; mono?: boolean; onClick?: () => void }): React.JSX.Element {
+export function Property({ icon, label, mono = false, onClick }: { icon: React.ReactNode; label: string; mono?: boolean; onClick?: () => void }): React.JSX.Element {
   const cls = cn('flex h-7 max-w-64 items-center gap-1.5 rounded-control border border-subtle px-2 text-default', mono ? 'font-mono text-xs' : 'text-xs')
   const inside = (
     <>

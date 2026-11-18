@@ -524,7 +524,8 @@ t'attend**, une carte par chose, le verbe (« Répondre », « Tester », « Val
 les missions en cours puis les dernières discussions, les lignes de leurs listes — à côté du **dépôt** en quatre
 lignes : la branche, le dernier commit (son sujet seul sur une ligne, le message entier en info-bulle), la dernière
 livraison et ce qui est en route, les 14 jours en une ligne (une barre par jour, les chiffres, la comparaison au
-survol). Vide, il garde la zone de saisie en tête et dit en quelques mots ce qui manque (« Reprendre » vide : l'état
+survol) ; quand `main` est en retard sur GitHub, une ligne discrète de plus, « 10 commits sur GitHub à récupérer », et
+« Mettre à jour », qui le dit dans une notification. Vide, il garde la zone de saisie en tête et dit en quelques mots ce qui manque (« Reprendre » vide : l'état
 qui invite, la bulle). **C'est une scène** (Theo, 2026-11-18) : la trame et la lumière derrière sa tête seulement ; en
 moins d'une seconde, son carré apparaît, son nom vient, la phrase du README s'écrit (en 0,6 s quelle que soit sa
 longueur), la zone de saisie monte, puis les blocs ; ce qui t'attend en cartes vivantes, les mêmes que l'accueil sans
@@ -1036,12 +1037,36 @@ d'un seul tenant) : la trame de points et la lumière qui suit le pointeur derri
   place a écrit marqué, un clic ouvre le fichier dessous. Ce que l'enquête a appris se dit dans la conversation,
   jamais une seconde fois ici. Une session arrêtée : « Reprendre ».
 
-**La fin** (`arrival.tsx`), quand la session a dit son workflow fini et que rien n'attend, est une scène : la mascotte
-qui se tourne vers toi, « pocket est prêt » qui s'écrit, le produit en une ligne, chaque phase qui trace sa coche à
-son tour ; puis les blocs montent l'un après l'autre : **ce qu'on a décidé** (les enjeux tranchés, les parties et
-leurs stacks, tels que la session les a déclarés), la carte qui met le travail sur GitHub, ce qui reste à compléter
-(« En parler »), **le chemin pour entrer** — « Ouvrir le projet » au verre, « Ouvrir une première discussion » le
-bouton plein, son ↩. Rien ne bouge si le Mac demande moins de mouvement : tout est là, entier.
+**La fin** (`arrival.tsx`, `applyCard.tsx`, `applyTrail.tsx`), quand la session a dit son workflow fini et que rien
+n'attend, est une scène **sur toute la largeur de la page** (Theo, 2026-11-18 : « dommage que sur ce dernier écran ce
+soit tout sur une seule colonne », « mettre plus en avant le fait d'ouvrir la PR ») :
+
+- **la tête, compacte** : la mascotte (48 px) qui se tourne vers toi, « scannoo est prêt » qui s'écrit, le produit en
+  une ligne, les phases cochées tour à tour sur une ligne ;
+- **juste dessous, la carte de la PR, en héros** : une carte de la largeur de la page, à plat, sa lumière sous le
+  pointeur ; son signe dans un carré, ce qu'elle fait en mots simples et pourquoi ça compte — « Tout ce qu'on a posé vit
+  sur la branche jarvis/setup. Une fois fusionnée dans main, chaque discussion et chaque mission partiront de là. » —,
+  `jarvis/setup → main` discret à droite ; **le chemin en une ligne**, vivant : Branche prête — Envoyée — PR ouverte —
+  Fusionnée — main à jour (coche tracée, anneau qui tourne, triangle rouge et les mots de git ou de GitHub dessous sur
+  un échec ; une étape sous l'autre quand la page est étroite) ; puis **un seul grand bouton plein**, le geste suivant,
+  son ↩ : « Ouvrir la PR sur GitHub », « Réessayer », « Relire la PR sur GitHub », puis, **la PR fusionnée** (lue sur
+  le dépôt distant), « Mettre à jour main » — jusqu'à « main est à jour, la fondation est là ». Un projet sans dépôt
+  distant : le formulaire du nouveau dépôt dans la même carte. Dessous, à droite, « Ouvrir le projet » et « Ouvrir une
+  première discussion », plein (et son ↩) une fois la fondation dans main ;
+- **puis le corps en colonnes** (deux ou trois selon la largeur, une seule en étroit) : **ce qu'on a décidé**, une
+  petite carte à plat par enjeu tranché, ce dont il s'agit en petit au-dessus de ce qu'on a décidé ; à côté, **à
+  compléter plus tard**, une carte d'une ligne par point, « En parler » au bout ; puis **les parties** sur toute la
+  largeur, une carte chacune, son rôle et ses stacks en étiquettes (celles de l'aperçu d'un projet). Les deux groupes
+  sont ceux que la session déclare (enjeux, parties), jamais devinés du texte.
+
+Rien ne bouge si le Mac demande moins de mouvement : tout est là, entier.
+
+**Après la fin** (`main/mainSync.ts`, `lib/mainSync.tsx` ; Theo, 2026-11-18 : la PR fusionnée sur GitHub, son `main`
+local dix commits en retard, Jarvis disait encore « à appliquer ») : dans la barre, le mot au bout du projet dit où en
+est sa mise en place — « PR à ouvrir », « PR à fusionner » (un clic ouvre la PR), « main à mettre à jour » (un clic le
+met à jour) —, en gris discret, souligné sous le pointeur. **Mettre main à jour**, de la fin, de la barre ou de l'aperçu,
+ne fait qu'avancer `main` sur celui de GitHub, et seulement sur `main`, sans changement en cours ni commit à soi ;
+sinon rien ne bouge et je dis pourquoi (« Des changements sont en cours sur scannoo : je ne touche à rien »).
 
 ## Les réglages
 

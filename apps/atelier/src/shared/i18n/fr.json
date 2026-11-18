@@ -69,8 +69,33 @@
     "firstDiscussion": "Ouvrir une première discussion",
     "openProject": "Ouvrir le projet",
     "decided": "Ce qu’on a décidé",
+    "parts": "Les parties",
+    "hero": {
+      "open": "Ouvrir la PR sur GitHub",
+      "review": "Relire la PR sur GitHub",
+      "pr": { "title": "Faire entrer la mise en place dans {{base}}", "lead": "Tout ce qu’on a posé vit sur la branche {{branch}}. Une fois fusionnée dans {{base}}, chaque discussion et chaque mission partiront de là." },
+      "opened": { "title": "La PR est ouverte", "lead": "Relis-la et fusionne-la sur GitHub : je le verrai ici, puis je mettrai {{base}} à jour sur ton Mac." },
+      "merged": { "title": "La PR est fusionnée", "lead": "Il reste à mettre {{base}} à jour sur ton Mac : la fondation y arrive, et chaque session part de là." },
+      "updated": { "title": "{{base}} est à jour, la fondation est là", "lead": "Chaque discussion et chaque mission partent maintenant de là." },
+      "dirty": { "title": "La mise en place n’a pas fini", "lead": "Des changements ne sont pas encore commités : je ne peux rien envoyer tant qu’ils ne le sont pas. Attends que la session ait fini, ou demande-lui de commiter, puis revérifie." },
+      "publish": { "title": "Mettre {{name}} sur GitHub", "lead": "Je l’intègre à {{base}} sur ton Mac, puis je lui crée un dépôt : chaque session partira de là." },
+      "done": {
+        "publish": { "title": "{{name}} est sur GitHub", "lead": "La mise en place est dans {{base}}, en ligne : chaque session part de là." },
+        "local": { "title": "Gardé sur ton Mac", "lead": "La mise en place est dans {{base}} sur ton Mac ; rien n’est parti sur GitHub." }
+      }
+    },
+    "trail": {
+      "label": "Le chemin jusqu’à la branche principale",
+      "branch": "Branche prête",
+      "pushBranch": "Envoyée",
+      "pr": "PR ouverte",
+      "merged": "Fusionnée",
+      "updated": "{{base}} à jour",
+      "merge": "Intégrée à {{base}}",
+      "repo": "Dépôt créé",
+      "push": "Code envoyé"
+    },
     "github": {
-      "title": "Mettre {{name}} sur GitHub",
       "owner": "Compte GitHub",
       "name": "Nom du dépôt",
       "visibility": "Visibilité du dépôt",
@@ -84,27 +109,19 @@
       "problem": { "empty": "Donne un nom au dépôt.", "chars": "Lettres, chiffres, « - », « _ » et « . » seulement.", "dots": "GitHub refuse ce nom.", "long": "100 caractères au plus." }
     },
     "pr": {
-      "title": "Ouvrir la PR",
       "what_one": "{{count}} commit vers {{base}}",
       "what_other": "{{count}} commits vers {{base}}",
-      "create": "Ouvrir la PR",
-      "open": "Ouvrir la PR",
       "details": "J’envoie la branche {{branch}} et j’ouvre une pull request vers {{base}}. Rien n’est fusionné : tu la relis et tu la fusionnes sur GitHub."
     },
-    "dirty": {
-      "title": "La mise en place n’a pas fini",
-      "text": "Des changements ne sont pas encore commités : je ne peux rien envoyer tant qu’ils ne le sont pas. Attends que la session ait fini, ou demande-lui de commiter, puis revérifie.",
-      "check": "Revérifier"
-    },
+    "dirty": { "check": "Revérifier" },
     "step": {
-      "merge": { "running": "J’intègre la mise en place à {{base}}…", "done": "Mise en place intégrée à {{base}}", "failed": "Je n’ai pas pu intégrer la mise en place à {{base}}" },
-      "repo": { "running": "Je crée le dépôt {{repo}}…", "done": "Dépôt {{repo}} créé", "failed": "Je n’ai pas pu créer le dépôt {{repo}}" },
-      "push": { "running": "J’envoie le code…", "done": "Code envoyé", "failed": "Je n’ai pas pu envoyer le code" },
-      "branch": { "running": "Je vérifie la branche {{branch}}…", "done": "Branche {{branch}} prête", "failed": "La branche {{branch}} n’est pas prête" },
-      "pushBranch": { "running": "J’envoie la branche {{branch}}…", "done": "Branche {{branch}} envoyée", "failed": "Je n’ai pas pu envoyer la branche {{branch}}" },
-      "pr": { "running": "J’ouvre la pull request…", "done": "Pull request ouverte vers {{base}}", "failed": "Je n’ai pas pu ouvrir la pull request" }
-    },
-    "done": { "publish": "En ligne", "pr": "Prête à relire sur GitHub", "local": "Gardé sur ton Mac : rien n’est parti sur GitHub." }
+      "merge": { "running": "J’intègre la mise en place à {{base}}…", "failed": "Je n’ai pas pu intégrer la mise en place à {{base}}" },
+      "repo": { "running": "Je crée le dépôt {{repo}}…", "failed": "Je n’ai pas pu créer le dépôt {{repo}}" },
+      "push": { "running": "J’envoie le code…", "failed": "Je n’ai pas pu envoyer le code" },
+      "branch": { "running": "Je vérifie la branche {{branch}}…", "failed": "La branche {{branch}} n’est pas prête" },
+      "pushBranch": { "running": "J’envoie la branche {{branch}}…", "failed": "Je n’ai pas pu envoyer la branche {{branch}}" },
+      "pr": { "running": "J’ouvre la pull request…", "failed": "Je n’ai pas pu ouvrir la pull request" }
+    }
   },
   "projectPiece": {
     "name": { "guardrails": "Garde-fous", "product": "Produit", "glossary": "Glossaire", "architecture": "Architecture", "signin": "Connexion", "release": "Livrer", "tidy": "Ménage" },
@@ -2204,14 +2221,36 @@
     "missions": { "running": "En cours", "done": "Terminées" },
     "mission": { "tickets": "{{shipped}}/{{total}} tickets", "shipped": "{{shipped}}/{{total}} tickets livrés" }
   },
+  "mainSync": {
+    "behind_one": "{{count}} commit sur GitHub à récupérer",
+    "behind_other": "{{count}} commits sur GitHub à récupérer",
+    "behindLabel": "{{base}} en retard sur GitHub",
+    "update": "Mettre à jour {{base}}",
+    "updateShort": "Mettre à jour",
+    "updating": "Je mets {{base}} à jour…",
+    "done": "{{base}} est à jour",
+    "failed": "Je n’ai pas pu mettre {{base}} à jour",
+    "untouched": "{{base}} n’a pas bougé",
+    "refusal": {
+      "noRemote": "{{name}} n’a pas de dépôt sur GitHub",
+      "branch": "Tu es sur {{current}}, pas sur {{base}} : je ne touche à rien",
+      "dirty": "Des changements sont en cours sur {{name}} : je ne touche à rien",
+      "diverged": "{{base}} a des commits que GitHub n’a pas : je ne fusionne rien",
+      "upToDate": "{{base}} est déjà à jour"
+    }
+  },
   "shell": {
     "home": "Accueil",
     "projects": "Projets",
     "underway": "{{name}} · en création : {{step}}",
-    "toApply": "{{name}} · prêt, à appliquer au dépôt",
     "tools": "Outils",
     "workspace": "Jarvis",
-    "setupReady": "à appliquer",
+    "setupStage": {
+      "local": { "word": "prêt", "title": "{{name}} · prêt : à mettre sur GitHub ou à garder sur ton Mac" },
+      "open": { "word": "PR à ouvrir", "title": "{{name}} · prêt : sa PR reste à ouvrir" },
+      "merge": { "word": "PR à fusionner", "title": "{{name}} · sa PR attend d’être fusionnée sur GitHub : un clic l’ouvre" },
+      "update": { "word": "{{base}} à mettre à jour", "title": "{{name}} · PR fusionnée : un clic met {{base}} à jour sur ton Mac" }
+    },
     "setupUnderway": "en création",
     "addProject": "Ajouter un projet",
     "search": "Rechercher ou lancer…",

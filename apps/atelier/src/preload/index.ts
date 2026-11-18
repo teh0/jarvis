@@ -356,6 +356,11 @@ const atelier = {
     agents: boolean
   }> => ipcRenderer.invoke('foundation:read', project),
 
+  /** A project's default branch against its remote, read again at most once a minute unless `force` (shared/mainSync.ts). */
+  mainSync: (project: string, force = false): Promise<import('../shared/mainSync').MainSync> => ipcRenderer.invoke('main:sync', project, force),
+  /** « Mettre à jour main »: a fast-forward only, or why not. */
+  updateMain: (project: string): Promise<{ ok: boolean; refusal: import('../shared/mainSync').UpdateRefusal; reason: string; sync: import('../shared/mainSync').MainSync }> =>
+    ipcRenderer.invoke('main:update', project),
   /** A project's icon: the chosen image, otherwise the app's icon found in the repo, otherwise null. */
   /** What a project is in a sentence, its commits, its repo, its last delivery. */
   projectOverview: (project: string): Promise<ProjectOverviewData> =>

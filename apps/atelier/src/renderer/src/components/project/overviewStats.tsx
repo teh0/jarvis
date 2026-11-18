@@ -7,7 +7,9 @@ import { t } from '../../../../shared/i18n'
 import { RelativeTime } from '@/components/ui/misc'
 import { Card } from '@/components/ui/card'
 import { Tooltip } from '@/components/ui/tooltip'
-import { Commit, GitBranch, Rocket, Activity, type LucideIcon } from '@/components/ui/icons'
+import { Commit, Download, GitBranch, Rocket, Activity, type LucideIcon } from '@/components/ui/icons'
+import { Button } from '@/components/ui/button'
+import { useMainSync, useUpdateMain } from '@/lib/mainSync'
 import { SectionHeader } from '@/components/ui/section-header'
 
 const DAY = 86_400_000
@@ -19,7 +21,7 @@ const DAY_LABEL = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'num
  * whole message under the pointer; its last delivery and what is on its way; its fourteen days — a bar a day and the
  * figures in one line, against the fortnight before under the pointer.
  */
-export function RepoCard({ overview, branch: known, repo, pending, home, project, talks }: { overview: ProjectOverviewData | null; branch: string; repo: RepoLink | null; pending: number; home: HomeData | null; project: string; talks: { updated_at: string }[] }): React.JSX.Element {
+export function RepoCard({ overview, branch: known, repo, pending, home, project, name, talks }: { overview: ProjectOverviewData | null; branch: string; repo: RepoLink | null; pending: number; home: HomeData | null; project: string; name: string; talks: { updated_at: string }[] }): React.JSX.Element {
   // A main process older than the window reads only the fortnight: its newest commit, the branch the project list knows.
   const head = overview?.head === undefined ? overview?.commits[0] : overview.head
   const branch = overview?.branch || known
@@ -38,6 +40,7 @@ export function RepoCard({ overview, branch: known, repo, pending, home, project
           {repo?.accessible && repo.defaultBranch && repo.defaultBranch !== branch && <span className="shrink-0 text-xs text-muted">{t('overview.repo.default', { branch: repo.defaultBranch })}</span>}
           {side.length > 0 && <span className="ml-auto shrink-0 text-xs text-muted">{side.join(' · ')}</span>}
         </RepoLine>
+        <Behind project={project} name={name} />
         <RepoLine icon={Commit} label={t('overview.repo.head')}>
           {head ? (
             <>
@@ -68,6 +71,24 @@ export function RepoCard({ overview, branch: known, repo, pending, home, project
         {head && <Fortnight overview={overview} home={home} project={project} talks={talks} />}
       </Card>
     </section>
+  )
+}
+
+/**
+ * The default branch behind its remote (Theo, 2026-11-18: his `main` ten commits behind GitHub, the foundation merged
+ * there and not here): a quiet line, how many, and « Mettre à jour » — a fast-forward only, or why not in a toast.
+ */
+function Behind({ project, name }: { project: string; name: string }): React.JSX.Element | null {
+  const sync = useMainSync(project, 60_000)
+  const update = useUpdateMain(project, name)
+  if (!sync?.remote || sync.behind === 0) return null
+  return (
+    <RepoLine icon={Download} label={t('mainSync.behindLabel', { base: sync.base })}>
+      <span className="min-w-0 flex-1 truncate text-sm text-muted">{t('mainSync.behind', { count: sync.behind, base: sync.base })}</span>
+      <Button variant="secondary" size="xs" className="shrink-0" disabled={update.busy} onClick={() => void update.run()}>
+        {t('mainSync.updateShort')}
+      </Button>
+    </RepoLine>
   )
 }
 
