@@ -526,6 +526,23 @@ longueur), la zone de saisie monte, puis les blocs ; ce qui t'attend en cartes v
 la ligne du projet ; les lignes de « Reprendre » glissent de 3 px sous le pointeur, l'anneau des missions se remplit ;
 les barres des 14 jours poussent depuis leur pied, un jour après l'autre.
 
+## Le Catalogue
+
+`catalogue/` (`catalogueView.tsx`, `storeCards.tsx`, `catalogueParts.tsx`, `analysisView.tsx`, `gridSection.tsx`,
+`catalogue.css`) : les apps analysées par le studio, rangées comme un store (Theo, 2026-11-18 : la même DA, la vie par
+le mouvement). **La vitrine est une scène** : la trame et la lumière derrière sa tête seulement ; « Ce que font les autres
+apps » s'écrit, l'amorce vient, puis les segments et les filtres, puis les étagères montent l'une après l'autre. Une
+capture de paywall ou d'onboarding est une **carte vivante** : sous le pointeur ou le focus du clavier, n'importe où sur
+la carte, la capture monte, sa lumière la suit, elle penche à peine ; une app est une carte vivante, sa flèche vient.
+**Les étagères glissent** (`Rail`) : défilement doux, les cartes se calent sur leur bord, le côté qui a une suite
+s'estompe, et sous le pointeur une flèche ronde de chaque côté qui en a une tourne presque une page. Le changement de
+segment fait **glisser la plaque** d'un onglet au suivant (`Tabs glide`) et la page arrive (`scene-arrive-page`) ; une
+pastille de filtre répond doucement, cède un peu sous le clic, son icône s'allume quand elle est prise. **La page d'une
+app se lit** : ni trame ni entrée qui la retient ; en moins d'une demi-seconde son icône apparaît, son nom vient, puis
+ses faits l'un après l'autre ; les bandes de captures glissent comme les étagères, une capture monte sous le pointeur ;
+le résumé d'une grille en trois cartes calmes côte à côte quand la colonne le permet, la capture de tête tenue à côté
+de ses champs.
+
 ## La conversation
 
 `conversation/thread.tsx`, d'après l'app de bureau de Claude Code et Codex, que les collègues connaissent. **Deux voix
