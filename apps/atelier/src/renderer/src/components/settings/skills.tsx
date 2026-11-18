@@ -11,6 +11,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { Pill } from '@/components/ui/pill'
 import { Pressable } from '@/components/ui/pressable'
 import { Tabs } from '@/components/ui/tabs'
+import { rowStates } from '@/components/ui/row'
 
 /**
  * Three views of one map (docs/manifeste-des-workflows.md): the workflows as a tree of steps, from brain's
@@ -44,6 +45,7 @@ export function SkillsSection(): React.JSX.Element {
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex h-11 shrink-0 items-center gap-4 border-b border-subtle px-5">
         <Tabs
+          glide
           label={t('settings.skills.views')}
           value={view}
           onChange={setView}
@@ -76,18 +78,18 @@ function ListPane({ items, picked, onPick, groups }: { items: { name: string; de
     <Pressable
       key={it.name}
       onClick={() => onPick(it.name)}
-      className={cn('flex w-full flex-col gap-0.5 px-4 py-2 text-left', picked === it.name ? 'bg-surface-higher' : 'hover:bg-surface-high')}
+      className={cn('flex w-full flex-col gap-0.5 rounded-control px-3 py-2 text-left', rowStates(picked === it.name))}
     >
       <span className="font-mono text-sm text-default">{it.name}</span>
       <span className="line-clamp-1 text-xs text-muted">{it.description}</span>
     </Pressable>
   )
   return (
-    <nav className="w-60 shrink-0 overflow-y-auto border-r border-subtle py-2">
+    <nav className="w-60 shrink-0 overflow-y-auto border-r border-subtle p-2">
       {groups
         ? groups.map((g) => (
             <div key={g.label} className="mb-3">
-              <h3 className="px-4 py-1.5 text-xs font-medium text-faint">{g.label}</h3>
+              <h3 className="px-3 py-1.5 text-xs font-medium text-faint">{g.label}</h3>
               {items.filter((i) => g.names.includes(i.name)).map(row)}
             </div>
           ))

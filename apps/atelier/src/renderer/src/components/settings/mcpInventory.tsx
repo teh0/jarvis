@@ -56,7 +56,7 @@ export default function McpInventory({ inv }: { inv: Survey }): React.JSX.Elemen
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex h-14 shrink-0 items-center gap-3 border-b border-subtle px-5">
-        <Tabs role="radio"
+        <Tabs role="radio" glide
           label={t('mcpInventory.filterByRisk')}
           value={filter}
           tabs={[
@@ -66,7 +66,7 @@ export default function McpInventory({ inv }: { inv: Survey }): React.JSX.Elemen
           ]}
           onChange={setFilter}
         />
-        <label className="flex h-9 w-64 items-center gap-2 rounded-md border border-subtle bg-input px-3 text-sm text-muted transition-colors duration-120 focus-within:border-active">
+        <label className="settings-field flex h-9 w-64 items-center gap-2 rounded-control border border-subtle bg-input px-3 text-sm text-muted focus-within:border-strong hover:border-normal">
           <Search className="size-4 shrink-0 text-faint" />
           <Input
             variant="bare"
@@ -95,7 +95,7 @@ export default function McpInventory({ inv }: { inv: Survey }): React.JSX.Elemen
             <span>{t('mcpInventory.columns.risk')}</span>
           </div>
           {visibleRows.length === 0 && (
-            <EmptyState inline>{rows.length === 0 ? t('mcpInventory.noServers') : t('mcpInventory.noMatch')}</EmptyState>
+            <EmptyState art="search" small>{rows.length === 0 ? t('mcpInventory.noServers') : t('mcpInventory.noMatch')}</EmptyState>
           )}
           {visibleRows.map(({ project, s }) => (
             <div

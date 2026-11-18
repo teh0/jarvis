@@ -21,6 +21,9 @@ import { JarvisSection, useUpdateState } from '@/components/settings/jarvis'
 import { PhoneSection } from '@/components/settings/phone'
 import { EditorsSection } from '@/components/settings/editors'
 import { VaultSection } from '@/components/settings/vault'
+import { useGlide } from '@/components/ui/tabs'
+import '@/components/ui/scene.css'
+import './settings.css'
 
 export type SectionId =
   | 'mcp'
@@ -85,6 +88,8 @@ export function openSettings(section: SectionId): void {
  * column on the side surface — you (your face, your name, the Jarvis you run), a search over the entries, the entries
  * under small group titles with their icons, the parts of the selected one indented on a line —; at the right the
  * entry's title, then its sections with a hairline between two, one setting a row: its label, its value or control.
+ * A work page (Theo, 2026-11-18): no ground, no entrance; the selection's plate slides from one entry to the next, the
+ * section you switch to arrives (`scene-arrive-page`), what opens inline unfolds (settings.css).
  */
 export default function SettingsWindow({
   gh,
@@ -107,6 +112,7 @@ export default function SettingsWindow({
   useEffect(() => {
     const go = (e: Event): void => {
       setSection((e as CustomEvent<SectionId>).detail)
+      setMoved(true)
       asked = null
     }
     window.addEventListener('jarvis:settings-section', go)
@@ -115,8 +121,11 @@ export default function SettingsWindow({
   const build = useUpdateState()?.current
   const [query, setQuery] = useState('')
   const [sub, setSub] = useState('')
+  // Switched at least once: from then on a section arrives; the one the window opens on is just there.
+  const [moved, setMoved] = useState(false)
   const content = useRef<HTMLDivElement>(null)
   const choose = (id: SectionId): void => {
+    setMoved(id !== section || moved)
     setSection(id)
     setSub(SUBS[id]?.[0]?.id ?? '')
     content.current?.scrollTo({ top: 0 })
@@ -132,10 +141,14 @@ export default function SettingsWindow({
   const wide = FULL_WIDTH_SECTIONS.includes(section)
   const page = SECTIONS.find((x) => x.id === section)
   const name = gh?.account ?? t('shell.you')
+  // The selection's one plate, under the chosen entry, sliding to the next (and placed again when the search filters).
+  const plate = useGlide<HTMLElement>(true, `${section}:${query}`, { chosen: '[data-chosen]', items: '[data-slot=row]', column: true })
+  const arrive = moved ? 'scene-arrive-page' : undefined
 
   return (
-    <div className="flex min-h-0 flex-1 text-default">
-      <nav aria-label={t('settings.nav')} className="flex w-column shrink-0 flex-col overflow-y-auto border-r border-region bg-column px-3 pt-5 pb-4">
+    <div className="settings-page flex min-h-0 flex-1 text-default">
+      <nav ref={plate.bar} aria-label={t('settings.nav')} className="relative isolate flex w-column shrink-0 flex-col overflow-y-auto border-r border-region bg-column px-3 pt-5 pb-4">
+        <span ref={plate.plate} data-axis="column" aria-hidden className="tabs-plate" />
         {/* Who you are, as Discord's settings open on: your face, your name, the Jarvis you run. */}
         <div className="flex items-center gap-3 px-2 pb-4">
           <Avatar name={name} src={githubPicture(gh?.account ?? null)} size={40} />
@@ -168,18 +181,25 @@ export default function SettingsWindow({
                 const subs = SUBS[x.id] ?? []
                 return (
                   <div key={x.id} className="flex flex-col">
-                    <Row size="lg" selected={on} mark={<x.icon aria-hidden />} onClick={() => choose(x.id)} className={cn('px-2.5 text-md', on && 'font-medium')}>
+                    <Row
+                      size="lg"
+                      data-chosen={on || undefined}
+                      aria-current={on ? 'page' : undefined}
+                      mark={<x.icon aria-hidden />}
+                      onClick={() => choose(x.id)}
+                      className={cn('px-2.5 text-md', on && 'font-medium text-strong hover:bg-transparent hover:text-strong')}
+                    >
                       {x.title}
                     </Row>
                     {/* The selected entry's own parts, indented on a line: a click goes to that part. */}
                     {on && subs.length > 0 && (
-                      <div className="my-1 ml-4.75 flex flex-col border-l-2 border-muted">
+                      <div className={cn('my-1 ml-4.75 flex flex-col border-l-2 border-muted', moved && 'settings-open')}>
                         {subs.map((y) => (
                           <Pressable
                             key={y.id}
                             onClick={() => toSub(y.id)}
                             className={cn(
-                              '-ml-0.5 flex h-row-sm items-center border-l-2 pl-3 text-left text-sm transition-colors duration-120',
+                              '-ml-0.5 flex h-row-sm items-center border-l-2 pl-3 text-left text-sm transition-colors duration-200',
                               sub === y.id ? 'border-text-default text-default' : 'border-transparent text-muted hover:text-default',
                             )}
                           >
@@ -195,11 +215,11 @@ export default function SettingsWindow({
         ))}
       </nav>
       <main className="flex min-h-0 min-w-0 flex-1 flex-col bg-pane">
-        <header className="shrink-0 px-10 pt-8 pb-5 pr-20">
-          <h1 className="heading-xl text-default">{page?.title}</h1>
+        <header key={section} className={cn('shrink-0 px-10 pt-8 pb-5 pr-20', arrive)}>
+          <h1 className="heading-xl text-strong">{page?.title}</h1>
         </header>
         <SettingsPage.Provider value={page?.title ?? ''}>
-          <div ref={content} className={cn('flex min-h-0 flex-1 flex-col', wide ? '' : 'overflow-y-auto')}>
+          <div key={section} ref={content} className={cn('flex min-h-0 flex-1 flex-col', wide ? '' : 'overflow-y-auto', arrive)}>
             {section === 'skills' ? (
               <SkillsSection />
             ) : (

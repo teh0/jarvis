@@ -47,7 +47,7 @@ export function JarvisSection(): React.JSX.Element {
     <SettingsSection icon={Bot} title={t('settings.sections.jarvis')} lead={t('settings.jarvis.lead')}>
       <RowGroup>
         <SettingsRow label={t('settings.jarvis.language')} description={t('settings.jarvis.languageHelp')}>
-          <Tabs role="radio"
+          <Tabs role="radio" glide
             label={t('settings.jarvis.language')}
             value={language}
             tabs={[
@@ -94,7 +94,7 @@ export function JarvisSection(): React.JSX.Element {
           )}
         </SettingsRow>
         {(u.phase === 'building' || u.phase === 'failed') && u.log.length > 0 && (
-          <pre className="mx-3 max-h-48 overflow-auto rounded-md bg-input px-3 py-2 font-mono text-xs leading-4 text-muted">
+          <pre className="settings-open mx-3 my-3 max-h-48 overflow-auto rounded-md bg-input px-3 py-2 font-mono text-xs leading-4 text-muted">
             {u.log.slice(-12).join('\n')}
           </pre>
         )}

@@ -34,12 +34,12 @@ export function FoldersSection({ reloadProjects }: { reloadProjects: () => void 
             </Button>
           </SettingsRow>
         ))}
-        {roots && roots.length === 0 && <EmptyState inline>{t('settings.folders.none')}</EmptyState>}
+        {roots && roots.length === 0 && <EmptyState art="folder" small>{t('settings.folders.none')}</EmptyState>}
         {!roots && <EmptyState inline>{t('settings.reading')}</EmptyState>}
         {/* The field only when one is added: the folders are set once, the page is for reading them. */}
         {open ? (
           <form
-            className="flex items-center gap-2 p-2"
+            className="settings-open flex items-center gap-2 p-2"
             onSubmit={(e) => {
               e.preventDefault()
               if (!adding.trim()) return
@@ -92,7 +92,7 @@ export function WorktreesSection(): React.JSX.Element {
       <RowGroup>
         {editing ? (
           <form
-            className="flex items-center gap-2 p-2"
+            className="settings-open flex items-center gap-2 p-2"
             onSubmit={(e) => {
               e.preventDefault()
               void window.atelier.setWorktreesRoot(value).then((r) => {

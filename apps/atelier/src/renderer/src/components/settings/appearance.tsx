@@ -27,6 +27,7 @@ export function AppearanceSection(): React.JSX.Element {
         <SettingsRow label={t('settings.appearance.density')} description={t('settings.appearance.densityHelp')}>
           <Tabs
             role="radio"
+            glide
             label={t('settings.appearance.density')}
             value={appearance.density}
             onChange={(density) => change({ density })}

@@ -1,0 +1,39 @@
+/* The settings (window.tsx), a work page: the scenes' vocabulary without their ground nor their entrance (Theo,
+   2026-11-18: the life comes from motion, not colours). A section arrives when you switch to it (`scene-arrive-page`),
+   the column's plate slides (tabs.css), what opens inline unfolds, a field takes a soft light, a row being deleted has a
+   light passing over it and leaves sideways. Transforms, opacity and clips only; nothing moves under reduced motion. */
+
+@keyframes settings-open { from { opacity: 0; transform: translateY(-4px); clip-path: inset(0 0 100% 0); } to { opacity: 1; transform: none; clip-path: inset(0); } }
+@keyframes settings-pop { from { transform: scale(0.4); opacity: 0; } 60% { transform: scale(1.15); opacity: 1; } to { transform: none; } }
+@keyframes settings-sweep { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+@keyframes settings-leave { to { opacity: 0; transform: translateX(24px); } }
+
+/* What opens in place — a field to add a folder, « Modifier », a token's form, a column's parts — unfolds from its top. */
+.settings-open { animation: settings-open 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+
+/* A field with the focus: its rule lit and a soft light round it, no colour (the scenes' light, not a blue ring). */
+.settings-page :is([data-slot='input']:not([data-variant='bare']), .settings-field) {
+  outline: 3px solid transparent; outline-offset: 0; transition: color 0.12s, border-color 0.12s, outline-color 0.2s ease-out;
+}
+.settings-page [data-slot='input']:not([data-variant='bare']):focus-visible,
+.settings-page .settings-field:focus-within { outline-color: color-mix(in oklab, var(--text-strong) 5%, transparent); }
+
+/* A box ticked springs its check. */
+.settings-page [data-slot='checkbox-indicator'] { animation: settings-pop 0.24s cubic-bezier(0.3, 1.4, 0.5, 1) backwards; }
+
+/* The worktrees' table: a chosen row on the selection's ground; a row being deleted with a light passing over it, then
+   leaving to the right as the rows under it slide up (`useFlip`). */
+.settings-wt { position: relative; }
+.settings-wt[data-chosen] { background-color: var(--interactive-selected); }
+.settings-wt[data-gone]::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--text-strong) 7%, transparent) 50%, transparent);
+  animation: settings-sweep 1.3s ease-in-out infinite;
+}
+.settings-wt[data-leaving] { animation: settings-leave 0.24s ease-in forwards; pointer-events: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .settings-open, .settings-page [data-slot='checkbox-indicator'], .settings-wt[data-leaving] { animation: none; }
+  .settings-wt[data-gone]::after { animation: none; display: none; }
+  .settings-page :is([data-slot='input'], .settings-field) { transition: none; }
+}

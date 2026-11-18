@@ -34,7 +34,7 @@ export function VaultSection(): React.JSX.Element {
       }
     >
       <RowGroup>
-        {list && list.length === 0 && <EmptyState inline>{t('settings.vault.none')}</EmptyState>}
+        {list && list.length === 0 && <EmptyState art="folder" small>{t('settings.vault.none')}</EmptyState>}
         {!list && <EmptyState inline>{t('settings.reading')}</EmptyState>}
         {(list ?? []).map((s) => (
           <SecretRow
