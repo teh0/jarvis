@@ -36,7 +36,7 @@ export function SetupNow({ phase, step, doing, helpers }: { /** the phase at wor
   const said = phase === 'repo' ? t('setupLive.reading') : phase === 'build' ? t('setupLive.building') : step ? t('setupLive.on', { step }) : t('setupLive.thinking')
   const detail = helpers || doing
   return (
-    <div className="setup-now mx-auto flex w-full max-w-thread items-center gap-3 px-5 pt-1 pb-2" role="status">
+    <div className="setup-now flex w-full min-w-0 shrink-0 items-center gap-2.5 px-4 pt-1 pb-2.5" role="status">
       <span className="setup-now-art kind-art-alive" aria-hidden>
         {Art ? <Art /> : <JarvisMark size={26} working />}
       </span>
