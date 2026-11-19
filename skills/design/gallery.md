@@ -33,8 +33,9 @@ the stack's file says how that is proven.
   `SIMCTL_CHILD_JARVIS_GALLERY=<id> xcrun simctl launch --terminate-running-process <device> <bundle>`.
 - **The list mode**: `JARVIS_GALLERY_LIST=<file>` makes the app write its entries there and quit, showing nothing —
   a JSON array in the list's order, `{ "id", "title", "kind": "components" | "screens", "name", "state" }`, a dark
-  twin after its state with `"mode": "dark"`. Jarvis runs it after each build and draws the design system and the
-  screens from it.
+  twin after its state with `"mode": "dark"`. A screen's entries add `"wired": true` once the app's real navigation
+  reaches it on real data; absent, it is in the gallery only. Jarvis runs it after each build and draws the design
+  system and the screens from it, each screen in the gallery or in the app.
 - `canvas.json` holds only how the app is built and opened, every path from the project's root: `"gallery": {
   "platform": "ios", "build": "<command>", "app": "<the .app it builds>", "bundle": "<bundle id>" }`. No section, no
   frame for an entry.
@@ -49,7 +50,8 @@ the stack's file says how that is proven.
   states.
 - **These lines in the project's `AGENTS.md`**, in its language, where its conventions are:
   - screens and components take their data and callbacks, and never fetch, store nor navigate by themselves;
-  - a screen in the gallery is wired to its data, never redone;
+  - a screen in the gallery is wired to its data, never redone; once the app's navigation reaches it on real data, its
+    gallery entries say `wired`;
   - a new screen or component gets its gallery entries, each of its states;
   - with a Figma file for the project, it is the reference for the look: read the screen there again before changing
     how it shows.

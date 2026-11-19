@@ -12,8 +12,8 @@ data, shown in the app's development gallery. The front stands as the mockup; a 
 it, reading the product's rules where the project keeps them.
 
 Before your first screen: [common.md](../design/common.md) (`canvas.json`, `design.md`, commits),
-[gallery.md](../design/gallery.md), then the file of the project's stack in `../design/gallery/`: `flutter.md`,
-`swiftui.md`, `compose.md` or `web.md`. The screen's frame and controls: REQUIRED `ui`; what it shows first: `ux`.
+[gallery.md](../design/gallery.md), then its stack's file in `../design/gallery/`. The screen's frame and controls:
+REQUIRED `ui`; what it shows first: `ux`.
 
 ## Your bounds
 
@@ -59,9 +59,10 @@ validated and they are committed, `design: screens` — the code, the gallery an
 
 ## Handing back
 
-Made as the input of another deliverable: no handing back, return to that skill's step. Otherwise: the screens built,
+Made as another deliverable's input: no handing back, return to that skill's step. Otherwise: the screens built,
 their states, how to open the gallery, the proof run (the captures' paths, or why none), the rules written or left
-« À compléter ». In the person's language, five lines at most.
+« À compléter ». In the person's language, five lines at most, one always: the screens run in the gallery on mock
+data, not in the app yet; wiring them comes next — a mission, or here.
 
 ## What you'll tell yourself
 
