@@ -2107,6 +2107,32 @@ app.whenReady().then(() => {
     }
   })
   ipcMain.handle('project:removeIcon', (_e, project: string) => projectIcons.removeProjectIcon(project))
+  // The icon named by a path of the repo (`icon:` of its jarvis.yaml), checked here: the repo's files, images only.
+  ipcMain.handle('project:iconSettings', (_e, project: string) => projectIcons.iconSettings(project))
+  ipcMain.handle('project:previewIconPath', (_e, project: string, path: string) => projectIcons.previewIconPath(project, String(path ?? '')))
+  ipcMain.handle('project:setIconPath', (_e, project: string, path: string) => {
+    try {
+      return { ok: true, reason: '', settings: projectIcons.setIconPath(project, String(path ?? '')) }
+    } catch (e) {
+      return { ok: false, reason: (e as Error).message, settings: projectIcons.iconSettings(project) }
+    }
+  })
+  ipcMain.handle('project:removeIconPath', (_e, project: string) => {
+    try {
+      return { ok: true, reason: '', settings: projectIcons.removeIconPath(project) }
+    } catch (e) {
+      return { ok: false, reason: (e as Error).message, settings: projectIcons.iconSettings(project) }
+    }
+  })
+  /** The Mac's dialog opened on the repo, images only; the file from the repo's root, or why it can't be. */
+  ipcMain.handle('project:pickIconFile', async (e, project: string) => {
+    const win = BrowserWindow.fromWebContents(e.sender)
+    const options = { defaultPath: project, properties: ['openFile'] as 'openFile'[], filters: [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp', 'svg', 'ico'] }] }
+    const r = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options)
+    if (r.canceled || !r.filePaths[0]) return null
+    const p = projectIcons.previewIconPath(project, r.filePaths[0])
+    return p.ok ? { ok: true, path: p.icon.path, reason: '' } : { ok: false, path: '', reason: p.reason }
+  })
   // A project's Figma files, and a ticket's Figma screen: the Figma tab opens
   // on it, and the agent reads it with the ticket.
   // The links live in the project's jarvis.yaml (main/figmaLinks.ts); the account that reads each, in Jarvis.

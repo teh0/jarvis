@@ -10,6 +10,7 @@ import { FolderOpen, Globe, Smartphone } from '@/components/ui/icons'
 import { OverviewHeader, Resume, WaitingCards, type HeadAction } from '@/components/project/overviewParts'
 import { OverviewStart } from '@/components/project/overviewStart'
 import { RepoCard } from '@/components/project/overviewStats'
+import { IconDialog } from '@/components/project/iconDialog'
 import { Scene, SceneBlock, stillMotion } from '@/components/ui/scene'
 import './overview.css'
 
@@ -84,6 +85,7 @@ export function ProjectOverview({
   const stacks = [...new Set(project.scopes.filter((s) => s.kind === 'app').flatMap((s) => s.stacks.map((h) => h.stack)))].slice(0, 6)
   const links = overview?.delivery?.last?.links.filter((l) => l.kind === 'deploy' || l.kind === 'monitor' || l.kind === 'release') ?? []
   const prod = links.find((l) => l.kind === 'deploy')
+  const [iconOpen, setIconOpen] = useState(false)
   const actions: HeadAction[] = [
     { label: t('overview.action.finder'), icon: <FolderOpen />, onClick: () => window.atelier.revealInFinder(project.path) },
     ...(prod ? [{ label: t('overview.action.prod'), icon: <Globe />, onClick: () => navigation.current?.openUrl(prod.url, project.path) }] : []),
@@ -94,7 +96,8 @@ export function ProjectOverview({
     <Scene entrance className="overview-scene flex w-full min-w-0 flex-col">
       <div className="@container mx-auto flex w-full max-w-5xl flex-col gap-10 px-8 pt-10 pb-24">
       <div className="flex flex-col gap-8">
-        <OverviewHeader project={project} about={overview ? overview.about : null} stacks={stacks} links={links} actions={actions} typing={!stillMotion()} />
+        <OverviewHeader project={project} about={overview ? overview.about : null} stacks={stacks} links={links} actions={actions} onIcon={() => setIconOpen(true)} typing={!stillMotion()} />
+        {iconOpen && <IconDialog project={project.path} name={project.name} onClose={() => setIconOpen(false)} />}
         <div className="scene-rise" style={{ '--i': 0 } as React.CSSProperties}>
           <OverviewStart project={project.path} name={project.name} onSend={onSend} />
         </div>

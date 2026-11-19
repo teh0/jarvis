@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { UpdateState } from '../shared/update.js'
+import type { IconSettings, ProjectIcon } from '../shared/projectIcon.js'
 import type { RepoState, Survey, Project, Editor, GhState, RepoLink, BranchDiff, DiffRange, FolderEntry, Memory, Usage, ScreenRequest, ProjectOverviewData } from '../shared/types.js'
 import type { TicketRow } from '../shared/entities.js'
 import type { GhLoginView } from '../shared/githubLogin.js'
@@ -377,12 +378,25 @@ const atelier = {
       return () => ipcRenderer.off('page:looked', h)
     },
   },
-  /** A project's icon: the chosen image, otherwise the app's icon found in the repo, otherwise null. */
   /** What a project is in a sentence, its commits, its repo, its last delivery. */
   projectOverview: (project: string): Promise<ProjectOverviewData> =>
     ipcRenderer.invoke('project:overview', project),
-  projectIcon: (project: string): Promise<{ source: 'image' | 'repo'; url: string } | null> =>
-    ipcRenderer.invoke('project:icon', project),
+  /** A project's icon: the image chosen, else the path its jarvis.yaml names, else what is found in the repo, else null. */
+  projectIcon: (project: string): Promise<ProjectIcon | null> => ipcRenderer.invoke('project:icon', project),
+  /** Where the icon comes from, the path named and whether it holds, what the repo gives by itself. */
+  iconSettings: (project: string): Promise<IconSettings> => ipcRenderer.invoke('project:iconSettings', project),
+  /** What a path of the repo would show, before it is written; or why it can't be the icon. */
+  previewIconPath: (project: string, path: string): Promise<{ ok: true; icon: ProjectIcon } | { ok: false; reason: string }> =>
+    ipcRenderer.invoke('project:previewIconPath', project, path),
+  /** Name the icon by a path of the repo: written as `icon:` in its jarvis.yaml, left uncommitted. */
+  setIconPath: (project: string, path: string): Promise<{ ok: boolean; reason: string; settings: IconSettings }> =>
+    ipcRenderer.invoke('project:setIconPath', project, path),
+  /** Back to the automatic search: `icon:` leaves the jarvis.yaml. */
+  removeIconPath: (project: string): Promise<{ ok: boolean; reason: string; settings: IconSettings }> =>
+    ipcRenderer.invoke('project:removeIconPath', project),
+  /** The Mac's dialog, opened on the repo, images only: the file from the repo's root, null when cancelled. */
+  pickIconFile: (project: string): Promise<{ ok: boolean; path: string; reason: string } | null> =>
+    ipcRenderer.invoke('project:pickIconFile', project),
   /** Keep an image for a project; refuses anything that isn't an image or exceeds 2 MB. */
   setProjectIcon: (project: string, bytes: Uint8Array, type: string): Promise<{ ok: boolean; reason: string }> =>
     ipcRenderer.invoke('project:setIcon', project, bytes, type),

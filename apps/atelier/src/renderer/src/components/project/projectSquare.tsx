@@ -1,6 +1,7 @@
 import { cn } from 'cn'
 import { Plate } from '@/components/ui/plate'
 import { useProjectIcon } from '@/components/project/projectIcon'
+import type { ProjectIcon } from '../../../../shared/projectIcon'
 import './projectSquare.css'
 
 /** The corner a square takes from its size: 10 px on the desktop's 48, 6 px on a toast's 28, 4 px on a tab's 16. */
@@ -18,6 +19,15 @@ export const squareRadius = (size: number): string => (size >= 48 ? 'var(--radiu
  * an 80 px column, as a Mac lays out its desktop. The project, 'Add a project' and the trash share it.
  */
 export const DESKTOP_SQUARE = 48
+
+/**
+ * An icon inside its square: the image filling it; a mark drawn in `currentColor` (the design's logo) takes the
+ * square's ink instead of its own black, inset as a glyph.
+ */
+export function IconImage({ icon }: { icon: ProjectIcon }): React.JSX.Element {
+  if (icon.mono) return <span className="project-mark" style={{ maskImage: `url("${icon.url}")`, WebkitMaskImage: `url("${icon.url}")` }} />
+  return <img src={icon.url} alt="" draggable={false} className="size-full object-cover" />
+}
 
 export function ProjectSquare({
   project,
@@ -54,7 +64,7 @@ export function ProjectSquare({
   const face = (
     <>
       {icon ? (
-        <img src={icon.url} alt="" draggable={false} className="size-full object-cover" />
+        <IconImage icon={icon} />
       ) : (
         <span className={cn('project-initial leading-none', plain ? 'font-sans font-semibold' : 'font-mono font-medium')}>
           {name.trim().charAt(0).toUpperCase() || '?'}

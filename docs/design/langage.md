@@ -1017,6 +1017,14 @@ mesure : 1 200 px au plus, alignée à gauche, ses actions près de son titre.
   l'icône de leur sorte (une clé pour un secret, le glyphe Figma pour un fichier, un livre pour une décision, un
   carnet pour une mémoire), ses formulaires en champs de 36 px sous une étiquette à 500, son geste principal
   plein. Un titre de section dans une page (`SectionTitle`) en `text-heading`, Figtree à 600.
+- **Son icône** (`project/iconDialog.tsx`, Theo, 2026-11-19) : un clic sur son carré dans l'aperçu ouvre une petite
+  fenêtre — le carré et d'où il vient en une ligne (« Image choisie », « Chemin : ios/…/Icon-1024.png », « Trouvée
+  dans le dépôt : … », « Logo du design : … »), puis l'image choisie dans Jarvis (à soi seul, elle passe avant tout),
+  puis le chemin dans le dépôt (`icon:` de `.jarvis/jarvis.yaml`, partagé, laissé à committer) en champ mono avec son
+  aperçu à côté, « Parcourir… » ouvert sur le dépôt, l'erreur en une ligne rouge (hors du dépôt, absent, pas une
+  image), « Revenir à la recherche automatique » ; au pied, sous un filet, ce que Jarvis trouve seul. L'ordre :
+  l'image, le chemin, l'icône de l'app (iOS, Android, Expo, macOS), le logo du design, celle du site, l'initiale
+  (`main/projectIcon.ts`, `main/repoIcon.ts`). Un logo tracé en `currentColor` prend l'encre du carré.
 - **Mémoire** : ce que ses sessions ont retenu (une mémoire par projet, dans son dépôt) ; « Modifier » ouvre son
   fichier, « Supprimer » demande une seconde fois. Quand une session retient quelque chose, un toast « Mémorisé »
   ouvre la fenêtre du projet sur Mémoire ; l'index (`MEMORY.md`) ne se montre jamais. `openApp('memory', projet)`

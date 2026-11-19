@@ -2,6 +2,8 @@
    inside, its corners following its size (`--square-radius`). */
 .project-square { border: 1px solid var(--border-normal); border-radius: var(--square-radius, 12px); background: var(--bg-surface-high); color: var(--text-default); text-shadow: none; transition: transform 120ms ease, border-color 120ms ease; }
 .project-square > img { border-radius: max(0px, calc(var(--square-radius, 12px) - 1px)); }
+/* A mark drawn in currentColor (the design's logo): the square's ink, inset as a glyph. */
+.project-square > .project-mark { width: 64%; height: 64%; background: currentColor; mask: center / contain no-repeat; -webkit-mask: center / contain no-repeat; }
 /* In the rail, as Discord's servers: filled, no rule. */
 .project-square[data-plain] { border-color: transparent; }
 /* A count, a pill in amber. */

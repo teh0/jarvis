@@ -1385,7 +1385,38 @@
   },
   "projectIcon": {
     "notAnImage": "Ce fichier n'est pas une image.",
-    "tooLarge": "Image trop lourde : 2 Mo au plus."
+    "tooLarge": "Image trop lourde : 2 Mo au plus.",
+    "title": "Icône du projet",
+    "change": "Changer l’icône",
+    "order": "L’image choisie, sinon le chemin du dépôt, sinon ce que Jarvis trouve, sinon l’initiale.",
+    "origin": {
+      "none": "Aucune : son initiale",
+      "image": "Image choisie",
+      "path": "Chemin : {{path}}",
+      "repo": "Trouvée dans le dépôt : {{path}}",
+      "design": "Logo du design : {{path}}"
+    },
+    "imageLabel": "Image choisie",
+    "imageLead": "À toi seul, gardée dans Jarvis ; elle passe avant tout le reste.",
+    "chooseImage": "Choisir une image…",
+    "removeImage": "Retirer l’image",
+    "pathLabel": "Chemin dans le dépôt",
+    "pathLead": "Partagé avec l’équipe : écrit dans .jarvis/jarvis.yaml, à committer.",
+    "pathPlaceholder": "ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-1024.png",
+    "browse": "Parcourir…",
+    "savePath": "Utiliser ce chemin",
+    "automatic": "Revenir à la recherche automatique",
+    "foundLabel": "Trouvée automatiquement",
+    "foundNone": "Rien dans le dépôt : l’initiale.",
+    "noFoundation": "Ce projet n’a pas encore de .jarvis/jarvis.yaml, où vit le chemin : pose sa fondation d’abord.",
+    "wouldTouch": "jarvis.yaml : la modification toucherait autre chose que l’icône, rien n’est écrit.",
+    "path": {
+      "empty": "Donne un chemin depuis la racine du dépôt.",
+      "outside": "Ce fichier est hors du dépôt : seule une image du dépôt peut servir.",
+      "notAnImage": "Ce fichier n’est pas une image (png, jpg, webp, svg, ico).",
+      "missing": "Aucun fichier à {{path}}.",
+      "tooLarge": "Image trop lourde : 5 Mo au plus."
+    }
   },
   "mainProjects": {
     "inPackageJson": "{{dependency}} dans package.json",

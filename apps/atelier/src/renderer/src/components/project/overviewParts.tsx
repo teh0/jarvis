@@ -34,12 +34,17 @@ const ABOUT_MS = 560
  * icons — the Finder, the production, the simulator. `typing`: the scene's entrance — the square appears, the name
  * comes, the sentence writes itself once read (`about` null until then), the chips and icons after it.
  */
-export function OverviewHeader({ project, about, stacks, links, actions, typing }: { project: Project; about: string | null; stacks: string[]; links: { kind: string; label: string; url: string }[]; actions: HeadAction[]; typing: boolean }): React.JSX.Element {
+export function OverviewHeader({ project, about, stacks, links, actions, onIcon, typing }: { project: Project; about: string | null; stacks: string[]; links: { kind: string; label: string; url: string }[]; actions: HeadAction[]; onIcon?: () => void; typing: boolean }): React.JSX.Element {
   const sentence = about === null ? '' : about ? plainText(about) : t('overview.noAbout')
   const typed = useTyped(sentence, typing, Math.max(4, Math.min(26, ABOUT_MS / Math.max(1, sentence.length))))
   return (
     <header className="flex items-start gap-5">
-      <ProjectSquare project={project.path} name={project.name} size={48} radius="12px" className="ov-square" />
+      {/* Its square opens its icon's settings: the image, the repo's path, what is found. */}
+      <Tooltip label={t('projectIcon.change')}>
+        <Pressable onClick={onIcon} aria-label={t('projectIcon.change')} className="shrink-0">
+          <ProjectSquare project={project.path} name={project.name} size={48} radius="12px" className="ov-square" />
+        </Pressable>
+      </Tooltip>
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         <div className="flex min-w-0 flex-col gap-1.5">
           <h1 className="ov-name heading-xl text-strong">{project.name}</h1>

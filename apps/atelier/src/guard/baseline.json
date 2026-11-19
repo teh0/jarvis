@@ -86,9 +86,9 @@
     "files": {}
   },
   "unusedBridgeApis": {
-    "total": 6,
+    "total": 4,
     "files": {
-      "apps/atelier/src/preload/index.ts": 6
+      "apps/atelier/src/preload/index.ts": 4
     }
   },
   "unusedIpcChannels": {
