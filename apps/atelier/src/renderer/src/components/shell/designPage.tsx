@@ -14,7 +14,7 @@ import { PageHeader } from '@/components/ui/section-header'
 import type { Panel } from '@/components/shell/place'
 import { useGitWatch } from '@/lib/gitWatch'
 import { CanvasPane } from '@/components/canvas/canvasPane'
-import { cardName, DeliverableIndex } from '@/components/canvas/deliverableIndex'
+import { cardName, DeliverableIndex, ScreensSummary } from '@/components/canvas/deliverableIndex'
 import { SETTLED } from '@/components/canvas/galleryBar'
 import { FlowView } from '@/components/flow/flowView'
 import { flowKey, useFlowState } from '@/components/flow/flowStore'
@@ -107,6 +107,8 @@ export function DesignPage({ project, onOpen, onStart }: { project: Project; onO
             )
           }
           title={flow ? flowTitle : name}
+          right={!flow && card.screens && <ScreensSummary count={card.screens} className="text-sm" />}
+          lead={!flow && card.screens ? t('canvas.screens.why') : undefined}
         />
         {flow ? (
           <FlowView key={flow} project={project.path} slug={project.slug} file={flow} title={flowTitle} onPanel={onOpen} />

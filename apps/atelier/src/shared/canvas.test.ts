@@ -79,7 +79,7 @@ describe('the design canvas', () => {
       { id: 'screens/1-0-aujourdhui/vide', title: 'Vide' },
       { id: 'screens/1-0-aujourdhui/normal', title: 'Normal' },
       { id: 'screens/1-0-aujourdhui/normal', title: 'Normal', mode: 'dark' },
-      { id: 'screens/3-1-coche-plus/annuel', title: 'Annuel' },
+      { id: 'screens/3-1-coche-plus/annuel', title: 'Annuel', wired: true },
     ]))
     if ('error' in list) throw new Error(list.error)
     const screens = new Map([['1.0', "Aujourd'hui"]])
@@ -94,11 +94,14 @@ describe('the design canvas', () => {
       ]],
       ['3.1 · coche plus', [['Annuel', 'screens/captures/3-1-coche-plus-annuel.png', 'screens/3-1-coche-plus/annuel', 'light', true, 390, 844]]],
     ])
+    // Each screen in the app or in the gallery only, as its entries say; a component says neither.
+    expect(c.sections.map((s) => s.wired)).toEqual([false, true])
     const system = buildCanvas(manifest({ gallery }), shot, 0, undefined, scope('system'), { kind: 'components', list, screens })
     expect(system.sections.map((s) => [s.title, s.frames.map((f) => f.file)])).toEqual([
       ['', ['system/components.md']],
       ['task-row', ['system/captures/task-row-a-faire.png']],
     ])
+    expect(system.sections.map((s) => s.wired)).toEqual([undefined, undefined])
     // Before any build: its files, said not listed yet; without a gallery to build, a folder like any other.
     const before = buildCanvas(manifest({ gallery }), shot, 0, undefined, scope('screens'), { kind: 'screens', list: null, screens })
     expect([before.listed, before.sections.length]).toEqual([false, 0])

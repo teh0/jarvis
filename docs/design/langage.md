@@ -571,7 +571,10 @@ des écrans comparés, un portrait qui apparaît, la courbe d'un parcours, un ar
 tracent, des blocs gris qui se posent, les tuiles d'un moodboard qui se rangent, la piste choisie qui se lève, une marque
 tracée, une charte qui s'ouvre, des tokens ligne à ligne, des composants qui arrivent, un écran dans ses états. Le
 registre nomme le dessin (`art`) ; il raconte une fois quand sa carte vient et de nouveau sous le pointeur, une touche
-d'accent au plus ; un livrable écarté garde son dessin immobile et pâle. **Notes** et **Autres** viennent en dernier,
+d'accent au plus ; un livrable écarté garde son dessin immobile et pâle. **Les écrans** disent où ils vivent (Theo, 2026-11-19 : il croyait travailler sur l'app, tout était dans la
+galerie) : sur leur carte et en tête de leur canevas, « 14 écrans codés · 0 dans l'app » ; sous le titre de chaque
+écran du canevas, « Dans la galerie · données fictives » après un point creux, ou « Dans l'app » après un point vert —
+lu dans la liste de la galerie (`wired`), jamais deviné. **Notes** et **Autres** viennent en dernier,
 plus calmes : une ligne plate chacune, son icône, son nom, ses fichiers. ← → passent d'une carte à l'autre, ↑ ↓ à la
 rangée voisine, ↩ ouvre. L'entrée ne se joue qu'à la première venue ; au retour d'un livrable la page est là. Sous
 `prefers-reduced-motion`, tout est là, immobile.

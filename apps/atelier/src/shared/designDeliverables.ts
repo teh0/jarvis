@@ -45,7 +45,12 @@ export type DeliverableCard = {
   thumb: CanvasFrame | null
   /** the picture of what it will be, while it is to do: the registry's `art` */
   art?: string
+  /** the screens the app's gallery lists, and how many of them are in the app (wired), when it is drawn from them */
+  screens?: ScreenCount
 }
+
+/** The screens coded (in the gallery's list) and those wired into the app. */
+export type ScreenCount = { coded: number; wired: number }
 
 export type DesignIndex = {
   phases: { id: string; name: string; deliverables: DeliverableCard[] }[]
@@ -117,9 +122,10 @@ function thumbOf(id: string, files: AssetFile[], deps: number): CanvasFrame | nu
  * The index: every deliverable of the registry in its phase, done or not, its files and its state; the notes at the
  * root and what no deliverable holds after, when there are some. `files`: every file of the folder; `dirty`: those git
  * says are changed or new, from `.jarvis/design/`; `listed`: per deliverable drawn from the app's gallery, the entries
- * its last build listed — some, and it is there even without a file.
+ * its last build listed — some, and it is there even without a file; `screens`: per deliverable drawn from its screens,
+ * how many are coded and how many in the app.
  */
-export function designIndex(phases: Phase[], files: AssetFile[], dirty: Set<string>, skipped: Record<string, Skip>, deps = 0, listed: Record<string, number> = {}): DesignIndex {
+export function designIndex(phases: Phase[], files: AssetFile[], dirty: Set<string>, skipped: Record<string, Skip>, deps = 0, listed: Record<string, number> = {}, screens: Record<string, ScreenCount> = {}): DesignIndex {
   const sorted = [...files].sort((a, b) => a.path.localeCompare(b.path))
   const by = new Map<string, AssetFile[]>()
   for (const f of sorted) {
@@ -130,7 +136,7 @@ export function designIndex(phases: Phase[], files: AssetFile[], dirty: Set<stri
     const own = by.get(id) ?? []
     const there = own.length > 0 || (listed[id] ?? 0) > 0
     const state: DeliverableState = !there ? (skipped[id] ? 'skipped' : 'todo') : own.some((f) => dirty.has(f.path)) ? 'wip' : 'done'
-    return { id, name, state, ...(state === 'skipped' && skipped[id].why && { why: skipped[id].why }), files: own.map((f) => f.path), thumb: thumbOf(id, own, deps), ...(art && { art }) }
+    return { id, name, state, ...(state === 'skipped' && skipped[id].why && { why: skipped[id].why }), files: own.map((f) => f.path), thumb: thumbOf(id, own, deps), ...(art && { art }), ...(screens[id] && { screens: screens[id] }) }
   }
   const group = (id: string): DeliverableCard | null => (by.has(id) ? card(id, id) : null)
   return {

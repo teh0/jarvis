@@ -2,10 +2,11 @@
 // its phase, done or not, each opening its canvas.
 import { useMemo } from 'react'
 import { frameUrl } from '../../../../shared/canvas'
-import type { DeliverableCard, DeliverableState, DesignIndex } from '../../../../shared/designDeliverables'
+import type { DeliverableCard, DeliverableState, DesignIndex, ScreenCount } from '../../../../shared/designDeliverables'
 import type { FigmaView } from '../../../../shared/designFigma'
 import { t } from '../../../../shared/i18n'
-import { ArrowRight, FileText, Folder, TriangleAlert } from '@/components/ui/icons'
+import { cn } from 'cn'
+import { ArrowRight, FileText, Folder, Smartphone, TriangleAlert } from '@/components/ui/icons'
 import { Button } from '@/components/ui/button'
 import { LiveCard, Scene, SceneBlock, stillMotion, useTyped } from '@/components/ui/scene'
 import { SectionHeader } from '@/components/ui/section-header'
@@ -89,7 +90,20 @@ export function DeliverableIndex({
             <SectionHeader count={`${p.deliverables.filter((d) => d.state === 'done').length}/${p.deliverables.length}`}>{p.name}</SectionHeader>
             <div className={INDEX_GRID}>
               {p.deliverables.map((d) => (
-                <IndexCard key={d.id} frame={frameOf(d)} name={d.name} quiet={d.state === 'skipped'} title={d.why} lines={<StateLine card={d} />} onOpen={() => onOpen(d.id)} />
+                <IndexCard
+                  key={d.id}
+                  frame={frameOf(d)}
+                  name={d.name}
+                  quiet={d.state === 'skipped'}
+                  title={d.why ?? (d.screens && t('canvas.screens.why'))}
+                  lines={
+                    <>
+                      <StateLine card={d} />
+                      {d.screens && <ScreensSummary count={d.screens} className="text-xs" />}
+                    </>
+                  }
+                  onOpen={() => onOpen(d.id)}
+                />
               ))}
             </div>
           </SceneBlock>
@@ -163,6 +177,19 @@ function StateLine({ card: c }: { card: DeliverableCard }): React.JSX.Element {
     <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted">
       <StateDot state={DOT[c.state]} />
       <span className="truncate">{c.files.length > 0 ? [state, t('canvas.index.files', { count: c.files.length })].join(' · ') : state}</span>
+    </span>
+  )
+}
+
+/**
+ * How far the screens are (Theo, 2026-11-19: « je pensais travailler sur l'app », they were in the gallery): those the
+ * app's gallery lists and, of them, those its code says wired into the app — « 14 écrans codés · 0 dans l'app ».
+ */
+export function ScreensSummary({ count, className }: { count: ScreenCount; className?: string }): React.JSX.Element {
+  return (
+    <span className={cn('flex min-w-0 items-center gap-1.5 text-muted', className)}>
+      <Smartphone className="size-3.5 shrink-0" aria-hidden />
+      <span className="truncate">{[t('canvas.screens.coded', { count: count.coded }), t('canvas.screens.inApp', { count: count.wired })].join(' · ')}</span>
     </span>
   )
 }

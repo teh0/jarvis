@@ -4,9 +4,9 @@ import { promisify } from 'node:util'
 import { createHash } from 'node:crypto'
 import { basename, dirname, extname, join, relative, resolve, sep } from 'node:path'
 import { buildCanvas, galleryKindOf, kindOf, readManifest, type AssetFile, type DesignCanvas } from '../shared/canvas.js'
-import { sitemapScreens } from '../shared/designGallery.js'
+import { screensOf, sitemapScreens } from '../shared/designGallery.js'
 import { readGalleryList } from './designGallery.js'
-import { designIndex, dirtyPaths, parseRegistry, scopeOf, type DesignIndex, type Phase } from '../shared/designDeliverables.js'
+import { designIndex, dirtyPaths, parseRegistry, scopeOf, type DesignIndex, type Phase, type ScreenCount } from '../shared/designDeliverables.js'
 import { declaredProjects } from './db.js'
 import { pluginDir } from './plugin.js'
 import { githubSlug } from './projects.js'
@@ -146,11 +146,16 @@ export async function readDesignIndex(project: string): Promise<DesignIndex> {
   // The design system and the screens are there once the app's gallery lists them, whatever the folder holds.
   const list = readGalleryList(project)
   const listed: Record<string, number> = {}
+  const screens: Record<string, ScreenCount> = {}
   for (const d of phases.flatMap((p) => p.deliverables)) {
     const kind = galleryKindOf(scopeOf(phases, d.id))
     if (kind && list) listed[d.id] = list.entries.filter((e) => e.kind === kind).length
+    if (kind === 'screens' && list) {
+      const all = screensOf(list)
+      screens[d.id] = { coded: all.length, wired: all.filter((s) => s.wired).length }
+    }
   }
-  const index = designIndex(phases, files.map((f) => byPath.get(f.path) ?? f), dirty, 'skipped' in read ? read.skipped : {}, deps, listed)
+  const index = designIndex(phases, files.map((f) => byPath.get(f.path) ?? f), dirty, 'skipped' in read ? read.skipped : {}, deps, listed, screens)
   return 'error' in read ? { ...index, error: read.error } : index
 }
 
