@@ -6,6 +6,7 @@ import { t } from '../../../../shared/i18n'
 import { Layers, ZoomFit, ZoomIn, ZoomOut } from '@/components/ui/icons'
 import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'
+import { StateDot } from '@/components/ui/state-dot'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { pickLive, type Camera } from './camera'
 import { CanvasFrame } from './canvasFrame'
@@ -170,6 +171,12 @@ function SectionTitle({ section: s, onShow }: { section: CanvasSection; onShow: 
           {s.title}
         </Pressable>
         {s.note && <p className="text-sm text-muted">{s.note}</p>}
+        {s.wired !== undefined && (
+          <span className="flex items-center gap-1.5 text-sm text-muted" title={t('canvas.screens.why')}>
+            <StateDot state={s.wired ? 'success' : 'todo'} />
+            {s.wired ? t('canvas.screens.app') : t('canvas.screens.gallery')}
+          </span>
+        )}
       </div>
     </div>
   )

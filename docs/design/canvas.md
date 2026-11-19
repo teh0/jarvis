@@ -200,8 +200,9 @@ once, in the app's code; `canvas.json` says only how to build and open it:
   `JARVIS_GALLERY=<id>`; `/` opens the whole gallery. The app follows the system's appearance: the entry's mode is set
   on the device.
 - **The list**: with `JARVIS_GALLERY_LIST=<file>` the app writes its entries there and quits, showing nothing — a
-  JSON array in its order, `{ "id", "title", "kind": "components" | "screens", "name", "state", "mode"? }`, a dark
-  twin (`"mode": "dark"`) after its state. A frame with an `entry` in `canvas.json`, from before, is not read
+  JSON array in its order, `{ "id", "title", "kind": "components" | "screens", "name", "state", "mode"?, "wired"? }`,
+  a dark twin (`"mode": "dark"`) after its state. `"wired": true` on a screen's entries once the app's real navigation
+  reaches it on real data, said by the session that wires it; absent, the screen is in the gallery only, on mock data. A frame with an `entry` in `canvas.json`, from before, is not read
   (`canvas.mjs` says so, without failing).
 - **A capture**: `<system|screens>/captures/<the id after its kind, / as ->[-dark].png`, 780 px wide (twice a 390
   phone), a thumbnail made again from the code, kept out of git (`.jarvis/design/**/captures/` in the project's
@@ -248,3 +249,8 @@ Code: `apps/atelier/src/main/designGallery.ts`, `src/shared/designGallery.ts`, `
   the next open builds again.
 - iOS only: another `platform` is said « pas encore ».
 - The index's picture of the deliverable: its first capture, by path.
+- **In the gallery or in the app** (the owner, 2026-11-19: « Je pensais travailler sur l'app mais en fait tout ce que
+  me montrait Jarvis, c'était dans le catalogue de l'app »): each screen's section says « Dans la galerie · données
+  fictives » (a hollow dot) or « Dans l'app » (a green dot), from its entries' `wired`; the screens' card on the index
+  and the head of their canvas count them, « 14 écrans codés · 0 dans l'app ». Read from the list, never guessed from
+  the code; a list from before `wired` reads « 0 dans l'app », which was true.

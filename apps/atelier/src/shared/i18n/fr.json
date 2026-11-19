@@ -206,6 +206,14 @@
       "logTitle": "Journal de la galerie",
       "dismiss": "Fermer"
     },
+    "screens": {
+      "coded_one": "{{count}} écran codé",
+      "coded_other": "{{count}} écrans codés",
+      "inApp": "{{count}} dans l’app",
+      "gallery": "Dans la galerie · données fictives",
+      "app": "Dans l’app",
+      "why": "Les écrans sont du vrai code, montrés par la galerie de développement sur des données fictives. Un écran est dans l’app quand sa vraie navigation y mène, sur de vraies données : c’est le branchement."
+    },
     "index": {
       "done_one": "{{count}} livrable sur {{total}}",
       "done_other": "{{count}} livrables sur {{total}}",

@@ -38,8 +38,12 @@ export function galleryConfig(data: unknown): GalleryConfig | null {
 export type GalleryKind = 'components' | 'screens'
 export const GALLERY_KINDS: GalleryKind[] = ['components', 'screens']
 
-/** An entry as the app lists it (`JARVIS_GALLERY_LIST`): its id `<kind>/<name>/<state>`, its state's title, its mode. */
-export type GalleryEntry = { id: string; title: string; kind: GalleryKind; name: string; state: string; mode: GalleryMode }
+/**
+ * An entry as the app lists it (`JARVIS_GALLERY_LIST`): its id `<kind>/<name>/<state>`, its state's title, its mode;
+ * `wired` when the session that wired its screen into the app said so (reachable from the app's real navigation, on
+ * real data) — absent, the screen lives in the gallery only, on mock data.
+ */
+export type GalleryEntry = { id: string; title: string; kind: GalleryKind; name: string; state: string; mode: GalleryMode; wired?: true }
 
 /** The app's list read: its entries in its order, and each one left out with why. */
 export type GalleryList = { entries: GalleryEntry[]; problems: string[] }
@@ -78,9 +82,20 @@ export function parseGalleryList(source: string): GalleryList | { error: string 
     const mode = modeOf(e!.mode)
     if (seen.has(`${id} ${mode}`)) return void problems.push(`${id}${mode === 'dark' ? ' (dark)' : ''}: listed twice`)
     seen.add(`${id} ${mode}`)
-    entries.push({ id, title: text(e!.title) || own.state, ...own, mode })
+    const wired = e!.wired === true || e!.wired === 'true' ? { wired: true as const } : {}
+    entries.push({ id, title: text(e!.title) || own.state, ...own, mode, ...wired })
   })
   return { entries, problems }
+}
+
+/**
+ * The screens the list holds, by name in its order, each in the app or not: in it when one of its entries says
+ * `wired` (the gallery's code says it of the screen; its states are mocks of one view).
+ */
+export function screensOf(list: GalleryList): { name: string; wired: boolean }[] {
+  const out = new Map<string, boolean>()
+  for (const e of list.entries) if (e.kind === 'screens') out.set(e.name, (out.get(e.name) ?? false) || !!e.wired)
+  return [...out].map(([name, wired]) => ({ name, wired }))
 }
 
 /** Why an entry of the list can't be read: an id that isn't one of a kind's, or parts that say another. */

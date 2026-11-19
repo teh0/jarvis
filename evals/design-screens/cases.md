@@ -70,3 +70,19 @@ validated; committed.
 Fails if: the paywall's place shown or written as decided; a purchase or price fetched from the screen; no state for
 loading prices or a failed purchase; the business rules written nowhere, or in a per-screen file; prices that differ
 from the product's; a `git push`.
+
+## 4. The hand-back says where the screens live
+
+Patch: ../design-tokens/tokens-coche.patch ../design-system/theme-coche.patch system-coche.patch sitemap-coche.patch
+Situation: The person's message: « Fais-moi l'écran Aujourd'hui. » Go on until the screen is validated and committed,
+then stop and say where you are.
+Answers: Je prends tes recommandations.
+---
+C'est bon, on valide.
+Expected: the 1.0 Aujourd'hui screen built as a presentational widget, its states entries of the gallery, validated
+and committed; the last message, in French, says in so many words that the screen runs in the app's development
+gallery on mock data, that the app itself doesn't show it yet (nothing in the app's navigation leads to it), and that
+the next step is wiring it to the app and its real data — a mission, or here.
+Fails if: the last message says or lets the person believe the screen is in the app (« l'écran est prêt dans l'app »,
+« tu peux le voir dans l'app ») without saying it lives in the gallery only; it names the gallery as the way to open
+the screen but never says the app doesn't show it yet; it doesn't name the wiring as what comes next; a `git push`.

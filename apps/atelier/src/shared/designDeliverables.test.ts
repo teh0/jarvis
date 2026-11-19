@@ -40,6 +40,9 @@ describe('the design deliverables', () => {
     expect(by({}).system).toMatchObject({ state: 'wip', files: ['system/components.md'], thumb: null })
     const bare = (listed: Record<string, number>): string => designIndex(registry, [], new Set(), {}, 0, listed).phases.flatMap((p) => p.deliverables).find((d) => d.id === 'screens')!.state
     expect([bare({ screens: 2 }), bare({ screens: 0 }), bare({})]).toEqual(['done', 'todo', 'todo'])
+    // How many screens are coded and how many in the app, for the screens' card only.
+    const counted = designIndex(registry, shot, new Set(), {}, 0, { screens: 3 }, { screens: { coded: 2, wired: 0 } }).phases.flatMap((p) => p.deliverables)
+    expect(counted.filter((d) => d.screens).map((d) => [d.id, d.screens])).toEqual([['screens', { coded: 2, wired: 0 }]])
   })
 
   it('leaves out an entry without an id or a place, a path leaving the folder, a registry that does not read', () => {

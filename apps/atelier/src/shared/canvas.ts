@@ -6,7 +6,7 @@
  */
 
 import { layout, type Draft, type DraftSection } from './canvasLayout.js'
-import { CAPTURES, GALLERY_KINDS, captureFile, galleryConfig, screenTitle, type GalleryConfig, type GalleryKind, type GalleryList, type GalleryMode } from './designGallery.js'
+import { CAPTURES, GALLERY_KINDS, captureFile, galleryConfig, screensOf, screenTitle, type GalleryConfig, type GalleryKind, type GalleryList, type GalleryMode } from './designGallery.js'
 import { t } from './i18n/index.js'
 
 export type FrameKind = 'html' | 'image' | 'video' | 'markdown' | 'tokens' | 'diagram'
@@ -35,7 +35,8 @@ export type CanvasFrame = {
   mode?: GalleryMode
 }
 
-export type CanvasSection = { title: string; note?: string; x: number; y: number; width: number; height: number; frames: CanvasFrame[] }
+/** `wired`: a screen of the app's gallery, in the app (true) or in the gallery only, on mock data (false); absent for anything else. */
+export type CanvasSection = { title: string; note?: string; wired?: boolean; x: number; y: number; width: number; height: number; frames: CanvasFrame[] }
 
 export type Canvas = {
   sections: CanvasSection[]
@@ -219,7 +220,10 @@ function fromGallery(g: GalleryDraw, config: GalleryConfig, frame: Frame, fromFo
     if (made) groups.get(e.name)!.push(made)
   }
   const rest = fromFolder(new Set()).map((s) => ({ ...s, frames: s.frames.filter((f) => !isCapture(f.file)) })).filter((s) => s.frames.length)
-  const sections = [...groups].map(([name, frames]): DraftSection => ({ title: g.kind === 'screens' ? screenTitle(name, g.screens) : name, frames }))
+  const wired = new Map(screensOf(g.list).map((s) => [s.name, s.wired]))
+  const sections = [...groups].map(([name, frames]): DraftSection =>
+    g.kind === 'screens' ? { title: screenTitle(name, g.screens), wired: wired.get(name) ?? false, frames } : { title: name, frames },
+  )
   return { sections: layout([...rest, ...sections], aspect), declared: true, problems: g.list.problems, gallery: config, listed: true }
 }
 

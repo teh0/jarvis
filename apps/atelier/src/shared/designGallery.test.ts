@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { captureFile, galleryConfig, isEntry, modeOf, parseGalleryList, screenTitle, sitemapScreens } from './designGallery.js'
+import { captureFile, galleryConfig, isEntry, modeOf, parseGalleryList, screensOf, screenTitle, sitemapScreens } from './designGallery.js'
 
 describe('the gallery as canvas.json declares it', () => {
   it('takes an entry in lowercase slugs, three parts or more, and the whole gallery', () => {
@@ -61,6 +61,23 @@ describe('the list the app writes after each build', () => {
     ])
     expect(parseGalleryList('{')).toMatchObject({ error: expect.stringMatching(/^not valid JSON/) })
     expect(parseGalleryList('{"a":1}')).toEqual({ error: 'not a list of entries' })
+  })
+
+  it('says a screen is in the app when one of its entries says it is wired, in the gallery otherwise', () => {
+    const list = parseGalleryList(JSON.stringify([
+      { id: 'components/task-row/en-retard', wired: true },
+      { id: 'screens/1-0-aujourdhui/vide' },
+      { id: 'screens/1-0-aujourdhui/normal', wired: true },
+      { id: 'screens/2-0-reglages/normal', wired: 'true' },
+      { id: 'screens/3-0-profil/normal', wired: 'yes' },
+    ]))
+    if ('error' in list) throw new Error(list.error)
+    expect(list.entries.map((e) => e.wired ?? false)).toEqual([true, false, true, true, false])
+    expect(screensOf(list)).toEqual([
+      { name: '1-0-aujourdhui', wired: true },
+      { name: '2-0-reglages', wired: true },
+      { name: '3-0-profil', wired: false },
+    ])
   })
 
   it("puts an entry's capture in its deliverable's folder, its dark twin beside", () => {

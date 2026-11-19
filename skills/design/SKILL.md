@@ -43,7 +43,7 @@ with its why.
 - **Taste is theirs.** Options only where a skill offers them (directions, logo), yours recommended. Elsewhere, one
   version, recommended.
 - **Tokens are the contract.** `tokens.json` is the one source; pages and code use its roles.
-- **One question at a time:** `jarvis:grilling`. One commit per deliverable, validated; never push.
+- **One question at a time:** `jarvis:grilling`.
 - **Walk on.** A step done, enter the next: never hand back to ask whether to go on; the person stops you.
 
 ## One deliverable alone
@@ -54,7 +54,7 @@ Asked outside `@design` (« fais-moi le logo »): that deliverable's skill only.
 
 The last step done; each ticked deliverable committed or « À compléter », each other declared `skipped` with its why;
 the code's theme generated from the tokens and the check that guards it passing. End with what was decided and by
-whom, what's open, each change outside `.jarvis/design/`.
+whom, what's open, each change outside `.jarvis/design/`; screens built: where they run, as `design-screens` says.
 
 | The thought | The reality |
 |---|---|
