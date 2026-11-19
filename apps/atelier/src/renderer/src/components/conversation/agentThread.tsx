@@ -119,7 +119,7 @@ export function AgentThread({
         </div>
       </div>
       {/* What it does right now, as the conversation's own line (working.tsx), said in its name. */}
-      <WorkingLine s={thread ?? { ...chatOf([]), busy: state.running }} cwd={cwd} voice={roleThe(role)} />
+      <WorkingLine s={thread ?? { ...chatOf([]), busy: state.running }} cwd={cwd} voice={roleThe(role)} scroller={scroller} />
     </div>
   )
 }

@@ -111,7 +111,7 @@ function ToolRow({ call, ctx }: { call: ToolCall; ctx: Ctx }): React.JSX.Element
   const elapsed = useElapsed(call.id, running)
   const open = chosen ?? (bash && running && elapsed >= LONG_RUN)
   return (
-    <Collapsible open={open} onOpenChange={setChosen} className="flex min-w-0 flex-col">
+    <Collapsible open={open} onOpenChange={setChosen} data-live={running ? call.id : undefined} className="flex min-w-0 flex-col">
       <CollapsibleTrigger className={cn(ROW, ROW_HOVER, 'group/row')}>
         <StateDot state={running ? 'active' : call.status === 'error' ? 'danger' : 'neutral'} />
         <span className={cn('shrink-0 font-sans text-sm', running ? 'shimmer-text' : 'text-muted')}>{verbOf(call.name)}</span>

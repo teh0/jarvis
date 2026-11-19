@@ -1,19 +1,41 @@
-/* What I am doing, above the box (working.tsx), in a setup line's vocabulary (setup/setupLive.css): the picture of the
-   work in its small stage, the sentence that shimmers, the action under it. It rises in as I start; the sentence and the
-   action rise again in place when they change. Transforms and opacity only; nothing moves under reduced motion. */
+/* What is at work, above the box (working.tsx): on a band of the scenes' ground (ui/scene.css, `.scene-ground`), the
+   picture of the work or the faces of the agents, the sentence, the time, the way back. It rises in as work starts; the
+   sentence fades again in place when it changes. Transforms and opacity only; nothing moves under reduced motion. */
 @keyframes working-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-@keyframes working-swap { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+@keyframes working-swap { from { opacity: 0; } to { opacity: 1; } }
+
+/* The ground: the scenes' faint dots every 22 px, fading in from above towards the box, there while something works. */
+.working-band { position: relative; }
+.working-band::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.4s ease-out;
+  background-image: radial-gradient(circle, color-mix(in oklab, var(--text-strong) 9%, transparent) 1px, transparent 1.4px);
+  background-size: 22px 22px; background-position: center bottom;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, var(--text-strong)); mask-image: linear-gradient(to bottom, transparent, var(--text-strong));
+}
+.working-band[data-on]::before { opacity: 1; }
+.working-band > * { position: relative; }
 
 .working-line { animation: working-in 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
-.working-swap { animation: working-swap 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
-.working-art {
-  display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: 40px; height: 28px; overflow: hidden;
-  border-radius: var(--radius-control); border: 1px solid var(--border-subtle);
-  background: radial-gradient(90% 80% at 50% 0%, color-mix(in oklab, var(--text-strong) 5%, transparent), transparent 70%), var(--bg-base-lower);
-  animation: working-swap 0.22s ease-out backwards;
+.working-swap { animation: working-swap 0.22s ease-out backwards; }
+.working-art { display: flex; align-items: center; justify-content: center; flex-shrink: 0; min-width: 40px; height: 28px; animation: working-swap 0.22s ease-out backwards; }
+/* The way back: its arrow steps towards the row under the pointer or the focus. */
+.working-back { transition: transform 0.16s ease-out, color 0.16s ease-out; }
+.group\/back:hover .working-back, .group\/back:focus-visible .working-back { color: var(--text-default); transform: translateY(1px); }
+
+/* The agents' faces: round chips stacked from the left, each ringed with the ground so they stand apart. */
+.working-faces { display: flex; align-items: center; }
+.working-chip {
+  position: relative; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 999px; color: var(--text-muted);
+  background: var(--bg-surface-higher); border: 1px solid var(--border-subtle); outline: 1.5px solid var(--bg-base-lower);
 }
-/* A face (mine thinking, an agent's at work) stands on its own. */
-.working-art[data-face] { border-color: transparent; background: none; }
+.working-faces > * + * { margin-left: -6px; }
+/* The mascot's breath: a soft disc of the strong ink that swells and fades behind the face, every 2.4 s. */
+.working-breath { position: relative; isolation: isolate; display: grid; place-items: center; }
+.working-breath::after {
+  content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 999px; pointer-events: none;
+  background: color-mix(in oklab, var(--text-strong) 18%, transparent); animation: working-breathe 2.4s ease-out infinite;
+}
+@keyframes working-breathe { 0% { opacity: 0.7; transform: scale(1); } 100% { opacity: 0; transform: scale(1.55); } }
 
 /* The pictures' inks: the paper, its lines, the glass; one touch of accent (the band read, the caret). */
 .wa-paper { fill: var(--bg-base-lowest); stroke: var(--border-normal); stroke-width: 0.8; }
@@ -47,6 +69,8 @@
 @keyframes wa-write { 0% { transform: scaleX(0); } 30%, 100% { transform: none; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .working-line, .working-swap, .working-art, .wa-band, .wa-lens, .wa-typing, .wa-scroll, .wa-meridian, .wa-write { animation: none; }
+  .working-line, .working-swap, .working-art, .working-breath::after, .wa-band, .wa-lens, .wa-typing, .wa-scroll, .wa-meridian, .wa-write { animation: none; }
   .wa-caret { animation: none; transform: translateX(22px); }
+  .working-breath::after { opacity: 0.25; }
+  .working-back { transition: none; }
 }

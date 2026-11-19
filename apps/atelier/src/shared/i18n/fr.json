@@ -1215,6 +1215,8 @@
       "now": "Je lis le dépôt du serveur…", "field": "Un champ", "check": "Un choix", "tab1": "Ticket", "tab2": "Plan", "row": "Un salon", "selected": "Le salon choisi", "sub": "Une seconde ligne", "empty": "Rien ici pour l’instant", "card": "Une carte", "composer": "Écris à Jarvis…" },
     "conversation": "La conversation : chaque bloc du fil",
     "conversationEnd": "Au pied du fil : ce qui t’attend, ce qui coince",
+    "working": "Au-dessus de la zone de saisie : ce qui travaille, sans redire le fil",
+    "workingStates": { "agent": "Un agent", "agents": "Trois agents", "read": "Une lecture", "thinking": "Je réfléchis" },
     "chat": {
       "quoted": "Le total peut devenir négatif avec un code promo.",
       "you": "Refais le calcul du panier dans le domaine, et ouvre la PR quand c’est vert.",
@@ -1233,6 +1235,10 @@
       "agentTask": "relire le calcul du panier",
       "agentSaid": "rien à redire, les tests couvrent les cas limites.",
       "agentFailedTask": "jouer le paiement sur le simulateur",
+      "mapTask": "Cartographier la vraie app Scannoo",
+      "screensTask": "Coder les écrans dans la galerie",
+      "testsTask": "Écrire les tests du panier",
+      "iconsTask": "Générer les icônes de l’app",
       "error": "La session s’est arrêtée : le quota de la semaine est atteint.",
       "closing": "C’est vert : la PR est ouverte et le ticket 3 t’attend pour le test.",
       "secretWhy": "La clé de test de Stripe, pour jouer un paiement de bout en bout."
@@ -1502,13 +1508,15 @@
       "web": "Je cherche sur le web…",
       "tools": "Je travaille…",
       "writing": "J’écris…",
-      "thinking": "Je réfléchis…"
+      "thinking": "Je réfléchis…",
+      "someAgent": "Un agent",
+      "agents": "{{count}} agents travaillent",
+      "back": "Revoir dans le fil",
+      "grammar": {"next": "le la les l' un une des du de d' au aux à en ce cet cette ces son sa ses leur leurs mon ma mes notre nos votre vos tout tous toute toutes chaque pourquoi comment où que qu' si quel quelle quels quelles et puis avec sans dans sur pour par ensemble encore", "verbs": {"aller": "va", "faire": "fait", "refaire": "refait", "défaire": "défait", "lire": "lit", "relire": "relit", "dire": "dit", "écrire": "écrit", "réécrire": "réécrit", "décrire": "décrit", "prendre": "prend", "reprendre": "reprend", "comprendre": "comprend", "apprendre": "apprend", "mettre": "met", "remettre": "remet", "permettre": "permet", "voir": "voit", "revoir": "revoit", "prévoir": "prévoit", "construire": "construit", "reconstruire": "reconstruit", "produire": "produit", "traduire": "traduit", "réduire": "réduit", "introduire": "introduit", "finir": "finit", "choisir": "choisit", "définir": "définit", "redéfinir": "redéfinit", "remplir": "remplit", "établir": "établit", "réunir": "réunit", "bâtir": "bâtit", "saisir": "saisit", "ouvrir": "ouvre", "rouvrir": "rouvre", "découvrir": "découvre", "couvrir": "couvre", "suivre": "suit", "poursuivre": "poursuit", "résoudre": "résout", "rendre": "rend", "attendre": "attend", "étendre": "étend", "répondre": "répond", "joindre": "joint", "rejoindre": "rejoint", "tenir": "tient", "maintenir": "maintient", "obtenir": "obtient", "venir": "vient", "revenir": "revient", "savoir": "sait", "recevoir": "reçoit", "sortir": "sort", "partir": "part", "repartir": "repart", "servir": "sert", "parcourir": "parcourt", "connaître": "connaît", "reconnaître": "reconnaît", "extraire": "extrait", "vivre": "vit", "revivre": "revit", "conclure": "conclut", "inclure": "inclut", "exclure": "exclut", "perdre": "perd", "fondre": "fond", "descendre": "descend", "défendre": "défend", "entendre": "entend", "suspendre": "suspend", "peindre": "peint", "repeindre": "repeint", "vérifier": "vérifie", "appeler": "appelle", "rappeler": "rappelle", "renouveler": "renouvelle", "épeler": "épelle", "jeter": "jette", "rejeter": "rejette", "projeter": "projette", "étiqueter": "étiquette", "feuilleter": "feuillette"}}
     },
     "typing": {
       "jarvis": "Jarvis écrit",
-      "one": "{{names}} travaille",
-      "many": "{{names}} travaillent",
-      "and": " et "
+      "one": "{{names}} travaille"
     },
     "role": {
       "researcher": "Chercheur",

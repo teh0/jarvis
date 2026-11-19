@@ -33,6 +33,7 @@ import { DELIVERABLE_ARTS } from '@/components/canvas/deliverableArt'
 import { MODEL_TIERS, modelLabel } from '../../../../shared/models'
 import { KitQuestions } from '@/components/question/kitQuestions'
 import { KitConversation } from '@/components/conversation/kitConversation'
+import { KitWorking } from '@/components/conversation/kitWorking'
 import { FlowColumn, useFlow } from '@/components/setup/flowColumn'
 
 const THEMES = ['ash', 'dark', 'onyx'] as const
@@ -87,6 +88,7 @@ export function KitPage(): React.JSX.Element {
       <SectionHeader>{t('kit.questions')}</SectionHeader>
       <KitQuestions />
       <KitConversation />
+      <KitWorking />
       <SectionHeader count={ART_KINDS.length}>{t('kit.empties')}</SectionHeader>
       <div className="grid grid-cols-4 gap-4">
         {ART_KINDS.map((kind) => (

@@ -114,7 +114,7 @@ export function AgentLine({ item, ctx }: { item: Extract<ChatItem, { kind: 'agen
   const doing = useAgentDoing(ctx, item, running)
   const said = running ? doing : personLine(item, null, { taskShown: true })
   return (
-    <div className="flex w-full max-w-thread min-w-0 items-center">
+    <div data-live={running ? c.id : undefined} className="flex w-full max-w-thread min-w-0 items-center">
       {/* One line of activity, as Linear's (Theo, 2026-11-04: « énormément de blocs qui s'enchaînent »): no card —
           its tile, who, its task, then what it does or says in grey; how long and the way to its thread at the right; lit
           under the pointer as the thread's cards (lit.ts). */}

@@ -76,7 +76,7 @@ export function ConversationPreview({
         </div>
       </div>
       {unseen && <BackToPresent fresh onClick={() => scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: 'smooth' })} />}
-      <WorkingLine s={s} cwd={cwd} hidden={!!ask} />
+      <WorkingLine s={s} cwd={cwd} hidden={!!ask} scroller={scroller} />
       <Waiting s={s} />
       <Composer
         draftKey="preview:"

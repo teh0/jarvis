@@ -681,15 +681,30 @@ et sur la même ligne sa branche en mono gris ; rien d'autre.
   ne clignote jamais ouverte puis fermée —, et se replie une fois finie, sauf si tu l'as ouvert. **Une
   modification** : une ligne mono — le chemin, son `+n −m` aux couleurs du diff —, ses premières lignes colorées
   au clic. **La réflexion** : une ligne grise « A réfléchi 3 s › », jamais ouverte seule.
-- **La ligne vivante** (`conversation/working.tsx`, le vocabulaire de la ligne d'une installation), au-dessus de la
-  zone de saisie, sur une bande de 36 px qui reste là au repos pour que la zone ne bouge jamais : **un petit dessin du
-  travail** dans sa scène de 40 × 28 — la feuille lue ligne à ligne sous une bande d'accent, la loupe qui passe, la
-  ligne qui s'écrit et son curseur d'accent, les lignes du terminal qui montent, le globe qui tourne, ma bulle qui
-  s'écrit ; mon visage seul quand je réfléchis, celui de l'agent quand un agent travaille —, puis ma phrase à la
-  première personne qui luit (« Je lis… », « Je lance une commande… », « J'écris… », « Je réfléchis… », « Le
-  Chercheur travaille… ») et dessous, en mono gris, l'action (`src/items.ts`, `pnpm test`, la tâche de l'agent) ; le
-  temps du tour à droite. Elle monte en arrivant ; la phrase et l'action remontent sur place quand elles changent. La
-  même au pied du fil d'un agent, dite en son nom. **La seule chose à l'écran qui dit « ça tourne ».**
+- **La ligne vivante** (`conversation/working.tsx`, sa phrase dans `workModel.ts`), au-dessus de la zone de saisie,
+  sur une bande de 44 px posée sur **le sol des scènes** (la trame de points pâles, qui monte en fondu vers la zone de
+  saisie tant que quelque chose travaille) et qui reste là au repos pour que la zone ne bouge jamais. **Elle ne redit
+  jamais le fil** (Theo, 2026-11-19 : la ligne d'un agent et, juste dessous, « L'Enquêteur travaille… », « ça fait
+  doublon ») : un seul `IntersectionObserver` sur le fil regarde les lignes vivantes (`data-live` : un agent au
+  travail, un appel en cours) ; rien mesuré au défilement.
+  - **Un agent dont la ligne est à l'écran** : la ligne ne dit rien de lui. **Remontée hors de vue**, elle le rappelle
+    en une phrase : « L'Enquêteur cartographie la vraie app Scannoo · 41 s ↓ » — sa tâche, un infinitif, conjuguée
+    quand elle se lit en français (les verbes irréguliers dans `fr.json`, `grammar`), sinon « Le Relecteur : review
+    the payments » ; « Un agent » pour un agent sans rôle ; plusieurs : « 3 agents travaillent : coder les écrans,
+    écrire les tests, générer les icônes ». Ses visages devant : des **pastilles rondes empilées** (l'icône du métier),
+    trois au plus puis « +2 », la première qui **respire** (un disque pâle qui grandit et s'efface, 2,4 s, comme la
+    mascotte) ; son temps à droite en chiffres pâles, la flèche vers sa ligne (↑ ou ↓). Un clic, ou Entrée, y ramène,
+    la ligne au milieu. En vue d'équipe, le bandeau du haut montre déjà les agents : la ligne n'en dit rien.
+  - **Mon travail** : un petit dessin, sans cadre — la feuille lue ligne à ligne sous une bande d'accent, la loupe qui
+    passe, la ligne qui s'écrit et son curseur d'accent, les lignes du terminal qui montent, le globe qui tourne, ma
+    bulle qui s'écrit ; la mascotte qui respire quand je réfléchis —, puis ma phrase à la première personne qui luit
+    (« Je lis… », « Je lance une commande… », « J'écris… », « Je réfléchis… »), en Figtree, jamais en mono. La cible
+    de l'appel (`src/items.ts`, `pnpm test`) la suit en mono pâle **seulement quand sa ligne est hors de vue**, avec la
+    flèche qui y ramène. Le temps du tour à droite.
+  - Elle monte en arrivant ; la phrase change sur place en fondu. Rien ne bouge sous mouvement réduit (la mascotte et
+    le disque immobiles). La même au pied du fil d'un agent, dite en son nom (« Le Chercheur travaille… »). Rien
+    pendant une question. Dans la page Kit, « Au-dessus de la zone de saisie » joue chaque état dans un fil qui défile
+    (`kitWorking.tsx`).
 - **Un agent** : une ligne là où il a démarré — son point, l'emoji de son rôle (`agentEmoji`), son rôle, ce qu'il
   fait (la même phrase que la carte du ticket), depuis quand ; rentré, « planner a fini · 4 min › ». Dans une
   discussion elle s'ouvre sur son travail (ses mots en plus petit et plus gris que les miens) ; dans une mission
@@ -782,7 +797,7 @@ puits mono des sorties.
 | « Messages précédents » | `older.tsx` `Older` | un bouton gris en haut du fil |
 | Ton dernier message, collé en haut | `older.tsx` `YouAbove` | une bande sur la surface du cadre, sa flèche monte sous le pointeur |
 | « ↓ Nouveaux messages » | `older.tsx` `BackToPresent` | la pastille |
-| Ce que j'écris, la ligne vivante, ce qui attend | `writing.tsx`, `working.tsx`, `waiting.tsx` | ci-dessus |
+| Ce que j'écris, la ligne vivante, ce qui attend | `writing.tsx`, `working.tsx` (`kitWorking.tsx`), `waiting.tsx` | ci-dessus |
 
 **La carte d'une PR, vivante** (`conversation/prCard.tsx`, `main/pr.ts` `prCard`, `shared/prCard.ts`) : ce que GitHub
 en dit maintenant, lu par `gh pr view <url> --json state,isDraft,title,additions,deletions,changedFiles,headRefName,

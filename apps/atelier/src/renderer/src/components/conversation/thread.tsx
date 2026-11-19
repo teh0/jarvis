@@ -362,7 +362,7 @@ export default function ChatThread({
             )}
             {(unseen || far) && <BackToPresent onClick={toEnd} fresh={unseen} />}
             {/* What I do right now, above the box (working.tsx): nothing when nobody works. */}
-            {live === undefined ? <WorkingLine s={s} cwd={cwd} hidden={!!ask} /> : live}
+            {live === undefined ? <WorkingLine s={s} cwd={cwd} hidden={!!ask} scroller={scroller} team={team} /> : live}
             {/* What you sent while I work, not read yet: above the box until I read it, then in the thread. */}
             <Waiting s={s} onInterrupt={() => void window.atelier.chat.stop(chatKey)} />
             <Composer

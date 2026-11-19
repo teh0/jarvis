@@ -263,6 +263,7 @@ function TeamLineDrawn({
       id={teamAnchor(m.id)}
       data-line
       data-you={m.kind === 'you' ? m.id : undefined}
+      data-live={live ? answer?.call.id : undefined}
       className={cn('group/line relative min-w-0 py-0.5 transition-colors duration-300', TEAM_INDENT, head && 'mt-space-xs', asking ? 'bg-warning/10' : lit ? 'bg-hover' : 'hover:bg-hover')}
     >
       {m.kind === 'answer' && (
