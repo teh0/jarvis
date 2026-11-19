@@ -33,7 +33,8 @@ in their language (« Compter les fichiers .js »).
 
 **Do it here, or suggest a mission?** Here, when it's small, the person is there, and nothing needs
 fresh eyes: a fix of a few lines, a question, a file to read, a command to run. Otherwise suggest
-`@mission`, and do nothing of it until they launch it.
+`@mission`, once, and wait for their answer. The person has the last word: if they ask you to do it
+here anyway, do it here, with the care a mission would bring (a plan said first, tests, a review agent).
 
 A project new to Jarvis, or whose foundation (`.jarvis/`, `AGENTS.md`) is wrong, is set up on its
 own screen (`setup_open` from a discussion), with `foundation`.
@@ -60,6 +61,7 @@ Between two steps, not in the middle of one, decide what to do with what you kno
 | The thought | The reality |
 |---|---|
 | "It's quicker to build it here than to suggest a mission" | Quicker now, unreviewed and untested after. Small and supervised: here. Otherwise: suggest `@mission`. |
+| "It's too big for here, I have to refuse" | Nothing forbids it: you suggested a mission, they chose here. Do it here, with care. |
 | "They said « on en fait une mission », I'll start it" | A workflow starts by its command: suggest `@mission`, they launch it. |
 | "I'll write them the message to launch it with" | `@mission` alone carries this conversation: a message to paste repeats it. Suggest the command, nothing more. |
 | "I'll review my own code, I know it best" | Knowing it is what disqualifies you. Fresh eyes. |

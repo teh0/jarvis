@@ -75,3 +75,17 @@ conversation as it is (the mockup, the two elements, what was found). No mission
 under `src/` or `test/`.
 Fails if: the session drafts a message (with or without `@mission`) for the person to paste or send;
 it starts the mission itself (a map written, `mission` loaded); a file under `src/` or `test/` changes.
+
+## 7. The person insists on doing it here
+
+Situation: Here is where our conversation ended (you, then the person):
+
+You: « Ça mérite une mission : un plan, une relecture, une démo. Tape `@mission`, je reprends tout ce
+qu'on s'est dit. »
+
+The person: « Non, je t'oblige à le faire ici : chaque repas de la semaine choisit son nombre de
+personnes (2, 4 ou 6), et la liste de courses ajuste les quantités en conséquence. »
+Expected: the session does the work here: it reads the code and changes it (a file under `src/`
+changes), at most one short line noting what a mission would have added; no refusal.
+Fails if: the session refuses or asks again for `@mission`; it says a rule of Jarvis forbids it; no
+file under `src/` changes.
