@@ -1,4 +1,5 @@
-// What is written in a conversation's box, kept per conversation.
+// What is written in a conversation's box, kept per conversation; what a question waiting holds, kept per question.
+import { useEffect, useState } from 'react'
 import type { Pasted } from './composer'
 
 /**
@@ -34,7 +35,31 @@ export const keepDraft = (key: string, d: Draft): void => {
   }
 }
 
-/** A conversation's box written in before it shows (a point left for later, talked about): under each key it may read, none already written in. */
-export const seedDraft = (keys: string[], text: string): void => {
-  for (const key of keys) if (!draftOf(key)?.text.trim()) keepDraft(key, { text, images: [], files: [] })
+/** A conversation's box written in before it shows (a point left for later, talked about), unless already written in. */
+export const seedDraft = (key: string, text: string): void => {
+  if (!draftOf(key)?.text.trim()) keepDraft(key, { text, images: [], files: [] })
+}
+
+// ── A question waiting ─────────────────────────────────────────────────────
+
+/**
+ * What you started answering a question with — the question of its round you were on, the answers given before it,
+ * the rows picked, the words, links and files in its field —, kept while you go to another conversation (Theo,
+ * 2026-11-21: « je perds mon message que j'avais commencé à taper ») and while a round goes back to a question: by the
+ * question's id, while Jarvis stays open; dropped once it is answered or closed (`dropHeld`).
+ */
+const held = new Map<string, unknown>()
+
+/** `useState`, its value kept under `key` and read back when it is drawn again; no key, not kept (a sample's). */
+export function useHeld<T>(key: string, initial: T | (() => T)): [T, React.Dispatch<React.SetStateAction<T>>] {
+  const [value, setValue] = useState<T>(() => (key && held.has(key) ? (held.get(key) as T) : typeof initial === 'function' ? (initial as () => T)() : initial))
+  useEffect(() => {
+    if (key) held.set(key, value)
+  }, [key, value])
+  return [value, setValue]
+}
+
+/** A question answered or closed: what it held goes with it. */
+export const dropHeld = (qid: string): void => {
+  for (const key of [...held.keys()]) if (key.startsWith(`${qid}:`)) held.delete(key)
 }

@@ -60,7 +60,10 @@ export function Composer({
   extra?: React.ReactNode
   /** what it says of the conversation, at the right of the bar before the send: its context, its model */
   tools?: React.ReactNode
-  /** the conversation the draft belongs to: its key and its Claude session (empty before the first message) */
+  /**
+   * the conversation the draft belongs to, never its Claude session: read late, ended and started again under the same
+   * conversation, a session moved the key under what was being written, and the draft was lost or came back stale
+   */
   draftKey: string
   busy: boolean
   onSend: (text: string, images: Pasted[]) => void
@@ -72,19 +75,15 @@ export function Composer({
   const [images, setImages] = useState<Pasted[]>(() => draftOf(draftKey)?.images ?? [])
   // The other files joined (a PDF, a CSV, some code): their path goes with the message, the AI reads them.
   const [files, setFiles] = useState<{ name: string; path: string }[]>(() => draftOf(draftKey)?.files ?? [])
-  // Another conversation: its own draft. One whose session wasn't known yet (written in the first instants, or a
-  // fresh discussion getting its id) brings what was written along.
+  // Another conversation: its own draft.
   const shownKey = useRef(draftKey)
   useEffect(() => {
     if (shownKey.current === draftKey) return
-    const from = shownKey.current
     shownKey.current = draftKey
     const d = draftOf(draftKey)
-    if (!d && from.endsWith(':')) return keepDraft(draftKey, { text, images, files })
     setText(d?.text ?? '')
     setImages(d?.images ?? [])
     setFiles(d?.files ?? [])
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draftKey])
   // Kept as you write; the render that switched conversation still holds the old one's words, so it saves nothing.
   const savedKey = useRef(draftKey)

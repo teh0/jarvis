@@ -1,5 +1,5 @@
 // An open question: its explanation, its options, its free answer and its send.
-import { Fragment, useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef } from 'react'
 import { cn } from 'cn'
 import { t } from '../../../../shared/i18n'
 import { Inline, optionLabel, splitCost, type AskQuestion } from '@/components/question/ask'
@@ -16,6 +16,7 @@ import { Head, Mark } from '@/components/question/frame'
 import { useShown } from '@/lib/shown'
 import { CardLight, useCardLight } from '@/components/ui/scene'
 import { CanvasLink, useQuestionVisuals, VisualChoices } from '@/components/question/visuals'
+import { useHeld } from '@/components/conversation/drafts'
 import './choice.css'
 
 /** Question windows open now: while one is, the cards in the stream leave the keys to it. */
@@ -41,6 +42,7 @@ export function QuestionView({
   onMore,
   all = false,
   layout,
+  kept = '',
 }: {
   q: AskQuestion
   frame: 'window' | 'card'
@@ -57,6 +59,8 @@ export function QuestionView({
   all?: boolean
   /** the window: where its body and its foot go */
   layout?: (body: React.ReactNode, footer: React.ReactNode) => React.ReactNode
+  /** where what you started answering it with is kept while you are elsewhere (drafts.ts, `useHeld`); none, not kept */
+  kept?: string
 }): React.JSX.Element {
   const inWindow = frame === 'window'
   const form = answerOf(q)
@@ -71,14 +75,15 @@ export function QuestionView({
   const recommended = q.options.findIndex((o) => o.recommended === true)
   const count = q.options.length
   // The lit row (pointer or arrows): the recommended one first, else the first; past the last row, the field.
-  const [hi, setHi] = useState(Math.max(0, recommended))
-  const [picked, setPicked] = useState<string[]>(() => names.filter((_, k) => q.options[k].recommended === true))
+  const keep = (name: string): string => (kept ? `${kept}:${name}` : '')
+  const [hi, setHi] = useHeld(keep('hi'), Math.max(0, recommended))
+  const [picked, setPicked] = useHeld<string[]>(keep('picked'), () => names.filter((_, k) => q.options[k].recommended === true))
   // One answer: a click picks it, 'Answer' sends it, the recommended one picked from the start; a double-click sends.
-  const [chosen, setChosen] = useState(recommended)
+  const [chosen, setChosen] = useHeld(keep('chosen'), recommended)
   const toggle = (name: string): void => setPicked((l) => (l.includes(name) ? l.filter((x) => x !== name) : [...l, name]))
   const box = useRef<HTMLDivElement>(null)
   // What the field holds: your own words, links, files — they go before a pick: filling the field is answering with it.
-  const [said, setSaid] = useState('')
+  const [said, setSaid] = useHeld(keep('said'), '')
   const choice = multi ? picked.join(' · ') : chosen >= 0 ? names[chosen] : ''
   const answer = said || choice
   const send = (): void => {
@@ -266,7 +271,7 @@ export function QuestionView({
       {list}
       {look.below?.(lit)}
       {/* The field of its answer form, always: 'Something else…', a text, links, files. ↵ sends. */}
-      <Field placeholder={placeholderOf(q) || t(placeholder)} alone={count === 0} onChange={setSaid} onSubmit={onAnswer} onFocus={() => setHi(count)} />
+      <Field placeholder={placeholderOf(q) || t(placeholder)} alone={count === 0} onChange={setSaid} onSubmit={onAnswer} onFocus={() => setHi(count)} kept={keep('field')} />
     </div>
   )
   const footer = (

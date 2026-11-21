@@ -366,7 +366,7 @@ export default function ChatThread({
             {/* What you sent while I work, not read yet: above the box until I read it, then in the thread. */}
             <Waiting s={s} onInterrupt={() => void window.atelier.chat.stop(chatKey)} />
             <Composer
-              draftKey={`${chatKey}:${session}`}
+              draftKey={chatKey}
               busy={s.busy}
               onSend={send}
               onStop={() => void window.atelier.chat.stop(chatKey)}

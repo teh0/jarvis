@@ -96,8 +96,8 @@ export default function Conversation({
   }, [project?.path, target?.n])
 
   useEffect(() => {
-    // A fresh discussion's first words, in its box before the channel takes its place: written under its session's keys.
-    if (target?.fresh && target.draft && !target.send && d?.key && d.session) seedDraft([`${d.key}:`, `${d.key}:${d.session}`], target.draft)
+    // A fresh discussion's first words, in its box before the channel takes its place.
+    if (target?.fresh && target.draft && !target.send && d?.key && d.session) seedDraft(d.key, target.draft)
     onSession(d?.session || null)
   }, [d?.session])
 

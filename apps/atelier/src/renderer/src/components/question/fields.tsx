@@ -9,6 +9,7 @@ import { MediaViewer, type Media } from '@/components/ui/media-viewer'
 import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'
 import { Attachment, FileText, Plus, X } from '@/components/ui/icons'
+import { useHeld } from '@/components/conversation/drafts'
 
 export type FieldProps = {
   /** what goes in, in a few words: the question's own, else the form's */
@@ -20,7 +21,12 @@ export type FieldProps = {
   /** ↵ in the field, with something in it */
   onSubmit: (value: string) => void
   onFocus: () => void
+  /** where what it holds is kept while you are elsewhere (drafts.ts, `useHeld`); empty, not kept */
+  kept: string
 }
+
+/** A field's own key under the question's. */
+const under = (kept: string, name: string): string => (kept ? `${kept}:${name}` : '')
 
 const fieldClass =
   'w-full rounded-control border border-muted bg-input px-3 py-2.5 text-sm text-default outline-none transition-colors duration-120 placeholder:text-muted focus:border-active'
@@ -52,10 +58,10 @@ const carriesFiles = (e: React.DragEvent): boolean => [...e.dataTransfer.types].
  * file of its own, is kept first in Jarvis's folder. Their paths go under the heading the AI reads (`withFiles`), the
  * images first in their tags' order. The pane's own drop (the composer's) is left out while over the field.
  */
-function Words({ placeholder, alone, onChange, onSubmit, onFocus }: FieldProps): React.JSX.Element {
-  const [own, setOwn] = useState('')
-  const [images, setImages] = useState<Joined[]>([])
-  const [files, setFiles] = useState<Joined[]>([])
+function Words({ placeholder, alone, onChange, onSubmit, onFocus, kept }: FieldProps): React.JSX.Element {
+  const [own, setOwn] = useHeld(under(kept, 'own'), '')
+  const [images, setImages] = useHeld<Joined[]>(under(kept, 'images'), [])
+  const [files, setFiles] = useHeld<Joined[]>(under(kept, 'files'), [])
   const [enlarged, setEnlarged] = useState<number | null>(null)
   const box = useRef<HTMLTextAreaElement>(null)
   const picker = useRef<HTMLInputElement>(null)
@@ -185,8 +191,8 @@ function Words({ placeholder, alone, onChange, onSubmit, onFocus }: FieldProps):
 }
 
 /** Links, one per line, another line offered once the last is filled; they go as lines. */
-function Links({ placeholder, onChange, onSubmit, onFocus }: FieldProps): React.JSX.Element {
-  const [links, setLinks] = useState<string[]>([''])
+function Links({ placeholder, onChange, onSubmit, onFocus, kept }: FieldProps): React.JSX.Element {
+  const [links, setLinks] = useHeld<string[]>(under(kept, 'links'), [''])
   const said = (all: string[]): string => all.map((l) => l.trim()).filter(Boolean).join('\n')
   return (
     <div className="flex flex-col gap-2">
@@ -223,8 +229,8 @@ function Links({ placeholder, onChange, onSubmit, onFocus }: FieldProps): React.
 }
 
 /** Files, dropped on the zone or chosen: their paths go under the heading the AI knows (`withFiles`), it reads them. */
-function Files({ placeholder, onChange, onFocus }: FieldProps): React.JSX.Element {
-  const [files, setFiles] = useState<{ name: string; path: string }[]>([])
+function Files({ placeholder, onChange, onFocus, kept }: FieldProps): React.JSX.Element {
+  const [files, setFiles] = useHeld<{ name: string; path: string }[]>(under(kept, 'files'), [])
   const [over, setOver] = useState(false)
   const picker = useRef<HTMLInputElement>(null)
   const set = (all: { name: string; path: string }[]): void => {

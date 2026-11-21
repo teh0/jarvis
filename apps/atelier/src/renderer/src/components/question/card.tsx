@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useActed } from '@/lib/acted'
+import { dropHeld, useHeld } from '@/components/conversation/drafts'
 import type { Ask } from '../../../../shared/entities'
 import { formatReply } from '../../../../shared/reply'
 import { t } from '../../../../shared/i18n'
@@ -36,16 +37,20 @@ export default function QuestionCard({
   window?: boolean
 }): React.JSX.Element {
   const acted = useActed()
+  // A live question holds what you started answering while you are elsewhere (drafts.ts), until it is answered or closed.
+  const kept = (name: string): string => (onReply ? '' : `${ask.qid}:${name}`)
+  const [gone, setGone] = useState(false)
   const send = onReply ?? ((text: string) => void window.atelier.replyAsk(folderId, ask.qid, text))
   // Answering is acting in the view: its preview tab is kept (shell/tabs.ts).
   const reply = (text: string): void => {
     acted()
     send(text)
+    setGone(true)
   }
   const qs = ask.questions.map((q) => withOptions(q as AskQuestion))
-  const [answers, setAnswers] = useState<Record<number, string>>(given ?? {})
+  const [answers, setAnswers] = useHeld<Record<number, string>>(kept('answers'), given ?? {})
   const firstOpen = (all: Record<number, string>): number => qs.findIndex((_, k) => !all[k])
-  const [open, setOpen] = useState(() => Math.max(0, firstOpen(answers)))
+  const [open, setOpen] = useHeld(kept('open'), () => Math.max(0, firstOpen(answers)))
   // Which way the round went last: the next question slides in from the right, the one before from the left.
   const [way, setWay] = useState<Way>(null)
   // The question going away, while it slides out (Stage).
@@ -60,7 +65,11 @@ export default function QuestionCard({
     setOpen(to)
   }
   // Every option shown, once « see them all » was clicked.
-  const [all, setAll] = useState(false)
+  const [all, setAll] = useHeld(kept('all'), false)
+  // Dropped after what it held was last kept: the effects of the questions inside run before this one.
+  useEffect(() => {
+    if (gone) dropHeld(ask.qid)
+  }, [gone, ask.qid])
   // Asked for from elsewhere (question/reopen.ts, the releases' « see the question »): the card comes into view.
   const here = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -90,7 +99,7 @@ export default function QuestionCard({
   // The question open listening, the one leaving silent.
   const slot = (k: number): { key: string; node: React.ReactNode } => ({
     key: `${ask.qid}:${k}`,
-    node: <QuestionView {...common(k)} frame="card" keys={k === open} all={all} onMore={() => setAll(true)} />,
+    node: <QuestionView {...common(k)} frame="card" keys={k === open} all={all} onMore={() => setAll(true)} kept={kept(String(k))} />,
   })
   return (
     <div ref={here} className="scroll-mt-4">
@@ -106,7 +115,7 @@ export default function QuestionCard({
           {round && <RoundSteps at={open} count={qs.length} done={(k) => !!answers[k]} bare />}
           {/* Closed unanswered (Theo, 2026-11-12: « l'enlever sans poursuivre la conversation »): a live one only. */}
           {!onReply && (
-            <Button variant="quiet" size="icon-xs" onClick={() => void window.atelier.dismissAsk(folderId, ask.qid)} aria-label={t('questionCard.dismiss')} title={t('questionCard.dismiss')}>
+            <Button variant="quiet" size="icon-xs" onClick={() => (void window.atelier.dismissAsk(folderId, ask.qid), setGone(true))} aria-label={t('questionCard.dismiss')} title={t('questionCard.dismiss')}>
               <X />
             </Button>
           )}
