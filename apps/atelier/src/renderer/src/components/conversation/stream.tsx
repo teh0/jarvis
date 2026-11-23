@@ -20,6 +20,7 @@ import { sameLine, sigOf, type LineProps } from '@/components/conversation/sameL
 import { openAgentThread, useAgentLog, AgentLine } from '@/components/conversation/agents'
 import { firstDrawn, Older } from '@/components/conversation/older'
 import { useCardLights } from '@/components/conversation/lit'
+import { AnsweredElicitation } from '@/components/question/elicitations'
 import './stream.css'
 
 /**
@@ -307,6 +308,8 @@ function Item({ item, ctx }: { item: ChatItem; ctx: Ctx }): React.JSX.Element | 
       return <AgentLine item={item} ctx={ctx} />
     case 'question':
       return <Asked item={item} />
+    case 'elicited':
+      return <AnsweredElicitation item={item} />
     case 'todos':
       return <Todos item={item} />
     case 'agentDone':

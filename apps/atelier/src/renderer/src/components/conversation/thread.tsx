@@ -11,6 +11,7 @@ import { Pressable } from '@/components/ui/pressable'
 import { chatText, exportName, saveText } from './chatExport'
 import { SecretBlocks } from '@/components/question/secretRequests'
 import { McpLoginBlocks } from '@/components/question/mcpLoginRequests'
+import { ElicitationBlocks } from '@/components/question/elicitations'
 import { McpAlerts } from '@/components/conversation/mcpAlerts'
 import QuestionCard from '../question/card'
 import { QuestionWhere } from '@/components/question/visuals'
@@ -341,6 +342,8 @@ export default function ChatThread({
                 <SecretBlocks folder={folder} className={team ? TEAM_INDENT : INDENT} />
                 {/* A server it waits to be signed into (mcp_login): its card, signed in from here. */}
                 <McpLoginBlocks folder={folder} className={team ? TEAM_INDENT : INDENT} />
+                {/* A server of its MCP that asks, mid-tool, a confirmation or a form (an elicitation): its card, answered here. */}
+                <ElicitationBlocks chatKey={chatKey} className={team ? TEAM_INDENT : INDENT} />
                 {/* A server of its MCP that Claude could not plug in, or that refused its token: said, with the way to fix it. */}
                 <McpAlerts chatKey={chatKey} project={project} className={team ? TEAM_INDENT : INDENT} />
               </div>

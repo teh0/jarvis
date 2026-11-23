@@ -1,5 +1,6 @@
 import { t, type MessageKey } from './i18n/index.js'
 import { keptAnswersIn, keptCardOf } from './keptAsk.js'
+import { answersOf, type ElicitAnswer } from './elicitation.js'
 
 /**
  * A Jarvis conversation as the chat shows it (decision 024): what you said, what Jarvis said,
@@ -53,6 +54,11 @@ export type ChatItem =
   | { kind: 'note'; id: string; text: string; tone: 'info' | 'error' }
   /** a remark written to the project's memory: what it says, in one line */
   | { kind: 'memory'; id: string; text: string }
+  /**
+   * an MCP server's request the person answered (shared/elicitation.ts), after the call that made it: `call` its id ('' when
+   * unknown), what was asked and what was answered — the form's values when accepted, by their fields' labels
+   */
+  | { kind: 'elicited'; id: string; call: string; server: string; label: string; title: string; message: string; action: 'accept' | 'decline' | 'cancel'; answers: ElicitAnswer[] }
 
 export type ChatState = {
   items: ChatItem[]
@@ -357,6 +363,35 @@ function answerKept(s: ChatState, qid: string, answer: string): void {
   }
 }
 
+/**
+ * An MCP server's request answered (main/chat.ts, a `jarvis` record `elicited`): folded right after the call that made
+ * it — live it comes while that call runs, read back after the whole transcript —, else at the end.
+ */
+function elicited(s: ChatState, r: ChatRecord): void {
+  const call = typeof r.call === 'string' ? r.call : ''
+  const action = r.action === 'accept' || r.action === 'decline' ? r.action : 'cancel'
+  const item: ChatItem = {
+    kind: 'elicited',
+    id: String(r.uuid || nextId(s)),
+    call,
+    server: String(r.server ?? ''),
+    label: String(r.label ?? r.server ?? ''),
+    title: String(r.title ?? ''),
+    message: String(r.message ?? ''),
+    action,
+    answers: Array.isArray(r.answers) ? (r.answers as ElicitAnswer[]) : answersOf(null, typeof r.content === 'object' && r.content !== null ? (r.content as Json) : {}),
+  }
+  const tool = call ? s.calls.get(call) : undefined
+  const holder = tool ? (s.owners.get(tool) as ChatItem | undefined) : undefined
+  const agent = holder ? (s.owners.get(holder) as Extract<ChatItem, { kind: 'agent' }> | undefined) : undefined
+  const into = agent?.items ?? s.items
+  const at = holder ? into.indexOf(holder) : -1
+  if (at < 0 || at === into.length - 1) return put(s, into, item)
+  into.splice(at + 1, 0, item)
+  if (agent) s.owners.set(item, agent)
+  touch(s, item)
+}
+
 /** One record into the conversation. Mutates and returns `s`. */
 export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
   const uuid = typeof r.uuid === 'string' ? r.uuid : ''
@@ -385,6 +420,7 @@ export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
       // A turn's end, counted by git: kept by the message that began it.
       if (r.event === 'turn' && typeof r.turn === 'string' && r.turn)
         s.turns.set(r.turn, { files: Array.isArray(r.files) ? (r.files as TurnFiles['files']).filter((f) => f && typeof f.path === 'string') : [], head: typeof r.head === 'string' ? r.head : '' })
+      if (r.event === 'elicited') elicited(s, r)
       return s
     }
     case 'stream_event': {
@@ -583,7 +619,7 @@ export type Block =
   | { kind: 'step'; id: string; text: Extract<ChatItem, { kind: 'ai' }> | null; work: ChatItem[] }
   | { kind: 'item'; id: string; item: ChatItem }
 
-const WORK: ChatItem['kind'][] = ['tools', 'agent', 'thinking', 'todos', 'memory', 'question']
+const WORK: ChatItem['kind'][] = ['tools', 'agent', 'thinking', 'todos', 'memory', 'question', 'elicited']
 
 export function stepsOf(items: readonly ChatItem[]): Block[] {
   const out: Block[] = []

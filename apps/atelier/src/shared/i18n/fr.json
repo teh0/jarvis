@@ -389,6 +389,22 @@
     "later": "Pas maintenant",
     "failed": "La connexion n’a pas abouti : {{reason}}"
   },
+  "elicitation": {
+    "head": "{{server}} demande ta confirmation",
+    "refuse": "Refuser",
+    "confirm": "Confirmer",
+    "open": "Ouvrir",
+    "done": "C’est fait",
+    "link": "La page s’ouvre dans ton navigateur ; reviens ici une fois fini.",
+    "tooComplex": "Ce formulaire est trop complexe pour être rempli ici : tu peux seulement refuser.",
+    "missing": "Remplis les champs demandés.",
+    "required": "requis",
+    "yes": "Oui",
+    "no": "Non",
+    "waits": "La session attend ta réponse",
+    "accepted": "Tu as confirmé à {{server}}",
+    "declined": "Tu as refusé à {{server}}"
+  },
   "secretRequest": {
     "paste": "Colle la valeur",
     "eyebrow": "Secret demandé",
