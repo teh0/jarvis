@@ -147,13 +147,15 @@ const RING_TRACK: Record<ProgressTone, string> = { default: 'stroke-text-strong/
 /**
  * Progress as a small ring, for a row's mark (a mission in the side column: its tickets shipped out of all): a faint
  * track in its tone, the share drawn clockwise from the top over it; only the track while there is nothing to count.
- * `appear`: the share draws itself in from nothing as the ring comes (appear.css).
+ * `appear`: the share draws itself in from nothing as the ring comes (appear.css). `turning`: something works — a short
+ * arc goes slowly round the track, under the share (a conversation's sign, shell/sign.ts); still under reduced motion.
  */
-export function ProgressRing({ value, total, tone = 'default', size = 16, label, appear = false, className }: { value: number; total: number; tone?: ProgressTone; size?: number; label?: string; appear?: boolean; className?: string }): React.JSX.Element {
+export function ProgressRing({ value, total, tone = 'default', size = 16, label, appear = false, turning = false, className }: { value: number; total: number; tone?: ProgressTone; size?: number; label?: string; appear?: boolean; turning?: boolean; className?: string }): React.JSX.Element {
   const share = total > 0 ? Math.max(0, Math.min(1, value / total)) * 100 : 0
   return (
-    <svg data-slot="progress-ring" width={size} height={size} viewBox="0 0 16 16" role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true} className={cn('shrink-0 -rotate-90', appear && 'ring-appear', className)}>
+    <svg data-slot="progress-ring" data-turning={turning || undefined} width={size} height={size} viewBox="0 0 16 16" role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true} className={cn('shrink-0 -rotate-90', appear && 'ring-appear', className)}>
       <circle cx="8" cy="8" r="6" fill="none" strokeWidth="2" className={RING_TRACK[tone]} />
+      {turning && <circle cx="8" cy="8" r="6" fill="none" strokeWidth="2" strokeLinecap="round" pathLength={100} strokeDasharray="22 100" opacity={share > 0 ? 0.55 : 1} className={cn('ring-turn', STROKE[tone])} />}
       {share > 0 && <circle cx="8" cy="8" r="6" fill="none" strokeWidth="2" strokeLinecap="round" pathLength={100} strokeDasharray={`${share} 100`} style={{ '--share': share } as React.CSSProperties} className={cn('ring-share transition-[stroke-dasharray] duration-120', STROKE[tone])} />}
     </svg>
   )

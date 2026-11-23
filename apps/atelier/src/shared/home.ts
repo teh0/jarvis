@@ -30,7 +30,7 @@ export type HomeMission = {
   /** its brain's session: the mission's page */
   session: string
   title: string
-  status: 'discussion' | 'running' | 'done'
+  status: 'discussion' | 'running' | 'paused' | 'done'
   shipped: number
   total: number
   /** the ticket at work and its step, '' when none */

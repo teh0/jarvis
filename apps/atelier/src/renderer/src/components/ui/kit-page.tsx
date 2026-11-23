@@ -174,6 +174,8 @@ function Column({ theme }: { theme: (typeof THEMES)[number] }): React.JSX.Elemen
           ))}
           <Progress value={60} tone="active" className="flex-1" />
           <ProgressRing value={3} total={5} tone="active" />
+          <ProgressRing value={3} total={5} tone="active" turning />
+          <ProgressRing value={0} total={0} tone="active" turning />
         </div>
         <div className="flex flex-wrap items-end gap-4">
           <Gauge value={72} size="sm" />

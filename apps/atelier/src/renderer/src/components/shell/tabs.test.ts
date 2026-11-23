@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { FORGOTTEN_MS, kept, opened, ordered, pinned, readTabs, swept, tidied, type Tab } from './tabs'
+import { FORGOTTEN_MS, kept, marked, opened, ordered, pinned, readTabs, swept, tidied, unseenIn, type Tab } from './tabs'
 import type { Place } from './place'
 
 const P = '/p'
@@ -68,5 +68,22 @@ describe('the tabs of the bar', () => {
     expect(names(swept(tabs, talk('c'), 'right'))).toEqual([])
     expect(names(swept(tabs, talk('pin'), 'right'))).toEqual(['a', 'b', 'c'])
     expect(names(swept(tabs, talk('b'), 'all'))).toEqual(['a', 'b', 'c'])
+  })
+
+  it('lights a tab whose conversation answered while it was not shown, and puts it out once shown', () => {
+    const tabs = [tab(talk('a')), tab(talk('b')), tab({ kind: 'design', project: P })]
+    const shownA = (p: Place): boolean => 'session' in p && p.session === 'a'
+    const lit = marked(tabs, ['a', 'b', 'gone'], shownA)
+    expect(lit.map((x) => !!x.unseen)).toEqual([false, true, false])
+    expect(unseenIn(lit, 'b')).toBe(true)
+    expect(unseenIn(lit, 'a')).toBe(false)
+    // Nothing ended and nothing shown that was lit: the same list, nothing saved.
+    expect(marked(lit, [], shownA)).toBe(lit)
+    const seen = marked(lit, [], (p) => 'session' in p && p.session === 'b')
+    expect(seen.map((x) => !!x.unseen)).toEqual([false, false, false])
+  })
+
+  it('keeps a lit tab lit across a launch', () => {
+    expect(readTabs([tab(talk('a'), { unseen: true }), tab(talk('b'))], 5).map((x) => !!x.unseen)).toEqual([true, false])
   })
 })

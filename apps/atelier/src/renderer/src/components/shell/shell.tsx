@@ -21,7 +21,7 @@ import { Pane, PlaceView, samePlace, type Views } from '@/components/shell/place
 import { ProjectEntries, ProjectMenuItems } from '@/components/shell/columns'
 import { SidePanel } from '@/components/shell/sidePanel'
 import { Taskbar } from '@/components/shell/taskbar'
-import { useTabs, useTidyAtLaunch } from '@/components/shell/tabs'
+import { unseenIn, useAnswered, useTabs, useTidyAtLaunch } from '@/components/shell/tabs'
 import { useAskingSessions } from '@/components/question/elicitations'
 import { KeptViews } from '@/components/shell/keptViews'
 import { keepPages, readPages, remember, type RecentPage } from '@/lib/recentPages'
@@ -102,6 +102,7 @@ export default function Shell({
   const focus = Math.min(active, panes.length - 1)
   const setPane = (i: number, p: Place): void => (i === 0 ? go(p) : setBeside(beside.map((x, j) => (j === i - 1 ? p : x))))
   const shownAt = (p: Place): number => panes.findIndex((x) => samePlace(x, p))
+  useAnswered(home, talks, panes, tabs.mark) // a conversation that answers while you are elsewhere lights its tab
   // A click in the sidebar: a view already on screen becomes the active one, never opened twice; else the active one goes there.
   const railGo = (p: Place): void => (shownAt(p) >= 0 ? setActive(shownAt(p)) : setPane(focus, p))
   const openBeside = (p: Place): void => {
@@ -277,7 +278,7 @@ export default function Shell({
                   go={railGo}
                   shown={panes}
                   goBeside={openBeside}
-                  onStart={() => startDiscussion(p.path)} rail={rail}
+                  onStart={() => startDiscussion(p.path)} rail={rail} unseen={(s) => unseenIn(tabs.list, s)}
                 />
               )
             }
@@ -370,8 +371,7 @@ export default function Shell({
         onShow={go}
         onClose={(p) => (samePlace(p, place) ? go(tabs.close(p)) : tabs.close(p))}
         onKeep={tabs.keep} onPin={tabs.pin} onSweep={(p, how) => tabs.sweep(p, how, place, go)}
-        account={account}
-        onSettings={() => setSettings(true)}
+        account={account} onSettings={() => setSettings(true)}
       />
 
       {/* The settings, a large modal over the window as Discord's (GLOSSARY.md): Escape, the × or a click on the veil
