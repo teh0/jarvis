@@ -1,4 +1,4 @@
-import { query, type Query, type SDKUserMessage, type Options } from '@anthropic-ai/claude-agent-sdk'
+import { query, type ElicitationRequest, type ElicitationResult, type Query, type SDKUserMessage, type Options } from '@anthropic-ai/claude-agent-sdk'
 import { interleave } from '../shared/inlineImages.js'
 import { accountEnv } from './claudeAccounts.js'
 import { markLost } from './claudeLogin.js'
@@ -15,6 +15,8 @@ import { closeRunTree, keepTurnFacts, stopOrphanRuns, turnFactsOf } from './db.j
 import { runEndOf } from './runEnds.js'
 import { which } from './tools.js'
 import { treeSnapshot, turnChanges, type TreeSnapshot } from './repo.js'
+import { elicitations } from './elicitations.js'
+import { answersOf, fieldsOf, labelOf, siteOf, type ElicitAction, type ElicitValues, type Elicitation } from '../shared/elicitation.js'
 
 /**
  * Jarvis in a chat (decision 024): the same Claude Code as the terminal, driven through the
@@ -73,6 +75,11 @@ type Live = {
   waiting: Map<string, ChatRecord>
   /** Its MCP servers as last replaced live (`setMcpServers`); null: those of its MCP file, as it started. */
   mcpNow: Record<string, unknown> | null
+  /**
+   * Its MCP servers' requests the person answered, as the screen got them (a `jarvis` record `elicited`): the transcript
+   * has nothing of them, a reading of the conversation gives them again.
+   */
+  elicited: ChatRecord[]
   onRecord: (r: ChatRecord) => void
   onExit: () => void
 }
@@ -175,13 +182,62 @@ function setMcpAlerts(key: string, next: McpAlert[]): void {
 export function open(key: string, spec: ChatSpec, onRecord: (r: ChatRecord) => void, onExit: () => void): void {
   const was = live.get(key)
   if (was?.q) was.q.close()
-  live.set(key, { spec, q: null, push: null, busy: false, background: [], waitingOn: new Set(), taskCalls: new Map(), turn: null, waiting: new Map(), mcpNow: null, onRecord, onExit })
+  live.set(key, { spec, q: null, push: null, busy: false, background: [], waitingOn: new Set(), taskCalls: new Map(), turn: null, waiting: new Map(), mcpNow: null, elicited: was?.elicited ?? [], onRecord, onExit })
+}
+
+// ── Its MCP servers asking the person (shared/elicitation.ts) ────────────
+let tellElicitations: () => void = () => undefined
+/** Who hears the requests waiting change: the windows. */
+export const onElicitations = (f: () => void): void => void (tellElicitations = f)
+const asked = elicitations(() => tellElicitations())
+/** The requests waiting on the person, every chat's. */
+export const elicitationsNow = (): Elicitation[] => asked.list()
+/** The person's answer on a request's card: false when it no longer waits, or its form isn't filled. */
+export const answerElicitation = (id: number, action: ElicitAction, values: ElicitValues = {}): boolean => asked.answer(id, action, values)
+
+/**
+ * An MCP server asks the person something in its tool (Supabase before a destructive statement): a card in the
+ * conversation, and the server waits for its answer — without this Claude Code declined it, silently. `open`: its MCP
+ * calls not yet answered, the last of that server's being the one that asks. Answered, it folds in the thread there.
+ */
+async function elicit(key: string, c: Live, req: ElicitationRequest, signal: AbortSignal, open: Map<string, string>): Promise<ElicitationResult> {
+  // Claude Code names a server's tools by its name, other characters made `_`.
+  const tooled = req.serverName.replace(/[^a-zA-Z0-9_-]/g, '_')
+  const call = [...open].filter(([, server]) => server === tooled).at(-1)?.[0] ?? ''
+  const conf = mcpServersNow(key)[req.serverName] as { url?: unknown } | undefined
+  const result = await asked.ask({ key, session: c.spec.session, site: siteOf(String(conf?.url ?? '')) }, req, signal)
+  // Withdrawn, or the conversation stopped: nothing was answered.
+  if (signal.aborted || result.action === 'cancel') return result
+  const r = redactDeep(
+    {
+      type: 'jarvis',
+      event: 'elicited',
+      uuid: `elicit-${randomUUID()}`,
+      timestamp: new Date().toISOString(),
+      call,
+      server: req.serverName,
+      label: labelOf(req.serverName, req.displayName),
+      title: req.title ?? '',
+      message: req.message ?? '',
+      action: result.action,
+      content: result.content ?? {},
+      answers: answersOf(req.mode === 'url' ? [] : fieldsOf(req.requestedSchema), result.content ?? {}),
+    } as ChatRecord,
+    c.spec.mask,
+  )
+  c.elicited.push(r)
+  c.onRecord(r)
+  return result
 }
 
 function start(key: string, c: Live): void {
   const box = inbox()
   const s = c.spec
   const bin = claudePath()
+  // Its MCP tools called, by call: the server a refusal comes from (shared/mcpAlerts.ts); and those not yet answered,
+  // the one a server's request comes from.
+  const mcpCalls = new Map<string, string>()
+  const openMcp = new Map<string, string>()
   const q = query({
     prompt: box.stream,
     options: {
@@ -201,6 +257,7 @@ function start(key: string, c: Live): void {
       permissionMode: 'bypassPermissions',
       allowDangerouslySkipPermissions: true,
       includePartialMessages: true,
+      onElicitation: (req, { signal }) => elicit(key, c, req, signal, openMcp),
       // The Claude account picked in the footer when the session (re)starts.
       env: { ...(process.env as Record<string, string>), ...accountEnv(), ...s.env },
     },
@@ -212,8 +269,6 @@ function start(key: string, c: Live): void {
   if (s.resuming) stopOrphanRuns(s.session, new Date().toISOString())
   // From now on the conversation is on disk: a restart of the process resumes it.
   s.resuming = true
-  // Its MCP tools called, by call: the server a refusal comes from (shared/mcpAlerts.ts).
-  const mcpCalls = new Map<string, string>()
   void (async () => {
     try {
       for await (const m of q) {
@@ -221,10 +276,16 @@ function start(key: string, c: Live): void {
         if (m.type === 'assistant' && m.error === 'authentication_failed') markLost()
         // Its MCP servers: those its start could not plug in, then any whose tool is refused for its token.
         if (m.type === 'system' && m.subtype === 'init') setMcpAlerts(key, alertsAtStart(mcpAlertsOf(key), m.mcp_servers ?? []))
+        // A URL request its server says is done: its card leaves, accepted.
+        if (m.type === 'system' && m.subtype === 'elicitation_complete') asked.completed(m.mcp_server_name, m.elicitation_id)
         const said = m as { type: string; message?: { content?: unknown } }
         if ((said.type === 'assistant' || said.type === 'user') && Array.isArray(said.message?.content))
           for (const b of said.message.content as { type?: string; id?: string; name?: string; tool_use_id?: string; is_error?: boolean; content?: unknown }[]) {
-            if (b.type === 'tool_use' && b.id && serverOfTool(b.name ?? '')) mcpCalls.set(b.id, serverOfTool(b.name ?? ''))
+            if (b.type === 'tool_use' && b.id && serverOfTool(b.name ?? '')) {
+              mcpCalls.set(b.id, serverOfTool(b.name ?? ''))
+              openMcp.set(b.id, serverOfTool(b.name ?? ''))
+            }
+            if (b.type === 'tool_result' && b.tool_use_id) openMcp.delete(b.tool_use_id)
             const server = b.type === 'tool_result' && b.is_error && b.tool_use_id ? mcpCalls.get(b.tool_use_id) : undefined
             if (server && refusedToken(typeof b.content === 'string' ? b.content : JSON.stringify(b.content ?? ''))) setMcpAlerts(key, alertsAfterRefusal(mcpAlertsOf(key), server))
           }
@@ -282,6 +343,7 @@ function start(key: string, c: Live): void {
       // The next message starts another, on the same conversation — unless one already did.
       if (live.get(key) === c && c.q === q) {
         stoppedOnScreen(c)
+        asked.dropOf(key)
         c.q = null
         c.push = null
         c.busy = false
@@ -464,6 +526,7 @@ export function halt(key: string): void {
   c.turn = null
   c.waiting.clear()
   stoppedOnScreen(c)
+  asked.dropOf(key)
   q.close()
   stopOrphanRuns(c.spec.session, new Date().toISOString())
   c.onRecord({ type: 'jarvis', event: 'idle' })
@@ -479,6 +542,7 @@ export function close(key: string): void {
   const c = live.get(key)
   if (!c) return
   live.delete(key)
+  asked.dropOf(key)
   const running = c.q != null
   c.q?.close()
   if (running) stopOrphanRuns(c.spec.session, new Date().toISOString())
@@ -496,6 +560,8 @@ export const isBusy = (key: string): boolean => {
 export const sessionOf = (key: string): string => live.get(key)?.spec.session ?? ''
 /** What you sent while it worked and it hasn't read yet, as the screen got it: given again with a reading. */
 export const waitingOf = (key: string): ChatRecord[] => [...(live.get(key)?.waiting.values() ?? [])]
+/** Its MCP servers' requests answered, as the screen got them: given again with a reading. */
+export const elicitedOf = (key: string): ChatRecord[] => live.get(key)?.elicited ?? []
 export const keys = (): string[] => [...live.keys()]
 
 const isQueuedCommand = (r: ChatRecord): boolean => r.type === 'attachment' && (r.attachment as { type?: string } | undefined)?.type === 'queued_command'

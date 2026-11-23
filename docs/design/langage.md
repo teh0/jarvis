@@ -802,6 +802,7 @@ puits mono des sorties.
 | La question, une question répondue | `question/card.tsx`, `answered.tsx` | « La question » |
 | Le bilan d'un tour | `changes.tsx` `RunEnd` | une carte, ses fichiers |
 | Un secret demandé, une connexion demandée | `question/secretRequests.tsx`, `mcpLoginRequests.tsx` | le cadre de la question, qui t'attend |
+| Une confirmation demandée par un serveur MCP | `question/elicitations.tsx` | le cadre de la question, qui t'attend : la marque du service (son logo, sinon l'icône de son site, sinon une prise), « Supabase demande ta confirmation », ce qu'il dit et son SQL en mono, ses champs s'il en a, « Refuser » et « Confirmer » (« Ouvrir » puis « C'est fait » pour une page) ; répondue, une ligne repliée après l'appel qui l'a faite |
 | Un serveur MCP qui coince | `mcpAlerts.tsx` `McpAlertLine` | une carte qui t'attend : sa marque, pourquoi, « Ignorer », « Réparer » ou « Se connecter » |
 | Un jour, « Nouveau » | `stream.tsx` | un filet et la date ; le filet rouge et son mot |
 | « Messages précédents » | `older.tsx` `Older` | un bouton gris en haut du fil |

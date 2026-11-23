@@ -33,6 +33,7 @@ import * as chat from './chat.js'
 import { planReading, planUsage, refreshPlan } from './planUsage.js'
 import { trailOf, watchTrail, watchWorktree } from './trail.js'
 import type { TrailEvent } from '../shared/trail.js'
+import type { ElicitAction, ElicitValues } from '../shared/elicitation.js'
 import { sessionAgentsOf, type Effort, type SessionAgents } from '../shared/models.js'
 import { appearanceOf, mergeAppearance, type Appearance } from '../shared/appearance.js'
 import { foundationOf } from './foundation.js'
@@ -1316,12 +1317,16 @@ app.whenReady().then(() => {
     const session = chat.sessionOf(key) || String(closed)
     // With the transcript, what git counted at each turn's end (the base keeps it: a `jarvis` record `turn`).
     // And what was sent while it works and not read yet: the transcript has nothing of it until it's read.
-    return { records: session ? [...chat.history(session, secretMask(project)), ...chat.turnRecords(session), ...chat.waitingOf(key)] : [], busy: chat.isBusy(key) }
+    return { records: session ? [...chat.history(session, secretMask(project)), ...chat.turnRecords(session), ...chat.waitingOf(key), ...chat.elicitedOf(key)] : [], busy: chat.isBusy(key) }
   })
   ipcMain.handle('chat:send', (_e, key: string, text: string, images: { mediaType: string; data: string }[] = []) =>
     chat.send(key, String(text ?? ''), images),
   )
   ipcMain.handle('chat:stop', (_e, key: string) => chat.interrupt(key))
+  // An MCP server's request a session waits on (shared/elicitation.ts): a card in its conversation, told as they change.
+  chat.onElicitations(() => toAllWindows('chat:elicitations'))
+  ipcMain.handle('chat:elicitations', () => chat.elicitationsNow())
+  ipcMain.handle('chat:elicitationAnswer', (_e, id: number, action: ElicitAction, values: ElicitValues = {}) => chat.answerElicitation(Number(id), action, values ?? {}))
   ipcMain.handle('chat:model', (_e, key: string) => chat.modelOf(key))
   ipcMain.handle('chat:setModel', (_e, key: string, model: string, effort: Effort | '') => chat.setModel(key, model, effort))
   ipcMain.handle('chat:stopTask', (_e, key: string, taskId: string) => chat.stopTask(key, taskId))

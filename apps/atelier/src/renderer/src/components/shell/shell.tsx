@@ -22,7 +22,7 @@ import { ProjectEntries, ProjectMenuItems } from '@/components/shell/columns'
 import { SidePanel } from '@/components/shell/sidePanel'
 import { Taskbar } from '@/components/shell/taskbar'
 import { useTabs, useTidyAtLaunch } from '@/components/shell/tabs'
-import { useSecretSessions } from '@/components/question/secretRequests'
+import { useAskingSessions } from '@/components/question/elicitations'
 import { KeptViews } from '@/components/shell/keptViews'
 import { keepPages, readPages, remember, type RecentPage } from '@/lib/recentPages'
 
@@ -74,8 +74,8 @@ export default function Shell({
   const [place, setPlace] = useState<Place>(() => settled(read<Place>(PLACE, { kind: 'home' })))
   const last = useRef<Record<string, Place>>(readLast()) // where each project was left: coming back to it goes there
   const tabs = useTabs()
-  // The sessions waiting for a secret: their tab waits on you too.
-  const secretsFor = useSecretSessions()
+  // The sessions waiting for a secret or an MCP server's request: their tab waits on you too.
+  const askingFor = useAskingSessions()
   const go = (p: Place): void => {
     setSetup(null)
     setPlace((was) => {
@@ -244,7 +244,7 @@ export default function Shell({
   })
 
   // At a launch, once what waits on you and what works is known, the tabs not seen for a day close (tabs.ts).
-  useTidyAtLaunch(home !== null, () => tabs.tidy((p) => samePlace(p, place) || (p.kind === 'channel' && (busyIn(home, talks, p.session) || secretsFor.has(p.session)))))
+  useTidyAtLaunch(home !== null, () => tabs.tidy((p) => samePlace(p, place) || (p.kind === 'channel' && (busyIn(home, talks, p.session) || askingFor.has(p.session)))))
   const views: Views = { projects, home, talks, you, missionsOf, talksOf, setPanel, renderApp, keep: tabs.keep, addProject: () => openApp('setup') }
   const nameOf = (path: string): string => projects.find((p) => p.path === path)?.name ?? ''
   const setupProject = setup ? projects.find((p) => p.path === setup.project) : undefined
@@ -365,7 +365,7 @@ export default function Shell({
         tabs={tabs.list}
         place={place}
         v={views}
-        waiting={(p) => p.kind === 'channel' && (waitingOn(home, talks, p.session) > 0 || secretsFor.has(p.session))}
+        waiting={(p) => p.kind === 'channel' && (waitingOn(home, talks, p.session) > 0 || askingFor.has(p.session))}
         shown={(p) => shownAt(p) >= 0}
         onShow={go}
         onClose={(p) => (samePlace(p, place) ? go(tabs.close(p)) : tabs.close(p))}

@@ -152,6 +152,16 @@ const atelier = {
       ipcRenderer.on('chat:record', h)
       return () => ipcRenderer.off('chat:record', h)
     },
+    /** The MCP servers' requests the sessions wait on (shared/elicitation.ts), and when they change. */
+    elicitations: (): Promise<import('../shared/elicitation').Elicitation[]> => ipcRenderer.invoke('chat:elicitations'),
+    onElicitations: (f: () => void): (() => void) => {
+      const h = (): void => f()
+      ipcRenderer.on('chat:elicitations', h)
+      return () => ipcRenderer.off('chat:elicitations', h)
+    },
+    /** The person's answer on a request's card: false when it no longer waits, or its form isn't filled. */
+    answerElicitation: (id: number, action: import('../shared/elicitation').ElicitAction, values: import('../shared/elicitation').ElicitValues = {}): Promise<boolean> =>
+      ipcRenderer.invoke('chat:elicitationAnswer', id, action, values),
   },
   /** What a ticket's sessions read and write (main/trail.ts): all of it so far, then each call as it lands. */
   trail: {

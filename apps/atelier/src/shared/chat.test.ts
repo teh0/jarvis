@@ -410,3 +410,38 @@ describe('a turn cut short', () => {
     expect(notes(chatOf([you('go'), ended('error_max_turns', ['Reached max turns'])]).items)).toEqual(['Reached max turns'])
   })
 })
+
+describe("an MCP server's request answered (elicitation)", () => {
+  const elicited = (call: string, action = 'decline') => ({
+    type: 'jarvis',
+    event: 'elicited',
+    uuid: `elicit-${call}`,
+    call,
+    server: 'supabase',
+    label: 'Supabase',
+    title: 'Apply migration',
+    message: 'Apply it?',
+    action,
+    content: { name: 'x' },
+  })
+  const migrate = ai([{ type: 'tool_use', id: 't1', name: 'mcp__supabase__apply_migration', input: {} }])
+
+  it('folds in the thread where it was asked, after the call that asked, live as read back', () => {
+    const live = chatOf([you('go'), migrate, elicited('t1'), result('t1', 'Migration was declined'), ai([{ type: 'text', text: 'Declined.' }])])
+    expect(live.items.map((i) => i.kind)).toEqual(['you', 'tools', 'elicited', 'ai'])
+    expect(live.items[2]).toMatchObject({ kind: 'elicited', id: 'elicit-t1', server: 'supabase', label: 'Supabase', title: 'Apply migration', action: 'decline', answers: [{ label: 'name', value: 'x' }] })
+    // Read back, it comes after the transcript: it still goes after its call.
+    const read = chatOf([you('go'), migrate, result('t1', 'Migration was declined'), ai([{ type: 'text', text: 'Declined.' }]), elicited('t1')])
+    expect(read.items.map((i) => i.kind)).toEqual(['you', 'tools', 'elicited', 'ai'])
+  })
+
+  it('counts as work in its step, and never shows twice', () => {
+    const s = chatOf([you('go'), migrate, elicited('t1', 'accept'), elicited('t1', 'accept')])
+    expect(s.items.filter((i) => i.kind === 'elicited')).toHaveLength(1)
+    expect(stepsOf(s.items).at(-1)).toMatchObject({ kind: 'step', work: [{ kind: 'tools' }, { kind: 'elicited' }] })
+  })
+
+  it('without its call, at the end', () => {
+    expect(chatOf([you('go'), elicited('')]).items.map((i) => i.kind)).toEqual(['you', 'elicited'])
+  })
+})
