@@ -85,7 +85,7 @@ export function CanvasPane({
           {notBuilt ? t('canvas.gallery.notBuilt') : nothing}
         </EmptyState>
       ) : (
-        <CanvasView slug={project.slug} room={deliverable} canvas={canvas} onOpen={open} onCapture={canvas.listed ? capture : undefined} focus={focus} />
+        <CanvasView project={project.path} slug={project.slug} room={deliverable} canvas={canvas} onOpen={open} onCapture={canvas.listed ? capture : undefined} focus={focus} />
       )}
       {/* What is said over the canvas on the left, the gallery's actions on the right: side by side, never one over the other. */}
       <div className="pointer-events-none absolute inset-x-3 top-3 flex items-start gap-3">

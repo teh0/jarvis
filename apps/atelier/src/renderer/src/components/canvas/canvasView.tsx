@@ -21,6 +21,7 @@ import type { DesignFocus } from '@/lib/designFocus'
  * section in view.
  */
 export function CanvasView({
+  project,
   slug,
   room,
   canvas,
@@ -28,6 +29,8 @@ export function CanvasView({
   onCapture,
   focus,
 }: {
+  /** its project's folder */
+  project: string
   slug: string
   room: string
   canvas: DesignCanvas
@@ -119,7 +122,7 @@ export function CanvasView({
       <div ref={world} className="canvas-world">
         {canvas.sections.map((s, i) => s.title && <SectionTitle key={`${i}:${s.title}`} section={s} onShow={() => show(s)} />)}
         {frames.map((f) => (
-          <CanvasFrame key={f.id} frame={f} slug={slug} url={frameUrl(slug, f)} snapshot={shots[f.id]} live={live.includes(f.id)} note={canvas.notes[f.file]} selected={selected === f.id} marked={marked.has(f.id)} onChoose={choose} onCapture={onCapture} />
+          <CanvasFrame key={f.id} frame={f} project={project} slug={slug} url={frameUrl(slug, f)} snapshot={shots[f.id]} live={live.includes(f.id)} note={canvas.notes[f.file]} selected={selected === f.id} marked={marked.has(f.id)} onChoose={choose} onCapture={onCapture} />
         ))}
       </div>
       <div className="absolute right-3 bottom-3 flex items-center gap-0.5 rounded-control border border-subtle bg-surface-high p-1 shadow-float">

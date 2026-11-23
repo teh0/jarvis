@@ -140,6 +140,52 @@ From afar or while moving, a page is a picture Jarvis takes once per change; clo
 chosen, the page itself, not interactive. A click opens the frame beside, in the browser panel, at its own width and
 interactive. A change of a page, of what it links, of `canvas.json` or `tokens.json` shows within a second.
 
+## Taking it out
+
+The owner, 2026-11-23: « ça manque de pouvoir télécharger les assets (moodboard, planche de logo etc.) », « retravailler
+cette UX pour nous devs ». Code: `src/shared/designExport.ts` (what each kind offers, the names, the zip's plan),
+`src/shared/logoExport.ts` (the logo's variants), `src/main/designExport.ts` (the files), `src/main/designRender.ts`
+(the drawing), `components/canvas/frameActions.tsx`, `deliverableExport.tsx`, `logoExportDialog.tsx`.
+
+- **Every save goes through the Mac's save dialog**, in Downloads first, its name proposed (`board@2x.png`,
+  `halte-moodboard.zip`); nothing is written silently. Every file read is inside the project's `.jarvis/design/`, a link
+  leading out of it refused (`main/designFiles.ts`). A test Jarvis answers the dialog with a folder: `ATELIER_SAVE_TO`.
+- **An item of the canvas**, under the pointer or chosen: on its label, its file name when its title is another,
+  « Copier », download, ⋯. A diagram open in its flow view has the same bar in its head.
+
+  | Kind | Download | Copier |
+  |---|---|---|
+  | image | the file; an `.svg` also as PNG @1x, @2x, @3x (drawn at its own size) | the picture (an SVG drawn at 2x) |
+  | video | the file | — |
+  | page | PNG at its frame's size @2x, PDF (one sheet, the page's whole length), its source | the page drawn at 2x |
+  | token sheet | `tokens.json`, `tokens.css` (the written one, else derived) | `tokens.css` as text |
+  | note | the `.md` | its text |
+  | diagram | the drawing as SVG or PNG @2x (as the canvas draws it), its `.mmd` | the drawing at 2x |
+
+  A format with one choice saves at once; several, a menu, each line the name it will be saved under. ⋯: « Afficher
+  dans le Finder », the default editor (and the others), « Copier le chemin ».
+- **A deliverable whole** — its card on the index (over its picture's corner, under the pointer) and the head of its
+  canvas: « Tout télécharger », a zip of its files where they are in `.jarvis/design/`, what its pages link
+  (`../tokens.css`, an image of another folder), and each page's picture at 2x beside it (`board.html` → `board.png`;
+  `board.html.png` when a `board.png` is there). The token deliverable takes its `tokens.css` with it.
+- **The logo's variants** (`logo`: its card's menu and its canvas's head, « Exporter les déclinaisons… »): from a mark
+  of `logo/` — `logo.svg` first, the logo skill's chosen one; a choice when there are several —, its colour (its own,
+  or one colour over every shape, `currentColor` included) and the icons' ground, a zip or a folder:
+  - `ios/AppIcon.appiconset/`: Xcode's full set (iPhone 20 to 60 pt at 2x and 3x, iPad 20 to 83.5 pt, the 1024 for the
+    store) and its `Contents.json`; opaque PNGs, no alpha channel (the App Store refuses one);
+  - `android/`: `mipmap-<density>/ic_launcher.png` and `ic_launcher_round.png` (48 dp), `ic_launcher_foreground.png`
+    (108 dp, transparent, the mark in its safe zone), `mipmap-anydpi-v26/ic_launcher.xml` (adaptive, monochrome too),
+    `values/ic_launcher_background.xml`, the 512 Play Store icon;
+  - `web/`: `favicon.ico` (16, 32, 48, the mark on its ground), `icon.svg` (the same), `apple-touch-icon.png` (180),
+    `icon-192.png`, `icon-512.png`, `site.webmanifest`;
+  - `logo.svg`: the mark cleaned — no prolog, comment, editor metadata —, its `currentColor` kept for the code.
+- **How it is drawn**: in a hidden window of its own session, one job at a time, closed after (`designRender.ts`): a
+  page laid out at its frame's size and drawn at twice its density, whole even when taller than the screen
+  (`enableLargerThanScreen`), brought to sRGB (`sips`: a Mac's capture comes in Display P3); a page printed on one
+  sheet; an SVG drawn on a canvas at any size, its alpha kept. A diagram's SVG is made by the screen, where Mermaid
+  draws. The `.ico`, the PNGs without alpha and the zip are written by hand (`iconFiles.ts`, `zipFile.ts`): no image
+  or zip library.
+
 ## Diagrams
 
 The flow deliverables — the sitemap, the user flows — are Mermaid flowcharts (`.mmd`), a text any Mermaid renderer

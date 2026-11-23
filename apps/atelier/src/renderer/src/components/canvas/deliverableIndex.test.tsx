@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { designIndex, parseRegistry, type DesignIndex } from '../../../../shared/designDeliverables'
 import type { AssetFile } from '../../../../shared/canvas'
 import { t } from '../../../../shared/i18n'
@@ -21,7 +22,7 @@ const indexOf = (files: string[], dirty: string[] = [], skipped: string[] = []):
 
 const page = (index: DesignIndex): { onOpen: ReturnType<typeof vi.fn>; onStart: ReturnType<typeof vi.fn> } => {
   const fns = { onOpen: vi.fn(), onStart: vi.fn() }
-  render(<DeliverableIndex slug="ritmo" index={index} figma={null} entrance={false} onFigma={() => undefined} {...fns} />)
+  render(<DeliverableIndex project="/p/ritmo" slug="ritmo" index={index} figma={null} entrance={false} onFigma={() => undefined} {...fns} />)
   return fns
 }
 const card = (name: string): HTMLElement => screen.getByRole('button', { name: new RegExp(`^${name}`) })
@@ -72,5 +73,18 @@ describe('the Design index', () => {
     fireEvent.click(card(t('canvas.index.notes')))
     expect(onOpen).toHaveBeenCalledWith('notes')
     expect(card(t('canvas.index.others')).hasAttribute('data-flat')).toBe(true)
+  })
+
+  it('downloads a deliverable with files whole, beside its card; the logo also exports its variants', async () => {
+    const deliverable = vi.fn(async () => ({ canceled: true }))
+    Object.assign(window.atelier, { designExport: { deliverable, logoMarks: async () => ['logo/logo.svg'] } })
+    page(indexOf(['moodboard/board.html', 'logo/logo.svg']))
+    const all = screen.getAllByRole('button', { name: t('canvas.export.all') })
+    // the moodboard's and the logo's; none on a card without files
+    expect(all).toHaveLength(2)
+    fireEvent.click(all[0])
+    expect(deliverable).toHaveBeenCalledWith('/p/ritmo', 'moodboard')
+    await userEvent.click(all[1])
+    expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual([t('canvas.export.all'), t('canvas.export.logo.open')])
   })
 })

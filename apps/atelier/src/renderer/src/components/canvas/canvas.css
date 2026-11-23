@@ -15,3 +15,10 @@
 /* From afar, frames' titles and notes would only crowd: the sections' names stay. */
 .canvas-far .canvas-label, .canvas-far .canvas-note, .canvas-far .canvas-section p { display: none; }
 .canvas-live { position: absolute; left: 0; top: 0; border: 0; pointer-events: none; }
+/* An item's actions on its label (frameActions.tsx): under the pointer, chosen, or while one of its menus is open;
+   never while the canvas moves. */
+.canvas-actions { visibility: hidden; }
+[data-frame]:hover .canvas-actions, [data-frame][data-selected] .canvas-actions, .canvas-actions[data-open], .canvas-actions[data-shown], .canvas-actions:focus-within { visibility: visible; }
+.canvas-moving .canvas-actions { visibility: hidden; }
+/* A frame narrower on screen than its title and its actions: the label grows past it while they show, the title whole. */
+[data-frame]:hover .canvas-label, [data-frame][data-selected] .canvas-label, .canvas-label:has(.canvas-actions[data-open]) { min-width: max-content; }

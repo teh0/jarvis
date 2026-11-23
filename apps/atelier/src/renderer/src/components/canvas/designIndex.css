@@ -62,3 +62,7 @@
   .index-frame > img, .dh-art { transition: none; }
   .scene-card:is([data-alive], :hover, :focus-visible) .index-frame > img { transform: none; }
 }
+/* A card's download (deliverableExport.tsx), over its picture's corner: under the pointer, the focus, or its menu open. */
+.card-export { z-index: 2; opacity: 0; transition: opacity 120ms; }
+.card-host:hover .card-export, .card-host:focus-within .card-export, .card-export[data-open] { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .card-export { transition: none; } }

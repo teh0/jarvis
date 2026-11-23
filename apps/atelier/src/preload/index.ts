@@ -253,6 +253,24 @@ const atelier = {
   designRead: (slug: string, file: string): Promise<string | null> => ipcRenderer.invoke('design:read', slug, file),
   /** A diagram's source saved from the flow view; false when refused. */
   designWrite: (project: string, file: string, text: string): Promise<boolean> => ipcRenderer.invoke('design:write', project, file, text),
+  /**
+   * Taking the design out (main/designExport.ts): an item of the canvas saved in a format of its kind or copied, a
+   * deliverable as a zip, the logo's variants; each save through the save dialog. `size`: a page's frame; `drawing`: a
+   * diagram's SVG as the screen draws it.
+   */
+  designExport: {
+    item: (project: string, file: string, format: import('../shared/designExport').ExportFormat, size?: { width: number; height: number }, drawing?: import('../shared/designExport').Drawing): Promise<import('../shared/designExport').ExportResult> =>
+      ipcRenderer.invoke('design:exportItem', project, file, format, size, drawing),
+    copy: (project: string, file: string, size?: { width: number; height: number }, drawing?: import('../shared/designExport').Drawing): Promise<{ copied: 'image' | 'text' } | { error: string }> =>
+      ipcRenderer.invoke('design:copyItem', project, file, size, drawing),
+    deliverable: (project: string, id: string): Promise<import('../shared/designExport').ExportResult> => ipcRenderer.invoke('design:exportDeliverable', project, id),
+    logoMarks: (project: string): Promise<string[]> => ipcRenderer.invoke('design:logoMarks', project),
+    logo: (project: string, o: { file: string; mark: string | null; ground: string; as: 'zip' | 'folder' }): Promise<import('../shared/designExport').ExportResult> => ipcRenderer.invoke('design:exportLogo', project, o),
+    /** a file of the design shown in the Finder */
+    reveal: (project: string, file: string): void => ipcRenderer.send('design:reveal', project, file),
+    /** a file an export just saved shown in the Finder */
+    revealSaved: (path: string): void => ipcRenderer.send('design:revealSaved', path),
+  },
   /** The app's development gallery (main/designGallery.ts): built and its entries listed, an entry or `/` opened live in the Simulateur panel; the captures taken in the background. */
   designGallery: {
     build: (project: string): Promise<void> => ipcRenderer.invoke('design:galleryBuild', project),
