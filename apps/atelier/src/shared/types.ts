@@ -122,6 +122,18 @@ export type Commit = { hash: string; short: string; subject: string; date: strin
 /** Two commits to compare, in place of a branch against its base: a release PR, from main before it to its merge. */
 export type DiffRange = { from: string; to: string }
 
+/**
+ * A file of a folder as it is on the disk (main/repo.ts `fileContent`): its text — cut past a cap, and then said —
+ * with the lines it changed since HEAD (numbers on the disk's side, new lines apart from changed ones); an image as
+ * itself; a binary, a path that leaves the folder, a file no longer there, said as such.
+ */
+export type FileContent =
+  | { kind: 'text'; text: string; truncated: boolean; added: number[]; modified: number[] }
+  | { kind: 'image'; src: string }
+  | { kind: 'binary' }
+  | { kind: 'missing' }
+  | { kind: 'refused' }
+
 /** What the branch carries since its base: its commits, its files, and what is uncommitted. */
 export type BranchDiff = {
   base: string

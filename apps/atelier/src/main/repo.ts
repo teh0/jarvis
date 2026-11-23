@@ -1,8 +1,8 @@
 import { execFile, spawn } from 'node:child_process'
 import { promisify } from 'node:util'
-import { readdirSync, existsSync, statSync, readFileSync, renameSync, realpathSync, mkdirSync } from 'node:fs'
-import { basename, join, resolve } from 'node:path'
-import type { Commit, BranchDiff, ChangedFile, DiffRange, FolderEntry } from '../shared/types.js'
+import { readdirSync, existsSync, statSync, readFileSync, renameSync, realpathSync, mkdirSync, openSync, readSync, closeSync } from 'node:fs'
+import { basename, extname, join, relative, resolve, sep } from 'node:path'
+import type { Commit, BranchDiff, ChangedFile, DiffRange, FileContent, FolderEntry } from '../shared/types.js'
 import { t } from '../shared/i18n/index.js'
 import { foundationOf } from './foundation.js'
 import { linkEnvs as linkEnvFiles } from '../shared/envLinks.mjs'
@@ -288,6 +288,67 @@ export async function fileDiff(
   if (start === -1 && /Binary files/.test(text)) return { text: t('repo.binaryFile'), truncated: false }
   const max = whole ? MAX_DIFF_LINES * 4 : MAX_DIFF_LINES
   return { text: body.slice(0, max).join('\n').trimEnd(), truncated: body.length > max }
+}
+
+/** Past these, a file read as it is gets cut: its first lines read, the rest left to the editor. */
+const MAX_CONTENT_BYTES = 1024 * 1024
+const MAX_CONTENT_LINES = 5000
+/** An image shown as itself; past this it reads as a binary. */
+const MAX_IMAGE_BYTES = 15 * 1024 * 1024
+const IMAGE_TYPES: Record<string, string> = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.svg': 'image/svg+xml' }
+
+/**
+ * A file of the folder as it is on the disk, read like an editor does (Theo, 2026-11-23: « je ne peux pas consulter un
+ * fichier librement pour voir son contenu »): its text, at most 5,000 lines or 1 MB, cut and said past that; an image
+ * as itself (a data address); a binary said (a NUL in its first bytes, as git tells). The path comes from the renderer:
+ * resolved, its links followed, it must stay inside `cwd` — a `..`, an absolute path, a link out is refused. Its lines
+ * changed since HEAD come from git's hunks (`--unified=0`): a hunk that removed nothing added its lines, the others
+ * changed them; an untracked file has none — it is new as a whole.
+ */
+export async function fileContent(cwd: string, path: string): Promise<FileContent> {
+  let root: string
+  let file: string
+  let size: number
+  try {
+    root = realpathSync(cwd)
+    const asked = resolve(root, path)
+    if (!asked.startsWith(root + sep)) return { kind: 'refused' }
+    if (!existsSync(asked)) return { kind: 'missing' }
+    file = realpathSync(asked)
+    if (!file.startsWith(root + sep)) return { kind: 'refused' }
+    const s = statSync(file)
+    if (!s.isFile()) return { kind: 'missing' }
+    size = s.size
+  } catch {
+    return { kind: 'missing' }
+  }
+  const image = IMAGE_TYPES[extname(file).toLowerCase()]
+  if (image) return size > MAX_IMAGE_BYTES ? { kind: 'binary' } : { kind: 'image', src: `data:${image};base64,${readFileSync(file).toString('base64')}` }
+  const bytes = Buffer.alloc(Math.min(size, MAX_CONTENT_BYTES))
+  const fd = openSync(file, 'r')
+  try {
+    readSync(fd, bytes, 0, bytes.length, 0)
+  } finally {
+    closeSync(fd)
+  }
+  if (bytes.subarray(0, 8000).includes(0)) return { kind: 'binary' }
+  let text = bytes.toString('utf8')
+  let truncated = size > MAX_CONTENT_BYTES
+  const lines = text.split('\n')
+  if (lines.length > MAX_CONTENT_LINES) {
+    text = lines.slice(0, MAX_CONTENT_LINES).join('\n')
+    truncated = true
+  }
+  const added: number[] = []
+  const modified: number[] = []
+  const hunks = await git(root, ['diff', '--no-renames', '--unified=0', 'HEAD', '--', relative(root, file)]).catch(() => '')
+  for (const m of hunks.matchAll(/^@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/gm)) {
+    const removed = m[1] === undefined ? 1 : Number(m[1])
+    const from = Number(m[2])
+    const count = m[3] === undefined ? 1 : Number(m[3])
+    for (let n = from; n < from + count; n++) (removed === 0 ? added : modified).push(n)
+  }
+  return { kind: 'text', text, truncated, added, modified }
 }
 
 export type Entry = { name: string; dir: boolean }

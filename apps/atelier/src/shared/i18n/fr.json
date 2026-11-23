@@ -1460,7 +1460,16 @@
   "fileReader": {
     "new": "Nouveau fichier",
     "unchanged_one": "{{count}} ligne inchangée",
-    "unchanged_other": "{{count}} lignes inchangées"
+    "unchanged_other": "{{count}} lignes inchangées",
+    "cut_one": "Coupé après {{count}} ligne : la suite dans l’éditeur.",
+    "cut_other": "Coupé après {{count}} lignes : la suite dans l’éditeur.",
+    "view": "Lire le fichier",
+    "content": "Contenu",
+    "changes": "Modifs",
+    "binary": "Fichier binaire : rien à lire ici.",
+    "missing": "Ce fichier n’est plus sur le disque.",
+    "refused": "Ce fichier est hors du dossier.",
+    "empty": "Fichier vide."
   },
   "ticketStory": {
     "v2": {

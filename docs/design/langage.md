@@ -633,6 +633,13 @@ en place, des Modifs (Theo, 2026-11-18 : « le rendre plus beau ») : le vocabul
   coupe par « … », jamais il n'élargit le volet.
 - **Des milliers de lignes** restent fluides : une image par icône, aucun effet propre à chaque ligne, l'aperçu au
   survol monté seulement sur la ligne sous le pointeur.
+- **Un fichier ouvert** (`project/fileReader.tsx`, sur `ui/diff-view.tsx`) : depuis « Fichiers », tel qu'il est sur le
+  disque (Theo, 2026-11-23 : « je ne peux pas consulter un fichier librement pour voir son contenu ») — tout le
+  fichier, coloré, numéroté, rien de replié ni de teinté, une barre pâle dans la marge où il a changé depuis le dernier
+  commit (verte ajoutée, ambre modifiée, comme les points de l'arbre) ; une image s'affiche telle quelle, un clic
+  l'agrandit. Depuis « Modifs », son diff. Un fichier qui a des changements porte dans sa tête un choix
+  « Contenu · Modifs » (les `Tabs` du kit) ; à l'étroit, « Ouvrir dans … » devient son icône. Au-delà de 5 000 lignes
+  ou 1 Mo, le fichier est coupé et le dit.
 
 ## La conversation
 

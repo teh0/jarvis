@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { existsSync } from 'node:fs'
 import { mkdirSync } from 'node:fs'
-import { applyBranch, applyPreview, defaultBranch, folderChildren, folderFiles, freeWorktree, setupWorktree, branchDiff, fileDiff, mergeNumstat, projectOverview, treeSnapshot, turnChanges, worktree } from './repo.js'
+import { applyBranch, applyPreview, defaultBranch, folderChildren, folderFiles, freeWorktree, setupWorktree, branchDiff, fileContent, fileDiff, mergeNumstat, projectOverview, treeSnapshot, turnChanges, worktree } from './repo.js'
 
 describe('mergeNumstat', () => {
   it('joins each file\'s numbers and kind; a binary counts zero', () => {
@@ -52,6 +52,51 @@ describe('branchDiff', () => {
     const s = await fileDiff(d, 'a.txt', { since: base })
     expect(s.text.split('\n')).toEqual(['@@ -1,2 +1,3 @@', ' un', '-deux', '+trois', '+quatre'])
     expect((await fileDiff(d, 'neuf.txt', { since: base })).text).toContain('+y')
+  })
+})
+
+describe('fileContent', () => {
+  const repoWith = (): { d: string; g: (...a: string[]) => string } => {
+    const d = mkdtempSync(join(tmpdir(), 'contenu-'))
+    const g = (...a: string[]): string => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd: d, encoding: 'utf8' })
+    g('init', '-q', '-b', 'main')
+    return { d, g }
+  }
+
+  it('reads a file as it is on the disk, with the lines it changed since HEAD: added apart from modified', async () => {
+    const { d, g } = repoWith()
+    writeFileSync(join(d, 'a.ts'), 'un\ndeux\ntrois\n')
+    g('add', '.')
+    g('commit', '-q', '-m', 'base')
+    writeFileSync(join(d, 'a.ts'), 'un\nDEUX\ntrois\nquatre\ncinq\n')
+    const c = await fileContent(d, 'a.ts')
+    expect(c).toEqual({ kind: 'text', text: 'un\nDEUX\ntrois\nquatre\ncinq\n', truncated: false, added: [4, 5], modified: [2] })
+    writeFileSync(join(d, 'neuf.ts'), 'x\n')
+    expect(await fileContent(d, 'neuf.ts')).toEqual({ kind: 'text', text: 'x\n', truncated: false, added: [], modified: [] })
+  })
+
+  it('refuses a path that leaves the folder, by .. , as absolute, or through a link', async () => {
+    const { d } = repoWith()
+    const outside = mkdtempSync(join(tmpdir(), 'dehors-'))
+    writeFileSync(join(outside, 'secret'), 'clé')
+    execFileSync('ln', ['-s', join(outside, 'secret'), join(d, 'lien')])
+    expect(await fileContent(d, `../${outside.split('/').pop()}/secret`)).toEqual({ kind: 'refused' })
+    expect(await fileContent(d, join(outside, 'secret'))).toEqual({ kind: 'refused' })
+    expect(await fileContent(d, 'lien')).toEqual({ kind: 'refused' })
+    expect(await fileContent(d, 'absent.ts')).toEqual({ kind: 'missing' })
+  })
+
+  it('cuts a long file and says so, tells a binary, and gives an image as itself', async () => {
+    const { d } = repoWith()
+    writeFileSync(join(d, 'long.txt'), Array.from({ length: 9000 }, (_, i) => `ligne ${i + 1}`).join('\n'))
+    const long = await fileContent(d, 'long.txt')
+    expect(long.kind === 'text' && long.truncated).toBe(true)
+    expect(long.kind === 'text' && long.text.split('\n')).toHaveLength(5000)
+    writeFileSync(join(d, 'blob.bin'), Buffer.from([0x50, 0x4b, 0x00, 0x01, 0x02]))
+    expect(await fileContent(d, 'blob.bin')).toEqual({ kind: 'binary' })
+    const png = Buffer.from('89504e470d0a1a0a', 'hex')
+    writeFileSync(join(d, 'logo.png'), png)
+    expect(await fileContent(d, 'logo.png')).toEqual({ kind: 'image', src: `data:image/png;base64,${png.toString('base64')}` })
   })
 })
 

@@ -1,7 +1,7 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { UpdateState } from '../shared/update.js'
 import type { IconSettings, ProjectIcon } from '../shared/projectIcon.js'
-import type { RepoState, Survey, Project, Editor, GhState, RepoLink, BranchDiff, DiffRange, FolderEntry, Memory, Usage, ScreenRequest, ProjectOverviewData } from '../shared/types.js'
+import type { RepoState, Survey, Project, Editor, GhState, RepoLink, BranchDiff, DiffRange, FileContent, FolderEntry, Memory, Usage, ScreenRequest, ProjectOverviewData } from '../shared/types.js'
 import type { TicketRow } from '../shared/entities.js'
 import type { GhLoginView } from '../shared/githubLogin.js'
 import type { McpContext, McpServer } from '../shared/mcp.js'
@@ -570,6 +570,8 @@ const atelier = {
     local?: boolean,
   ): Promise<{ text: string; truncated: boolean }> =>
     ipcRenderer.invoke('repo:fileDiff', cwd, path, from, range, whole, local),
+  /** A file as it is on the disk — its text (capped), an image, or why not —, never outside `cwd`. */
+  repoFileContent: (cwd: string, path: string): Promise<FileContent> => ipcRenderer.invoke('repo:fileContent', cwd, path),
 
   /** The language Jarvis speaks with the person: 'French' (default) or 'English'. */
   language: (): Promise<string> => ipcRenderer.invoke('settings:language'),

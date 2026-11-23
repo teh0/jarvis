@@ -19,7 +19,9 @@ type Piece = { kind: 'row'; row: Row } | { kind: 'fold'; at: number; rows: Row[]
  * the folder giving way before the file's name, in mono, its `+n −m` —, then its code coloured, one muted line number,
  * a bar in the margin where it changed, added lines on green, removed ones on red and kept faint in place; a quiet
  * « ⋯ » between two hunks; long stretches unchanged fold into one line you open. A new file reads as itself, untinted.
- * The body scrolls inside.
+ * The body scrolls inside. `changed`: the file as it is instead (Theo, 2026-11-23: « je ne peux pas consulter un
+ * fichier librement »), its lines from `contentLines` — all of them, none folded, none tinted, no count; only a quiet
+ * bar in the margin where it changed since its last commit, green a line added, amber a line changed (the tree's dots).
  */
 export function DiffView({
   path,
@@ -30,6 +32,7 @@ export function DiffView({
   actions,
   glow,
   bodyRef,
+  changed,
   className,
 }: {
   path: string
@@ -46,12 +49,16 @@ export function DiffView({
   /** a line that just arrived: it lights up a moment */
   glow?: (line: DiffLine) => boolean
   bodyRef?: Ref<HTMLDivElement>
+  /** the file as it is, not its diff: the lines it added and changed since its last commit, by number */
+  changed?: { added: number[]; modified: number[] }
   className?: string
 }): React.JSX.Element {
   const [opened, setOpened] = useState<Set<number>>(new Set())
   const rows: Row[] = lines.filter((l) => l.kind !== '@').map((l, at) => ({ ...l, at }))
-  // A new file: every line added; it reads as the file itself, no tint.
-  const fresh = rows.length > 0 && rows.every((r) => r.kind === '+')
+  const content = changed !== undefined
+  const bars = new Map<number, Bar>([...(changed?.added ?? []).map((n) => [n, 'added'] as const), ...(changed?.modified ?? []).map((n) => [n, 'modified'] as const)])
+  // A new file: every line added; it reads as the file itself, no tint. The file as it is, too.
+  const fresh = content || (rows.length > 0 && rows.every((r) => r.kind === '+'))
   const tokens = useTokens(rows.map((r) => r.text).join('\n'), langOfFile(path))
 
   // The pieces: each line, a fold for a long unchanged stretch, a gap where the diff left lines out.
@@ -87,21 +94,10 @@ export function DiffView({
 
   const added = rows.filter((r) => r.kind === '+').length
   const removed = rows.filter((r) => r.kind === '-').length
-  const dir = path.split('/').slice(0, -1).join('/')
   return (
     <div data-slot="diff-view" className={cn('flex min-h-0 flex-1 flex-col', className)}>
-      <div className={cn('@container flex h-10 shrink-0 items-center gap-3 border-b border-subtle text-sm', onBack ? 'pr-4 pl-2' : 'px-4')}>
-        {onBack && (
-          <Button variant="quiet" size="icon-xs" type="button" onClick={onBack} className="-mr-1" title={t('files.back')} aria-label={t('files.back')}>
-            <ArrowLeft className="size-3.5" />
-          </Button>
-        )}
-        {/* The folder gives way, never the file's name. */}
-        <span className="flex min-w-0 flex-1 overflow-hidden font-mono" title={path}>
-          {dir && <span className="min-w-0 truncate text-muted">{dir}/</span>}
-          <span className="shrink-0 text-default">{path.split('/').pop()}</span>
-        </span>
-        {fresh && mark !== undefined && mark !== 'U' ? null : fresh ? (
+      <FileHead path={path} onBack={onBack} actions={actions}>
+        {content || (fresh && mark !== undefined && mark !== 'U') ? null : fresh ? (
           // Narrow, the name keeps the room: « new » gives way first.
           <span className="hidden shrink-0 whitespace-nowrap text-success-text @sm:inline">{t('fileReader.new')}</span>
         ) : (
@@ -109,8 +105,7 @@ export function DiffView({
             <span className="text-success-text">+{added}</span> <span className="text-danger-text">−{removed}</span>
           </span>
         )}
-        {actions}
-      </div>
+      </FileHead>
       <div ref={bodyRef} className="min-h-0 flex-1 overflow-auto py-2 font-mono text-xs leading-[1.7]">
         <div className="min-w-max">
           {folded.map((p, i) =>
@@ -127,18 +122,45 @@ export function DiffView({
                 ⋯ {p.text}
               </div>
             ) : (
-              <Line key={p.row.at} row={p.row} tokens={tokens?.[p.row.at]} plain={fresh} glow={glow?.(p.row) ?? false} />
+              <Line key={p.row.at} row={p.row} tokens={tokens?.[p.row.at]} plain={fresh} bar={bars.get(p.row.newLine ?? -1)} glow={glow?.(p.row) ?? false} />
             ),
           )}
         </div>
-        {truncated && <p className="px-4 py-2 text-muted">…</p>}
+        {truncated && <p className="px-4 py-2 font-sans text-muted">{content ? t('fileReader.cut', { count: rows.length }) : '…'}</p>}
       </div>
     </div>
   )
 }
 
+/**
+ * A file's head, the same over its diff, its content or its picture: ← back to a list, the folder giving way before the
+ * file's name in mono, then what the reader puts there (its count, a switch) and its actions.
+ */
+export function FileHead({ path, onBack, actions, children }: { path: string; onBack?: () => void; actions?: React.ReactNode; children?: React.ReactNode }): React.JSX.Element {
+  const dir = path.split('/').slice(0, -1).join('/')
+  return (
+    <div className={cn('@container flex h-10 shrink-0 items-center gap-3 border-b border-subtle text-sm', onBack ? 'pr-4 pl-2' : 'px-4')}>
+      {onBack && (
+        <Button variant="quiet" size="icon-xs" type="button" onClick={onBack} className="-mr-1" title={t('files.back')} aria-label={t('files.back')}>
+          <ArrowLeft className="size-3.5" />
+        </Button>
+      )}
+      {/* The folder gives way, never the file's name. */}
+      <span className="flex min-w-0 flex-1 overflow-hidden font-mono" title={path}>
+        {dir && <span className="min-w-0 truncate text-muted">{dir}/</span>}
+        <span className="shrink-0 text-default">{path.split('/').pop()}</span>
+      </span>
+      {children}
+      {actions}
+    </div>
+  )
+}
+
+/** A line changed since the last commit, in a file read as it is. */
+type Bar = 'added' | 'modified'
+
 /** One line of the file: its number, the bar where it changed, its code. */
-function Line({ row, tokens, plain, glow }: { row: Row; tokens?: Token[]; plain: boolean; glow: boolean }): React.JSX.Element {
+function Line({ row, tokens, plain, bar, glow }: { row: Row; tokens?: Token[]; plain: boolean; bar?: Bar; glow: boolean }): React.JSX.Element {
   const added = !plain && row.kind === '+'
   const removed = !plain && row.kind === '-'
   return (
@@ -146,12 +168,23 @@ function Line({ row, tokens, plain, glow }: { row: Row; tokens?: Token[]; plain:
       <span className={cn('w-12 shrink-0 pr-3 text-right text-muted/45 select-none', (added || removed) && 'text-muted')}>
         {row.newLine ?? row.oldLine}
       </span>
-      <span className={cn('mr-3 w-0.75 shrink-0', added && 'bg-success-text', removed && 'bg-danger-text')} />
+      <span
+        data-bar={bar}
+        className={cn('mr-3 w-0.75 shrink-0', added && 'bg-success-text', removed && 'bg-danger-text', bar === 'added' && 'bg-success-text/60', bar === 'modified' && 'bg-warning-text/60')}
+      />
       <span className={cn('pr-6 whitespace-pre', removed && 'line-through decoration-danger-text/50 opacity-60')}>
         {tokens ? tokens.map((x, k) => <span key={k} className="tok" style={x.style}>{x.content}</span>) : row.text || ' '}
       </span>
     </div>
   )
+}
+
+/** A file's text as the lines `DiffView` reads it as it is: numbered, unchanged; its last newline ends a line, opens none. */
+export function contentLines(text: string): DiffLine[] {
+  if (text === '') return []
+  const lines = text.split('\n')
+  if (lines[lines.length - 1] === '') lines.pop()
+  return lines.map((l, i) => ({ oldLine: i + 1, newLine: i + 1, kind: ' ' as const, text: l }))
 }
 
 /** A change told by its edits rather than by git: each edit a hunk, its lines unnumbered. */
