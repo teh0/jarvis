@@ -831,6 +831,10 @@ app.whenReady().then(() => {
   ipcMain.handle('repo:fileDiff', (_e, cwd: string, filePath: string, from: 'branch' | 'worktree' | { since: string }, range?: DiffRange, whole?: boolean, local?: boolean) =>
     repo.fileDiff(cwd, filePath, from, range, whole === true, local === true),
   )
+  /** A file as it is on the disk, never outside its folder (repo.fileContent). */
+  ipcMain.handle('repo:fileContent', (_e, cwd: string, filePath: string) =>
+    typeof cwd === 'string' && cwd && typeof filePath === 'string' && filePath ? repo.fileContent(cwd, filePath) : { kind: 'refused' },
+  )
 
   // ── A repo's MCP servers ──────────────────────────────────────────────────
   ipcMain.handle('mcp:read', (_e, repo: string) => mcp.read(repo))

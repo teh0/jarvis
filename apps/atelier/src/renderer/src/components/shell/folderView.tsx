@@ -9,7 +9,8 @@ import { FileReader } from '@/components/project/fileReader'
 import { GitChip, folderWord } from '@/components/shell/gitChip'
 import { useGitWatch, useRepoState } from '@/lib/gitWatch'
 
-type Open = { path: string; against: 'worktree' | 'branch'; mark?: FolderFile['mark'] }
+/** A file opened: from the tree it reads as it is first, from the changes as its diff. */
+type Open = { path: string; against: 'worktree' | 'branch'; mark?: FolderFile['mark']; view: 'content' | 'changes' }
 /** A changed file: its path, its git letter (M modified, U new, A added, D deleted, R renamed), its lines. */
 type Row = { path: string; mark: string; plus: number; minus: number }
 
@@ -19,8 +20,8 @@ const markOf = (code: string): string => (code.includes('?') ? 'U' : (code.trim(
 /**
  * One folder — a project's, or a mission's worktree — wherever it is asked for (Theo, 2026-11-06: « je dois basculer
  * entre un VS Code et Jarvis »): its branch and where it lives on top; « Modifs », what lies uncommitted and what its
- * branch brings since its base; « Fichiers », its whole tree. A file opens in place, its code coloured, its changes in
- * the margin; ← goes back. All of it read again when the folder's git moves.
+ * branch brings since its base; « Fichiers », its whole tree. A file opens in place: from the tree as it is on the disk,
+ * from « Modifs » as its diff, the other a click away; ← goes back. All of it read again when the folder's git moves.
  */
 export function FolderView({ cwd, tab: first = 'changes' }: { cwd: string; tab?: 'changes' | 'files' }): React.JSX.Element {
   const [tab, setTab] = useState(first)
@@ -58,19 +59,19 @@ export function FolderView({ cwd, tab: first = 'changes' }: { cwd: string; tab?:
       </div>
       <div className="min-h-0 flex-1">
         {open ? (
-          <FileReader key={`${open.against}:${open.path}`} cwd={cwd} path={open.path} against={open.against} mark={open.mark} onBack={() => setOpen(null)} live={tab === 'changes'} />
+          <FileReader key={`${open.against}:${open.path}`} cwd={cwd} path={open.path} against={open.against} mark={open.mark} view={open.view} onBack={() => setOpen(null)} live={tab === 'changes'} />
         ) : tab === 'files' ? (
           files && files.length === 0 ? (
             <EmptyState art="folder">{t('folderView.noFiles')}</EmptyState>
           ) : (
-            <Explorer files={files ?? []} title="" head={false} empty="" closed cwd={cwd} onOpen={(path) => setOpen({ path, against: 'worktree', mark: files?.find((f) => f.path === path)?.mark ?? '' })} />
+            <Explorer files={files ?? []} title="" head={false} empty="" closed cwd={cwd} onOpen={(path) => setOpen({ path, against: 'worktree', mark: files?.find((f) => f.path === path)?.mark ?? '', view: 'content' })} />
           )
         ) : n === 0 ? (
           <EmptyState art="clean">{t('folderView.clean')}</EmptyState>
         ) : (
           <div className="h-full overflow-y-auto pb-2">
-            <Rows title={t('folderView.uncommitted')} rows={uncommitted} cwd={cwd} onOpen={(path) => setOpen({ path, against: 'worktree' })} />
-            <Rows title={t('folderView.onBranch', { base: branch?.base ?? '' })} rows={onBranch} cwd={cwd} onOpen={(path) => setOpen({ path, against: 'branch' })} />
+            <Rows title={t('folderView.uncommitted')} rows={uncommitted} cwd={cwd} onOpen={(path) => setOpen({ path, against: 'worktree', view: 'changes' })} />
+            <Rows title={t('folderView.onBranch', { base: branch?.base ?? '' })} rows={onBranch} cwd={cwd} onOpen={(path) => setOpen({ path, against: 'branch', view: 'changes' })} />
           </div>
         )}
       </div>

@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, render } from '@testing-library/react'
-import { DiffView, editsAsDiff } from './diff-view'
+import { DiffView, contentLines, editsAsDiff } from './diff-view'
 import { parseDiff } from '@/lib/diff'
 
 afterEach(cleanup)
@@ -29,5 +29,35 @@ describe('DiffView', () => {
     rerender(<DiffView path="a.ts" lines={editsAsDiff([[{ sign: '-', text: 'x' }, { sign: '+', text: 'y' }], [{ sign: '+', text: 'z' }]])} />)
     expect(container.querySelectorAll('[data-slot=diff-gap]')).toHaveLength(1)
     expect(container.querySelector('[data-kind="-"]')?.textContent).toBe('x')
+  })
+
+  it('reads a file as it is: every line numbered, none folded, none tinted, a quiet bar where it changed, no count', () => {
+    const text = Array.from({ length: 40 }, (_, i) => `ligne ${i + 1}`).join('\n') + '\n'
+    const { container, queryByText } = render(<DiffView path="a.ts" lines={contentLines(text)} changed={{ added: [3], modified: [20] }} />)
+    const rows = container.querySelectorAll('[data-at]')
+    expect(rows).toHaveLength(40)
+    expect(rows[39].textContent).toBe('40ligne 40')
+    expect(queryByText(/inchangée/)).toBeNull()
+    expect(container.querySelector('[data-kind="+"], [data-kind="-"]')).toBeNull()
+    expect(container.querySelector('.bg-success\\/12')).toBeNull()
+    expect(rows[2].querySelector('[data-bar]')?.getAttribute('data-bar')).toBe('added')
+    expect(rows[19].querySelector('[data-bar]')?.getAttribute('data-bar')).toBe('modified')
+    expect(rows[0].querySelector('[data-bar]')).toBeNull()
+    expect(queryByText('+0')).toBeNull()
+  })
+
+  it('says where a file read as it is was cut', () => {
+    const { getByText } = render(<DiffView path="a.ts" lines={contentLines('a\nb')} changed={{ added: [], modified: [] }} truncated />)
+    expect(getByText(/Coupé après 2 lignes/)).toBeTruthy()
+  })
+})
+
+describe('contentLines', () => {
+  it('numbers a text as lines, its last newline closing the last line rather than opening one', () => {
+    expect(contentLines('a\nb\n')).toEqual([
+      { oldLine: 1, newLine: 1, kind: ' ', text: 'a' },
+      { oldLine: 2, newLine: 2, kind: ' ', text: 'b' },
+    ])
+    expect(contentLines('')).toEqual([])
   })
 })
