@@ -2424,7 +2424,7 @@ app.whenReady().then(() => {
         if (m.status === 'paused') continue
         const base = { mission: m.id, project: p.path, session: m.session, label: m.title, projectName: p.name }
         // Its brain asks you, or one of its tickets waits on you: what for, as the brain said it.
-        if (state === 'asks') waiting.push({ ...base, kind: 'question', detail: '' })
+        if (state === 'asks') waiting.push({ ...base, kind: 'question', detail: '', asks: pendingAsksOf(DISCUSSION_FOLDER_ID(p.slug, m.session)).map((x) => x.qid).join(',') })
         // The ticket by its number in the mission ('#3'), the mission's title already heading the card.
         const all = { tickets: ticketsOfMission(m.id) }
         // Only what really asks (shared/asks.ts): a release held for the mission's end waits on no one.

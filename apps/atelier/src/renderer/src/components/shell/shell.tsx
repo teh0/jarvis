@@ -7,6 +7,7 @@ import { navigation, isProjectTool, type AppId } from '@/lib/navigation'
 import { DesktopToast } from '@/components/ui/toast'
 import { ProjectSquare } from '@/components/project/projectSquare'
 import { play } from '@/components/shell/sounds'
+import { freshWaiting } from '@/components/shell/waitingToasts'
 import { Plus, X } from '@/components/ui/icons'
 import { Dialog, DialogClose, DialogSheet } from '@/components/ui/dialog'
 import { Sidebar, useRail } from '@/components/shell/sidebar'
@@ -201,21 +202,15 @@ export default function Shell({
     }
   }, [])
 
-  // What starts waiting on you, told once: a toast — the project's square, the verb, one line —, a click opens the
-  // channel; one short chime for what arrived together. Not for what already waited when Jarvis opened.
+  // What starts waiting on you, told once (waitingToasts.ts): a toast — the project's square, the verb, one line —, a
+  // click opens the channel; one short chime for what arrived together.
   const told = useRef<Set<string> | null>(null)
   useEffect(() => {
     if (!home) return
-    const key = (w: HomeData['waiting'][number]): string => `${w.mission}:${w.kind}:${w.detail}`
-    const now = new Set(home.waiting.map(key))
-    if (told.current === null) {
-      told.current = now
-      return
-    }
-    const fresh = home.waiting.filter((w) => !told.current?.has(key(w)))
+    const { told: next, fresh } = freshWaiting(told.current, home.waiting)
+    told.current = next
     if (fresh.length) play('message')
     for (const w of fresh) showWaiting(w)
-    told.current = now
   }, [home])
   const showWaiting = (w: HomeData['waiting'][number]): void =>
     void toast.custom(
