@@ -138,7 +138,7 @@ function Fortnight({ overview, home, project, talks }: { overview: ProjectOvervi
           as fourteen days and not a lone bar (Theo, 2026-11-25: « l'affichage des commits semble cassé »). */}
       <span className="flex h-4 w-18 shrink-0 items-end gap-px" role="img" aria-label={t('overview.kpi.perDay')}>
         {perDay.map((n, k) => (
-          <i key={k} title={`${DAY_LABEL.format(days[k])} : ${t('overview.commits', { count: n })}`} className={cn('ov-bar flex-1 rounded-t-[1px]', n > 0 ? 'bg-text-muted' : 'bg-border-strong')} style={{ height: n > 0 ? `${Math.max(30, (n / top) * 100)}%` : 2, '--k': k } as React.CSSProperties} />
+          <i key={k} title={`${DAY_LABEL.format(days[k])} : ${t('overview.commits', { count: n })}`} className={cn('ov-bar flex-1', n > 0 ? 'bg-text-muted' : 'bg-border-strong')} style={{ height: n > 0 ? `${Math.max(30, (n / top) * 100)}%` : 2, '--k': k } as React.CSSProperties} />
         ))}
       </span>
       <Tooltip
