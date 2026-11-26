@@ -257,6 +257,9 @@ function start(key: string, c: Live): void {
       permissionMode: 'bypassPermissions',
       allowDangerouslySkipPermissions: true,
       includePartialMessages: true,
+      // The person's own Chrome, through the Claude in Chrome extension, when they ask for it (Theo, 2026-11-26:
+      // « prends le contrôle de ma fenêtre Chrome directement »): its tools, `mcp__claude-in-chrome__*`.
+      extraArgs: { chrome: null },
       onElicitation: (req, { signal }) => elicit(key, c, req, signal, openMcp),
       // The Claude account picked in the footer when the session (re)starts.
       env: { ...(process.env as Record<string, string>), ...accountEnv(), ...s.env },

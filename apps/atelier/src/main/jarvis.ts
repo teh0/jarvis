@@ -93,6 +93,8 @@ export function jarvisRole(d: { projectName: string; job: JarvisJob; hasFoundati
     "  preview         a web page in Jarvis's browser, beside the conversation;  device   a live simulator or emulator",
     "  phone_start … phone_stop   the person's real iPhone, live beside the conversation: open an App Store app, read, tap, swipe",
     "  screen_open     a web page you point the person at, in Jarvis's browser",
+    "  mcp__claude-in-chrome__*   the person's own Chrome, signed into their accounts, when they ask you to act there;",
+    "                  otherwise Jarvis's browser, where they watch every page",
     "  setup_open      opens the project's setup;  project_sketch   the project's panel beside the setup interview",
     "  project_list    Jarvis's projects",
     "  secret_list, secret_request, secret_set   secrets, by who reads them: the app → the repo's git-ignored .env;",
