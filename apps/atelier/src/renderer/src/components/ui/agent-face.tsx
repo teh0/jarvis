@@ -1,4 +1,6 @@
+import { useEffect, useRef } from 'react'
 import { cn } from 'cn'
+import { watchBlink } from './blink'
 import './agent-face.css'
 
 /** The square every face is drawn in, whatever its size: a drawing's coordinates run from 0 to 24. */
@@ -13,10 +15,10 @@ export const PLATE_CORNER = 186 / 824
  */
 export type FaceDrawing = { eyes?: string; lines: string }
 
-/** A blink's delay, stable for a face and different from its neighbours', so a row of faces never blinks together. */
-function blinkDelay(face: FaceDrawing): number {
+/** A blink's shift in ms, stable for a face and different from its neighbours', so a row of faces never blinks together. */
+function blinkShift(face: FaceDrawing): number {
   const hash = [...(face.eyes ?? '') + face.lines].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 997, 7)
-  return -(hash % 60) / 10
+  return (hash % 60) * 100
 }
 
 /**
@@ -38,6 +40,10 @@ export function AgentFace({
   working?: boolean
   className?: string
 }): React.JSX.Element {
+  // Its eyes blink on the faces' one clock (blink.ts), only while they can be seen.
+  const eyes = useRef<SVGPathElement>(null)
+  const shift = blinkShift(face)
+  useEffect(() => (eyes.current ? watchBlink(eyes.current, shift) : undefined), [shift, face.eyes])
   return (
     <svg
       viewBox={`0 0 ${BOX} ${BOX}`}
@@ -51,7 +57,7 @@ export function AgentFace({
       <rect className="agent-face-plate" width={BOX} height={BOX} rx={BOX * PLATE_CORNER} />
       <rect className="agent-face-screen" x="3.5" y="5" width="17" height="14" rx="4.5" />
       <g className="agent-face-mark">
-        {face.eyes && <path className="agent-face-eyes" d={face.eyes} style={{ animationDelay: `${blinkDelay(face)}s` }} />}
+        {face.eyes && <path ref={eyes} className="agent-face-eyes" d={face.eyes} />}
         <path className="agent-face-lines" d={face.lines} />
       </g>
     </svg>

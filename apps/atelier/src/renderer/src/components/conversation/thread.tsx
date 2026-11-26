@@ -27,6 +27,7 @@ import { Waiting } from '@/components/conversation/waiting'
 import { DropOverlay } from '@/components/ui/drop-overlay'
 import { TeamStream, useTeamJump } from './teamView'
 import { TeamNow, TeamToggle } from './teamNow'
+import { usePoll, useSteady } from '@/lib/poll'
 
 /**
  * Jarvis in a chat (decision 024), with Discord's codes (GLOSSARY.md, 'Message', 2026-10-27): every message on the
@@ -87,18 +88,10 @@ export default function ChatThread({
   if (s.streaming) streamed.current = s.streaming
   // Its Claude session, for the composer's footer — every chat, not the discussion's alone (Theo, 2026-10-19: wherever
   // there is a chat). None before the first message: asked again until there is.
-  const [session, setSession] = useState('')
-  useEffect(() => {
-    setSession('')
-    let alive = true
-    const read = (): void => void window.atelier.chat.session?.(chatKey).then((x) => alive && setSession(x))
-    read()
-    const timer = setInterval(read, 5000)
-    return () => {
-      alive = false
-      clearInterval(timer)
-    }
-  }, [chatKey])
+  const [session, setSession] = useSteady('')
+  useEffect(() => setSession(''), [chatKey, setSession])
+  // Asked while it shows (lib/poll.ts): the same answer hands React nothing, a thread that doesn't draw piles up no update.
+  usePoll((alive) => void window.atelier.chat.session?.(chatKey).then((x) => alive() && setSession(x)), 5000, [chatKey])
 
   // Where you stopped reading (Theo, 2026-10-27: very important): the first message of someone else newer than the
   // last one you saw, read once when the conversation opens; the 'New' line stays there until you leave.

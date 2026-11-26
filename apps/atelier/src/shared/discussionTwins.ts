@@ -5,7 +5,9 @@ import { shortDate } from './format'
 type Listed = { session: string; project: string; title: string; created_at: string }
 
 const dayOf = (d: Date): string => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`
-const timeOf = (d: Date): string => d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+// Made once: `toLocaleTimeString` builds its formatter at each call (shortDate's, the same).
+const TIME = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' })
+const timeOf = (d: Date): string => TIME.format(d)
 
 /**
  * What tells apart discussions of a project that show the same title (older ones, named before Jarvis refused

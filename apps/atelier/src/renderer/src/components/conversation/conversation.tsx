@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useGitWatch, useRepoState } from '@/lib/gitWatch'
 import { GitChip } from '@/components/shell/gitChip'
 import type { Ask, MissionView } from '../../../../shared/entities'
@@ -14,6 +14,7 @@ import type { Ctx } from '@/components/mission/types'
 import { useTrail } from '../mission/liveTrail'
 import { MissionChannel } from '@/components/mission/channel'
 import { useTeamView } from './teamNow'
+import { same, usePoll, useSteady } from '@/lib/poll'
 
 type SessionState = { key: string; folder: string; session: string; alive: boolean; cwd: string }
 
@@ -36,6 +37,14 @@ let firstWords: { key: string; text: string; images: Image[] } | null = null
 type Image = { mediaType: string; data: string }
 /** The images of a fresh discussion's first words, by its request's number: too heavy for the place, which is kept. */
 const firstImages = new Map<number, Image[]>()
+
+/** A fresh discussion's first words, sent once its thread is drawn, as if typed: the thread shows them as the person's, from the first instant. */
+function sendFirstWords(d: SessionState | null): void {
+  if (!firstWords || !d?.alive || d.key !== firstWords.key) return
+  const { text, images } = firstWords
+  firstWords = null
+  void window.atelier.chat.send(d.key, text, images)
+}
 
 /** Joins images to the first words of the fresh discussion `n` (a project's overview, sending from its own box). */
 export function handFirstImages(n: number, images: Image[]): void {
@@ -60,7 +69,7 @@ export default function Conversation({
   onSession: (session: string | null) => void
 }): React.JSX.Element {
   const project = projects.find((p) => p.path === target?.project) ?? projects[0] ?? null
-  const [d, setD] = useState<SessionState | null>(null)
+  const [d, setD] = useSteady<SessionState | null>(null)
   const [failure, setFailure] = useState('')
   // A discussion drawn as its team view (teamView.tsx), as this viewer last left any conversation.
   const [teamView] = useTeamView()
@@ -86,14 +95,24 @@ export default function Conversation({
     }
     else if (target?.session) void window.atelier.openDiscussion(path, target.session).then(done)
     else void window.atelier.startProjectSession(path, 'discussion').then(done)
-    // A window for one session reads that session, whatever is on screen elsewhere; else the project's own one.
-    const own = target?.session && !target.fresh ? target.session : ''
-    const read = (): void =>
-      void (own && typeof window.atelier.discussionSession === 'function' ? window.atelier.discussionSession(path, own) : window.atelier.projectSession(path, 'discussion')).then(setD)
-    read()
-    const timer = setInterval(read, 1500)
-    return () => clearInterval(timer)
   }, [project?.path, target?.n])
+  // A window for one session reads that session, whatever is on screen elsewhere; else the project's own one. Drawn
+  // again only when it changed (lib/poll.ts).
+  usePoll(
+    (alive) => {
+      if (!project) return
+      const path = project.path
+      const own = target?.session && !target.fresh ? target.session : ''
+      void (own && typeof window.atelier.discussionSession === 'function' ? window.atelier.discussionSession(path, own) : window.atelier.projectSession(path, 'discussion')).then((x) => {
+        if (!alive()) return
+        setD(x)
+        // The same as drawn: its thread is there already, the first words may go.
+        if (same(drawn.current, x)) sendFirstWords(x)
+      })
+    },
+    1500,
+    [project?.path, target?.n],
+  )
 
   useEffect(() => {
     // A fresh discussion's first words, in its box before the channel takes its place.
@@ -101,12 +120,11 @@ export default function Conversation({
     onSession(d?.session || null)
   }, [d?.session])
 
+  // Its thread drawn, a fresh discussion's first words go (sendFirstWords).
+  const drawn = useRef<SessionState | null>(null)
   useEffect(() => {
-    // Sent once its thread is drawn, as if typed: the thread shows it as the person's, from the first instant.
-    if (!firstWords || !d?.alive || d.key !== firstWords.key) return
-    const { text, images } = firstWords
-    firstWords = null
-    void window.atelier.chat.send(d.key, text, images)
+    drawn.current = d
+    sendFirstWords(d)
   }, [d])
 
   // The links it gives open in a browser window of the desktop.
@@ -114,16 +132,16 @@ export default function Conversation({
   const { events: trail } = useTrail(d?.folder ?? '')
 
   // Turned into a mission, the discussion is its brain: the map it declares (mission_write) around it.
-  const [mission, setMission] = useState<MissionView | null>(null)
-  useEffect(() => {
-    setMission(null)
-    const session = d?.session
-    if (!session) return
-    const read = (): void => void window.atelier.mission.ofSession(session).then(setMission).catch(() => undefined)
-    read()
-    const timer = setInterval(read, 1500)
-    return () => clearInterval(timer)
-  }, [d?.session])
+  const [mission, setMission] = useSteady<MissionView | null>(null)
+  useEffect(() => setMission(null), [d?.session])
+  usePoll(
+    (alive) => {
+      const session = d?.session
+      if (session) void window.atelier.mission.ofSession(session).then((m) => alive() && setMission(m)).catch(() => undefined)
+    },
+    1500,
+    [d?.session],
+  )
 
   // The folder it works in — a discussion's, the project's; a mission's, its worktree — and its git, read when it moves:
   // the same chip in either head (langage.md: 'facts beside claims').

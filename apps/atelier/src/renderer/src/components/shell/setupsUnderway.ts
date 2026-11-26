@@ -6,6 +6,7 @@ import type { Project } from '../../../../shared/types'
 import { setupStage, type SetupStage } from '../../../../shared/mainSync'
 import { SETUP_APPLIED } from '../setup/useSetup'
 import { MAIN_UPDATED } from '@/lib/mainSync'
+import { poll, useSteady } from '@/lib/poll'
 
 /**
  * A setup under way: the share of its workflow's phases behind it, the step it stands at in words, and whether it is
@@ -20,7 +21,7 @@ export type SetupUnderway = { share: number; step: string; ready: boolean; stage
  */
 export function useSetupsUnderway(projects: Project[]): Map<string, SetupUnderway> {
   const [flows, setFlows] = useState<Step[]>([])
-  const [underway, setUnderway] = useState(new Map<string, SetupUnderway>())
+  const [underway, setUnderway] = useSteady(() => new Map<string, SetupUnderway>())
   useEffect(() => void window.atelier.workflows().then((w) => setFlows(w?.flows ?? [])), [])
   const paths = projects.map((p) => p.path).join('\n')
   useEffect(() => {
@@ -47,15 +48,14 @@ export function useSetupsUnderway(projects: Project[]): Map<string, SetupUnderwa
       }
       if (alive) setUnderway(next)
     }
-    void read()
-    const timer = setInterval(() => void read(), 5000)
+    const stop = poll(() => void read(), 5000)
     // Applied or brought up to date here: the remote asked again at once.
     const now = (): void => void read(true)
     window.addEventListener(SETUP_APPLIED, now)
     window.addEventListener(MAIN_UPDATED, now)
     return () => {
       alive = false
-      clearInterval(timer)
+      stop()
       window.removeEventListener(SETUP_APPLIED, now)
       window.removeEventListener(MAIN_UPDATED, now)
     }

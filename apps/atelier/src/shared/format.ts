@@ -58,8 +58,10 @@ export function relativeTime(date: string | number | Date, now = Date.now()): st
 export function shortDate(date: string | number | Date): string {
   const d = new Date(date)
   if (Number.isNaN(d.getTime())) return ''
-  return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
+  return SHORT_DATE.format(d)
 }
+// Made once: `toLocaleDateString` builds its formatter at each call, and a list of discussions asks it hundreds of times.
+const SHORT_DATE = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' })
 
 /** The full date, for a relative time's tooltip. */
 export function fullDate(date: string | number | Date): string {

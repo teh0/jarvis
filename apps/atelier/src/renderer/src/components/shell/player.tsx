@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { poll, useSteady } from '@/lib/poll'
 import type { SpotifyState } from '../../../../shared/types'
 import { t } from '../../../../shared/i18n'
 import { Tooltip } from '@/components/ui/tooltip'
@@ -21,7 +22,7 @@ const HOLD = 2000
  * then to pause again) —, read again once the moment is over to be sure.
  */
 function useSpotify(): [SpotifyState, (c: Command, at: number) => void] {
-  const [p, setP] = useState<SpotifyState>(null)
+  const [p, setP] = useSteady<SpotifyState>(null)
   const asked = useRef<{ playing: boolean; until: number } | null>(null)
   const readRef = useRef<() => void>(() => undefined)
   // A reading, kept as it is unless a play or pause just asked for the other state.
@@ -36,11 +37,10 @@ function useSpotify(): [SpotifyState, (c: Command, at: number) => void] {
     let alive = true
     const read = (): void => void window.atelier.spotify.state().then((x) => alive && take(x)).catch(() => undefined)
     readRef.current = read
-    read()
-    const timer = setInterval(read, 5000)
+    const stop = poll(read, 5000)
     return () => {
       alive = false
-      clearInterval(timer)
+      stop()
     }
   }, [])
   const run = (c: Command, at: number): void => {

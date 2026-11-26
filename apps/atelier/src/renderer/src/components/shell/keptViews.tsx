@@ -36,11 +36,25 @@ export function KeptViews({ place, tabs, render }: { place: Place; tabs: Place[]
       {next.map((p) => {
         const on = samePlace(p, place)
         return (
-          <div key={JSON.stringify(p)} inert={!on} aria-hidden={!on || undefined} className={cn('flex min-h-0 min-w-0 flex-1 flex-col', !on && 'pointer-events-none invisible absolute inset-0')}>
-            <Shown.Provider value={on}>{render(p)}</Shown.Provider>
+          // Behind, its animations wait too (an agent's face blinks in each message): nothing moves where no one looks.
+          <div key={JSON.stringify(p)} inert={!on} aria-hidden={!on || undefined} className={cn('flex min-h-0 min-w-0 flex-1 flex-col', !on && 'pointer-events-none invisible absolute inset-0 [&_*]:[animation-play-state:paused]!')}>
+            <Shown.Provider value={on}>
+              <Still on={on}>{render(p)}</Still>
+            </Shown.Provider>
           </div>
         )
       })}
     </>
   )
+}
+
+/**
+ * A view behind the one on screen, as it was last drawn: what the shell reads every few seconds doesn't draw it again
+ * while no one sees it (2026-11-26: six conversations of thousands of lines redrawn behind the one on screen, a quarter
+ * of a core at rest). Its own state still moves it; shown again, it is drawn from what is now.
+ */
+function Still({ on, children }: { on: boolean; children: React.ReactNode }): React.ReactNode {
+  const drawn = useRef(children)
+  if (on) drawn.current = children
+  return drawn.current
 }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { poll, useSteady } from '@/lib/poll'
 import type { MissionView } from '../../../../shared/entities'
 import type { Project } from '../../../../shared/types'
 import { t } from '../../../../shared/i18n'
@@ -13,18 +14,17 @@ import { EmptyState } from '@/components/ui/empty-state'
  * live from its mission — its title, its facts, its state once, its plan, its test, its release.
  */
 export default function TicketWindow({ project, session, ticket }: { project: Project; session: string; ticket: string }): React.JSX.Element {
-  const [mission, setMission] = useState<MissionView | null>(null)
+  const [mission, setMission] = useSteady<MissionView | null>(null)
   const [d, setD] = useState<{ key: string; cwd: string } | null>(null)
   const [tab, setTab] = useState<PeekTab>('ticket')
   useEffect(() => {
     let alive = true
     const read = (): void => void window.atelier.mission.ofSession(session).then((m) => alive && setMission(m)).catch(() => undefined)
-    read()
     void window.atelier.discussionSession(project.path, session).then((x) => alive && x && setD({ key: x.key, cwd: x.cwd }))
-    const timer = setInterval(read, 2000)
+    const stop = poll(read, 2000)
     return () => {
       alive = false
-      clearInterval(timer)
+      stop()
     }
   }, [project.path, session])
   const now = useNow(!!mission?.runs.some((r) => !r.ended_at))
