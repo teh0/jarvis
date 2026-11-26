@@ -7,6 +7,7 @@ import { Shortcut } from '@/components/ui/kbd'
 import { StateDot } from '@/components/ui/state-dot'
 import { QuestionFrame } from '@/components/question/frame'
 import { FileText, Folder, Globe, KeyRound, Locked } from '@/components/ui/icons'
+import { poll, same } from '@/lib/poll'
 
 type Request = Awaited<ReturnType<typeof window.atelier.secrets.requests>>[number]
 
@@ -16,23 +17,22 @@ type Request = Awaited<ReturnType<typeof window.atelier.secrets.requests>>[numbe
 const waiting = {
   list: [] as Request[],
   hearers: new Set<() => void>(),
-  timer: undefined as ReturnType<typeof setInterval> | undefined,
+  stop: undefined as (() => void) | undefined,
 }
 const tell = (): void => waiting.hearers.forEach((f) => f())
+// The same requests as before tell no one: every conversation and the shell would be drawn again (lib/poll.ts).
 const read = (): void =>
   void window.atelier.secrets.requests().then((list) => {
+    if (same(waiting.list, list)) return
     waiting.list = list
     tell()
   })
 function hear(f: () => void): () => void {
   waiting.hearers.add(f)
-  if (!waiting.timer && typeof window.atelier.secrets?.requests === 'function') {
-    read()
-    waiting.timer = setInterval(read, 1500)
-  }
+  if (!waiting.stop && typeof window.atelier.secrets?.requests === 'function') waiting.stop = poll(read, 1500)
   return () => {
     waiting.hearers.delete(f)
-    if (waiting.hearers.size === 0) clearInterval(waiting.timer), (waiting.timer = undefined)
+    if (waiting.hearers.size === 0) waiting.stop?.(), (waiting.stop = undefined)
   }
 }
 /** The sessions waiting for a secret, for the tabs that show them (shell/taskbar.tsx). */
