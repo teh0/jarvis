@@ -1,6 +1,6 @@
 // A project's Design page: the index of its design deliverables, and one of them open on its canvas.
 import { useEffect, useRef, useState } from 'react'
-import { kindOf } from '../../../../shared/canvas'
+import { kindOf, type CanvasFrame } from '../../../../shared/canvas'
 import { flowContext } from '../../../../shared/flowSource'
 import type { Project } from '../../../../shared/types'
 import { NOTES, OTHERS, type DeliverableCard, type DesignIndex } from '../../../../shared/designDeliverables'
@@ -15,6 +15,8 @@ import type { Panel } from '@/components/shell/place'
 import { useGitWatch } from '@/lib/gitWatch'
 import { CanvasPane } from '@/components/canvas/canvasPane'
 import { cardName, DeliverableIndex, ScreensSummary } from '@/components/canvas/deliverableIndex'
+import { DeliverableActions } from '@/components/canvas/deliverableExport'
+import { FrameActions } from '@/components/canvas/frameActions'
 import { SETTLED } from '@/components/canvas/galleryBar'
 import { FlowView } from '@/components/flow/flowView'
 import { flowKey, useFlowState } from '@/components/flow/flowStore'
@@ -107,7 +109,16 @@ export function DesignPage({ project, onOpen, onStart }: { project: Project; onO
             )
           }
           title={flow ? flowTitle : name}
-          right={!flow && card.screens && <ScreensSummary count={card.screens} className="text-sm" />}
+          right={
+            flow ? (
+              <FrameActions project={project.path} slug={project.slug} frame={diagramFrame(flow, flowTitle)} shown />
+            ) : (
+              <span className="flex items-center gap-4">
+                {card.screens && <ScreensSummary count={card.screens} className="text-sm" />}
+                {card.files.length > 0 && <DeliverableActions project={project.path} slug={project.slug} id={open} name={name} />}
+              </span>
+            )
+          }
           lead={!flow && card.screens ? t('canvas.screens.why') : undefined}
         />
         {flow ? (
@@ -131,6 +142,7 @@ export function DesignPage({ project, onOpen, onStart }: { project: Project; onO
       <PageHeader size="shell" mark={<PAGE_ICON.design />} title={t('shell.design')} sub={project.name} />
       {index ? (
         <DeliverableIndex
+          project={project.path}
           slug={project.slug}
           index={index}
           figma={figma}
@@ -145,6 +157,9 @@ export function DesignPage({ project, onOpen, onStart }: { project: Project; onO
     </>
   )
 }
+
+/** A diagram open in its flow view as the canvas's frame of it: what its head's actions take out. */
+const diagramFrame = (file: string, title: string): CanvasFrame => ({ id: `flow:${file}`, file, kind: 'diagram', title, width: 0, height: 0, x: 0, y: 0, missing: false, stamp: '' })
 
 /** A card of the index by its id: a deliverable, the notes, the others. */
 const find = (index: DesignIndex, id: string): DeliverableCard | null =>

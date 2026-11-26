@@ -15,6 +15,7 @@ import { useSnapshots } from './useSnapshots'
 import { FlowThumb } from '@/components/flow/flowDrawing'
 import { FigmaFiles } from './designFigma'
 import { INDEX_GRID, IndexCard, walkCards, type Frame } from './indexCard'
+import { CardExport } from './deliverableExport'
 import './designIndex.css'
 
 const DOT: Record<DeliverableState, DotState> = { todo: 'todo', wip: 'active', done: 'success', skipped: 'neutral' }
@@ -28,9 +29,11 @@ export const cardName = (c: DeliverableCard, kind: 'deliverable' | 'notes' | 'ot
  * comes next with the one gesture that goes on (`onStart`: a discussion opened on `@design`); then the project's Figma
  * files when it has some (`figma`, each opening in Figma, `onFigma`); then the six phases as rows of living cards — the
  * picture of each, or of what it will be while it is to do, its name, its state in a word —; the notes at the folder's
- * root and what no deliverable holds last, quieter. A card opens its deliverable alone; the arrows walk the cards.
+ * root and what no deliverable holds last, quieter. A card opens its deliverable alone; the arrows walk the cards. A
+ * card with files has its download over its picture's corner, under the pointer (deliverableExport.tsx).
  */
 export function DeliverableIndex({
+  project,
   slug,
   index,
   figma,
@@ -39,6 +42,8 @@ export function DeliverableIndex({
   onFigma,
   onStart,
 }: {
+  /** its project's folder, to take a deliverable out */
+  project: string
   slug: string
   index: DesignIndex
   figma: FigmaView | null
@@ -90,20 +95,22 @@ export function DeliverableIndex({
             <SectionHeader count={`${p.deliverables.filter((d) => d.state === 'done').length}/${p.deliverables.length}`}>{p.name}</SectionHeader>
             <div className={INDEX_GRID}>
               {p.deliverables.map((d) => (
-                <IndexCard
-                  key={d.id}
-                  frame={frameOf(d)}
-                  name={d.name}
-                  quiet={d.state === 'skipped'}
-                  title={d.why ?? (d.screens && t('canvas.screens.why'))}
-                  lines={
-                    <>
-                      <StateLine card={d} />
-                      {d.screens && <ScreensSummary count={d.screens} className="text-xs" />}
-                    </>
-                  }
-                  onOpen={() => onOpen(d.id)}
-                />
+                <div key={d.id} className="card-host relative flex min-w-0 flex-col">
+                  <IndexCard
+                    frame={frameOf(d)}
+                    name={d.name}
+                    quiet={d.state === 'skipped'}
+                    title={d.why ?? (d.screens && t('canvas.screens.why'))}
+                    lines={
+                      <>
+                        <StateLine card={d} />
+                        {d.screens && <ScreensSummary count={d.screens} className="text-xs" />}
+                      </>
+                    }
+                    onOpen={() => onOpen(d.id)}
+                  />
+                  {d.files.length > 0 && <CardExport project={project} slug={slug} id={d.id} name={d.name} className="absolute top-2 right-2" />}
+                </div>
               ))}
             </div>
           </SceneBlock>

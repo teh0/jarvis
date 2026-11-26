@@ -8,16 +8,19 @@ import { Pressable } from '@/components/ui/pressable'
 import { Button } from '@/components/ui/button'
 import { ImageIcon, Smartphone } from '@/components/ui/icons'
 import { FlowThumb } from '@/components/flow/flowDrawing'
+import { FrameActions } from './frameActions'
 
 /**
  * A page shows as its picture (`snapshot`) — light enough for thirty at once — and, when the camera rests close on it
  * or it is chosen (`live`), as the page itself over its picture; the picture stays under it, so nothing flashes while
  * the page loads, and it is what shows while the canvas moves. An image, a video, a note are drawn as they are; a
  * diagram from its Mermaid source, fitted to the frame. An entry of the app's gallery shows its capture, a thumbnail of
- * the code — not taken yet, a frame that says so with the action that takes it —; a click opens it live.
+ * the code — not taken yet, a frame that says so with the action that takes it —; a click opens it live. Under the
+ * pointer or chosen, its label carries its actions (frameActions.tsx): copy, download, ⋯.
  */
 export const CanvasFrame = memo(function CanvasFrame({
   frame: f,
+  project,
   slug,
   url,
   snapshot,
@@ -29,6 +32,8 @@ export const CanvasFrame = memo(function CanvasFrame({
   onCapture,
 }: {
   frame: Frame
+  /** its project's folder, to take it out */
+  project: string
   /** its project's, to read a diagram */
   slug: string
   url: string
@@ -47,14 +52,16 @@ export const CanvasFrame = memo(function CanvasFrame({
   return (
     <div
       data-frame={f.id}
+      data-selected={selected || undefined}
       className={cn('absolute bg-surface-high', selected ? 'outline-solid outline-focus' : marked && 'outline-solid outline-accent')}
       style={{ left: f.x, top: f.y, width: f.width, height: f.height, outlineWidth: selected || marked ? `calc(${selected ? 2 : 3}px * var(--inv))` : undefined, outlineOffset: marked && !selected ? 'calc(6px * var(--inv))' : undefined }}
     >
-      <div className="canvas-label flex items-end" style={{ maxWidth: `calc(${f.width}px * var(--z))` }}>
+      <div className="canvas-label flex items-end gap-2" style={{ width: `calc(${f.width}px * var(--z))` }}>
         <Pressable className={cn('flex min-w-0 items-center gap-1 truncate text-xs whitespace-nowrap', selected ? 'text-strong' : 'text-muted hover:text-default')} title={f.entry ? `${t('canvas.gallery.openLive')} · ${f.entry}` : f.file} onClick={() => onChoose(f)}>
           {f.entry && <Smartphone aria-hidden className="size-3 shrink-0" />}
           <span className="truncate">{f.title}</span>
         </Pressable>
+        {!f.missing && <FrameActions project={project} slug={slug} frame={f} />}
       </div>
       <div className="absolute inset-0 overflow-hidden">{f.entry && f.missing ? notCaptured(f, onCapture) : <FrameBody frame={f} slug={slug} url={url} snapshot={snapshot} live={live} note={note} />}</div>
       {f.note && (

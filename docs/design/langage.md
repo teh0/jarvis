@@ -579,6 +579,23 @@ plus calmes : une ligne plate chacune, son icône, son nom, ses fichiers. ← �
 rangée voisine, ↩ ouvre. L'entrée ne se joue qu'à la première venue ; au retour d'un livrable la page est là. Sous
 `prefers-reduced-motion`, tout est là, immobile.
 
+**Sortir le design** (Theo, 2026-11-23 : « ça manque de pouvoir télécharger les assets », « pour nous devs » ;
+`canvas/frameActions.tsx`, `deliverableExport.tsx`, `logoExportDialog.tsx`, le détail dans
+[canvas.md](canvas.md)). **Sur un élément du canevas**, sous le pointeur ou choisi, sa barre sur son étiquette, à droite
+de son titre : le nom du fichier en mono pâle quand le titre en est un autre, « Copier » (bouton `quiet` en `xs`, son
+icône et le mot), le téléchargement et ⋯ (icônes seules, leur nom en info-bulle). Rien tant que le pointeur n'y est
+pas, rien pendant que le canevas bouge ; un cadre plus étroit que sa barre la laisse déborder plutôt que de couper le
+titre. Télécharger part tout de suite quand le genre n'a qu'un format, sinon un menu : le format en mots, à droite le
+nom qu'aura le fichier en mono pâle. ⋯ : le chemin en tête en mono, « Afficher dans le Finder », l'éditeur, « Copier
+le chemin ». **Sur un livrable** : en tête de son canevas « Tout télécharger » (bouton `secondary`, l'icône et le mot)
+et pour le logo « Exporter les déclinaisons… » avant ; sur sa carte de l'index, le même téléchargement en icône dans
+le coin de l'image, sous le pointeur — à côté de la carte, jamais dedans : la carte est un bouton. **Les
+déclinaisons** dans un dialogue : la marque (un choix seulement s'il y en a plusieurs), l'icône en aperçu à trois
+tailles sur son fond, la couleur de la marque (« Ses couleurs » ou « Une couleur » et son hexa), le fond, ce qui sera
+écrit en mono, « Un .zip » ou « Un dossier », « Exporter… ». Chaque enregistrement passe par la boîte du Mac ; le
+toast dit « Enregistré » et le nom, un clic l'affiche dans le Finder ; ce qui prend un moment (une page dessinée, un
+zip) dit « Je prépare l'export… » pendant ce temps.
+
 ## La barre, ⌘K et la barre du bas
 
 `shell/sidebar.tsx`, `columns.tsx`, `rows.tsx`, `sidebar.css`, `commandPalette.tsx`, `taskbar.tsx` : ce qui est toujours à

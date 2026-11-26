@@ -26,6 +26,7 @@ import { browserServer, startJarvisBrowser } from './jarvisBrowser.js'
 import { designResponse, fileStamp, readCanvas, readDesignIndex, readDiagram, sheetFile, writeDiagram } from './designCanvas.js'
 import { SHEET_VERSION } from './tokenSheet.js'
 import { snapshot, snapshotResponse } from './designSnapshot.js'
+import { initDesignExport } from './designExport.js'
 import { frameUrl, type CanvasFrame } from '../shared/canvas.js'
 import { jarvisRole, jarvisKickoff, revisionKickoff, setupResumeKickoff, restartKickoff, reposRole, JARVIS_TOOLS, type JarvisJob } from './jarvis.js'
 import { FOUNDATION_VERSION } from '../shared/foundationVersion.js'
@@ -1484,6 +1485,8 @@ app.whenReady().then(() => {
   ipcMain.handle('design:sheet', (_e, project: string, file: string) => sheetFile(project, file, app.getPath('userData')))
   ipcMain.handle('design:read', (_e, slug: string, file: string) => readDiagram(slug, file))
   ipcMain.handle('design:write', (_e, project: string, file: string, text: string) => writeDiagram(project, file, text))
+  // Taking the design out (main/designExport.ts): an item saved or copied, a deliverable zipped, the logo's variants.
+  initDesignExport()
   // The app's gallery (main/designGallery.ts): built and listed, an entry opened live in the Simulateur panel, the captures taken.
   initDesignGallery({
     data: app.getPath('userData'),
