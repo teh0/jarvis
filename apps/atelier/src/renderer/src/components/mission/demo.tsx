@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { poll, steady } from '@/lib/poll'
 import { Check, ChevronDown, ChevronRight, Circle, X } from '@/components/ui/icons'
 import { Inline } from '../question/ask'
 import { cn } from 'cn'
@@ -84,12 +85,10 @@ export default function Demo({ ticket, plain = false, summary = false }: DemoPro
 
   useEffect(() => {
     let alive = true
-    const read = (): void => void window.atelier.demo(ticket).then((r) => alive && setD(r))
-    read()
-    const timer = setInterval(read, 1500)
+    const stop = poll(() => void window.atelier.demo(ticket).then((r) => alive && setD(steady(r))), 1500)
     return () => {
       alive = false
-      clearInterval(timer)
+      stop()
     }
   }, [ticket])
 

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { poll, steady } from '@/lib/poll'
 import type { MissionView } from '../../../../shared/entities'
 import type { Project } from '../../../../shared/types'
 import { t } from '../../../../shared/i18n'
@@ -18,13 +19,12 @@ export default function TicketWindow({ project, session, ticket }: { project: Pr
   const [tab, setTab] = useState<PeekTab>('ticket')
   useEffect(() => {
     let alive = true
-    const read = (): void => void window.atelier.mission.ofSession(session).then((m) => alive && setMission(m)).catch(() => undefined)
-    read()
+    const read = (): void => void window.atelier.mission.ofSession(session).then((m) => alive && setMission(steady(m))).catch(() => undefined)
     void window.atelier.discussionSession(project.path, session).then((x) => alive && x && setD({ key: x.key, cwd: x.cwd }))
-    const timer = setInterval(read, 2000)
+    const stop = poll(read, 2000)
     return () => {
       alive = false
-      clearInterval(timer)
+      stop()
     }
   }, [project.path, session])
   const now = useNow(!!mission?.runs.some((r) => !r.ended_at))

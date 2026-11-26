@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { poll, steady } from '@/lib/poll'
 import { cn } from 'cn'
 import type { MissionView } from '../../../../shared/entities'
 import { awaitingShipments, type MissionReleases as Releases, type ReleaseStage, type ShipmentState, type ShipmentWithTickets } from '../../../../shared/releases'
@@ -41,12 +42,10 @@ export default function MissionReleases({
   useEffect(() => {
     if (ctx.releases) return
     let alive = true
-    const read = (): void => void window.atelier.mission.releases(m.id).then((x) => alive && setR(x))
-    read()
-    const timer = setInterval(read, 3000)
+    const stop = poll(() => void window.atelier.mission.releases(m.id).then((x) => alive && setR(steady(x))), 3000)
     return () => {
       alive = false
-      clearInterval(timer)
+      stop()
     }
   }, [m.id, ctx.releases])
   if (r === undefined) return null

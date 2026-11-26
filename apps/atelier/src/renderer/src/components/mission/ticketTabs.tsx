@@ -1,5 +1,6 @@
 // A ticket's pages: the ticket itself, its test, its release, and the bar of its six steps.
 import { useEffect, useState } from 'react'
+import { poll, steady } from '@/lib/poll'
 import { cn } from 'cn'
 import { rowStates } from '@/components/ui/row'
 import { CheckList, CheckRow } from '@/components/ui/check-list'
@@ -35,12 +36,11 @@ export function TicketDemo({ ticket: x, ctx, decision = true }: { ticket: Ticket
   useEffect(() => {
     let alive = true
     const read = (): void =>
-      void window.atelier.demo(x.id).then((r) => alive && setState({ played: r.attempts.length > 0, running: r.attempts.some((a) => a.state === 'running') }))
-    read()
-    const timer = setInterval(read, 3000)
+      void window.atelier.demo(x.id).then((r) => alive && setState(steady({ played: r.attempts.length > 0, running: r.attempts.some((a) => a.state === 'running') })))
+    const stop = poll(read, 3000)
     return () => {
       alive = false
-      clearInterval(timer)
+      stop()
     }
   }, [x.id])
   if (!state) return null
