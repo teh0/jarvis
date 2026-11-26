@@ -80,9 +80,10 @@ async function goLive(ctx: McpToolsContext, before: ReturnType<typeof state>, to
   const after = state(ctx)
   const own = Object.fromEntries(before.jarvis.map((n) => [n, ctx.started[n]]))
   const wanted = sessionServers(after.globals, after.off, after.repo, own)
-  if (JSON.stringify(wanted[touched]) === JSON.stringify(ctx.started[touched])) return 'unchanged'
   const env = ctx.env()
-  const fill = (v: unknown): unknown => JSON.parse(JSON.stringify(v).replace(/\$\{([A-Za-z_][A-Za-z0-9_]*)\}/g, (whole, n: string) => (env[n] ? JSON.stringify(env[n]).slice(1, -1) : whole)))
+  const fill = (v: unknown): unknown => (v === undefined ? v : JSON.parse(JSON.stringify(v).replace(/\$\{([A-Za-z_][A-Za-z0-9_]*)\}/g, (whole, n: string) => (env[n] ? JSON.stringify(env[n]).slice(1, -1) : whole))))
+  // As the session would get it now: a token given since it was plugged in (secret_request) is a change.
+  if (JSON.stringify(fill(wanted[touched])) === JSON.stringify(ctx.started[touched])) return 'unchanged'
   const live = Object.fromEntries(Object.entries(wanted).map(([n, s]) => [n, n === touched ? fill(s) : (ctx.started[n] ?? s)]))
   try {
     const r = await Promise.race([ctx.applyLive(live), new Promise<never>((_, no) => setTimeout(() => no(new Error('no answer in 20 s')), 20_000))])
@@ -173,7 +174,18 @@ export async function runMcpTool(op: string, a: Record<string, unknown>, ctx: Mc
     if (!scope) return refused(`no server ${name} for this project. mcp_list names them.`)
     const server = scope === 'project' ? now.repo[name] : now.globals[name]
     const h = await ctx.check(name, server, true)
-    return json({ name, scope, status: h.state, message: h.message, tools: h.tools ?? [], missing: h.missing, ...(scope === 'global' && now.off.includes(name) && { off_in_this_project: true }) })
+    // Working now — its token given since it was added —: plugged into this session too, no restart.
+    const live = h.state === 'ok' ? await goLive(ctx, now, name) : ''
+    return json({
+      name,
+      scope,
+      status: h.state,
+      message: h.message,
+      tools: h.tools ?? [],
+      missing: h.missing,
+      ...(scope === 'global' && now.off.includes(name) && { off_in_this_project: true }),
+      ...(live && { live: live.startsWith('failed') ? 'next_session' : live, note: live === 'unchanged' ? 'Already in this session.' : liveNote(live) }),
+    })
   }
 
   if (op === 'mcp_remove') {

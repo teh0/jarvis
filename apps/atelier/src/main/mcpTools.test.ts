@@ -144,7 +144,14 @@ describe('mcp_list, mcp_check, mcp_remove', () => {
     let forced = false
     const c = await run('mcp_check', { name: 'ovh' }, { check: async (_n: string, _s: unknown, force: boolean) => ((forced = force), ok(['a', 'b'])) })
     expect(forced).toBe(true)
-    expect(c.json).toEqual({ name: 'ovh', scope: 'global', status: 'ok', message: '', tools: [{ name: 'a', description: '' }, { name: 'b', description: '' }], missing: [] })
+    // The session had it with its token unresolved: working now, plugged in again with the token.
+    expect(c.json).toEqual({ name: 'ovh', scope: 'global', status: 'ok', message: '', tools: [{ name: 'a', description: '' }, { name: 'b', description: '' }], missing: [], live: 'applied', note: 'Applied to this session: its tools are usable now (as mcp__<name>__<tool>).' })
+    expect(applied.at(-1)?.ovh).toEqual({ ...ovh, headers: { Authorization: 'Bearer secret-value-1234' } })
+    // Already in the session as it would get it: nothing applied again.
+    started = { ...started, ovh: applied.at(-1)?.ovh }
+    applied = []
+    expect((await run('mcp_check', { name: 'ovh' })).json.live).toBe('unchanged')
+    expect(applied).toEqual([])
     expect((await run('mcp_check', { name: 'nope' })).isError).toBe(true)
     expect((await run('mcp_remove', { name: 'ovh', scope: 'project' })).isError).toBe(true)
     const r = await run('mcp_remove', { name: 'ovh', scope: 'global' })
