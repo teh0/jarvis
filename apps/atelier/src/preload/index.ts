@@ -324,6 +324,8 @@ const atelier = {
   },
   /** The person signs in from a card, or declines: the session gets the result. */
   mcpLoginAnswer: (id: number, go: boolean): Promise<import('../shared/mcpLogin').LoginResult | null> => ipcRenderer.invoke('mcp:loginAnswer', id, go),
+  mcpLoginReopen: (id: number): Promise<boolean> => ipcRenderer.invoke('mcp:loginReopen', id),
+  mcpLoginStop: (id: number): Promise<void> => ipcRenderer.invoke('mcp:loginStop', id),
   /**
    * Jarvis's vault (« Coffre de Jarvis »): names only on the screen; values go in, never come back. A secret is this
    * project's (`project`) or every project's (`global`, project '').

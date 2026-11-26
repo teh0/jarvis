@@ -9,6 +9,8 @@ const state = vi.hoisted(() => ({
   bare: [] as unknown[],
   globals: {} as Record<string, unknown>,
   result: { status: 'connected', tools: [{ name: 'list_projects', description: '' }], message: '' } as unknown,
+  /** the sign-in stays open in the browser until stopped */
+  hang: false,
 }))
 vi.mock('./chat.js', () => ({
   queryOf: (k: string) => state.queries[k] ?? null,
@@ -23,13 +25,22 @@ vi.mock('./chat.js', () => ({
 }))
 vi.mock('./mcp.js', () => ({ readGlobal: () => ({ servers: state.globals }), read: () => ({ servers: {} }), offIn: () => [] }))
 vi.mock('./claudeAccounts.js', () => ({ accountEnv: () => ({}) }))
-vi.mock('./mcpLogin.js', () => ({ driverOf: (q: unknown) => q, runLogin: async () => state.result }))
+vi.mock('./mcpLogin.js', () => ({
+  driverOf: (q: unknown) => q,
+  runLogin: async (_n: string, _d: unknown, _o: unknown, o: { signal?: AbortSignal; opened?: (u: string) => void }) => {
+    if (!state.hang) return state.result
+    o.opened?.('https://auth.example/page')
+    await new Promise((r) => o.signal?.addEventListener('abort', r))
+    return { status: 'cancelled', tools: [], message: 'The person stopped the sign-in.' }
+  },
+}))
 
 const { signIns } = await import('./mcpSignIn')
 
 const ctx = () => {
   const changed: string[] = []
-  return { changed, s: signIns({ dataDir: '/tmp/x', secretsOf: () => ({}), open: () => ({ done: Promise.resolve(null), close: () => undefined }), changed: (n) => void changed.push(n) }) }
+  const shown: string[] = []
+  return { changed, shown, s: signIns({ dataDir: '/tmp/x', secretsOf: () => ({}), open: () => ({ done: Promise.resolve(null), close: () => undefined }), changed: (n) => void changed.push(n), show: (u) => void shown.push(u) }) }
 }
 const rail = { type: 'http', url: 'https://mcp.railway.com' }
 
@@ -39,6 +50,7 @@ beforeEach(() => {
   state.cleared = []
   state.bare = []
   state.globals = {}
+  state.hang = false
   state.result = { status: 'connected', tools: [{ name: 'list_projects', description: '' }], message: '' }
   const q = (k: string) => ({ reconnectMcpServer: async (n: string) => void state.reconnected.push(`${k}:${n}`), close: () => undefined })
   state.queries = { 'chat-1': q('chat-1'), 'chat-2': q('chat-2') }
@@ -81,8 +93,8 @@ describe("signIns: a session's request (mcp_login), its card, its answer", () =>
   it('kept with its label until answered; declined: cancelled for the session, the card leaves', async () => {
     const { s } = ctx()
     s.ask(ask)
-    expect(s.asks()).toEqual([{ ...ask, label: 'railway' }])
-    expect(await s.answer(7, false)).toEqual({ status: 'cancelled', tools: [], message: 'The person chose not to sign in now.' })
+    expect(s.asks()).toEqual([{ ...ask, label: 'railway', connecting: false }])
+    expect(await s.answer(7, false)).toEqual({ ids: [7], out: { status: 'cancelled', tools: [], message: 'The person chose not to sign in now.' } })
     expect(s.asks()).toEqual([])
     expect(await s.answer(7, true)).toBeNull()
   })
@@ -90,8 +102,30 @@ describe("signIns: a session's request (mcp_login), its card, its answer", () =>
   it("signed in from the session's own conversation: its result goes back", async () => {
     const { s } = ctx()
     s.ask(ask)
-    expect(await s.answer(7, true)).toEqual(state.result)
+    expect(await s.answer(7, true)).toEqual({ ids: [7], out: state.result })
     expect(state.bare).toEqual([])
+  })
+
+  it('the same server asked twice by a session: one card, the answer for both requests', async () => {
+    const { s } = ctx()
+    s.ask(ask)
+    s.ask({ ...ask, id: 8 })
+    expect(s.asks().map((a) => a.id)).toEqual([7])
+    expect(await s.answer(7, true)).toEqual({ ids: [7, 8], out: state.result })
+    expect(s.asks()).toEqual([])
+  })
+
+  it('under way: the card says so, its page opens again, and stopped it stays to try again', async () => {
+    state.hang = true
+    const { s, shown } = ctx()
+    s.ask(ask)
+    const answered = s.answer(7, true)
+    expect(s.asks()[0].connecting).toBe(true)
+    await vi.waitFor(() => expect(s.reopen(7)).toBe(true))
+    expect(shown).toEqual(['https://auth.example/page'])
+    s.stop(7)
+    expect(await answered).toBeNull()
+    expect(s.asks()).toEqual([{ ...ask, label: 'railway', connecting: false }])
   })
 
   it('a request older than 20 minutes left the screen', () => {

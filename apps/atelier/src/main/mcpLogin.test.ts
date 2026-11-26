@@ -119,3 +119,27 @@ describe('runLogin: one sign-in, start to end', () => {
     expect(await runLogin('railway', d, page('reached').open, OPTS)).toEqual({ status: 'failed', tools: [], message: 'boom' })
   })
 })
+
+describe('runLogin: stopped, or a Claude Code that never answers', () => {
+  it('stopped while the page is open: the page closes, the flow is ended as refused, cancelled', async () => {
+    const { d, calls } = driver()
+    const w = page('never')
+    const stop = new AbortController()
+    let url = ''
+    const r = runLogin('railway', d, w.open, { ...OPTS, signal: stop.signal, opened: (u) => (url = u) })
+    await new Promise((x) => setTimeout(x, 0))
+    expect(url).toBe(START.authUrl)
+    stop.abort()
+    expect(await r).toEqual({ status: 'cancelled', tools: [], message: 'The person stopped the sign-in.' })
+    expect(w.seen.closed).toBe(true)
+    expect(calls).toEqual(['auth railway', 'submit railway http://localhost:53171/callback?error=access_denied&state=s1'])
+  })
+
+  it('no sign-in page in time: failed, no page opened', async () => {
+    const { d } = driver({ authenticate: () => new Promise(() => undefined) })
+    const w = page('never')
+    const r = await runLogin('railway', d, w.open, { ...OPTS, startMs: 5 })
+    expect(r.status).toBe('failed')
+    expect(w.seen.url).toBe('')
+  })
+})

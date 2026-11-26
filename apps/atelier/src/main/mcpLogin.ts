@@ -77,6 +77,8 @@ export type LoginWindow = (authUrl: string, isCallback: (url: string) => boolean
 
 /** Five minutes: the CLI's own limit on a sign-in. */
 const TIMEOUT_MS = 5 * 60_000
+/** How long Claude Code has to give the sign-in page. */
+const START_MS = 30_000
 
 const failed = (message: string): LoginResult => ({ status: 'failed', tools: [], message })
 const said = (e: unknown): string => (e instanceof Error ? e.message : String(e)).slice(0, 400)
@@ -85,26 +87,47 @@ const said = (e: unknown): string => (e instanceof Error ? e.message : String(e)
  * One sign-in, start to end: the page opened, its callback handed to Claude Code, the server plugged in again, its
  * state read back. `pollMs`/`settleMs`: how often and how long its state is read until it settles.
  */
-export async function runLogin(name: string, driver: LoginDriver, open: LoginWindow, { timeoutMs = TIMEOUT_MS, pollMs = 500, settleMs = 15_000, signedIn = async () => false } = {}): Promise<LoginResult> {
+export async function runLogin(
+  name: string,
+  driver: LoginDriver,
+  open: LoginWindow,
+  { timeoutMs = TIMEOUT_MS, pollMs = 500, settleMs = 15_000, startMs = START_MS, signedIn = async () => false, signal, opened }: { timeoutMs?: number; pollMs?: number; settleMs?: number; startMs?: number; signedIn?: () => Promise<boolean>; signal?: AbortSignal; opened?: (authUrl: string) => void } = {},
+): Promise<LoginResult> {
+  const stopped = (): LoginResult => ({ status: 'cancelled', tools: [], message: 'The person stopped the sign-in.' })
+  // Stopped by the person: whatever it waits on, it ends now.
+  const aborted = new Promise<'stopped'>((resolve) => (signal?.aborted ? resolve('stopped') : signal?.addEventListener('abort', () => resolve('stopped'), { once: true })))
   let start: LoginStart
+  let startTimer: NodeJS.Timeout | undefined
   try {
-    start = await driver.authenticate(name)
+    // A Claude Code that never answers leaves no card waiting forever.
+    const slow = new Promise<never>((_, reject) => (startTimer = setTimeout(() => reject(new Error(`Claude Code gave no sign-in page within ${Math.round(startMs / 1000)} s.`)), startMs)))
+    const got = await Promise.race([driver.authenticate(name), slow, aborted])
+    if (got === 'stopped') return stopped()
+    start = got
   } catch (e) {
     return failed(said(e))
+  } finally {
+    clearTimeout(startTimer)
   }
   // Signed in already (a token Claude still holds): only plugged in again.
   if (!start.authUrl && start.requiresUserAction === false) return settle(name, driver, pollMs, settleMs)
   if (!start.authUrl) return failed('Claude Code gave no sign-in page for this server.')
 
   const page = open(start.authUrl, start.callbackExpected === false ? () => false : (u) => isCallback(u, start.callbackPort), signedIn)
+  opened?.(start.authUrl)
   let timer: NodeJS.Timeout | undefined
   const late = new Promise<'late'>((resolve) => (timer = setTimeout(() => resolve('late'), timeoutMs)))
-  const end = await Promise.race([page.done, late])
+  const end = await Promise.race([page.done, late, aborted])
   clearTimeout(timer)
   /** The flow Claude Code keeps open, ended as refused: its listener stops now, not in five minutes. */
   const abandon = async (): Promise<void> => {
     if (!start.callbackPort || !start.state) return
     await driver.submit(name, `http://localhost:${start.callbackPort}/callback?error=access_denied&state=${encodeURIComponent(start.state)}`).catch(() => undefined)
+  }
+  if (end === 'stopped') {
+    page.close()
+    await abandon()
+    return stopped()
   }
   if (end === 'late') {
     page.close()

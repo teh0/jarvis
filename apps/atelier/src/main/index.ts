@@ -871,6 +871,7 @@ app.whenReady().then(() => {
     dataDir: app.getPath('userData'),
     secretsOf: projectSecrets,
     open: loginInBrowser,
+    show: (url) => void shell.openExternal(url),
     changed: (name) => {
       for (const k of mcpTried.keys()) if (k.split('\u0000')[1] === name) mcpTried.delete(k)
       toAllWindows('mcp:changed')
@@ -879,10 +880,16 @@ app.whenReady().then(() => {
   ipcMain.handle('mcp:login', (_e, project: string, name: string, chatKey = '') => logins.signIn(project, name, chatKey))
   ipcMain.handle('mcp:loginAsks', () => logins.asks())
   ipcMain.handle('mcp:loginAnswer', async (_e, id: number, go: boolean) => {
-    const out = await logins.answer(id, go)
-    if (out) answerRequest(id, JSON.stringify(out))
+    // Under way: every card says so, wherever it is drawn.
+    if (go) setTimeout(() => toAllWindows('mcp:loginAsks'), 50)
+    const r = await logins.answer(id, go)
+    for (const x of r?.ids ?? []) answerRequest(x, JSON.stringify(r!.out))
     toAllWindows('mcp:loginAsks')
-    return out
+    return r?.out ?? null
+  })
+  ipcMain.handle('mcp:loginReopen', (_e, id: number) => logins.reopen(id))
+  ipcMain.handle('mcp:loginStop', (_e, id: number) => {
+    logins.stop(id)
   })
   // A session's MCP servers in trouble, as Claude tells it (main/chat.ts): read by its conversation, told as they change.
   chat.onMcpAlerts((key) => toAllWindows('mcp:alerts', key))

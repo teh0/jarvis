@@ -387,7 +387,10 @@
     "block": "{{server}} demande une connexion",
     "how": "La page de connexion de {{server}} s’ouvre dans ton navigateur, avec tes comptes déjà connectés. Claude garde la connexion pour les sessions suivantes.",
     "later": "Pas maintenant",
-    "failed": "La connexion n’a pas abouti : {{reason}}"
+    "failed": "La connexion n’a pas abouti : {{reason}}",
+    "under": "Termine la connexion dans ton navigateur : la carte s’en va toute seule une fois connecté.",
+    "reopen": "Rouvrir la page",
+    "stop": "Annuler"
   },
   "elicitation": {
     "head": "{{server}} demande ta confirmation",

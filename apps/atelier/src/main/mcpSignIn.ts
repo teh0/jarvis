@@ -25,13 +25,16 @@ export type SignInContext = {
   open: LoginWindow
   /** a server signed into: the screens read their lists and states again */
   changed: (name: string) => void
+  /** the sign-in page shown again, as `open` first showed it */
+  show?: (authUrl: string) => void
 }
 
 /** A request left unanswered this long leaves the screen: the session stopped waiting on it. */
 const ASK_TTL_MS = 20 * 60_000
 
 export function signIns(ctx: SignInContext) {
-  const running = new Map<string, Promise<LoginResult>>()
+  /** The sign-ins under way, by server: their end, their page once known, and how to stop them. */
+  const running = new Map<string, { done: Promise<LoginResult>; url: string; stop: AbortController }>()
   let waiting: LoginAsk[] = []
   const label = (name: string): string => catalogueOf(name)?.name ?? name
 
@@ -41,7 +44,11 @@ export function signIns(ctx: SignInContext) {
     return all[name]
   }
 
-  async function run(project: string, name: string, chatKey: string): Promise<LoginResult> {
+  async function run(project: string, name: string, chatKey: string, signal: AbortSignal): Promise<LoginResult> {
+    const opened = (url: string): void => {
+      const r = running.get(name)
+      if (r) r.url = url
+    }
     const own = chatKey ? chat.queryOf(chatKey) : null
     const page = ctx.open
     const mine = own && name in chat.mcpServersNow(chatKey)
@@ -56,12 +63,12 @@ export function signIns(ctx: SignInContext) {
       return !!now && now !== before
     }
     let result: LoginResult
-    if (mine && own) result = await runLogin(name, driverOf(own), page, { signedIn })
+    if (mine && own) result = await runLogin(name, driverOf(own), page, { signedIn, signal, opened })
     else {
       const env = { ...(process.env as Record<string, string>), ...ctx.secretsOf(project), ...accountEnv() }
       const q = chat.bareQuery(project && existsSync(project) ? project : homedir(), { [name]: server }, env)
       try {
-        result = await runLogin(name, driverOf(q), page, { signedIn })
+        result = await runLogin(name, driverOf(q), page, { signedIn, signal, opened })
       } finally {
         q.close()
       }
@@ -80,13 +87,16 @@ export function signIns(ctx: SignInContext) {
   /** One sign-in; a second asked for the same server while one runs joins it. */
   function signIn(project: string, name: string, chatKey = ''): Promise<LoginResult> {
     const had = running.get(name)
-    if (had) return had
-    const p = run(project, name, chatKey).finally(() => running.delete(name))
-    running.set(name, p)
-    return p
+    if (had) return had.done
+    const stop = new AbortController()
+    const r = { done: run(project, name, chatKey, stop.signal).finally(() => running.get(name) === r && running.delete(name)), url: '', stop }
+    running.set(name, r)
+    return r.done
   }
 
   const fresh = (now = Date.now()): LoginAsk[] => (waiting = waiting.filter((a) => now - Date.parse(a.created_at) < ASK_TTL_MS))
+  /** The same session asking the same server again: one card, its answer for every request. */
+  const twinsOf = (a: LoginAsk): LoginAsk[] => waiting.filter((x) => x.folder === a.folder && x.name === a.name)
 
   return {
     signIn,
@@ -96,17 +106,38 @@ export function signIns(ctx: SignInContext) {
     ask(a: Omit<LoginAsk, 'label'>): void {
       waiting = [...fresh(), { ...a, label: label(a.name) }]
     },
-    asks: (): LoginAsk[] => fresh(),
+    /** One card per session and server, the first asked; `connecting` while its sign-in runs. */
+    asks: (): LoginAsk[] =>
+      fresh()
+        .filter((a, k, all) => all.findIndex((x) => x.folder === a.folder && x.name === a.name) === k)
+        .map((a) => ({ ...a, connecting: running.has(a.name) })),
+    /** Its sign-in page opened again in the browser, when the first tab was closed or lost. */
+    reopen(id: number): boolean {
+      const a = waiting.find((x) => x.id === id)
+      const url = a ? running.get(a.name)?.url : ''
+      if (!url) return false
+      ctx.show?.(url)
+      return true
+    },
+    /** Its sign-in stopped: the card stays, to try again or decline. */
+    stop(id: number): void {
+      const a = waiting.find((x) => x.id === id)
+      if (a) running.get(a.name)?.stop.abort()
+    },
     /**
      * The person's answer to a card: signed in from the session's own conversation, or not now. The session gets the
      * result; the card leaves.
      */
-    async answer(id: number, go: boolean): Promise<LoginResult | null> {
+    async answer(id: number, go: boolean): Promise<{ ids: number[]; out: LoginResult } | null> {
       const a = waiting.find((x) => x.id === id)
       if (!a) return null
+      if (!go) running.get(a.name)?.stop.abort()
       const out: LoginResult = go ? await signIn(a.project, a.name, chat.keyOfSession(a.session)) : { status: 'cancelled', tools: [], message: 'The person chose not to sign in now.' }
-      waiting = waiting.filter((x) => x.id !== id)
-      return out
+      // Stopped by the person: nothing goes to the session, the card is there to try again.
+      if (go && out.status === 'cancelled' && out.message === 'The person stopped the sign-in.') return null
+      const ids = twinsOf(a).map((x) => x.id)
+      waiting = waiting.filter((x) => !ids.includes(x.id))
+      return { ids, out }
     },
   }
 }

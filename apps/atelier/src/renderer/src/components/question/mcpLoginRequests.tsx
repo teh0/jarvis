@@ -35,12 +35,22 @@ export function McpLoginBlocks({ folder, className }: { folder: string; classNam
   )
 }
 
-/** One request: the server, what will happen, « Pas maintenant » and « Se connecter ». The session gets the result. */
+/**
+ * One request: the server, what will happen, « Pas maintenant » and « Se connecter ». Under way — the page open in the
+ * browser —, it says to finish there, and offers to open the page again or to stop, the card staying to try again
+ * (Theo, 2026-11-26: « c'est chiant car je ne peux pas relancer la demande »). The session gets the result.
+ */
 export function LoginCard({ ask: a }: { ask: LoginAsk }): React.JSX.Element {
-  const [busy, setBusy] = useState(false)
+  // Under way as main says it (a card drawn again keeps it), or from the click until main has said.
+  const [clicked, setClicked] = useState(false)
+  const busy = clicked || !!a.connecting
   const answer = (go: boolean): void => {
-    setBusy(go)
-    void window.atelier.mcpLoginAnswer(a.id, go).finally(() => setBusy(false))
+    setClicked(go)
+    void window.atelier.mcpLoginAnswer(a.id, go).finally(() => setClicked(false))
+  }
+  const stop = (): void => {
+    setClicked(false)
+    void window.atelier.mcpLoginStop(a.id)
   }
   return (
     <QuestionFrame waiting>
@@ -48,17 +58,31 @@ export function LoginCard({ ask: a }: { ask: LoginAsk }): React.JSX.Element {
         <ServerMark server={a.name} />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="heading-md text-default">{t('mcpLogin.block', { server: a.label })}</span>
-          <p className="text-sm text-subtle">{t('mcpLogin.how', { server: a.label })}</p>
+          <p className="text-sm text-subtle">{busy ? t('mcpLogin.under') : t('mcpLogin.how', { server: a.label })}</p>
         </div>
       </div>
       <div className="flex flex-wrap items-center justify-end gap-2">
-        <Button variant="ghost" size="sm" className="text-subtle" disabled={busy} onClick={() => answer(false)}>
-          {t('mcpLogin.later')}
-        </Button>
-        <Button size="sm" className="min-w-24" disabled={busy} onClick={() => answer(true)}>
-          {busy ? <Loader2 className="animate-spin motion-reduce:animate-none" /> : <ExternalLink />}
-          {busy ? t('mcpLogin.connecting') : t('mcpLogin.connect')}
-        </Button>
+        {busy ? (
+          <>
+            <Button variant="ghost" size="sm" className="text-subtle" onClick={stop}>
+              {t('mcpLogin.stop')}
+            </Button>
+            <Button size="sm" variant="secondary" className="min-w-24" onClick={() => void window.atelier.mcpLoginReopen(a.id)}>
+              <Loader2 className="animate-spin motion-reduce:animate-none" />
+              {t('mcpLogin.reopen')}
+            </Button>
+          </>
+        ) : (
+          <>
+            <Button variant="ghost" size="sm" className="text-subtle" onClick={() => answer(false)}>
+              {t('mcpLogin.later')}
+            </Button>
+            <Button size="sm" className="min-w-24" onClick={() => answer(true)}>
+              <ExternalLink />
+              {t('mcpLogin.connect')}
+            </Button>
+          </>
+        )}
       </div>
     </QuestionFrame>
   )
