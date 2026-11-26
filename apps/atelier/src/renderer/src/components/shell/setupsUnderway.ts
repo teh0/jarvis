@@ -6,6 +6,7 @@ import type { Project } from '../../../../shared/types'
 import { setupStage, type SetupStage } from '../../../../shared/mainSync'
 import { SETUP_APPLIED } from '../setup/useSetup'
 import { MAIN_UPDATED } from '@/lib/mainSync'
+import { poll, steady } from '@/lib/poll'
 
 /**
  * A setup under way: the share of its workflow's phases behind it, the step it stands at in words, and whether it is
@@ -45,17 +46,16 @@ export function useSetupsUnderway(projects: Project[]): Map<string, SetupUnderwa
         const phase = flow.steps.find((s) => stateAt(flow, s.id, sketch.step) === 'current')
         next.set(path, { share: (done + 0.5) / flow.steps.length, step: [phase?.title ?? '', ...titlesUnder(flow, sketch.step)].filter(Boolean).join(' · '), ready: false })
       }
-      if (alive) setUnderway(next)
+      if (alive) setUnderway(steady(next))
     }
-    void read()
-    const timer = setInterval(() => void read(), 5000)
+    const stop = poll(() => void read(), 5000)
     // Applied or brought up to date here: the remote asked again at once.
     const now = (): void => void read(true)
     window.addEventListener(SETUP_APPLIED, now)
     window.addEventListener(MAIN_UPDATED, now)
     return () => {
       alive = false
-      clearInterval(timer)
+      stop()
       window.removeEventListener(SETUP_APPLIED, now)
       window.removeEventListener(MAIN_UPDATED, now)
     }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import type { HomeData } from '../../../../shared/home'
 import type { Project } from '../../../../shared/types'
@@ -26,6 +26,7 @@ import { useTabs, useTidyAtLaunch } from '@/components/shell/tabs'
 import { useAskingSessions } from '@/components/question/elicitations'
 import { KeptViews } from '@/components/shell/keptViews'
 import { keepPages, readPages, remember, type RecentPage } from '@/lib/recentPages'
+import { steady, usePoll } from '@/lib/poll'
 
 /**
  * Jarvis in one window, shaped as Discord (GLOSSARY.md, 'The screen', 2026-10-27): no desktop, no bar, no floating
@@ -53,24 +54,20 @@ export default function Shell({
   renderApp: (app: AppId, project: Project | undefined, close: () => void) => React.ReactNode
   removeProject: (project: Project) => void
 }): React.JSX.Element {
-  // What every project does, and the discussions that never became missions: read every four seconds.
+  // What every project does, and the discussions that never became missions: read every four seconds while the window
+  // shows, the whole window drawn again only when a reading changed (lib/poll.ts).
   const [home, setHome] = useState<HomeData | null>(null)
   const [discussions, setDiscussions] = useState<Awaited<ReturnType<typeof window.atelier.discussions>>>([])
-  useEffect(() => {
-    let alive = true
-    const tick = (): void => {
-      void window.atelier.home().then((d) => alive && setHome(d)).catch(() => undefined)
-      void window.atelier.discussions().then((d) => alive && setDiscussions(d)).catch(() => undefined)
-    }
-    tick()
-    const timer = setInterval(tick, 4000)
-    return () => {
-      alive = false
-      clearInterval(timer)
-    }
-  }, [])
-  const ofMission = new Set((home?.missions ?? []).map((m) => m.session))
-  const talks = listedTalks(discussions, projects, ofMission)
+  usePoll(
+    (alive) => {
+      void window.atelier.home().then((d) => alive() && setHome(steady(d))).catch(() => undefined)
+      void window.atelier.discussions().then((d) => alive() && setDiscussions(steady(d))).catch(() => undefined)
+    },
+    4000,
+    [],
+  )
+  const missionsKey = (home?.missions ?? []).map((m) => m.session).join('\n')
+  const talks = useMemo(() => listedTalks(discussions, projects, new Set(missionsKey.split('\n'))), [discussions, projects, missionsKey])
 
   const [place, setPlace] = useState<Place>(() => settled(read<Place>(PLACE, { kind: 'home' })))
   const last = useRef<Record<string, Place>>(readLast()) // where each project was left: coming back to it goes there
