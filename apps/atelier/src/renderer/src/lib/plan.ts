@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
+import { poll, useSteady } from '@/lib/poll'
 import { t } from '../../../shared/i18n'
 import { capitalize } from '../../../shared/format'
 import type { PlanReading, PlanWindow } from '../../../shared/types'
@@ -11,17 +12,16 @@ export type { PlanReading, PlanWindow }
  * the account changes in Settings (`plan:changed`). Null before the first answer.
  */
 export function usePlan(): PlanReading | null {
-  const [reading, setReading] = useState<PlanReading | null>(null)
+  const [reading, setReading] = useSteady<PlanReading | null>(null)
   useEffect(() => {
     if (typeof window.atelier.plan !== 'function') return
     let alive = true
     const read = (): void => void window.atelier.plan().then((r) => alive && setReading(r)).catch(() => undefined)
-    read()
-    const timer = setInterval(read, 30_000)
+    const stop = poll(read, 30_000)
     const off = typeof window.atelier.onPlanChanged === 'function' ? window.atelier.onPlanChanged(read) : () => undefined
     return () => {
       alive = false
-      clearInterval(timer)
+      stop()
       off()
     }
   }, [])

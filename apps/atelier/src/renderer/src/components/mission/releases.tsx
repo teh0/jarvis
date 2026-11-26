@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { poll, steady } from '@/lib/poll'
+import { poll, useSteady } from '@/lib/poll'
 import { cn } from 'cn'
 import type { MissionView } from '../../../../shared/entities'
 import { awaitingShipments, type MissionReleases as Releases, type ReleaseStage, type ShipmentState, type ShipmentWithTickets } from '../../../../shared/releases'
@@ -38,11 +38,11 @@ export default function MissionReleases({
   /** the brain has a question open: the page's banner carries it, with its 'Reply' */
   asking?: boolean
 }): React.JSX.Element | null {
-  const [r, setR] = useState<Releases | null | undefined>(ctx.releases)
+  const [r, setR] = useSteady<Releases | null | undefined>(ctx.releases)
   useEffect(() => {
     if (ctx.releases) return
     let alive = true
-    const stop = poll(() => void window.atelier.mission.releases(m.id).then((x) => alive && setR(steady(x))), 3000)
+    const stop = poll(() => void window.atelier.mission.releases(m.id).then((x) => alive && setR(x)), 3000)
     return () => {
       alive = false
       stop()

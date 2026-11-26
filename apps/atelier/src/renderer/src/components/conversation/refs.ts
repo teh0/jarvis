@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { TicketRow } from '../../../../shared/entities'
 import { shortId } from '../../../../shared/format'
 import { useFlowCommands } from './commandMenu'
-import { steady, usePoll } from '@/lib/poll'
+import { usePoll, useSteady } from '@/lib/poll'
 
 /**
  * What a conversation names of the board, made links (Theo, 2026-10-21: hovering a ticket's name in
@@ -64,7 +64,7 @@ export function refsPlugin({ refs }: { refs: Refs }) {
 /** A project's refs, read again every few seconds: a ticket created, a PR opened, while you talk; and the commands. */
 export function useRefs(project: string): Refs {
   const commands = useFlowCommands().map((c) => c.name)
-  const [tickets, setTickets] = useState<TicketRow[]>([])
+  const [tickets, setTickets] = useSteady<TicketRow[]>([])
   const [name, setName] = useState('')
   useEffect(() => {
     if (!project) return
@@ -75,7 +75,7 @@ export function useRefs(project: string): Refs {
     }
   }, [project])
   // The same tickets keep the thread as it was drawn (lib/poll.ts).
-  usePoll((alive) => void window.atelier.localTickets().then((l) => alive() && setTickets(steady(l.filter((t) => t.project === project)))), 5000, [project], !!project)
+  usePoll((alive) => void window.atelier.localTickets().then((l) => alive() && setTickets(l.filter((t) => t.project === project))), 5000, [project], !!project)
   // The same object while nothing it names changes: the messages already said aren't drawn again.
   const sig = `${commands.join(',')}|${name}|${tickets.map((t) => `${t.id}:${t.number}:${t.prs.map((p) => p.url).join(',')}`).join(';')}`
   // eslint-disable-next-line react-hooks/exhaustive-deps

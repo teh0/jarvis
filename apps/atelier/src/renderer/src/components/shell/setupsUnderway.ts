@@ -6,7 +6,7 @@ import type { Project } from '../../../../shared/types'
 import { setupStage, type SetupStage } from '../../../../shared/mainSync'
 import { SETUP_APPLIED } from '../setup/useSetup'
 import { MAIN_UPDATED } from '@/lib/mainSync'
-import { poll, steady } from '@/lib/poll'
+import { poll, useSteady } from '@/lib/poll'
 
 /**
  * A setup under way: the share of its workflow's phases behind it, the step it stands at in words, and whether it is
@@ -21,7 +21,7 @@ export type SetupUnderway = { share: number; step: string; ready: boolean; stage
  */
 export function useSetupsUnderway(projects: Project[]): Map<string, SetupUnderway> {
   const [flows, setFlows] = useState<Step[]>([])
-  const [underway, setUnderway] = useState(new Map<string, SetupUnderway>())
+  const [underway, setUnderway] = useSteady(() => new Map<string, SetupUnderway>())
   useEffect(() => void window.atelier.workflows().then((w) => setFlows(w?.flows ?? [])), [])
   const paths = projects.map((p) => p.path).join('\n')
   useEffect(() => {
@@ -46,7 +46,7 @@ export function useSetupsUnderway(projects: Project[]): Map<string, SetupUnderwa
         const phase = flow.steps.find((s) => stateAt(flow, s.id, sketch.step) === 'current')
         next.set(path, { share: (done + 0.5) / flow.steps.length, step: [phase?.title ?? '', ...titlesUnder(flow, sketch.step)].filter(Boolean).join(' · '), ready: false })
       }
-      if (alive) setUnderway(steady(next))
+      if (alive) setUnderway(next)
     }
     const stop = poll(() => void read(), 5000)
     // Applied or brought up to date here: the remote asked again at once.

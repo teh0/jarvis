@@ -14,7 +14,7 @@ import type { Ctx } from '@/components/mission/types'
 import { useTrail } from '../mission/liveTrail'
 import { MissionChannel } from '@/components/mission/channel'
 import { useTeamView } from './teamNow'
-import { same, steady, usePoll } from '@/lib/poll'
+import { same, usePoll, useSteady } from '@/lib/poll'
 
 type SessionState = { key: string; folder: string; session: string; alive: boolean; cwd: string }
 
@@ -69,7 +69,7 @@ export default function Conversation({
   onSession: (session: string | null) => void
 }): React.JSX.Element {
   const project = projects.find((p) => p.path === target?.project) ?? projects[0] ?? null
-  const [d, setD] = useState<SessionState | null>(null)
+  const [d, setD] = useSteady<SessionState | null>(null)
   const [failure, setFailure] = useState('')
   // A discussion drawn as its team view (teamView.tsx), as this viewer last left any conversation.
   const [teamView] = useTeamView()
@@ -105,7 +105,7 @@ export default function Conversation({
       const own = target?.session && !target.fresh ? target.session : ''
       void (own && typeof window.atelier.discussionSession === 'function' ? window.atelier.discussionSession(path, own) : window.atelier.projectSession(path, 'discussion')).then((x) => {
         if (!alive()) return
-        setD(steady(x))
+        setD(x)
         // The same as drawn: its thread is there already, the first words may go.
         if (same(drawn.current, x)) sendFirstWords(x)
       })
@@ -132,12 +132,12 @@ export default function Conversation({
   const { events: trail } = useTrail(d?.folder ?? '')
 
   // Turned into a mission, the discussion is its brain: the map it declares (mission_write) around it.
-  const [mission, setMission] = useState<MissionView | null>(null)
+  const [mission, setMission] = useSteady<MissionView | null>(null)
   useEffect(() => setMission(null), [d?.session])
   usePoll(
     (alive) => {
       const session = d?.session
-      if (session) void window.atelier.mission.ofSession(session).then((m) => alive() && setMission(steady(m))).catch(() => undefined)
+      if (session) void window.atelier.mission.ofSession(session).then((m) => alive() && setMission(m)).catch(() => undefined)
     },
     1500,
     [d?.session],

@@ -1,5 +1,5 @@
 // What the screens read again every few seconds, read only while someone can see it, and drawn again only when it changed.
-import { useEffect, useRef, type DependencyList } from 'react'
+import { useCallback, useEffect, useRef, useState, type DependencyList } from 'react'
 import { useShown } from '@/lib/shown'
 
 /** Two readings that say the same: the same value, or the same content (a Map or a Set by its entries). */
@@ -14,14 +14,23 @@ export function same(a: unknown, b: unknown): boolean {
 }
 
 /**
- * A reading for a state's setter, as `setX(steady(next))`: the value already held when the reading says the same, so
- * nothing is drawn again (2026-11-26: the window redrew every conversation kept behind the one on screen every second
- * and a half, the polls handing new objects of the same content).
+ * `useState` whose setter does nothing when given what it holds already, by content (`same`): a reading of the same
+ * content draws nothing again (2026-11-26: the window redrew every conversation kept behind the one on screen every
+ * second and a half, the polls handing new objects of the same content). Not `setX(x => same ? x : next)`: React keeps
+ * each update it is handed until the component draws again, and a component that no longer draws would pile up one
+ * reading per poll, for hours.
  */
-export const steady =
-  <T>(next: T) =>
-  <W>(was: W): W | T =>
-    same(was, next) ? was : next
+export function useSteady<T>(initial: T | (() => T)): [T, (next: T) => void] {
+  const [value, setValue] = useState(initial)
+  const held = useRef(value)
+  held.current = value
+  const set = useCallback((next: T): void => {
+    if (same(held.current, next)) return
+    held.current = next
+    setValue(() => next)
+  }, [])
+  return [value, set]
+}
 
 /**
  * `read` now, then every `every` ms while the window can be seen; a minimised or hidden window reads nothing, and

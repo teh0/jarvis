@@ -6,7 +6,7 @@ import { Tooltip } from '@/components/ui/tooltip'
 import { Button } from '@/components/ui/button'
 import { AuthorAvatar, authorColor, roleColor, roleName, type Author } from './members'
 import { foldShares, tokenShares, type TokenGroup } from './tokenShares'
-import { steady, usePoll } from '@/lib/poll'
+import { usePoll, useSteady } from '@/lib/poll'
 
 /**
  * A session's context window, numbers first.
@@ -28,11 +28,11 @@ export type ContextWindow = {
 
 /** A session's window, re-read every four seconds: it moves from one turn to the next. */
 export function useContextWindow(session: string): ContextWindow | null {
-  const [c, setC] = useState<ContextWindow | null>(null)
+  const [c, setC] = useSteady<ContextWindow | null>(null)
   useEffect(() => {
     if (!session) setC(null)
   }, [session])
-  usePoll((alive) => void window.atelier.context(session).then((r) => alive() && setC(steady(r))), 4000, [session], !!session)
+  usePoll((alive) => void window.atelier.context(session).then((r) => alive() && setC(r)), 4000, [session], !!session)
   return c
 }
 
@@ -44,11 +44,11 @@ export type SessionUsage = NonNullable<Awaited<ReturnType<Window['atelier']['usa
  * it's a running total, not something to read by the second.
  */
 export function useSessionUsage(session: string): SessionUsage | null {
-  const [c, setC] = useState<SessionUsage | null>(null)
+  const [c, setC] = useSteady<SessionUsage | null>(null)
   useEffect(() => {
     if (!session) setC(null)
   }, [session])
-  usePoll((alive) => void window.atelier.usage(session).then((r) => alive() && setC(steady(r))), 10_000, [session], !!session)
+  usePoll((alive) => void window.atelier.usage(session).then((r) => alive() && setC(r)), 10_000, [session], !!session)
   return c
 }
 

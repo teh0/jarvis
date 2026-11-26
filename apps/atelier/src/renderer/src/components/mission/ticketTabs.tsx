@@ -1,6 +1,6 @@
 // A ticket's pages: the ticket itself, its test, its release, and the bar of its six steps.
 import { useEffect, useState } from 'react'
-import { poll, steady } from '@/lib/poll'
+import { poll, useSteady } from '@/lib/poll'
 import { cn } from 'cn'
 import { rowStates } from '@/components/ui/row'
 import { CheckList, CheckRow } from '@/components/ui/check-list'
@@ -31,12 +31,12 @@ import type { Ctx } from '@/components/mission/types'
  * run the tests with the AI was gone) — the mission's brain decides, the button only says it for you.
  */
 export function TicketDemo({ ticket: x, ctx, decision = true }: { ticket: TicketRow; ctx: Ctx; /** its foot carries the decision; false where the decision stands elsewhere (a ticket's thread) */ decision?: boolean }): React.JSX.Element | null {
-  const [state, setState] = useState<{ played: boolean; running: boolean } | null>(null)
+  const [state, setState] = useSteady<{ played: boolean; running: boolean } | null>(null)
   const [asked, setAsked] = useState(false)
   useEffect(() => {
     let alive = true
     const read = (): void =>
-      void window.atelier.demo(x.id).then((r) => alive && setState(steady({ played: r.attempts.length > 0, running: r.attempts.some((a) => a.state === 'running') })))
+      void window.atelier.demo(x.id).then((r) => alive && setState({ played: r.attempts.length > 0, running: r.attempts.some((a) => a.state === 'running') }))
     const stop = poll(read, 3000)
     return () => {
       alive = false

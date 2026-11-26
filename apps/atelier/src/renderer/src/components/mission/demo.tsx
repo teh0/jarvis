@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { poll, steady } from '@/lib/poll'
+import { poll, useSteady } from '@/lib/poll'
 import { Check, ChevronDown, ChevronRight, Circle, X } from '@/components/ui/icons'
 import { Inline } from '../question/ask'
 import { cn } from 'cn'
@@ -76,7 +76,7 @@ type DemoStep = DemoAttempt['steps'][number]
  * what the AI saw and its screenshot. ↑ ↓ move from one step to the next.
  */
 export default function Demo({ ticket, plain = false, summary = false }: DemoProps): React.JSX.Element {
-  const [d, setD] = useState<{ attempts: DemoAttempt[] } | null>(null)
+  const [d, setD] = useSteady<{ attempts: DemoAttempt[] } | null>(null)
   const [attemptId, setAttemptId] = useState<number | null>(null)
   // Each step folded or unfolded by a click; until then, unfolded only when it failed or is blocked.
   const [opened, setOpened] = useState<Record<number, boolean>>({})
@@ -85,7 +85,7 @@ export default function Demo({ ticket, plain = false, summary = false }: DemoPro
 
   useEffect(() => {
     let alive = true
-    const stop = poll(() => void window.atelier.demo(ticket).then((r) => alive && setD(steady(r))), 1500)
+    const stop = poll(() => void window.atelier.demo(ticket).then((r) => alive && setD(r)), 1500)
     return () => {
       alive = false
       stop()

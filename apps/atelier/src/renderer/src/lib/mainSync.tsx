@@ -1,5 +1,6 @@
 // A project's default branch against its remote, as the screens show it, and « Mettre à jour main » from any of them.
 import { useEffect, useState } from 'react'
+import { poll, useSteady } from '@/lib/poll'
 import { toast } from 'sonner'
 import type { MainSync, UpdateRefusal } from '../../../shared/mainSync'
 import { t } from '../../../shared/i18n'
@@ -15,21 +16,20 @@ export const MAIN_UPDATED = 'jarvis:main-updated'
  * GitHub, say). Null while unknown or without a project.
  */
 export function useMainSync(project: string | null, every = 15_000): MainSync | null {
-  const [sync, setSync] = useState<MainSync | null>(null)
+  const [sync, setSync] = useSteady<MainSync | null>(null)
   useEffect(() => {
     setSync(null)
     if (!project) return
     let alive = true
     const read = (force = false): void => void window.atelier.mainSync(project, force).then((s) => alive && setSync(s), () => undefined)
-    read()
-    const timer = setInterval(read, every)
+    const stop = poll(read, every)
     const moved = (): void => read()
     const back = (): void => read(true)
     window.addEventListener(MAIN_UPDATED, moved)
     window.addEventListener('focus', back)
     return () => {
       alive = false
-      clearInterval(timer)
+      stop()
       window.removeEventListener(MAIN_UPDATED, moved)
       window.removeEventListener('focus', back)
     }

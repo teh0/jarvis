@@ -26,7 +26,7 @@ import { useTabs, useTidyAtLaunch } from '@/components/shell/tabs'
 import { useAskingSessions } from '@/components/question/elicitations'
 import { KeptViews } from '@/components/shell/keptViews'
 import { keepPages, readPages, remember, type RecentPage } from '@/lib/recentPages'
-import { steady, usePoll } from '@/lib/poll'
+import { usePoll, useSteady } from '@/lib/poll'
 
 /**
  * Jarvis in one window, shaped as Discord (GLOSSARY.md, 'The screen', 2026-10-27): no desktop, no bar, no floating
@@ -56,12 +56,12 @@ export default function Shell({
 }): React.JSX.Element {
   // What every project does, and the discussions that never became missions: read every four seconds while the window
   // shows, the whole window drawn again only when a reading changed (lib/poll.ts).
-  const [home, setHome] = useState<HomeData | null>(null)
-  const [discussions, setDiscussions] = useState<Awaited<ReturnType<typeof window.atelier.discussions>>>([])
+  const [home, setHome] = useSteady<HomeData | null>(null)
+  const [discussions, setDiscussions] = useSteady<Awaited<ReturnType<typeof window.atelier.discussions>>>([])
   usePoll(
     (alive) => {
-      void window.atelier.home().then((d) => alive() && setHome(steady(d))).catch(() => undefined)
-      void window.atelier.discussions().then((d) => alive() && setDiscussions(steady(d))).catch(() => undefined)
+      void window.atelier.home().then((d) => alive() && setHome(d)).catch(() => undefined)
+      void window.atelier.discussions().then((d) => alive() && setDiscussions(d)).catch(() => undefined)
     },
     4000,
     [],
