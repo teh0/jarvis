@@ -17,3 +17,9 @@
 @media (prefers-reduced-motion: reduce) {
   .ring-appear .ring-share, [data-appear] .area-line, [data-appear] .area-fill, [data-appear] .area-dot, [data-appear] .area-mark { animation: none; }
 }
+
+/* A ring that works (`turning` on ProgressRing): a short arc goes slowly round its track, one turn in 2.4 s, as the
+   setup's spinner but calmer — it can stay on screen for minutes. Still under reduced motion. */
+@keyframes ring-turn { to { transform: rotate(360deg); } }
+.ring-turn { transform-box: view-box; transform-origin: center; animation: ring-turn 2.4s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .ring-turn { animation: none; } }

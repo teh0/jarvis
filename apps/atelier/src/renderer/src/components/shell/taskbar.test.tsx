@@ -23,7 +23,8 @@ const bar = (shown: Place[]): HTMLElement[] => {
   render(
     <Taskbar tabs={[a, b].map(kept)} place={shown[0] ?? { kind: 'home' }} v={v} waiting={() => true} shown={(p) => shown.includes(p)} onShow={vi.fn()} onClose={vi.fn()} onKeep={vi.fn()} onPin={vi.fn()} onSweep={vi.fn()} account={null} onSettings={vi.fn()} />,
   )
-  return ['Design', 'Paiement'].map((title) => document.querySelector<HTMLElement>(`nav [title="${title}"]`)!)
+  // Each titled by its conversation, then what it says of it: it waits on you.
+  return ['Design', 'Paiement'].map((title) => document.querySelector<HTMLElement>(`nav [title="${title} · T'attend"]`)!)
 }
 
 describe('Taskbar', () => {
@@ -67,5 +68,83 @@ describe('what each tab says', () => {
     ])
     // The page first, then its project; a conversation by its title alone.
     expect(named.map((b) => b.textContent)).toEqual(['Discussionsaso-trendy', 'Missionsaso-trendy', 'Aperçuaso-trendy', 'Secretsaso-trendy', 'Design refonte', 'Jauge de l’IA', 'Nouvelle discussion'])
+  })
+})
+
+describe('the sign of each tab', () => {
+  const mission = (session: string, status: string, shipped: number, total: number) => ({ session, title: session, status, state: '', shipped, total })
+  const views = {
+    projects: [],
+    talks: [
+      { session: 'busy', title: 'Réflexion', state: 'working' },
+      { session: 'said', title: 'Réponse', state: '' },
+      { session: 'calm', title: 'Calme', state: '' },
+    ],
+    home: { missions: [mission('run', 'running', 3, 5), mission('rest', 'paused', 1, 4), mission('end', 'done', 5, 5), mission('talked', 'discussion', 0, 0)] },
+    missionsOf: () => null,
+  } as unknown as Views
+  const at = (session: string): Place => ({ kind: 'channel', project: '/p', session })
+  const sessions = ['ask', 'busy', 'said', 'calm', 'run', 'rest', 'end', 'talked']
+  const draw = (extra: { pinned?: boolean; shown?: string[] } = {}): Record<string, HTMLElement> => {
+    const tabs = sessions.map((s): Tab => ({ ...kept(at(s)), pinned: !!extra.pinned, ...(s === 'said' && { unseen: true as const }) }))
+    render(
+      <Taskbar
+        tabs={tabs}
+        place={{ kind: 'home' }}
+        v={views}
+        waiting={(p) => 'session' in p && p.session === 'ask'}
+        shown={(p) => 'session' in p && (extra.shown ?? []).includes(p.session)}
+        onShow={vi.fn()}
+        onClose={vi.fn()}
+        onKeep={vi.fn()}
+        onPin={vi.fn()}
+        onSweep={vi.fn()}
+        account={null}
+        onSettings={vi.fn()}
+      />,
+    )
+    const buttons = [...document.querySelectorAll<HTMLElement>('nav button[title]')].filter((b) => b.getAttribute('title') !== 'Fermer')
+    return Object.fromEntries(sessions.map((s, i) => [s, buttons[i]]))
+  }
+
+  it('shows the red dot of what waits on you, a ring turning for what works, the accent dot and the strong ink for a new answer', () => {
+    const tab = draw()
+    expect(tab.ask.querySelector('[aria-label="T\'attend"]')).not.toBeNull()
+    expect(tab.busy.querySelector('[data-slot="progress-ring"][data-turning]')).not.toBeNull()
+    expect(tab.busy.title).toBe('Réflexion · Je travaille…')
+    expect(tab.said.querySelector('[data-sign="unseen"]')).not.toBeNull()
+    expect(tab.said.className).toContain('text-strong')
+    expect(tab.said.title).toBe('Réponse · Nouvelle réponse')
+    expect(tab.calm.querySelector('[data-slot="progress-ring"], [data-sign]')).toBeNull()
+    expect(tab.calm.className).not.toContain('text-strong')
+  })
+
+  it('puts out a new answer once its tab is shown', () => {
+    const tab = draw({ shown: ['said'] })
+    expect(tab.said.querySelector('[data-sign="unseen"]')).toBeNull()
+    expect(tab.said.title).toBe('Réponse')
+  })
+
+  it('tells a mission’s state: its ring turning at work, frozen at rest, its check once done, its icon while talked; its count after its name', () => {
+    const tab = draw()
+    expect(tab.run.querySelector('[data-slot="progress-ring"][data-turning]')).not.toBeNull()
+    expect(tab.run.title).toBe('run · Mission en cours · 3 tickets livrés sur 5')
+    expect(tab.run.textContent).toContain('3/5')
+    const rest = tab.rest.querySelector('[data-slot="progress-ring"]')
+    expect(rest).not.toBeNull()
+    expect(rest!.hasAttribute('data-turning')).toBe(false)
+    expect(tab.rest.title).toContain('En pause')
+    expect(tab.end.querySelector('[data-sign="done"]')).not.toBeNull()
+    expect(tab.end.title).toContain('Mission livrée')
+    expect(tab.talked.querySelector('[data-slot="progress-ring"], [data-sign]')).toBeNull()
+    expect(tab.talked.textContent).not.toContain('/')
+  })
+
+  it('shows the same signs on pinned tabs, their icon alone', () => {
+    const tab = draw({ pinned: true })
+    expect(tab.busy.querySelector('[data-turning]')).not.toBeNull()
+    expect(tab.said.querySelector('[data-sign="unseen"]')).not.toBeNull()
+    expect(tab.end.querySelector('[data-sign="done"]')).not.toBeNull()
+    expect(tab.run.textContent).toBe('')
   })
 })

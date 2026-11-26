@@ -2404,6 +2404,15 @@
       "pin": "Épingler",
       "unpin": "Détacher"
     },
+    "sign": {
+      "working": "Je travaille…",
+      "unseen": "Nouvelle réponse",
+      "mission": "Mission en cours",
+      "shipped_one": "{{count}} ticket livré sur {{total}}",
+      "shipped_other": "{{count}} tickets livrés sur {{total}}",
+      "paused": "En pause",
+      "done": "Mission livrée"
+    },
     "moreTalks_one": "Voir l'autre discussion",
     "moreTalks_other": "Voir les {{count}} autres",
     "lessTalks": "Replier",

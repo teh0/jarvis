@@ -601,6 +601,19 @@ strict (l'arbre des projets, Aperçu · Missions · Discussions · Design, Outil
   résultat : l'état qui invite, la loupe qui passe.
 - **La barre du bas** : les vues ouvertes en onglets, survol doux, la plaque et le trait qui glissent vers celui qu'on
   montre ; la jauge de l'IA se remplit depuis rien en venant puis suit la part en douceur (600 ms).
+- **Le signe d'une conversation** (`shell/sign.ts`, `signMark.tsx`) : un seul, à la place de l'icône de son onglet —
+  épinglé compris — et en tête ou en bout de sa ligne dans la barre de gauche ; une seule fonction le calcule pour les
+  deux (Theo, 2026-11-23 : « on a du mal à voir les conversations en cours de réflexion ou qui viennent de rendre une
+  réponse pas encore vue »). Dans cet ordre :
+  - **elle t'attend** : le point rouge sur l'icône, l'onglet qui clignote tant que tu es ailleurs (inchangé) ;
+  - **elle travaille** : un anneau fin couleur accent dont un arc fait le tour en 2,4 s (`ProgressRing turning`) ;
+  - **elle a répondu sans que tu l'aies vue** : le point accent et son nom à l'encre forte. Il s'allume quand son tour
+    finit (le travail s'arrête, ou de nouveaux derniers mots arrivent) pendant que son onglet n'est pas à l'écran, et
+    s'éteint dès qu'il y est ; gardé avec l'onglet, il passe un redémarrage ;
+  - **une mission** : au travail son anneau de tickets livrés, qui tourne ; en pause le même figé, gris ; livrée la
+    coche verte ; en discussion son icône. Après son nom, « 3/5 » à l'encre douce, le premier à céder la place.
+  L'info-bulle le dit en mots : « Mission en cours · 3 tickets livrés sur 5 », « Mission livrée », « En pause »,
+  « Je travaille… », « Nouvelle réponse ». Sous `prefers-reduced-motion`, l'arc reste immobile.
 
 Rien ne joue au premier affichage (la barre n'est vivante qu'à partir de sa deuxième image, `data-live`). Sous
 `prefers-reduced-motion`, tout est là, immobile.

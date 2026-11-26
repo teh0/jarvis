@@ -11,7 +11,6 @@ import { PAGE_ICON } from '@/components/shell/placeIcon'
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
 import { Button } from '@/components/ui/button'
 import { Count } from '@/components/ui/pill'
-import { StateDot } from '@/components/ui/state-dot'
 import { Pressable } from '@/components/ui/pressable'
 import type { Talk } from '@/components/shell/lists'
 import { GROUPS, groupOf, missionWaits, type Mission } from '@/lib/missions'
@@ -20,6 +19,8 @@ import { MISSION_MARK } from '@/components/shell/conversationList'
 import { RailItem, Twin } from '@/components/shell/rows'
 import { TONE_TEXT } from '@/components/mission/parts'
 import type { Place } from '@/components/shell/place'
+import { missionFacts, signOf, signWords } from '@/components/shell/sign'
+import { SignMark } from '@/components/shell/signMark'
 
 /**
  * A project's places, unfolded under its name in the sidebar, as Linear's team entries (Theo, 2026-11-04, « Linear
@@ -28,7 +29,8 @@ import type { Place } from '@/components/shell/place'
  * its '+' under the pointer; under Missions, the missions under way with their state's glyph; under Discussions, the latest
  * five, the others unfolded on a click. Done missions are listed on its page (conversationList.tsx). In the rail (the
  * sidebar folded, Theo 2026-11-10: gain width beside the browser), the same four places as icons alone, the missions'
- * and discussions' rows gone and what waits on you in them carried by their place's count.
+ * and discussions' rows gone and what waits on you in them carried by their place's count. Each row wears its
+ * conversation's sign, the same as its tab in the bar at the window's foot (signMark.tsx).
  */
 export function ProjectEntries({
   project,
@@ -40,6 +42,7 @@ export function ProjectEntries({
   shown,
   goBeside,
   onStart,
+  unseen = () => false,
   rail = false,
 }: {
   project: Project
@@ -53,6 +56,8 @@ export function ProjectEntries({
   /** ⌘-click: the place opens beside the main view instead (Theo, 2026-11-05: « pouvoir split plusieurs views ») */
   goBeside: (p: Place) => void
   onStart: () => void
+  /** a conversation answered while you were elsewhere: its tab is lit (tabs.ts, `unseenIn`) */
+  unseen?: (session: string) => boolean
   /** the sidebar folded into its rail of icons */
   rail?: boolean
 }): React.JSX.Element {
@@ -111,15 +116,17 @@ export function ProjectEntries({
             const group = groupOf(m)
             const [Icon, tone] = MISSION_MARK[group]
             const name = m.title || t('shell.untitled')
+            // Its sign where it says more than its group's glyph: its ring at work or at rest, its check, a new answer.
+            const sign = signOf({ waiting: waitsIn(m) > 0, working: false, unseen: unseen(m.session) && !isOpen(m.session), mission: missionFacts(m) })
             return (
               <ChannelMenu key={m.id} project={project.path} session={m.session} kind="mission" name={name} onDeleted={() => go({ kind: 'list', project: project.path, of: 'missions' })}>
                 <Pressable
                   onClick={open({ kind: 'channel', project: project.path, session: m.session })}
                   aria-current={isOpen(m.session) ? 'page' : undefined}
-                  title={`${t(`missions.state.${group}`)} · ${name}`}
-                  className={cn('flex h-7 w-full min-w-0 items-center gap-2 rounded-control px-2 text-left text-sm transition-colors duration-120', isOpen(m.session) ? 'bg-selected text-strong' : 'text-subtle hover:bg-hover hover:text-default')}
+                  title={`${(sign.kind !== 'waiting' && signWords(sign)) || t(`missions.state.${group}`)} · ${name}`}
+                  className={cn('flex h-7 w-full min-w-0 items-center gap-2 rounded-control px-2 text-left text-sm transition-colors duration-120', isOpen(m.session) ? 'bg-selected text-strong' : sign.kind === 'unseen' ? 'text-strong hover:bg-hover' : 'text-subtle hover:bg-hover hover:text-default')}
                 >
-                  <Icon className={cn('size-3.5 shrink-0', TONE_TEXT[tone])} aria-label={t(`missions.state.${group}`)} />
+                  {sign.kind === 'waiting' || sign.kind === 'none' ? <Icon className={cn('size-3.5 shrink-0', TONE_TEXT[tone])} aria-label={t(`missions.state.${group}`)} /> : <SignMark sign={sign} className="size-3.5" />}
                   <span className="min-w-0 flex-1 truncate">{name}</span>
                   {paneOf((b) => b.kind === 'channel' && b.session === m.session) > 0 && <PaneMap n={paneOf((b) => b.kind === 'channel' && b.session === m.session)} of={shown.length} active={isOpen(m.session)} />}
                   <Count key={waitsIn(m)} n={waitsIn(m)} tone="alert" className="sidebar-bump" />
@@ -147,16 +154,16 @@ export function ProjectEntries({
             const name = d.title || t('shell.untitled')
             const n = paneOf((b) => b.kind === 'channel' && b.session === d.session)
             const waits = waitingOn(d.session)
-            // At work, the blue dot that lives, as on Home and the list's page (Theo, 2026-11-12: « un point qui montre
-            // si la conversation est en cours de réflexion »); what waits on you takes its place.
-            const working = waits === 0 && d.state === 'working'
+            // At work, the ring that turns, as its tab (Theo, 2026-11-12: « un point qui montre si la conversation est en
+            // cours de réflexion »); a new answer the accent dot, its name in the strong ink; what waits on you its count.
+            const sign = signOf({ waiting: waits > 0, working: d.state === 'working', unseen: unseen(d.session) && !isOpen(d.session) })
             return (
               <ChannelMenu key={d.session} project={project.path} session={d.session} kind="discussion" name={name} onDeleted={() => go({ kind: 'list', project: project.path, of: 'discussions' })}>
                 <Pressable
                   onClick={open({ kind: 'channel', project: project.path, session: d.session })}
                   aria-current={isOpen(d.session) ? 'page' : undefined}
-                  title={[working && t('missionChannel.members.working'), name, d.twin].filter(Boolean).join(' · ')}
-                  className={cn('flex h-7 w-full min-w-0 items-center gap-2 rounded-control px-2 text-left text-sm transition-colors duration-120', isOpen(d.session) ? 'bg-selected text-strong' : 'text-subtle hover:bg-hover hover:text-default')}
+                  title={[sign.kind !== 'waiting' && signWords(sign), name, d.twin].filter(Boolean).join(' · ')}
+                  className={cn('flex h-7 w-full min-w-0 items-center gap-2 rounded-control px-2 text-left text-sm transition-colors duration-120', isOpen(d.session) ? 'bg-selected text-strong' : sign.kind === 'unseen' ? 'text-strong hover:bg-hover' : 'text-subtle hover:bg-hover hover:text-default')}
                 >
                   <span className="min-w-0 flex-1 truncate">
                     {name}
@@ -164,7 +171,7 @@ export function ProjectEntries({
                   </span>
                   {n > 0 && <PaneMap n={n} of={shown.length} active={isOpen(d.session)} />}
                   <Count key={waits} n={waits} tone="alert" className="sidebar-bump" />
-                  {working && <StateDot state="active" size="md" pulse="ping" className="mr-1" />}
+                  <SignMark sign={sign} className="mr-1 size-3.5" />
                 </Pressable>
               </ChannelMenu>
             )

@@ -4,9 +4,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { TABS, keep, read, settled, type Place } from '@/components/shell/place'
 import { samePlace } from '@/components/shell/placeView'
+import { endedTurns, turnsOf, type Turn } from '@/components/shell/sign'
+import type { HomeData } from '../../../../shared/home'
+import type { Talk } from '@/components/shell/lists'
 
-/** A tab: what it shows; `kept` once you acted in it (else the one preview tab); `pinned` first and never tidied; when last on screen. */
-export type Tab = { place: Place; kept: boolean; pinned: boolean; seen: number }
+/**
+ * A tab: what it shows; `kept` once you acted in it (else the one preview tab); `pinned` first and never tidied; when
+ * last on screen; `unseen` while its conversation answered and you have not come back to it (sign.ts).
+ */
+export type Tab = { place: Place; kept: boolean; pinned: boolean; seen: number; unseen?: true }
 
 /** How long a tab may go unseen before it closes at a launch, unless it waits on you, works or is pinned. */
 export const FORGOTTEN_MS = 24 * 3_600_000
@@ -20,7 +26,7 @@ export function readTabs(stored: unknown, now = Date.now()): Tab[] {
   return stored.flatMap((x): Tab[] => {
     if (x && typeof x === 'object' && 'place' in x) {
       const t = x as Partial<Tab>
-      return t.place ? [{ place: settled(t.place), kept: !!t.kept || !!t.pinned, pinned: !!t.pinned, seen: typeof t.seen === 'number' ? t.seen : now }] : []
+      return t.place ? [{ place: settled(t.place), kept: !!t.kept || !!t.pinned, pinned: !!t.pinned, seen: typeof t.seen === 'number' ? t.seen : now, ...(t.unseen === true && { unseen: true as const }) }] : []
     }
     return x && typeof x === 'object' && 'kind' in x ? [{ place: settled(x as Place), kept: true, pinned: false, seen: now }] : []
   })
@@ -48,6 +54,23 @@ export const kept = (tabs: Tab[], p: Place): Tab[] => change(tabs, p, (x) => (x.
 /** Pinned or let go: a pinned tab is kept too. */
 export const pinned = (tabs: Tab[], p: Place, pin: boolean): Tab[] => change(tabs, p, (x) => ({ ...x, pinned: pin, kept: x.kept || pin }))
 
+/**
+ * The conversations whose turn just `ended` (sign.ts): their tab lights up while not shown; a tab shown goes out. The
+ * same list when nothing changed, so nothing is saved.
+ */
+export function marked(tabs: Tab[], ended: string[], shown: (p: Place) => boolean): Tab[] {
+  const lit = (x: Tab): boolean => !shown(x.place) && (!!x.unseen || (x.place.kind === 'channel' && ended.includes(x.place.session)))
+  if (tabs.every((x) => lit(x) === !!x.unseen)) return tabs
+  return tabs.map((x) => {
+    if (lit(x) === !!x.unseen) return x
+    const { unseen: _, ...rest } = x
+    return lit(x) ? { ...rest, unseen: true as const } : rest
+  })
+}
+
+/** Whether a conversation answered while you were elsewhere: its tab is lit. */
+export const unseenIn = (tabs: Tab[], session: string): boolean => tabs.some((x) => !!x.unseen && x.place.kind === 'channel' && x.place.session === session)
+
 /** At a launch, once what waits and works is known: a tab not seen for a day closes, unless pinned or `busy` (it waits on you or works). */
 export const tidied = (tabs: Tab[], busy: (p: Place) => boolean, now = Date.now()): Tab[] => tabs.filter((x) => x.pinned || now - x.seen < FORGOTTEN_MS || busy(x.place))
 
@@ -71,6 +94,7 @@ export function useTabs(): {
   keep: (p: Place) => void
   pin: (p: Place, pin: boolean) => void
   tidy: (busy: (p: Place) => boolean) => void
+  mark: (ended: string[], shown: (p: Place) => boolean) => void
   close: (p: Place) => Place
   sweep: (p: Place, how: Sweep, on: Place, go: (p: Place) => void) => void
 } {
@@ -86,6 +110,7 @@ export function useTabs(): {
     opened: (was, p) => save((l) => opened(l, was, p)),
     keep: (p) => save((l) => kept(l, p)),
     pin: (p, pin) => save((l) => pinned(l, p, pin)),
+    mark: (ended, shown) => save((l) => marked(l, ended, shown)),
     tidy: (busy) =>
       save((l) => {
         const next = tidied(l, busy)
@@ -117,4 +142,22 @@ export function useTidyAtLaunch(ready: boolean, tidy: () => void): void {
     done.current = true
     tidy()
   }, [ready]) // eslint-disable-line react-hooks/exhaustive-deps
+}
+
+/**
+ * Each time the lists come or the views on screen change: the tabs of the conversations that just answered light up
+ * unless shown, those shown go out (`marked`).
+ */
+export function useAnswered(home: HomeData | null, talks: Talk[], panes: Place[], mark: (ended: string[], shown: (p: Place) => boolean) => void): void {
+  const before = useRef<Record<string, Turn> | null>(null)
+  const turns = turnsOf(home, talks)
+  const key = JSON.stringify(turns)
+  const on = JSON.stringify(panes)
+  useEffect(() => {
+    // Not before both lists came once: a mission read first as a discussion would seem to answer.
+    if (!home) return
+    const ended = endedTurns(before.current, turns)
+    before.current = turns
+    mark(ended, (p) => panes.some((x) => samePlace(x, p)))
+  }, [key, on, !!home]) // eslint-disable-line react-hooks/exhaustive-deps
 }
