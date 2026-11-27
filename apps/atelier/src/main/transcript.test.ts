@@ -1,8 +1,8 @@
-import { mkdirSync, mkdtempSync, utimesSync, writeFileSync } from 'node:fs'
+import { appendFileSync, mkdirSync, mkdtempSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
-import { claudeProjectDir, cutMidTurn, lastActivity, sumUsage, windowSizeOf } from './transcript.js'
+import { claudeProjectDir, cutMidTurn, foldLines, lastActivity, sumUsage, windowSizeOf } from './transcript.js'
 
 const line = (id: string, u: Record<string, number>): string =>
   JSON.stringify({ type: 'assistant', message: { id, usage: u } })
@@ -66,5 +66,28 @@ describe('cutMidTurn', () => {
     expect(cutMidTurn('tool')).toBe(true)
     expect(cutMidTurn('asked')).toBe(true)
     vi.unstubAllEnvs()
+  })
+})
+
+describe('foldLines', () => {
+  it('reads each line once as the file grows, a line cut mid-write once it is whole, and a rewritten file from its start', () => {
+    const p = join(mkdtempSync(join(tmpdir(), 'atelier-fold-')), 'a.jsonl')
+    const seen: string[] = []
+    const read = (): string[] => foldLines('test', p, () => [] as string[], (s, l) => void (s.push(l), seen.push(l)))
+    writeFileSync(p, '{"n":1}\n{"n":2}\n')
+    expect(read()).toEqual(['{"n":1}', '{"n":2}'])
+    // Nothing new: nothing read again.
+    expect(read()).toHaveLength(2)
+    // A line being written waits for its end; a whole last line without its newline is taken, and not twice.
+    appendFileSync(p, '{"n":3,"t":"é')
+    expect(read()).toHaveLength(2)
+    appendFileSync(p, 'té"}')
+    expect(read().at(-1)).toBe('{"n":3,"t":"été"}')
+    appendFileSync(p, '\n{"n":4}\n')
+    expect(read()).toEqual(['{"n":1}', '{"n":2}', '{"n":3,"t":"été"}', '{"n":4}'])
+    expect(seen).toHaveLength(4)
+    // Rewritten shorter: from its start, in a fresh state.
+    writeFileSync(p, '{"n":9}\n')
+    expect(read()).toEqual(['{"n":9}'])
   })
 })

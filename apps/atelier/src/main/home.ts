@@ -1,6 +1,6 @@
-import { readFileSync, readdirSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { fileKey, remembered } from './transcript.js'
+import { foldLines } from './transcript.js'
 
 /**
  * What the home page reads that Jarvis doesn't keep already (Theo, 2026-10-14): when its sessions
@@ -33,18 +33,17 @@ export function activityOf(lines: Iterable<string>, since: Date, into: Map<strin
 
 /**
  * The activity of several transcripts, read from disk; a missing one counts for nothing. Each file's count is kept while
- * the file stays the same (transcript.ts, `remembered`): the home asks every four seconds.
+ * the file grows (transcript.ts, `foldLines`): the home asks every four seconds.
  */
 export function activityOfFiles(paths: readonly string[], since: Date): Record<string, number> {
   const into = new Map<string, number>()
   for (const p of paths) {
-    const one = remembered(`activity:${since.toISOString()}:${fileKey(p)}`, () => {
-      try {
-        return [...activityOf(readFileSync(p, 'utf8').split('\n'), since)]
-      } catch {
-        return [] as [string, number][]
-      }
-    })
+    let one = new Map<string, number>()
+    try {
+      one = foldLines(`activity:${since.toISOString()}`, p, () => new Map<string, number>(), (m, line) => void activityOf([line], since, m))
+    } catch {
+      /* file gone: nothing */
+    }
     for (const [k, n] of one) into.set(k, (into.get(k) ?? 0) + n)
   }
   return Object.fromEntries(into)
@@ -59,8 +58,7 @@ export const dayOf = (d: Date): string => slotOf(d).split('|')[0]
  * `consumption`): fresh input, cache writes and output, cache reads aside; an answer written over several lines with
  * the same usage counts once, by its id.
  */
-export function tokensOf(lines: Iterable<string>, since: Date, into: Map<string, number> = new Map()): Map<string, number> {
-  const seen = new Set<string>()
+export function tokensOf(lines: Iterable<string>, since: Date, into: Map<string, number> = new Map(), seen: Set<string> = new Set()): Map<string, number> {
   for (const line of lines) {
     if (!line.includes('"usage"')) continue
     let d: { type?: string; timestamp?: string; message?: { id?: string; usage?: Record<string, number> } }
@@ -96,13 +94,12 @@ export function tokensOfFiles(paths: readonly string[], since: Date): Record<str
     }
   })
   for (const p of files) {
-    const one = remembered(`tokens:${since.toISOString()}:${fileKey(p)}`, () => {
-      try {
-        return [...tokensOf(readFileSync(p, 'utf8').split('\n'), since)]
-      } catch {
-        return [] as [string, number][]
-      }
-    })
+    let one = new Map<string, number>()
+    try {
+      one = foldLines(`tokens:${since.toISOString()}`, p, () => ({ by: new Map<string, number>(), seen: new Set<string>() }), (f, line) => void tokensOf([line], since, f.by, f.seen)).by
+    } catch {
+      /* file gone: nothing */
+    }
     for (const [k, n] of one) into.set(k, (into.get(k) ?? 0) + n)
   }
   return Object.fromEntries(into)

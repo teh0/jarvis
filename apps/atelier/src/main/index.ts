@@ -241,10 +241,19 @@ const savedConversation = (folderId: string): string => {
   }
 }
 
-/** A discussion's title from its transcript — Claude Code's own, or its first words —, kept while the file stays the same;
- *  the one it was given (its row's `title`) comes before. */
-const discussionTitleOf = (path: string): string =>
-  transcript.remembered(`title:${transcript.fileKey(path)}`, () => discussionTitle(readFileSync(path, 'utf8').split('\n')))
+/** A discussion's title from its transcript — Claude Code's own, or its first words —, read as the file grows
+ *  (transcript.ts, `foldLines`); the one it was given (its row's `title`) comes before. */
+const discussionTitleOf = (path: string): string => {
+  try {
+    const s = transcript.foldLines('title', path, () => ({ title: '', first: '' }), (s, line) => {
+      if (line.includes('"ai-title"')) s.title = discussionTitle([line]) || s.title
+      else if (!s.first && line.includes('"user"')) s.first = discussionTitle([line])
+    })
+    return s.title || s.first
+  } catch {
+    return ''
+  }
+}
 
 /** What must never come back to the screen from a project's sessions: its secrets' values, and its `.env` values. */
 const secretMask = (project: string): string[] =>

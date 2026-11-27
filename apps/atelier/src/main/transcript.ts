@@ -41,6 +41,58 @@ export function remembered<T>(key: string, compute: () => T): T {
 }
 
 /**
+ * A JSONL file read as it grows, into what `name` keeps of it (2026-11-27: typing lagged again, up to 0.85 s a key). A
+ * session that works changes its file every few seconds, so `remembered` read it again in full each time: a
+ * conversation full of screenshots runs to 250 MB, and every reading of the home held the main process — and the keys
+ * typed, which go through it — while it read and let go of gigabytes. Only what was appended since the last reading is
+ * read now, each line once, into `s`; a file that shrank or was replaced is read again from its start. A last line
+ * without its newline is taken once it parses whole: Claude Code writes one, then the newline.
+ */
+type Fold = { ino: number; offset: number; rest: Buffer; s: unknown }
+const folds = new Map<string, Fold>()
+const CHUNK = 8 * 1024 * 1024
+export function foldLines<S>(name: string, p: string, init: () => S, step: (s: S, line: string) => void): S {
+  const key = `${name}\0${p}`
+  const st = statSync(p)
+  let f = folds.get(key)
+  if (!f || f.ino !== st.ino || st.size < f.offset) f = { ino: st.ino, offset: 0, rest: Buffer.alloc(0), s: init() }
+  folds.delete(key)
+  folds.set(key, f)
+  if (folds.size > 4000) folds.delete(folds.keys().next().value as string)
+  const s = f.s as S
+  if (st.size === f.offset) return s
+  const fd = openSync(p, 'r')
+  try {
+    const buf = Buffer.allocUnsafe(Math.min(CHUNK, st.size - f.offset))
+    while (f.offset < st.size) {
+      const n = readSync(fd, buf, 0, Math.min(buf.length, st.size - f.offset), f.offset)
+      if (n <= 0) break
+      f.offset += n
+      const data = f.rest.length > 0 ? Buffer.concat([f.rest, buf.subarray(0, n)]) : buf.subarray(0, n)
+      let start = 0
+      for (let nl = data.indexOf(10); nl !== -1; nl = data.indexOf(10, start)) {
+        if (nl > start) step(s, data.toString('utf8', start, nl))
+        start = nl + 1
+      }
+      f.rest = Buffer.from(data.subarray(start))
+    }
+  } finally {
+    closeSync(fd)
+  }
+  if (f.rest.length > 0) {
+    const last = f.rest.toString('utf8')
+    try {
+      JSON.parse(last)
+      step(s, last)
+      f.rest = Buffer.alloc(0)
+    } catch {
+      /* still being written: taken with its newline */
+    }
+  }
+  return s
+}
+
+/**
  * A session's files, in order.
  *
  * A session that compacts does NOT continue in its file: Claude Code writes a
@@ -65,21 +117,20 @@ function sessionChain(session: string): string[] {
 
 /** The id of the session this one continued in, if any. */
 function continuedIn(p: string): string | null {
-  return remembered(`continued:${fileKey(p)}`, () => readContinuedIn(p))
-}
-function readContinuedIn(p: string): string | null {
   try {
-    for (const line of readFileSync(p, 'utf8').split('\n')) {
-      if (!line.includes('continued-in')) continue
-      const d = JSON.parse(line) as Record<string, unknown>
-      if (d.type === 'continued-in' && typeof d.continuedInSessionId === 'string') {
-        return d.continuedInSessionId
+    return foldLines('continued', p, () => ({ id: null as string | null }), (s, line) => {
+      if (s.id || !line.includes('continued-in')) return
+      try {
+        const d = JSON.parse(line) as Record<string, unknown>
+        if (d.type === 'continued-in' && typeof d.continuedInSessionId === 'string') s.id = d.continuedInSessionId
+      } catch {
+        /* an unreadable line says nothing */
       }
-    }
+    }).id
   } catch {
-    /* unreadable line or file gone: the chain stops here */
+    /* file gone: the chain stops here */
+    return null
   }
-  return null
 }
 
 /**
@@ -143,16 +194,20 @@ export function cutMidTurn(session: string): boolean {
   const p = transcriptPath(session) ?? findTranscript(session)
   if (!p) return false
   try {
-    const lines = readFileSync(p, 'utf8').trimEnd().split('\n').reverse()
-    for (const l of lines) {
-      const r = JSON.parse(l) as { type?: string; isSidechain?: boolean; message?: { stop_reason?: string | null } }
-      if (r.isSidechain || (r.type !== 'assistant' && r.type !== 'user')) continue
-      return !(r.type === 'assistant' && r.message?.stop_reason === 'end_turn')
-    }
+    return foldLines('cut', p, () => ({ cut: false }), (s, l) => {
+      if (!l.includes('"assistant"') && !l.includes('"user"')) return
+      try {
+        const r = JSON.parse(l) as { type?: string; isSidechain?: boolean; message?: { stop_reason?: string | null } }
+        if (r.isSidechain || (r.type !== 'assistant' && r.type !== 'user')) return
+        s.cut = !(r.type === 'assistant' && r.message?.stop_reason === 'end_turn')
+      } catch {
+        /* an unreadable line says nothing */
+      }
+    }).cut
   } catch {
     /* unreadable: at rest */
+    return false
   }
-  return false
 }
 
 /**
@@ -190,6 +245,34 @@ const turnTokens = (d: Record<string, unknown>): number | null => {
  * The baseline is read from the FIRST file of the chain: after a compaction,
  * the next file's first turn already carries a summary of what came before.
  */
+/** What one file of the chain says of the window: its first turn, its last, its largest, its models, its last cost. */
+type FileContext = { first: number; filled: number; largest: number; model: string; names: Set<string>; cost: number }
+function contextStep(s: FileContext, line: string): void {
+  if (!line.includes('"usage"') && !line.includes('cost-state')) return
+  let d: Record<string, unknown>
+  try {
+    d = JSON.parse(line)
+  } catch {
+    return
+  }
+  // Each reading accumulates what came before IN ITS FILE: keep the last
+  // one, and add the files together.
+  if (d.type === 'cost-state') {
+    for (const name of Object.keys((d.modelUsage ?? {}) as Record<string, unknown>)) s.names.add(name)
+    s.cost = Number(d.totalCostUSD ?? 0)
+    return
+  }
+  // A subagent's turn, when it lands in this file, measures ITS window, not the session's.
+  if (d.isSidechain === true) return
+  const n = turnTokens(d)
+  if (n === null) return
+  if (s.first === 0) s.first = n
+  s.filled = n
+  if (n > s.largest) s.largest = n
+  s.model = String((d.message as { model?: string } | undefined)?.model ?? s.model)
+  if (s.model) s.names.add(s.model)
+}
+
 export function contextUsage(session: string): ReturnType<typeof readContextUsage> {
   const files = sessionChain(session)
   return remembered(`context:${files.map(fileKey).join(',')}`, () => readContextUsage(files))
@@ -215,41 +298,18 @@ function readContextUsage(chain: string[]): {
   const fullModelNames = new Set<string>()
   let cost = 0
   for (const [i, p] of files.entries()) {
-    let raw = ''
+    let one: FileContext
     try {
-      raw = readFileSync(p, 'utf8')
+      one = foldLines('context', p, (): FileContext => ({ first: 0, filled: 0, largest: 0, model: '', names: new Set(), cost: 0 }), contextStep)
     } catch {
       continue
     }
-    let lastCost = 0
-    for (const line of raw.split('\n')) {
-      if (line.trim() === '') continue
-      let d: Record<string, unknown>
-      try {
-        d = JSON.parse(line)
-      } catch {
-        continue
-      }
-      // Each reading accumulates what came before IN ITS FILE: keep the last
-      // one, and add the files together.
-      if (d.type === 'cost-state') {
-        for (const name of Object.keys((d.modelUsage ?? {}) as Record<string, unknown>)) {
-          fullModelNames.add(name)
-        }
-        lastCost = Number(d.totalCostUSD ?? 0)
-        continue
-      }
-      // A subagent's turn, when it lands in this file, measures ITS window, not the session's.
-      if (d.isSidechain === true) continue
-      const n = turnTokens(d)
-      if (n === null) continue
-      if (i === 0 && baseline === 0) baseline = n
-      filled = n
-      if (n > largest) largest = n
-      model = String((d.message as { model?: string } | undefined)?.model ?? model)
-      if (model) fullModelNames.add(model)
-    }
-    cost += lastCost
+    if (i === 0) baseline = one.first
+    if (one.filled > 0) filled = one.filled
+    largest = Math.max(largest, one.largest)
+    if (one.model) model = one.model
+    for (const name of one.names) fullModelNames.add(name)
+    cost += one.cost
   }
   if (filled === 0) return null
 
@@ -277,22 +337,29 @@ const EMPTY_USAGE: Usage = { input: 0, cache: 0, cacheRead: 0, output: 0 }
  * block — with the SAME usage: it is counted once, by its id.
  */
 export function sumUsage(raw: string): Usage {
-  const byMessage = new Map<string, Record<string, number>>()
-  let anonymous = 0
-  for (const line of raw.split('\n')) {
-    if (!line.includes('"usage"')) continue
-    let d: Record<string, unknown>
-    try {
-      d = JSON.parse(line)
-    } catch {
-      continue
-    }
-    const m = d.message as { id?: string; usage?: Record<string, number> } | undefined
-    if (d.type !== 'assistant' || !m?.usage) continue
-    byMessage.set(m.id ?? `anonyme-${anonymous++}`, m.usage)
+  const s = { byMessage: new Map<string, Record<string, number>>() }
+  for (const line of raw.split('\n')) usageStep(s, line)
+  return usageTotal(s)
+}
+/** A file's usage, read as it grows (`foldLines`). */
+const usageOfFile = (p: string): Usage => usageTotal(foldLines('usage', p, () => ({ byMessage: new Map<string, Record<string, number>>() }), usageStep))
+
+type UsageFold = { byMessage: Map<string, Record<string, number>> }
+function usageStep(f: UsageFold, line: string): void {
+  if (!line.includes('"usage"')) return
+  let d: Record<string, unknown>
+  try {
+    d = JSON.parse(line)
+  } catch {
+    return
   }
+  const m = d.message as { id?: string; usage?: Record<string, number> } | undefined
+  if (d.type !== 'assistant' || !m?.usage) return
+  f.byMessage.set(m.id ?? `anonyme-${f.byMessage.size}`, m.usage)
+}
+function usageTotal(f: UsageFold): Usage {
   const s = { ...EMPTY_USAGE }
-  for (const u of byMessage.values()) {
+  for (const u of f.byMessage.values()) {
     s.input += u.input_tokens ?? 0
     s.cache += u.cache_creation_input_tokens ?? 0
     s.cacheRead += u.cache_read_input_tokens ?? 0
@@ -350,7 +417,7 @@ function readConsumption(chain: string[]): {
   const agents: { role: string; description: string; tokens: number }[] = []
   for (const p of files) {
     try {
-      main = addUsage(main, sumUsage(readFileSync(p, 'utf8')))
+      main = addUsage(main, usageOfFile(p))
     } catch {
       continue
     }
@@ -363,7 +430,7 @@ function readConsumption(chain: string[]): {
     }
     for (const n of names) {
       try {
-        const u = sumUsage(readFileSync(join(dir, n), 'utf8'))
+        const u = usageOfFile(join(dir, n))
         subagents = addUsage(subagents, u)
         subagentCount += 1
         // Its role and its errand, as Claude Code noted them beside its log.
@@ -408,23 +475,13 @@ export function lastActivity(session: string): number {
   return last
 }
 
-/** How much of a file's end is read for its last words: past it, the whole file. */
-const TAIL = 512 * 1024
-
-/** A file's last words: from its end first — a long session's file runs to megabytes —, the whole of it if they lie further back. */
+/** A file's last words, read as it grows (`foldLines`): its last line that said something. */
 function readLastSaid(p: string): string {
   try {
-    const size = statSync(p).size
-    if (size <= TAIL) return lastSaid(readFileSync(p, 'utf8').split('\n'))
-    const buf = Buffer.alloc(TAIL)
-    const fd = openSync(p, 'r')
-    try {
-      readSync(fd, buf, 0, TAIL, size - TAIL)
-    } finally {
-      closeSync(fd)
-    }
-    // The first line is cut in its middle: left out.
-    return lastSaid(buf.toString('utf8').split('\n').slice(1)) || lastSaid(readFileSync(p, 'utf8').split('\n'))
+    return foldLines('said', p, () => ({ words: '' }), (s, line) => {
+      const words = lastSaid([line])
+      if (words) s.words = words
+    }).words
   } catch {
     return ''
   }
