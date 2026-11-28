@@ -101,7 +101,7 @@ export function loginEndedText(login: { ended: boolean | null; problem?: LoginPr
 
 /** What a row says under its email: its plan and windows, or, first, that its login isn't the account it should be. */
 function detailOf(x: ClaudeAccountView): React.ReactNode {
-  const usage = [x.plan && x.plan[0].toUpperCase() + x.plan.slice(1), x.loggedIn && windowsOf(x), x.identity === 'status' && t('claudeAccounts.unverified')].filter(Boolean).join(' · ')
+  const usage = [x.plan && x.plan[0].toUpperCase() + x.plan.slice(1), x.loggedIn && windowsOf(x), x.identity === 'status' && t('claudeAccounts.unverified'), !x.slug && t('claudeAccounts.terminal')].filter(Boolean).join(' · ')
   const warning = x.wrongAccount ? t('claudeAccounts.wrongAccount', x.wrongAccount) : x.sameAs !== null ? t('claudeAccounts.sameAs') : null
   if (!warning) return usage || undefined
   return (
@@ -130,8 +130,9 @@ export default function ClaudeAccounts(): React.JSX.Element {
       )}
       {a.list?.map((x) => {
         const on = x.loggedIn && a.lost !== x.slug
-        const forget = x.slug && (
-          <Button variant="ghost" size="sm" className={cn(on && QUIET)} onClick={() => a.remove(x.slug)}>
+        // The terminal's own login leaves the list only while another account is there to take over.
+        const forget = (x.slug || (a.list?.length ?? 0) > 1) && (
+          <Button variant="ghost" size="sm" className={cn(on && QUIET)} title={x.slug ? undefined : t('claudeAccounts.forgetTerminal')} onClick={() => a.remove(x.slug)}>
             {t('claudeAccounts.forget')}
           </Button>
         )

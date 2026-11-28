@@ -1911,6 +1911,8 @@
     "inUse": "Utilisé",
     "use": "Utiliser",
     "forget": "Oublier",
+    "forgetTerminal": "Jarvis ne s’en sert plus ; ton terminal reste connecté.",
+    "terminal": "celui de ton terminal, il suit /login",
     "reconnect": "Se reconnecter",
     "refused": "refusé par Claude",
     "addHelp": "Un autre abonnement Claude, pour basculer quand celui-ci est à court.",

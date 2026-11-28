@@ -47,10 +47,18 @@ const slugs = (): string[] => {
   }
 }
 
+/**
+ * The Mac's own login is the terminal's (`~/.claude`): a `/login` there changes it, and its row with it (Theo,
+ * 2026-11-28: an account « transformed » into the other one he was logged in with). It can leave Jarvis's list — not
+ * logged out: the terminal keeps it — as long as an account of Jarvis's own is there to start sessions.
+ */
+const macHidden = (): boolean => setting('claudeMacHidden', '') === '1' && slugs().length > 0
+
 /** The account sessions start on: '' for the Mac's own. */
 export function activeAccount(): string {
   const a = setting('claudeAccount', '')
-  return slugs().includes(a) ? a : ''
+  if (slugs().includes(a)) return a
+  return macHidden() ? slugs()[0] : ''
 }
 
 /** What a Claude process needs to run on an account (the active one by default). */
@@ -141,7 +149,7 @@ export function markSame<T extends { slug: string; email: string; accountId: str
 
 export async function listAccounts(): Promise<ClaudeAccount[]> {
   const active = activeAccount()
-  const all = ['', ...slugs()]
+  const all = macHidden() ? slugs() : ['', ...slugs()]
   const rows = await Promise.all(
     all.map(async (slug) => {
       const [s, id] = await Promise.all([status(slug), identityOf(keyOf(slug))])
@@ -162,7 +170,7 @@ export async function listAccounts(): Promise<ClaudeAccount[]> {
 }
 
 export function useAccount(slug: string): void {
-  if (slug && !slugs().includes(slug)) return
+  if (slug ? !slugs().includes(slug) : macHidden()) return
   setSetting('claudeAccount', slug)
 }
 
@@ -295,9 +303,18 @@ function removeFolder(slug: string): void {
   rmSync(dir, { recursive: true, force: true })
 }
 
-/** An account forgotten: logged out (its keychain entry goes), its folder removed. */
+/**
+ * An account forgotten: logged out (its keychain entry goes), its folder removed. The Mac's own ('') only leaves the
+ * list, the terminal staying logged in, and only while another account is there; the last of those forgotten, it comes back.
+ */
 export function removeAccount(slug: string): void {
-  if (!slug || !slugs().includes(slug)) return
+  if (!slug) {
+    if (slugs().length === 0) return
+    setSetting('claudeMacHidden', '1')
+    if (setting('claudeAccount', '') === '') setSetting('claudeAccount', slugs()[0])
+    return
+  }
+  if (!slugs().includes(slug)) return
   try {
     execFileSync(claude(), ['auth', 'logout'], {
       env: cliEnv(slug),

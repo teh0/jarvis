@@ -131,3 +131,25 @@ describe('expectedLogin and loginCheck', () => {
     expect(accounts.loginCheck('A@x.com', 'a@x.com')).toBeNull()
   })
 })
+
+describe("the terminal's own login", () => {
+  it("leaves the list without being logged out while another account is there, which takes the sessions; back once none is", async () => {
+    fake.status.set('', { loggedIn: true, email: 'studio@example.com', subscriptionType: 'max' })
+    fake.status.set(dir('work'), { loggedIn: true, email: 'cours@example.com', subscriptionType: 'max' })
+    accounts.removeAccount('')
+    expect((await accounts.listAccounts()).map((r) => r.slug)).toEqual(['work'])
+    expect(accounts.activeAccount()).toBe('work')
+    expect(accounts.accountEnv()).toEqual({ CLAUDE_CONFIG_DIR: dir('work') })
+    accounts.useAccount('')
+    expect(accounts.activeAccount()).toBe('work')
+    accounts.removeAccount('work')
+    expect((await accounts.listAccounts()).map((r) => r.slug)).toEqual([''])
+    expect(accounts.activeAccount()).toBe('')
+  })
+
+  it('stays when it is the only account', async () => {
+    fake.settings.set('claudeAccounts', '[]')
+    accounts.removeAccount('')
+    expect((await accounts.listAccounts()).map((r) => r.slug)).toEqual([''])
+  })
+})
