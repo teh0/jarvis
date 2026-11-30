@@ -461,6 +461,8 @@
   },
   "secretRequest": {
     "paste": "Colle la valeur",
+    "show": "Afficher la valeur",
+    "hide": "Masquer la valeur",
     "eyebrow": "Secret demandé",
     "never": "Chiffrée · la session ne la voit jamais",
     "toFile": "Ignoré par git · la session ne la voit jamais",

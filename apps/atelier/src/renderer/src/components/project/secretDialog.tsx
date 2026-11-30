@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { CopySecret } from '@/components/ui/copy-secret'
-import { KeyRound, Trash2 } from '@/components/ui/icons'
+import { Eye, EyeOff, KeyRound, Trash2 } from '@/components/ui/icons'
 import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import { RelativeTime } from '@/components/ui/misc'
@@ -34,6 +34,7 @@ export function SecretDialog({
   const [name, setName] = useState(fixed ?? '')
   const [value, setValue] = useState('')
   const [error, setError] = useState('')
+  const [shown, setShown] = useState(false)
   const save = (): void =>
     void onSave(name.trim().toUpperCase(), value).then((r) => (r.ok ? onClose() : setError(t(`projectSecrets.error.${r.reason as 'name'}`))))
   return (
@@ -57,14 +58,19 @@ export function SecretDialog({
         )}
         <label className="flex flex-col gap-1.5">
           <span className="text-sm font-medium text-default">{t('projectSecrets.value')}</span>
-          <Input
-            autoFocus={fixed !== undefined}
-            type="password"
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && save()}
-            className="h-9"
-          />
+          <span className="relative flex">
+            <Input
+              autoFocus={fixed !== undefined}
+              type={shown ? 'text' : 'password'}
+              value={value}
+              onChange={(e) => setValue(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && save()}
+              className="h-9 pr-9"
+            />
+            <Button type="button" variant="quiet" size="icon-xs" className="absolute top-1.5 right-1.5 text-muted" title={t(shown ? 'secretRequest.hide' : 'secretRequest.show')} aria-label={t(shown ? 'secretRequest.hide' : 'secretRequest.show')} aria-pressed={shown} onClick={() => setShown((v) => !v)}>
+              {shown ? <EyeOff /> : <Eye />}
+            </Button>
+          </span>
         </label>
         {error && <p className="mt-3 text-xs text-danger-text">{error}</p>}
         <p className="mt-3 text-xs text-muted">

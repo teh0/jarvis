@@ -6,7 +6,7 @@ import { Prose } from '@/components/content/prose'
 import { Shortcut } from '@/components/ui/kbd'
 import { StateDot } from '@/components/ui/state-dot'
 import { QuestionFrame } from '@/components/question/frame'
-import { FileText, Folder, Globe, KeyRound, Locked } from '@/components/ui/icons'
+import { Eye, EyeOff, FileText, Folder, Globe, KeyRound, Locked } from '@/components/ui/icons'
 import { poll, same } from '@/lib/poll'
 
 type Request = Awaited<ReturnType<typeof window.atelier.secrets.requests>>[number]
@@ -87,6 +87,8 @@ export function SecretForm({
   onFromEnv: (file: string) => Promise<{ ok: boolean; reason: string }> | void
 }): React.JSX.Element {
   const [value, setValue] = useState('')
+  // What was pasted, shown on demand to check it before giving it (Theo, 2026-11-30).
+  const [shown, setShown] = useState(false)
   // A failed write (the .env no longer ignored by git, a value it can't hold) keeps the card, said, never a silent drop.
   const [failed, setFailed] = useState('')
   const answer = (v: string | null): void => void Promise.resolve(give(v)).then((out) => setFailed(out && !out.ok ? out.reason : ''))
@@ -119,7 +121,7 @@ export function SecretForm({
       <label className="flex h-10 min-w-0 items-center gap-2 rounded-control border border-muted bg-input px-3 transition-colors duration-120 focus-within:border-active">
         <KeyRound className="size-4 shrink-0 text-muted" />
         <input
-          type="password"
+          type={shown ? 'text' : 'password'}
           value={value}
           onChange={(e) => setValue(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && value && answer(value)}
@@ -127,6 +129,9 @@ export function SecretForm({
           aria-label={r.name}
           className="h-full min-w-0 flex-1 bg-transparent font-mono text-sm text-default outline-none placeholder:font-sans placeholder:text-muted"
         />
+        <Button type="button" variant="quiet" size="icon-xs" className="-mr-1.5 text-muted" title={t(shown ? 'secretRequest.hide' : 'secretRequest.show')} aria-label={t(shown ? 'secretRequest.hide' : 'secretRequest.show')} aria-pressed={shown} onClick={() => setShown((v) => !v)}>
+          {shown ? <EyeOff /> : <Eye />}
+        </Button>
       </label>
       {r.inEnv.length > 0 && (
         <div className="flex flex-col gap-2">

@@ -109,6 +109,8 @@ import {
   ZoomOut as CZoomOut,
   CloudUpload as CCloudUpload,
   Folders as CFolders,
+  View as CView,
+  ViewOff as CViewOff,
 } from '@carbon/icons-react'
 import type { Icon as PhosphorIcon } from '@phosphor-icons/react/dist/lib/types'
 import { TicketIcon as PTicket } from '@phosphor-icons/react/dist/csr/Ticket'
@@ -251,6 +253,8 @@ export const Globe = icon(CEarth)
 export const ImageIcon = icon(CImage)
 export const InfoIcon = icon(CInformation)
 export const KeyRound = icon(CPassword)
+export const Eye = icon(CView)
+export const EyeOff = icon(CViewOff)
 export const LayoutDashboard = icon(CDashboard)
 export const Loader2 = icon(CInProgress)
 export const Loader2Icon = icon(CInProgress)
