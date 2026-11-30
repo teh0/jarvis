@@ -19,6 +19,9 @@ import { Attached } from './composerAttachments'
 import { SendButton } from './composerSend'
 import './composer.css'
 
+/** Every box offering a capture: told when one of them takes it or puts it away. */
+const settled = new Set<(data: string) => void>()
+
 // ── The message box ────────────────────────────────────────────────────────
 
 export type Pasted = { mediaType: string; data: string; url: string }
@@ -149,6 +152,15 @@ export function Composer({
       ),
     [],
   )
+  // Taken or put away in one conversation, the same capture leaves the others' boxes too (Theo, 2026-11-30).
+  useEffect(() => {
+    const drop = (data: string): void => setOffer((o) => (o?.data === data ? null : o))
+    settled.add(drop)
+    return () => void settled.delete(drop)
+  }, [])
+  const settle = (): void => {
+    if (offer) settled.forEach((drop) => drop(offer.data))
+  }
   useEffect(() => {
     if (!offer) return
     const timer = setTimeout(() => setOffer(null), 60_000)
@@ -161,7 +173,7 @@ export function Composer({
   const takeOffer = (): void => {
     if (!offer) return
     placeImage(offer)
-    setOffer(null)
+    settle()
     box.current?.focus()
   }
 
@@ -258,7 +270,7 @@ export function Composer({
           <Button variant="secondary" size="xs" onClick={takeOffer}>
             {t('chatView.screenshotAdd')}
           </Button>
-          <Button variant="ghost" size="icon-xs" onClick={() => setOffer(null)} aria-label={t('common.close')} className="text-faint">
+          <Button variant="ghost" size="icon-xs" onClick={settle} aria-label={t('common.close')} className="text-faint">
             <X className="size-3" />
           </Button>
         </div>
@@ -315,7 +327,7 @@ export function Composer({
                   e.preventDefault()
                   addFiles(files)
                   // Pasted by hand: the offer of the same image has no more reason to be.
-                  if (offer?.copied) setOffer(null)
+                  if (offer?.copied) settle()
                 }
               }}
               onKeyDown={(e) => {
