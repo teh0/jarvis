@@ -601,7 +601,7 @@ zip) dit « Je prépare l'export… » pendant ce temps.
 `shell/sidebar.tsx`, `columns.tsx`, `rows.tsx`, `sidebar.css`, `commandPalette.tsx`, `taskbar.tsx` : ce qui est toujours à
 l'écran (Theo, 2026-11-18 : finir la passe globale). **Le vocabulaire commun seul, net et rapide** : ni trame ni entrée ;
 la vie vient du mouvement, une seule touche de couleur, et rien ne bouge au repos. La structure reste celle de Linear
-strict (l'arbre des projets, Aperçu · Missions · Discussions · Design, Outils, le rail replié).
+strict (l'arbre des projets, Aperçu · Missions · Discussions · À faire · Design, Outils, le rail replié).
 
 - **La plaque de sélection** (`SelectionPlate`, `ui/selection-plate.tsx`) : le sol de ce qui est choisi est **un seul**, et
   il glisse d'une ligne à l'autre comme la plaque des onglets (`Tabs glide`) — dans la barre (pleine ou en rail), dans les

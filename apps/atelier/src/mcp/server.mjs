@@ -35,6 +35,7 @@ import { seal, SEAL_KEY_SETTING } from '../shared/sealed.mjs'
 import { committedAfterCode, tickBox } from '../shared/planBoxes.mjs'
 import { checkGalleryItem, insertGalleryItem, MAX_GALLERY_BYTES } from '../shared/gallery.mjs'
 import { checkDiscussionTitle, discussionTitle, MAX_DISCUSSION_TITLE } from '../shared/discussionTitle.mjs'
+import { insertTodo, MAX_TODO, TODO_COLUMNS } from '../shared/todos.mjs'
 import { PHONE_TOOL_NAMES, PHONE_TOOLS, phoneTools } from './phone.mjs'
 import { CATALOGUE_TOOL_NAMES, CATALOGUE_TOOLS, catalogueTools } from './catalogue.mjs'
 
@@ -580,6 +581,22 @@ const TOOLS = [
     },
   },
   {
+    name: 'todo_add',
+    description:
+      "Add a line to the user's to-do list for this project, only when they ask you to note something for later; never on your own initiative. One line per call, written as they would write it, in their language.",
+    inputSchema: {
+      type: 'object',
+      properties: { text: { type: 'string', description: `${MAX_TODO} characters at most` } },
+      required: ['text'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'todo_list',
+    description: "The user's to-do list for this project: the lines still to do, and how many are done. When they ask what is left.",
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+  },
+  {
     name: 'secret_set',
     description:
       "Store a value YOU created: the login or password of a test account you just opened. It goes encrypted into Jarvis's vault, and from there to the file secret_list names. Never a real person's account, never a production token: for those, secret_request. `project`: this project only; `global`: every project.",
@@ -1058,7 +1075,7 @@ const server = new Server(
 /* One Jarvis, whatever it's asked (Theo, 2026-10-13): a discussion — a mission's brain among them — and the
    setup get the same tools; the skill it follows makes the job. */
 const JARVIS_TOOLS = [
-  'ask', 'ticket_pr', 'project_list', 'screen_open', 'notify', 'conversation_title',
+  'ask', 'ticket_pr', 'project_list', 'screen_open', 'notify', 'conversation_title', 'todo_add', 'todo_list',
   'setup_open', 'secret_request', 'secret_list', 'secret_set',
   'ticket_read', 'plan_write', 'plan_section', 'plan_check', 'preview', 'device',
   'demo_plan', 'demo_step', 'demo_summary', 'project_sketch', 'mission_read', 'mission_write', 'mission_ticket',
@@ -1816,6 +1833,23 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       if (!title) return textResult('Refused: a title.', true)
       screenRequest('notify', JSON.stringify({ title, body, project: PROJECT, session: SESSION }))
       return textResult('Sent.')
+    }
+
+    case 'todo_add': {
+      if (!PROJECT) return textResult('No project for this session.', true)
+      const r = insertTodo(db, { project: PROJECT, text: a.text, session: SESSION, at: now() })
+      if (r.error) return textResult(r.error, true)
+      // Jarvis's screen reads the list again: the page and its count in the sidebar move.
+      screenRequest('todos', JSON.stringify({ project: PROJECT }))
+      return textResult(`Noted: « ${r.todo.text} ».`)
+    }
+
+    case 'todo_list': {
+      if (!PROJECT) return textResult('No project for this session.', true)
+      const rows = db.prepare(`select ${TODO_COLUMNS} from todo where project = ? and done_at is null order by created_at desc, id desc`).all(PROJECT)
+      const done = db.prepare('select count(*) as n from todo where project = ? and done_at is not null').get(PROJECT).n
+      const left = rows.length ? rows.map((r) => `- ${r.text}`).join('\n') : 'Nothing left to do.'
+      return textResult(`${left}\n\n${done} done.`)
     }
 
     case 'mcp_list':

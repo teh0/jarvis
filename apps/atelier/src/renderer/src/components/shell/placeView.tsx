@@ -18,6 +18,7 @@ import { PageHeader } from '@/components/ui/section-header'
 import { HomeScene } from '@/components/shell/homeScene'
 import { waitingOn, type Talk } from '@/components/shell/lists'
 import { DesignPage } from '@/components/shell/designPage'
+import { TodoPage } from '@/components/shell/todoPage'
 import { ProjectOverview } from '../project/overview'
 import Conversation, { handFirstImages } from '../conversation/conversation'
 import { MissionSampleChannel } from '@/components/mission/channel'
@@ -83,6 +84,8 @@ export function PlaceView({ place, go, v }: { place: Place; go: (p: Place) => vo
       )
     case 'list':
       return <ConversationList key={`${project.path}:${place.of}`} of={place.of} project={project} missions={missions} talks={v.talksOf(project.path)} waitingOn={(session) => waitingOn(v.home, v.talks, session)} go={go} />
+    case 'todos':
+      return <TodoPage key={project.path} project={project} add={place.add} titleOf={(session) => channelTitle(project.path, session, v)} go={go} />
     case 'design':
       return <DesignPage key={project.path} project={project} onOpen={v.setPanel} onStart={(draft) => go({ kind: 'new', project: project.path, n: Date.now(), draft })} />
     case 'tool':
@@ -225,6 +228,8 @@ function pageName(place: Place, v: Views): string {
       return t('shell.overview')
     case 'list':
       return t(place.of === 'missions' ? 'shell.group.missions' : 'shell.group.discussions')
+    case 'todos':
+      return t('shell.todos')
     case 'design':
       return t('shell.design')
     case 'tool':

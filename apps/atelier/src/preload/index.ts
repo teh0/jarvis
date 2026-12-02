@@ -16,6 +16,7 @@ import type { HomeData } from '../shared/home.js'
 import type { FigmaAccount, FigmaDisplayState, FigmaFile } from '../shared/figma.js'
 import type { TelegramStatus } from '../shared/telegram.js'
 import type { CatalogueAnalysis, CatalogueApp, CatalogueReply } from '../shared/catalogue.js'
+import type { TodoItem } from '../shared/todos.mjs'
 
 /** A demo attempt, with its steps and each one's duration. */
 export type DemoAttempt = DemoRow & { steps: (DemoStepRow & { duration: number | null })[] }
@@ -229,6 +230,21 @@ const atelier = {
     unkeep: (id: string): Promise<void> => ipcRenderer.invoke('gallery:drop', id),
     /** when the project last shipped (ISO), by its release agent's records; null before the first */
     lastShipment: (project: string): Promise<string | null> => ipcRenderer.invoke('project:lastShipment', project),
+  },
+  /** A project's « À faire » (main/todos.ts): its lines, to do the newest first then done the last done first, and when a project's list moved. */
+  todos: {
+    list: (project: string): Promise<TodoItem[]> => ipcRenderer.invoke('todos:list', project),
+    /** a line added; null when its text is empty */
+    add: (project: string, text: string): Promise<TodoItem | null> => ipcRenderer.invoke('todos:add', project, text),
+    /** its text changed (an empty one changes nothing), or ticked, or unticked */
+    update: (id: number, change: { text?: string; done?: boolean }): Promise<TodoItem | null> => ipcRenderer.invoke('todos:update', id, change),
+    remove: (id: number): Promise<void> => ipcRenderer.invoke('todos:remove', id),
+    /** a project's list moved: from its page, or a session noted a line */
+    onChange: (f: (project: string) => void): (() => void) => {
+      const h = (_e: unknown, project: string): void => f(project)
+      ipcRenderer.on('todos:changed', h)
+      return () => ipcRenderer.off('todos:changed', h)
+    },
   },
   /** A page of the right-hand panel in a window of its own; `place` keeps its storage (a project's pages). */
   popOut: (url: string, title: string, place: string): Promise<void> => ipcRenderer.invoke('panel:popOut', url, title, place),

@@ -54,6 +54,8 @@ export type ChatItem =
   | { kind: 'note'; id: string; text: string; tone: 'info' | 'error' }
   /** a remark written to the project's memory: what it says, in one line */
   | { kind: 'memory'; id: string; text: string }
+  /** a line noted in the project's « À faire » at the person's word (todo_add): what it says */
+  | { kind: 'noted'; id: string; text: string }
   /**
    * an MCP server's request the person answered (shared/elicitation.ts), after the call that made it: `call` its id ('' when
    * unknown), what was asked and what was answered — the form's values when accepted, by their fields' labels
@@ -287,6 +289,13 @@ function addCall(s: ChatState, into: ChatItem[], block: Json, at?: string): void
     if (remembered) put(s, into, { kind: 'memory', id: call.id, text: remembered })
     return
   }
+  // A line noted in the project's « À faire »: said in one line, as a remark kept.
+  const noted = todoNoted(call)
+  if (noted !== null) {
+    call.status = 'done'
+    if (noted) put(s, into, { kind: 'noted', id: call.id, text: noted })
+    return
+  }
   // Claude Code's task list: one card, updated as tasks are added and done.
   if (call.name === 'TaskCreate' || call.name === 'TaskUpdate') {
     call.status = 'done'
@@ -342,6 +351,12 @@ export function memoryWrite(call: { name: string; input: Json }): string | null 
   const text = String(call.input.content ?? call.input.new_string ?? '')
   const description = /^\s*description:\s*["']?(.*?)["']?\s*$/m.exec(text)?.[1]
   return description || m[1].replace(/\.md$/, '').replace(/[-_]/g, ' ')
+}
+
+/** A line noted in the project's « À faire » (todo_add): its text on one line, '' when empty; null for any other call. */
+export function todoNoted(call: { name: string; input: Json }): string | null {
+  if (!isJarvis(call.name) || !call.name.endsWith('__todo_add')) return null
+  return String(call.input.text ?? '').replace(/\s+/g, ' ').trim()
 }
 
 /**

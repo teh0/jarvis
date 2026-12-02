@@ -194,6 +194,7 @@ export default function Shell({
       openAgent: (a) => surface.current.setPanel({ kind: 'agent', ...a }),
       openChanges: (c) => surface.current.setPanel({ kind: 'changes', ...c }), openFolder: (f) => surface.current.setPanel({ kind: 'folder', ...f }),
       openDesign: (project) => surface.current.openBeside({ kind: 'design', project }),
+      openTodos: (project) => surface.current.openBeside({ kind: 'todos', project }),
     }
     return () => {
       navigation.current = null

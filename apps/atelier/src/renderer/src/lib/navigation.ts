@@ -29,6 +29,8 @@ export const navigation: {
     openFolder?: (f: { project: string; cwd: string; tab?: 'changes' | 'files' }) => void
     /** the project's Design page beside the view on screen, where lib/designFocus.ts asked it to look */
     openDesign?: (project: string) => void
+    /** the project's « À faire » beside the view on screen */
+    openTodos?: (project: string) => void
   }
 } = { current: null }
 
