@@ -12,6 +12,8 @@ export type Place =
   | { kind: 'tool'; project: string; tool: ProjectTool }
   /** its design: the canvas of what `.jarvis/design/` holds (designPage.tsx) */
   | { kind: 'design'; project: string }
+  /** its « À faire » (todoPage.tsx); `add`, opened by the sidebar's « + »: its field takes the keyboard, a new number each time */
+  | { kind: 'todos'; project: string; add?: number }
   | { kind: 'channel'; project: string; session: string }
   | { kind: 'new'; project: string; n: number; /** its first words, written in its box */ draft?: string; /** those words sent at once, not left in the box */ send?: boolean }
   /** in development only: a sample mission in the channel, with its five tickets */
@@ -61,9 +63,10 @@ export const keep = (key: string, value: unknown): void => {
 }
 /** A place stored before 2026-10-27, when the kind `channel` was still called `salon`, opens as a channel. */
 const renamed = (p: Place): Place => ((p as { kind: string }).kind === 'salon' ? ({ ...p, kind: 'channel' } as Place) : p)
-/** A fresh discussion isn't remembered as such: it comes back on its project's overview. */
+/** A fresh discussion isn't remembered as such: it comes back on its project's overview. The « À faire » comes back without its field taking the keyboard. */
 export const settled = (stored: Place): Place => {
   const p = renamed(stored)
+  if (p.kind === 'todos') return { kind: 'todos', project: p.project }
   return p.kind === 'new' || (p.kind === 'sample' && !SHOW_SAMPLE) ? { kind: 'overview', project: p.project } : p
 }
 /** Where each project was left, as remembered across launches. */

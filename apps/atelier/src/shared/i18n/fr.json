@@ -1794,6 +1794,8 @@
       "project_list": "Lit les projets",
       "screen_open": "Montre à l'écran",
       "notify": "Envoie une notification",
+      "todo_add": "Note dans À faire",
+      "todo_list": "Lit la liste À faire",
       "secret_list": "Lit les secrets",
       "secret_request": "Demande un secret",
       "secret_set": "Range un secret",
@@ -1830,6 +1832,7 @@
     "interruptToSay_one": "M'interrompre pour me le dire maintenant",
     "interruptToSay_other": "M'interrompre pour me les dire maintenant",
     "remembered": "Mémorisé :",
+    "noted": "Noté dans À faire :",
     "screenshotTitle": "Nouvelle capture",
     "screenshotHint": "Tu viens de la prendre : l'ajouter au message ?",
     "screenshotAdd": "Ajouter",
@@ -2394,6 +2397,18 @@
     "missions": { "running": "En cours", "done": "Terminées" },
     "mission": { "tickets": "{{shipped}}/{{total}} tickets", "shipped": "{{shipped}}/{{total}} tickets livrés" }
   },
+  "todos": {
+    "add": "Ajouter une chose à faire…",
+    "edit": "Modifier la ligne",
+    "check": "Marquer « {{text}} » comme faite",
+    "uncheck": "Remettre « {{text}} » à faire",
+    "from": "depuis « {{title}} »",
+    "discuss": "Lancer une discussion",
+    "remove": "Supprimer",
+    "done": "Faites",
+    "allDone": "Tout est fait.",
+    "empty": "Rien à faire pour l'instant. Note ici ce qui te vient en tête, ou demande-moi de le noter pour plus tard."
+  },
   "mainSync": {
     "behind_one": "{{count}} commit sur GitHub à récupérer",
     "behind_other": "{{count}} commits sur GitHub à récupérer",
@@ -2440,6 +2455,8 @@
     "newPage": "Nouvelle page",
     "device": "Simulateur",
     "design": "Design",
+    "todos": "À faire",
+    "newTodo": "Ajouter une chose à faire",
     "beside": {
       "shown": "Affiché dans la vue {{n}}",
       "main": "En faire la vue principale",

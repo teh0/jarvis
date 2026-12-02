@@ -6,7 +6,7 @@ import { codeComponents } from '@/components/content/code'
 import { richComponents, richRehype, richRemark } from '@/components/content/rich'
 import remarkGfm from 'remark-gfm'
 import { cn } from 'cn'
-import { CheckBold, ChevronRight, ClipboardCheck, Quotes, type LucideIcon } from '@/components/ui/icons'
+import { CheckBold, ChevronRight, ClipboardCheck, ListChecked, NotebookFill, Quotes, type LucideIcon } from '@/components/ui/icons'
 import { CardHead, ThreadCard } from '@/components/conversation/threadCard'
 import type { ChatItem } from '../../../../shared/chat'
 import { formatDuration } from '../../../../shared/format'
@@ -20,6 +20,8 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { refsPlugin, type Refs } from '@/components/conversation/refs'
 import { fadeWords } from '@/components/conversation/smooth'
 import { StateDot } from '@/components/ui/state-dot'
+import { Pressable } from '@/components/ui/pressable'
+import { navigation } from '@/lib/navigation'
 import { type Ctx, AgentVoice } from '@/components/conversation/blocks'
 
 /** A row of the stream: 28 px, mono at `text-xs`, grey; the dot, then its words; a chevron at the right when it opens. */
@@ -41,6 +43,26 @@ export function Event({ danger = false, icon: Icon, children }: { danger?: boole
       {Icon ? <Icon className="mt-1 size-3.5 shrink-0 -mx-1" aria-hidden /> : <StateDot state={danger ? 'danger' : 'neutral'} className="mt-2" />}
       <span className="min-w-0">{children}</span>
     </p>
+  )
+}
+
+/**
+ * What I kept, in one line: a remark written to the project's memory, or a line noted in its « À faire » at your word —
+ * a click on that one opens the list beside the conversation.
+ */
+export function Kept({ item, project }: { item: Extract<ChatItem, { kind: 'memory' | 'noted' }>; project: string }): React.JSX.Element {
+  if (item.kind === 'memory')
+    return (
+      <Event icon={NotebookFill}>
+        <span className="text-default">{t('chatView.remembered')}</span> {item.text}
+      </Event>
+    )
+  return (
+    <Event icon={ListChecked}>
+      <Pressable onClick={() => navigation.current?.openTodos?.(project)} className="text-left transition-colors duration-120 hover:text-default">
+        <span className="text-default">{t('chatView.noted')}</span> {item.text}
+      </Pressable>
+    </Event>
   )
 }
 

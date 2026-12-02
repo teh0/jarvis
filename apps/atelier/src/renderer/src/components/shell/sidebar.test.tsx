@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, renderHook, screen, within } from '@testing-library/react'
 import type { Project } from '../../../../shared/types'
 import type { HomeData } from '../../../../shared/home'
 import { t } from '../../../../shared/i18n'
@@ -10,6 +10,22 @@ import { RAIL } from './place'
 import type { Place } from './place'
 
 vi.mock('@/components/project/projectSquare', () => ({ ProjectSquare: () => null }))
+
+/** The project's « À faire »: two lines to do, one done; a session notes another (main's `todos:changed`). */
+let todos = [
+  { id: 1, project: '/basta', text: 'a', session: '', created_at: '', done_at: null as string | null },
+  { id: 2, project: '/basta', text: 'b', session: '', created_at: '', done_at: null as string | null },
+  { id: 3, project: '/basta', text: 'c', session: '', created_at: '', done_at: '2026-12-01' as string | null },
+]
+const hearers = new Set<(project: string) => void>()
+Object.assign(window, {
+  atelier: {
+    todos: {
+      list: async (project: string) => todos.filter((x) => x.project === project),
+      onChange: (f: (project: string) => void) => (hearers.add(f), () => void hearers.delete(f)),
+    },
+  },
+})
 
 beforeEach(() => localStorage.clear())
 afterEach(cleanup)
@@ -73,7 +89,7 @@ describe('useRail', () => {
 describe('Sidebar in its rail', () => {
   it('names every icon for the screen reader and the tooltip, and its button unfolds it', () => {
     const fns = bar(true)
-    for (const name of [t('shell.search'), t('shell.home'), 'Basta', t('shell.overview'), t('shell.group.missions'), t('shell.group.discussions'), t('shell.design'), t('shell.addProject'), t('shell.browser'), t('shell.device'), t('desktop.app.git'), t('desktop.app.catalogue')])
+    for (const name of [t('shell.search'), t('shell.home'), 'Basta', t('shell.overview'), t('shell.group.missions'), t('shell.group.discussions'), t('shell.todos'), t('shell.design'), t('shell.addProject'), t('shell.browser'), t('shell.device'), t('desktop.app.git'), t('desktop.app.catalogue')])
       expect(screen.getByRole('button', { name })).toBeTruthy()
     // No full rows: the project's name is no text of its own.
     expect(screen.queryByText('Basta')).toBeNull()
@@ -109,6 +125,17 @@ describe('Sidebar in its rail', () => {
     const square = screen.getByRole('button', { name: 'Basta' })
     expect(square.getAttribute('aria-current')).toBe('page')
     expect(square.textContent).toBe('3')
+  })
+
+  it('counts the lines still to do in « À faire », live, and its « + » opens the page on its field', async () => {
+    const full = bar(false)
+    const entry = screen.getByRole('button', { name: new RegExp(t('shell.todos')) })
+    expect(await within(entry).findByText('2')).toBeTruthy()
+    todos = [...todos, { id: 4, project: '/basta', text: 'd', session: 's1', created_at: '', done_at: null }]
+    await act(async () => hearers.forEach((f) => f('/basta')))
+    expect(within(entry).getByText('3')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: t('shell.newTodo') }))
+    expect(full.go).toHaveBeenCalledWith({ kind: 'todos', project: '/basta', add: expect.any(Number) })
   })
 
   it('shows its name in a tooltip under the pointer', async () => {

@@ -54,6 +54,10 @@ export function chatText(items: ChatItem[], title: string, call: (c: ToolCall) =
         aside(`[${t('conversation.export.memory')}] ${item.text}`)
         out.push('')
         break
+      case 'noted':
+        aside(`${t('chatView.noted')} ${item.text}`)
+        out.push('')
+        break
       case 'elicited':
         aside(t(item.action === 'accept' ? 'elicitation.accepted' : 'elicitation.declined', { server: item.label }) + (item.title ? ` · ${item.title}` : ''))
         out.push('')

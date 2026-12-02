@@ -21,11 +21,12 @@ import { TONE_TEXT } from '@/components/mission/parts'
 import type { Place } from '@/components/shell/place'
 import { missionFacts, signOf, signWords } from '@/components/shell/sign'
 import { SignMark } from '@/components/shell/signMark'
+import { useTodos } from '@/components/shell/todoPage'
 
 /**
  * A project's places, unfolded under its name in the sidebar, as Linear's team entries (Theo, 2026-11-04, « Linear
- * strict », after « pas très clair le niveau de hiérarchie » then « très cafouilli »): three only — its overview, its
- * missions, its discussions —, each its icon, its word, how many discussions at its right (red when one waits on you) — a mission's own under it —,
+ * strict », after « pas très clair le niveau de hiérarchie » then « très cafouilli »): its overview, its missions, its
+ * discussions, its « À faire », its design —, each its icon, its word, how many discussions at its right (red when one waits on you) — a mission's own under it —,
  * its '+' under the pointer; under Missions, the missions under way with their state's glyph; under Discussions, the latest
  * five, the others unfolded on a click. Done missions are listed on its page (conversationList.tsx). In the rail (the
  * sidebar folded, Theo 2026-11-10: gain width beside the browser), the same four places as icons alone, the missions'
@@ -75,6 +76,9 @@ export function ProjectEntries({
   const recent = [...talks].sort((a, b) => b.updated_at.localeCompare(a.updated_at))
   const listed = rail ? [] : allTalks ? recent : recent.filter((d, i) => i < LATEST || isOpen(d.session))
   const waitsIn = (m: Mission): number => missionWaits(m, waitingOn)
+  // Its « À faire » counts the lines still to do; its '+' opens the page on its field (Theo, 2026-12-02).
+  const todos = (useTodos(project.path) ?? []).filter((x) => !x.done_at).length
+  const addTodo = (): void => go({ kind: 'todos', project: project.path, add: Date.now() })
   if (rail)
     return (
       <>
@@ -95,6 +99,7 @@ export function ProjectEntries({
           selected={here && ((place.kind === 'list' && place.of === 'discussions') || place.kind === 'new' || (place.kind === 'channel' && talks.some((d) => d.session === place.session)))}
           onClick={open({ kind: 'list', project: project.path, of: 'discussions' })}
         />
+        <PlaceEntry rail icon={PAGE_ICON.todos} name={t('shell.todos')} selected={here && place.kind === 'todos'} onClick={open({ kind: 'todos', project: project.path })} />
         <PlaceEntry rail icon={PAGE_ICON.design} name={t('shell.design')} selected={here && place.kind === 'design'} onClick={open({ kind: 'design', project: project.path })} />
       </>
     )
@@ -183,6 +188,16 @@ export function ProjectEntries({
           )}
         </div>
       )}
+      <PlaceEntry
+        icon={PAGE_ICON.todos}
+        name={t('shell.todos')}
+        count={todos}
+        selected={here && place.kind === 'todos'}
+        shownCount={shown.length} pane={paneOf((b) => b.kind === 'todos')}
+        onClick={open({ kind: 'todos', project: project.path })}
+        onAdd={addTodo}
+        addLabel={t('shell.newTodo')}
+      />
       {/* Its design (Theo, 2026-11-05: « un Design dans le scope du projet »): the canvas of what `.jarvis/design/` holds. */}
       <PlaceEntry icon={PAGE_ICON.design} name={t('shell.design')} selected={here && place.kind === 'design'} shownCount={shown.length} pane={paneOf((b) => b.kind === 'design')} onClick={open({ kind: 'design', project: project.path })} />
     </>

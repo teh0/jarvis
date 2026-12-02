@@ -242,6 +242,6 @@ export function headTime(iso: string): string {
 }
 
 /** A line of work, not words: no hover of its own, its rows have theirs. */
-const WORK: ChatItem['kind'][] = ['thinking', 'tools', 'todos', 'memory', 'note']
+const WORK: ChatItem['kind'][] = ['thinking', 'tools', 'todos', 'memory', 'noted', 'note']
 export const isWork = (b: Block): boolean => b.kind === 'burst' || b.kind === 'run' || (b.kind === 'item' && WORK.includes(b.item.kind))
 
