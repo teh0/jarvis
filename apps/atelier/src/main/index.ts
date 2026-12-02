@@ -5,6 +5,8 @@ import { join, extname, basename, dirname } from 'node:path'
 import { readFileSync, writeFileSync, existsSync, readdirSync, rmSync, statSync, appendFileSync, mkdirSync } from 'node:fs'
 import { trustFolder } from './trust.js'
 import { dropFromGallery, galleryImage, galleryOf, keepInGallery, missionFolders } from './gallery.js'
+import * as todos from './todos.js'
+import type { TodoItem } from '../shared/todos.mjs'
 import { pictureAt } from './picture.js'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { survey, trackedByGit } from './inventory.js'
@@ -1419,6 +1421,18 @@ app.whenReady().then(() => {
     }
   })
   ipcMain.handle('gallery:drop', (_e, id: string) => dropFromGallery(id))
+  /**
+   * A project's « À faire » (main/todos.ts): read, a line added, changed or removed by the person on its page; every window
+   * told which project's list moved (`todos:changed`), as when a session notes one (todo_add, below).
+   */
+  ipcMain.handle('todos:list', (_e, project: string) => todos.list(project))
+  const todoChanged = (t: TodoItem | null): TodoItem | null => {
+    if (t) toAllWindows('todos:changed', t.project)
+    return t
+  }
+  ipcMain.handle('todos:add', (_e, project: string, text: string) => todoChanged(todos.add(project, text)))
+  ipcMain.handle('todos:update', (_e, id: number, change: { text?: string; done?: boolean }) => todoChanged(todos.update(id, change)))
+  ipcMain.handle('todos:remove', (_e, id: number) => void todoChanged(todos.remove(id)))
   ipcMain.handle('mission:ofSession', (_e, session: string) => {
     const m = session ? missionOfSession(session) : null
     if (m) {
@@ -1717,6 +1731,15 @@ app.whenReady().then(() => {
       }
       logins.ask({ id: r.id, project: q.project ?? '', folder: q.folder ?? '', session: q.session ?? '', name, created_at: new Date().toISOString() })
       toAllWindows('mcp:loginAsks')
+    }
+    // A session noted a line in its project's « À faire » (todo_add): its list and its count move on screen.
+    for (const r of pendingScreenRequests('todos')) {
+      markVerdictHandled(r.id)
+      try {
+        toAllWindows('todos:changed', String((JSON.parse(r.note) as { project?: string }).project ?? ''))
+      } catch {
+        /* a malformed request moves nothing */
+      }
     }
     for (const r of pendingScreenRequests('notify')) {
       markVerdictHandled(r.id)

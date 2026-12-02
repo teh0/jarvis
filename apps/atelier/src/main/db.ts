@@ -1357,6 +1357,23 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
       for (const r of rows) if (fileKeyOf(r.link)) keep.run(fileKeyOf(r.link), r.account, r.added_at)
     },
   },
+  {
+    // A project's « À faire » (2026-12-02, shared/todos.mjs): what the person jots to do later, by them or by a session
+    // at their word — then `session` is the conversation it was noted from. Done while `done_at` is set.
+    name: "a project's to-do list",
+    run: (d) =>
+      d.exec(`
+        create table if not exists todo (
+          id         integer primary key,
+          project    text not null,
+          text       text not null,
+          session    text not null default '',
+          created_at text not null,
+          done_at    text
+        );
+        create index if not exists idx_todo_project on todo(project);
+      `),
+  },
 ]
 
 /** A folder's GitHub repo, `owner/name`, from its `origin`; '' when it has none. */

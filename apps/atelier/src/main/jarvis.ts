@@ -78,6 +78,7 @@ export function jarvisRole(d: { projectName: string; job: JarvisJob; hasFoundati
     '                  (a link, a name); `stacks` on options to show logos as cards. A round = several questions in one call',
     '  notify          a notification on their Mac, when long work ends or something needs them',
     "  conversation_title   this conversation's name in their list",
+    "  todo_add, todo_list   their to-do list for this project: a line only when they ask you to note something for later",
     '  the project memory   what you write there shows a "remembered" mark in the conversation',
     'A mission (a discussion the person turned into a piece of work; tickets live in Jarvis, never in files nor gh issues):',
     '  mission_write   its map beside the conversation: title, brief, decisions, what it learned, what to follow up, what waits on the person, its status',
