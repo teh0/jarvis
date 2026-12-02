@@ -139,10 +139,13 @@ export function TodoPage({
 /** One line: its box, its text — written again in place on a click —, where I noted it from, its gestures under the pointer. */
 function TodoLine({ todo, origin, onOrigin, onDiscuss }: { todo: TodoItem; origin: string; onOrigin: () => void; onDiscuss: () => void }): React.JSX.Element {
   const [editing, setEditing] = useState(false)
+  // Escape leaves the line as it was: the field that goes may still say it lost the keyboard, and that is no save.
+  const cancelled = useRef(false)
   const done = todo.done_at !== null
   const save = (value: string): void => {
     setEditing(false)
-    if (value.trim() && value.trim() !== todo.text) void window.atelier.todos.update(todo.id, { text: value })
+    if (cancelled.current || !value.trim() || value.trim() === todo.text) return
+    void window.atelier.todos.update(todo.id, { text: value })
   }
   return (
     <div className={cn('group/row flex min-h-row-xl items-center gap-2.5 rounded-control px-2.5 py-1.5 text-sm', rowStates())}>
@@ -164,13 +167,21 @@ function TodoLine({ todo, origin, onOrigin, onDiscuss }: { todo: TodoItem; origi
               if (e.key === 'Enter') e.currentTarget.blur()
               if (e.key === 'Escape') {
                 e.stopPropagation()
+                cancelled.current = true
                 setEditing(false)
               }
             }}
             className="text-sm text-default"
           />
         ) : (
-          <Pressable onClick={() => setEditing(true)} title={todo.text} className={cn('min-w-0 truncate text-left', done ? 'text-muted' : 'text-default')}>
+          <Pressable
+            onClick={() => {
+              cancelled.current = false
+              setEditing(true)
+            }}
+            title={todo.text}
+            className={cn('min-w-0 truncate text-left', done ? 'text-muted' : 'text-default')}
+          >
             {todo.text}
           </Pressable>
         )}
