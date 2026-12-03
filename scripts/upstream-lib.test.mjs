@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { bumpUpstream, citing, commitsTouching, diffRules, filesChanged, globToRegExp, parseSources, parseUpstream } from './upstream-lib.mjs'
+import { bumpUpstream, citing, commitsTouching, diffRules, filesChanged, globToRegExp, parseMapping, parseUpstream } from './upstream-lib.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -92,8 +92,8 @@ describe('globs and the diff', () => {
   })
 })
 
-describe('sources.md', () => {
-  const SOURCES = `# Where research comes from
+describe('upstream.md', () => {
+  const MAPPING = `# Where research comes from
 
 Some text.
 
@@ -108,17 +108,17 @@ Some text.
 `
 
   it('reads the mapping table and only it', () => {
-    const rows = parseSources(SOURCES)
+    const rows = parseMapping(MAPPING)
     expect(rows).toEqual([
       { ours: 'Primary sources only', upstream: 'mattpocock-skills', file: 'skills/engineering/research/SKILL.md', rule: 'step 1' },
       { ours: 'The version first', upstream: '—', file: '—', rule: 'ours' },
     ])
-    expect(parseSources('| a | b |\n|---|---|\n| c | d |')).toEqual([])
+    expect(parseMapping('| a | b |\n|---|---|\n| c | d |')).toEqual([])
   })
 
   it('finds what cites a changed upstream file', () => {
     const entry = { id: 'mattpocock-skills', files: ['skills/engineering/research/SKILL.md'], skills: ['research'] }
-    const sources = { research: parseSources(SOURCES) }
+    const sources = { research: parseMapping(MAPPING) }
     const hit = citing(entry, 'skills/engineering/research/SKILL.md', sources)
     expect(hit.skills).toEqual(['research'])
     expect(hit.rows.map((r) => `${r.skill}: ${r.ours}`)).toEqual(['research: Primary sources only'])

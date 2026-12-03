@@ -4,7 +4,7 @@
 //   node scripts/upstream.mjs --bump <id>
 // For each entry, a blobless clone of the repository kept under the OS temp dir, then the diff `read_at..HEAD`
 // restricted to the files we read: new commits, files added/changed/removed, rules added/changed/removed in a JSON
-// rule file, and for each changed file what cites it (the entry's skills, the rows of a skill's sources.md).
+// rule file, and for each changed file what cites it (the entry's skills, the rows of a skill's upstream.md).
 // It never edits anything, except `--bump`, which moves one entry's `read_at`/`read_on` to HEAD: only once what
 // changed was adopted or set aside.
 import { execFileSync } from 'node:child_process'
@@ -12,7 +12,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { bumpUpstream, citing, commitsTouching, diffRules, filesChanged, parseSources, parseUpstream } from './upstream-lib.mjs'
+import { bumpUpstream, citing, commitsTouching, diffRules, filesChanged, parseMapping, parseUpstream } from './upstream-lib.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const REGISTRY = join(ROOT, 'skills', 'upstream.yaml')
@@ -53,12 +53,12 @@ function show(dir, sha, path) {
   }
 }
 
-/** Each skill's sources.md rows, by skill. */
-function readSources() {
+/** Each skill's upstream.md rows, by skill. */
+function readMappings() {
   const out = {}
   for (const skill of readdirSync(join(ROOT, 'skills'))) {
-    const file = join(ROOT, 'skills', skill, 'sources.md')
-    if (existsSync(file)) out[skill] = parseSources(readFileSync(file, 'utf8'))
+    const file = join(ROOT, 'skills', skill, 'upstream.md')
+    if (existsSync(file)) out[skill] = parseMapping(readFileSync(file, 'utf8'))
   }
   return out
 }
@@ -83,8 +83,8 @@ function report(entry, sources) {
   const cited = [...files.changed, ...files.removed].map((path) => ({ path, ...citing(entry, path, sources) }))
   if (cited.length) lines.push('cited by:')
   for (const c of cited) {
-    // The entry's skills say which of ours derive from this repository; the sources.md rows say which rule.
-    const rows = c.rows.map((r) => `    ${r.skill}/sources.md « ${r.ours} » <- ${r.rule || 'the whole file'}`)
+    // The entry's skills say which of ours derive from this repository; the upstream.md rows say which rule.
+    const rows = c.rows.map((r) => `    ${r.skill}/upstream.md « ${r.ours} » <- ${r.rule || 'the whole file'}`)
     lines.push(`  ${c.path}: ${c.skills.length ? `our skills: ${c.skills.join(', ')}` : 'no skill derived yet'}`, ...rows)
   }
   return [...lines, '']
@@ -109,7 +109,7 @@ if (bump) {
     console.error(`no entry « ${only} » in skills/upstream.yaml`)
     process.exit(2)
   }
-  const sources = readSources()
+  const sources = readMappings()
   console.log(`Upstream check, ${new Date().toISOString().slice(0, 10)} (cache: ${cache})\n`)
   let failed = 0
   for (const entry of chosen) {

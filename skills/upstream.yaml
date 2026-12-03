@@ -1,6 +1,6 @@
 # The outside repositories our skills are derived from. Not read by agents at run time.
 # One entry per repository:
-#   id        the name a skill's sources.md cites in its « Upstream » column
+#   id        the name a skill's upstream.md cites in its « Upstream » column
 #   repo      https URL
 #   licence   SPDX id; the licence file sits beside each skill in `skills`
 #   read_at   the full commit SHA we read; read_on the day we read it

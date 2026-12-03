@@ -1,5 +1,5 @@
 // The pure parts of scripts/upstream.mjs: reading and bumping skills/upstream.yaml, matching its globs, diffing a
-// JSON rule file by rule id, reading a skill's sources.md, and finding what cites a changed upstream file.
+// JSON rule file by rule id, reading a skill's upstream.md, and finding what cites a changed upstream file.
 // No git and no file system here, so the test reads them on plain strings.
 
 const LISTS = new Set(['files', 'rules', 'skills'])
@@ -128,10 +128,10 @@ export function diffRules(before, after) {
 }
 
 /**
- * The rows of a skill's sources.md: its table whose header names « Upstream ». Columns, by header: our rule or
+ * The rows of a skill's upstream.md: its table whose header names « Upstream ». Columns, by header: our rule or
  * section, upstream id, file, upstream rule or section. A file without such a table gives no rows.
  */
-export function parseSources(text) {
+export function parseMapping(text) {
   const rows = []
   let columns = null
   for (const line of text.split('\n')) {
@@ -155,7 +155,7 @@ export function parseSources(text) {
 
 /**
  * What cites one changed upstream file: our skills fed by the `files` globs that hold it (those the globs name, else
- * all the entry's skills), and the sources.md rows that name it. `sources` maps a skill to its rows.
+ * all the entry's skills), and the upstream.md rows that name it. `sources` maps a skill to its rows.
  */
 export function citing(entry, path, sources) {
   const rows = Object.entries(sources).flatMap(([skill, list]) =>
