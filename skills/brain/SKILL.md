@@ -41,7 +41,7 @@ own screen (`setup_open` from a discussion), with `foundation`.
 
 ## The methods
 
-`grilling` (a choice the request and the code don't settle), `debug` (something broken), `tdd` (any
+`ui` before any screen's code or look is touched, `ux` before what a screen holds is decided; `grilling` (a choice the request and the code don't settle), `debug` (something broken), `tdd` (any
 production code), `retro` (a ticket that went wrong), `memory` (before writing in the project
 memory), `simulator` (a behaviour to see on a phone), `mcp-install` (an MCP server to add or fix), `domain-modeling` and `codebase-design` (when
 the words are the problem); the `researcher` agent before relying on an outside library, SDK or API.

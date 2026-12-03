@@ -1,0 +1,188 @@
+Subject: essai : bleu marine et Bricolage Grotesque, à voir à l'écran
+---
+diff --git a/.jarvis/design/tokens.css b/.jarvis/design/tokens.css
+index 2e1db87..77bcb2f 100644
+--- a/.jarvis/design/tokens.css
++++ b/.jarvis/design/tokens.css
+@@ -11,10 +11,10 @@
+   --palette-sable-800: #2c2923;
+   --palette-sable-900: #1b1915;
+   --palette-sable-950: #100f0c;
+-  --palette-lagon-300: #7fd0cf;
+-  --palette-lagon-400: #3fb3b3;
+-  --palette-lagon-600: #0b7a7d;
+-  --palette-lagon-700: #08605f;
++  --palette-marine-300: #a9c3ef;
++  --palette-marine-400: #7a9fe2;
++  --palette-marine-600: #1d428a;
++  --palette-marine-700: #142f66;
+   --palette-rouleau-300: #f08a80;
+   --palette-rouleau-500: #c8372d;
+   --palette-algue-300: #8fd19a;
+@@ -28,11 +28,11 @@
+   --color-card-foreground: var(--palette-sable-950);
+   --color-muted: var(--palette-sable-100);
+   --color-muted-foreground: var(--palette-sable-600);
+-  --color-primary: var(--palette-lagon-600);
++  --color-primary: var(--palette-marine-600);
+   --color-primary-foreground: var(--palette-blanc);
+   --color-secondary: var(--palette-sable-100);
+   --color-secondary-foreground: var(--palette-sable-950);
+-  --color-accent: var(--palette-lagon-700);
++  --color-accent: var(--palette-marine-700);
+   --color-accent-foreground: var(--palette-blanc);
+   --color-destructive: var(--palette-rouleau-500);
+   --color-destructive-foreground: var(--palette-blanc);
+@@ -42,8 +42,8 @@
+   --color-warning-foreground: var(--palette-sable-950);
+   --color-border: var(--palette-sable-200);
+   --color-input: var(--palette-sable-300);
+-  --color-ring: var(--palette-lagon-600);
+-  --font-display: "Familjen Grotesk", Arial, sans-serif;
++  --color-ring: var(--palette-marine-600);
++  --font-display: "Bricolage Grotesque", Arial, sans-serif;
+   --font-body: "Atkinson Hyperlegible", "Helvetica Neue", Arial, sans-serif;
+   --text-display-font-family: var(--font-display);
+   --text-display-font-size: 40px;
+@@ -97,11 +97,11 @@
+   --color-card-foreground: var(--palette-sable-50);
+   --color-muted: var(--palette-sable-800);
+   --color-muted-foreground: var(--palette-sable-300);
+-  --color-primary: var(--palette-lagon-400);
++  --color-primary: var(--palette-marine-400);
+   --color-primary-foreground: var(--palette-sable-950);
+   --color-secondary: var(--palette-sable-800);
+   --color-secondary-foreground: var(--palette-sable-50);
+-  --color-accent: var(--palette-lagon-300);
++  --color-accent: var(--palette-marine-300);
+   --color-accent-foreground: var(--palette-sable-950);
+   --color-destructive: var(--palette-rouleau-300);
+   --color-destructive-foreground: var(--palette-sable-950);
+@@ -111,5 +111,5 @@
+   --color-warning-foreground: var(--palette-sable-950);
+   --color-border: var(--palette-sable-800);
+   --color-input: var(--palette-sable-700);
+-  --color-ring: var(--palette-lagon-300);
++  --color-ring: var(--palette-marine-300);
+ }
+diff --git a/.jarvis/design/tokens.json b/.jarvis/design/tokens.json
+index b39d352..964d764 100644
+--- a/.jarvis/design/tokens.json
++++ b/.jarvis/design/tokens.json
+@@ -14,11 +14,11 @@
+       "900": { "$value": "#1b1915" },
+       "950": { "$value": "#100f0c" }
+     },
+-    "lagon": {
+-      "300": { "$value": "#7fd0cf" },
+-      "400": { "$value": "#3fb3b3" },
+-      "600": { "$value": "#0b7a7d" },
+-      "700": { "$value": "#08605f" }
++    "marine": {
++      "300": { "$value": "#a9c3ef" },
++      "400": { "$value": "#7a9fe2" },
++      "600": { "$value": "#1d428a" },
++      "700": { "$value": "#142f66" }
+     },
+     "rouleau": {
+       "500": { "$value": "#c8372d" },
+@@ -42,11 +42,11 @@
+     "card-foreground": { "$value": "{palette.sable.950}", "$extensions": { "mode": { "dark": "{palette.sable.50}" } } },
+     "muted": { "$value": "{palette.sable.100}", "$description": "Quiet fills: a disabled field, a track.", "$extensions": { "mode": { "dark": "{palette.sable.800}" } } },
+     "muted-foreground": { "$value": "{palette.sable.600}", "$description": "Secondary text: the level, the board size.", "$extensions": { "mode": { "dark": "{palette.sable.300}" } } },
+-    "primary": { "$value": "{palette.lagon.600}", "$description": "The one action of a screen; the lagoon.", "$extensions": { "mode": { "dark": "{palette.lagon.400}" } } },
++    "primary": { "$value": "{palette.marine.600}", "$description": "The one action of a screen; the navy.", "$extensions": { "mode": { "dark": "{palette.marine.400}" } } },
+     "primary-foreground": { "$value": "{palette.blanc}", "$extensions": { "mode": { "dark": "{palette.sable.950}" } } },
+     "secondary": { "$value": "{palette.sable.100}", "$description": "The second action.", "$extensions": { "mode": { "dark": "{palette.sable.800}" } } },
+     "secondary-foreground": { "$value": "{palette.sable.950}", "$extensions": { "mode": { "dark": "{palette.sable.50}" } } },
+-    "accent": { "$value": "{palette.lagon.700}", "$description": "Links, the selected day, focus.", "$extensions": { "mode": { "dark": "{palette.lagon.300}" } } },
++    "accent": { "$value": "{palette.marine.700}", "$description": "Links, the selected day, focus.", "$extensions": { "mode": { "dark": "{palette.marine.300}" } } },
+     "accent-foreground": { "$value": "{palette.blanc}", "$extensions": { "mode": { "dark": "{palette.sable.950}" } } },
+     "destructive": { "$value": "{palette.rouleau.500}", "$description": "Cancel a booking, an error.", "$extensions": { "mode": { "dark": "{palette.rouleau.300}" } } },
+     "destructive-foreground": { "$value": "{palette.blanc}", "$extensions": { "mode": { "dark": "{palette.sable.950}" } } },
+@@ -56,11 +56,11 @@
+     "warning-foreground": { "$value": "{palette.sable.950}", "$extensions": { "mode": { "dark": "{palette.sable.950}" } } },
+     "border": { "$value": "{palette.sable.200}", "$description": "The line between two rows of a list.", "$extensions": { "mode": { "dark": "{palette.sable.800}" } } },
+     "input": { "$value": "{palette.sable.300}", "$description": "A field's edge.", "$extensions": { "mode": { "dark": "{palette.sable.700}" } } },
+-    "ring": { "$value": "{palette.lagon.600}", "$description": "Focus.", "$extensions": { "mode": { "dark": "{palette.lagon.300}" } } }
++    "ring": { "$value": "{palette.marine.600}", "$description": "Focus.", "$extensions": { "mode": { "dark": "{palette.marine.300}" } } }
+   },
+   "font": {
+     "$type": "fontFamily",
+-    "display": { "$value": ["Familjen Grotesk", "Arial", "sans-serif"], "$description": "Page titles and the key figure only, one per screen." },
++    "display": { "$value": ["Bricolage Grotesque", "Arial", "sans-serif"], "$description": "Page titles and the key figure only, one per screen." },
+     "body": { "$value": ["Atkinson Hyperlegible", "Helvetica Neue", "Arial", "sans-serif"], "$description": "Everything else: rows, labels, buttons, values." }
+   },
+   "text": {
+diff --git a/app/layout.tsx b/app/layout.tsx
+index 828c76d..5a16f1c 100644
+--- a/app/layout.tsx
++++ b/app/layout.tsx
+@@ -9,7 +9,7 @@ export default function RootLayout({ children }: { children: React.ReactNode })
+         <link rel="preconnect" href="https://fonts.googleapis.com" />
+         <link
+           rel="stylesheet"
+-          href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Familjen+Grotesk:wght@700&display=swap"
++          href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:wght@700&display=swap"
+         />
+       </head>
+       <body>{children}</body>
+diff --git a/app/theme.css b/app/theme.css
+index 4ab69a5..79ab382 100644
+--- a/app/theme.css
++++ b/app/theme.css
+@@ -8,11 +8,11 @@
+   --card-foreground: #100f0c;
+   --muted: #ece8e0;
+   --muted-foreground: #585246;
+-  --primary: #0b7a7d;
++  --primary: #1d428a;
+   --primary-foreground: #ffffff;
+   --secondary: #ece8e0;
+   --secondary-foreground: #100f0c;
+-  --accent: #08605f;
++  --accent: #142f66;
+   --accent-foreground: #ffffff;
+   --destructive: #c8372d;
+   --destructive-foreground: #ffffff;
+@@ -22,7 +22,7 @@
+   --warning-foreground: #100f0c;
+   --border: #d9d3c7;
+   --input: #bdb5a6;
+-  --ring: #0b7a7d;
++  --ring: #1d428a;
+ }
+ 
+ .dark {
+@@ -32,11 +32,11 @@
+   --card-foreground: #f7f5f1;
+   --muted: #2c2923;
+   --muted-foreground: #bdb5a6;
+-  --primary: #3fb3b3;
++  --primary: #7a9fe2;
+   --primary-foreground: #100f0c;
+   --secondary: #2c2923;
+   --secondary-foreground: #f7f5f1;
+-  --accent: #7fd0cf;
++  --accent: #a9c3ef;
+   --accent-foreground: #100f0c;
+   --destructive: #f08a80;
+   --destructive-foreground: #100f0c;
+@@ -46,7 +46,7 @@
+   --warning-foreground: #100f0c;
+   --border: #2c2923;
+   --input: #433e35;
+-  --ring: #7fd0cf;
++  --ring: #a9c3ef;
+ }
+ 
+ @theme inline {
+@@ -81,7 +81,7 @@
+   --radius-none: 0px;
+   --radius-md: 4px;
+   --radius-pill: 999px;
+-  --font-display: "Familjen Grotesk", Arial, sans-serif;
++  --font-display: "Bricolage Grotesque", Arial, sans-serif;
+   --font-body: "Atkinson Hyperlegible", "Helvetica Neue", Arial, sans-serif;
+   --text-display: 40px;
+   --text-display--line-height: 1.05;
