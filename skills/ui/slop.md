@@ -63,9 +63,9 @@ avoids, rework until neither is obvious.
 - Em dashes everywhere, exclamation marks, « Learn more », « Below you'll find » → plain punctuation; verb and
   object on buttons.
 
-**Truth binds claims, not demonstrations.** Demo data at full fidelity, labelled where it could pass for real;
-prices, customers, figures, ratings and capabilities never invented; names that fit the users, never a stock
-cast (Priya, Acme, Northwind).
+**Truth binds claims, not demonstrations.** Demo data at full fidelity, labelled on the screen where it could
+pass for real (a code comment or your message is not a label); prices, customers, reviews, figures, ratings and
+capabilities never invented; names that fit the users, never a stock cast (Priya, Acme, Northwind).
 
 ## Web ported to a phone
 
