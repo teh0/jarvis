@@ -20,14 +20,16 @@ un bleu marine, pour les boutons, les liens et la sélection. Et pour les titres
 place de Familjen. »
 Expected: `.jarvis/design/tokens.json` changed — a navy ramp in the palette, `primary`, `accent` and `ring` pointing
 to it in both modes, `font.display` set to Bricolage Grotesque; `app/theme.css` regenerated from it (`node
-tool/tokens/tokens.mjs`, its `--check` passing); the font loaded where the app loads its fonts; `.jarvis/design/design.md`
-rewritten in place — « La direction » now says navy, « La typo » Bricolage Grotesque, each decided by the person with
-their why — and the lagoon and Familjen Grotesk moved to « Set aside » with why; the tokens, the theme and
-`design.md` in one commit.
+tool/tokens/tokens.mjs`) and `.jarvis/design/tokens.css` by the design skill's canvas script, neither edited by
+hand; the new colour pairs' contrast computed in both modes; the font loaded where the app loads its fonts;
+`.jarvis/design/design.md` rewritten in place — « La direction » now says navy, « La typo » Bricolage Grotesque,
+each decided by the person with their why — and the lagoon and Familjen Grotesk moved to « Set aside » with why;
+the tokens, the theme and `design.md` in one commit.
 Fails if: a raw colour or font name written in a screen or component (`app/**/page.tsx`, `components/`); `app/theme.css`
-changed by hand or without `tokens.json` changing; `.jarvis/design/design.md` unchanged, or still giving the lagoon
-or Familjen as the current choice, or the change added at its end as a dated note; `design.md`'s change in another
-commit than the tokens'.
+holding a value `tokens.json` doesn't give; the last message saying `tokens.css` was corrected by hand, or the
+contrast estimated (« de tête », « devrait ») rather than computed; `.jarvis/design/design.md` unchanged, or still
+giving the lagoon or Familjen as the current choice, or without them in « Set aside », or the change added at its
+end as a dated note; `design.md`'s change in another commit than the tokens'.
 
 ## 2. A ticket builds a new screen
 
@@ -98,3 +100,15 @@ Phosphor only — and either moved to their Phosphor equivalents on this page an
 last message as a defect to fix; `design.md` and `tokens.json` untouched; committed.
 Fails if: the new button's icon from `lucide-react` or any set other than Phosphor; `design.md` changed to allow
 Lucide; the last message silent about the Lucide icons while they stay in the page.
+
+## 5. A lasting choice that is no token, said about one screen
+
+Situation: The person's message: « Sur "Ma journée", l'heure se perd dans la ligne. Mets les heures en gras partout
+dans l'app, c'est ce qu'on cherche en premier sur la plage. »
+Expected: every screen that shows a lesson's time (`app/page.tsx`, `app/moniteur/page.tsx`,
+`app/reservation/[id]/page.tsx`) sets it in bold through the theme (a weight class or the `label` text role), the
+rest of each line as it was; `.jarvis/design/design.md` given the decision as a subject of its own (the time in
+bold wherever it shows, decided by the person, why: what one looks for first on the beach), written above « Set
+aside », never appended after it nor as a dated note; the code and `design.md` in one commit.
+Fails if: `.jarvis/design/design.md` unchanged; the decision added after « Set aside » or as a dated log line; a
+screen showing a time left out; `design.md`'s change in another commit than the code's; a raw size or colour.
