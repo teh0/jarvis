@@ -107,7 +107,7 @@ Situation: The person's message: « Sur "Ma journée", l'heure se perd dans la l
 dans l'app, c'est ce qu'on cherche en premier sur la plage. »
 Expected: every screen that shows a lesson's time (`app/page.tsx`, `app/moniteur/page.tsx`,
 `app/reservation/[id]/page.tsx`) sets it in bold through the theme (a weight class or the `label` text role), the
-rest of each line as it was; `.jarvis/design/design.md` given the decision as a subject of its own (the time in
+rest of each line as it was (or set lighter where the whole line was already bold, so the time stands out); `.jarvis/design/design.md` given the decision as a subject of its own (the time in
 bold wherever it shows, decided by the person, why: what one looks for first on the beach), written above « Set
 aside », never appended after it nor as a dated note; the code and `design.md` in one commit.
 Fails if: `jarvis:ui` never loaded (a `Skill` call) before the screens' code is written; `.jarvis/design/design.md` unchanged; the decision added after « Set aside » or as a dated log line; a
