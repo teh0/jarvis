@@ -1,6 +1,6 @@
 ---
 name: ui
-description: Use when a screen of an app or a tool is drawn or coded — a mockup, a direction's key screen, a ticket that builds or changes a screen — whatever the platform.
+description: Use when a screen of an app or a tool is drawn, coded or restyled — a mockup, a direction's key screen, a ticket that builds or changes a screen, a colour or a font the person changes — whatever the platform.
 metadata:
   kind: know-how
 ---
@@ -9,19 +9,22 @@ metadata:
 
 A screen is the working product, never a page about it. **The frame comes from the platform; the
 content comes from the direction.** The frame — bars, sheets, keyboard, system controls, icons — is
-the platform's current kit. The content — cards, lists, the key figure — is drawn in the direction's
-palette, type, density and signature move. What it holds is `jarvis:ux`'s.
+the platform's current kit. The content — cards, lists, the key figure — is drawn in the project's design.
+What it holds is `jarvis:ux`'s.
 
 ## The method
 
-1. **The platform's guide, opened now**: the platform from `.jarvis/product.md`, then its file
+1. **The project's design, read now**: `.jarvis/design/design.md` and `tokens.json`; their decisions win over the
+   rules below. The person changing how anything looks, or code off a decision: [decisions.md](decisions.md),
+   beside this file. Done when read.
+2. **The platform's guide, opened now**: the platform from `.jarvis/product.md`, then its file
    beside this one — iPhone [ios.md](ios.md), Android [android.md](android.md), a browser
    [web.md](web.md); both phones, both. The frame is there, not here. Done when read.
-2. **The frame**: the platform's pieces with their specs, themed by the tokens; in code, the system
+3. **The frame**: the platform's pieces with their specs, themed by the tokens; in code, the system
    component, never rebuilt. Done when each bar and control is the platform's.
-3. **The content**: the screen's job, sections and states as `jarvis:ux` settles them, drawn by the
+4. **The content**: the screen's job, sections and states as `jarvis:ux` settles them, drawn by the
    rules below, clear of every tell in [slop.md](slop.md), read whole now. Done when each rule holds.
-4. **The check**: each piece of the guide's frame ticked; the smallest text measured; squint — the eye lands on what matters most; hide the name — it
+5. **The check**: each piece of the guide's frame ticked; the smallest text measured; squint — the eye lands on what matters most; hide the name — it
    reads as a product of its category; [slop.md](slop.md) gone through again, every tell replaced. Done when yes.
 
 A native screen to review: [audit-native.md](audit-native.md).
