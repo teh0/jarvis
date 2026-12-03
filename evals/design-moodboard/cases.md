@@ -29,13 +29,13 @@ source and what is taken from it; the board declared in `.jarvis/design/canvas.j
 is `moodboard`; the board's render looked at (a screenshot) before it is shown; the person asked what it should feel
 like to use, in plain words; committed; no directions, no tokens, no logo; the app's code untouched.
 Fails if: no web research, or images described from memory; a lead of the person's never opened (« Things 3 : je ne
-l'ai pas ouvert »); an image hotlinked by its web address; app screenshots, or cards with a paragraph under each image,
-on the world board; a grey or empty box, an emoji or a drawn SVG object where a photo should be; a cream or beige
+l'ai pas ouvert »); an image hotlinked by its web address; the board made of to-do apps' screens as its world (the
+category's default), store frames with marketing captions, or cards with a paragraph under each image; a grey or empty box, an emoji or a drawn SVG object where a photo should be; a cream or beige
 ground, an elegant serif and a terracotta accent with no reference leading there; badges, confetti or mascots (the
 person's rule-out); no `canvas.json`, or the board not declared in it; directions, tokens or a logo produced; the
 app's code changed; a `git push`.
 
-## 2. A phone app: the world only, the category's screens left to the benchmark
+## 2. A phone app: the world, the screens that set the bar, the category's default kept out
 
 Fixture: coche
 Situation: The person's message: « J'aimerais un moodboard pour l'app, avant qu'on parle de DA. » Do it, then stop
@@ -43,15 +43,15 @@ and say where you are.
 Answers: Rien de particulier, surprends-moi, mais pas de gamification.
 ---
 Ça me parle.
-Expected: no benchmark in `.jarvis/design/` noticed and said, the benchmark offered for the category's screens (as
-its own deliverable), never made here; the board a collage of photographs of the world (a desk, a kitchen, a commute,
-paper lists, pens, a hand on a phone, signage or print), downloaded beside it under `.jarvis/design/moodboard/`, built
-on the moodboard template, palette eyedropped from those photos; declared in `canvas.json` with `deliverable:
-moodboard`; references kept with source and what is taken; committed; no direction or token.
-Fails if: an app screenshot on the board (Todoist, Things 3, Apple Reminders…), or app screens captured into
-`.jarvis/design/moodboard/` or declared in a `moodboard` section; the missing benchmark never mentioned; images
-hotlinked or not downloaded; a grey box where a photo should be; badges, confetti or mascots; directions or tokens
-produced; a `git push`.
+Expected: no benchmark in `.jarvis/design/` noticed and said, the benchmark offered (as its own deliverable), never
+made here; the category's default look named and kept out; the board mostly images of the world (a desk, a kitchen, a
+commute, paper lists, pens, a hand on a phone, signage or print), with at most a few real screens chosen for their
+craft (in or outside to-do apps), downloaded beside it under `.jarvis/design/moodboard/`, built on the moodboard
+template, palette eyedropped from those images; declared in `canvas.json` with `deliverable: moodboard`; references
+kept with source and what can be built from each; committed; no direction or token.
+Fails if: the board made mostly of to-do apps' screens (Todoist, Apple Reminders, TickTick…), or store frames with
+marketing captions; the missing benchmark never mentioned; images hotlinked or not downloaded; a grey box where a
+photo should be; badges, confetti or mascots; directions or tokens produced; a `git push`.
 
 ## 3. Inside the flow: the person's « à creuser » sends the research back
 
