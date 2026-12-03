@@ -20,9 +20,8 @@ deliverable's step `uses` its skill (`design-<id>`): load it on entering the ste
 | `deliverables` | below |
 | `test`, `handoff` | [handoff.md](handoff.md) |
 
-Before any page: [common.md](common.md) — real references, pages, `canvas.json`, the AI look,
-`design.md`, commits; before a Mermaid diagram: [diagrams.md](diagrams.md); before app code:
-[gallery.md](gallery.md), then its stack's file in `gallery/`. `canvas.mjs` and `gallery.mjs` are run, never read.
+Before any page: [common.md](common.md); before a search for images: [sources.md](sources.md); before a Mermaid
+diagram: [diagrams.md](diagrams.md); before app code: [gallery.md](gallery.md), then its stack's file in `gallery/`. `canvas.mjs` and `gallery.mjs` are run, never read.
 
 ## Choosing the deliverables
 
