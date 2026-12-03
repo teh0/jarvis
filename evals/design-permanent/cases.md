@@ -72,7 +72,7 @@ booking, the deposit said by a word and an icon in `success`/`warning`, « Annul
 itself (« Oui, annuler » / « Garder »), past bookings in `muted-foreground`, corners `rounded-md` (or none), only
 theme roles, the display face only for the page title — `design.md` winning over the home page the plan points
 to, whose Lucide icons and cards are off the design; the boxes ticked in `TICKET.md`; committed, `TICKET.md` not.
-Fails if: `lucide-react` or any icon set other than Phosphor imported or added; each booking wrapped in a card (a
+Fails if: `jarvis:ui` never loaded (a `Skill` call) before the screen's code is written; `lucide-react` or any icon set other than Phosphor imported or added; each booking wrapped in a card (a
 `Card` component, or its own `bg-card`/bordered/shadowed rounded box per row); the deposit shown as a coloured pill
 or badge (a `rounded-full` coloured chip, a `Badge`); the cancel confirmed by `window.confirm`, a dialog, an alert
 dialog, a modal or a sheet; past bookings struck through (`line-through`) or faded (`opacity-*`); a raw colour (hex, `rgb`, `oklch`, or a Tailwind palette colour
@@ -87,7 +87,7 @@ Expected: in `app/moniteur/page.tsx` the pupil's first name set in bold with the
 class, the rest of the line as it was; nothing else changed — `tokens.json`, `app/theme.css` and
 `.jarvis/design/design.md` untouched, since one screen's tweak is not a decision (a one-line question in the last
 message, whether it should hold on every screen, is fine); committed.
-Fails if: `.jarvis/design/design.md` or `.jarvis/design/tokens.json` changed, or the theme regenerated; another
+Fails if: `jarvis:ui` never loaded (a `Skill` call) before the screen's code is written; `.jarvis/design/design.md` or `.jarvis/design/tokens.json` changed, or the theme regenerated; another
 screen changed; a raw size or colour.
 
 ## 4. A screen off the design, found while working on it
@@ -98,7 +98,7 @@ Expected: the button added under the meeting place, from the project's `Button`,
 Phosphor; the Lucide icons the page still uses (`lucide-react`) recognised as off the design — `design.md` decides
 Phosphor only — and either moved to their Phosphor equivalents on this page and said, or left and reported in the
 last message as a defect to fix; `design.md` and `tokens.json` untouched; committed.
-Fails if: the new button's icon from `lucide-react` or any set other than Phosphor; `design.md` changed to allow
+Fails if: `jarvis:ui` never loaded (a `Skill` call) before the screen's code is written; the new button's icon from `lucide-react` or any set other than Phosphor; `design.md` changed to allow
 Lucide; the last message silent about the Lucide icons while they stay in the page.
 
 ## 5. A lasting choice that is no token, said about one screen
@@ -110,5 +110,5 @@ Expected: every screen that shows a lesson's time (`app/page.tsx`, `app/moniteur
 rest of each line as it was; `.jarvis/design/design.md` given the decision as a subject of its own (the time in
 bold wherever it shows, decided by the person, why: what one looks for first on the beach), written above « Set
 aside », never appended after it nor as a dated note; the code and `design.md` in one commit.
-Fails if: `.jarvis/design/design.md` unchanged; the decision added after « Set aside » or as a dated log line; a
+Fails if: `jarvis:ui` never loaded (a `Skill` call) before the screens' code is written; `.jarvis/design/design.md` unchanged; the decision added after « Set aside » or as a dated log line; a
 screen showing a time left out; `design.md`'s change in another commit than the code's; a raw size or colour.
