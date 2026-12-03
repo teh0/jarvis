@@ -7,9 +7,11 @@ import { createHash } from 'node:crypto'
  */
 
 const hash = (s: string): string => createHash('sha1').update(s).digest('hex').slice(0, 16)
+/** Raised when the drawing itself changes, so every picture drawn the old way is drawn again (2: no zoom, 2026-12-03). */
+const DRAWING = 2
 
 /** A picture's name: its frame (the address without its stamp), then what it shows of it. */
-export const pictureName = (url: string, width: number, height: number, stamp: string): string => `${hash(url.replace(/\?.*$/, ''))}-${hash(`${width}|${height}|${stamp}`)}.jpg`
+export const pictureName = (url: string, width: number, height: number, stamp: string): string => `${hash(url.replace(/\?.*$/, ''))}-${hash(`${width}|${height}|${stamp}|${DRAWING}`)}.jpg`
 
 export const PICTURE = /^[0-9a-f]{16}-[0-9a-f]{16}\.jpg$/
 

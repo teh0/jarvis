@@ -1,4 +1,4 @@
-import { BrowserWindow, screen } from 'electron'
+import { BrowserWindow } from 'electron'
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { PICTURE, pictureName, replaced, stale } from './snapshotFiles.js'
@@ -33,24 +33,23 @@ const SETTLED = `Promise.race([
 ]).then(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(true)))))`
 
 /**
- * Laid out at the frame's size, drawn smaller when it would not fit the screen: macOS keeps a window within the screen
- * (a tall token sheet came out shrunk and cut), so the window is the frame scaled to fit and the page zoomed by as much
- * — its layout stays the frame's. Captured with the window's own `capturePage`:
+ * Laid out and drawn at the frame's own size, in a window allowed past the screen's edges (macOS keeps a window within
+ * the screen otherwise). Never zoomed out to fit: Chromium stops a zoom at 25 %, so a sheet taller than four screens was
+ * laid out narrower than its frame and its picture showed other sizes than the live page (2026-12-03); and a zoom is
+ * kept per origin, shared by every window drawing the same project. Captured with the window's own `capturePage`:
  * offscreen windows and the debugger's screenshot both crashed the main process on 2026-11-15.
  */
 async function draw(w: BrowserWindow, job: Job): Promise<boolean> {
-  const area = screen.getPrimaryDisplay().workAreaSize
-  const k = Math.min(1, (area.width - 40) / job.width, (area.height - 80) / job.height)
-  const size = { width: Math.floor(job.width * k), height: Math.floor(job.height * k) }
+  const size = { width: job.width, height: job.height }
   w.setContentSize(size.width, size.height)
-  w.webContents.setZoomFactor(k)
+  w.webContents.setZoomFactor(1)
   let status = 0
   const answered = (_e: unknown, _url: string, code: number): void => void (status = code)
   w.webContents.once('did-navigate', answered)
   await Promise.race([w.loadURL(job.url), sleep(TIMEOUT).then(() => Promise.reject(new Error('timeout')))])
   // A page the server didn't find draws white: kept, it would stand for the page until the page changes.
   if (w.isDestroyed() || status >= 400) return false
-  w.webContents.setZoomFactor(k)
+  w.webContents.setZoomFactor(1)
   await Promise.race([w.webContents.executeJavaScript(SETTLED), sleep(5000)])
   await sleep(120)
   if (w.isDestroyed()) return false
@@ -73,6 +72,7 @@ function pump(): void {
       w = new BrowserWindow({
         show: false,
         skipTaskbar: true,
+        enableLargerThanScreen: true,
         backgroundColor: '#ffffff',
         webPreferences: { backgroundThrottling: false, sandbox: true },
       })
