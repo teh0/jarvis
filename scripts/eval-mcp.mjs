@@ -15,6 +15,7 @@ import { execFileSync } from 'node:child_process'
 import { checkShipmentLinks } from '../apps/atelier/src/shared/shipmentLinks.mjs'
 import { ANSWERS, PREVIEWS } from '../apps/atelier/src/shared/questionForms.mjs'
 import { MAX_DISCUSSION_TITLE } from '../apps/atelier/src/shared/discussionTitle.mjs'
+import { MAX_TODO, TODO_COLUMNS } from '../apps/atelier/src/shared/todos.mjs'
 import { checkStep, leafSteps } from '../apps/atelier/src/shared/flowPaths.mjs'
 import { projectEnvFiles, readEnvFile } from '../apps/atelier/src/shared/envFile.mjs'
 import { build } from '../apps/atelier/node_modules/esbuild/lib/main.js'
@@ -38,7 +39,7 @@ function realTools() {
   const src = readFileSync(join(ROOT, 'apps/atelier/src/mcp/server.mjs'), 'utf8')
   const start = src.indexOf('const TOOLS = [')
   const end = src.indexOf('\n]\n', start)
-  return new Function('ANSWERS', 'PREVIEWS', 'MAX_DISCUSSION_TITLE', 'PHONE_TOOLS', 'CATALOGUE_TOOLS', `return ${src.slice(start + 'const TOOLS = '.length, end + 2)}`)(ANSWERS, PREVIEWS, MAX_DISCUSSION_TITLE, [], CATALOGUE ? CATALOGUE_TOOLS : [])
+  return new Function('ANSWERS', 'PREVIEWS', 'MAX_DISCUSSION_TITLE', 'MAX_TODO', 'TODO_COLUMNS', 'PHONE_TOOLS', 'CATALOGUE_TOOLS', `return ${src.slice(start + 'const TOOLS = '.length, end + 2)}`)(ANSWERS, PREVIEWS, MAX_DISCUSSION_TITLE, MAX_TODO, TODO_COLUMNS, [], CATALOGUE ? CATALOGUE_TOOLS : [])
 }
 
 /**
