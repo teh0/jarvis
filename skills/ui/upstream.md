@@ -4,6 +4,10 @@ Not read at run time. Each section of `ui`'s files and the upstream rule it come
 (`node scripts/upstream.mjs`) finds the rule it touches. Upstream ids are those of `skills/upstream.yaml`;
 « — » means ours. The benchmark behind these choices: `.scratch/design-process/native-benchmark.md`.
 
+## Contents
+
+Native guides · Signs of the AI look
+
 ## Native guides
 
 Read at `impeccable` 2ef15b9 and `platform-design-skills` 38dad6e (2026-12-03). « PDS » rules are numbered as in
@@ -64,3 +68,92 @@ its `SKILL.md`. Where neither had it, the platform's own page is named.
 | `android.md` Check | impeccable | `skill/reference/android.md` | « Verifying the build » (theme, font scale); capture commands left |
 | `audit-native.md` five dimensions, scores, report | impeccable | `skill/reference/audit.native.md` | whole, its command routing and report storage left |
 | Left: widgets, shortcuts, Spotlight, Live Activities, notification channels, iPad and foldables | platform-design-skills | `skills/ios/SKILL.md`, `skills/android/SKILL.md` | sections 10, 8; not a screen's frame |
+
+## Signs of the AI look
+
+Each line of `slop.md` and the upstream rules it merges, read at `impeccable` 2ef15b9, `taste-skill` 952435f,
+`ui-skills` 995847c and `ibelick-skills` d6b14c3. Licences beside this file: `LICENSE-impeccable`,
+`LICENSE-taste`, `LICENSE-ui-skills` (the same author and text for `ui-skills` and `ibelick-skills`). Impeccable's
+short names (`craft-floor.md`, `operate.md`…) are `skill/reference/<name>.md`; Taste's files sit under
+`skills/taste-skill/`.
+
+| Our rule / section | Upstream | File | Upstream rule / section |
+|---|---|---|---|
+| The test: the look guessed from the category, or category plus avoidance | impeccable | `skill/reference/new-work.md` | `skill-calibration-saturated-looks` |
+| The test: the brief or research can earn a tell back | impeccable | `skill/SKILL.src.md`; `skill/reference/craft-floor.md` | `skill-brief-wins`; « Refuse » preamble |
+| The test: one tell proves little, a cluster is the look | taste-skill | `references/copy-tells.md` | intro (« clusters and repetition are the signal ») |
+| Type: reflex face as brand voice | impeccable | `crates/live/assets/antipatterns.json` | `overused-font` |
+| Type: reflex face as brand voice | taste-skill | `references/layout-v4.md` | type (« Never Inter, Roboto… ») |
+| Type: the platform's face right for the frame | impeccable | `skill/reference/operate.md` | `product-typo-one-family`, « Product permissions » |
+| Type: Instrument Serif in the list | — | — | ours (`skills/design/common.md`, before this list) |
+| Type: italic serif headlines, gradient text | impeccable | `antipatterns.json`; `craft-floor.md` | `italic-serif-display`, `gradient-text`; `skill-ban-gradient-text` |
+| Type: one italic word in a heading | — | — | ours (`ui` SKILL.md « Never print ») |
+| Type: mono as costume | impeccable | `skill/reference/craft-floor.md` | `skill-reflex-mono-as-technical` |
+| Type: tracked small capitals | taste-skill | `references/system.md` | « never tracked capitals or small caps » |
+| Type: tracked small capitals | ui-skills | `src/data/playbook.ts` | `use-sentence-case-labels` |
+| Type: tracked small capitals | impeccable | `antipatterns.json` | `wide-tracking` |
+| Type: flat steps, a sentence at display size | impeccable | `antipatterns.json` | `flat-type-hierarchy`, `oversized-h1` |
+| Type: flat steps | taste-skill | `references/layout-v4.md` | « each level at least 1.3x » |
+| Type: pangram specimen | — | — | ours (`common.md`) |
+| Colour: cream, serif, terracotta | impeccable | `antipatterns.json`; `skill/reference/new-work.md` | `cream-palette`; calibration and rendition prior |
+| Colour: cream, serif, terracotta or clay | — | — | ours (`common.md`) |
+| Colour: purple or lavender-cyan gradients, neon on dark | impeccable | `antipatterns.json` | `ai-color-palette` |
+| Colour: purple or lavender-cyan gradients | taste-skill | `references/system.md` | « Never violet or lavender » |
+| Colour: purple or multicolour gradients | ibelick-skills | `skills/baseline-ui/SKILL.md` | « Design » |
+| Colour: lavender-to-cyan, rainbow strips | — | — | ours (a shipped app's AI button, our diagnosis 2026-12; `common.md`) |
+| Colour: glow | impeccable | `antipatterns.json`; `craft-floor.md` | `dark-glow`, `radial-halo`, `radial-spotlight-glow`; `skill-color-no-glow-halo` |
+| Colour: glow | ui-skills | `src/data/playbook.ts` | `avoid-glow-primary-actions` |
+| Colour: light or dark by category | impeccable | `skill/reference/craft-floor.md` | `skill-reflex-theme-by-habit` |
+| Layout: same-size cards | impeccable | `craft-floor.md`; `antipatterns.json` | `skill-ban-identical-card-grids`, `skill-layout-cards-lazy`; `icon-tile-stack` |
+| Layout: same-size cards | taste-skill | `references/cards.md` | card rules |
+| Layout: hero metric | impeccable | `skill/reference/craft-floor.md` | `skill-ban-hero-metric` |
+| Layout: hero metric | taste-skill | `references/copy-tells.md` | `[copy-stat-strip]` |
+| Layout: eyebrows, numbered sections | impeccable | `antipatterns.json` | `kicker-above-heading`, `hero-eyebrow-chip`, `numbered-section-labels` |
+| Layout: eyebrows, numbered sections | taste-skill | `references/copy-tells.md` | `[copy-eyebrows]`, `[copy-numbered]` |
+| Layout: eyebrows, numbered sections | — | — | ours (`ui` « Never print ») |
+| Layout: side bar, ghost card | impeccable | `antipatterns.json`; `craft-floor.md` | `side-tab`, `border-accent-on-rounded`, `gpt-thin-border-wide-shadow`; `skill-codex-elevation-radius` |
+| Layout: one elevation | ui-skills | `src/data/playbook.ts` | `use-shadow-for-elevation` |
+| Layout: centred, one spacing | impeccable | `antipatterns.json` | `monotonous-spacing`, `heading-rhythm` |
+| Layout: centred | taste-skill | `references/layout-v4.md` | « No centred or right-aligned block wider than half » |
+| Layout: centred | — | — | ours (`common.md`) |
+| Layout: glass, stripes, grid lines, grain | impeccable | `antipatterns.json`; `craft-floor.md` | `repeating-stripes-gradient`, `codex-grid-background`; `skill-ban-glassmorphism-default`, `skill-ban-codex-stripes` |
+| Layout: glass | taste-skill | `references/cards.md` | « never glass » |
+| Layout: paper, grain | — | — | ours (`ui` « Never print ») |
+| Layout: modal by reflex | impeccable | `craft-floor.md`; `operate.md` | `skill-reflex-modal-by-reflex`; `product-ban-modal-first-thought` |
+| Components: sparkles, wand, glow, violet marking AI | — | — | ours (our diagnosis of a shipped app, 2026-12) |
+| Components: violet marking AI | impeccable | `antipatterns.json` | `ai-color-palette` |
+| Components: glyph icons, mixed sets | impeccable | `skill/reference/craft-floor.md` | `skill-ban-glyph-icons` |
+| Components: stroke matched to text | ui-skills | `src/data/playbook.ts` | `match-icon-stroke-weight` |
+| Components: emoji as icons | — | — | ours (`ui` « Never print ») |
+| Components: chrome standing in for content | impeccable | `skill/reference/craft-floor.md` | `skill-reflex-decorative-chrome` |
+| Motion: bounce, 150–250 ms | impeccable | `antipatterns.json`; `operate.md` | `bounce-easing`; `product-motion-quick-transitions` |
+| Motion: ease-out, ≤ 200 ms | ibelick-skills | `skills/baseline-ui/SKILL.md` | « Animation » |
+| Motion: no bounce | taste-skill | `references/motion.md` | « no bounce, no overshoot » |
+| Motion: section fades, parallax, load sequences | impeccable | `craft-floor.md`; `operate.md`; `antipatterns.json` | `skill-motion-no-section-fade`; `product-motion-no-page-load-sequence`; `content-hidden-at-rest` |
+| Motion: section fades, parallax | taste-skill | `references/motion.md` | « Never » |
+| Motion: pulsing dot, cursor, marquee | impeccable | `antipatterns.json` | `pulsing-dot`, `blinking-cursor`, `marquee` |
+| Motion: marquee | taste-skill | `references/motion.md` | « Never » |
+| Motion: routine motion | ui-skills | `src/data/playbook.ts` | `restrain-high-frequency-motion` |
+| Motion: confetti for routine success | — | — | ours (same diagnosis) |
+| Imagery | impeccable | `antipatterns.json`; `craft-floor.md` | `shape-assembled-illustration`, `buried-raster`, `broken-image`; `skill-ban-codex-sketchy-svg` |
+| Imagery: SVG objects, radial gradients as light, grey boxes | — | — | ours (`common.md`) |
+| Copy: hype words | taste-skill | `references/copy-tells.md` | `[copy-slop-word]` |
+| Copy: hype words | impeccable | `antipatterns.json` | `marketing-buzzword` |
+| Copy: stock lines, cadence | taste-skill | `references/copy-tells.md` | `[copy-stock-phrase]`, `[copy-two-fragment]`, `[copy-contrast]`, `[copy-negation]` |
+| Copy: cadence | impeccable | `antipatterns.json` | `aphoristic-cadence` |
+| Copy: virtue words | taste-skill | `references/copy-tells.md` | `[copy-virtue]` |
+| Copy: punctuation, process talk | taste-skill | `references/copy-tells.md` | `[copy-em-dash]`, `[copy-exclaim]`, `[copy-reveal]` |
+| Copy: em dashes | impeccable | `antipatterns.json` | `em-dash-overuse` |
+| Copy: verb and object on buttons | — | — | ours (`ux` « Words ») |
+| Truth binds claims, not demonstrations | impeccable | `new-work-world.md`; `craft-floor.md` | `skill-truth-binds-claims`; `skill-codex-material-honesty` |
+| Truth: no invented proof, no stock cast | taste-skill | `references/copy-tells.md` | `[copy-proof-figure]`, `[copy-quotes]`, `[copy-cast]`, `[copy-cast-company]` |
+| Web ported to a phone | impeccable | `adapt.native.md`; `operate.md` | « Web → native » (« Reconform, don't reflow »); `product-ban-reinvented-affordances` |
+| Web ported to a phone: the platform's pieces | — | — | ours (`ios.md`, `android.md`) |
+| Over-correction: format, hype and specific rows | taste-skill | `references/copy-tells.md` | « Over-correction » |
+| Over-correction: cream to near-black and neon | impeccable | `skill/reference/new-work.md` | calibration (« category-plus-avoidance ») |
+| Over-correction: energy stays allowed | impeccable | `skill/reference/new-work.md` | `skill-constraints-rule-out-devices-not-energy` |
+| Over-correction: glow, cards, motion rows | — | — | ours |
+| A defect that shipped is never a design rule | impeccable | `skill/agents/impeccable-documenter.md` | rule 5 (« never canonize a craft-floor refusal ») |
+| Left: random palette and font dealing, website kit | taste-skill | `SKILL.md` | « Deal, never choose by taste »: set aside, our directions come from research |
+| Left: image-model comps, pixel diffs, concept roll | impeccable | `new-work-comp.md`, `new-work-world.md` | set aside |
+| Left: stack choices (Tailwind, Base UI) | ibelick-skills | `skills/baseline-ui/SKILL.md` | « Stack »: set aside |
