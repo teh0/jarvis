@@ -19,10 +19,10 @@ Before your first entry: [common.md](../design/common.md) (`canvas.json`, `desig
 - **Every value is a role of the generated theme.** No `tokens.json` validated, or no theme generated from it: say so,
   and do that first — REQUIRED: `design-tokens`, its step « Into the code », committed on its own — before any
   component.
-- **No app code yet** (nothing scaffolded): say so in an `ask` — the scaffold first (`scaffold`), the system after; or,
-  if they want it now, the sheet below as a stand-in, rebuilt in code once the app exists.
+- **No app code yet** (nothing scaffolded): say so in an `ask` — the scaffold first (`scaffold`), the system after:
+  components drawn apart from the app are a copy that drifts from it.
 - Existing components are kept and completed, never replaced.
-- The screens are `design-screens`'s: a component here, never a whole screen.
+- A component here, never a whole screen: screens are the app's, built on these components where they live.
 
 ## 1. Take stock
 
@@ -44,8 +44,8 @@ component of the list exists and its file holds no raw colour, font size, space 
 
 ## 3. The gallery
 
-As `gallery.md` and the stack's file say: each state an entry on mock data, `gallery` declared in `canvas.json`, and
-`.jarvis/design/system/components.md`: each component, when to use it, its states, its file. Then the proof:
+As `gallery.md` and the stack's file say: each state an entry on mock data, `gallery` declared in `canvas.json`. The
+gallery is the list of components: no file lists them by hand. Then the proof:
 the build and analyzer, the gallery's test, the theme's check (`node tool/tokens/tokens.mjs --check`), the
 canvas script; a simulator at hand, the captures, each looked at. Done when all pass and every component's
 state is an entry.
@@ -54,20 +54,13 @@ state is an entry.
 
 One `ask`: how to open the gallery (the command for their simulator, the captures on the canvas), what is new, what was
 added to existing components, what is « À compléter ». Done when the person validated and it is committed, `design:
-system` — the components, the gallery and the notes together.
+system` — the components and the gallery together.
 
 ## 5. Keep it held
 
 A line in `.jarvis/guardrails.md`: components and screens take the theme's roles only, a new value is a new token. A
 check run with the tests that refuses a raw colour in the components' folder (a test that reads its files), if the
 project has none. Done when the check passes and it is committed.
-
-## Without code: the sheet
-
-Only on the person's choice above: `templates/system.html` copied into `.jarvis/design/system/`, linking
-`../tokens.css`, its components in each state with the product's words, every value a `var(--…)`, its dark mode a
-second frame (`system.html?mode=dark`); declared, looked at, validated and committed as in step 4, noted « À
-compléter : à reconstruire dans le code » in `design.md`.
 
 ## Handing back
 
@@ -78,7 +71,7 @@ why none), what is « À compléter ». In the person's language, five lines at 
 
 | The thought | The reality |
 |---|---|
-| "I'll draw them in HTML first, code them after" | With an app, the gallery is the sheet. HTML only without code. |
+| "I'll draw them in HTML first, code them after" | The gallery renders the real components. No app yet: the scaffold first. |
 | "The capture shows it, it's done" | A capture is a thumbnail. The deliverable is the code, every state an entry. |
 | "The missing colour, I'll type it here for now" | A value the theme lacks is a token first, then regenerated. |
 | "No simulator, so no proof" | The build, the analyzer and the gallery's test are. Say the captures wait. |
