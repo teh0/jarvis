@@ -72,16 +72,8 @@ What the person judges is the page, at its real size.
 
 ## The AI look
 
-What a page never falls into, unless the research leads there and says so:
-
-- **The model's house style**: cream, beige or warm off-white grounds; an « elegant » serif for headlines (Fraunces,
-  Tiempos, Instrument Serif and the like); terracotta, rust or clay accents; a muted earthy palette; soft rounded cards.
-- Illustrations drawn for the board instead of photos: SVG objects, radial gradients standing for light, grey
-  placeholder boxes.
-- Every element boxed (rounded cards, pills, soft shadows everywhere); same-size thumbnails in a row; everything
-  centred.
-- Invented labels in spaced capitals over the content, decorative titles, emoji, a left accent bar, rainbow strips,
-  purple-to-blue gradients, pangrams.
+Every page is held to the signs of the AI look in `slop.md`, beside the `ui` skill (REQUIRED: `ui`), before it is
+drawn and at its render check.
 
 ## `design.md`
 

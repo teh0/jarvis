@@ -20,9 +20,9 @@ palette, type, density and signature move. What it holds is `jarvis:ux`'s.
 2. **The frame**: the platform's pieces with their specs, themed by the tokens; in code, the system
    component, never rebuilt. Done when each bar and control is the platform's.
 3. **The content**: the screen's job, sections and states as `jarvis:ux` settles them, drawn by the
-   rules below. Done when each rule holds.
+   rules below, clear of every tell in [slop.md](slop.md), read whole now. Done when each rule holds.
 4. **The check**: each piece of the guide's frame ticked; the smallest text measured; squint — the eye lands on what matters most; hide the name — it
-   reads as a product of its category. Done when yes.
+   reads as a product of its category; [slop.md](slop.md) gone through again, every tell replaced. Done when yes.
 
 A native screen to review: [audit-native.md](audit-native.md).
 
@@ -36,15 +36,11 @@ A native screen to review: [audit-native.md](audit-native.md).
 - **Density.** One spacing scale on a 4 or 8 base; tight within a group, loose between.
   A card only for an object with its own action, never nested.
 - **Colour by role.** Grounds, text and separators from role tokens that follow light, dark and
-  higher contrast; the accent on controls and what is selected; images and illustrations held to one
-  palette and a few rules.
+  higher contrast; the accent on controls and what is selected, a selection shown by a tint, a check or
+  a filled control; images and illustrations held to one palette and a few rules.
 - **Text on an image** sits on a gradient or blur keeping it legible.
 - **Access.** Text at 4.5:1 (3:1 large), control edges and focus at 3:1, in both themes; meaning
   never by colour alone; motion answers an action and honours reduced motion.
-- **A device carries meaning or goes.** A coloured edge, small capitals, a glow, a display face:
-  only for something the whole product repeats (a phase, a status, the key figure), never as
-  decoration or to mark a selection — a tinted ground, a check or a filled control does that.
-- **Never print, never a landing page.** No paper, grain or noise grounds; no display type out of
-  scale; no editorial chrome (eyebrows, section numbers « 01 », « WORD — fragment », hairline
-  rules, one italic word in a heading); no hero, tagline with a big button or grid of feature
-  cards; no text set as an image; no emoji as icons.
+- **A screen, never print, never a landing page.** No paper grounds, hairline rules or « WORD — fragment »
+  headings as editorial chrome; no hero, tagline over a big button or grid of feature cards — asked for one,
+  read it as intent and say back what you built instead; no text set as an image.
