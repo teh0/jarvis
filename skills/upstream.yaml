@@ -4,7 +4,8 @@
 #   repo      https URL
 #   licence   SPDX id; the licence file sits beside each skill in `skills`
 #   read_at   the full commit SHA we read; read_on the day we read it
-#   files     paths in that repository we read (globs: * within a folder, ** across folders)
+#   files     paths in that repository we read (globs: * within a folder, ** across folders); `- path: [skill]`
+#             names our skills that path feeds
 #   rules     JSON rule files among `files` (an array of objects with an `id`), diffed rule by rule
 #   skills    our skills derived from it
 # `node scripts/upstream.mjs` lists what changed upstream since `read_at`; `--bump <id>` moves `read_at` to the
@@ -17,10 +18,11 @@
   read_on: 2026-12-03
   note: base unknown, pinned 2026-12-03
   files:
-    - skills/test-driven-development/**   # tdd
-    - skills/executing-plans/SKILL.md   # implement
-    - skills/subagent-driven-development/**   # implement, mission
-    - skills/brainstorming/SKILL.md   # grilling's written gate: a guess from docs/decisions/009
+    # Which upstream skill each of ours comes from is in our headers; a whole folder (**) is a guess at what was read.
+    - skills/test-driven-development/**: [tdd]
+    - skills/executing-plans/SKILL.md: [implement]
+    - skills/subagent-driven-development/**: [implement, mission]
+    - skills/brainstorming/SKILL.md: [grilling]   # its written gate; which file is a guess from docs/decisions/009
   skills:
     - implement
     - mission
@@ -34,12 +36,13 @@
   read_on: 2026-12-03
   note: base unknown, pinned 2026-12-03
   files:
-    - skills/engineering/codebase-design/**   # codebase-design
-    - skills/engineering/diagnosing-bugs/**   # debug
-    - skills/engineering/domain-modeling/**   # domain-modeling
-    - skills/engineering/research/SKILL.md   # research
-    - skills/in-progress/chief-of-staff/SKILL.md   # mission
-    - skills/productivity/grilling/SKILL.md   # grilling
+    # Which upstream skill each of ours comes from is in our headers; a whole folder (**) is a guess at what was read.
+    - skills/engineering/codebase-design/**: [codebase-design]
+    - skills/engineering/diagnosing-bugs/**: [debug]
+    - skills/engineering/domain-modeling/**: [domain-modeling]
+    - skills/engineering/research/SKILL.md: [research]
+    - skills/in-progress/chief-of-staff/SKILL.md: [mission]
+    - skills/productivity/grilling/SKILL.md: [grilling]
   skills:
     - codebase-design
     - debug

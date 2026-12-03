@@ -9,7 +9,8 @@ const uncommented = (line) => line.replace(/(^|\s)#.*$/, '').trimEnd()
 
 /**
  * The entries of skills/upstream.yaml. Only the shape that file uses: a top-level list of maps, each value a scalar,
- * an inline `[]`, or a list of scalars one per line.
+ * an inline `[]`, or a list of scalars one per line. A `files` item may name our skills it feeds,
+ * `- path: [skill, skill]`: they land in `fileSkills`, keyed by the path.
  */
 export function parseUpstream(text) {
   const entries = []
@@ -21,7 +22,7 @@ export function parseUpstream(text) {
     const where = `skills/upstream.yaml:${i + 1}`
     let m
     if ((m = line.match(/^- (\w+):\s*(.*)$/))) {
-      entry = { files: [], rules: [], skills: [] }
+      entry = { files: [], rules: [], skills: [], fileSkills: {} }
       entries.push(entry)
       list = null
       set(entry, m[1], m[2], where)
@@ -29,7 +30,10 @@ export function parseUpstream(text) {
       list = null
       if (LISTS.has(m[1]) && m[2] === '') list = entry[m[1]] = []
       else set(entry, m[1], m[2], where)
-    } else if ((m = line.match(/^ {4}- (.+)$/)) && list) list.push(m[1].trim())
+    } else if ((m = line.match(/^ {4}- (.+?)(?::\s*\[(.*)\])?$/)) && list) {
+      list.push(m[1].trim())
+      if (m[2] !== undefined && list === entry.files) entry.fileSkills[m[1].trim()] = m[2].split(',').map((s) => s.trim()).filter(Boolean)
+    }
     else throw new Error(`${where}: unreadable line « ${raw.trim()} »`)
   })
   for (const e of entries) for (const key of ['id', 'repo', 'read_at']) if (!e[key]) throw new Error(`skills/upstream.yaml: an entry without ${key}`)
@@ -150,13 +154,15 @@ export function parseSources(text) {
 }
 
 /**
- * What cites one changed upstream file: the entry's skills whose `files` glob holds it, and the sources.md rows
- * that name it. `sources` maps a skill to its rows.
+ * What cites one changed upstream file: our skills fed by the `files` globs that hold it (those the globs name, else
+ * all the entry's skills), and the sources.md rows that name it. `sources` maps a skill to its rows.
  */
 export function citing(entry, path, sources) {
   const rows = Object.entries(sources).flatMap(([skill, list]) =>
     list.filter((r) => r.upstream === entry.id && r.file && matchesAny(path, [r.file])).map((r) => ({ skill, ...r })),
   )
-  const skills = matchesAny(path, entry.files) ? entry.skills : []
+  const globs = entry.files.filter((g) => matchesAny(path, [g]))
+  const named = globs.filter((g) => entry.fileSkills?.[g]).flatMap((g) => entry.fileSkills[g])
+  const skills = !globs.length ? [] : named.length ? [...new Set(named)] : entry.skills
   return { skills, rows }
 }

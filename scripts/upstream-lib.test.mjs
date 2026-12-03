@@ -13,7 +13,7 @@ const YAML = `# a comment
   read_at: aaaa   # pinned
   read_on: 2026-11-01
   files:
-    - skills/a/**   # a
+    - skills/a/**: [alpha]   # a
     - docs/*.md
   skills:
     - alpha
@@ -32,7 +32,7 @@ const YAML = `# a comment
 describe('skills/upstream.yaml', () => {
   it('reads entries, lists and empty lists, without comments', () => {
     const [one, two] = parseUpstream(YAML)
-    expect(one).toEqual({ id: 'one', repo: 'https://example.com/one', licence: 'MIT', read_at: 'aaaa', read_on: '2026-11-01', files: ['skills/a/**', 'docs/*.md'], rules: [], skills: ['alpha'] })
+    expect(one).toEqual({ id: 'one', repo: 'https://example.com/one', licence: 'MIT', read_at: 'aaaa', read_on: '2026-11-01', files: ['skills/a/**', 'docs/*.md'], rules: [], skills: ['alpha'], fileSkills: { 'skills/a/**': ['alpha'] } })
     expect(two.rules).toEqual(['rules.json'])
     expect(two.skills).toEqual([])
   })
@@ -60,6 +60,7 @@ describe('skills/upstream.yaml', () => {
       expect(e.repo, e.id).toMatch(/^https:\/\//)
       expect(e.files.length, e.id).toBeGreaterThan(0)
       for (const r of e.rules) expect(e.files.some((g) => globToRegExp(g).test(r)), `${e.id}: ${r} among its files`).toBe(true)
+      for (const s of Object.values(e.fileSkills).flat()) expect(e.skills, `${e.id}: ${s} among its skills`).toContain(s)
     }
   })
 })
@@ -123,5 +124,8 @@ Some text.
     expect(hit.rows.map((r) => `${r.skill}: ${r.ours}`)).toEqual(['research: Primary sources only'])
     expect(citing(entry, 'skills/engineering/tdd/SKILL.md', sources)).toEqual({ skills: [], rows: [] })
     expect(citing({ ...entry, id: 'other' }, 'skills/engineering/research/SKILL.md', sources).rows).toEqual([])
+    const fed = { ...entry, files: ['a/**', 'b/**'], skills: ['research', 'debug'], fileSkills: { 'b/**': ['debug'] } }
+    expect(citing(fed, 'b/x.md', {}).skills).toEqual(['debug'])
+    expect(citing(fed, 'a/x.md', {}).skills).toEqual(['research', 'debug'])
   })
 })
