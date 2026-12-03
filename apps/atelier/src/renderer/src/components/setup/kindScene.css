@@ -24,7 +24,6 @@
 /* The launch: the chosen card's double grows to fill the scene (kindScene.tsx animates it); the rest steps back. */
 .kind-scene[data-launch] .kind-slot:not([data-chosen]), .kind-scene[data-launch] .kind-top { opacity: 0; transform: scale(0.97); transition: opacity 0.18s, transform 0.3s; }
 .kind-scene[data-launch] .kind-slot[data-chosen] { opacity: 0; transition: opacity 0.1s 0.06s; }
-.kind-scene[data-launch] .scene-halo { opacity: 0; transition: opacity 0.2s; }
 
 /* ── The pictures (kindArt.tsx) ───────────────────────────────────────── */
 

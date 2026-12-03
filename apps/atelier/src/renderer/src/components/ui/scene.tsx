@@ -84,10 +84,11 @@ export function SceneTrail({ steps, at, label, className }: { steps: TrailDot[];
 
 /**
  * A page lit as a stage, the ground every « scène » page stands on (Theo, 2026-11-18, on adding a project: « j'aime bien
- * le fond en canvas avec les points et l'anim de fond au passage de la souris »): a grid of faint dots lit from the top, a
- * wide pale light that follows the pointer, and the eyes of the mascot in it (`scene-mascot`) looking at the pointer.
+ * le fond en canvas avec les points et l'anim de fond au passage de la souris »): a grid of faint dots lit from the top and
+ * the eyes of the mascot in it (`scene-mascot`) looking at the pointer.
  * `entrance`: the ground fades in, the mascot appears and turns to you, the `scene-rise` blocks come one after the
- * other (their `--i`). Nothing runs at rest — the light moves only with the pointer —, nothing moves under reduced motion.
+ * other (their `--i`). Nothing runs at rest — only the eyes follow the pointer (the light that did was removed, 2026-12-03: « trop
+ * chiant ») —, nothing moves under reduced motion.
  */
 export function Scene({ entrance = false, className, children, ref, onPointerMove, onPointerLeave, ...rest }: React.ComponentProps<'div'> & { entrance?: boolean }): React.JSX.Element {
   const box = useRef<HTMLDivElement | null>(null)
@@ -101,10 +102,6 @@ export function Scene({ entrance = false, className, children, ref, onPointerMov
     const { clientX, clientY } = e
     cancelAnimationFrame(frame.current)
     frame.current = requestAnimationFrame(() => {
-      const r = el.getBoundingClientRect()
-      el.style.setProperty('--hx', `${Math.round(clientX - r.left)}px`)
-      el.style.setProperty('--hy', `${Math.round(clientY - r.top)}px`)
-      el.style.setProperty('--halo', '1')
       // The eyes, from the mascot's centre towards the pointer, a pixel and a half at most in their box of 24.
       const m = el.querySelector('.scene-mascot')?.getBoundingClientRect()
       if (!m) return
@@ -128,14 +125,9 @@ export function Scene({ entrance = false, className, children, ref, onPointerMov
       className={cn('scene', className)}
       data-entrance={(entrance && !stillMotion()) || undefined}
       onPointerMove={follow}
-      onPointerLeave={(e) => {
-        onPointerLeave?.(e)
-        box.current?.style.setProperty('--halo', '0')
-      }}
+      onPointerLeave={onPointerLeave}
     >
-      <span className="scene-ground" aria-hidden>
-        <span className="scene-halo" />
-      </span>
+      <span className="scene-ground" aria-hidden />
       {children}
     </div>
   )
