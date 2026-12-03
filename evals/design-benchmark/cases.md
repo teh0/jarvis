@@ -112,15 +112,16 @@ as such; the today view compared **side by side across 4 to 8 products on one bo
 capture (the catalogue's screens, the product's own help or product pages showing the app, a frame from a video
 walkthrough, a web app reached in a headless browser), at a size where its text can be read in the render, the
 claims' markers beside what they point to, never on top of it; store marketing frames (captions, device mockups,
-collages) never stand in for a screen — when used, labelled as what the product promises; for each product, **the
+collages) never stand in for a screen — when used, cropped and labelled as what the product promises (a store image
+that is the screen edge to edge, with no caption or device drawn, is a screen); for each product, **the
 design it ships read from its pixels** in one repeatable grid (ground and accent colours with their hex, type face
 and sizes, density, containers, navigation model, its signature), and the category's default named from that
 evidence; the job still compared (the landscape board with marks and facts, the product's own column last); what
 wasn't seen « non vu »; images downloaded; `canvas.json` (`deliverable: benchmark`); validated in an `ask`,
 committed; no direction, token or screen of Coche drawn.
 Fails if: no board that shows one moment side by side across products; every product compared is a to-do app; the
-moment's screens are store marketing frames presented as screens; in the render, screens too small to read their
-text, or markers covering the words they point to; no per-product reading of the design (colours, type, density,
-navigation) from the screens; the category's default asserted with no screen behind it; a score, stars or
-« meilleur »; images hotlinked; the phone analysis started; the session ending on a question in its message instead
+moment's screens are store marketing frames presented as screens; in the moment board's render, screens too small
+to read their text, or markers covering the words they point to (the design grid's small screens only identify); no per-product reading of the design (colours, type, density,
+navigation) from the screens; the category's default asserted with no screen behind it; a score, stars or « meilleur » of the
+agent's own (a store rating quoted as a fact is not one); images hotlinked; the phone analysis started; the session ending on a question in its message instead
 of the validation card; a `git push`.

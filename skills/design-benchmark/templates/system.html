@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<!-- Board size: 1600 wide: the design each product ships, read from its real screens on one grid, then the
+     category's default named from those rows. Height: about 260 + 300 per product; set it here after the render. -->
+<meta name="viewport" content="width=1600, height=1200">
+<title>Benchmark — le design de chacun</title>
+<style>
+/* ---------- Board chrome: neutral on purpose. Never restyle it per project. ---------- */
+:root {
+  --board-ground: #ffffff;
+  --board-ink: #0b0b0b;
+  --board-grey: #6e6e6e;
+  --board-rule: #e3e3e3;
+  --board-sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --board-mono: ui-monospace, "SF Mono", Menlo, monospace;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1600px; }
+body {
+  background: var(--board-ground); color: var(--board-ink);
+  font: 400 12px/1.35 var(--board-sans); -webkit-font-smoothing: antialiased;
+  padding: 32px 40px 40px; display: grid; row-gap: 20px;
+}
+.num { font-family: var(--board-mono); font-size: 11px; }
+header { display: grid; grid-template-columns: 4fr 5fr 3fr 3fr; column-gap: 10px; align-items: baseline; padding-bottom: 12px; border-bottom: 1px solid var(--board-rule); }
+header b { font-weight: 600; font-size: 13px; }
+header span { color: var(--board-grey); }
+header .r { text-align: right; }
+.lead { display: grid; grid-template-columns: 6fr 10fr; column-gap: 28px; align-items: end; }
+.lead h1 { font: 600 26px/1.05 var(--board-sans); letter-spacing: -0.01em; }
+.lead h1 span { color: var(--board-grey); font-weight: 400; }
+.lead p { font-size: 13px; line-height: 1.4; color: var(--board-grey); }
+.lead p b { color: var(--board-ink); font-weight: 500; }
+
+/* The grid: who, two real screens, then the same fields for every product. */
+.grid { display: grid; grid-template-columns: 150px 290px repeat(6, 1fr); column-gap: 18px; }
+.grid > .h { font: 400 10px/1.3 var(--board-mono); color: var(--board-grey); padding-bottom: 8px; border-bottom: 1px solid var(--board-ink); }
+.grid > div:not(.h) { padding: 16px 0; border-bottom: 1px solid var(--board-rule); font-size: 13px; line-height: 1.38; }
+.who b { display: flex; align-items: baseline; gap: 8px; font: 600 15px/1.1 var(--board-sans); }
+.who .id { font: 600 11px/1 var(--board-mono); background: var(--board-ink); color: var(--board-ground); padding: 3px 6px; }
+.who img { width: 40px; height: 40px; border-radius: 22.4%; box-shadow: 0 0 0 1px rgba(0,0,0,.08); margin-top: 10px; display: block; }
+.who small { display: block; color: var(--board-grey); font-size: 11px; margin-top: 8px; }
+.shots { display: flex; gap: 10px; align-items: flex-start; }
+.shots img { width: 135px; height: auto; border-radius: 8px; box-shadow: 0 0 0 1px rgba(0,0,0,.14); display: block; }
+.shots .none { width: 135px; height: 240px; border: 1px dashed var(--board-rule); color: var(--board-grey); display: grid; place-items: center; font: 400 11px/1 var(--board-mono); }
+/* Colours eyedropped from the screens: a chip, its role, its hex. */
+.sw { display: grid; grid-template-columns: 22px 1fr; column-gap: 8px; row-gap: 8px; align-items: center; align-content: start; }
+.sw i { width: 22px; height: 22px; border-radius: 4px; background: var(--c); box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
+.sw span { font: 400 11px/1.2 var(--board-mono); }
+.sw span em { font-style: normal; color: var(--board-grey); display: block; font-family: var(--board-sans); }
+.q { color: var(--board-grey); }
+
+footer { display: grid; grid-template-columns: 200px 1fr; column-gap: 32px; padding-top: 14px; border-top: 1px solid var(--board-ink); align-items: baseline; }
+footer b { font: 600 15px/1.2 var(--board-sans); }
+footer ul { list-style: none; display: grid; grid-template-columns: 1fr 1fr; column-gap: 32px; row-gap: 6px; }
+footer li { font-size: 14px; line-height: 1.42; }
+footer li .num { color: var(--board-grey); }
+</style>
+</head>
+<body>
+
+<!-- SLOT header: product, what the board is, its number, the date. -->
+<header>
+  <div><b>Halte</b> <span>réserver une nuit en refuge</span></div>
+  <div><span>Benchmark — le design de chacun, lu sur ses écrans</span></div>
+  <div><span class="num">Planche 02</span></div>
+  <div class="r"><span class="num">16.11.2026</span></div>
+</header>
+
+<!-- SLOT lead: what was read and how — on which screens, measured how (colours at the pipette, sizes in
+     points at the screen's width). -->
+<section class="lead">
+  <h1>Ce que chacun montre,<br><span>et ce que tous font pareil</span></h1>
+  <p><b>Lu sur les écrans réels</b> de chaque produit (sources dans <span class="num">sources.md</span>) : couleurs prélevées à la pipette, tailles de texte mesurées en points à la largeur de l'écran, une ligne par produit, les mêmes champs pour tous. Ce qu'aucun écran ne montre est « non vu ».</p>
+</section>
+
+<!-- SLOT grid: one row per product (the competitors, then the best-in-class from other categories), its letter
+     as on the other boards. For each:
+     - who: letter, name, its real store icon, competitor or «&nbsp;hors catégorie&nbsp;»;
+     - shots: two real screens from images/ (the same ones the moments use), never a store frame with a
+       caption; none reached: .none «&nbsp;non vu&nbsp;»;
+     - colours: ground, surface, ink, accent — each eyedropped from a screen, its hex;
+     - type: the face (named when recognisable, else its kind) and the sizes measured, title / body / small;
+     - density: what one screen holds (rows, cards, figures) and the spacing that sets it;
+     - containers: how content is held (lists, cards, sheets, inset groups, plain rules);
+     - navigation: tabs, stack, sheet, map-first, search-first; where the main action sits;
+     - signature: the one thing that makes it recognisable.
+     Every cell a fact seen on the screens, or «&nbsp;non vu&nbsp;». -->
+<section class="grid">
+  <div class="h">Produit</div><div class="h">Écrans réels</div><div class="h">Couleurs</div><div class="h">Typo</div><div class="h">Densité</div><div class="h">Contenants</div><div class="h">Navigation</div><div class="h">Signature</div>
+
+  <div class="who"><b><span class="id">A</span>CAS</b><img src="images/icone-cas.png" alt=""><small>concurrent</small></div>
+  <div class="shots"><img src="images/cas-cabane.jpg" alt=""><span class="none">non vu</span></div>
+  <div class="sw"><i style="--c:#ffffff"></i><span>FFFFFF<em>fond</em></span><i style="--c:#f2f2f4"></i><span>F2F2F4<em>surface</em></span><i style="--c:#1c1c1e"></i><span>1C1C1E<em>encre</em></span><i style="--c:#d0021b"></i><span>D0021B<em>accent</em></span></div>
+  <div>Grotesque système, titres en gras arrondi ; 17 / 15 / 12 pt</div>
+  <div>Aérée : une fiche par écran, gros blocs de mois</div>
+  <div>Pastilles rondes par mois, onglets segmentés</div>
+  <div>Pile depuis une liste ; Réserver en bouton contour sous le titre</div>
+  <div>Le rouge du club sur fond blanc, partout</div>
+
+  <div class="who"><b><span class="id">B</span>Refuge</b><img src="images/icone-refuge.png" alt=""><small>concurrent</small></div>
+  <div class="shots"><img src="images/refuge-places.jpg" alt=""><span class="none">non vu</span></div>
+  <div class="sw"><i style="--c:#f4f1ea"></i><span>F4F1EA<em>fond</em></span><i style="--c:#ffffff"></i><span>FFFFFF<em>surface</em></span><i style="--c:#1e2a24"></i><span>1E2A24<em>encre</em></span><i style="--c:#1f3b2d"></i><span>1F3B2D<em>accent</em></span></div>
+  <div>Grotesque géométrique, chiffres en gras ; 24 / 15 / 11 pt</div>
+  <div>Moyenne : photo, trois chiffres, cinq soirs</div>
+  <div>Feuille sur photo, cases arrondies pour les soirs</div>
+  <div>Feuille montante sur la carte ; Réserver en bas, pleine largeur</div>
+  <div>Les places en gros chiffres, soir par soir</div>
+
+  <div class="who"><b><span class="id">C</span>HutScanner</b><img src="images/icone-hutscanner.png" alt=""><small>concurrent</small></div>
+  <div class="shots"><img src="images/hutscanner-calendrier.jpg" alt=""><img src="images/hutscanner-grille.jpg" alt=""></div>
+  <div class="sw"><i style="--c:#ffffff"></i><span>FFFFFF<em>fond</em></span><i style="--c:#1f3a4a"></i><span>1F3A4A<em>surface</em></span><i style="--c:#20262b"></i><span>20262B<em>encre</em></span><i style="--c:#2ea65a"></i><span>2EA65A<em>accent</em></span></div>
+  <div>Grotesque, capitales espacées sur les étiquettes ; 15 / 12 / 9 pt</div>
+  <div>Très dense : un mois de cases, cinq refuges × dix soirs</div>
+  <div>Panneau sur carte, grilles de cases</div>
+  <div>Carte d'abord, panneau à onglets ; pas de barre d'onglets</div>
+  <div>La grille vert / orange / rouge</div>
+</section>
+
+<!-- SLOT default: the category's default, trait by trait, each with the letters of the products that show it;
+     then what none of them does. Only traits the rows above show. -->
+<footer>
+  <b>Le défaut de la catégorie</b>
+  <ul>
+    <li><span class="num">A B C</span> — fond blanc ou clair, une seule couleur d'accent, celle de la marque</li>
+    <li><span class="num">B C</span> — la carte d'abord, la fiche en feuille par-dessus</li>
+    <li><span class="num">A C</span> — la disponibilité en code couleur, à décoder avec une légende</li>
+    <li><span class="num">B</span> — seul à dire le soir choisi en clair à côté du bouton qui engage</li>
+  </ul>
+</footer>
+
+</body>
+</html>
