@@ -1,0 +1,107 @@
+# The outside repositories our skills are derived from. Not read by agents at run time.
+# One entry per repository:
+#   id        the name a skill's upstream.md cites in its « Upstream » column
+#   repo      https URL
+#   licence   SPDX id; the licence file sits beside each skill in `skills`
+#   read_at   the full commit SHA we read; read_on the day we read it
+#   files     paths in that repository we read (globs: * within a folder, ** across folders); `- path: [skill]`
+#             names our skills that path feeds
+#   rules     JSON rule files among `files` (an array of objects with an `id`), diffed rule by rule
+#   skills    our skills derived from it
+# `node scripts/upstream.mjs` lists what changed upstream since `read_at`; `--bump <id>` moves `read_at` to the
+# repository's HEAD, only once what changed was adopted or set aside.
+
+- id: superpowers
+  repo: https://github.com/obra/superpowers
+  licence: MIT
+  read_at: 22f0b463e7a5e579904dd6211a520321035526f7
+  read_on: 2026-12-03
+  note: base unknown, pinned 2026-12-03
+  files:
+    # Which upstream skill each of ours comes from is in our headers; a whole folder (**) is a guess at what was read.
+    - skills/test-driven-development/**: [tdd]
+    - skills/executing-plans/SKILL.md: [implement]
+    - skills/subagent-driven-development/**: [implement, mission]
+    - skills/brainstorming/SKILL.md: [grilling]   # its written gate; which file is a guess from docs/decisions/009
+  skills:
+    - implement
+    - mission
+    - tdd
+    - grilling   # credited in its text, no licence file beside it
+
+- id: mattpocock-skills
+  repo: https://github.com/mattpocock/skills
+  licence: MIT
+  read_at: fe3b143d813e0d9f0b22531e4e4c5f239745d643
+  read_on: 2026-12-03
+  note: base unknown, pinned 2026-12-03
+  files:
+    # Which upstream skill each of ours comes from is in our headers; a whole folder (**) is a guess at what was read.
+    - skills/engineering/codebase-design/**: [codebase-design]
+    - skills/engineering/diagnosing-bugs/**: [debug]
+    - skills/engineering/domain-modeling/**: [domain-modeling]
+    - skills/engineering/research/SKILL.md: [research]
+    - skills/in-progress/chief-of-staff/SKILL.md: [mission]
+    - skills/productivity/grilling/SKILL.md: [grilling]
+  skills:
+    - codebase-design
+    - debug
+    - domain-modeling
+    - mission
+    - research
+    - grilling   # credited in its text, no licence file beside it
+
+- id: impeccable
+  repo: https://github.com/pbakaus/impeccable
+  licence: Apache-2.0
+  read_at: 2ef15b93bb156ff34dfc83380953b9688b07d2c7
+  read_on: 2026-12-01
+  files:
+    - skill/SKILL.src.md
+    - skill/reference/*.md   # ios.md, android.md, adapt.native.md, audit.native.md come from platform-design-skills
+    - skill/agents/*.md
+    - crates/live/assets/antipatterns.json
+  rules:
+    - crates/live/assets/antipatterns.json
+  skills: []
+
+- id: taste-skill
+  repo: https://github.com/Leonxlnx/taste-skill
+  licence: MIT
+  read_at: 952435f63acece7d2fcb4b4d3c1786c1c43603e0
+  read_on: 2026-11-27
+  files:
+    - skills/taste-skill/SKILL.md
+    - skills/taste-skill/references/*.md
+  skills: []
+
+- id: ui-skills
+  repo: https://github.com/ibelick/ui-skills
+  licence: MIT
+  read_at: 995847c9bde008ff461859f81c9308b3e7524a9c
+  read_on: 2026-11-30
+  files:
+    - src/data/playbook.ts   # the site and registry; the skills themselves are in ibelick-skills
+  skills: []
+
+- id: ibelick-skills
+  repo: https://github.com/ibelick/skills
+  licence: MIT
+  read_at: d6b14c379c5b5450d2a2584e27ee722a799d30fb
+  read_on: 2026-11-30
+  files:
+    - skills/baseline-ui/SKILL.md
+    - skills/improve-ui/**
+    - skills/create-design-md/SKILL.md
+  skills: []
+
+- id: platform-design-skills
+  repo: https://github.com/ehmo/platform-design-skills
+  licence: MIT
+  read_at: 38dad6e1e3c7f0c430a87903b3237f52922e0f4c
+  read_on: 2026-12-03
+  note: not read yet, pinned 2026-12-03
+  files:
+    - skills/ios/**
+    - skills/android/**   # ipados, macos, tvos, visionos, watchos and web sit beside them, not taken
+  skills: []

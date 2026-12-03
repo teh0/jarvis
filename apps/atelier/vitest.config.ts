@@ -1,5 +1,5 @@
 import { resolve } from 'node:path'
-import { defineConfig } from 'vitest/config'
+import { configDefaults, defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 
 // The renderer's aliases, so a component test imports like the app does.
@@ -13,5 +13,6 @@ export default defineConfig({
     ],
   },
   // A stylesheet read as text keeps its text (`cn` reads the named sizes from the theme); Vitest empties CSS otherwise.
-  test: { css: { include: [/\.css\?raw$/] } },
+  // The repository's own scripts (`scripts/`) have no package of their own: their tests run here.
+  test: { include: [...configDefaults.include, '../../scripts/**/*.test.mjs'], css: { include: [/\.css\?raw$/] } },
 })

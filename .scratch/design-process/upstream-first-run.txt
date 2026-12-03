@@ -1,0 +1,57 @@
+Upstream check, 2026-12-03 (cache: /var/folders/nj/hw8xdfwn4876b3f_59m0d61m0000gn/T/jarvis-upstream)
+
+## superpowers — https://github.com/obra/superpowers
+read_at 22f0b46 (2026-12-03)  ->  HEAD 22f0b46  [base unknown, pinned 2026-12-03]
+Up to date.
+
+## mattpocock-skills — https://github.com/mattpocock/skills
+read_at fe3b143 (2026-12-03)  ->  HEAD fe3b143  [base unknown, pinned 2026-12-03]
+Up to date.
+
+## impeccable — https://github.com/pbakaus/impeccable
+read_at 2ef15b9 (2026-12-01)  ->  HEAD 85c3eeb
+267 new commit(s), 9 touching the files read.
+changed (12):
+  skill/SKILL.src.md
+  skill/reference/craft-floor.md
+  skill/reference/critique.md
+  skill/reference/doctor.md
+  skill/reference/init.md
+  skill/reference/live.md
+  skill/reference/new-work-world.md
+  skill/reference/new-work.md
+  skill/reference/operate.md
+  skill/reference/polish.md
+  skill/reference/routing.md
+  skill/reference/shape.md
+cited by:
+  skill/SKILL.src.md: no skill derived yet
+  skill/reference/craft-floor.md: no skill derived yet
+  skill/reference/critique.md: no skill derived yet
+  skill/reference/doctor.md: no skill derived yet
+  skill/reference/init.md: no skill derived yet
+  skill/reference/live.md: no skill derived yet
+  skill/reference/new-work-world.md: no skill derived yet
+  skill/reference/new-work.md: no skill derived yet
+  skill/reference/operate.md: no skill derived yet
+  skill/reference/polish.md: no skill derived yet
+  skill/reference/routing.md: no skill derived yet
+  skill/reference/shape.md: no skill derived yet
+
+## taste-skill — https://github.com/Leonxlnx/taste-skill
+read_at 952435f (2026-11-27)  ->  HEAD 952435f
+Up to date.
+
+## ui-skills — https://github.com/ibelick/ui-skills
+read_at 995847c (2026-11-30)  ->  HEAD 8ed9064
+2 new commit(s), 0 touching the files read.
+No file read has changed.
+
+## ibelick-skills — https://github.com/ibelick/skills
+read_at d6b14c3 (2026-11-30)  ->  HEAD d6b14c3
+Up to date.
+
+## platform-design-skills — https://github.com/ehmo/platform-design-skills
+read_at 38dad6e (2026-12-03)  ->  HEAD 38dad6e  [not read yet, pinned 2026-12-03]
+Up to date.
+
