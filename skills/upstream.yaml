@@ -58,12 +58,17 @@
   read_on: 2026-12-01
   files:
     - skill/SKILL.src.md
-    - skill/reference/*.md   # ios.md, android.md, adapt.native.md, audit.native.md come from platform-design-skills
+    - skill/reference/ios.md: [ui]   # ios.md and android.md are distilled from platform-design-skills
+    - skill/reference/android.md: [ui]
+    - skill/reference/adapt.native.md: [ui]
+    - skill/reference/audit.native.md: [ui]
+    - skill/reference/*.md
     - skill/agents/*.md
     - crates/live/assets/antipatterns.json
   rules:
     - crates/live/assets/antipatterns.json
-  skills: []
+  skills:
+    - ui   # its native guides and audit-native.md (skills/ui/upstream.md)
 
 - id: taste-skill
   repo: https://github.com/Leonxlnx/taste-skill
@@ -100,8 +105,8 @@
   licence: MIT
   read_at: 38dad6e1e3c7f0c430a87903b3237f52922e0f4c
   read_on: 2026-12-03
-  note: not read yet, pinned 2026-12-03
   files:
-    - skills/ios/**
-    - skills/android/**   # ipados, macos, tvos, visionos, watchos and web sit beside them, not taken
-  skills: []
+    - skills/ios/**: [ui]
+    - skills/android/**: [ui]   # ipados, macos, tvos, visionos, watchos and web sit beside them, not taken
+  skills:
+    - ui
