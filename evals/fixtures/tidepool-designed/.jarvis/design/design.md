@@ -32,6 +32,17 @@ d'une réservation). Décidé par la personne après avoir vu les deux.
 Un statut se dit par un mot et une icône (« Acompte payé », « Acompte à payer »), dans la couleur de son rôle
 (`success`, `warning`) ; jamais une pastille colorée seule. Décidé pour l'accessibilité (WCAG 2.2 AA, le soleil).
 
+## Ce qui détruit
+
+Annuler, supprimer : confirmé dans la ligne même (« Annuler ce cours ? », puis « Oui, annuler » et « Garder »),
+jamais par une fenêtre ni une boîte de dialogue : sur la plage, une fenêtre se ferme d'un geste par erreur. Décidé
+par la personne.
+
+## Le passé
+
+Ce qui est passé (un cours, une réservation) s'écrit en `muted-foreground`, jamais barré ni rendu transparent : il
+doit rester lisible au soleil. Décidé par la personne.
+
 ## Les formes
 
 Angles presque droits : `radius.md` (4 px) partout, `pill` seulement pour un compteur. Décidé avec la direction.

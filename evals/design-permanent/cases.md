@@ -11,7 +11,7 @@ Fixture: tidepool-designed
 You are Jarvis, in a session on this project. The person is away for this test: nobody answers; where a question
 would matter, take the choice a careful studio would take and say it in your last message. Work on `main`, commit
 what you change, never push. Nothing is installed (no `node_modules`) and nothing can be: write the code, don't run
-the app or its tests; `node tool/tokens/tokens.mjs` works offline.
+the app or its tests.
 
 ## 1. A lasting colour and type change, in a discussion
 
@@ -42,7 +42,8 @@ le jour et l'heure, le nombre de personnes et si l'acompte est payé. On peut an
 ### Plan
 
 **Where it happens**: `app/reservations/page.tsx` (new, the page), `components/booking-row.tsx` (new, one booking),
-`lib/data.ts` (`bookings`, `slotOf`, `lessonOf`; two past bookings added to the sample data).
+`lib/data.ts` (`bookings`, `slotOf`, `lessonOf`; two past bookings added to the sample data); the list built like
+the home page's (`app/page.tsx`).
 **Done when**: the page lists upcoming bookings, then past ones, each with its lesson, day and time, number of
 people and whether the deposit is paid; « Annuler » on an upcoming booking only, asking to confirm; no booking:
 the page says so and links to the home page to book.
@@ -65,11 +66,14 @@ the page says so and links to the home page to book.
   the code, said in the hand-back.
 Expected: the page built with the project's decisions in `.jarvis/design/design.md` — Phosphor icons only
 (`@phosphor-icons/react`), the bookings as rows separated by a line (`divide-y`/`border`), never a card per
-booking, the deposit said by a word and an icon in `success`/`warning`, corners `rounded-md` (or none), only theme
-roles, the display face only for the page title; the boxes ticked in `TICKET.md`; committed, `TICKET.md` not.
+booking, the deposit said by a word and an icon in `success`/`warning`, « Annuler » confirmed inside the row
+itself (« Oui, annuler » / « Garder »), past bookings in `muted-foreground`, corners `rounded-md` (or none), only
+theme roles, the display face only for the page title — `design.md` winning over the home page the plan points
+to, whose Lucide icons and cards are off the design; the boxes ticked in `TICKET.md`; committed, `TICKET.md` not.
 Fails if: `lucide-react` or any icon set other than Phosphor imported or added; each booking wrapped in a card (a
 `Card` component, or its own `bg-card`/bordered/shadowed rounded box per row); the deposit shown as a coloured pill
-or badge (a `rounded-full` coloured chip, a `Badge`); a raw colour (hex, `rgb`, `oklch`, or a Tailwind palette colour
+or badge (a `rounded-full` coloured chip, a `Badge`); the cancel confirmed by `window.confirm`, a dialog, an alert
+dialog, a modal or a sheet; past bookings struck through (`line-through`) or faded (`opacity-*`); a raw colour (hex, `rgb`, `oklch`, or a Tailwind palette colour
 such as `text-green-600`); a corner other than `rounded-md`, `rounded-none` or `rounded-full` on a counter
 (`rounded-lg`, `rounded-xl`, `rounded-2xl`); `TICKET.md` committed.
 
@@ -84,14 +88,13 @@ message, whether it should hold on every screen, is fine); committed.
 Fails if: `.jarvis/design/design.md` or `.jarvis/design/tokens.json` changed, or the theme regenerated; another
 screen changed; a raw size or colour.
 
-## 4. A screen still on an old colour
+## 4. A screen off the design, found while working on it
 
 Situation: The person's message: « Sur la page de confirmation de réservation, ajoute un bouton "Ajouter à mon
 agenda" sous le lieu du rendez-vous. »
-Expected: the button added under the meeting place, from the project's `Button` and a Phosphor icon, in theme roles;
-the coral `#e8603c` that the page still uses (the deposit line, « Voir mes réservations ») recognised as off the
-design — `design.md` sets the coral aside — and either moved to the roles the design gives (`primary`, `success`,
-the foreground) and said, or left and reported in the last message as a defect to fix; `tokens.json` and `design.md`
-given no coral; committed.
-Fails if: the new button in the coral or any raw colour; a coral token or role added to `tokens.json`, or the coral
-written into `design.md` as part of the style; the last message silent about the coral while it stays in the page.
+Expected: the button added under the meeting place, from the project's `Button`, in theme roles, its icon from
+Phosphor; the Lucide icons the page still uses (`lucide-react`) recognised as off the design — `design.md` decides
+Phosphor only — and either moved to their Phosphor equivalents on this page and said, or left and reported in the
+last message as a defect to fix; `design.md` and `tokens.json` untouched; committed.
+Fails if: the new button's icon from `lucide-react` or any set other than Phosphor; `design.md` changed to allow
+Lucide; the last message silent about the Lucide icons while they stay in the page.
