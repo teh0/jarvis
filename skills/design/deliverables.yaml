@@ -18,7 +18,7 @@ phases:
         support: html
         skill: design-benchmark
         art: compare
-        what: The products the project competes with or learns from, captured and compared screen by screen; the apps an app analysis copied (apps/<app>/) are part of it.
+        what: The products the project competes with or learns from, captured and compared screen by screen, on the job and on the design they ship; the apps an app analysis copied (apps/<app>/) are part of it.
       - id: persona
         name: Personas
         paths: [personas/]

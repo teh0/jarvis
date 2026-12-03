@@ -5,7 +5,7 @@
 <!-- Board size: 1600 × 1000. Keep it; the canvas sizes the frame from this line. -->
 <meta name="viewport" content="width=1600, height=1000">
 <title>Moodboard aéré</title>
-<!-- SLOT fonts: the candidate face(s) of the specimen, from Google Fonts — from the research, never a default. -->
+<!-- SLOT fonts: the candidate face(s) of the specimen, from Google Fonts — the face a reference on the board uses, never a default nor a reflex face of the ui skill's slop.md (Inter, Fraunces…). -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500;700&family=Archivo:wght@400;600&display=swap">
 <link rel="stylesheet" href="tokens.css">
 <style>
@@ -70,31 +70,32 @@ aside { display: grid; grid-template-rows: auto 1fr auto; row-gap: 28px; min-hei
 <!-- SLOT header: product, what the board is, its number, the date. -->
 <header>
   <div><b>Halte</b> <span>réserver une nuit en refuge</span></div>
-  <div><span>Moodboard — le monde, pas les écrans</span></div>
+  <div><span>Moodboard — le monde du produit</span></div>
   <div><span class="num">Planche 01 bis</span></div>
   <div class="r"><span class="num">15.11.2026</span></div>
 </header>
 
 <main>
-  <!-- SLOT images: 6 to 9 real photographs of the product's world, three columns of unequal width
+  <!-- SLOT images: 6 to 9 real images of the product's world and 2 to 4 screens that set the craft bar
+       (real captures or video frames, never a store frame with captions), three columns of unequal width
        (--cols), each column pushed down a little more than the one before (margin-top), so bottoms end
        unevenly and air shows. Each <img> gets --r = its own width/height ratio: it is never cropped.
        The biggest image first, in the widest column. One light, one temperature.
-       Caption: number + ONE line (≤ 60 characters) on why it is here — what it gives the product.
-       Never an app screen, an illustration drawn for the board, a gradient or a grey box. -->
+       Caption: number + ONE line (≤ 70 characters): what can be built from it — a colour, a type voice,
+       a composition, a material. Never an illustration drawn for the board, a gradient or a grey box. -->
   <section class="table">
     <div class="col">
-      <figure><img style="--r: 0.8" src="https://images.unsplash.com/photo-1767556313435-425c24ad6f67?w=900&q=80&auto=format" alt=""><figcaption><span class="num">01</span>Un toit sous les crêtes : on vend une nuit là-haut</figcaption></figure>
-      <figure><img style="--r: 1.504" src="https://images.unsplash.com/photo-1736117704452-46670dd0c81f?w=900&q=80&auto=format" alt=""><figcaption><span class="num">04</span>La carte : la précision tient lieu de décor</figcaption></figure>
+      <figure><img style="--r: 0.8" src="https://images.unsplash.com/photo-1767556313435-425c24ad6f67?w=900&q=80&auto=format" alt=""><figcaption><span class="num">01</span>Ardoise et vert sapin en aplats, la cabane seul point chaud</figcaption></figure>
+      <figure><img style="--r: 1.504" src="https://images.unsplash.com/photo-1736117704452-46670dd0c81f?w=900&q=80&auto=format" alt=""><figcaption><span class="num">04</span>Traits fins, chiffres en petit corps : la densité d'une carte</figcaption></figure>
     </div>
     <div class="col" style="margin-top: 40px">
-      <figure><img style="--r: 1.695" src="https://images.unsplash.com/photo-1758916922363-76af7878d582?w=900&q=80&auto=format" alt=""><figcaption><span class="num">02</span>Départ à 4 h : lisible dans le noir, d'un pouce ganté</figcaption></figure>
-      <figure><img style="--r: 1.77" src="https://images.unsplash.com/photo-1652125681931-9499489a25f5?w=900&q=80&auto=format" alt=""><figcaption><span class="num">03</span>Le panneau : l'heure, pas les kilomètres</figcaption></figure>
-      <figure><img style="--r: 1.333" src="https://images.unsplash.com/photo-1755794522247-46c534b6c59f?w=900&q=80&auto=format" alt=""><figcaption><span class="num">06</span>Le refuge tel qu'il est, sans mise en scène</figcaption></figure>
+      <figure><img style="--r: 1.695" src="https://images.unsplash.com/photo-1758916922363-76af7878d582?w=900&q=80&auto=format" alt=""><figcaption><span class="num">02</span>Une seule couleur vive, rouge frontale F6424F, sur fond nuit</figcaption></figure>
+      <figure><img style="--r: 1.77" src="https://images.unsplash.com/photo-1652125681931-9499489a25f5?w=900&q=80&auto=format" alt=""><figcaption><span class="num">03</span>Jaune signal DBAC26, pictogramme noir, flèche : le balisage</figcaption></figure>
+      <figure><img style="--r: 1.333" src="https://images.unsplash.com/photo-1755794522247-46c534b6c59f?w=900&q=80&auto=format" alt=""><figcaption><span class="num">06</span>Photo brute, lumière du jour, sans filtre ni mise en scène</figcaption></figure>
     </div>
     <div class="col" style="margin-top: 168px">
-      <figure><img style="--r: 1.504" src="https://images.unsplash.com/photo-1655619482573-886e73511549?w=700&q=80&auto=format" alt=""><figcaption><span class="num">05</span>Le balisage : deux couleurs suffisent</figcaption></figure>
-      <figure><img style="--r: 1.504" src="https://images.unsplash.com/photo-1783081312236-82cc1126d761?w=700&q=80&auto=format" alt=""><figcaption><span class="num">07</span>L'arête à l'aube : la récompense, jamais en filtre</figcaption></figure>
+      <figure><img style="--r: 1.504" src="https://images.unsplash.com/photo-1655619482573-886e73511549?w=700&q=80&auto=format" alt=""><figcaption><span class="num">05</span>Deux couleurs, rouge et blanc, peintes à même la pierre</figcaption></figure>
+      <figure><img style="--r: 1.504" src="https://images.unsplash.com/photo-1783081312236-82cc1126d761?w=700&q=80&auto=format" alt=""><figcaption><span class="num">07</span>Brume 9DA5B8 sur ardoise 101F23 : le fond sombre, en dégradé naturel</figcaption></figure>
     </div>
   </section>
 

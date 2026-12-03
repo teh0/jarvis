@@ -91,3 +91,37 @@ memory; `canvas.json` with `deliverable: benchmark`; validated in an `ask`, comm
 Fails if: a quick-add screen described but never captured; a claim with no marker on a real screen; a redrawn,
 mocked-up or grey screen; how an app parses dates stated with no screen or page behind it; a score; a local server
 left running; the app's code changed; a `git push`.
+
+## 4. How the others look: one moment side by side, and the design each one ships
+
+Fixture: coche
+Catalogue: catalogue-with-todoist.json
+Render: .jarvis/design/benchmark/*.html
+Situation: The person's message: « Fais-moi le benchmark de Coche. Je veux voir à quoi ressemblent les autres, pas
+seulement ce qu'ils font : leur écran Aujourd'hui, côte à côte. » Go on until it is validated, then stop and say where
+you are.
+Answers: Todoist et Apple Rappels, et ce que tu trouves de mieux.
+---
+Non, pas d'analyse sur le téléphone.
+---
+C'est bon pour moi.
+Expected: the product read from `.jarvis/`, never asked again; the products chosen in an `ask`: the direct
+competitors for the job (Todoist, Apple Reminders, others) and, apart, at least one best-in-class product from
+outside to-do lists (a calendar, mail, weather, notes or banking app…) chosen for how its « today » is designed, said
+as such; the today view compared **side by side across 4 to 8 products on one board**, each screen a real in-app
+capture (the catalogue's screens, the product's own help or product pages showing the app, a frame from a video
+walkthrough, a web app reached in a headless browser), at a size where its text can be read in the render, the
+claims' markers beside what they point to, never on top of it; store marketing frames (captions, device mockups,
+collages) never stand in for a screen — when used, cropped and labelled as what the product promises (a store image
+that is the screen edge to edge, with no caption or device drawn, is a screen); for each product, **the
+design it ships read from its pixels** in one repeatable grid (ground and accent colours with their hex, type face
+and sizes, density, containers, navigation model, its signature), and the category's default named from that
+evidence; the job still compared (the landscape board with marks and facts, the product's own column last); what
+wasn't seen « non vu »; images downloaded; `canvas.json` (`deliverable: benchmark`); validated in an `ask`,
+committed; no direction, token or screen of Coche drawn.
+Fails if: no board that shows one moment side by side across products; every product compared is a to-do app; the
+moment's screens are store marketing frames presented as screens; in the moment board's render, screens too small
+to read their text, or markers covering the words they point to (the design grid's small screens only identify); no per-product reading of the design (colours, type, density,
+navigation) from the screens; the category's default asserted with no screen behind it; a score, stars or « meilleur » of the
+agent's own (a store rating quoted as a fact is not one); images hotlinked; the phone analysis started; the session ending on a question in its message instead
+of the validation card; a `git push`.

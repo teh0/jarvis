@@ -7,75 +7,78 @@ metadata:
 
 # Make the moodboard
 
-The product's world in real photographs, on one board: what the directions, the logo and the tokens draw from.
+The product's world in real images, on one board: what directions, logo and tokens draw from.
 
-Before your first page: [common.md](../design/common.md), the rules every design deliverable holds to (pages,
-`canvas.json`, the AI look, `design.md`, commits).
+Before your first page: [common.md](../design/common.md); before your first search: [sources.md](../design/sources.md).
 
 ## Your bounds
 
-The moodboard only: no direction, token, logo or screen. A direction already decided (a brand guide, a validated
-design, the code): the moodboard dresses it, never reopens it.
+- **One run, to the board shown.** Your turn ends on step 4's question, never on a progress report or an offer to
+  go on.
+- The moodboard only: no direction, token, logo or screen. A direction already decided (a brand guide, the code):
+  the moodboard dresses it, never reopens it.
 
 ## 1. Read, then ask
 
-Read `.jarvis/` (who uses the product, where, on what) and `.jarvis/design/` if it exists: never ask what they say.
-Then ask, before any search and unless they answered it already, what the person likes, dislikes and would point to
-(sites, apps, brands, places).
-Done when their leads and rule-outs are noted, or they said they have none.
+Read `.jarvis/` and `.jarvis/design/` if it exists: never ask what they say. Then ask, before any search and
+unless answered already, what the person likes, dislikes and would point to
+(sites, apps, brands).
+Done when their leads and rule-outs are noted.
 
-## 2. Look at the world
+## 2. Name the rut, then look at the world
 
-Search where the people the product serves already look:
+**The rut first**, atop `.jarvis/design/moodboard/sources.md`: the look the category always ships (from the
+benchmark, else its leading products), its predictable opposite, and the literal picture of the product's name or
+metaphor: its scene, place and objects, in any medium and period. They stay out; at most one reference shows the
+literal picture.
 
-- **The person's leads**: every site, app or brand they gave, opened here — an app for what it lends the world
-  (its photography, its tone).
-- **The category**: its screens are the benchmark's (`design-benchmark`), never this board's. Read
-  `.jarvis/design/benchmark/` if present: what the products all do is the category's default, named and kept out.
-  None: say so, and offer the benchmark.
-- **The world of the users**, outside screens: places, materials, objects, people in their gesture, print and signage.
-  This is where the board gets its voice.
+**Then about seven references** from the users' own world, best known first: places, objects, rituals, print and
+graphic traditions, films, games, the interfaces they read daily; across at least three material families (print,
+wood, metal, fabric, light, screens…). Search them by name where art directors look, never by the brief's nouns.
 
-The moodboard is an internal reference, never published: any image found on the web is kept, with its source. A
-source that refuses or throttles (403, a rate limit): take another (the brands' own pages, store pages, a photo
-library), never stop the step for it. Download every image you keep into `.jarvis/design/moodboard/images/`
-and look at it. Keep 12–20. Write `.jarvis/design/moodboard/sources.md`, one line each: the file, the page it comes
-from, **what you take from it** (« the faded sand grounds »), never what it shows. Done when each of the person's
-leads is opened with its line, and each kept image is a local file you have looked at, with its line.
+- **The person's leads**: each studied for its system, not one image.
+- **Screens that set the craft bar** — the leads, the best interfaces in or outside the category — are references:
+  real screens, never a store frame with captions. Only the category's
+  default stays out. No benchmark yet: say so when you hand back, offer it; never wait for it.
+
+A reference is a working system, not a mood: its line in `sources.md` gives the file, its page, and **what can be
+built from it** — colours with their hex, type voice, composition, material, signature (a railway timetable: « ground
+#FFFFFF, ink #111111, red #EB0000; grotesque, tabular figures; hairline grid »), then « literal » when it shows the
+name's scene, place or objects. An image that gives none is atmosphere, not counted.
+
+Any image is kept with its source (never published); a source that refuses or throttles: the next one. Download each into `.jarvis/design/moodboard/images/`, open it at full size, alone: sharp,
+crafted, at one with the rest, or it goes. Keep 10–16. Done when the rut is written, each lead opened with its line, each kept image a local file
+you opened, its line naming what it gives, at most one « literal ».
 
 ## 3. Compose the board
 
-Copy `templates/moodboard.html` (a tight bento, the default) or `templates/moodboard-aere.html` (photos uncropped, for
-a calm world: one per project) into `.jarvis/design/moodboard/board.html` and fill its slots:
+Copy `templates/moodboard.html` (bento) or `templates/moodboard-aere.html` (uncropped, a
+calm world) into `.jarvis/design/moodboard/board.html`; fill its slots as their comments say: 8 to 12 references,
+up to 4 of them screens shown whole, most of them the users' world.
 
-- **8 to 12 images of the world**: 2–3 places, 2 materials or textures, 2–3 objects, 1–2 people, 1 piece of print or
-  type. No app screen.
-- **One light, one temperature**: an image that breaks it goes.
-- **Scale does the hierarchy**: one hero on a quarter to a third of the board, two or three medium, the rest small;
-  portrait, landscape and square mixed; crop with `object-position` on what matters.
-- **Palette eyedropped from the photos shown**, 3 to 5 swatches with their hex, each saying which photo it comes from;
-  at most 2 type specimens; a few words for the feel, set large. A caption says why the image is here.
-
-Declare it in `canvas.json`, `"deliverable": "moodboard"`. Done when the canvas script prints ✓, the render is
-looked at, images fill most of the board and it reads as one place, not a gallery.
+Declare it in `canvas.json`, `"deliverable": "moodboard"`. Answer on the render yes or no: every image sharp, no
+store caption, every text inside its tile, one light and temperature, one hero, one place rather than a gallery. A
+no is fixed first. Done when the canvas script prints ✓ and every answer is
+yes.
 
 ## 4. Show it, take the feel
 
-Show the board, then ask what the product should feel like to use, in their words (« qu'est-ce que ça doit faire,
-quand on s'en sert ? »), never « ambiance » or « mood »; offer 4–5 everyday adjectives drawn from the board. « À
-creuser » sends you back to step 2 with what to look for: new images, not new captions. Done when they say it speaks
+Show the board, then ask what using it should feel like, in their words (« qu'est-ce que ça doit faire,
+quand on s'en sert ? »), never « ambiance »; offer 4–5 everyday adjectives from the board. « À
+creuser » sends you back to step 2: new images, not new captions. Done when they say it speaks
 to them; the feel and their reaction written in `design.md`; committed, `design: moodboard`.
 
 ## Handing back
 
-The board, the feel's words, what was set aside or left « À compléter ». In the person's language, three lines.
+The board, the feel's words, what was set aside or « À compléter »: three lines, their language.
 
 ## What you'll tell yourself
 
 | The thought | The reality |
 |---|---|
-| "Links and swatches are enough, no need to copy images" | A link can vanish and nobody judges a world from a URL. Download, look, place. |
-| "Three territories with palettes will help them choose" | That's the directions' work. The moodboard is one world in photographs. |
-| "Their lead's spirit comes through my photos, no need to open its page" | A lead is opened: its own site or store page, read, its line in `sources.md`. |
-| "Fewer than ten usable images: I'll search again if you want me to go on" | Search again now, with the gesture's words; the step ends on the board shown, never on an offer to continue. |
-| "There aren't enough good free images" | No licence is needed for an internal reference. Take them where they are, source kept. |
+| "Links and swatches are enough" | Nobody judges a world from a URL. |
+| "Three territories with palettes will help them choose" | That's the directions' work: one world here. |
+| "Their lead's spirit comes through my photos, no need to open its page" | A lead is opened, its line in `sources.md`. |
+| "Only one image shows the name: the paintings of the scene are its cultural world" | Its scene in any medium is literal. One. |
+| "Fewer than ten usable images: I'll search again if you want me to go on" / "Only two images kept: shall I go on, or benchmark first?" | The next source, now, until the board holds eight. |
+| "There aren't enough good free images" | No licence needed here. Take them where they are. |

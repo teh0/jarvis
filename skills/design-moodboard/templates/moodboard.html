@@ -5,8 +5,9 @@
 <!-- Board size: 1600 × 1000. Keep it; the canvas sizes the frame from this line. -->
 <meta name="viewport" content="width=1600, height=1000">
 <title>Moodboard</title>
-<!-- SLOT fonts: the candidate face(s) of the specimen tile, from Google Fonts — picked from the research,
-     never a default. Remove the line if the specimen uses a system face. -->
+<!-- SLOT fonts: the candidate face(s) of the specimen tile, from Google Fonts — picked from the research:
+     the face a reference on the board uses, never a default nor a reflex face of the ui skill's slop.md (Inter,
+     Fraunces…). Remove the line if the specimen uses a system face. -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500;700&family=Archivo:wght@400;600&display=swap">
 <!-- The project's tokens, when they exist. The board's chrome never reads them. -->
 <link rel="stylesheet" href="tokens.css">
@@ -45,6 +46,10 @@ header .r { text-align: right; }
 .bento { display: grid; gap: var(--gap); grid-template-columns: repeat(12, 1fr); grid-template-rows: repeat(8, 1fr); min-height: 0; }
 .bento > * { position: relative; min-height: 0; overflow: hidden; }
 .ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* A screen that sets the craft bar: shown whole on a neutral ground, never cropped to a strip. */
+.ph.screen { background: #e9e9e9; }
+[data-ground="dark"] .ph.screen { background: #1a1a1a; }
+.ph.screen img { object-fit: contain; padding: 10px 0; }
 /* The index: a small number in the corner, nothing else on a photo. */
 .ph .n { position: absolute; left: 8px; top: 7px; font: 500 10px/1 var(--board-mono); color: #fff; text-shadow: 0 0 6px rgba(0,0,0,.55); }
 
@@ -64,9 +69,9 @@ header .r { text-align: right; }
 .words p { font: 700 40px/0.9 var(--spec-display); letter-spacing: -0.01em; }
 .words small { font: 400 11px/1 var(--board-mono); opacity: .7; }
 
-/* Legend: why each image is here, one line each, under the board. */
-footer { display: grid; grid-template-columns: repeat(4, 1fr); column-gap: 10px; row-gap: 4px; padding-top: 10px; border-top: 1px solid var(--board-rule); color: var(--board-grey); }
-footer span { display: flex; gap: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Legend: what each image gives, under the board; a line may wrap, never cut. */
+footer { display: grid; grid-template-columns: repeat(4, 1fr); column-gap: 14px; row-gap: 5px; padding-top: 10px; border-top: 1px solid var(--board-rule); color: var(--board-grey); }
+footer span { display: flex; gap: 8px; }
 footer .num { color: var(--board-ink); }
 </style>
 </head>
@@ -75,17 +80,19 @@ footer .num { color: var(--board-ink); }
 <!-- SLOT header: product, what the board is, its number, the date. Plain facts, no tagline. -->
 <header>
   <div><b>Halte</b> <span>réserver une nuit en refuge</span></div>
-  <div><span>Moodboard — le monde, pas les écrans</span></div>
+  <div><span>Moodboard — le monde du produit</span></div>
   <div><span class="num">Planche 01</span></div>
   <div class="r"><span class="num">15.11.2026</span></div>
 </header>
 
 <!-- SLOT bento. Cells are placed with grid-area "row-start / col-start / row-end / col-end" on 12 columns
      × 8 rows; fill every cell, no hole, no two neighbours of the same size and shape.
-     - 6 to 9 PHOTOS of the product's world (places, a material, objects, a person in a gesture, a found
-       piece of signage or print). Real photographs only: never an app screen, an illustration drawn for
-       the board, a generated gradient or a grey box. One light, one temperature. One hero, portrait,
-       on about a third of the width and the full height. .n = its number (the legend says why).
+     - 6 to 9 IMAGES of the product's world (places, a material, objects, a person in a gesture, a found
+       piece of signage or print), and 2 to 4 SCREENS that set the craft bar (real captures or video
+       frames, never a store frame with captions) in a .ph.screen cell, a tall one, shown whole. Never an
+       illustration drawn for the board, a generated gradient or a grey box. One light, one temperature.
+       One hero on about a third of the width and the full height. .n = its number (the legend says what
+       it gives).
      - 1 SPECIMEN cell: the candidate face set in itself (a number or word of the product, big), its name,
        one real line of the product. Its ground is a colour of the palette (--spec-ground / --spec-ink).
      - 1 PALETTE cell: 4–6 flat colours eyedropped from the photos, most present first, --f = share.
@@ -120,15 +127,16 @@ footer .num { color: var(--board-ink); }
   </div>
 </section>
 
-<!-- SLOT legend: one line per photo, by its number: why it is here — what it gives the product — in
-     ≤ 60 characters. Never a description of the picture. Sources go in moodboard.md. -->
+<!-- SLOT legend: one line per image, by its number: what can be built from it — a colour, a type voice,
+     a composition, a material — in ≤ 70 characters. Never a description of the picture, never a mood
+     alone. Sources go in sources.md. -->
 <footer>
-  <span><span class="num">01</span>Un toit sous les crêtes : on vend une nuit là-haut</span>
-  <span><span class="num">02</span>Départ à 4 h : lisible dans le noir, d'un pouce ganté</span>
-  <span><span class="num">03</span>Le panneau : l'heure, pas les kilomètres</span>
-  <span><span class="num">04</span>Le balisage : deux couleurs suffisent</span>
-  <span><span class="num">05</span>La carte : la précision tient lieu de décor</span>
-  <span><span class="num">06</span>Le refuge tel qu'il est, sans mise en scène</span>
+  <span><span class="num">01</span>Ardoise et vert sapin en aplats, la cabane seul point chaud</span>
+  <span><span class="num">02</span>Une seule couleur vive, rouge frontale F6424F, sur fond nuit</span>
+  <span><span class="num">03</span>Jaune signal DBAC26, pictogramme noir, flèche : le balisage</span>
+  <span><span class="num">04</span>Deux couleurs, rouge et blanc, peintes à même la pierre</span>
+  <span><span class="num">05</span>Traits fins, chiffres en petit corps : la densité d'une carte</span>
+  <span><span class="num">06</span>Photo brute, lumière du jour, sans filtre ni mise en scène</span>
   <span><span class="num">—</span>Couleurs à la pipette dans 02, 03 et 05</span>
 </footer>
 

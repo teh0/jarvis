@@ -62,6 +62,7 @@
     - skill/reference/android.md: [ui]
     - skill/reference/adapt.native.md: [ui]
     - skill/reference/audit.native.md: [ui]
+    - skill/reference/new-work-world.md: [design-moodboard]   # steps 1 and 2 only
     - skill/reference/*.md
     - skill/agents/*.md
     - crates/live/assets/antipatterns.json
@@ -69,6 +70,7 @@
     - crates/live/assets/antipatterns.json
   skills:
     - ui   # its native guides, audit-native.md and slop.md (skills/ui/upstream.md)
+    - design-moodboard   # the rut and the seven references (skills/design-moodboard/upstream.md)
 
 - id: taste-skill
   repo: https://github.com/Leonxlnx/taste-skill

@@ -2,9 +2,10 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<!-- Board size: 1600 × 1000: ONE moment of the job, seen in 3 or 4 products, real screens as evidence.
-     One board per moment that matters (choosing, the account, paying, the paywall…). Keep the size. -->
-<meta name="viewport" content="width=1600, height=1000">
+<!-- Board size: 1600 wide; ONE moment of the job, seen side by side in 4 to 8 products (the competitors and the
+     best-in-class from other categories), real screens as evidence, three to a row. Height: what the rows take —
+     about 300 + 1080 per row; set it here after the render so nothing is cut. -->
+<meta name="viewport" content="width=1600, height=2460">
 <title>Benchmark — voir les places</title>
 <style>
 /* ---------- Board chrome: neutral on purpose. Never restyle it per project. ---------- */
@@ -20,11 +21,11 @@
   --accent-ink: #0d0e10;
 }
 * { margin: 0; padding: 0; box-sizing: border-box; }
-html, body { width: 1600px; height: 1000px; overflow: hidden; }
+html, body { width: 1600px; }
 body {
   background: var(--board-ground); color: var(--board-ink);
   font: 400 12px/1.35 var(--board-sans); -webkit-font-smoothing: antialiased;
-  padding: 32px 40px; display: grid; grid-template-rows: auto auto 1fr auto; row-gap: 20px;
+  padding: 32px 40px 40px; display: grid; row-gap: 24px;
 }
 .num { font-family: var(--board-mono); font-size: 11px; }
 header { display: grid; grid-template-columns: 4fr 5fr 3fr 3fr; column-gap: 10px; align-items: baseline; padding-bottom: 12px; border-bottom: 1px solid var(--board-rule); }
@@ -38,21 +39,25 @@ header .r { text-align: right; }
 .lead p { font-size: 13px; line-height: 1.4; color: var(--board-grey); }
 .lead p b { color: var(--board-ink); font-weight: 500; }
 
-/* The row of evidence: each product a column — its letter and name, the screen, the claims. */
-.row { display: grid; grid-template-columns: repeat(var(--n), 1fr); column-gap: 36px; min-height: 0; }
-.ev { display: grid; grid-template-rows: auto 560px 1fr; row-gap: 12px; min-height: 0; }
+/* The evidence: three products to a row, each a column — its letter and name, the screen, the claims. */
+.row { display: grid; grid-template-columns: repeat(3, 1fr); column-gap: 56px; row-gap: 48px; }
+.ev { display: grid; grid-template-rows: auto auto 1fr; row-gap: 12px; }
 .ev h2 { display: flex; align-items: baseline; gap: 10px; font: 600 15px/1.1 var(--board-sans); }
 .ev h2 .id { font: 600 11px/1 var(--board-mono); background: var(--board-ink); color: var(--board-ground); padding: 3px 6px; }
 .ev h2 small { font: 400 12px/1 var(--board-sans); color: var(--board-grey); }
-/* The screen as found: its own pixels, its own height, never recoloured; a hairline so white screens hold. */
-.shot { position: relative; justify-self: start; height: 560px; }
-.shot img { height: 100%; width: auto; display: block; border-radius: 14px; box-shadow: 0 0 0 1px rgba(0,0,0,.14); }
-/* A claim's marker, on the exact place in the screen that proves it. */
-.mk { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font: 700 11px/22px var(--board-mono); text-align: center; box-shadow: 0 0 0 2px #fff, 0 1px 4px rgba(0,0,0,.35); }
-.claims { list-style: none; display: grid; row-gap: 8px; align-content: start; }
+.ev h2 .bar { margin-left: auto; font: 400 10px/1 var(--board-mono); color: var(--board-grey); border: 1px solid var(--board-rule); padding: 3px 6px; }
+/* The screen as found, 400 wide so its text reads: its own pixels, never recoloured; a hairline so white screens hold. */
+.shot { position: relative; width: 400px; }
+.shot img { width: 100%; height: auto; display: block; border-radius: 14px; box-shadow: 0 0 0 1px rgba(0,0,0,.14); }
+/* A claim's pin: a thin line from the pixels that prove it (--x, --y, in % of the screen) out to the right edge,
+   its number in the gutter beside the screen — never on top of the words it points to. */
+.pin { position: absolute; left: var(--x); right: -16px; top: var(--y); height: 0; border-top: 2px solid var(--accent); box-shadow: 0 0 0 1px rgba(255,255,255,.7); }
+.pin::before { content: ""; position: absolute; left: -4px; top: -5px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px #fff; }
+.pin i { position: absolute; right: -24px; top: -12px; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font: 700 11px/22px var(--board-mono); font-style: normal; text-align: center; }
+.claims { list-style: none; display: grid; row-gap: 8px; align-content: start; max-width: 440px; }
 .claims li { display: grid; grid-template-columns: 26px 1fr; font-size: 13px; line-height: 1.38; }
 .claims li i { font: 700 10px/18px var(--board-mono); font-style: normal; width: 18px; height: 18px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); text-align: center; }
-.claims .src { grid-template-columns: 26px 1fr; color: var(--board-grey); font: 400 10px/1.4 var(--board-mono); margin-top: 2px; }
+.claims .src { color: var(--board-grey); font: 400 10px/1.4 var(--board-mono); margin-top: 2px; }
 
 footer { display: grid; grid-template-columns: 200px 1fr 1fr; column-gap: 32px; padding-top: 14px; border-top: 1px solid var(--board-ink); align-items: baseline; }
 footer b { font: 600 15px/1.2 var(--board-sans); }
@@ -75,68 +80,70 @@ footer .g { color: var(--board-grey); }
 <section class="lead">
   <h1>Savoir s'il reste de la place,<br><span>avant de choisir son refuge</span></h1>
   <p><b>Pourquoi ce moment</b> — la veille au soir, un refuge plein fait tout changer : la boucle, l'heure de départ, parfois le week-end. C'est là qu'on lâche une appli.</p>
-  <p><b>Les pièces</b> — captures des éditeurs sur leur page App Store, recadrées sur l'écran, rangées du moins au plus précis. À remplacer par les captures du téléphone dès l'analyse faite.</p>
+  <p><b>Les pièces</b> — trois concurrents et une référence hors catégorie, rangés du moins au plus précis ; captures d'écran réelles, sources sous chaque écran.</p>
 </section>
 
-<!-- SLOT evidence: 3 or 4 columns (--n), one screen each, ordered so the row reads as an argument
+<!-- SLOT evidence: 4 to 8 columns, one screen each, three to a row, ordered so the board reads as an argument
      (least to most, or before to after). For each:
-     - h2: a letter (A, B…, cited by the overview board), the product, the screen's name;
-     - the screen: a real capture in images/ — the phone analysis (apps/<app>/) or the studio catalogue
-       first, else the store's own screenshot cropped to the screen; never redrawn, never a grey box.
-       Height 560, width as it comes;
-     - .mk markers ON the pixels that prove each claim (left / top in % of the screen);
+     - h2: a letter (A, B…, cited by the other boards), the product, the screen's name; .bar «&nbsp;hors
+       catégorie&nbsp;» on a best-in-class product from another category;
+     - the screen: a real capture in images/ — the phone analysis (apps/<app>/), the studio catalogue, the
+       product's help pages, a video frame, its web app; never a store frame with a caption, never redrawn,
+       never a grey box. 400 wide, its height as it comes;
+     - one .pin per claim: --y in % of the screen at the height of the pixels that prove it, --x at their right
+       end, in the blank beside them; the line runs out to the number in the gutter and crosses no text;
      - claims: 2 or 3, each ≤ 2 lines, a fact the screen shows and what it costs or gives the person —
        never a description of the picture; then the source in mono (where, version, date). -->
-<section class="row" style="--n: 4">
+<section class="row">
   <figure class="ev">
     <h2><span class="id">A</span>CAS <small>fiche de cabane</small></h2>
     <div class="shot"><img src="images/cas-cabane.jpg" alt="">
-      <span class="mk" style="left: 2%; top: 21.4%">1</span>
-      <span class="mk" style="left: 96%; top: 66%">2</span>
+      <span class="pin" style="--x: 82%; --y: 21.4%"><i>1</i></span>
+      <span class="pin" style="--x: 62%; --y: 63.5%"><i>2</i></span>
     </div>
     <ol class="claims">
       <li><i>1</i>«&nbsp;Réserver&nbsp;» est là, mais rien ne dit s'il reste un lit ce soir.</li>
       <li><i>2</i>Les mois de gardiennage tiennent lieu de disponibilité : gardée ne veut pas dire libre.</li>
-      <li class="src"><span></span>App Store FR, CAS 1.8.1, capture 9 / 9</li>
+      <li class="src"><span></span>iPhone, CAS 1.8.1, 16.11.2026</li>
     </ol>
   </figure>
 
   <figure class="ev">
     <h2><span class="id">B</span>Refuge <small>fiche refuge</small></h2>
     <div class="shot"><img src="images/refuge-places.jpg" alt="">
-      <span class="mk" style="left: 97%; top: 59%">3</span>
-      <span class="mk" style="left: 87%; top: 91.6%">4</span>
+      <span class="pin" style="--x: 96%; --y: 59%"><i>3</i></span>
+      <span class="pin" style="--x: 85%; --y: 92.2%"><i>4</i></span>
     </div>
     <ol class="claims">
       <li><i>3</i>Les cinq prochains soirs, places en chiffres, «&nbsp;fermé&nbsp;» dit en clair : on décide sans quitter la fiche.</li>
       <li><i>4</i>La date retenue reste à côté du bouton qui engage.</li>
-      <li class="src"><span></span>App Store FR, Refuge 2.1.5, capture 2 / 8</li>
+      <li class="src"><span></span>Catalogue du studio, Refuge 2.1.5, 14.11.2026</li>
     </ol>
   </figure>
 
   <figure class="ev">
     <h2><span class="id">C</span>HutScanner <small>fiche, calendrier</small></h2>
     <div class="shot"><img src="images/hutscanner-calendrier.jpg" alt="">
-      <span class="mk" style="left: 96%; top: 51.5%">5</span>
-      <span class="mk" style="left: 96%; top: 76%">6</span>
+      <span class="pin" style="--x: 96%; --y: 50.6%"><i>5</i></span>
+      <span class="pin" style="--x: 69%; --y: 76%"><i>6</i></span>
     </div>
     <ol class="claims">
       <li><i>5</i>Les lits restants comptés pour le groupe entier, pas «&nbsp;des places&nbsp;» en général.</li>
       <li><i>6</i>Un mois de cases en trois couleurs : précis, mais il faut lire la légende.</li>
-      <li class="src"><span></span>App Store FR, HutScanner 1.0, capture 1 / 8</li>
+      <li class="src"><span></span>Site web, hutscanner.com, navigateur piloté, 16.11.2026</li>
     </ol>
   </figure>
 
   <figure class="ev">
-    <h2><span class="id">D</span>HutScanner <small>la boucle, nuit par nuit</small></h2>
+    <h2><span class="id">D</span>HutScanner <small>la boucle, nuit par nuit</small><span class="bar">même produit, autre écran</span></h2>
     <div class="shot"><img src="images/hutscanner-grille.jpg" alt="">
-      <span class="mk" style="left: 76%; top: 51.5%">7</span>
-      <span class="mk" style="left: 64%; top: 72%">8</span>
+      <span class="pin" style="--x: 72%; --y: 54%"><i>7</i></span>
+      <span class="pin" style="--x: 72%; --y: 75.5%"><i>8</i></span>
     </div>
     <ol class="claims">
       <li><i>7</i>Une grille refuge × soir : on voit d'un coup quel soir casse la boucle.</li>
       <li><i>8</i>Le plan cerclé de bleu, nuit après nuit ; puissant, mais pour un tour, pas pour une nuit.</li>
-      <li class="src"><span></span>App Store FR, HutScanner 1.0, capture 6 / 8</li>
+      <li class="src"><span></span>Site web, hutscanner.com, navigateur piloté, 16.11.2026</li>
     </ol>
   </figure>
 </section>
