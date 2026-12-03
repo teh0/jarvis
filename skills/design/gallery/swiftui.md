@@ -5,37 +5,20 @@ canvas, and an entry of a gallery compiled in Debug only.
 
 ## Contents
 
-- The files · A screen's data · The entries · The completeness test · The proof
+- The files · The entries · The completeness test · The proof
 
 ## The files
 
 | What | Where |
 |---|---|
 | Components | `<App>/Components/<Name>.swift`, its `#Preview("<state>")`s at its end |
-| Screens | `<App>/Screens/<Name>Screen.swift`: the view only, its data in one value given to it |
 | The entries, the gallery's view | `<App>/Gallery/Gallery.swift`, all of it inside `#if DEBUG … #endif` |
 | Mock data | `<App>/Gallery/Mocks.swift`, inside `#if DEBUG` |
 | The completeness test | `<App>Tests/GalleryCompleteTests.swift`, in the app's unit-test target |
 
 A project whose target reads its folder as it is (a synchronized folder) builds a new file without a project edit;
-otherwise add it to the target.
-
-## A screen's data
-
-```swift
-enum LessonsView {
-    case loading
-    case failed(String)
-    case ready(day: String, tide: String, slots: [Slot])
-}
-
-struct LessonsScreen: View {
-    var view: LessonsView
-    var onPick: (Slot) -> Void = { _ in }
-    var onRetry: () -> Void = {}
-```
-
-A row inside a `Button` takes `.buttonStyle(.plain)`, or its secondary text turns the tint.
+otherwise add it to the target. A row inside a `Button` takes `.buttonStyle(.plain)`, or its secondary text turns the
+tint.
 
 ## The entries
 
@@ -56,8 +39,7 @@ struct GalleryEntry: Identifiable {
 @MainActor
 enum Gallery {
     static let entries: [GalleryEntry] = [
-        .init("components/slot-row/complet", "Complet") { List { SlotRow(slot: Mocks.full) } },
-        .init("screens/1-0-cours/vide", "Vide", dark: true) { LessonsScreen(view: .ready(day: "Lundi 23 juin", tide: "Marée basse à 11:40", slots: [])) },
+        .init("components/slot-row/complet", "Complet", dark: true) { List { SlotRow(slot: Mocks.full) } },
     ]
     nonisolated static var requested: String? { ProcessInfo.processInfo.environment["JARVIS_GALLERY"] }
 
@@ -105,7 +87,7 @@ var body: some Scene {
 ## The completeness test
 
 An XCTest in the app's unit-test target (one added in Xcode, or by the project's generator, when there is none): for
-each folder of screens and components the architecture names, read from the source tree (`#filePath`'s folders up),
+each folder of components the architecture names, read from the source tree (`#filePath`'s folders up),
 each `struct <Name>: View` of its `.swift` files is called in `Gallery/Gallery.swift` (`"<Name>("`). It checks each
 view has an entry, not which states.
 

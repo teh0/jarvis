@@ -6,8 +6,8 @@
 # index draws of it while it is still to do (components/canvas/deliverableArt.tsx), a page when it names none.
 # `support: code`: the deliverable lives in the app's code, shown in its development gallery; the index knows it is there
 # from the entries the app lists, and `.jarvis/design/` holds the gallery's captures (docs/design/canvas.md).
-# Set aside for now (2026-11-16): the store assets (icon, screenshots at each store's sizes). The specs are no
-# deliverable of their own (2026-11-17): a screen carries its states as gallery entries, its rules are the product docs'.
+# Set aside for now (2026-11-16): the store assets (icon, screenshots at each store's sizes). The screens are no
+# deliverable (2026-12-03): they are built in the app by the missions, on the system's components, and seen there.
 phases:
   - id: research
     name: Recherche
@@ -107,14 +107,4 @@ phases:
         support: code
         skill: design-system
         art: components
-        what: The components, real code in the app on its theme generated from the tokens, each in all its states, shown in the app's development gallery; a sheet of HTML pages only while the app has no code.
-  - id: interface
-    name: Interface
-    deliverables:
-      - id: screens
-        name: Écrans
-        paths: [screens/]
-        support: code
-        skill: design-screens
-        art: screens
-        what: The screens, presentational code in the app (data in as parameters, no network), named by their sitemap number, each in all its states on mock data (normal, empty, loading, error, offline, long text…), shown in the app's development gallery; their business rules in the product docs, read by the mission that wires them.
+        what: The components, real code in the app on its theme generated from the tokens, each in all its states, shown in the app's development gallery.

@@ -11,7 +11,7 @@ describe('the gallery build', () => {
   it('stamps the sources by content: the commit, what changed and what it holds, the design folder aside', () => {
     const s = sourceStamp(command, 'HEAD1', changes)
     expect(sourceStamp(command, 'HEAD1', [...changes].reverse())).toBe(s)
-    expect(sourceStamp(command, 'HEAD1', [...changes, { path: '.jarvis/design/screens/captures/a.png', hash: 'c3' }])).toBe(s)
+    expect(sourceStamp(command, 'HEAD1', [...changes, { path: '.jarvis/design/system/captures/a.png', hash: 'c3' }])).toBe(s)
     expect(sourceStamp(command, 'HEAD1', [{ ...changes[0], hash: 'a9' }, changes[1]])).not.toBe(s)
     expect(sourceStamp(command, 'HEAD1', [...changes, { path: 'lib/gone.dart', hash: 'gone' }])).not.toBe(s)
     expect(sourceStamp(command, 'HEAD2', changes)).not.toBe(s)
@@ -31,15 +31,15 @@ describe('the commands', () => {
   it('installs, sets the appearance, launches with the entry in the app environment', () => {
     expect(simctl.install('UDID', '/p/build/Runner.app')).toEqual(['simctl', 'install', 'UDID', '/p/build/Runner.app'])
     expect(simctl.appearance('UDID', 'dark')).toEqual(['simctl', 'ui', 'UDID', 'appearance', 'dark'])
-    expect(simctl.launch('UDID', 'com.example.coche', 'screens/1-0-aujourdhui/vide')).toEqual({
+    expect(simctl.launch('UDID', 'com.example.coche', 'components/task-row/empty')).toEqual({
       args: ['simctl', 'launch', '--terminate-running-process', 'UDID', 'com.example.coche'],
-      env: { SIMCTL_CHILD_JARVIS_GALLERY: 'screens/1-0-aujourdhui/vide' },
+      env: { SIMCTL_CHILD_JARVIS_GALLERY: 'components/task-row/empty' },
     })
   })
 
   it('captures without building again, one entry or all', () => {
     expect(captureArgs('/s/gallery.mjs', '/p')).toEqual(['/s/gallery.mjs', 'capture', '/p', '--no-build'])
-    expect(captureArgs('/s/gallery.mjs', '/p', 'screens/a/b')).toEqual(['/s/gallery.mjs', 'capture', '/p', '--no-build', '--entry', 'screens/a/b'])
+    expect(captureArgs('/s/gallery.mjs', '/p', 'components/a/b')).toEqual(['/s/gallery.mjs', 'capture', '/p', '--no-build', '--entry', 'components/a/b'])
     expect(captureArgs('/s/gallery.mjs', '/p', undefined, '/d/k.list.new.json')).toEqual(['/s/gallery.mjs', 'capture', '/p', '--no-build', '--list-out', '/d/k.list.new.json'])
   })
 
@@ -96,31 +96,32 @@ describe('the app asked for its list', () => {
 
 describe('after a build', () => {
   const entries = [
-    { id: 'components/button/primary', kind: 'components' as const, name: 'button', state: 'primary', mode: 'light' as const },
-    { id: 'screens/1-0-aujourdhui/vide', kind: 'screens' as const, name: '1-0-aujourdhui', state: 'vide', mode: 'dark' as const },
+    { id: 'components/button/primary', name: 'button', state: 'primary', mode: 'light' as const },
+    { id: 'components/task-row/empty', name: 'task-row', state: 'empty', mode: 'dark' as const },
   ]
 
   it('takes out the captures of entries gone, and nothing else', () => {
     const present = [
       'system/captures/button-primary.png',
       'system/captures/button-disabled.png',
-      'screens/captures/1-0-aujourdhui-vide-dark.png',
+      'system/captures/task-row-empty-dark.png',
+      'system/captures/task-row-empty.png',
+      'system/captures/notes.md',
+      'system/captures/Hand Made.png',
+      'system/maquette.png',
       'screens/captures/1-0-aujourdhui-vide.png',
-      'screens/captures/notes.md',
-      'screens/captures/Hand Made.png',
-      'screens/maquette.png',
     ]
-    expect(staleCaptures(present, entries)).toEqual(['system/captures/button-disabled.png', 'screens/captures/1-0-aujourdhui-vide.png'])
+    expect(staleCaptures(present, entries)).toEqual(['system/captures/button-disabled.png', 'system/captures/task-row-empty.png'])
     // An empty list (an app broken for a build) takes nothing.
     expect(staleCaptures(present, [])).toEqual([])
   })
 
   it('opens again the entry the panel showed, on its device, while the app still lists it', () => {
-    const open = { entry: 'screens/1-0-aujourdhui/vide', mode: 'dark' as const, device: 'D1' }
+    const open = { entry: 'components/task-row/empty', mode: 'dark' as const, device: 'D1' }
     expect(reopenAfter(open, 'D1', entries)).toEqual(open)
     expect(reopenAfter({ ...open, mode: 'light' }, 'D1', entries)).toBeNull()
     expect(reopenAfter(open, 'D2', entries)).toBeNull()
-    expect(reopenAfter({ ...open, entry: 'screens/gone/x' }, 'D1', entries)).toBeNull()
+    expect(reopenAfter({ ...open, entry: 'components/gone/x' }, 'D1', entries)).toBeNull()
     expect(reopenAfter({ ...open, entry: '/' }, 'D1', [])).toEqual({ ...open, entry: '/' })
     expect(reopenAfter(undefined, 'D1', entries)).toBeNull()
   })

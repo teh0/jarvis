@@ -9,15 +9,9 @@ compiles it.
 | What | Where |
 |---|---|
 | Components | `app/src/main/java/<package>/ui/components/<Name>.kt`, its `@Preview(name = "<state>")`s at its end |
-| Screens | `app/src/main/java/<package>/ui/screens/<Name>Screen.kt`: the composable only, its data in one value |
 | The entries, the gallery's activity | `app/src/debug/java/<package>/gallery/Gallery.kt`, `GalleryActivity.kt` |
 | Mock data | `app/src/debug/java/<package>/gallery/Mocks.kt` |
 | Its declaration | `app/src/debug/AndroidManifest.xml`: `GalleryActivity`, exported |
-
-## A screen's data
-
-A `sealed interface` per screen, its states its cases (`Loading`, `Failed(message)`, `Ready(…)`), and the composable
-takes it with its callbacks: `fun TodayScreen(view: TodayView, onTick: (Task) -> Unit = {}, onRetry: () -> Unit = {})`.
 
 ## The entries
 
@@ -34,7 +28,7 @@ back with `adb shell run-as <application id> cat <path>`.
   `unzip -p app/build/outputs/apk/release/*.apk 'classes*.dex' | strings | grep -c GalleryActivity` prints 0.
 - A test under `app/src/testDebug/` (Robolectric and `createComposeRule`) renders every entry, light and dark, at font
   scale 1.0 and 1.5.
-- The completeness test, a JUnit test beside it: for each folder of screens and components the architecture names,
+- The completeness test, a JUnit test beside it: for each folder of components the architecture names,
   each top-level `@Composable fun <Name>(` of its `.kt` files is called in `Gallery.kt`. It checks each composable has
   an entry, not which states.
 - One entry on an emulator: `adb shell am start -n <application id>/<package>.gallery.GalleryActivity --es

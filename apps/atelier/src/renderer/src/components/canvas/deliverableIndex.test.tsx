@@ -45,7 +45,7 @@ describe('the Design index', () => {
 
   it('says how many are done out of those kept, what is under way, and goes on from there', () => {
     const { onStart } = page(indexOf(['benchmark/board.html', 'personas/lea.html', 'flows/reserver.mmd'], ['flows/reserver.mmd'], ['logo']))
-    expect(screen.getByRole('heading', { name: t('canvas.index.done', { count: 2, total: 12 }) })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: t('canvas.index.done', { count: 2, total: 11 }) })).toBeTruthy()
     expect(screen.getByText(t('canvas.index.underWay', { name: 'User flows' }))).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: t('canvas.index.continue') }))
     expect(onStart).toHaveBeenCalledWith(`@design ${t('canvas.index.continueDraft', { name: 'User flows' })}`)

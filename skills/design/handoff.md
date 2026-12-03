@@ -4,8 +4,8 @@ Part of `design`: read on entering the `test` and `handoff` steps, the last of t
 
 ## Ton test
 
-Write a five-minute script for the person to run with 3–5 people who look like the users: show the system sheet and a
-screen for five seconds, then ask what it is for, which words fit it (the feel's adjectives among others), what
+Write a five-minute script for the person to run with 3–5 people who look like the users: show the gallery and a
+screen of the app for five seconds, then ask what it is for, which words fit it (the feel's adjectives among others), what
 they'd tap first; in the real conditions when they matter (a phone outdoors). Put the script to the person; write what
 came back in `design.md`, and what it changes.
 

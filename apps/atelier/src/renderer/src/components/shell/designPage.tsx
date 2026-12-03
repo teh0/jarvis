@@ -14,7 +14,7 @@ import { PageHeader } from '@/components/ui/section-header'
 import type { Panel } from '@/components/shell/place'
 import { useGitWatch } from '@/lib/gitWatch'
 import { CanvasPane } from '@/components/canvas/canvasPane'
-import { cardName, DeliverableIndex, ScreensSummary } from '@/components/canvas/deliverableIndex'
+import { cardName, DeliverableIndex } from '@/components/canvas/deliverableIndex'
 import { DeliverableActions } from '@/components/canvas/deliverableExport'
 import { FrameActions } from '@/components/canvas/frameActions'
 import { SETTLED } from '@/components/canvas/galleryBar'
@@ -38,7 +38,7 @@ export function DesignPage({ project, onOpen, onStart }: { project: Project; onO
   const [flow, setFlow] = useState<string | null>(null)
   const readIndex = (): void => void window.atelier.designIndex(project.path).then(setIndex).catch(() => undefined)
   useGitWatch(project.path, readIndex)
-  // The design system and the screens are there once the app's list has entries: read again when a build, an opening
+  // The design system is there once the app's list has entries: read again when a build, an opening
   // or a capture ends, the list and the captures being in Jarvis's folder or git-ignored, where git sees nothing move.
   useEffect(
     () => window.atelier.designGallery.onStatus((s) => s.project === project.path && SETTLED.has(s.phase) && readIndex()),
@@ -113,13 +113,9 @@ export function DesignPage({ project, onOpen, onStart }: { project: Project; onO
             flow ? (
               <FrameActions project={project.path} slug={project.slug} frame={diagramFrame(flow, flowTitle)} shown />
             ) : (
-              <span className="flex items-center gap-4">
-                {card.screens && <ScreensSummary count={card.screens} className="text-sm" />}
-                {card.files.length > 0 && <DeliverableActions project={project.path} slug={project.slug} id={open} name={name} />}
-              </span>
+              card.files.length > 0 && <DeliverableActions project={project.path} slug={project.slug} id={open} name={name} />
             )
           }
-          lead={!flow && card.screens ? t('canvas.screens.why') : undefined}
         />
         {flow ? (
           <FlowView key={flow} project={project.path} slug={project.slug} file={flow} title={flowTitle} onPanel={onOpen} />

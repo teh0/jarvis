@@ -12,7 +12,7 @@ import { iosStream, startDevice } from './devices.js'
  * an entry builds the debug app when its code changed since the last build (`gallery.build`), installs it on the
  * simulator Jarvis's panel streams — the Simulateur's own, started as its button starts it, never a second one —,
  * has it write its list of entries once per build (`JARVIS_GALLERY_LIST=<file>`: the Design page draws the design
- * system and the screens from it), opens the entry there (`JARVIS_GALLERY=<id>`) in the frame's appearance, and shows
+ * system from it), opens the entry there (`JARVIS_GALLERY=<id>`) in the frame's appearance, and shows
  * the panel. « Compiler » does the same without opening an entry. The captures run
  * `gallery.mjs`, which makes and deletes a simulator of its own. One build at a time per project: a project's jobs
  * run one after the other, and a click made while one builds opens after it, the latest click winning. Where it is,
@@ -105,17 +105,15 @@ export function listWait(o: { written: boolean; alive: boolean | null; elapsed: 
 }
 
 /**
- * The captures of entries the app no longer lists: in the captures folders only (`system/captures/`,
- * `screens/captures/`, paths from `.jarvis/design/`), only names gallery.mjs writes (`<slug>.png`), never any other
- * file; nothing when the list is empty (an app broken for a build doesn't take every capture with it).
+ * The captures of entries the app no longer lists: in the captures folder only (`system/captures/`, paths from
+ * `.jarvis/design/`), only names gallery.mjs writes (`<slug>.png`), never any other file; nothing when the list is empty (an app broken for a build doesn't take every capture with it).
  */
-export function staleCaptures(present: string[], entries: Pick<GalleryEntry, 'kind' | 'name' | 'state' | 'mode'>[]): string[] {
+export function staleCaptures(present: string[], entries: Pick<GalleryEntry, 'name' | 'state' | 'mode'>[]): string[] {
   if (entries.length === 0) return []
   const kept = new Set(entries.map(captureFile))
-  const folders = Object.values(CAPTURES)
   return present.filter((p) => {
     const i = p.lastIndexOf('/')
-    return folders.includes(p.slice(0, i)) && /^[a-z0-9-]+\.png$/.test(p.slice(i + 1)) && !kept.has(p)
+    return p.slice(0, i) === CAPTURES && /^[a-z0-9-]+\.png$/.test(p.slice(i + 1)) && !kept.has(p)
   })
 }
 
@@ -223,16 +221,15 @@ export function readGalleryList(project: string): GalleryList | null {
   return read && !('error' in read) ? read : null
 }
 
-/** Take out the captures of entries the list no longer has (`staleCaptures`): the project's git-ignored captures folders. */
+/** Take out the captures of entries the list no longer has (`staleCaptures`): the project's git-ignored captures folder. */
 function pruneCaptures(project: string, entries: GalleryEntry[]): void {
   const design = join(project, '.jarvis', 'design')
-  const present = Object.values(CAPTURES).flatMap((dir) => {
-    try {
-      return readdirSync(join(design, dir)).map((name) => `${dir}/${name}`)
-    } catch {
-      return []
-    }
-  })
+  let present: string[] = []
+  try {
+    present = readdirSync(join(design, CAPTURES)).map((name) => `${CAPTURES}/${name}`)
+  } catch {
+    // no captures yet
+  }
   for (const gone of staleCaptures(present, entries)) rmSync(join(design, gone), { force: true })
 }
 

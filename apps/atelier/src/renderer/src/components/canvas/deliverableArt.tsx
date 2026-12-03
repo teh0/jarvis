@@ -238,20 +238,6 @@ function ComponentsArt(): React.JSX.Element {
   )
 }
 
-/** The screens: one screen in its states, each phone stepping out of the one before. */
-function ScreensArt(): React.JSX.Element {
-  return (
-    <>
-      {[0, 1, 2].map((k) => (
-        <g key={k} className="ea-fly" style={at(0.15 + k * 0.3, { '--fx': `${-k * 22}px` })}>
-          <rect className="ea-body" x={42 + k * 26} y={16 - k * 2} width="30" height={66 + k * 4} rx="6" />
-          <Phone x={44 + k * 26} y={22 - k * 2} cta={k === 2 ? 'ea-accent' : 'ea-cta'} />
-        </g>
-      ))}
-    </>
-  )
-}
-
 /** A page writing itself: what a deliverable the code doesn't know yet will be. */
 function PageArt(): React.JSX.Element {
   return (
@@ -278,7 +264,6 @@ const ARTS: Record<string, () => React.JSX.Element> = {
   guide: GuideArt,
   tokens: TokensArt,
   components: ComponentsArt,
-  screens: ScreensArt,
 }
 
 /** Every picture the registry can name, for the kit's page and its test. */
