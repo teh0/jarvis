@@ -21,8 +21,10 @@ palette, type, density and signature move. What it holds is `jarvis:ux`'s.
    component, never rebuilt. Done when each bar and control is the platform's.
 3. **The content**: the screen's job, sections and states as `jarvis:ux` settles them, drawn by the
    rules below. Done when each rule holds.
-4. **The check**: each piece of the guide's frame ticked; the smallest text measured; squint — the eye lands first on what matters most; hide the name — it
+4. **The check**: each piece of the guide's frame ticked; the smallest text measured; squint — the eye lands on what matters most; hide the name — it
    reads as a product of its category. Done when yes.
+
+A native screen to review: [audit-native.md](audit-native.md).
 
 ## The rules
 
@@ -36,7 +38,7 @@ palette, type, density and signature move. What it holds is `jarvis:ux`'s.
 - **Colour by role.** Grounds, text and separators from role tokens that follow light, dark and
   higher contrast; the accent on controls and what is selected; images and illustrations held to one
   palette and a few rules.
-- **Text on an image** sits on a gradient or a blur that keeps it legible.
+- **Text on an image** sits on a gradient or blur keeping it legible.
 - **Access.** Text at 4.5:1 (3:1 large), control edges and focus at 3:1, in both themes; meaning
   never by colour alone; motion answers an action and honours reduced motion.
 - **A device carries meaning or goes.** A coloured edge, small capitals, a glow, a display face:
