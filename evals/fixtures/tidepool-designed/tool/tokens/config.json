@@ -1,0 +1,6 @@
+{
+  "tokens": ".jarvis/design/tokens.json",
+  "outputs": {
+    "css": "app/theme.css"
+  }
+}

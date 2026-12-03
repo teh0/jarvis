@@ -1,0 +1,9 @@
+{
+  "sections": [
+    { "title": "Fondations", "deliverable": "tokens", "frames": [{ "file": "tokens.json", "title": "Tokens" }] }
+  ],
+  "deliverables": {
+    "moodboard": { "status": "skipped", "why": "Fait en discussion avec la personne, pas gardé en planche" },
+    "logo": { "status": "skipped", "why": "Le logo de l'école reste celui qu'elle a" }
+  }
+}
