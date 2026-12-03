@@ -78,7 +78,8 @@ An edit goes through steps 2 to 5 too: the existing cases first, then a case for
 - English for everything an agent reads; the person's language only in what shows on their screen (a
   `flow.yaml`'s `title`).
 - No project's or person's name (`skillsAgnostic.test.ts`): « the person », `<owner>/<repo>`.
-- Derived from someone's skill: say whose, with their licence file beside it.
+- Derived from someone's skill: say whose, with their licence file beside it, its line in `skills/upstream.yaml`
+  and a `sources.md` mapping each rule taken to its upstream file and rule.
 - One commit per skill changed, its eval result in the message.
 
 ## What you'll tell yourself
