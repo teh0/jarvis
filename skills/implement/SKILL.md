@@ -15,8 +15,8 @@ can read.
   `tdd`, loaded before your first edit;
 - every file changed with Edit or Write, never by a shell command (`cat >>`, a heredoc, `sed -i`, a
   script): a miss then fails out loud;
-- a test that breaks when you didn't expect it: REQUIRED: `debug`; a simulator or an emulator, even
-  to list one: REQUIRED: `simulator` first.
+- REQUIRED: `debug` for a test that breaks unexpectedly; `ui` for a screen; `simulator`
+  for a simulator or an emulator, even to list one.
 
 **The plan stands**: a detail it got wrong is a recorded choice; a wrong cause stops you. **« Out of
 scope » binds**: a neighbour you notice is left alone and named in the hand-back. **You name with
