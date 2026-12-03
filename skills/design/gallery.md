@@ -7,14 +7,15 @@ that stack.
 
 ## What it is
 
-A second way into the app, built only for development: every component, each of its states one **entry**, on mock data. Opened in the simulator, touched by the person; one entry opened alone gives Jarvis its
-thumbnail. **A capture is never the deliverable**: the code is, with its states. A release build holds none of it, and
+A second way into the app, built only for development: every component, each of its states one **entry**, on mock
+data. Opened in the simulator, touched by the person; one entry opened alone gives Jarvis its thumbnail. **A capture is never the deliverable**: the code is, with its states. A release build holds none of it, and
 the stack's file says how that is proven.
 
 ## The entries
 
 - **An id**, `components/<name>/<state>`, every part a lowercase slug: `components/task-row/en-retard`. A component
-  by its name in the code (`TaskRow` → `task-row`); a state in the person's language. An id given stays: Jarvis and the canvas name entries by it.
+  by its name in the code (`TaskRow` → `task-row`); a state in the person's language. An id given stays: Jarvis and
+  the canvas name entries by it.
 - **A title**, the state in the person's language with its accents (« Essai déjà pris »), and **dark** for a state the
   person judges in dark too: it gets a second capture.
 - **One list of entries** in the gallery's code, read by the gallery, its tests, the opening of one entry and Jarvis:
