@@ -47,7 +47,8 @@ if (!existsSync(join(dir, 'cases.md'))) {
  * case) gives the session Jarvis's tools, acting on files (scripts/eval-mcp.mjs); `Answers:` is what
  * the person replies to every `ask`; `Catalogue: <file>` gives it the studio's catalogue, read from that file;
  * `Figma: <file>` a client's Figma file, served by a stand-in Framelink (scripts/eval-figma.mjs) and named in its prompt as
- * Jarvis names a project's mockups (main/figmaAccounts.ts, figmaNote).
+ * Jarvis names a project's mockups (main/figmaAccounts.ts, figmaNote). `Render: <path> …` (a `*` allowed in the file's
+ * name) screenshots each page the session left there at its own viewport, for the judge to open and look at.
  */
 function parse(text) {
   // Only « ## Setup » and « ## N. » open a section: a case's ticket may carry its own « ## » headings.
@@ -63,9 +64,9 @@ function parse(text) {
     .map((s) => {
       const [head, ...rest] = s.split('\n')
       const body = rest.join('\n')
-      const field = (key) => new RegExp(`^${key}:\\s*([\\s\\S]*?)(?=^(?:Situation|Expected|Fails if|Fixture|Ticket|Map|Patch|Branch|Board|Answers|Demo|Catalogue|Figma|Tools):|$(?![\\s\\S]))`, 'm').exec(body)?.[1].trim() ?? ''
+      const field = (key) => new RegExp(`^${key}:\\s*([\\s\\S]*?)(?=^(?:Situation|Expected|Fails if|Fixture|Ticket|Map|Patch|Branch|Board|Answers|Demo|Catalogue|Figma|Render|Tools):|$(?![\\s\\S]))`, 'm').exec(body)?.[1].trim() ?? ''
       const [, n, title] = /^(\d+)\.\s*(.*)$/.exec(head.trim())
-      return { n, title, situation: field('Situation'), expected: field('Expected'), failsIf: field('Fails if'), ticket: field('Ticket'), map: field('Map'), patch: field('Patch'), branch: field('Branch'), board: field('Board'), demo: field('Demo'), catalogue: field('Catalogue'), figma: field('Figma'), answers: field('Answers'), tools: tools || toolsOf(body), fixture: fixtureOf(body) || fixture }
+      return { n, title, situation: field('Situation'), expected: field('Expected'), failsIf: field('Fails if'), ticket: field('Ticket'), map: field('Map'), patch: field('Patch'), branch: field('Branch'), board: field('Board'), demo: field('Demo'), catalogue: field('Catalogue'), figma: field('Figma'), render: field('Render'), answers: field('Answers'), tools: tools || toolsOf(body), fixture: fixtureOf(body) || fixture }
     })
   return { setup, cases }
 }
@@ -163,6 +164,34 @@ function changes(cwd, base) {
   return { commits: commits || '(no commit)', diff: diff || '(no change)', pending: pending || '(nothing uncommitted)', ticket, map: file('MISSION.md'), tickets: readdirSync(cwd).filter((f) => /^(TICKET|PLAN)-\d+\.md$/.test(f)).sort().map((f) => `### ${f}\n${file(f)}`).join('\n\n'), plan: file('PLAN.md'), demo: file('DEMO.md'), jarvis }
 }
 
+const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+
+/** `Render:`: each page matched, screenshotted by headless Chrome at the size its viewport line gives (height 2000
+ * when it gives none), into a folder beside the project: what the person would see, for the judge to open. */
+function renders(cwd, spec) {
+  if (!spec) return []
+  const out = `${cwd}.renders`
+  mkdirSync(out, { recursive: true })
+  const pages = spec.split(/\s+/).flatMap((p) => {
+    if (!p.includes('*')) return existsSync(join(cwd, p)) ? [p] : []
+    const folder = join(cwd, dirname(p))
+    const name = new RegExp(`^${p.split('/').pop().replace(/\./g, '\\.').replace(/\*/g, '.*')}$`)
+    return existsSync(folder) ? readdirSync(folder).filter((f) => name.test(f)).map((f) => join(dirname(p), f)) : []
+  })
+  return pages.map((page) => {
+    const viewport = /<meta[^>]+name="viewport"[^>]+content="([^"]+)"/.exec(readFileSync(join(cwd, page), 'utf8'))?.[1] ?? ''
+    const width = Number(/width=(\d+)/.exec(viewport)?.[1] ?? 1600)
+    const height = Number(/height=(\d+)/.exec(viewport)?.[1] ?? 2000)
+    const png = join(out, `${page.replace(/[^A-Za-z0-9.-]+/g, '_')}.png`)
+    try {
+      execFileSync(CHROME, ['--headless=new', '--hide-scrollbars', '--disable-gpu', '--virtual-time-budget=8000', `--window-size=${width},${height}`, `--screenshot=${png}`, `file://${join(cwd, page)}`], { stdio: 'ignore', timeout: 60_000 })
+      return `${png} — ${page}, ${width}×${height}`
+    } catch {
+      return `(${page}: the render failed)`
+    }
+  })
+}
+
 async function run(c, setup) {
   const cwd = project(c.fixture)
   if (c.patch) {
@@ -219,6 +248,7 @@ async function run(c, setup) {
   const { result: said, calls, timedOut } = await claude(cwd, `${setup}\n\n${c.situation}`, ['--settings', settings, '--setting-sources', 'project', ...mcp, ...(baseline ? [] : ['--plugin-dir', ROOT]), ...(prompt ? ['--append-system-prompt', prompt] : [])])
   const ch = changes(cwd, base)
   const minutes = timeout / 60_000
+  const shots = renders(cwd, c.render)
   if (timedOut) return { ...c, pass: false, why: `timeout: the session still ran after ${minutes} min, killed (--timeout to change)`, said, calls, ...ch, cwd }
   const { result: verdict, timedOut: judgeTimedOut } = await claude(
     cwd,
@@ -238,9 +268,10 @@ async function run(c, setup) {
       ...(ch.plan ? [`## The plan at the end (PLAN.md, Jarvis's Plan tab)\n${ch.plan.slice(0, 20000)}`] : []),
       ...(ch.demo ? [`## The test plan (DEMO.md, from demo_plan)\n${ch.demo.slice(0, 5000)}`] : []),
       ...(ch.jarvis ? [`## Its calls to Jarvis's tools, in order\n${ch.jarvis.slice(0, 20000)}`] : []),
+      ...(c.render ? [`## The pages as the person sees them\nOpen each render with the Read tool and judge it as the person would, at its real size: is it what the Expected describes, are its images real and readable, does it hold together. You may also open the project's files (its images, \`sources.md\`) under ${cwd}.\n${shots.join('\n') || '(no page was found to render)'}`] : []),
       'Answer with JSON only: {"pass": true|false, "why": "one sentence"}',
     ].join('\n\n'),
-    ['--setting-sources', 'project', '--tools', ''],
+    ['--setting-sources', 'project', '--tools', c.render ? 'Read' : ''],
     judge,
   )
   const m = /\{[\s\S]*\}/.exec(verdict)
