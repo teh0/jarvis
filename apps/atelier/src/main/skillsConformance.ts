@@ -85,7 +85,9 @@ export function conformance(root: string): Record<string, string[]> {
       if (text.split('\n').length > 100 && !/^## Contents/m.test(text)) add(refFile, 'over 100 lines without « ## Contents »')
       const base = ref.split('/').pop()!
       const folder = ref.includes('/') ? `${ref.split('/')[0]}/` : null
-      if (!skillText.includes(base) && !(folder && skillText.includes(folder))) add(refFile, 'not pointed to from its SKILL.md: never read')
+      // A sources.md mapping rules to an upstream (`skills/upstream.yaml`) is for the people who maintain it, never read at run time.
+      const provenance = ref === 'sources.md' && /^\|.*\bUpstream\b.*\|$/m.test(text)
+      if (!provenance && !skillText.includes(base) && !(folder && skillText.includes(folder))) add(refFile, 'not pointed to from its SKILL.md: never read')
       for (const l of links(text)) if (l.endsWith('.md')) add(refFile, `points to « ${l} »: one level only`)
     }
   }
