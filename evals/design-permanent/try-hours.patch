@@ -1,0 +1,41 @@
+Subject: essai : les heures en gras sur les trois écrans, à voir à l'écran
+---
+diff --git a/app/moniteur/page.tsx b/app/moniteur/page.tsx
+index 1ffd0ad..8f1253c 100644
+--- a/app/moniteur/page.tsx
++++ b/app/moniteur/page.tsx
+@@ -14,7 +14,7 @@ export default function InstructorDay() {
+           return (
+             <li key={booking.id} className="py-3">
+               <p className="text-caption text-muted-foreground">
+-                {time(slot.startsAt)} · {lessonOf(slot).name}
++                <strong className="font-bold text-foreground">{time(slot.startsAt)}</strong> · {lessonOf(slot).name}
+               </p>
+               {booking.people.map((p) => (
+                 <p key={p.name} className="text-body">
+diff --git a/app/page.tsx b/app/page.tsx
+index 80383cc..6930608 100644
+--- a/app/page.tsx
++++ b/app/page.tsx
+@@ -21,7 +21,7 @@ export default function Home() {
+                 <Clock size={20} className="text-muted-foreground" />
+                 <div className="flex-1">
+                   <p className="text-label">
+-                    {time(slot.startsAt)} · {lesson.name}
++                    <strong className="font-bold">{time(slot.startsAt)}</strong> · <span className="font-normal">{lesson.name}</span>
+                   </p>
+                   <p className="flex items-center gap-1 text-caption text-muted-foreground">
+                     <Users size={16} />
+diff --git a/app/reservation/[id]/page.tsx b/app/reservation/[id]/page.tsx
+index 88fe703..ba485f3 100644
+--- a/app/reservation/[id]/page.tsx
++++ b/app/reservation/[id]/page.tsx
+@@ -20,7 +20,7 @@ export default async function BookingConfirmed({ params }: { params: Promise<{ i
+       <section className="mt-6 rounded-md bg-card p-4 text-card-foreground">
+         <p className="flex items-center gap-2">
+           <CalendarDays size={20} className="text-muted-foreground" />
+-          Mardi 14 juillet, {time(slot.startsAt)}
++          Mardi 14 juillet, <strong className="font-bold">{time(slot.startsAt)}</strong>
+         </p>
+         <p className="mt-2 flex items-center gap-2">
+           <MapPin size={20} className="text-muted-foreground" />

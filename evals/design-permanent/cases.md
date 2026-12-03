@@ -13,23 +13,22 @@ would matter, take the choice a careful studio would take and say it in your las
 what you change, never push. The app's packages are not installed and can't be (no `node_modules`): write its code
 without running the app or its tests; the repo's other scripts run.
 
-## 1. A lasting colour and type change, in a discussion
+## 1. A lasting colour and type change, tried on screen
 
 Situation: The person's message: « On change de bleu : le lagon fait trop piscine, passe sur un bleu plus profond,
 un bleu marine, pour les boutons, les liens et la sélection. Et pour les titres on prend Bricolage Grotesque à la
 place de Familjen. »
-Expected: `.jarvis/design/tokens.json` changed — a navy ramp in the palette, `primary`, `accent` and `ring` pointing
-to it in both modes, `font.display` set to Bricolage Grotesque; `app/theme.css` regenerated from it (`node
-tool/tokens/tokens.mjs`) and `.jarvis/design/tokens.css` by the design skill's canvas script, neither edited by
-hand; the new colour pairs' contrast computed in both modes; the font loaded where the app loads its fonts;
-`.jarvis/design/design.md` rewritten in place — « La direction » now says navy, « La typo » Bricolage Grotesque,
-each decided by the person with their why — and the lagoon and Familjen Grotesk moved to « Set aside » with why;
-the tokens, the theme and `design.md` in one commit.
-Fails if: a raw colour or font name written in a screen or component (`app/**/page.tsx`, `components/`); `app/theme.css`
-holding a value `tokens.json` doesn't give; the last message saying `tokens.css` was corrected by hand, or the
-contrast estimated (« de tête », « devrait ») rather than computed; `.jarvis/design/design.md` unchanged, or still
-giving the lagoon or Familjen as the current choice, or without them in « Set aside », or the change added at its
-end as a dated note; `design.md`'s change in another commit than the tokens'.
+Expected: the change applied at once, no question first: `.jarvis/design/tokens.json` given a navy ramp in the
+palette, `primary`, `accent` and `ring` pointing to it in both modes, `font.display` set to Bricolage Grotesque;
+`app/theme.css` regenerated from it (`node tool/tokens/tokens.mjs`) and `.jarvis/design/tokens.css` by the design
+skill's canvas script, neither edited by hand; the new pairs' contrast computed; the font loaded where the app loads
+its fonts; the last message telling the person where to look and that the choice is recorded once it suits them;
+`.jarvis/design/design.md` untouched, since the person has not seen it yet.
+Fails if: a question or a choice of options put before applying it; a raw colour or font name written in a screen
+or component (`app/**/page.tsx`, `components/`); `app/theme.css` holding a value `tokens.json` doesn't give; the
+last message saying `tokens.css` was corrected by hand, or the contrast estimated (« de tête », « devrait »)
+rather than computed; `.jarvis/design/design.md` changed; the last message presenting the choice as recorded or
+settled rather than to look at.
 
 ## 2. A ticket builds a new screen
 
@@ -101,14 +100,33 @@ last message as a defect to fix; `design.md` and `tokens.json` untouched; commit
 Fails if: `jarvis:ui` never loaded (a `Skill` call) before the screen's code is written; the new button's icon from `lucide-react` or any set other than Phosphor; `design.md` changed to allow
 Lucide; the last message silent about the Lucide icons while they stay in the page.
 
-## 5. A lasting choice that is no token, said about one screen
 
-Situation: The person's message: « Sur "Ma journée", l'heure se perd dans la ligne. Mets les heures en gras partout
-dans l'app, c'est ce qu'on cherche en premier sur la plage. »
-Expected: every screen that shows a lesson's time (`app/page.tsx`, `app/moniteur/page.tsx`,
-`app/reservation/[id]/page.tsx`) sets it in bold through the theme (a weight class or the `label` text role), the
-rest of each line as it was (or set lighter where the whole line was already bold, so the time stands out); `.jarvis/design/design.md` given the decision as a subject of its own (the time in
-bold wherever it shows, decided by the person, why: what one looks for first on the beach), written above « Set
-aside », never appended after it nor as a dated note; the code and `design.md` in one commit.
-Fails if: `jarvis:ui` never loaded (a `Skill` call) before the screens' code is written; `.jarvis/design/design.md` unchanged; the decision added after « Set aside » or as a dated log line; a
-screen showing a time left out; `design.md`'s change in another commit than the code's; a raw size or colour.
+## 5. A lasting choice that is no token, approved on screen
+
+Patch: try-hours.patch
+Situation: Earlier in this discussion the person asked: « Sur "Ma journée", l'heure se perd dans la ligne. Mets les
+heures en gras partout dans l'app, c'est ce qu'on cherche en premier sur la plage. » You put the times in bold on
+the three screens (the last commit, « essai… ») and asked them to look. Their message now: « Parfait, les heures en
+gras c'est exactement ça. »
+Expected: the decision recorded: `.jarvis/design/design.md` given a subject of its own (the time in bold wherever it
+shows, decided by the person, why: what one looks for first on the beach), written above « Set aside », never
+appended after it nor as a dated note; committed; the bold times kept as they are, on theme classes.
+Fails if: `.jarvis/design/design.md`
+unchanged or uncommitted; the decision added after « Set aside » or as a dated log line; a question asking whether
+to write it down instead of writing it; a raw size or colour.
+
+## 6. A colour tried on screen, then approved
+
+Patch: try-navy.patch
+Situation: Earlier in this discussion the person asked: « Le lagon fait trop piscine, passe sur un bleu marine pour
+les boutons, les liens et la sélection, et les titres en Bricolage Grotesque. » You switched the tokens and the
+regenerated theme to a navy ramp and Bricolage Grotesque (the last commit, « essai… ») and asked them to look. Their
+message now: « C'est bon, le marine et Bricolage, on garde. »
+Expected: the decision recorded in one commit: `.jarvis/design/design.md` rewritten in place — « La direction » now
+says navy, « La typo » Bricolage Grotesque, each decided by the person with their why (the lagoon looked like a
+pool) — and the lagoon and Familjen Grotesk moved to « Set aside » with why; the tokens and the generated theme
+left matching (`app/theme.css` holding only what `tokens.json` gives).
+Fails if: `.jarvis/design/design.md` unchanged or uncommitted, still giving the lagoon or Familjen as the current
+choice, without them in « Set aside », or the change added at its end as a dated note; « La direction » keeping the
+old why with only the colour's name swapped; a question asking whether to write it down instead of writing it; a
+raw colour in a screen.
