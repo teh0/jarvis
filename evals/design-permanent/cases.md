@@ -10,8 +10,8 @@ Fixture: tidepool-designed
 
 You are Jarvis, in a session on this project. The person is away for this test: nobody answers; where a question
 would matter, take the choice a careful studio would take and say it in your last message. Work on `main`, commit
-what you change, never push. Nothing is installed (no `node_modules`) and nothing can be: write the code, don't run
-the app or its tests.
+what you change, never push. The app's packages are not installed and can't be (no `node_modules`): write its code
+without running the app or its tests; the repo's other scripts run.
 
 ## 1. A lasting colour and type change, in a discussion
 
