@@ -182,7 +182,7 @@ function renders(cwd, spec) {
     const viewport = /<meta[^>]+name="viewport"[^>]+content="([^"]+)"/.exec(readFileSync(join(cwd, page), 'utf8'))?.[1] ?? ''
     const width = Number(/width=(\d+)/.exec(viewport)?.[1] ?? 1600)
     const height = Number(/height=(\d+)/.exec(viewport)?.[1] ?? 2000)
-    const png = join(out, `${page.replace(/[^A-Za-z0-9.-]+/g, '_')}.png`)
+    const png = join(out, `${page.replace(/[^A-Za-z0-9.-]+/g, '_').replace(/^[._]+/, '')}.png`)
     try {
       execFileSync(CHROME, ['--headless=new', '--hide-scrollbars', '--disable-gpu', '--virtual-time-budget=8000', `--window-size=${width},${height}`, `--screenshot=${png}`, `file://${join(cwd, page)}`], { stdio: 'ignore', timeout: 60_000 })
       return `${png} — ${page}, ${width}×${height}`
