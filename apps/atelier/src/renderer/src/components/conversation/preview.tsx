@@ -9,6 +9,7 @@ import { COLUMN, type FeedMark, INDENT, type Ctx, useLinks } from '@/components/
 import { Stream } from '@/components/conversation/stream'
 import { BackToPresent } from '@/components/conversation/older'
 import { Composer, Wizz } from '@/components/conversation/composer'
+import { AgentsAtWork } from '@/components/conversation/agentsAtWork'
 import { Waiting } from '@/components/conversation/waiting'
 
 /**
@@ -75,6 +76,7 @@ export function ConversationPreview({
         </div>
       </div>
       {unseen && <BackToPresent fresh onClick={() => scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: 'smooth' })} />}
+      <AgentsAtWork s={s} ctx={ctx} />
       <Waiting s={s} />
       <Composer
         draftKey="preview:"

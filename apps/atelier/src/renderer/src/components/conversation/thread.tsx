@@ -22,6 +22,7 @@ import { readSeen, writeSeen, QuoteTo, MissionOf, COLUMN, type FeedMark, INDENT,
 import { Stream } from '@/components/conversation/stream'
 import { BackToPresent, PAGE, YouAbove } from '@/components/conversation/older'
 import { type Pasted, Composer, Wizz } from '@/components/conversation/composer'
+import { AgentsAtWork } from '@/components/conversation/agentsAtWork'
 import { Waiting } from '@/components/conversation/waiting'
 import { DropOverlay } from '@/components/ui/drop-overlay'
 import { TeamStream, useTeamJump } from './teamView'
@@ -358,6 +359,8 @@ export default function ChatThread({
             {(unseen || far) && <BackToPresent onClick={toEnd} fresh={unseen} />}
             {/* What the host says of the work above the box (a setup's); the conversation's own is a line in the thread (live.tsx). */}
             {live}
+            {/* The agents at work, at the thread's foot wherever their rows lie (agentsAtWork.tsx); the team view has its strip. */}
+            {!team && <AgentsAtWork s={s} ctx={ctx} />}
             {/* What you sent while I work, not read yet: above the box until I read it, then in the thread. */}
             <Waiting s={s} onInterrupt={() => void window.atelier.chat.stop(chatKey)} />
             <Composer
