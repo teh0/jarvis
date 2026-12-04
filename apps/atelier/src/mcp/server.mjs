@@ -394,7 +394,7 @@ const TOOLS = [
   {
     name: 'ask',
     description:
-      "Ask the person one or more questions and WAIT for the answers (unless `wait: false`). Ask only what is theirs to decide — the product, a door that doesn't open back: a technical choice you can settle, settle it and write it as a `Choice:` line. They don't do the work, you do: they read each question cold. They show in their interface as cards, not in the terminal. Each part has its field, and the screen lays them out: the question alone; `lead`, the one sentence that says why you ask; `context`, the detail they can open if they want; then the choices, each with its `why`, its `cost` (what it costs if followed: the thing that settles the choice), and `recommended` on your recommendation, which comes first. Write the person's language (French by default).",
+      "Ask the person one or more questions and WAIT for the answers (unless `wait: false`). Ask only what is theirs to decide — the product, a door that doesn't open back: a technical choice you can settle, settle it and write it as a `Choice:` line. They don't do the work, you do: they read each question cold. They show in their interface as cards, not in the terminal. Each part has its field, and the screen lays them out: the question alone; `lead`, the one sentence that says why you ask; `context`, the detail they can open if they want; then the choices, each with its `why`, its `cost` (what it costs if followed: the thing that settles the choice), and `recommended` on your recommendation, which comes first. A question about something you made, found or changed shows it on the card — `shows`, or each option's `visuals` when the choices are things to look at: never a verdict on what the person can't see. Write the person's language (French by default).",
     inputSchema: {
       type: 'object',
       properties: {
@@ -435,9 +435,16 @@ const TOOLS = [
                 description:
                   "What the person gives back. `one` (the default with options): one choice. `many`: the options don't exclude each other (the platforms, the languages, what the product deliberately doesn't do) — mark `recommended` on each you advise. `text`: something only the person has (the idea in their words, who it's for, a name). `link`: a link (the mockup); it may come back as several lines « name : link », keep each with its name. `file`: a document (a spec, notes); its path comes back, read it. For `text`, `link` and `file`, options only from what you know: proposals drawn from what the person already said or the repo, or real other ways out (« No mockup », in their language); never answers made up from nothing. Never for a secret: secret_request. A question with nothing to choose and nothing to fill is not a card: ask it in your message.",
               },
+              shows: {
+                type: 'array',
+                maxItems: 3,
+                items: { type: 'string' },
+                description:
+                  "What the question is about, drawn large above the choices: 1 to 3 files from the project's root — an image, a page or frame of `.jarvis/design/` (`.jarvis/design/benchmark/board.html`), a text file (a copy, a plan). A click opens each whole.",
+              },
               canvas: {
                 type: 'object',
-                description: "Where on the Design page what you ask about lives, when it isn't in the options' visuals: the card links there.",
+                description: 'Where on the Design page what you ask about lives: the card links there.',
                 properties: { deliverable: { type: 'string', description: "its id in skills/design/deliverables.yaml (`logo`)" }, section: { type: 'string', description: "its section's title in canvas.json" } },
                 required: ['deliverable'],
               },
