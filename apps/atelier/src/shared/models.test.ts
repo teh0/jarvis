@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_SESSION_AGENTS, MODEL_TIERS, modelLabel, modelTier, sessionAgentsOf } from './models.js'
+import { DEFAULT_SESSION_AGENTS, MODEL_TIERS, modelLabel, modelTier, sessionAgentsOf, thinkingOf } from './models.js'
 
 describe('session agents', () => {
   it('each session its own model, Opus by default', () => {
@@ -46,5 +46,14 @@ describe('a model in words, for the tooltip on its frame', () => {
     expect(modelLabel('opus')).toBe('Opus')
     expect(modelLabel('sonnet[1m]')).toBe('Sonnet')
     expect(modelLabel('gpt-5')).toBe('')
+  })
+})
+
+describe('the thinking a session asks for (Theo, 2026-12-04: the thought must show)', () => {
+  it('asks Opus, Sonnet and the default model for a summarized thought, and leaves Haiku as it is', () => {
+    for (const m of ['opus', 'sonnet', 'claude-opus-5-5', 'claude-sonnet-5-5[1m]', 'fable', ''])
+      expect(thinkingOf(m)).toEqual({ type: 'adaptive', display: 'summarized' })
+    expect(thinkingOf('haiku')).toBeNull()
+    expect(thinkingOf('claude-haiku-4-5-20251001')).toBeNull()
   })
 })
