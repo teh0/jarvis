@@ -5,14 +5,13 @@ Flutter) behind a second entry point, `lib/main_gallery.dart`.
 
 ## Contents
 
-- The files · A screen's data · The entries · The entry point · The tests · Commands
+- The files · The entries · The entry point · The tests · Commands
 
 ## The files
 
 | What | Where |
 |---|---|
 | Components | `lib/widgets/<name>.dart` (or where the architecture puts presentation) |
-| Screens | `lib/screens/<name>_screen.dart`: the view only, its data in one value given to it |
 | The entries | `lib/gallery/gallery.dart`: `directories`, the one list, and the walk over it |
 | Mock data | `lib/gallery/mocks.dart` |
 | The entry point | `lib/main_gallery.dart` |
@@ -20,22 +19,6 @@ Flutter) behind a second entry point, `lib/main_gallery.dart`.
 
 `flutter pub add widgetbook ffi`. No `ios/` folder yet: `flutter create --platforms=ios --org <reverse domain> .`, then
 keep only `ios/` and `.metadata` (the IDE files it adds go).
-
-## A screen's data
-
-One sealed type per screen, its states its cases, given by whoever loads it:
-
-```dart
-sealed class TodayView { const TodayView(); }
-class TodayLoading extends TodayView { const TodayLoading(); }
-class TodayFailed extends TodayView { const TodayFailed(this.message); final String message; }
-class TodayReady extends TodayView { /* the lists, offline: bool */ }
-
-class TodayScreen extends StatelessWidget {
-  const TodayScreen({super.key, required this.view, this.onTick, this.onAdd, this.onRetry});
-```
-
-A screen without an app bar sets its status bar per mode (`AnnotatedRegion<SystemUiOverlayStyle>`).
 
 ## The entries
 
@@ -52,12 +35,7 @@ GalleryState _state(String name, String title, Widget Function() build, {bool da
 final directories = <WidgetbookNode>[
   WidgetbookFolder(name: 'components', children: [
     WidgetbookComponent(name: 'task-row', useCases: [
-      _state('en-retard', 'En retard', () => _onPage(TaskRow(task: rent, onTick: _none))),
-    ]),
-  ]),
-  WidgetbookFolder(name: 'screens', children: [
-    WidgetbookComponent(name: '1-0-aujourdhui', useCases: [
-      _state('normal', 'Normal', dark: true, () => TodayScreen(view: TodayReady(date: 'Mardi 17 novembre', late: [rent]), onTick: _noneWith)),
+      _state('en-retard', 'En retard', dark: true, () => _onPage(TaskRow(task: rent, onTick: _none))),
     ]),
   ]),
 ];
@@ -124,8 +102,8 @@ TextScaleAddon(min: 1, max: 2)])`. `&preview` shows the entry without Widgetbook
   It also checks that every id is slugs, that `galleryList()` holds each entry with its parts and a title, and that
   `lib/main.dart` imports nothing of `gallery`: the release, built from `main.dart`, never reaches the gallery, and the
   compiler leaves it out.
-- `test/gallery_complete_test.dart`, the completeness test: for each folder of screens and components the
-  architecture names (a `const folders` at its top), each public `StatelessWidget` or `StatefulWidget` class of its
+- `test/gallery_complete_test.dart`, the completeness test: for each folder of components the architecture
+  names (a `const folders` at its top), each public `StatelessWidget` or `StatefulWidget` class of its
   `.dart` files is called in `lib/gallery/gallery.dart` (`'${name}('`), one test per class.
 
 ## Commands

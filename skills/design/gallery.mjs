@@ -7,7 +7,7 @@
 // (`gallery.build`, from the project's root), then, on an iOS simulator of its own, created for the run and deleted
 // after, never one already there: installs `gallery.app`, launches it in its list mode (`JARVIS_GALLERY_LIST=<file>`:
 // it writes its entries there and quits), and for each entry opens it alone (`JARVIS_GALLERY=<id>`), in its `mode`
-// (`light` unless `dark`), and writes its screenshot to `.jarvis/design/<system|screens>/captures/`, 780 px wide.
+// (`light` unless `dark`), and writes its screenshot to `.jarvis/design/system/captures/`, 780 px wide.
 // `--entry` captures one (both its modes); `--device` uses a simulator Jarvis made, left as found; `--list-out` copies
 // the list the app wrote there. Exits 1 on the first entry that fails, saying which.
 import { execFileSync } from 'node:child_process'
@@ -16,12 +16,12 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-// An entry's id: `<components|screens>/<name>/<state>`, lowercase slugs (the name may hold folders).
-const ENTRY = /^(components|screens)(\/[a-z0-9-]+){2,}$/
-const CAPTURES = { components: 'system/captures', screens: 'screens/captures' }
+// An entry's id: `components/<name>/<state>`, lowercase slugs (the name may hold folders).
+const ENTRY = /^components(\/[a-z0-9-]+){2,}$/
+const CAPTURES = 'system/captures'
 
 /** Where an entry's capture lives in `.jarvis/design/`; the same as the app's (src/shared/designGallery.ts): a test keeps them equal. */
-export const captureFile = (e) => `${CAPTURES[e.kind]}/${e.name.replace(/\//g, '-')}-${e.state}${e.mode === 'dark' ? '-dark' : ''}.png`
+export const captureFile = (e) => `${CAPTURES}/${e.name.replace(/\//g, '-')}-${e.state}${e.mode === 'dark' ? '-dark' : ''}.png`
 
 /** The entries of the list the app wrote, each with its parts and mode; null when it isn't a list. Unreadable entries are skipped. */
 export function readList(text) {
@@ -37,7 +37,7 @@ export function readList(text) {
     .filter((e) => typeof e?.id === 'string' && ENTRY.test(e.id))
     .map((e) => {
       const parts = e.id.split('/')
-      return { id: e.id, kind: parts[0], name: parts.slice(1, -1).join('/'), state: parts.at(-1), mode: e.mode === 'dark' ? 'dark' : 'light' }
+      return { id: e.id, name: parts.slice(1, -1).join('/'), state: parts.at(-1), mode: e.mode === 'dark' ? 'dark' : 'light' }
     })
 }
 

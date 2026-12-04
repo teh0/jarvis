@@ -14,9 +14,10 @@ one or several: a folder ends with `/`; the benchmark holds `benchmark/` and the
 its support, its skill `design-<id>` and its `art` (the picture the index draws of it while it is to do). A deliverable added there, with its skill, shows on
 the page: Jarvis holds no list of its own.
 
-- A deliverable of `support: code` (the design system, the screens) lives in the app's code and its development
-  gallery (« The app's gallery » below); its folder holds `system/components.md` and the gallery's captures. It is
-  there once the app's list has entries of its kind, or a file of it is; `wip` while a file of it is changed.
+- A deliverable of `support: code` (the design system) lives in the app's code and its development gallery (« The
+  app's gallery » below); its folder holds the gallery's captures. It is there once the app's list has entries, or a
+  file of it is; `wip` while a file of it is changed. The screens are no deliverable (2026-12-03): they are the app's
+  own, built where they live and seen in the app, never drawn apart.
 - A file belongs to the deliverable whose path it is under (`moodboard/world/a.jpg` → `moodboard`). A Markdown note at
   the root (`design.md`, `brand.md`…: the written decisions) goes to « Notes »; any other file to « Autres », so nothing
   disappears. `canvas.json` and `tokens.css` belong to none.
@@ -223,9 +224,10 @@ node centres it and marks its lines in the source; the source's cursor rings its
 
 ## The app's gallery
 
-The design system and the screens are code in the app, each state an **entry** of a gallery the app has in
-development only (`skills/design/gallery.md`, one file per stack in `skills/design/gallery/`). The entries are listed
-once, in the app's code; `canvas.json` says only how to build and open it:
+The design system is code in the app, each component's state an **entry** of a gallery the app has in development
+only, rendered from the real components; the screens are not in it (`skills/design/gallery.md`, one file per stack in
+`skills/design/gallery/`). The entries are listed once, in the app's code; `canvas.json` says only how to build and
+open it:
 
 ```json
 {
@@ -241,16 +243,14 @@ once, in the app's code; `canvas.json` says only how to build and open it:
 - **`gallery`**: `build`, a shell command run at the project's root that builds the debug app with its gallery; `app`,
   the `.app` it leaves, from the root; `bundle`, its bundle id; `platform`, `ios` (an Android app gives its APK as
   `app` and its application id as `bundle`; a web app gives `url`, the gallery's address, an entry appended).
-- **An entry**: an id `<components|screens>/<name>/<state>`, lowercase slugs (a screen named by its sitemap number,
-  `1-0-aujourdhui`), a title, light or dark. The app opens it alone, full screen, when its environment holds
-  `JARVIS_GALLERY=<id>`; `/` opens the whole gallery. The app follows the system's appearance: the entry's mode is set
-  on the device.
+- **An entry**: an id `components/<name>/<state>`, lowercase slugs, a title, light or dark. The app opens it alone,
+  full screen, when its environment holds `JARVIS_GALLERY=<id>`; `/` opens the whole gallery. The app follows the
+  system's appearance: the entry's mode is set on the device.
 - **The list**: with `JARVIS_GALLERY_LIST=<file>` the app writes its entries there and quits, showing nothing — a
-  JSON array in its order, `{ "id", "title", "kind": "components" | "screens", "name", "state", "mode"?, "wired"? }`,
-  a dark twin (`"mode": "dark"`) after its state. `"wired": true` on a screen's entries once the app's real navigation
-  reaches it on real data, said by the session that wires it; absent, the screen is in the gallery only, on mock data. A frame with an `entry` in `canvas.json`, from before, is not read
-  (`canvas.mjs` says so, without failing).
-- **A capture**: `<system|screens>/captures/<the id after its kind, / as ->[-dark].png`, 780 px wide (twice a 390
+  JSON array in its order, `{ "id", "title", "kind": "components", "name", "state", "mode"? }`, a dark twin
+  (`"mode": "dark"`) after its state. An entry of another kind (a `screens/…` from before) is left out and said. A
+  frame with an `entry` in `canvas.json`, from before, is not read (`canvas.mjs` says so, without failing).
+- **A capture**: `system/captures/<the id after components/, / as ->[-dark].png`, 780 px wide (twice a 390
   phone), a thumbnail made again from the code, kept out of git (`.jarvis/design/**/captures/` in the project's
   `.gitignore`); absent until taken.
 - **Capturing**: `node skills/design/gallery.mjs capture <project> [--entry <id>] [--device <udid>] [--no-build]
@@ -268,21 +268,19 @@ Code: `apps/atelier/src/main/designGallery.ts`, `src/shared/designGallery.ts`, `
   changed, new or deleted files with what they hold, `.jarvis/` aside —, Jarvis installs the app on the simulator its
   Simulateur panel streams and launches it with `JARVIS_GALLERY_LIST`; the list is kept in its data folder, per
   project, with the build it came from (`design-gallery/<key>.list.json`). Nothing runs when the page opens.
-- **Drawn from it**: « Design system » and « Écrans » (the deliverable whose folder holds a kind's captures) show what
-  else their folder holds first (`components.md`), then one section per component or screen in the list's order — a
-  screen titled by its sitemap number and name (« 1.0 · Aujourd'hui », read from `sitemap/*.mmd`) —, one 390 × 844
-  frame per entry showing its capture; absent, « Pas encore capturé » and « Capturer » (`gallery.mjs capture
+- **Drawn from it**: « Design system » (the deliverable whose folder holds the captures) shows what else its folder
+  holds first, then one section per component in the list's order, one 390 × 844 frame per entry showing its capture; absent, « Pas encore capturé » and « Capturer » (`gallery.mjs capture
   <project> --entry <id> --no-build --list-out …` in the background; « Tout capturer », every entry). `canvas.json`'s
-  sections are not theirs.
+  sections are not its.
 - **Before any build**: « Compile une fois pour voir la galerie » and « Compiler »; after, « Compiler », « Ouvrir la
   galerie » and « Tout capturer » beside the canvas's tools. « Compiler » builds when the code changed, installs,
   lists, opens nothing; the canvas and the index read the list again when a build, an opening or a capture ends.
   Installing and listing close what the panel's simulator showed: the entry opened there last is opened again after,
   while the new list still has it.
 - **An app without list mode** (a gallery from before): an app that quits without writing its list, or is still up
-  showing its screens after 12 s, says « La galerie de cette app ne donne pas encore sa liste : demande à @design de la
+  showing its gallery after 12 s, says « La galerie de cette app ne donne pas encore sa liste : demande à @design de la
   mettre à jour » (its process watched from `simctl launch`'s answer; 30 s only when it can't be).
-- **A list read prunes the captures** of entries it no longer has: in `system/captures/` and `screens/captures/` only,
+- **A list read prunes the captures** of entries it no longer has: in `system/captures/` only,
   only the `<slug>.png` names gallery.mjs writes, never with an empty list.
 - **A click on an entry** opens it **live**: the simulator Jarvis's Simulateur panel streams (started as its button
   starts it when there is none; a test Jarvis gives its own with `ATELIER_SIMULATOR` and `ATELIER_SIM_PORT`), built
@@ -295,8 +293,3 @@ Code: `apps/atelier/src/main/designGallery.ts`, `src/shared/designGallery.ts`, `
   the next open builds again.
 - iOS only: another `platform` is said « pas encore ».
 - The index's picture of the deliverable: its first capture, by path.
-- **In the gallery or in the app** (the owner, 2026-11-19: « Je pensais travailler sur l'app mais en fait tout ce que
-  me montrait Jarvis, c'était dans le catalogue de l'app »): each screen's section says « Dans la galerie · données
-  fictives » (a hollow dot) or « Dans l'app » (a green dot), from its entries' `wired`; the screens' card on the index
-  and the head of their canvas count them, « 14 écrans codés · 0 dans l'app ». Read from the list, never guessed from
-  the code; a list from before `wired` reads « 0 dans l'app », which was true.

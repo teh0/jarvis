@@ -16,10 +16,10 @@ const files: AssetFile[] = [
 ].map((p) => at(p))
 
 describe('the design deliverables', () => {
-  it('reads the registry: six phases in order, each deliverable its skill and its place', () => {
-    expect(registry.map((p) => p.id)).toEqual(['research', 'architecture', 'direction', 'identity', 'system', 'interface'])
+  it('reads the registry: five phases in order, each deliverable its skill and its place', () => {
+    expect(registry.map((p) => p.id)).toEqual(['research', 'architecture', 'direction', 'identity', 'system'])
     const all = registry.flatMap((p) => p.deliverables)
-    expect(all).toHaveLength(13)
+    expect(all).toHaveLength(12)
     for (const d of all) {
       expect(d.skill).toBe(`design-${d.id}`)
       expect(d.name && d.what && d.art && d.paths.length).toBeTruthy()
@@ -27,22 +27,18 @@ describe('the design deliverables', () => {
     expect(all.find((d) => d.id === 'tokens')?.paths).toEqual(['tokens.json', 'tokens/'])
   })
 
-  it('keeps the system and the screens in the app’s code, there once its gallery lists them; their captures in the folder', () => {
+  it('keeps the system in the app’s code, there once its gallery lists it; its captures in the folder; no screens', () => {
     const all = registry.flatMap((p) => p.deliverables)
-    expect(all.find((d) => d.id === 'screens')).toMatchObject({ name: 'Écrans', paths: ['screens/'], support: 'code', skill: 'design-screens' })
-    expect(all.find((d) => d.id === 'system')?.support).toBe('code')
+    expect(all.find((d) => d.id === 'system')).toMatchObject({ paths: ['system/'], support: 'code', skill: 'design-system' })
+    // The screens are the app's own, built where they live: no deliverable draws them apart.
+    expect(all.find((d) => d.id === 'screens' || d.skill === 'design-screens')).toBeUndefined()
     // The gallery's captures (out of git) are the deliverable's files, its picture a capture when one was taken; the
     // entries the app's last build listed say it is there, a file or not.
-    const shot = [at('screens/captures/1-0-aujourdhui-normal.png'), at('system/components.md')]
-    const by = (listed: Record<string, number>): Record<string, { state: string }> =>
-      Object.fromEntries(designIndex(registry, shot, new Set(['system/components.md']), {}, 0, listed).phases.flatMap((p) => p.deliverables).map((d) => [d.id, d]))
-    expect(by({ screens: 3 }).screens).toMatchObject({ state: 'done', thumb: { file: 'screens/captures/1-0-aujourdhui-normal.png', kind: 'image' } })
-    expect(by({}).system).toMatchObject({ state: 'wip', files: ['system/components.md'], thumb: null })
-    const bare = (listed: Record<string, number>): string => designIndex(registry, [], new Set(), {}, 0, listed).phases.flatMap((p) => p.deliverables).find((d) => d.id === 'screens')!.state
-    expect([bare({ screens: 2 }), bare({ screens: 0 }), bare({})]).toEqual(['done', 'todo', 'todo'])
-    // How many screens are coded and how many in the app, for the screens' card only.
-    const counted = designIndex(registry, shot, new Set(), {}, 0, { screens: 3 }, { screens: { coded: 2, wired: 0 } }).phases.flatMap((p) => p.deliverables)
-    expect(counted.filter((d) => d.screens).map((d) => [d.id, d.screens])).toEqual([['screens', { coded: 2, wired: 0 }]])
+    const shot = [at('system/captures/task-row-en-retard.png')]
+    const by = (files: AssetFile[], listed: Record<string, number>): { state: string } =>
+      designIndex(registry, files, new Set(), {}, 0, listed).phases.flatMap((p) => p.deliverables).find((d) => d.id === 'system')!
+    expect(by(shot, { system: 3 })).toMatchObject({ state: 'done', thumb: { file: 'system/captures/task-row-en-retard.png', kind: 'image' } })
+    expect([by([], { system: 2 }).state, by([], { system: 0 }).state, by([], {}).state]).toEqual(['done', 'todo', 'todo'])
   })
 
   it('leaves out an entry without an id or a place, a path leaving the folder, a registry that does not read', () => {
@@ -82,7 +78,7 @@ describe('the design deliverables', () => {
   it('says each deliverable done, in progress, to do or skipped, with its files and its picture', () => {
     const index = designIndex(registry, files, new Set(['logo/a.svg']), { persona: { why: 'one user, the team' }, moodboard: {} })
     const by = Object.fromEntries(index.phases.flatMap((p) => p.deliverables).map((d) => [d.id, d]))
-    expect(index.phases).toHaveLength(6)
+    expect(index.phases).toHaveLength(5)
     expect(by.journey).toMatchObject({ state: 'todo', files: [], thumb: null, art: 'journey' })
     expect(by.persona).toMatchObject({ state: 'skipped', why: 'one user, the team' })
     // Declared skipped, but there: its files say what it is.

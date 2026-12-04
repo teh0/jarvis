@@ -19,7 +19,7 @@ const DIR = '.jarvis/design'
  * a session writes shows as it lands. A frame opens beside where it is interactive: a page, an image or a video in the
  * browser panel, a note read as Markdown, the token sheet as the page it is; a diagram opens its flow view; an entry of
  * the app's gallery opens live in the Simulateur panel (main/designGallery.ts), where Jarvis is with it said over the
- * canvas. The design system and the screens are drawn from the list the app's last build wrote: read again when a
+ * canvas. The design system is drawn from the list the app's last build wrote: read again when a
  * build, an opening or a capture ends; before any build, « Compile une fois » and the action that does.
  */
 export function CanvasPane({

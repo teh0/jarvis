@@ -206,14 +206,6 @@
       "logTitle": "Journal de la galerie",
       "dismiss": "Fermer"
     },
-    "screens": {
-      "coded_one": "{{count}} écran codé",
-      "coded_other": "{{count}} écrans codés",
-      "inApp": "{{count}} dans l’app",
-      "gallery": "Dans la galerie · données fictives",
-      "app": "Dans l’app",
-      "why": "Les écrans sont du vrai code, montrés par la galerie de développement sur des données fictives. Un écran est dans l’app quand sa vraie navigation y mène, sur de vraies données : c’est le branchement."
-    },
     "index": {
       "done_one": "{{count}} livrable sur {{total}}",
       "done_other": "{{count}} livrables sur {{total}}",
@@ -1316,7 +1308,7 @@
       "agentSaid": "rien à redire, les tests couvrent les cas limites.",
       "agentFailedTask": "jouer le paiement sur le simulateur",
       "mapTask": "Cartographier la vraie app Scannoo",
-      "screensTask": "Coder les écrans dans la galerie",
+      "screensTask": "Coder l’écran d’accueil",
       "testsTask": "Écrire les tests du panier",
       "iconsTask": "Générer les icônes de l’app",
       "error": "La session s’est arrêtée : le quota de la semaine est atteint.",

@@ -10,12 +10,9 @@ Before any question, read everything that already says how the project looks:
 - **A mockup**: a Figma file (`jarvis.yaml`'s `figma`), read in the `figma` step; an export in the repo
   (`*.tokens.json`, one file per mode).
 - **An earlier design file** (`.jarvis/design/*.op`, from the design editor Jarvis used before): JSON,
-  read as such — its `variables` (a value per theme: light, dark) are its tokens, its `pages`' frames its
-  screens, their `content` the texts. Carried over as decided work in the `carry` step, before anything else and
-  whether or not the screens are ticked (it is what exists, not a new deliverable): each screen redrawn as a page of
-  `screens/` with its texts at the device's width, declared in `canvas.json`, linking `../tokens.css` already (written
-  when `design-tokens` carries the variables into `tokens.json`: never a reason to put the screens off); the file
-  itself left as it is. Never « À compléter ».
+  read as such — its `variables` (a value per theme: light, dark) are its tokens, carried by `design-tokens`; its
+  `pages`' frames are screens, their `content` the texts: decided work the code is built from, read, never redrawn.
+  The file itself left as it is.
 - **A brand guide**, the live site, the store pages.
 
 Then ask, in one `ask`, what you couldn't read: is there a mockup, a brand guide, a site they admire,

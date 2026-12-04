@@ -15,7 +15,7 @@ deliverable's step `uses` its skill (`design-<id>`): load it on entering the ste
 
 | Step | Read |
 |---|---|
-| `existing`, `existing/carry` | [existing.md](existing.md) |
+| `existing` | [existing.md](existing.md) |
 | `existing/figma` | [figma.md](figma.md) |
 | `deliverables` | below |
 | `test`, `handoff` | [handoff.md](handoff.md) |
@@ -36,8 +36,8 @@ with its why.
   they like, dislike and would point to, before any research or option. Their leads steer the research.
 - **In phase order, inputs first.** A deliverable whose input is missing (flows without a sitemap, a brand guide
   without its logo, a system without tokens): its input made first, or a
-  minimal version of it marked « À compléter » in `design.md` — said, never skipped in silence. System
-  and screens are app code: none yet, propose the scaffold first.
+  minimal version of it marked « À compléter » in `design.md` — said, never skipped in silence. The
+  system is app code: none yet, propose the scaffold first.
 - **What is decided is kept**, completed, replaced only when asked.
 - **Taste is theirs.** Options only where a skill offers them (directions, logo), yours recommended. Elsewhere, one
   version, recommended.
@@ -53,7 +53,7 @@ Asked outside `@design` (« fais-moi le logo »): that deliverable's skill only.
 
 The last step done; each ticked deliverable committed or « À compléter », each other declared `skipped` with its why;
 the code's theme generated from the tokens and the check that guards it passing. End with what was decided and by
-whom, what's open, each change outside `.jarvis/design/`; screens built: where they run, as `design-screens` says.
+whom, what's open, each change outside `.jarvis/design/`.
 
 | The thought | The reality |
 |---|---|

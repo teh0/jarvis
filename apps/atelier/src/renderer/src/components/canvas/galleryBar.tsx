@@ -31,7 +31,7 @@ export function useGalleryStatus(project: string): { status: GalleryStatus | nul
   return { status, dismiss: () => setStatus(null) }
 }
 
-/** An entry as the person reads it: its state after its name (`screens/1-0-aujourdhui/vide` → « 1-0-aujourdhui · vide »). */
+/** An entry as the person reads it: its state after its name (`components/task-row/en-retard` → « task-row · en-retard »). */
 const entryName = (entry?: string): string => (!entry || entry === '/' ? t('canvas.gallery.whole') : entry.split('/').slice(1).join(' · '))
 
 /** Seconds since `since`, ticking while the run goes. */

@@ -10,7 +10,7 @@ export const GAP = { frame: 80, row: 160, title: 480, column: 480, section: 800,
 
 /** A frame before it is placed, with the x/y the session gave it, if any (from its section's corner under the title). */
 export type Draft = Omit<CanvasFrame, 'x' | 'y'> & { at?: { x: number; y: number } }
-export type DraftSection = { title: string; note?: string; wired?: boolean; at?: { x: number; y: number }; frames: Draft[] }
+export type DraftSection = { title: string; note?: string; at?: { x: number; y: number }; frames: Draft[] }
 
 type Laid = { width: number; height: number; frames: CanvasFrame[] }
 
@@ -83,6 +83,6 @@ export function layout(sections: DraftSection[], aspect = 1.6): CanvasSection[] 
   return sections.map((s) => {
     const own = s.at ? { laid: laySection(s, GAP.row_width), at: s.at } : { laid: best!.laid[i], at: best!.at[i++] }
     const { laid, at } = own
-    return { title: s.title, note: s.note, ...(s.wired !== undefined && { wired: s.wired }), x: at.x, y: at.y, width: laid.width, height: laid.height, frames: laid.frames.map((f) => ({ ...f, x: f.x + at.x, y: f.y + at.y })) }
+    return { title: s.title, note: s.note, x: at.x, y: at.y, width: laid.width, height: laid.height, frames: laid.frames.map((f) => ({ ...f, x: f.x + at.x, y: f.y + at.y })) }
   })
 }

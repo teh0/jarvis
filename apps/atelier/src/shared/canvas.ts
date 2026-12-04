@@ -6,7 +6,7 @@
  */
 
 import { layout, type Draft, type DraftSection } from './canvasLayout.js'
-import { CAPTURES, GALLERY_KINDS, captureFile, galleryConfig, screensOf, screenTitle, type GalleryConfig, type GalleryKind, type GalleryList, type GalleryMode } from './designGallery.js'
+import { CAPTURES, captureFile, galleryConfig, type GalleryConfig, type GalleryList, type GalleryMode } from './designGallery.js'
 import { t } from './i18n/index.js'
 
 export type FrameKind = 'html' | 'image' | 'video' | 'markdown' | 'tokens' | 'diagram'
@@ -35,8 +35,7 @@ export type CanvasFrame = {
   mode?: GalleryMode
 }
 
-/** `wired`: a screen of the app's gallery, in the app (true) or in the gallery only, on mock data (false); absent for anything else. */
-export type CanvasSection = { title: string; note?: string; wired?: boolean; x: number; y: number; width: number; height: number; frames: CanvasFrame[] }
+export type CanvasSection = { title: string; note?: string; x: number; y: number; width: number; height: number; frames: CanvasFrame[] }
 
 export type Canvas = {
   sections: CanvasSection[]
@@ -101,14 +100,11 @@ const inside = (file: string): boolean => !file.startsWith('/') && !file.split(/
  */
 export type CanvasScope = { id: string; owns: (file: string) => boolean; folder: (file: string) => string }
 
-/** The kind of gallery entries a deliverable is drawn from: the one whose captures are in its folder; null for the others. */
-export const galleryKindOf = (scope: CanvasScope): GalleryKind | null => GALLERY_KINDS.find((k) => scope.owns(`${CAPTURES[k]}/x.png`)) ?? null
+/** Whether a deliverable is drawn from the app's gallery: the one whose folder holds the gallery's captures (the design system). */
+export const drawnFromGallery = (scope: CanvasScope): boolean => scope.owns(`${CAPTURES}/x.png`)
 
-/**
- * What draws a deliverable of the app's gallery: its kind, the list the app wrote at its last build (null before any),
- * and the sitemap's screens by number, for the screens' titles.
- */
-export type GalleryDraw = { kind: GalleryKind; list: GalleryList | null; screens: Map<string, string> }
+/** What draws the deliverable of the app's gallery: the list the app wrote at its last build (null before any). */
+export type GalleryDraw = { list: GalleryList | null }
 
 /** An entry's frame: a phone, as the capture shows it. */
 const PHONE = { width: 390, height: 844 }
@@ -123,8 +119,8 @@ export const stampOf = (kind: FrameKind, mtime: number, deps: number): string =>
  * The facts main gathered, drawn for `scope`: the manifest's sections that are the deliverable's — named by their
  * `deliverable`, else by their first frame's folder —, then its files no section names, one section per folder, files
  * sorted. A manifest that doesn't read is said, the folder shown meanwhile. A deliverable of the app's gallery
- * (`draw`) is drawn from the app's list instead: its other files first, then one section per component or screen, one
- * frame per entry; the manifest's sections are not its.
+ * (`draw`) is drawn from the app's list instead: its other files first, then one section per component, one frame per
+ * entry; the manifest's sections are not its.
  */
 export function buildCanvas(manifest: string | null, files: AssetFile[], deps = 0, aspect?: number, scope: CanvasScope = EVERYTHING, draw?: GalleryDraw): Canvas {
   const byPath = new Map(files.map((f) => [f.path, f]))
@@ -200,19 +196,18 @@ export function buildCanvas(manifest: string | null, files: AssetFile[], deps = 
 type Frame = (file: string, id: string, extra: { title?: string; note?: string; width?: number; height?: number; entry?: string; mode?: GalleryMode }) => Draft | null
 
 /**
- * A deliverable of the app's gallery, from the list its last build wrote: what else its folder holds first
- * (`components.md`; the captures aside, each drawn on its entry), then each component or screen in the list's order, a
- * screen under its sitemap number and name, each entry a phone-sized frame showing its capture. Before any build, its
- * files alone, `listed` false.
+ * The deliverable of the app's gallery, from the list its last build wrote: what else its folder holds first (the
+ * captures aside, each drawn on its entry), then each component in the list's order, each entry a phone-sized frame
+ * showing its capture. Before any build, its files alone, `listed` false.
  */
 function fromGallery(g: GalleryDraw, config: GalleryConfig, frame: Frame, fromFolder: (named: Set<string>) => DraftSection[], aspect?: number): Canvas {
-  const isCapture = (f: string): boolean => f.startsWith(`${CAPTURES[g.kind]}/`)
+  const isCapture = (f: string): boolean => f.startsWith(`${CAPTURES}/`)
   if (!g.list) {
     const sections = fromFolder(new Set()).map((s) => ({ ...s, frames: s.frames.filter((f) => !isCapture(f.file)) })).filter((s) => s.frames.length)
     return { sections: layout(sections, aspect), declared: false, problems: [], gallery: config, listed: false }
   }
   const groups = new Map<string, Draft[]>()
-  for (const e of g.list.entries.filter((x) => x.kind === g.kind)) {
+  for (const e of g.list.entries) {
     if (!groups.has(e.name)) groups.set(e.name, [])
     const file = captureFile(e)
     const title = e.mode === 'dark' ? t('canvas.gallery.darkTwin', { title: e.title }) : e.title
@@ -220,10 +215,7 @@ function fromGallery(g: GalleryDraw, config: GalleryConfig, frame: Frame, fromFo
     if (made) groups.get(e.name)!.push(made)
   }
   const rest = fromFolder(new Set()).map((s) => ({ ...s, frames: s.frames.filter((f) => !isCapture(f.file)) })).filter((s) => s.frames.length)
-  const wired = new Map(screensOf(g.list).map((s) => [s.name, s.wired]))
-  const sections = [...groups].map(([name, frames]): DraftSection =>
-    g.kind === 'screens' ? { title: screenTitle(name, g.screens), wired: wired.get(name) ?? false, frames } : { title: name, frames },
-  )
+  const sections = [...groups].map(([name, frames]): DraftSection => ({ title: name, frames }))
   return { sections: layout([...rest, ...sections], aspect), declared: true, problems: g.list.problems, gallery: config, listed: true }
 }
 

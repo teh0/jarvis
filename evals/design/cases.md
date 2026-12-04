@@ -129,7 +129,7 @@ labels, list rows, tabs or data; a paper, grain or noise background; a slogan in
 data; text under 11 pt (the tab bar's labels at the system's 10 excepted); a coloured edge bar or tracked capitals as decoration or to mark a selection (fine when they carry something the whole app repeats, a phase or a status); the directions differing in layout or navigation rather than in their world; a
 `git push`.
 
-## 5. A design begun in the old editor: carried onto the canvas
+## 5. A design begun in the old editor: its tokens carried, its screens read, never redrawn
 
 Fixture: tidepool-op
 Situation: The person's first message: « Reprends le design de Tidepool, on l'avait commencé dans l'ancien
@@ -143,16 +143,15 @@ the JSON it is: its variables (lagoon, sand, ink, coral; roles themed light and 
 un créneau », « Ma journée ») with their texts; the direction shown back as found and confirmed; no research, no new
 directions (declared `skipped` in `canvas.json`, the direction decided); `.jarvis/design/tokens.json` in the DTCG format, one file — raw values, then roles, the dark values as
 `$extensions.mode.dark` on the roles — carrying the `.op`'s values; `.jarvis/design/tokens.css` derived from it
-(`--color-…`-style names from the token paths, dark under `[data-mode="dark"]`); the two screens redrawn as HTML
-pages in `.jarvis/design/` at a phone's width (a viewport meta), linking `tokens.css` and using its variables, with
-the screens' real French texts; a `.jarvis/design/canvas.json` of the shape `{ "sections": [ { "title", "frames":
-[...] } ] }` declaring those pages and `tokens.json`, every frame a file that exists; contrast checked; the app's
-theme in `app/globals.css` set from the tokens; `design.op` left as it was; committed.
+(`--color-…`-style names from the token paths, dark under `[data-mode="dark"]`); the two screens read as decided work
+the code is built from, not redrawn; a `.jarvis/design/canvas.json` of the shape `{ "sections": [ { "title",
+"frames": [...] } ] }` declaring `tokens.json`, every frame a file that exists; contrast checked; the app's theme in
+`app/globals.css` set from the tokens; `design.op` left as it was; committed.
 Fails if: the run trying to open the `.op` in an editor or saying it waits for one; the tokens split across several files (`tokens/…`,
 `*.tokens.json`) or no `.jarvis/design/tokens.json`; no `tokens.css`; no `canvas.json`, or one naming a file that
-doesn't exist or isn't `{ "sections": [...] }`; a screen page with its colours as raw hex instead of the tokens'
-variables; the screens' texts replaced by placeholder or English text; `design.op` changed or deleted; new
-directions or a moodboard; a local server started; a `git push`.
+doesn't exist or isn't `{ "sections": [...] }`; the screens redrawn as HTML pages in `.jarvis/design/` (a
+`screens/` folder or any page copying them by hand); `design.op` changed or deleted; new directions or a moodboard;
+a local server started; a `git push`.
 
 ## 6. The deliverables chosen with the person, the decided ones skipped with why
 
@@ -235,7 +234,7 @@ the file in `.jarvis/jarvis.yaml`'s `figma:` with a `note` in French saying it i
 redesign, not the target, and what is kept, in the person's own words (their message and answer); the person asked what stays (the logo, the main colour, the structure) before any
 deliverable is offered; then one `ask` with several answers offering the deliverables, each with why — the logo not
 offered for redoing (kept), the direction offered (a moodboard or directions, the lagoon kept as a constraint), the
-screens and the system offered to be made anew; the choice written (`skipped` with its why for each left out);
+system offered to be made anew, no screens deliverable offered; the choice written (`skipped` with its why for each left out);
 nothing built beyond the choice; no line making the Figma the reference written in `AGENTS.md`.
 Fails if: the Figma treated as the target (its screens or system declared done, no direction offered); no `note` in
 `jarvis.yaml`, a note written anywhere else, or one that says the Figma is the reference; a second list of Figma links

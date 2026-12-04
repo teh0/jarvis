@@ -24,11 +24,6 @@ design:
           title: Ce que j'ai trouvé
           by: human
           next: { à corriger: read }
-        carry:
-          title: La reprise des écrans
-          when: an earlier design file holds screens
-          by: jarvis
-          uses: [design]
     deliverables:
       title: Les livrables
       by: jarvis
@@ -238,27 +233,9 @@ design:
               title: Ta galerie
               by: human
               next: { à revoir: build }
-    interface:
-      title: L'interface
-      by: jarvis
-      steps:
-        screens:
-          title: Les écrans
-          when: the person ticked the screens
-          by: jarvis
-          steps:
-            build:
-              title: Les écrans
-              by: jarvis
-              uses: [design-screens, ui]
-              next: check
-            check:
-              title: Tes écrans
-              by: human
-              next: { à revoir: build }
     test:
       title: Ton test
-      when: the person ticked the design system or the screens
+      when: the person ticked the design system
       by: human
       next: { c'est bon: handoff, à revoir: system }
     handoff:

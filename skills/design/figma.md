@@ -11,8 +11,8 @@ or a client's, validated), or the current product, context for a redesign? The `
 language, made of their own words, never a formula of yours: whether the file is the target to follow or the product
 being left, and, for the latter, what they keep. Committed with the foundation's other pieces. The note decides:
 
-- **The reference**: what it holds is decided — never offered as new work in `deliverables`; what it leaves (a logo
-  but no screens) offered as usual.
+- **The reference**: what it holds is decided — never offered as new work in `deliverables`; what it leaves (screens
+  but no logo) offered as usual.
 - **Context**: it is the existing product (`existing.md`), kept unless the person asks to change it. Ask what stays —
   the logo, the main colour, the structure —, then the flow runs on what changes.
 
@@ -24,7 +24,7 @@ seen there. Never the whole file at full depth: each read counts against a quota
 gives them only on Enterprise plans: their export (`*.tokens.json`, one file per mode) is asked for when the repo has
 none; the named styles (colours, texts, effects, named in `GLOBAL_VARS`) are.
 
-Say which deliverables it holds, by `deliverables.yaml`'s `what`: a logo, the brand, the components, the screens. A
+Say which deliverables it holds, by `deliverables.yaml`'s `what` (a logo, the brand, the components), and its screens. A
 cover, an archive, an exploration not chosen holds none. Never link a page or a frame: designers move and duplicate
 them, so a frame is found by its name when someone touches it. Jarvis shows the file and its note on the Design page.
 Shown in « Ce que j'ai trouvé », confirmed by the person. Done when the note is the person's, each deliverable the
@@ -39,8 +39,9 @@ file holds is named, and each page of decided work read whole.
   loading, error, the states the product's rules make), a screen the flows need and the file lacks, a screen drawn in
   one mode only, a value outside the styles and variables (a raw colour beside a style's, a text size no style has), a
   pair under AA.
-- **The code is built from the reference**: `design-system` and `design-screens` find the component's or screen's
-  frame by its name and read it when they build it; a gap is completed in the code, said, never drawn back into Figma.
+- **The code is built from the reference**: `design-system`, and whoever builds a screen, find the component's or
+  screen's frame by its name and read it when they build it; a gap is completed in the code, said, never drawn back
+  into Figma.
 
 | The thought | The reality |
 |---|---|
