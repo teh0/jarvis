@@ -14,7 +14,7 @@ import { ROW, ROW_HOVER, Chevron, Event, Kept, YourWords, MessageProse, Said, Th
 import { CompactWork, Burst } from '@/components/conversation/burst'
 import { RunEnd } from '@/components/conversation/changes'
 import { navigation } from '@/lib/navigation'
-import { Thought, Writing } from '@/components/conversation/writing'
+import { Writing } from '@/components/conversation/writing'
 import { useCopied } from '@/lib/useCopied'
 import { sameLine, sigOf, type LineProps } from '@/components/conversation/sameLine'
 import { openAgentThread, useAgentLog, AgentLine } from '@/components/conversation/agents'
@@ -55,8 +55,6 @@ export function Stream({
 }): React.JSX.Element {
   useCardLights()
   const blocks = blocksOf(s, ctx.cwd)
-  // The thought under way, seen live where my words will come (writing.tsx, `Thought`).
-  if (s.thinkingLive) blocks.push({ kind: 'thought', id: 'thought', text: s.thinkingLive })
   if (s.streaming) blocks.push({ kind: 'writing', id: 'writing', text: s.streaming })
   const all = groupsOf(blocks, voice, unread)
   const cut = firstDrawn(all, limit)
@@ -98,7 +96,7 @@ export function Stream({
     const author = g.author.kind === 'you' || g.author.model ? g.author : { ...g.author, model: s.model }
     const lines = g.blocks.map((b, k): Line => {
       const live = b.kind === 'item' && b.item.kind === 'ai' && streamed !== '' && b.item.text.trim().startsWith(streamed.trim().slice(0, 200))
-      const fresh = b.kind === 'run' ? !known.has(b.id === 'fin' ? lastId : b.id.slice(4)) : b.kind !== 'writing' && b.kind !== 'thought' && !known.has(b.id) && !live
+      const fresh = b.kind === 'run' ? !known.has(b.id === 'fin' ? lastId : b.id.slice(4)) : b.kind !== 'writing' && !known.has(b.id) && !live
       // A reply seen being written is known once landed: it doesn't fade in again when its writing ends.
       if (live) known.add(b.id)
       return {
@@ -244,8 +242,6 @@ function BlockLineDrawn({
           />
         ) : b.kind === 'writing' ? (
           <Writing text={b.text} links={ctx.links} refs={ctx.refs} />
-        ) : b.kind === 'thought' ? (
-          <Thought text={b.text} links={ctx.links} refs={ctx.refs} />
         ) : b.item.kind === 'you' ? (
           <YourWords item={b.item} ctx={ctx} jarvis={author.kind === 'jarvis'} />
         ) : b.item.kind === 'ai' ? (

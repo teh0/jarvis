@@ -60,7 +60,7 @@ export function AgentThread({
   const items: ChatItem[] = [...(log?.items ?? [])]
   const lastSaid = items.findLast((x) => x.kind === 'ai')
   if (report && (lastSaid?.kind !== 'ai' || lastSaid.text.trim() !== report)) items.push({ kind: 'ai', id: 'report', text: report, ...(item?.endedAt ? { at: new Date(item.endedAt).toISOString() } : {}) })
-  const thread: ChatState | null = log || report ? { ...(log ?? chatOf([])), items, busy: state.running, streaming: '', thinkingLive: '' } : null
+  const thread: ChatState | null = log || report ? { ...(log ?? chatOf([])), items, busy: state.running, streaming: '' } : null
   const known = useRef<Set<string> | null>(null)
   if (known.current === null && thread) known.current = new Set(items.map((x) => x.id))
   // Stuck to its end while it grows, unless you scroll up.

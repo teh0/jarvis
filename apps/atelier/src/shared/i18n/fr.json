@@ -1836,6 +1836,7 @@
     "copiedTitle": "Image copiée",
     "copiedHint": "Depuis ton Mac ou ton iPhone : l'ajouter au message ?",
     "thought": "J'ai réfléchi",
+    "thoughtFor": "J'ai réfléchi {{duration}}",
     "worked": "J'ai travaillé {{duration}}",
     "filesChanged_one": "{{count}} fichier changé",
     "filesChanged_other": "{{count}} fichiers changés",

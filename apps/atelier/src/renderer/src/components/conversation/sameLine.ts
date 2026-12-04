@@ -18,7 +18,6 @@ export function sigOf(s: ChatState, b: Block): string {
     case 'run':
       return `${b.durationMs}|${b.source}|${b.head}|${b.files.map((f) => `${f.path}:${f.plus}:${f.minus}:${f.edits?.length ?? 0}`).join(',')}`
     case 'writing':
-    case 'thought':
       return b.text
   }
 }

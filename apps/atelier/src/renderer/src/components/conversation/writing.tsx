@@ -83,21 +83,13 @@ export function useSmooth(text: string, whole = false): { shown: string; chunks:
 }
 
 /**
- * The reply being written — or the thought under way (`className`) —: its words let out smoothly, with the caret at their end. `whole`: the reply just landed, its
+ * The reply being written: its words let out smoothly, with the caret at their end. `whole`: the reply just landed, its
  * last words still coming out from where the writing was; once all out, the plain message.
  */
-export function Writing({ text, links, refs, whole = false, className }: { text: string; links: Components; refs?: Refs; whole?: boolean; /** a thought's: grey (stream.tsx) */ className?: string }): React.JSX.Element {
+export function Writing({ text, links, refs, whole = false }: { text: string; links: Components; refs?: Refs; whole?: boolean }): React.JSX.Element {
   const { shown, chunks, now, done } = useSmooth(text, whole)
-  if (done) return <MessageProse text={text} links={links} refs={refs} className={className} />
+  if (done) return <MessageProse text={text} links={links} refs={refs} />
   // Landed (`whole`), it goes on from where the writing was: what is already there doesn't rise in again (Theo,
   // 2026-10-29: at the end the whole block faded in once more).
-  return <MessageProse text={shown} links={links} refs={refs} className={className} streaming rise={!whole} fade={chunks.length > 0 ? { chunks, now } : undefined} />
-}
-
-/**
- * The thought under way, in the thread where my words will come (Theo, 2026-12-04: « on voit très peu sa réflexion »):
- * let out as my words are, with the caret, in grey — its titles and bold too.
- */
-export function Thought({ text, links, refs }: { text: string; links: Components; refs?: Refs }): React.JSX.Element {
-  return <Writing text={text} links={links} refs={refs} className="text-muted [&_:is(h1,h2,h3,h4,strong)]:text-muted" />
+  return <MessageProse text={shown} links={links} refs={refs} streaming rise={!whole} fade={chunks.length > 0 ? { chunks, now } : undefined} />
 }

@@ -16,7 +16,7 @@ const KEEP = 8
  * so its items and maps are shared; what waited to be read comes again with the reading.
  */
 function settled(s: ChatState): ChatState {
-  return { ...s, waiting: [], busy: false, streaming: '', thinkingLive: '', thinkingSince: 0 }
+  return { ...s, waiting: [], busy: false, streaming: '', thinkingSince: 0 }
 }
 
 function remember(chatKey: string, s: ChatState): void {
