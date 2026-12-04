@@ -2,7 +2,6 @@
 import { useEffect, useState } from 'react'
 import { cn } from 'cn'
 import { Code, FileIcon, X } from '@/components/ui/icons'
-import { formatDuration } from '../../../../shared/format'
 import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'
@@ -16,18 +15,16 @@ import { Chevron } from '@/components/conversation/rows'
 
 /**
  * A run closes: the files I changed in it, as a card of the thread (GLOSSARY.md, 'Result card') — their count and the
- * bar of the whole change, how long I worked, 'according to git' when the main process counted them at the turn's end,
- * else read from my edits; each file with its kind's icon (the tree's, file-icons.tsx), its folder grey and its name,
- * its count. A run that changed nothing says only how long I worked, in one quiet line.
+ * bar of the whole change, 'according to git' on hover when the main process counted them at the turn's end, else read
+ * from my edits; each file with its kind's icon (the tree's, file-icons.tsx), its folder grey and its name, its count.
+ * How long I worked is the turn's folded line's (turnWork.tsx), not said twice.
  */
 export function RunEnd({
-  durationMs,
   files,
   source = 'edits',
   fresh = false,
   onOpen,
 }: {
-  durationMs: number
   files: ChangedLines[]
   source?: 'git' | 'edits'
   /** just closed: the card slides open */
@@ -42,24 +39,19 @@ export function RunEnd({
   const shown = many && !all ? [...files].sort((a, b) => b.plus + b.minus - (a.plus + a.minus)).slice(0, FILES_SHOWN) : files
   const plus = files.reduce((n, f) => n + f.plus, 0)
   const minus = files.reduce((n, f) => n + f.minus, 0)
-  const worked = t('chatView.worked', { duration: formatDuration(durationMs) })
   // Files outside the conversation's folder (a mission's worktree) read from their common folder, not from the disk's root.
   const common = files.length > 1 && files.every((f) => f.file.startsWith('/')) ? commonFolder(files.map((f) => f.file)) : ''
-  if (files.length === 0) return <p className={cn('py-0.5 text-xs text-muted', fresh && 'stream-fade')}>{worked}</p>
   return (
     <div className={cn('my-1', fresh && 'stream-unfold')}>
       <ThreadCard className="min-w-80 gap-2 pb-2">
-        {/* Its head: how many files, the bar of the whole change; how long I worked, and where the count comes from. */}
-        <span className="flex min-w-0 flex-col gap-0.5">
-          <span className="flex min-w-0 items-center gap-3">
-            <Pressable type="button" onClick={onOpen && (() => onOpen(files[0]))} disabled={!onOpen} className="min-w-0 truncate text-left text-sm font-medium text-strong hover:underline disabled:no-underline">
-              {t('chatView.filesChanged', { count: files.length })}
-            </Pressable>
-            <span className="flex-1" />
-            <DiffBar plus={plus} minus={minus} />
-            <DiffCount plus={plus} minus={minus} />
-          </span>
-          <span className="truncate text-xs text-muted">{`${worked}${source === 'git' ? ` · ${t('chatView.fromGit')}` : ''}`}</span>
+        {/* Its head: how many files, the bar of the whole change; where the count comes from, on hover. */}
+        <span className="flex min-w-0 items-center gap-3" title={source === 'git' ? t('chatView.fromGit') : undefined}>
+          <Pressable type="button" onClick={onOpen && (() => onOpen(files[0]))} disabled={!onOpen} className="min-w-0 truncate text-left text-sm font-medium text-strong hover:underline disabled:no-underline">
+            {t('chatView.filesChanged', { count: files.length })}
+          </Pressable>
+          <span className="flex-1" />
+          <DiffBar plus={plus} minus={minus} />
+          <DiffCount plus={plus} minus={minus} />
         </span>
         <div className={cn('-mx-2 flex flex-col', all && 'max-h-84 overflow-y-auto')}>
           {shown.map((f) => {

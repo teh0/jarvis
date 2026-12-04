@@ -1,13 +1,15 @@
 // My technical work folded in a sentence, the call running under it, and a call's output.
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { cn } from 'cn'
-import type { ToolCall } from '../../../../shared/chat'
+import { categoryOf, type ToolCall } from '../../../../shared/chat'
 import { formatDuration } from '../../../../shared/format'
 import { useNow } from '@/lib/useNow'
 import { t } from '../../../../shared/i18n'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { StateDot } from '@/components/ui/state-dot'
-import { verbOf, targetOf, shownTarget, burstSentence, editStat, editLines } from '@/components/conversation/tools'
+import { Book, FileText, Globe, Pencil, Plug, Search, Terminal, type LucideIcon } from '@/components/ui/icons'
+import { errorLines, outcomeOf } from '@/components/conversation/commands'
+import { verbOf, shownTarget, burstSentence, editStat, editLines, commandDoing, readableCommand } from '@/components/conversation/tools'
 import type { Ctx } from '@/components/conversation/blocks'
 import { ROW, ROW_HOVER, Chevron } from '@/components/conversation/rows'
 import './burst.css'
@@ -90,18 +92,34 @@ function useElapsed(id: string, running: boolean): number {
 /** A command's terminal opens by itself only past this: a quick one never flashes open and shut. */
 const LONG_RUN = 3000
 
+/** A call's kind, by its icon: a terminal, a page read, a pencil, a lens, the globe, a plug for another server's tool. */
+export function callIcon(name: string): LucideIcon {
+  if (name === 'Skill') return Book
+  const k = categoryOf(name)
+  return k === 'bash' ? Terminal : k === 'read' ? FileText : k === 'edit' ? Pencil : k === 'search' ? Search : k === 'web' ? Globe : Plug
+}
+
+/** A call in words a person reads, and the real thing beside it: a command by its description, then the command itself. */
+export function callWords(call: ToolCall, cwd: string): { title: string; detail: string } {
+  if (call.name !== 'Bash') return { title: verbOf(call.name), detail: shownTarget(call, cwd) }
+  const command = typeof call.input.command === 'string' ? call.input.command : ''
+  const description = typeof call.input.description === 'string' ? call.input.description : ''
+  return { title: commandDoing(command, description, cwd), detail: readableCommand(command, cwd) }
+}
+
 /**
- * One call, one line: its dot, its verb in words, its target in mono, its count when it changed a file, how long it
- * has run while it does, a chevron to its raw detail. While it runs, its verb shimmers and its target is in the strong
- * ink; done, both go quiet (Theo, 2026-10-26: running agents must look better). A command's terminal
- * opens by itself, unfolding, only once it has run three seconds (opening a few ms before folding again stutters),
- * and folds once it's done, unless you opened it.
+ * One call, one line (Theo, 2026-12-04, after Conductor): its kind's icon, a short title in words, the real thing grey
+ * in mono beside it — the command, the file and its `+28 −9` —, at its end what came out of it (« 79 tests ✓ », « PR
+ * #17 », commands.ts), how long it has run while it does, a chevron to its raw detail; failed, its error's first lines. While it runs, its title shimmers; done, it goes quiet. A command's terminal opens by itself, unfolding, only
+ * once it has run three seconds (opening a few ms before folding again stutters), and folds once it's done, unless you
+ * opened it.
  */
-function ToolRow({ call, ctx }: { call: ToolCall; ctx: Ctx }): React.JSX.Element {
+export function ToolRow({ call, ctx }: { call: ToolCall; ctx: Ctx }): React.JSX.Element {
   const running = call.status === 'running'
+  const failed = call.status === 'error'
   const bash = call.name === 'Bash'
   const [chosen, setChosen] = useState<boolean | null>(null)
-  // The burst's last line holds one call after another: what you opened was the one before.
+  // The live line holds one call after another: what you opened was the one before.
   const [shown, setShown] = useState(call.id)
   if (shown !== call.id) {
     setShown(call.id)
@@ -110,24 +128,41 @@ function ToolRow({ call, ctx }: { call: ToolCall; ctx: Ctx }): React.JSX.Element
   const stat = editStat(call)
   const elapsed = useElapsed(call.id, running)
   const open = chosen ?? (bash && running && elapsed >= LONG_RUN)
+  const Icon = callIcon(call.name)
+  const { title, detail } = callWords(call, ctx.cwd)
+  const outcome = outcomeOf(call)
+  const errors = failed ? errorLines(call) : []
   return (
     <Collapsible open={open} onOpenChange={setChosen} data-live={running ? call.id : undefined} className="flex min-w-0 flex-col">
       <CollapsibleTrigger className={cn(ROW, ROW_HOVER, 'group/row')}>
-        <StateDot state={running ? 'active' : call.status === 'error' ? 'danger' : 'neutral'} />
-        <span className={cn('shrink-0 font-sans text-sm', running ? 'shimmer-text' : 'text-muted')}>{verbOf(call.name)}</span>
-        <span className={cn('min-w-0 truncate transition-colors duration-200', running ? 'text-default' : call.status === 'error' ? 'text-default' : 'text-muted')} title={(typeof call.input.description === 'string' && call.input.description) || targetOf(call, ctx.cwd)}>
-          {shownTarget(call, ctx.cwd)}
-        </span>
+        <Icon className={cn('size-3.5 shrink-0', running ? 'text-default' : failed ? 'text-danger-text' : 'text-faint')} aria-hidden />
+        <span className={cn('max-w-[60%] shrink-0 truncate font-sans text-sm', running ? 'shimmer-text' : failed ? 'text-default' : 'text-muted')}>{title}</span>
+        {detail && detail !== title && (
+          <span className={cn('min-w-0 truncate transition-colors duration-200', running ? 'text-muted' : 'text-faint')} title={detail}>
+            {detail}
+          </span>
+        )}
         {stat && (
           <span className="shrink-0 tabular-nums">
             <span className="text-success-text">+{stat.plus}</span> <span className="text-danger-text">−{stat.minus}</span>
           </span>
         )}
         <span className="flex-1" />
+        {outcome && <span className={cn('shrink-0 pl-2 font-sans text-xs tabular-nums', outcome.danger ? 'text-danger-text' : 'text-muted')}>{outcome.text}</span>}
         {running && elapsed >= 1000 && <span className="shrink-0 text-faint tabular-nums">{formatDuration(elapsed)}</span>}
         <Chevron className="group-data-[state=open]/row:rotate-90" />
       </CollapsibleTrigger>
-      <CollapsibleContent className="call-detail pl-4.5">
+      {/* A failure says what went wrong without a click: its first lines, mono and quiet, under its line. */}
+      {failed && !open && errors.length > 0 && (
+        <div className="-mt-0.5 mb-1 flex min-w-0 flex-col pl-7 font-mono text-xs leading-4.5 text-muted">
+          {errors.map((l, k) => (
+            <span key={k} className="truncate">
+              {l}
+            </span>
+          ))}
+        </div>
+      )}
+      <CollapsibleContent className="call-detail pl-7">
         <div>
           <Output call={call} />
         </div>
@@ -135,6 +170,7 @@ function ToolRow({ call, ctx }: { call: ToolCall; ctx: Ctx }): React.JSX.Element
     </Collapsible>
   )
 }
+
 
 /**
  * A dark well for what the machine answered: the floor's ground under the thread's cards, their hairline and radius

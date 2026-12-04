@@ -1,0 +1,9 @@
+/* A turn's opened detail: twenty chevrons down its right edge read as noise — each one shows under the pointer, or open. */
+.turn-detail [data-chevron] {
+  opacity: 0;
+}
+.turn-detail [data-state='open'] > [data-chevron],
+.turn-detail :hover > [data-chevron],
+.turn-detail :focus-visible > [data-chevron] {
+  opacity: 1;
+}

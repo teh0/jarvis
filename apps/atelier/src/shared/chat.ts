@@ -107,6 +107,12 @@ export type ChatState = {
    * message that began the turn: the run's card prefers these to my own edits' count.
    */
   turns: Map<string, TurnFiles>
+  /**
+   * Where I took up the work on my own, with no word of yours — what I left running in the background came back (a
+   * task notification): by the id of the item after which I woke. My turn begins again there (Theo, 2026-12-04: one
+   * folded line per turn, not one for the half hour a production rollout takes).
+   */
+  wakes: Set<string>
   /** the model the conversation's own messages last came from (`claude-opus-5-5`), '' before the first: its speaker's frame */
   model: string
   /**
@@ -140,6 +146,7 @@ export const newChat = (): ChatState => ({
   seq: 0,
   thinkingSince: 0,
   turns: new Map(),
+  wakes: new Set(),
   model: '',
   revs: new WeakMap(),
   owners: new WeakMap(),
@@ -531,6 +538,8 @@ export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
       // A subagent that worked in the background came back: the session gets its report as this message. Its block
       // takes it — the same on a reading of the transcript as live, where the SDK's task_notification said it first.
       if (said.trimStart().startsWith('<task-notification>')) {
+        const last = s.items.at(-1)
+        if (last) s.wakes.add(last.id)
         const tag = (name: string): string => new RegExp(`<${name}>([\\s\\S]*?)(?:</${name}>|$)`).exec(said)?.[1]?.trim() ?? ''
         agentBack(s, tag('tool-use-id'), tag('status') === 'failed', reportOf(tag('result')), said, ts)
         return s
