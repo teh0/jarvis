@@ -33,10 +33,18 @@ import { useDesignFocus } from '@/lib/designFocus'
  * index is a scene, its entrance played the first time it shows; its head goes on with the design in a discussion
  * (`onStart`, `@design` written in its box).
  */
+/**
+ * Where each project's Design page was left — the deliverable open, its diagram — for this run of the app: back from
+ * another tab, the page shows it again rather than the index (Theo, 2026-12-04: « quand je reviens sur l'onglet design,
+ * ça me ramène à l'accueil plutôt que de me montrer moodboard »).
+ */
+const left = new Map<string, { open: string | null; flow: string | null }>()
+
 export function DesignPage({ project, onOpen, onStart }: { project: Project; onOpen: (p: Panel | null) => void; onStart: (draft: string) => void }): React.JSX.Element {
   const [index, setIndex] = useState<DesignIndex | null>(null)
-  const [open, setOpen] = useState<string | null>(null)
-  const [flow, setFlow] = useState<string | null>(null)
+  const [open, setOpen] = useState<string | null>(() => left.get(project.path)?.open ?? null)
+  const [flow, setFlow] = useState<string | null>(() => left.get(project.path)?.flow ?? null)
+  useEffect(() => void left.set(project.path, { open, flow }), [project.path, open, flow])
   const readIndex = (): void => void window.atelier.designIndex(project.path).then(setIndex).catch(() => undefined)
   useGitWatch(project.path, readIndex)
   // The design system is there once the app's list has entries: read again when a build, an opening
