@@ -30,7 +30,7 @@ export const ROW_HOVER = 'transition-colors duration-120 hover:bg-hover'
 
 /** The way into a row's detail: faint, in the ink of the words once the row is under the pointer. */
 export function Chevron({ className }: { className?: string }): React.JSX.Element {
-  return <ChevronRight className={cn('size-3 shrink-0 text-faint transition-[transform,color] duration-120 group-hover/row:text-default', className)} />
+  return <ChevronRight data-chevron className={cn('size-3 shrink-0 text-faint transition-[transform,color,opacity] duration-120 group-hover/row:text-default', className)} />
 }
 
 /**
@@ -183,14 +183,16 @@ export function Said({ text, ctx }: { text: string; ctx: Ctx }): React.JSX.Eleme
   return <MessageProse text={text} links={ctx.links} refs={ctx.refs} className={cn(agent && 'text-sm text-muted [&_p]:my-1.5')} />
 }
 
-/** What I thought, folded under one grey line; never open by itself. */
-/** 'Thought for 3 s ›': a grey folded line, its time when the records give it (shared/chat.ts, `thinkingSince`). */
+/**
+ * 'Thought for 3 s ›': a folded line in the faintest ink, under the actions' (Theo, 2026-12-04: the work must not drown
+ * my words), its time when the records give it (shared/chat.ts, `thinkingSince`); never open by itself.
+ */
 export function Thinking({ text, seconds }: { text: string; seconds?: number }): React.JSX.Element {
   const [open, setOpen] = useState(false)
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
-      <CollapsibleTrigger className={cn(ROW, ROW_HOVER, 'group/row text-muted')}>
-        <Brain className="size-3.5 shrink-0 text-faint" aria-hidden />
+      <CollapsibleTrigger className={cn(ROW, ROW_HOVER, 'group/row text-faint hover:text-muted')}>
+        <Brain className="size-3.5 shrink-0" aria-hidden />
         <span className="min-w-0 flex-1 truncate font-sans text-sm">{seconds ? t('chatView.thoughtFor', { duration: formatDuration(seconds * 1000) }) : t('chatView.thought')}</span>
         <Chevron className="group-data-[state=open]/row:rotate-90" />
       </CollapsibleTrigger>

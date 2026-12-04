@@ -152,13 +152,21 @@ export function blocksOf(s: ChatState, cwd: string): Block[] {
   let start = 0
   while (start < items.length) {
     let end = start + 1
-    // Words read mid-turn (`joined`) began no turn: the one under way goes on through them.
-    while (end < items.length && !(items[end].kind === 'you' && !(items[end] as { joined?: boolean }).joined)) end++
+    while (end < items.length && !beginsTurn(s, items[end - 1], items[end])) end++
     const next = items[end]
     out.push(...turnBlocks(s, cwd, items.slice(start, end), next ? `fin-${next.id}` : 'fin', !next && s.busy))
     start = end
   }
   return out
+}
+
+/**
+ * Where a turn begins: your words — not those read mid-turn (`joined`), the one under way goes on through them —, a word
+ * Jarvis wrote to the session, or where I woke on my own (`s.wakes`, what ran in the background came back).
+ */
+function beginsTurn(s: ChatState, before: ChatItem, x: ChatItem): boolean {
+  if (x.kind === 'you') return !x.joined
+  return s.wakes.has(before.id) || (x.kind === 'note' && x.text.startsWith('jarvis:'))
 }
 
 /** One turn's blocks: your words, mine around the work, the work folded, the files changed. */
@@ -170,9 +178,10 @@ function turnBlocks(s: ChatState, cwd: string, turn: ChatItem[], finId: string, 
   const work = body.filter(isWorkItem)
   const lastWork = body.findLastIndex(isWorkItem)
   const lastTodos = body.findLast((x) => x.kind === 'todos')
-  // How long: from your words to my last ones.
-  const began = you?.at ? Date.parse(you.at) : NaN
-  const ended = body.reduce((n, x) => (x.kind === 'ai' && x.at ? Math.max(n, Date.parse(x.at)) : n), NaN)
+  // How long: from your words — or, woken on my own, my first ones — to my last ones.
+  const first = you ?? body.find((x) => 'at' in x && x.at)
+  const began = first && 'at' in first && first.at ? Date.parse(first.at) : NaN
+  const ended = body.reduce((n, x) => (x.kind === 'ai' && x.at ? Math.max(n, Date.parse(x.at)) : n), 0)
   const durationMs = ended > began ? ended - began : 0
   const files = changedFiles(s, cwd, you, work)
   const block: Block | null = work.length ? { kind: 'work', id: work[0].id, items: work, durationMs, files: files.lines.length, live } : null

@@ -33,7 +33,12 @@ export function actionsOf(items: readonly WorkItem[]): Action[] {
   for (const x of items) {
     if (x.kind === 'thinking') {
       flush()
-      out.push({ kind: 'thinking', id: x.id, item: x })
+      // Thoughts in a row read as one: their words one after the other, their times added.
+      const last = out.at(-1)
+      if (last?.kind === 'thinking') {
+        const seconds = (last.item.seconds ?? 0) + (x.seconds ?? 0)
+        last.item = { ...last.item, text: `${last.item.text}\n\n${x.text}`, ...(seconds ? { seconds } : {}) }
+      } else out.push({ kind: 'thinking', id: x.id, item: x })
       continue
     }
     for (const c of x.calls) {

@@ -195,11 +195,13 @@ function BlockLineDrawn({
   const text = b.kind === 'item' && (b.item.kind === 'you' || b.item.kind === 'ai') ? b.item.text : b.kind === 'writing' ? b.text : ''
   const agent = b.kind === 'item' && b.item.kind === 'agent' ? b.item : null
   const work = isWork(b)
+  const said = b.kind === 'item' && b.item.kind === 'ai'
   return (
     <div
       data-line
       data-you={b.kind === 'item' && b.item.kind === 'you' ? b.item.id : undefined}
-      className={cn('group/line relative min-w-0', INDENT, work ? 'py-px' : 'py-0.5', !work && 'transition-colors duration-75 hover:bg-hover', head !== null && 'mt-0', fresh && 'stream-in')}
+      // My sentences one after the other, their work folded away, part as paragraphs do — not glued line to line.
+      className={cn('group/line relative min-w-0', INDENT, work ? 'py-px' : 'py-0.5', !work && 'transition-colors duration-75 hover:bg-hover', head === null && said && 'pt-2', fresh && 'stream-in')}
     >
       {head !== null ? (
         <>

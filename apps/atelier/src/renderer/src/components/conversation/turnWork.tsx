@@ -10,6 +10,7 @@ import { ToolRow } from '@/components/conversation/burst'
 import { actionsOf, callsOf, looksSummary, turnSummary, type Action } from '@/components/conversation/turnModel'
 import { targetOf } from '@/components/conversation/tools'
 import '@/components/ui/shimmer.css'
+import './turnWork.css'
 
 type Work = Extract<Block, { kind: 'work' }>
 
@@ -23,24 +24,24 @@ export function TurnWork({ block, ctx }: { block: Work; ctx: Ctx }): React.JSX.E
   const [open, setOpen] = useState(false)
   const calls = callsOf(block.items)
   const actions = actionsOf(block.items)
-  if (calls.length === 0) return <div className="-mx-1.5 flex flex-col">{actions.map((a) => <ActionRow key={a.id} action={a} ctx={ctx} />)}</div>
+  if (calls.length === 0) return <div className="turn-detail -mx-1.5 flex max-w-reading flex-col">{actions.map((a) => <ActionRow key={a.id} action={a} ctx={ctx} />)}</div>
   const { head, failed } = turnSummary({ calls, files: block.files, durationMs: block.durationMs, live: block.live })
   // Going on now: the call running, else the last one, until the next takes its line.
   const now = block.live ? (calls.findLast((c) => c.status === 'running') ?? calls.at(-1)) : undefined
   return (
     <Collapsible open={open} onOpenChange={setOpen} className="flex min-w-0 flex-col">
-      <CollapsibleTrigger className="group/row -ml-1.5 flex h-7 w-fit max-w-full min-w-0 items-center gap-1.5 rounded-control px-1.5 text-left text-sm text-muted transition-colors duration-120 hover:bg-hover hover:text-default">
-        <span className={cn('min-w-0 truncate', block.live && 'shimmer-text')}>{head}</span>
+      <CollapsibleTrigger data-turn-work className="group/row -ml-1.5 flex h-7 w-fit max-w-full min-w-0 items-center gap-1.5 rounded-control px-1.5 text-left text-sm text-muted transition-colors duration-120 hover:bg-hover hover:text-default">
+        <span className="min-w-0 truncate">{head}</span>
         {failed && <span className="shrink-0 text-danger-text">· {failed}</span>}
         <Chevron className="group-data-[state=open]/row:rotate-90" />
       </CollapsibleTrigger>
-      <CollapsibleContent className="turn-detail -mx-1.5 flex flex-col">
+      <CollapsibleContent className="turn-detail -mx-1.5 flex max-w-reading flex-col">
         {actions.map((a) => (
           <ActionRow key={a.id} action={a} ctx={ctx} />
         ))}
       </CollapsibleContent>
       {now && !open && (
-        <div className="-mx-1.5 flex flex-col">
+        <div className="turn-detail -mx-1.5 flex max-w-reading flex-col">
           <ToolRow key="now" call={now} ctx={ctx} />
         </div>
       )}
