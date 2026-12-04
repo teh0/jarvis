@@ -11,6 +11,7 @@ import { PR_URL } from '@/components/content/webLink'
 import type { Author } from '@/components/conversation/members'
 import { targetOf, editDiff, countLines } from '@/components/conversation/tools'
 import { callsOf, type WorkItem } from '@/components/conversation/turnModel'
+import type { Live } from '@/components/conversation/liveModel'
 import { openNamedTicket } from '@/lib/navigation'
 
 /** The last message you saw in each conversation, by its time (ISO), kept in this window's storage. */
@@ -117,10 +118,12 @@ export type Block =
    * A turn's work — its thoughts and its calls — in one place, set where its last action came: my words said before it
    * stand above, the ones after it below. `live`: the turn I'm in; `files`: how many files it changed.
    */
-  | { kind: 'work'; id: string; items: WorkItem[]; durationMs: number; files: number; live: boolean }
+  | { kind: 'work'; id: string; items: WorkItem[]; durationMs: number; files: number; live: boolean; /** when the turn began (ms), 0 unknown: its time while I work */ since: number }
   /** `source`: where the files' counts come from — git at the turn's end when the main process counted it, else my own edits */
   | { kind: 'run'; id: string; durationMs: number; files: ChangedLines[]; source: 'git' | 'edits'; /** with git's count: the HEAD the turn began on */ head: string }
   | { kind: 'writing'; id: string; text: string }
+  /** the live line at the end of my message (live.tsx): what the thread doesn't already show of the work going on */
+  | { kind: 'live'; id: string; live: Live }
 
 export type ChangedLines = { path: string; file: string; plus: number; minus: number; /** by my edits: each one's lines, when git can't tell */ edits?: { sign: ' ' | '-' | '+'; text: string }[][] }
 
@@ -184,7 +187,7 @@ function turnBlocks(s: ChatState, cwd: string, turn: ChatItem[], finId: string, 
   const ended = body.reduce((n, x) => (x.kind === 'ai' && x.at ? Math.max(n, Date.parse(x.at)) : n), 0)
   const durationMs = ended > began ? ended - began : 0
   const files = changedFiles(s, cwd, you, work)
-  const block: Block | null = work.length ? { kind: 'work', id: work[0].id, items: work, durationMs, files: files.lines.length, live } : null
+  const block: Block | null = work.length ? { kind: 'work', id: work[0].id, items: work, durationMs, files: files.lines.length, live, since: Number.isNaN(began) ? 0 : began } : null
   body.forEach((x, k) => {
     if (k === lastWork && block) out.push(block)
     if (isWorkItem(x) || (x.kind === 'todos' && x !== lastTodos)) return
@@ -266,5 +269,5 @@ export function headTime(iso: string): string {
 
 /** A line of work, not words: no hover of its own, its rows have theirs. */
 const WORK: ChatItem['kind'][] = ['thinking', 'tools', 'todos', 'memory', 'noted', 'note']
-export const isWork = (b: Block): boolean => b.kind === 'work' || b.kind === 'run' || (b.kind === 'item' && WORK.includes(b.item.kind))
+export const isWork = (b: Block): boolean => b.kind === 'work' || b.kind === 'run' || b.kind === 'live' || (b.kind === 'item' && WORK.includes(b.item.kind))
 

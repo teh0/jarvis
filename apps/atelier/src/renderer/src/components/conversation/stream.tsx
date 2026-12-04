@@ -1,17 +1,18 @@
-// The thread's stream: its days, its groups of lines, each line and its actions, a subagent's work opened under it.
-import { memo, useContext, useState } from 'react'
+// The thread's stream: its days, its groups of lines, each line and its actions, the live line at the end of my message.
+import { memo, useContext } from 'react'
 import { cn } from 'cn'
 import { Check, ChevronRight, Copy, Reply } from '@/components/ui/icons'
 import type { ChatItem, ChatState } from '../../../../shared/chat'
 import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'
-import { Pressable } from '@/components/ui/pressable'
-import { AuthorAvatar, authorColor, useAuthorName, type Author } from '@/components/conversation/members'
+import { AuthorAvatar, authorColor, roleThe, useAuthorName, type Author } from '@/components/conversation/members'
+import { liveOf } from '@/components/conversation/liveModel'
+import { LiveLine } from '@/components/conversation/live'
 import { ResultCard } from '@/components/conversation/cards'
 import { resultsOf } from '@/components/conversation/results'
-import { QuoteTo, type FeedMark, INDENT, type Ctx, AgentVoice, useLinks, type Block, blocksOf, atOf, dayOf, groupsOf, HOUR, DATE, FULL, headTime, isWork } from '@/components/conversation/blocks'
-import { ROW, ROW_HOVER, Chevron, Event, Kept, YourWords, MessageProse, Said, Thinking, Asked, Todos } from '@/components/conversation/rows'
-import { CompactWork, Burst } from '@/components/conversation/burst'
+import { QuoteTo, type FeedMark, INDENT, type Ctx, type Block, blocksOf, atOf, dayOf, groupsOf, HOUR, DATE, FULL, headTime, isWork } from '@/components/conversation/blocks'
+import { Event, Kept, YourWords, MessageProse, Said, Thinking, Asked, Todos } from '@/components/conversation/rows'
+import { Burst } from '@/components/conversation/burst'
 import { TurnWork } from '@/components/conversation/turnWork'
 import { callsOf } from '@/components/conversation/turnModel'
 import { RunEnd } from '@/components/conversation/changes'
@@ -19,7 +20,7 @@ import { navigation } from '@/lib/navigation'
 import { Writing } from '@/components/conversation/writing'
 import { useCopied } from '@/lib/useCopied'
 import { sameLine, sigOf, type LineProps } from '@/components/conversation/sameLine'
-import { openAgentThread, useAgentLog, AgentLine } from '@/components/conversation/agents'
+import { openAgentThread, AgentLine } from '@/components/conversation/agents'
 import { firstDrawn, Older } from '@/components/conversation/older'
 import { useCardLights } from '@/components/conversation/lit'
 import { AnsweredElicitation } from '@/components/question/elicitations'
@@ -58,6 +59,10 @@ export function Stream({
   useCardLights()
   const blocks = blocksOf(s, ctx.cwd)
   if (s.streaming) blocks.push({ kind: 'writing', id: 'writing', text: s.streaming })
+  // What the thread doesn't already show of the work going on, at the end of my message: under my last words, or as my
+  // message's head when you spoke last — one face, never two (liveModel.ts).
+  const live = liveOf(s, blocks, voice?.kind === 'agent' ? roleThe(voice.role) : '')
+  if (live) blocks.push({ kind: 'live', id: 'live', live })
   const all = groupsOf(blocks, voice, unread)
   const cut = firstDrawn(all, limit)
   const groups = all.slice(cut)
@@ -243,6 +248,8 @@ function BlockLineDrawn({
             fresh={fresh}
             onOpen={(f) => navigation.current?.openChanges?.({ project: ctx.project, cwd: ctx.cwd, head: b.head, files: b.files, file: f.file })}
           />
+        ) : b.kind === 'live' ? (
+          <LiveLine live={b.live} />
         ) : b.kind === 'writing' ? (
           <Writing text={b.text} links={ctx.links} refs={ctx.refs} />
         ) : b.item.kind === 'you' ? (
@@ -297,7 +304,7 @@ export function LineActions({ text, agent, ctx }: { text: string; agent: Extract
   )
 }
 
-function Item({ item, ctx }: { item: ChatItem; ctx: Ctx }): React.JSX.Element | null {
+export function Item({ item, ctx }: { item: ChatItem; ctx: Ctx }): React.JSX.Element | null {
   switch (item.kind) {
     case 'you':
       return <YourWords item={item} ctx={ctx} />
@@ -337,63 +344,4 @@ function Item({ item, ctx }: { item: ChatItem; ctx: Ctx }): React.JSX.Element | 
         </Event>
       )
   }
-}
-
-/**
- * A subagent's work as it goes — what it read, ran, wrote, said —, the chat's own rows: in a ticket's
- * card, under its phase (Theo, 2026-10-19: the subagents' work must stand out more).
- */
-export function SubagentWork({
-  chatKey,
-  project,
-  cwd,
-  callId,
-  running,
-  onOpenInside,
-  compact = false,
-}: {
-  /** at a glance: its reads and commands folded, its words and its changes in sight */
-  compact?: boolean
-  chatKey: string
-  project: string
-  cwd: string
-  callId: string
-  running: boolean
-  onOpenInside: (url: string) => void
-}): React.JSX.Element {
-  const links = useLinks(onOpenInside)
-  const log = useAgentLog(chatKey, project, callId, running, true)
-  const ctx: Ctx = { cwd, links, chatKey, project }
-  // Its brief, folded: the row already says its task, the work is what's looked at.
-  const [brief, setBrief] = useState(false)
-  if (!log) return <p className="font-mono text-xs text-muted">{t('chatView.agentStarting')}</p>
-  const [first, ...rest] = log.items
-  const briefed = first?.kind === 'you'
-  const items = (briefed ? rest : log.items).filter((x) => !compact || x.kind !== 'thinking')
-  // The tools in a row between two things said make one burst: their calls merged.
-  const shown: ChatItem[] = []
-  for (const x of items) {
-    const last = shown.at(-1)
-    if (x.kind === 'tools' && last?.kind === 'tools') shown[shown.length - 1] = { ...last, calls: [...last.calls, ...x.calls] }
-    else shown.push(x)
-  }
-  return (
-    <AgentVoice.Provider value>
-    <CompactWork.Provider value={compact}>
-    <div className="flex min-w-0 flex-col gap-1">
-      {briefed && (
-        <Pressable onClick={() => setBrief(!brief)} className={cn(ROW, ROW_HOVER, 'group/row text-muted')} data-state={brief ? 'open' : 'closed'}>
-          <span className="size-1.5 shrink-0" aria-hidden />
-          <span className="min-w-0 flex-1 truncate">{t('chatView.agentBrief')}</span>
-          <Chevron className="group-data-[state=open]/row:rotate-90" />
-        </Pressable>
-      )}
-      {briefed && brief && <MessageProse text={first.text} links={ctx.links} className="pl-4.5 text-sm text-muted" />}
-      {shown.map((x) => (
-        <Item key={x.id} item={x} ctx={ctx} />
-      ))}
-    </div>
-    </CompactWork.Provider>
-    </AgentVoice.Provider>
-  )
 }

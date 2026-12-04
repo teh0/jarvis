@@ -81,9 +81,6 @@ const TRADE: Record<Role, LucideIcon> = {
   agent: Bot,
 }
 
-/** The icon of a role's trade: on its tile, on its chip above the box (working.tsx). */
-export const tradeOf = (role: Role): LucideIcon => TRADE[role]
-
 /**
  * A member of the team as Linear draws an agent: a neutral rounded square, the icon of its trade on it in the muted ink
  * — no colour of its own (Theo, 2026-11-04). `working`: the icon breathes (still under reduced motion).

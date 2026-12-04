@@ -15,11 +15,13 @@ export function sigOf(s: ChatState, b: Block): string {
     case 'item':
       return String(revOf(s, b.item))
     case 'work':
-      return `${b.live}:${b.durationMs}:${b.files}:${b.items.length}:${b.items.reduce((n, x) => Math.max(n, revOf(s, x), ...(x.kind === 'tools' ? x.calls.map((c) => revOf(s, c)) : [])), 0)}`
+      return `${b.live}:${b.since}:${b.durationMs}:${b.files}:${b.items.length}:${b.items.reduce((n, x) => Math.max(n, revOf(s, x), ...(x.kind === 'tools' ? x.calls.map((c) => revOf(s, c)) : [])), 0)}`
     case 'run':
       return `${b.durationMs}|${b.source}|${b.head}|${b.files.map((f) => `${f.path}:${f.plus}:${f.minus}:${f.edits?.length ?? 0}`).join(',')}`
     case 'writing':
       return b.text
+    case 'live':
+      return `${b.live.said}|${b.live.detail}|${b.live.since}`
   }
 }
 

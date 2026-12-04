@@ -11,10 +11,9 @@ import { Button } from '@/components/ui/button'
 import { useRefs } from '@/components/conversation/refs'
 import { navigation } from '@/lib/navigation'
 import { StateDot } from '@/components/ui/state-dot'
-import { AuthorAvatar, authorColor, roleName, roleOf, roleThe, type Author } from '@/components/conversation/members'
+import { AuthorAvatar, authorColor, roleName, roleOf, type Author } from '@/components/conversation/members'
 import { COLUMN, INDENT, type Ctx, useLinks, HOUR } from '@/components/conversation/blocks'
 import { useAgentLog } from '@/components/conversation/agents'
-import { WorkingLine } from '@/components/conversation/working'
 import { agentState, agentWorking } from '@/components/conversation/agentModel'
 import { Stream } from '@/components/conversation/stream'
 
@@ -112,14 +111,13 @@ export function AgentThread({
       >
         <div className={COLUMN}>
           {thread ? (
-            <Stream s={thread} known={known.current ?? new Set()} ctx={ctx} voice={author} />
+            // At work while the agent runs: the live line at the end of its message says it, in its name (live.tsx).
+            <Stream s={state.running && !thread.busy ? { ...thread, busy: true } : thread} known={known.current ?? new Set()} ctx={ctx} voice={author} />
           ) : (
             <p className={cn(INDENT, 'text-sm text-muted')}>{t(state.running ? 'conversation.agent.starting' : 'conversation.agent.noWork')}</p>
           )}
         </div>
       </div>
-      {/* What it does right now, as the conversation's own line (working.tsx), said in its name. */}
-      <WorkingLine s={thread ?? { ...chatOf([]), busy: state.running }} cwd={cwd} voice={roleThe(role)} scroller={scroller} />
     </div>
   )
 }

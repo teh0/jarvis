@@ -1,4 +1,4 @@
-// The kit's line above the box: the conversation at work, played by the chat's own reducer, in a thread that scrolls.
+// The kit's conversation at work: the live line at the end of my message, played by the chat's own reducer.
 import { useState } from 'react'
 import { chatOf, type ChatRecord, type ChatState } from '../../../../shared/chat'
 import { t } from '../../../../shared/i18n'
@@ -31,7 +31,7 @@ function atWork(state: State): ChatState {
   return { ...chatOf(records), busy: true }
 }
 
-/** The line above the box on each state, in a short thread: its rows in view, it says nothing of them; scrolled up, it reminds of them. */
+/** The conversation at work on each state, in a short thread: the agents' rows, the call going on, or « Je réfléchis » (live.tsx). */
 export function KitWorking(): React.JSX.Element {
   const [state, setState] = useState<State>('agent')
   const [s, setS] = useState(() => atWork('agent'))
