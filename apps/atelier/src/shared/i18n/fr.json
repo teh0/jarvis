@@ -227,6 +227,11 @@
       "skipped": "Ce livrable est écarté pour ce projet.",
       "skippedWhy": "Écarté pour ce projet : {{why}}"
     },
+    "stale": {
+      "mark": "Périmé",
+      "code": "l’app est codée depuis",
+      "changed": "{{file}} modifié après"
+    },
     "figma": {
       "title": "Figma",
       "file": "Fichier Figma",

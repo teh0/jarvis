@@ -18,6 +18,7 @@ import { cardName, DeliverableIndex } from '@/components/canvas/deliverableIndex
 import { DeliverableActions } from '@/components/canvas/deliverableExport'
 import { FrameActions } from '@/components/canvas/frameActions'
 import { SETTLED } from '@/components/canvas/galleryBar'
+import { StaleMark } from '@/components/canvas/staleMark'
 import { FlowView } from '@/components/flow/flowView'
 import { flowKey, useFlowState } from '@/components/flow/flowStore'
 import { useDesignFocus } from '@/lib/designFocus'
@@ -113,7 +114,12 @@ export function DesignPage({ project, onOpen, onStart }: { project: Project; onO
             flow ? (
               <FrameActions project={project.path} slug={project.slug} frame={diagramFrame(flow, flowTitle)} shown />
             ) : (
-              card.files.length > 0 && <DeliverableActions project={project.path} slug={project.slug} id={open} name={name} />
+              (card.stale || card.files.length > 0) && (
+                <>
+                  {card.stale && <StaleMark why={card.stale} />}
+                  {card.files.length > 0 && <DeliverableActions project={project.path} slug={project.slug} id={open} name={name} />}
+                </>
+              )
             )
           }
         />

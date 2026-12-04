@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { designIndex, parseRegistry, type DesignIndex } from '../../../../shared/designDeliverables'
+import { designIndex, markStale, parseRegistry, type DesignIndex } from '../../../../shared/designDeliverables'
 import type { AssetFile } from '../../../../shared/canvas'
 import { t } from '../../../../shared/i18n'
 import { DeliverableIndex } from './deliverableIndex'
@@ -59,6 +59,18 @@ describe('the Design index', () => {
     page(indexOf(all))
     expect(screen.getByText(t('canvas.index.allDone'))).toBeTruthy()
     expect(screen.queryByRole('button', { name: t('canvas.index.continue') })).toBeNull()
+  })
+
+  it('marks a done deliverable the project moved past « Périmé », why beside it, the same mark on each', () => {
+    const index = markStale(indexOf(['sitemap/sitemap.mmd', 'brand/couverture.png', 'logo/a.svg']), { sitemap: { kind: 'code' }, brand: { kind: 'changed', file: 'tokens.json' } })
+    page(index)
+    const marks = [card("Architecture de l'information"), card('Charte graphique')].map((c) => c.querySelector('[data-stale]'))
+    expect(marks[0]?.textContent).toBe(`${t('canvas.stale.mark')}${t('canvas.stale.code')}`)
+    expect(marks[1]?.textContent).toBe(`${t('canvas.stale.mark')}${t('canvas.stale.changed', { file: 'tokens.json' })}`)
+    expect(marks[1]?.textContent).toContain('tokens.json modifié après')
+    // Done and true: its state as ever.
+    expect(card('Logo').querySelector('[data-stale]')).toBeNull()
+    expect(card('Logo').textContent).toContain(t('canvas.index.state.done'))
   })
 
   it('opens a card in one click, walks the cards with the arrows, and keeps the notes and the rest quieter', () => {

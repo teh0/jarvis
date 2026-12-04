@@ -15,6 +15,7 @@ import { FlowThumb } from '@/components/flow/flowDrawing'
 import { FigmaFiles } from './designFigma'
 import { INDEX_GRID, IndexCard, walkCards, type Frame } from './indexCard'
 import { CardExport } from './deliverableExport'
+import { StaleMark } from './staleMark'
 import './designIndex.css'
 
 const DOT: Record<DeliverableState, DotState> = { todo: 'todo', wip: 'active', done: 'success', skipped: 'neutral' }
@@ -171,8 +172,9 @@ function DesignHead({ index, typing, onStart }: { index: DesignIndex; typing: bo
   )
 }
 
-/** A deliverable's state in a word, after its dot — why it was left out, how many files it has. */
+/** A deliverable's state in a word, after its dot — why it was left out, how many files it has; done but stale, its mark. */
 function StateLine({ card: c }: { card: DeliverableCard }): React.JSX.Element {
+  if (c.stale) return <StaleMark why={c.stale} />
   const state = c.state === 'skipped' && c.why ? `${t('canvas.index.state.skipped')} · ${c.why}` : t(`canvas.index.state.${c.state}`)
   return (
     <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted">
