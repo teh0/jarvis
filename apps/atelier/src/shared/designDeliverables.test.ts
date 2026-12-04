@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { buildCanvas, type AssetFile } from './canvas.js'
-import { designIndex, dirtyPaths, NOTES, OTHERS, ownerOf, parseRegistry, scopeOf } from './designDeliverables.js'
+import { designIndex, dirtyPaths, markStale, NOTES, OTHERS, ownerOf, parseRegistry, scopeOf } from './designDeliverables.js'
 
 const registry = parseRegistry(readFileSync(join(__dirname, '../../../../skills/design/deliverables.yaml'), 'utf8'))
 const at = (path: string, mtime = 1): AssetFile => ({ path, mtime })
@@ -102,6 +102,30 @@ describe('the design deliverables', () => {
     expect(buildCanvas(null, files, 0, 1.6, scopeOf(registry, OTHERS)).sections.map((s) => s.title)).toEqual(['gems'])
     // A deliverable of several folders: its own pages, then one section per app an analysis copied, per flow.
     expect(buildCanvas(null, files, 0, 1.6, scopeOf(registry, 'benchmark')).sections.map((s) => s.title)).toEqual(['', 'notion/onboarding', 'notion/paywall'])
+  })
+
+  it('says what each deliverable goes stale by: the brand by the tokens’ palette and fonts, no other', () => {
+    const stale = Object.fromEntries(registry.flatMap((p) => p.deliverables).map((d) => [d.id, d.stale]))
+    expect(stale.brand).toEqual([{ kind: 'changed', file: 'tokens.json', keys: ['palette', 'font'] }])
+    for (const id of ['benchmark', 'persona', 'journey', 'sitemap', 'flows', 'wireframes', 'moodboard', 'directions', 'logo', 'tokens', 'system']) expect(stale[id]).toEqual([])
+    // A rule that doesn't read, or a file leaving the folder, is left out.
+    const [phase] = parseRegistry(`phases:
+  - id: a
+    deliverables:
+      - { id: x, paths: [x/], stale: [code, { changed: ../up.json }, { changed: t.json }, { keys: [a] }] }
+`)
+    expect(phase.deliverables[0].stale).toEqual([{ kind: 'changed', file: 't.json', keys: [] }])
+  })
+
+  it('marks stale a done deliverable only', () => {
+    const index = designIndex(registry, [at('brand/couleur.html'), at('wireframes/1-0.html')], new Set(['wireframes/1-0.html']), {})
+    const why = { kind: 'changed' as const, file: 'tokens.json' }
+    const marked = markStale(index, { brand: why, wireframes: why, logo: why })
+    const card = (id: string) => marked.phases.flatMap((p) => p.deliverables).find((d) => d.id === id)!
+    expect(card('brand').stale).toEqual(why)
+    // In progress or to do: nothing to be stale yet.
+    expect(card('wireframes').stale).toBeUndefined()
+    expect(card('logo').stale).toBeUndefined()
   })
 
   it('reads git: what is changed or new under the folder, a rename by its new path', () => {

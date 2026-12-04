@@ -6,6 +6,9 @@
 # index draws of it while it is still to do (components/canvas/deliverableArt.tsx), a page when it names none.
 # `support: code`: the deliverable lives in the app's code, shown in its development gallery; the index knows it is there
 # from the entries the app lists, and `.jarvis/design/` holds the gallery's captures (docs/design/canvas.md).
+# `stale`: what the project moves past a done deliverable by, read in git (docs/design/canvas.md, « Stale »): `{ changed:
+# <file>, keys: [...] }`, that file of `.jarvis/design/` committed after it, its keys only when it names some. None:
+# never stale.
 # Set aside for now (2026-11-16): the store assets (icon, screenshots at each store's sizes). The screens are no
 # deliverable (2026-12-03): they are built in the app by the missions, on the system's components, and seen there.
 phases:
@@ -90,6 +93,7 @@ phases:
         support: html
         skill: design-brand
         art: guide
+        stale: [{ changed: tokens.json, keys: [palette, font] }]
         what: The brand guide — its palette and faces (tokens.json's first tier), logo use, voice and imagery — as pages.
   - id: system
     name: Système

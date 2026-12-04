@@ -20,6 +20,8 @@ export type Deliverable = {
   what: string
   /** the small picture the index draws of it while it is to do (its `art`), empty for a page */
   art: string
+  /** what the project moves past it by, once it is done (its `stale`): none, it never goes stale */
+  stale: StaleRule[]
 }
 export type Phase = { id: string; name: string; deliverables: Deliverable[] }
 
@@ -33,6 +35,15 @@ export const OTHERS = 'others'
  */
 export type DeliverableState = 'todo' | 'wip' | 'done' | 'skipped'
 
+/**
+ * What makes a done deliverable stale (the registry's `stale`), read in git, never declared by a session: a file of
+ * `.jarvis/design/` committed after its last commit — its `keys` only, when it names some, compared as they were at
+ * the deliverable's last commit and as they are now.
+ */
+export type StaleRule = { kind: 'changed'; file: string; keys: string[] }
+/** Why a deliverable is stale: the file that changed after it. */
+export type StaleWhy = { kind: 'changed'; file: string }
+
 export type DeliverableCard = {
   id: string
   name: string
@@ -45,6 +56,8 @@ export type DeliverableCard = {
   thumb: CanvasFrame | null
   /** the picture of what it will be, while it is to do: the registry's `art` */
   art?: string
+  /** done, but the project moved past it since: why */
+  stale?: StaleWhy
 }
 
 export type DesignIndex = {
@@ -58,6 +71,19 @@ export type DesignIndex = {
 
 const text = (v: unknown): string => (typeof v === 'string' ? v.trim() : '')
 const ID = /^[a-z][a-z0-9-]*$/
+/** A path from `.jarvis/design/` that stays inside it. */
+const inside = (x: string): boolean => !!x && !x.startsWith('/') && !x.split('/').includes('..')
+
+/** A deliverable's `stale` read: each `{ changed: <file>, keys: [...] }`; anything else is left out. */
+function staleRules(v: unknown): StaleRule[] {
+  if (!Array.isArray(v)) return []
+  return v.flatMap((r): StaleRule[] => {
+    const file = text((r as { changed?: unknown } | null)?.changed)
+    if (!inside(file) || file.endsWith('/')) return []
+    const keys = (r as { keys?: unknown }).keys
+    return [{ kind: 'changed', file, keys: Array.isArray(keys) ? keys.map(text).filter(Boolean) : [] }]
+  })
+}
 
 /** The registry read: its phases in order, each deliverable with an id and a place; an entry without them is left out. */
 export function parseRegistry(source: string): Phase[] {
@@ -72,9 +98,9 @@ export function parseRegistry(source: string): Phase[] {
   return phases.flatMap((p): Phase[] => {
     if (!ID.test(text(p?.id)) || !Array.isArray(p?.deliverables)) return []
     const deliverables = (p.deliverables as Record<string, unknown>[]).flatMap((d): Deliverable[] => {
-      const paths = Array.isArray(d?.paths) ? d.paths.map(text).filter((x) => x && !x.startsWith('/') && !x.split('/').includes('..')) : []
+      const paths = Array.isArray(d?.paths) ? d.paths.map(text).filter(inside) : []
       if (!ID.test(text(d?.id)) || paths.length === 0 || d.id === NOTES || d.id === OTHERS) return []
-      return [{ id: text(d.id), name: text(d.name) || text(d.id), paths, support: text(d.support), skill: text(d.skill), what: text(d.what), art: text(d.art) }]
+      return [{ id: text(d.id), name: text(d.name) || text(d.id), paths, support: text(d.support), skill: text(d.skill), what: text(d.what), art: text(d.art), stale: staleRules(d.stale) }]
     })
     return [{ id: text(p.id), name: text(p.name) || text(p.id), deliverables }]
   })
@@ -138,6 +164,12 @@ export function designIndex(phases: Phase[], files: AssetFile[], dirty: Set<stri
     notes: group(NOTES),
     others: group(OTHERS),
   }
+}
+
+/** The index with the deliverables main found stale (main/designStale.ts): a done one only, the others as they are. */
+export function markStale(index: DesignIndex, stale: Record<string, StaleWhy>): DesignIndex {
+  const mark = (c: DeliverableCard): DeliverableCard => (c.state === 'done' && stale[c.id] ? { ...c, stale: stale[c.id] } : c)
+  return { ...index, phases: index.phases.map((p) => ({ ...p, deliverables: p.deliverables.map(mark) })) }
 }
 
 /**
