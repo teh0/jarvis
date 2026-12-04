@@ -12,6 +12,8 @@ import { resultsOf } from '@/components/conversation/results'
 import { QuoteTo, type FeedMark, INDENT, type Ctx, AgentVoice, useLinks, type Block, blocksOf, atOf, dayOf, groupsOf, HOUR, DATE, FULL, headTime, isWork } from '@/components/conversation/blocks'
 import { ROW, ROW_HOVER, Chevron, Event, Kept, YourWords, MessageProse, Said, Thinking, Asked, Todos } from '@/components/conversation/rows'
 import { CompactWork, Burst } from '@/components/conversation/burst'
+import { TurnWork } from '@/components/conversation/turnWork'
+import { callsOf } from '@/components/conversation/turnModel'
 import { RunEnd } from '@/components/conversation/changes'
 import { navigation } from '@/lib/navigation'
 import { Writing } from '@/components/conversation/writing'
@@ -106,9 +108,9 @@ export function Stream({
         head: k === 0 ? g.at || '' : null,
         working: k === 0 && s.busy && g === groups.at(-1),
         fresh,
-        live: s.busy && b === lastBlock,
+        live: b.kind === 'work' ? b.live : s.busy && b === lastBlock,
         settling: live,
-        results: b.kind === 'burst' ? resultsOf(b.calls, tickets) : [],
+        results: b.kind === 'work' ? resultsOf(callsOf(b.items), tickets) : [],
         ctx,
       }
     })
@@ -167,7 +169,7 @@ function BlockLineDrawn({
   head,
   working,
   fresh,
-  live,
+  live: _live,
   settling = false,
   results,
   ctx,
@@ -181,7 +183,7 @@ function BlockLineDrawn({
   /** the last group while I work: my face breathes */
   working: boolean
   fresh: boolean
-  /** the last block while I work: a burst keeps its running call on its line */
+  /** the turn I'm in: its work keeps the action going on in sight */
   live: boolean
   /** the reply just written live, landed: its last words still coming out (writing.tsx) */
   settling?: boolean
@@ -221,9 +223,9 @@ function BlockLineDrawn({
         )
       )}
       <div className="flex min-w-0 flex-col">
-        {b.kind === 'burst' ? (
+        {b.kind === 'work' ? (
           <>
-            <Burst calls={b.calls} ctx={ctx} live={live} />
+            <TurnWork block={b} ctx={ctx} />
             {results.length > 0 && (
               <div className="my-1 flex flex-col gap-2">
                 {results.map((r) => (
@@ -234,7 +236,6 @@ function BlockLineDrawn({
           </>
         ) : b.kind === 'run' ? (
           <RunEnd
-            durationMs={b.durationMs}
             files={b.files}
             source={b.source}
             fresh={fresh}

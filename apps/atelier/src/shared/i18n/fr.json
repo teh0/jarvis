@@ -1840,6 +1840,11 @@
     "thought": "J'ai réfléchi",
     "thoughtFor": "J'ai réfléchi {{duration}}",
     "worked": "J'ai travaillé {{duration}}",
+    "turn": {
+      "working": "Je travaille",
+      "files_one": "{{count}} fichier modifié",
+      "files_other": "{{count}} fichiers modifiés"
+    },
     "filesChanged_one": "{{count}} fichier changé",
     "filesChanged_other": "{{count}} fichiers changés",
     "fromGit": "d'après git",

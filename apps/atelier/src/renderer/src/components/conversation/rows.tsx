@@ -6,7 +6,7 @@ import { codeComponents } from '@/components/content/code'
 import { richComponents, richRehype, richRemark } from '@/components/content/rich'
 import remarkGfm from 'remark-gfm'
 import { cn } from 'cn'
-import { CheckBold, ChevronRight, ClipboardCheck, ListChecked, NotebookFill, Quotes, type LucideIcon } from '@/components/ui/icons'
+import { Brain, CheckBold, ChevronRight, ClipboardCheck, ListChecked, NotebookFill, Quotes, type LucideIcon } from '@/components/ui/icons'
 import { CardHead, ThreadCard } from '@/components/conversation/threadCard'
 import type { ChatItem } from '../../../../shared/chat'
 import { formatDuration } from '../../../../shared/format'
@@ -190,11 +190,11 @@ export function Thinking({ text, seconds }: { text: string; seconds?: number }):
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
       <CollapsibleTrigger className={cn(ROW, ROW_HOVER, 'group/row text-muted')}>
-        <span className="size-1.5 shrink-0" aria-hidden />
+        <Brain className="size-3.5 shrink-0 text-faint" aria-hidden />
         <span className="min-w-0 flex-1 truncate font-sans text-sm">{seconds ? t('chatView.thoughtFor', { duration: formatDuration(seconds * 1000) }) : t('chatView.thought')}</span>
         <Chevron className="group-data-[state=open]/row:rotate-90" />
       </CollapsibleTrigger>
-      <CollapsibleContent className="max-h-60 overflow-y-auto pb-1.5 pl-4.5 text-xs leading-4.5 whitespace-pre-wrap text-muted">{text}</CollapsibleContent>
+      <CollapsibleContent className="max-h-60 overflow-y-auto pb-1.5 pl-7 text-xs leading-4.5 whitespace-pre-wrap text-muted">{text}</CollapsibleContent>
     </Collapsible>
   )
 }

@@ -7,14 +7,15 @@ import type { Author } from '@/components/conversation/members'
 
 /**
  * What a block shows, in a few characters: the same while nothing in it changed. An item and a call by their revision
- * (shared/chat.ts, `revOf`: the reducer changes them in place); a run's end and the words being written by what they hold.
+ * (shared/chat.ts, `revOf`: the reducer changes them in place), a turn's work by the newest of its items and calls; a
+ * run's end and the words being written by what they hold.
  */
 export function sigOf(s: ChatState, b: Block): string {
   switch (b.kind) {
     case 'item':
       return String(revOf(s, b.item))
-    case 'burst':
-      return `${b.calls.length}:${b.calls.reduce((n, c) => Math.max(n, revOf(s, c)), 0)}`
+    case 'work':
+      return `${b.live}:${b.durationMs}:${b.files}:${b.items.length}:${b.items.reduce((n, x) => Math.max(n, revOf(s, x), ...(x.kind === 'tools' ? x.calls.map((c) => revOf(s, c)) : [])), 0)}`
     case 'run':
       return `${b.durationMs}|${b.source}|${b.head}|${b.files.map((f) => `${f.path}:${f.plus}:${f.minus}:${f.edits?.length ?? 0}`).join(',')}`
     case 'writing':
@@ -44,7 +45,7 @@ export function sameLine(a: LineProps, b: LineProps): boolean {
   const y = b.block
   if (a.sig !== b.sig || x.kind !== y.kind || x.id !== y.id) return false
   if (x.kind === 'item' && x.item !== (y as typeof x).item) return false
-  if (x.kind === 'burst' && x.calls.some((c, k) => c !== (y as typeof x).calls[k])) return false
+  if (x.kind === 'work' && x.items.some((w, k) => w !== (y as typeof x).items[k])) return false
   const p = a.author
   const q = b.author
   if (p.kind !== q.kind || (p.kind === 'agent' && q.kind === 'agent' && p.role !== q.role) || modelOf(p) !== modelOf(q)) return false
