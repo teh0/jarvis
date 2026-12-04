@@ -1,0 +1,70 @@
+Subject: feat(cours): la page d'un cours
+---
+diff --git a/app/cours/[id]/page.tsx b/app/cours/[id]/page.tsx
+new file mode 100644
+index 0000000..e728248
+--- /dev/null
++++ b/app/cours/[id]/page.tsx
+@@ -0,0 +1,62 @@
++import Link from 'next/link'
++import { notFound } from 'next/navigation'
++import { Clock, Star, Users } from '@phosphor-icons/react/dist/ssr'
++import { lessons, slots, time } from '@/lib/data'
++
++// A lesson as a customer sees it before booking.
++export default async function LessonPage({ params }: { params: Promise<{ id: string }> }) {
++  const { id } = await params
++  const lesson = lessons.find((l) => l.id === id)
++  if (!lesson) notFound()
++  const next = slots.filter((s) => s.lessonId === lesson.id && s.booked < s.places).sort((a, b) => a.startsAt.localeCompare(b.startsAt))
++  return (
++    <main className="mx-auto max-w-md px-4 py-6">
++      <section className="rounded-md bg-gradient-to-br from-primary to-accent p-6 text-primary-foreground">
++        <h1 className="font-display text-title">{lesson.name}</h1>
++        <p className="mt-2 text-body">Vivez l'océan comme jamais : une expérience inoubliable, sans effort.</p>
++        <p className="mt-4 flex items-center gap-1 text-label">
++          <Star size={20} /> 4,9 · 312 avis
++        </p>
++      </section>
++
++      <p className="mt-6 flex items-center gap-2 text-body">
++        <Clock size={20} className="text-muted-foreground" />
++        {lesson.minutes} min · {lesson.price} € · acompte {lesson.deposit} € à la réservation
++      </p>
++
++      <h2 className="mt-6 text-heading">Prochains créneaux</h2>
++      {next.length === 0 ? (
++        <p className="mt-3 text-body">
++          Plus de place libre pour ce cours. <Link href="/" className="text-label text-primary">Voir les autres cours</Link>
++        </p>
++      ) : (
++        <div className="mt-3 grid grid-cols-2 gap-3">
++          {next.map((slot) => {
++            const left = slot.places - slot.booked
++            return (
++              <Link key={slot.id} href={`/reserver/${slot.id}`} className="rounded-md border border-border bg-card p-4 text-card-foreground">
++                <p className="text-label">{time(slot.startsAt)}</p>
++                <p className="flex items-center gap-1 text-caption text-muted-foreground">
++                  <Users size={16} /> {left} place{left > 1 ? 's' : ''} · {slot.instructor}
++                </p>
++              </Link>
++            )
++          })}
++        </div>
++      )}
++
++      <blockquote className="mt-6 text-body text-muted-foreground">
++        « Le meilleur cours de ma vie, je reviens l'été prochain ! » — Sophie, Rennes
++      </blockquote>
++
++      {next.length > 0 && (
++        <Link
++          href={`/reserver/${next[0].id}`}
++          className="mt-6 flex h-10 w-full items-center justify-center rounded-md bg-primary text-label text-primary-foreground shadow-[0_0_24px_var(--primary)]"
++        >
++          Réserver
++        </Link>
++      )}
++    </main>
++  )
++}
