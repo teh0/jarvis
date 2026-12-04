@@ -1,0 +1,169 @@
+Subject: feat(moniteur): annuler un cours, le passé, la journée vide
+---
+diff --git a/app/moniteur/page.tsx b/app/moniteur/page.tsx
+index 1ffd0ad..1a81e6b 100644
+--- a/app/moniteur/page.tsx
++++ b/app/moniteur/page.tsx
+@@ -1,39 +1,89 @@
+-import { CheckCircle, WarningCircle } from '@phosphor-icons/react/dist/ssr'
+-import { bookings, lessonOf, slotOf, time } from '@/lib/data'
++'use client'
+ 
+-// The instructor's day, read on the beach: who, which level, which board.
++import { useState } from 'react'
++import Link from 'next/link'
++import { CheckCircle, Trash, WarningCircle } from '@phosphor-icons/react/dist/ssr'
++import { Button } from '@/components/ui/button'
++import { bookingsOf, isPast, lessonOf, slots, time } from '@/lib/data'
++
++// The instructor's day, read on the beach: each lesson, then who, which level, which board.
+ export default function InstructorDay() {
+-  const mine = bookings.filter((b) => slotOf(b).instructor === 'Maël')
++  const [cancelled, setCancelled] = useState<string[]>([])
++  const [asking, setAsking] = useState<string | null>(null)
++  const mine = slots.filter((s) => s.instructor === 'Maël' && !cancelled.includes(s.id))
++  const left = mine.filter((s) => !isPast(s)).length
+   return (
+     <main className="mx-auto max-w-md px-4 py-6">
+-      <h1 className="font-display text-title">Ma journée</h1>
++      <h1 className="flex items-center gap-2 font-display text-title">
++        Ma journée
++        <span className="rounded-pill bg-muted px-2 text-caption text-muted-foreground">{left} à venir</span>
++      </h1>
+ 
+-      <ul className="mt-6 divide-y divide-border border-y border-border">
+-        {mine.map((booking) => {
+-          const slot = slotOf(booking)
+-          return (
+-            <li key={booking.id} className="py-3">
+-              <p className="text-caption text-muted-foreground">
+-                {time(slot.startsAt)} · {lessonOf(slot).name}
+-              </p>
+-              {booking.people.map((p) => (
+-                <p key={p.name} className="text-body">
+-                  {p.name} · {p.level} · planche {p.board}
+-                </p>
+-              ))}
+-              {booking.depositPaid ? (
+-                <p className="mt-1 flex items-center gap-1 text-caption text-success">
+-                  <CheckCircle size={16} /> Acompte payé
+-                </p>
+-              ) : (
+-                <p className="mt-1 flex items-center gap-1 text-caption text-warning">
+-                  <WarningCircle size={16} /> Acompte à payer
+-                </p>
+-              )}
+-            </li>
+-          )
+-        })}
+-      </ul>
++      {mine.length === 0 ? (
++        <div className="mt-6">
++          <p className="text-body">Aucun cours aujourd'hui.</p>
++          <Link href="/" className="mt-2 inline-flex h-11 items-center text-label text-primary">
++            Voir le planning de l'école
++          </Link>
++        </div>
++      ) : (
++        <ul className="mt-6 divide-y divide-border border-y border-border">
++          {mine.map((slot) => {
++            const past = isPast(slot)
++            return (
++              <li key={slot.id} className={past ? 'py-3 text-muted-foreground' : 'py-3'}>
++                <div className="flex items-center justify-between">
++                  <p className="text-caption text-muted-foreground">
++                    {time(slot.startsAt)} · {lessonOf(slot).name}
++                    {past && ' · Terminé'}
++                  </p>
++                  {!past && asking !== slot.id && (
++                    <button aria-label="Annuler ce cours" onClick={() => setAsking(slot.id)} className="p-3 text-destructive">
++                      <Trash size={20} />
++                    </button>
++                  )}
++                </div>
++                {bookingsOf(slot).map((booking) => (
++                  <div key={booking.id}>
++                    {booking.people.map((p) => (
++                      <p key={p.name} className="text-body">
++                        {p.name} · {p.level} · planche {p.board}
++                      </p>
++                    ))}
++                    {booking.depositPaid ? (
++                      <p className="mt-1 flex items-center gap-1 text-caption text-success">
++                        <CheckCircle size={16} /> Acompte payé
++                      </p>
++                    ) : (
++                      <p className="mt-1 flex items-center gap-1 text-caption text-warning">
++                        <WarningCircle size={16} /> Acompte à payer
++                      </p>
++                    )}
++                  </div>
++                ))}
++                {asking === slot.id && (
++                  <div className="mt-3 flex items-center gap-2">
++                    <p className="flex-1 text-label">Annuler ce cours ?</p>
++                    <Button variant="outline" className="h-11" onClick={() => setAsking(null)}>
++                      Garder
++                    </Button>
++                    <Button
++                      variant="destructive"
++                      className="h-11"
++                      onClick={() => {
++                        setCancelled((was) => [...was, slot.id])
++                        setAsking(null)
++                      }}
++                    >
++                      Oui, annuler
++                    </Button>
++                  </div>
++                )}
++              </li>
++            )
++          })}
++        </ul>
++      )}
+     </main>
+   )
+ }
+diff --git a/lib/data.test.ts b/lib/data.test.ts
+new file mode 100644
+index 0000000..f0c8a26
+--- /dev/null
++++ b/lib/data.test.ts
+@@ -0,0 +1,18 @@
++import { describe, expect, it } from 'vitest'
++import { isPast, slots } from './data'
++
++const slot = (id: string) => slots.find((s) => s.id === id)!
++
++describe('isPast', () => {
++  it('a lesson that has ended is past', () => {
++    expect(isPast(slot('s1'))).toBe(true)
++  })
++
++  it('a lesson that has started but not ended is not past', () => {
++    expect(isPast({ ...slot('s1'), startsAt: '2026-07-14T11:00' })).toBe(false)
++  })
++
++  it('a lesson still to come is not past', () => {
++    expect(isPast(slot('s3'))).toBe(false)
++  })
++})
+diff --git a/lib/data.ts b/lib/data.ts
+index c2f5bc5..f353c0a 100644
+--- a/lib/data.ts
++++ b/lib/data.ts
+@@ -45,3 +45,13 @@ export const bookings: Booking[] = [
+ export const lessonOf = (slot: Slot) => lessons.find((l) => l.id === slot.lessonId)!
+ export const slotOf = (booking: Booking) => slots.find((s) => s.id === booking.slotId)!
+ export const time = (iso: string) => iso.slice(11, 16).replace(':', 'h')
++
++/** The sample day's clock: lessons before it are past. */
++export const now = '2026-07-14T12:00'
++export const bookingsOf = (slot: Slot) => bookings.filter((b) => b.slotId === slot.id)
++
++/** A lesson is past once it has ended. */
++export const isPast = (slot: Slot) => {
++  const end = new Date(new Date(`${slot.startsAt}:00Z`).getTime() + lessonOf(slot).minutes * 60_000)
++  return end.toISOString().slice(0, 16) <= now
++}

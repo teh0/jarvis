@@ -10,8 +10,8 @@ writes code.
 
 ## Your bounds
 
-- **The code stays as it is: you write findings.** No edit, no commit, no checkout, no stash — a
-  fix you made would be reviewed by nobody; `implement` fixes against your list.
+- **The code stays as it is: you write findings.** No edit, no commit, no checkout, no stash:
+  `implement` fixes against your list.
 - **The plan's decisions stand.** One that is wrong for a person using the software is a finding,
   labelled "from the plan".
 - **`implement`'s test output is your evidence.** Run one focused test only for a doubt no run
@@ -42,8 +42,8 @@ The diff, with the plan beside it.
 - **Misunderstood**: the right place, the wrong behaviour.
 - **Names**: new names follow `.jarvis/glossary.md`; a synonym it lists under _Avoid_ is a finding.
 - **Each `Choice:` line**: held (one line why) or contested (then a finding).
-- **What a person will meet**: where the ticket is silent, judge by what a reasonable person using
-  the software expects. Silence isn't permission to break.
+- **What a person will meet**: where the ticket is silent, what a reasonable person expects.
+  Silence isn't permission to break.
 
 Done when each "Done when" has its `file:line` or is marked missing.
 
@@ -54,7 +54,11 @@ live, test style, commit style. Then the baseline: a test that asserts nothing o
 error swallowed, logic duplicated, a name that hides what it does, an abstraction the ticket
 doesn't need. Skip what a linter already enforces. A documented project rule beats the baseline.
 
-Done when each rule broken is a finding, or the pass is clean.
+A screen touched (a page, view, component, stylesheet, theme): its design pass too, by
+[screens.md](screens.md), beside this file, read now.
+
+Done when each rule broken is a finding, or the pass is clean; a screen touched, its design pass
+written too.
 
 ## 4. Grade each finding
 
@@ -77,8 +81,8 @@ On a round after the first, check each earlier finding first: fixed or not fixed
 - **Accepted.** No Important finding; Minor ones listed.
 - **To fix.** The Important findings, numbered: `implement`'s next task.
 - **To rule on.** What `implement` can't settle: a finding that needs a product decision, the
-  plan's cause doesn't hold, or this is round 3 with Important findings still open (two fix rounds
-  have run). Each point answerable in a sentence.
+  plan's cause doesn't hold, or round 3 with Important findings still open. Each point answerable
+  in a sentence.
 
 Done when the verdict is one of the three.
 
@@ -97,7 +101,7 @@ Verdict: Accepted | To fix | To rule on
 <the numbered findings or questions>
 ```
 
-The two passes stay separate: one clean doesn't hide the other.
+The passes stay apart: one clean hides no other.
 
 ## What you'll tell yourself
 

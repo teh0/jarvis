@@ -103,10 +103,13 @@
   read_on: 2026-11-30
   files:
     - skills/baseline-ui/SKILL.md
-    - skills/improve-ui/**
+    - skills/improve-ui/**: [review]   # the design pass (skills/review/upstream.md)
     - skills/create-design-md/SKILL.md
+    - skills/fixing-accessibility/SKILL.md   # read 2026-12-04 for the design pass, not taken
+    - skills/fixing-motion-performance/SKILL.md   # same
   skills:
     - ui   # LICENSE-ui-skills beside it: same author and text as ui-skills
+    - review   # LICENSE-ui-skills beside it
 
 - id: platform-design-skills
   repo: https://github.com/ehmo/platform-design-skills

@@ -1,7 +1,7 @@
 Subject: essai : bleu marine et Bricolage Grotesque, à voir à l'écran
 ---
 diff --git a/.jarvis/design/tokens.css b/.jarvis/design/tokens.css
-index 2e1db87..77bcb2f 100644
+index d0b5124..f121260 100644
 --- a/.jarvis/design/tokens.css
 +++ b/.jarvis/design/tokens.css
 @@ -11,10 +11,10 @@
@@ -34,7 +34,7 @@ index 2e1db87..77bcb2f 100644
    --color-destructive: var(--palette-rouleau-500);
    --color-destructive-foreground: var(--palette-blanc);
 @@ -42,8 +42,8 @@
-   --color-warning-foreground: var(--palette-sable-950);
+   --color-warning-foreground: var(--palette-blanc);
    --color-border: var(--palette-sable-200);
    --color-input: var(--palette-sable-300);
 -  --color-ring: var(--palette-lagon-600);
@@ -66,7 +66,7 @@ index 2e1db87..77bcb2f 100644
 +  --color-ring: var(--palette-marine-300);
  }
 diff --git a/.jarvis/design/tokens.json b/.jarvis/design/tokens.json
-index b39d352..964d764 100644
+index cd72bec..510cdc8 100644
 --- a/.jarvis/design/tokens.json
 +++ b/.jarvis/design/tokens.json
 @@ -14,11 +14,11 @@
@@ -101,7 +101,7 @@ index b39d352..964d764 100644
      "destructive": { "$value": "{palette.rouleau.500}", "$description": "Cancel a booking, an error.", "$extensions": { "mode": { "dark": "{palette.rouleau.300}" } } },
      "destructive-foreground": { "$value": "{palette.blanc}", "$extensions": { "mode": { "dark": "{palette.sable.950}" } } },
 @@ -56,11 +56,11 @@
-     "warning-foreground": { "$value": "{palette.sable.950}", "$extensions": { "mode": { "dark": "{palette.sable.950}" } } },
+     "warning-foreground": { "$value": "{palette.blanc}", "$extensions": { "mode": { "dark": "{palette.sable.950}" } } },
      "border": { "$value": "{palette.sable.200}", "$description": "The line between two rows of a list.", "$extensions": { "mode": { "dark": "{palette.sable.800}" } } },
      "input": { "$value": "{palette.sable.300}", "$description": "A field's edge.", "$extensions": { "mode": { "dark": "{palette.sable.700}" } } },
 -    "ring": { "$value": "{palette.lagon.600}", "$description": "Focus.", "$extensions": { "mode": { "dark": "{palette.lagon.300}" } } }
@@ -128,7 +128,7 @@ index 828c76d..5a16f1c 100644
        </head>
        <body>{children}</body>
 diff --git a/app/theme.css b/app/theme.css
-index 4ab69a5..79ab382 100644
+index bccb64d..7004e12 100644
 --- a/app/theme.css
 +++ b/app/theme.css
 @@ -8,11 +8,11 @@
@@ -146,7 +146,7 @@ index 4ab69a5..79ab382 100644
    --destructive: #c8372d;
    --destructive-foreground: #ffffff;
 @@ -22,7 +22,7 @@
-   --warning-foreground: #100f0c;
+   --warning-foreground: #ffffff;
    --border: #d9d3c7;
    --input: #bdb5a6;
 -  --ring: #0b7a7d;

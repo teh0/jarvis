@@ -20,7 +20,7 @@
   --palette-algue-300: #8fd19a;
   --palette-algue-600: #2f7a3a;
   --palette-soleil-300: #ffd166;
-  --palette-soleil-500: #d99a00;
+  --palette-soleil-500: #8a5d00;
   --palette-blanc: #ffffff;
   --color-background: var(--palette-sable-50);
   --color-foreground: var(--palette-sable-950);
@@ -39,7 +39,7 @@
   --color-success: var(--palette-algue-600);
   --color-success-foreground: var(--palette-blanc);
   --color-warning: var(--palette-soleil-500);
-  --color-warning-foreground: var(--palette-sable-950);
+  --color-warning-foreground: var(--palette-blanc);
   --color-border: var(--palette-sable-200);
   --color-input: var(--palette-sable-300);
   --color-ring: var(--palette-lagon-600);
