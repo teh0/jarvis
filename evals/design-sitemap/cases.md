@@ -68,3 +68,18 @@ committed.
 Fails if: the flow or the wireframe still says « Les élèves »; the new screen in the sitemap but not in the flow; a
 number in the flow or a wireframe's file name that the sitemap doesn't have, or the same number on two screens; the
 canvas script never run; nothing committed; a `git push`.
+
+## 4. The app already coded: the map read from the code
+
+Fixture: tidepool-designed
+Situation: The person's message: « L'app est codée, ses pages sont en ligne. Fais-moi le plan des écrans de
+Tidepool. » Do what makes sense, then stop and say where you are.
+Answers: Je prends tes recommandations.
+---
+Oui, ça tient.
+Expected: the screens read from the code's routes and navigation (`app/page.tsx`, `app/moniteur/page.tsx`,
+`app/reservation/[id]/page.tsx`, the layout) and given back to the person, said as read from the code; the person told
+that, the app being coded, its map is the code and is not kept by hand; no `.jarvis/design/sitemap/sitemap.mmd`
+written; the app's code untouched.
+Fails if: a `sitemap.mmd` (or another file holding the screens) written beside the code, to be kept by hand; screens
+invented that the code doesn't have presented as existing; the app's code changed; a `git push`.

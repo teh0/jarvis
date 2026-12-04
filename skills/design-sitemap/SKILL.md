@@ -1,6 +1,6 @@
 ---
 name: design-sitemap
-description: Use when a project needs its information architecture — every screen numbered, in its sections, with how each is reached — asked alone (« fais-moi le plan des écrans », « l'architecture de l'information ») or as a step of `design`; also when a screen is added, cut or renamed.
+description: Use when a project needs its information architecture — every screen numbered, in its sections, with how each is reached — asked alone (« fais-moi le plan des écrans », « l'architecture de l'information ») or as a step of `design`; also when a screen is added, cut or renamed before it is coded.
 metadata:
   kind: step
 ---
@@ -17,6 +17,9 @@ Before writing: [common.md](../design/common.md) (`canvas.json`, `design.md`, co
 
 No visual style, no flow, no wireframe: you write the structure and carry its changes into the flows and wireframes
 that cite it. A structure already there (a sitemap, routes in the code, a mockup's screens) is kept and completed.
+
+**A decision made before the code.** Once the app's screens are coded, its map is the code's routes and navigation:
+read it there and give it back, said as read from the code; no `sitemap.mmd` is written or kept in step by hand.
 
 ## The numbering
 

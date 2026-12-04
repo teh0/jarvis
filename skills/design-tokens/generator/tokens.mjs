@@ -14,6 +14,7 @@
 // `colorsets` (an asset catalog folder: one colour set per role, its dark appearance beside), `kotlin` (Compose:
 // colours, Material 3 colour schemes, text styles, spacing; its package read from the path after `java/` or
 // `kotlin/`), `css` (a web app: shadcn's variables in `:root` and `.dark`, mapped for Tailwind in `@theme inline`).
+// A group of `number` tokens (opacities) is output as constants, like a group of dimensions; on the web, in `:root`.
 // The palette is never output: code reads the roles. Modes: the base is light, `$extensions.mode.dark` is dark.
 // Style Dictionary is installed once per lockfile, by `npm ci`, outside the project: in `$JARVIS_TOKENS_CACHE`, else
 // `~/.cache/jarvis-tokens/<the lockfile's hash>/`. Offline after the first run; the same versions everywhere.
@@ -147,6 +148,7 @@ export function collect(allTokens) {
     dimensions: group('dimension'),
     texts: group('typography'),
     fonts: group('fontFamily'),
+    numbers: group('number'),
     durations: group('duration'),
     eases: group('cubicBezier'),
     shadows: group('shadow'),
@@ -246,6 +248,7 @@ export function dart(t, ctx) {
   )
   const klass = (name, lines) => (lines.length ? ['', `abstract final class ${name} {`, ...lines, '}'] : [])
   for (const [g, items] of groups(t.dimensions)) out.push(...klass(`App${pascal(g)}`, items.map((d) => `${doc('///', d.description, '  ')}  static const double ${d.name} = ${num(measure(d.value)?.px ?? 0)};`)))
+  for (const [g, items] of groups(t.numbers)) out.push(...klass(`App${pascal(g)}`, items.map((d) => `${doc('///', d.description, '  ')}  static const double ${d.name} = ${num(Number(d.value))};`)))
   out.push(...klass('AppText', t.texts.map((x) => `${doc('///', x.description, '  ')}  static const TextStyle ${x.name} = ${dartText(x.value)};`)))
   out.push(...klass('AppDurations', t.durations.map((d) => `  static const Duration ${d.name} = Duration(milliseconds: ${Math.round(milliseconds(d.value) ?? 0)});`)))
   out.push(...klass('AppEasing', t.eases.map((e) => `  static const Cubic ${e.name} = Cubic(${e.value.map(num).join(', ')});`)))
@@ -301,6 +304,7 @@ export function swift(t, ctx) {
   out.push('  /// Every colour role, a colour set of the asset catalog with its dark appearance.', '  public enum Colors {')
   out.push(...t.roles.map((r) => `${doc('///', r.description, '    ')}    public static let ${r.name} = Color(${swiftString(r.key)})`), '  }')
   for (const [g, items] of groups(t.dimensions)) out.push('', `  public enum ${pascal(g)} {`, ...items.map((d) => `${doc('///', d.description, '    ')}    public static let ${d.name}: CGFloat = ${num(measure(d.value)?.px ?? 0)}`), '  }')
+  for (const [g, items] of groups(t.numbers)) out.push('', `  public enum ${pascal(g)} {`, ...items.map((d) => `${doc('///', d.description, '    ')}    public static let ${d.name}: Double = ${num(Number(d.value))}`), '  }')
   if (t.texts.length) out.push('', '  /// Text styles: `Text("…").textStyle(Tokens.Typography.body)`.', '  public enum Typography {', ...t.texts.map((x) => `${doc('///', x.description, '    ')}    public static let ${x.name} = ${swiftText(x.value)}`), '  }')
   if (t.durations.length) out.push('', '  /// In seconds.', '  public enum Durations {', ...t.durations.map((d) => `    public static let ${d.name}: Double = ${num((milliseconds(d.value) ?? 0) / 1000)}`), '  }')
   if (t.eases.length) out.push('', '  public enum Ease {', ...t.eases.map((e) => `    public static let ${e.name} = UnitCurve.bezier(startControlPoint: UnitPoint(x: ${num(e.value[0])}, y: ${num(e.value[1])}), endControlPoint: UnitPoint(x: ${num(e.value[2])}, y: ${num(e.value[3])}))`), '  }')
@@ -379,6 +383,7 @@ export function kotlin(t, ctx) {
   const args = `\n${[scheme, `background = ${role('background').name}`, `onBackground = ${role('foreground').name}`].join(', ').split(', ').map((x) => `    ${x},`).join('\n')}\n`
   out.push('/** Material 3\'s colour scheme from the roles: `MaterialTheme(colorScheme = colors.toColorScheme(dark))`. */', 'fun AppColors.toColorScheme(dark: Boolean): ColorScheme =', `  if (dark) darkColorScheme(${args.replace(/\n    /g, '\n      ')}  )`, `  else lightColorScheme(${args.replace(/\n    /g, '\n      ')}  )`)
   for (const [g, items] of groups(t.dimensions)) out.push('', `object App${pascal(g)} {`, ...items.map((d) => `    val ${d.name}: Dp = ${ktUnit(measure(d.value)?.px ?? 0, 'dp')}`), '}')
+  for (const [g, items] of groups(t.numbers)) out.push('', `object App${pascal(g)} {`, ...items.map((d) => `    const val ${d.name}: Float = ${ktFloat(Number(d.value))}`), '}')
   if (fonts.length)
     out.push('', '/** The font families: the platform\'s until the app passes the ones it bundles, `AppFonts(body = FontFamily(Font(R.font.…)))`. */', '@Immutable', 'data class AppFonts(', ...fonts.map((f) => `    /** ${families(f.value).join(', ')} */\n    val ${f.name}: FontFamily = ${f.fallback},`), ')')
   if (t.texts.length)
@@ -410,7 +415,7 @@ const cssFamily = (v) => families(v).map((f) => (GENERIC.has(f.toLowerCase()) ? 
 /** shadcn's variables in `:root` and `.dark`, and Tailwind's theme in `@theme inline` (its namespaces). */
 export function css(t, ctx) {
   const out = [...header('/*', ctx).map((l) => `${l} */`), '']
-  out.push(':root {', ...t.roles.map((r) => `  --${r.key}: ${r.light};`), '}', '', '.dark {', ...t.roles.map((r) => `  --${r.key}: ${r.dark};`), '}', '')
+  out.push(':root {', ...t.roles.map((r) => `  --${r.key}: ${r.light};`), ...t.numbers.map((n) => `  --${n.group}-${n.key}: ${num(Number(n.value))};`), '}', '', '.dark {', ...t.roles.map((r) => `  --${r.key}: ${r.dark};`), '}', '')
   const theme = [...t.roles.map((r) => `  --color-${r.key}: var(--${r.key});`)]
   const ns = { space: 'spacing', radius: 'radius' }
   for (const d of t.dimensions) theme.push(`  --${ns[d.group] ?? d.group}-${d.key}: ${px(d.value)};`)
