@@ -24,7 +24,8 @@ const isAgentCall = (c: ToolCall): boolean => c.name === 'Agent' || c.name === '
  * 2026-11-19: the agent's row and the line under it, « ça fait doublon »). `seen`: whether a row of the thread is in
  * view. The agents at work and out of view first (they outlast my turn); every one of them in view and me waiting on
  * them, nothing; then the call running (its target only when its row is out of view), the words I write, else a
- * thought. `voice`: a subagent's own thread, said in its name. Null: nothing to say.
+ * thought — nothing while that thought shows in the thread as it comes (`thinkingLive`). `voice`: a subagent's own
+ * thread, said in its name. Null: nothing to say.
  */
 export function workOf(s: ChatState, cwd: string, voice = '', seen: (id: string) => boolean = () => false): Work | null {
   const working = voice ? [] : [...s.agents.values()].filter(agentWorking)
@@ -44,6 +45,8 @@ export function workOf(s: ChatState, cwd: string, voice = '', seen: (id: string)
   // I wait on agents whose rows are all in view: they say it.
   if (working.length > 0 && running.some(isAgentCall)) return null
   if (s.streaming) return { kind: 'writing', said: said('writing'), detail: '', ids: [], roles: [], agents: [] }
+  // My thought is in the thread as it comes (Theo, 2026-12-04): the line doesn't say « Je réfléchis » over it.
+  if (s.thinkingLive) return null
   return { kind: 'thinking', said: said('thinking'), detail: '', ids: [], roles: [], agents: [] }
 }
 

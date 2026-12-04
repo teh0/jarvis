@@ -54,6 +54,17 @@ export function modelTier(model: string | undefined): ModelTier | null {
   return MODEL_TIERS.find((tier) => new RegExp(`(?:^|-)${tier}(?:-|\\[|$)`).test(id)) ?? null
 }
 
+/**
+ * How a session's thinking is asked for (Theo, 2026-12-04: « on voit très peu sa réflexion »): by default Claude Code
+ * keeps the thought's text out (a block with no words), so it is asked summarized — adaptive, the model deciding when and
+ * how much it thinks, as it does by default. Not for Haiku: adaptive thinking is for Opus and Sonnet (the SDK says Opus
+ * 4.6+); Haiku keeps Claude Code's own. Tried on 2026-12-04 against the SDK 0.3.296: Sonnet's thought streams as
+ * `thinking_delta`s, then lands in its record.
+ */
+export function thinkingOf(model: string): { type: 'adaptive'; display: 'summarized' } | null {
+  return modelTier(model) === 'haiku' ? null : { type: 'adaptive', display: 'summarized' }
+}
+
 /** A model in words, its family and its version: 'Opus 5.5', 'Haiku 4.5'; the family alone for an alias, '' when unknown. */
 export function modelLabel(model: string): string {
   const tier = modelTier(model)

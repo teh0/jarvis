@@ -8,7 +8,7 @@ import remarkGfm from 'remark-gfm'
 import { cn } from 'cn'
 import { CheckBold, ChevronRight, ClipboardCheck, ListChecked, NotebookFill, Quotes, type LucideIcon } from '@/components/ui/icons'
 import { CardHead, ThreadCard } from '@/components/conversation/threadCard'
-import type { ChatItem } from '../../../../shared/chat'
+import { lastSentence, type ChatItem } from '../../../../shared/chat'
 import { formatDuration } from '../../../../shared/format'
 import { t } from '../../../../shared/i18n'
 import { attachedFiles } from './attachments'
@@ -183,18 +183,22 @@ export function Said({ text, ctx }: { text: string; ctx: Ctx }): React.JSX.Eleme
   return <MessageProse text={text} links={ctx.links} refs={ctx.refs} className={cn(agent && 'text-sm text-muted [&_p]:my-1.5')} />
 }
 
-/** What I thought, folded under one grey line; never open by itself. */
-/** 'Thought for 3 s ›': a grey folded line, its time when the records give it (shared/chat.ts, `thinkingSince`). */
+/**
+ * What I thought, once over, folded into one grey line (Theo, 2026-12-04: visible while it thinks, folded after): the
+ * chevron, the thought's last sentence — where it ended —, its time at the right when the records give it (shared/chat.ts,
+ * `thinkingSince`). A click opens all of it; never open by itself. « J'ai réfléchi » when no sentence reads out of it.
+ */
 export function Thinking({ text, seconds }: { text: string; seconds?: number }): React.JSX.Element {
   const [open, setOpen] = useState(false)
+  const last = lastSentence(text)
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
-      <CollapsibleTrigger className={cn(ROW, ROW_HOVER, 'group/row text-muted')}>
-        <span className="size-1.5 shrink-0" aria-hidden />
-        <span className="min-w-0 flex-1 truncate font-sans text-sm">{seconds ? t('chatView.thoughtFor', { duration: formatDuration(seconds * 1000) }) : t('chatView.thought')}</span>
+      <CollapsibleTrigger className={cn(ROW, ROW_HOVER, 'group/row -ml-1.5 w-[calc(100%+12px)] text-muted')}>
         <Chevron className="group-data-[state=open]/row:rotate-90" />
+        <span className="min-w-0 flex-1 truncate font-sans text-sm" title={last || undefined}>{last || t('chatView.thought')}</span>
+        {!!seconds && <span className="shrink-0 font-sans text-xs text-faint tabular-nums">{formatDuration(seconds * 1000)}</span>}
       </CollapsibleTrigger>
-      <CollapsibleContent className="max-h-60 overflow-y-auto pb-1.5 pl-4.5 text-xs leading-4.5 whitespace-pre-wrap text-muted">{text}</CollapsibleContent>
+      <CollapsibleContent className="max-h-60 overflow-y-auto pb-1.5 pl-5 text-xs leading-4.5 whitespace-pre-wrap text-muted">{text}</CollapsibleContent>
     </Collapsible>
   )
 }

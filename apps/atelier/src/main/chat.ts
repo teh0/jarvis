@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { redactDeep } from '../shared/redact.js'
 import type { ChatRecord } from '../shared/chat.js'
-import type { Effort, ModelChoice } from '../shared/models.js'
+import { thinkingOf, type Effort, type ModelChoice } from '../shared/models.js'
 import { transcriptPath } from './transcript.js'
 import { agentTranscriptOf } from './handBack.js'
 import { closeRunTree, keepTurnFacts, stopOrphanRuns, turnFactsOf } from './db.js'
@@ -238,6 +238,7 @@ function start(key: string, c: Live): void {
   // the one a server's request comes from.
   const mcpCalls = new Map<string, string>()
   const openMcp = new Map<string, string>()
+  const thinking = thinkingOf(s.model)
   const q = query({
     prompt: box.stream,
     options: {
@@ -248,6 +249,8 @@ function start(key: string, c: Live): void {
       allowedTools: s.tools,
       model: s.model,
       ...(s.effort ? { effort: s.effort } : {}),
+      // Its thought in words, seen live in the thread (shared/models.ts, `thinkingOf`).
+      ...(thinking ? { thinking } : {}),
       settings: s.settingsPath,
       settingSources: ['project'],
       mcpServers: mcpServersOf(s.mcpConfigPath),
@@ -451,6 +454,8 @@ export async function setModel(key: string, model: string, effort: Effort | ''):
   if (!c.q) return
   await c.q.setModel(model).catch(() => undefined)
   await c.q.applyFlagSettings({ effortLevel: effort || null }).catch(() => undefined)
+  // From Haiku to a model that thinks in words: its thought asked summarized from now on (`thinkingOf`); its budget as it was.
+  if (thinkingOf(model)) await c.q.setMaxThinkingTokens(null, 'summarized').catch(() => undefined)
 }
 
 /** The key of the chat a Claude session runs in; '' when none runs here. */
