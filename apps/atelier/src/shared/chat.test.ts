@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { memoryWrite, todoNoted, chatOf, fromJarvis, newChat, reduceChat, stepsOf, type ChatItem } from './chat.js'
+import { memoryWrite, todoNoted, chatOf, fromJarvis, lastSentence, newChat, reduceChat, stepsOf, type ChatItem } from './chat.js'
 import { keptWake } from './keptAsk.js'
 
 const you = (text: string, uuid = Math.random().toString()) => ({ type: 'user', uuid, message: { role: 'user', content: text } })
@@ -385,6 +385,69 @@ describe('how long a thought took', () => {
     ])
     const agent = s.agents.get('ag')!
     expect(agent.items[0]).toEqual({ kind: 'thinking', id: expect.any(String), text: 'Dans l’agent.' })
+  })
+})
+
+describe('the thought seen live (Theo, 2026-12-04: « on voit très peu sa réflexion »)', () => {
+  const ev = (event: Record<string, unknown>, parent: string | null = null) => ({ type: 'stream_event', parent_tool_use_id: parent, event })
+  const delta = (thinking: string, parent: string | null = null) => ev({ type: 'content_block_delta', index: 0, delta: { type: 'thinking_delta', thinking } }, parent)
+
+  it('gathers the thought as it streams, and clears it when its record lands', () => {
+    const s = newChat()
+    reduceChat(s, you('Pourquoi le coupon ?'))
+    reduceChat(s, ev({ type: 'message_start' }))
+    reduceChat(s, ev({ type: 'content_block_start', index: 0, content_block: { type: 'thinking', thinking: '' } }))
+    reduceChat(s, delta('Le bug vient du coupon. '))
+    reduceChat(s, delta('Je vérifie le test.'))
+    expect(s.thinkingLive).toBe('Le bug vient du coupon. Je vérifie le test.')
+    reduceChat(s, ai([{ type: 'thinking', thinking: 'Le bug vient du coupon. Je vérifie le test.' }]))
+    expect(s.thinkingLive).toBe('')
+    expect(s.items.at(-1)).toMatchObject({ kind: 'thinking', text: 'Le bug vient du coupon. Je vérifie le test.' })
+  })
+
+  it('clears it when my words begin, at a new message, and at the turn’s end', () => {
+    const s = newChat()
+    reduceChat(s, delta('Je cherche.'))
+    reduceChat(s, ev({ type: 'content_block_delta', index: 1, delta: { type: 'text_delta', text: 'Voilà' } }))
+    expect(s.thinkingLive).toBe('')
+    reduceChat(s, delta('Encore.'))
+    reduceChat(s, ev({ type: 'message_start' }))
+    expect(s.thinkingLive).toBe('')
+    reduceChat(s, delta('Encore.'))
+    reduceChat(s, { type: 'result', subtype: 'success' })
+    expect(s.thinkingLive).toBe('')
+    reduceChat(s, delta('Toujours.'))
+    reduceChat(s, { type: 'jarvis', event: 'idle' })
+    expect(s.thinkingLive).toBe('')
+  })
+
+  it("leaves a subagent's thought out, and an empty thought's record clears it too", () => {
+    const s = newChat()
+    reduceChat(s, delta('Dans l’agent.', 'ag'))
+    expect(s.thinkingLive).toBe('')
+    reduceChat(s, delta('À moi.'))
+    reduceChat(s, ai([{ type: 'thinking', thinking: '', signature: 'x' }]))
+    expect(s.thinkingLive).toBe('')
+    expect(s.items).toEqual([])
+  })
+
+  it("keeps the thinking's start the stream gave", () => {
+    const at = (x: number): string => new Date(Date.UTC(2026, 11, 4, 10, 0, x)).toISOString()
+    const s = newChat()
+    reduceChat(s, { ...you('Vas-y'), timestamp: at(0) })
+    reduceChat(s, { ...ev({ type: 'content_block_start', index: 0, content_block: { type: 'thinking', thinking: '' } }), timestamp: at(3) })
+    reduceChat(s, { ...delta('Je lis.'), timestamp: at(5) })
+    reduceChat(s, { ...ai([{ type: 'thinking', thinking: 'Je lis.' }]), timestamp: at(15) })
+    expect(s.items.at(-1)).toMatchObject({ kind: 'thinking', seconds: 12 })
+  })
+})
+
+describe('a thought’s last sentence, for its folded line', () => {
+  it('takes the last paragraph’s last sentence, without its stop nor its Markdown', () => {
+    expect(lastSentence('Le ticket parle du paiement.\n\nLe bug vient du coupon : il est appliqué deux fois. Je vérifie d’abord le test existant…')).toBe('Je vérifie d’abord le test existant')
+    expect(lastSentence('**Checking the coupon**\n\nI read the cart, then **the tests**.\n')).toBe('I read the cart, then the tests')
+    expect(lastSentence('Is 1009 prime? Yes!')).toBe('Yes!')
+    expect(lastSentence('  ')).toBe('')
   })
 })
 

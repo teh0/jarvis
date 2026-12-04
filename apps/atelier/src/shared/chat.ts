@@ -70,6 +70,12 @@ export type ChatState = {
   agents: Map<string, Extract<ChatItem, { kind: 'agent' }>>
   /** the text Jarvis is writing right now, before its message lands */
   streaming: string
+  /**
+   * The thought Jarvis is having right now, as the stream brings it, before its record lands (Theo, 2026-12-04: « on voit
+   * très peu sa réflexion ») — shown live in the thread, then folded into its line once its record lands or its words
+   * begin. Main conversation only.
+   */
+  thinkingLive: string
   /** a turn is running */
   busy: boolean
   /**
@@ -118,6 +124,7 @@ export const newChat = (): ChatState => ({
   calls: new Map(),
   agents: new Map(),
   streaming: '',
+  thinkingLive: '',
   busy: false,
   waiting: [],
   seen: new Set(),
@@ -427,6 +434,7 @@ export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
       if (r.event === 'idle') {
         s.busy = false
         s.streaming = ''
+        s.thinkingLive = ''
         // The turn is over: what still waits is read next, as the next turn's first words — in the thread now.
         for (const w of s.waiting) landWaiting(s, String(w.uuid ?? ''), false)
       }
@@ -441,11 +449,22 @@ export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
     case 'stream_event': {
       if (r.parent_tool_use_id) return s
       const e = (r.event as Json) ?? {}
-      if (e.type === 'message_start') s.streaming = ''
+      if (e.type === 'message_start') {
+        s.streaming = ''
+        s.thinkingLive = ''
+      }
       // The stream says when a thought begins: more exact than the record before it.
-      if (e.type === 'content_block_start' && (e.content_block as Json | undefined)?.type === 'thinking' && Number.isFinite(ts)) s.thinkingSince = ts
+      if (e.type === 'content_block_start' && (e.content_block as Json | undefined)?.type === 'thinking') {
+        s.thinkingLive = ''
+        if (Number.isFinite(ts)) s.thinkingSince = ts
+      }
       const d = e.delta as Json | undefined
-      if (e.type === 'content_block_delta' && d?.type === 'text_delta') s.streaming += String(d.text ?? '')
+      if (e.type === 'content_block_delta' && d?.type === 'thinking_delta') s.thinkingLive += String(d.thinking ?? '')
+      // My words begin: the thought before them is over.
+      if (e.type === 'content_block_delta' && d?.type === 'text_delta') {
+        s.streaming += String(d.text ?? '')
+        s.thinkingLive = ''
+      }
       return s
     }
     case 'assistant': {
@@ -469,9 +488,15 @@ export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
         if (b.type !== 'thinking') thoughtOnly = false
         if (b.type === 'text' && String(b.text ?? '').trim()) {
           put(s, into, { kind: 'ai', id: nextId(s), text: String(b.text), ...at })
-          if (into === s.items) s.streaming = ''
-        } else if (b.type === 'thinking' && String(b.thinking ?? '').trim())
-          put(s, into, { kind: 'thinking', id: nextId(s), text: String(b.thinking), ...thoughtFor(main ? s.thinkingSince : 0, ts) })
+          if (into === s.items) {
+            s.streaming = ''
+            s.thinkingLive = ''
+          }
+        } else if (b.type === 'thinking') {
+          // Its record landed: the thought seen live folds into its line.
+          if (main) s.thinkingLive = ''
+          if (String(b.thinking ?? '').trim()) put(s, into, { kind: 'thinking', id: nextId(s), text: String(b.thinking), ...thoughtFor(main ? s.thinkingSince : 0, ts) })
+        }
         else if (b.type === 'tool_use') addCall(s, into, b, at.at)
       }
       // A record that is only thoughts (a redacted one, then its summary) keeps the thinking's start.
@@ -567,6 +592,7 @@ export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
     case 'result': {
       s.busy = false
       s.streaming = ''
+      s.thinkingLive = ''
       // A turn that ended without its answer: what stopped it — never the interruption itself, already said
       // (« Interrompu. »), nor Claude Code's internal diagnostics (`[ede_diagnostic] result_type=…`, sent when a turn is
       // cut mid-tool: Theo, 2026-11-10, « c'est moche »).
@@ -761,4 +787,16 @@ export function workSummary(items: readonly ChatItem[]): string {
   const said = [...counts.entries()].map(([k, n]) => t(`chatView.summary.${k}` as MessageKey, { count: n }))
   if (failed) said.push(t('chatView.summary.failed', { count: failed }))
   return said.join(' · ')
+}
+
+/**
+ * A thought's last sentence, the one its folded line shows (Theo, 2026-12-04: the thought, visible while it thinks,
+ * folds into one line that says where it ended): its last paragraph's last sentence, without the Markdown marks around
+ * it nor the stop at its end. '' when it says nothing.
+ */
+export function lastSentence(text: string): string {
+  const plain = text.replace(/\*\*|__|`/g, '').trim()
+  const paragraph = plain.split(/\n\s*\n/).map((p) => p.replace(/\s+/g, ' ').trim()).filter(Boolean).at(-1) ?? ''
+  const sentences = paragraph.split(/(?<=[.!?…])\s+(?=\S)/).map((x) => x.trim()).filter((x) => /[\p{L}\p{N}]/u.test(x))
+  return (sentences.at(-1) ?? '').replace(/^[-*•]\s+/, '').replace(/(\.{3}|[.…:;])+$/u, '').trim()
 }
