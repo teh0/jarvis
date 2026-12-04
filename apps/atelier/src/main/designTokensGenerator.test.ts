@@ -110,6 +110,12 @@ describe('the design-tokens generator', () => {
     expect(kotlin).toContain('    val space4: Dp = 16.dp')
     expect(kotlin).toContain('display = TextStyle(fontFamily = fonts.display, fontSize = 56.sp, fontWeight = FontWeight(700), lineHeight = 53.2.sp, letterSpacing = (-0.01).em)')
     expect(files[OUTPUTS.css]).toContain('  --color-primary: var(--primary);')
+    // Opacities, so a screen never types one in (the design guard, skills/design-tokens/guard/).
+    expect(dart).toContain('abstract final class AppOpacity {')
+    expect(dart).toContain('  static const double disabled = 0.4;')
+    expect(swift).toContain('    public static let scrim: Double = 0.6')
+    expect(kotlin).toContain('    const val disabled: Float = 0.4f')
+    expect(resolved(files[OUTPUTS.css], ':root')['--opacity-disabled']).toBe('0.4')
     expect(Object.values(files).join('\n')).not.toMatch(/granite|palette/i)
   })
 
