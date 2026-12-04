@@ -1586,20 +1586,9 @@
       "memory": "Mémoire"
     },
     "working": {
-      "read": "Je lis…",
-      "search": "Je cherche…",
-      "edit": "Je modifie le code…",
-      "bash": "Je lance une commande…",
-      "web": "Je cherche sur le web…",
-      "tools": "Je travaille…",
-      "writing": "J’écris…",
-      "thinking": "Je réfléchis…",
+      "thinking": "Je réfléchis",
       "background": "J’attends un résultat en fond",
-      "backgroundMany": "J’attends {{count}} résultats en fond",
-      "someAgent": "Un agent",
-      "agents": "{{count}} agents travaillent",
-      "back": "Revoir dans le fil",
-      "grammar": {"next": "le la les l' un une des du de d' au aux à en ce cet cette ces son sa ses leur leurs mon ma mes notre nos votre vos tout tous toute toutes chaque pourquoi comment où que qu' si quel quelle quels quelles et puis avec sans dans sur pour par ensemble encore", "verbs": {"aller": "va", "faire": "fait", "refaire": "refait", "défaire": "défait", "lire": "lit", "relire": "relit", "dire": "dit", "écrire": "écrit", "réécrire": "réécrit", "décrire": "décrit", "prendre": "prend", "reprendre": "reprend", "comprendre": "comprend", "apprendre": "apprend", "mettre": "met", "remettre": "remet", "permettre": "permet", "voir": "voit", "revoir": "revoit", "prévoir": "prévoit", "construire": "construit", "reconstruire": "reconstruit", "produire": "produit", "traduire": "traduit", "réduire": "réduit", "introduire": "introduit", "finir": "finit", "choisir": "choisit", "définir": "définit", "redéfinir": "redéfinit", "remplir": "remplit", "établir": "établit", "réunir": "réunit", "bâtir": "bâtit", "saisir": "saisit", "ouvrir": "ouvre", "rouvrir": "rouvre", "découvrir": "découvre", "couvrir": "couvre", "suivre": "suit", "poursuivre": "poursuit", "résoudre": "résout", "rendre": "rend", "attendre": "attend", "étendre": "étend", "répondre": "répond", "joindre": "joint", "rejoindre": "rejoint", "tenir": "tient", "maintenir": "maintient", "obtenir": "obtient", "venir": "vient", "revenir": "revient", "savoir": "sait", "recevoir": "reçoit", "sortir": "sort", "partir": "part", "repartir": "repart", "servir": "sert", "parcourir": "parcourt", "connaître": "connaît", "reconnaître": "reconnaît", "extraire": "extrait", "vivre": "vit", "revivre": "revit", "conclure": "conclut", "inclure": "inclut", "exclure": "exclut", "perdre": "perd", "fondre": "fond", "descendre": "descend", "défendre": "défend", "entendre": "entend", "suspendre": "suspend", "peindre": "peint", "repeindre": "repeint", "vérifier": "vérifie", "appeler": "appelle", "rappeler": "rappelle", "renouveler": "renouvelle", "épeler": "épelle", "jeter": "jette", "rejeter": "rejette", "projeter": "projette", "étiqueter": "étiquette", "feuilleter": "feuillette"}}
+      "backgroundMany": "J’attends {{count}} résultats en fond"
     },
     "typing": {
       "jarvis": "Jarvis écrit",

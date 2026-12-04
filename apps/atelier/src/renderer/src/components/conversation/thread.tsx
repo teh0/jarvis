@@ -19,7 +19,6 @@ import { ComposerTools } from './composerTools'
 import { useRefs } from './refs'
 import { verbOf, targetOf } from '@/components/conversation/tools'
 import { readSeen, writeSeen, QuoteTo, MissionOf, COLUMN, type FeedMark, INDENT, TEAM_INDENT, type Ctx, useLinks } from '@/components/conversation/blocks'
-import { WorkingLine } from '@/components/conversation/working'
 import { Stream } from '@/components/conversation/stream'
 import { BackToPresent, PAGE, YouAbove } from '@/components/conversation/older'
 import { type Pasted, Composer, Wizz } from '@/components/conversation/composer'
@@ -54,7 +53,7 @@ export default function ChatThread({
   intro = t('chatView.msnIntro'),
   live,
 }: {
-  /** in the typing line's place, what the host says of the work (a setup's); undefined, the typing line */ live?: React.ReactNode
+  /** above the box, what the host says of the work (a setup's) */ live?: React.ReactNode
   /** what an empty conversation says before the first word ('' says nothing) */
   intro?: string
   /** a question opens its window over the shell (a mission, many things at once); off, it stays a card in the stream */
@@ -357,8 +356,8 @@ export default function ChatThread({
               </Pressable>
             )}
             {(unseen || far) && <BackToPresent onClick={toEnd} fresh={unseen} />}
-            {/* What I do right now, above the box (working.tsx): nothing when nobody works. */}
-            {live === undefined ? <WorkingLine s={s} cwd={cwd} hidden={!!ask} scroller={scroller} team={team} /> : live}
+            {/* What the host says of the work above the box (a setup's); the conversation's own is a line in the thread (live.tsx). */}
+            {live}
             {/* What you sent while I work, not read yet: above the box until I read it, then in the thread. */}
             <Waiting s={s} onInterrupt={() => void window.atelier.chat.stop(chatKey)} />
             <Composer

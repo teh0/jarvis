@@ -10,7 +10,7 @@ afterEach(cleanup)
 
 const ctx: Ctx = { cwd: '/p', links: {}, chatKey: 'k', project: '/p' }
 const bash = (id: string, command: string, description: string, status: ToolCall['status'] = 'done', result = ''): ToolCall => ({ id, name: 'Bash', input: { command, description }, status, result }) as ToolCall
-const work = (calls: ToolCall[], live = false): Extract<Block, { kind: 'work' }> => ({ kind: 'work', id: 'w', items: [{ kind: 'tools', id: 'x', calls }], durationMs: 125_000, files: 0, live })
+const work = (calls: ToolCall[], live = false): Extract<Block, { kind: 'work' }> => ({ kind: 'work', id: 'w', items: [{ kind: 'tools', id: 'x', calls }], durationMs: 125_000, files: 0, live, since: 0 })
 
 describe('a turn folded', () => {
   it('says what came out of its work in one line, and opens on one line per command: its title, the command itself', () => {

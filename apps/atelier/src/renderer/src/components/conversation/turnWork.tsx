@@ -9,6 +9,8 @@ import { ROW, ROW_HOVER, Chevron, Thinking } from '@/components/conversation/row
 import { ToolRow } from '@/components/conversation/burst'
 import { actionsOf, callsOf, exploreSummary, turnSummary } from '@/components/conversation/turnModel'
 import { targetOf } from '@/components/conversation/tools'
+import { TypingDots } from '@/components/conversation/agents'
+import { useSince } from '@/components/conversation/live'
 import '@/components/ui/shimmer.css'
 import './turnWork.css'
 
@@ -19,19 +21,25 @@ type Work = Extract<Block, { kind: 'work' }>
  * Linear, Conductor): one grey line that says what came out of it — « J'ai travaillé 3 min 41 s · 2 fichiers modifiés ·
  * 79 tests ✓ · PR #17 › », what failed in the danger's ink — and opens on one line per action, the exploring folded in
  * one. While I work it says « Je travaille », and under it only the action going on, in place: the next one takes its
- * line, nothing piles up. A turn that only thought is its thought's own line; the others' thoughts aren't shown.
+ * line, nothing piles up — with the typing dots and my turn's time, the live line of my message. A turn that only
+ * thought is its thought's own line; the others' thoughts aren't shown.
  */
 export function TurnWork({ block, ctx }: { block: Work; ctx: Ctx }): React.JSX.Element {
   const [open, setOpen] = useState(false)
+  const elapsed = useSince(block.since, block.live)
   const calls = callsOf(block.items)
   if (calls.length === 0) return <Thought items={block.items} />
   const actions = actionsOf(block.items)
-  const parts = turnSummary({ calls, files: block.files, durationMs: block.durationMs, live: block.live })
+  const summary = turnSummary({ calls, files: block.files, durationMs: block.durationMs, live: block.live })
+  // While I work, my turn's time right after « Je travaille », as the finished line says its own.
+  const parts = block.live && elapsed ? [summary[0], { text: elapsed }, ...summary.slice(1)] : summary
   // Going on now: the call running, else the last one, until the next takes its line.
   const now = block.live ? (calls.findLast((c) => c.status === 'running') ?? calls.at(-1)) : undefined
   return (
     <Collapsible open={open} onOpenChange={setOpen} className="flex min-w-0 flex-col">
       <CollapsibleTrigger data-turn-work className="group/row -ml-1.5 flex h-7 w-fit max-w-full min-w-0 items-center gap-1.5 rounded-control px-1.5 text-left text-sm text-muted transition-colors duration-120 hover:bg-hover hover:text-default">
+        {/* While I work, Discord's « is typing » and my turn's time: the live line, nothing else says it (live.tsx). */}
+        {block.live && <TypingDots className="mr-0.5 scale-80 text-faint" />}
         <span className="min-w-0 truncate">
           {parts.map((p, k) => (
             <span key={k} className={cn(p.danger && 'text-danger-text')}>
