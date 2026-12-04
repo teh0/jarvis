@@ -105,8 +105,11 @@ function DialogContent({
 const SHEET =
   "fixed top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-card border border-subtle bg-surface-high shadow-high outline-none duration-150 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95"
 
-/** The sheet's sizes of the kit; without one, the screen gives its own. `md`: a document read through, at a reading measure. */
-const SHEET_SIZE = { md: "max-h-[min(800px,88vh)] w-[min(820px,94vw)]", xl: "h-[min(920px,92vh)] w-[min(1400px,94vw)]" }
+/**
+ * The sheet's sizes of the kit; without one, the screen gives its own. `md`: a document read through, at a reading
+ * measure; `lg`: a file read wide, four fifths of the window, the app still in sight around it (Theo, 2026-12-04).
+ */
+const SHEET_SIZE = { md: "max-h-[min(800px,88vh)] w-[min(820px,94vw)]", lg: "h-[82vh] w-[82vw]", xl: "h-[min(920px,92vh)] w-[min(1400px,94vw)]" }
 
 /**
  * A large modal over the window, as Discord's settings (GLOSSARY.md): the veil and one surface on the window's
@@ -218,6 +221,7 @@ function DialogDescription({
 export {
   Dialog,
   DialogClose,
+  DialogCloseButton,
   DialogContent,
   DialogDescription,
   DialogFooter,

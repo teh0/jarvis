@@ -35,6 +35,7 @@ export function FileReader({
   local,
   live = false,
   view: first = 'changes',
+  extra,
 }: {
   cwd: string
   path: string
@@ -51,6 +52,8 @@ export function FileReader({
   live?: boolean
   /** the reading it opens on: the file as it is (from a tree), or its changes (from a list of changes) */
   view?: View
+  /** at the head's far right, after its actions: the wide reader's × */
+  extra?: React.ReactNode
 }): React.JSX.Element {
   const [view, setView] = useState<View>(first)
   const [content, setContent] = useState<FileContent | null>(null)
@@ -98,6 +101,7 @@ export function FileReader({
         />
       )}
       {editorAt(line)}
+      {extra}
     </>
   )
 
