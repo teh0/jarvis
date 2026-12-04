@@ -13,6 +13,7 @@ import { survey, trackedByGit } from './inventory.js'
 import type { McpContext, McpServer } from '../shared/mcp.js'
 import { t as tr } from '../shared/i18n/index.js'
 import { missionTicketTag } from '../shared/missionNumber.js'
+import { MAX_GALLERY_BYTES } from '../shared/gallery.mjs'
 import { asksOf, asksUser } from '../shared/asks.js'
 import {
   record, declaredProjects, missionWorktrees, projectSketch, setProjectSketch, projectRepos, setProjectRepos, declareProject, forgetProject, setting, setSetting, openRunOfTicketMission,
@@ -173,7 +174,7 @@ import { checkTools } from './tools.js'
 import { ONBOARDED } from '../shared/onboarding.js'
 import * as draft from './draft.js'
 import { insideRoot, listWorktrees, removeWorktree } from './worktrees.js'
-import { projectFileResponse, questionVisuals } from './questionVisuals.js'
+import { pictureFileResponse, projectFileResponse, questionVisuals } from './questionVisuals.js'
 import { MAX_VISUALS } from '../shared/questionVisuals.js'
 import { deletable, type WorktreeUse } from '../shared/worktrees.js'
 import { startKeptDelivery } from './keptAnswers.js'
@@ -428,6 +429,8 @@ app.whenReady().then(() => {
     if (u.hostname === 'design' || u.hostname === 'design-sheet') return designResponse(u)
     // atelier://project-file/<slug>/<path>: an image of a project, a question's picture (main/questionVisuals.ts).
     if (u.hostname === 'project-file') return projectFileResponse(u)
+    // atelier://picture/?path=<path>: a picture on the Mac written in a message (main/questionVisuals.ts).
+    if (u.hostname === 'picture') return pictureFileResponse(u, [...declaredProjects().map((p) => p.path), worktreesRoot(), app.getPath('userData'), tmpdir(), '/tmp'], MAX_GALLERY_BYTES)
     if (u.hostname === 'design-snapshot') return snapshotResponse(app.getPath('userData'), u.pathname.replace(/^\//, ''))
     // atelier://figma-thumb/<name>: a frame of the design that lives in Figma (main/designFigma.ts).
     if (u.hostname === 'figma-thumb') return figmaThumbResponse(app.getPath('userData'), u.pathname.replace(/^\//, ''))

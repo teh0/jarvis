@@ -1,6 +1,6 @@
 // What a question shows of what it asks about, main's side (shared/questionVisuals.ts): each picture's path checked and
 // read, and the images of a project served to its card.
-import { closeSync, existsSync, openSync, readFileSync, readSync, statSync } from 'node:fs'
+import { closeSync, existsSync, openSync, readFileSync, readSync, realpathSync, statSync } from 'node:fs'
 import { extname, join, resolve, sep } from 'node:path'
 import { frameUrl, defaultSize, type CanvasFrame, type DesignCanvas } from '../shared/canvas.js'
 import { ownerOf } from '../shared/designDeliverables.js'
@@ -119,3 +119,36 @@ export function projectFileResponse(u: URL): Response {
   }
 }
 
+/**
+ * `atelier://picture/?path=<absolute path>`: a picture on the Mac that a session wrote in its message (`![…](/…/x.png)`),
+ * so it shows in the thread without opening a preview (Theo, 2026-12-04). An image only, no bigger than a kept picture,
+ * and only inside `folders` once its links are followed — the projects, their worktrees, Jarvis's data folder and the
+ * temporary folders agents drop captures in (as main/picture.ts) —, never in a `.git`.
+ */
+export function pictureFileResponse(u: URL, folders: string[], maxBytes: number): Response {
+  const asked = u.searchParams.get('path') ?? ''
+  if (!asked.startsWith('/') || !IMAGES[extname(asked).toLowerCase()]) return new Response('', { status: 403 })
+  let file = ''
+  try {
+    file = realpathSync(asked)
+  } catch {
+    return new Response('', { status: 404 })
+  }
+  const roots = folders.filter(Boolean).flatMap((f) => {
+    try {
+      return [realpathSync(f)]
+    } catch {
+      return []
+    }
+  })
+  const inside = roots.some((r) => file.startsWith(r.endsWith(sep) ? r : r + sep))
+  const type = IMAGES[extname(file).toLowerCase()]
+  if (!inside || !type || file.split(sep).includes('.git')) return new Response('', { status: 403 })
+  try {
+    const st = statSync(file)
+    if (!st.isFile() || st.size > maxBytes) return new Response('', { status: 403 })
+    return new Response(readFileSync(file) as unknown as BodyInit, { headers: { 'content-type': type, 'cache-control': 'no-store' } })
+  } catch {
+    return new Response('', { status: 404 })
+  }
+}

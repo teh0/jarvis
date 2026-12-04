@@ -120,7 +120,16 @@ function Brief({ text, ctx }: { text: string; ctx: Ctx }): React.JSX.Element {
  * Markdown drops links it doesn't know: Jarvis's own are kept — a ticket (`jarvis://ticket/…`), and a picture it serves
  * (`atelier://demo/<step>`, a demo's capture), which its brain shows in a reply.
  */
-const keepJarvisLinks = (url: string): string => (/^(jarvis|atelier):\/\//.test(url) ? url : defaultUrlTransform(url))
+/**
+ * Jarvis's own addresses kept; a picture's path on the Mac (`/…/x.png`, `file://…`) read through `atelier://picture`, so
+ * what a session made shows in the thread rather than in a preview it must open (main/questionVisuals.ts bounds it).
+ */
+const keepJarvisLinks = (url: string, key: string): string => {
+  if (/^(jarvis|atelier):\/\//.test(url)) return url
+  const path = url.startsWith('file://') ? decodeURIComponent(url.slice(7)) : url
+  if (key === 'src' && path.startsWith('/') && !path.startsWith('//')) return `atelier://picture/?path=${encodeURIComponent(path)}`
+  return defaultUrlTransform(url)
+}
 
 const NUMBER = /^[\s\d.,%€$+−-]+$/
 
