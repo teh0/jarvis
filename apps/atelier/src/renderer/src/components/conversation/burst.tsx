@@ -8,6 +8,7 @@ import { t } from '../../../../shared/i18n'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { StateDot } from '@/components/ui/state-dot'
 import { Book, FileText, Globe, Pencil, Plug, Search, Terminal, type LucideIcon } from '@/components/ui/icons'
+import { errorLines, outcomeOf } from '@/components/conversation/commands'
 import { verbOf, shownTarget, burstSentence, editStat, editLines, commandDoing, readableCommand } from '@/components/conversation/tools'
 import type { Ctx } from '@/components/conversation/blocks'
 import { ROW, ROW_HOVER, Chevron } from '@/components/conversation/rows'
@@ -108,8 +109,8 @@ export function callWords(call: ToolCall, cwd: string): { title: string; detail:
 
 /**
  * One call, one line (Theo, 2026-12-04, after Conductor): its kind's icon, a short title in words, the real thing grey
- * in mono beside it — the command, the file and its `+28 −9` —, how long it has run while it does, a chevron to its raw
- * detail. While it runs, its title shimmers; done, it goes quiet. A command's terminal opens by itself, unfolding, only
+ * in mono beside it — the command, the file and its `+28 −9` —, at its end what came out of it (« 79 tests ✓ », « PR
+ * #17 », commands.ts), how long it has run while it does, a chevron to its raw detail; failed, its error's first lines. While it runs, its title shimmers; done, it goes quiet. A command's terminal opens by itself, unfolding, only
  * once it has run three seconds (opening a few ms before folding again stutters), and folds once it's done, unless you
  * opened it.
  */
@@ -129,6 +130,8 @@ export function ToolRow({ call, ctx }: { call: ToolCall; ctx: Ctx }): React.JSX.
   const open = chosen ?? (bash && running && elapsed >= LONG_RUN)
   const Icon = callIcon(call.name)
   const { title, detail } = callWords(call, ctx.cwd)
+  const outcome = outcomeOf(call)
+  const errors = failed ? errorLines(call) : []
   return (
     <Collapsible open={open} onOpenChange={setChosen} data-live={running ? call.id : undefined} className="flex min-w-0 flex-col">
       <CollapsibleTrigger className={cn(ROW, ROW_HOVER, 'group/row')}>
@@ -145,9 +148,20 @@ export function ToolRow({ call, ctx }: { call: ToolCall; ctx: Ctx }): React.JSX.
           </span>
         )}
         <span className="flex-1" />
+        {outcome && <span className={cn('shrink-0 pl-2 font-sans text-xs tabular-nums', outcome.danger ? 'text-danger-text' : 'text-muted')}>{outcome.text}</span>}
         {running && elapsed >= 1000 && <span className="shrink-0 text-faint tabular-nums">{formatDuration(elapsed)}</span>}
         <Chevron className="group-data-[state=open]/row:rotate-90" />
       </CollapsibleTrigger>
+      {/* A failure says what went wrong without a click: its first lines, mono and quiet, under its line. */}
+      {failed && !open && errors.length > 0 && (
+        <div className="-mt-0.5 mb-1 flex min-w-0 flex-col pl-7 font-mono text-xs leading-4.5 text-muted">
+          {errors.map((l, k) => (
+            <span key={k} className="truncate">
+              {l}
+            </span>
+          ))}
+        </div>
+      )}
       <CollapsibleContent className="call-detail pl-7">
         <div>
           <Output call={call} />

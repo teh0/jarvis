@@ -1842,8 +1842,27 @@
     "worked": "J'ai travaillé {{duration}}",
     "turn": {
       "working": "Je travaille",
+      "worked": "J'ai travaillé",
       "files_one": "{{count}} fichier modifié",
-      "files_other": "{{count}} fichiers modifiés"
+      "files_other": "{{count}} fichiers modifiés",
+      "commits_one": "{{count}} commit",
+      "commits_other": "{{count}} commits",
+      "explored": "J'ai exploré le code",
+      "reads_one": "{{count}} lecture",
+      "reads_other": "{{count}} lectures"
+    },
+    "outcome": {
+      "testsPassed_one": "{{count}} test ✓",
+      "testsPassed_other": "{{count}} tests ✓",
+      "testsFailed_one": "{{count}} test en échec",
+      "testsFailed_other": "{{count}} tests en échec",
+      "testsOk": "tests ✓",
+      "testsKo": "tests ✗",
+      "buildOk": "build ✓",
+      "buildKo": "build ✗",
+      "builtIn": "build en {{duration}}",
+      "pr": "PR #{{number}}",
+      "prMerged": "PR #{{number}} fusionnée"
     },
     "filesChanged_one": "{{count}} fichier changé",
     "filesChanged_other": "{{count}} fichiers changés",

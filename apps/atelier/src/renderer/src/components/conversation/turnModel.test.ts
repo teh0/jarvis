@@ -1,39 +1,115 @@
-// A turn's work folded in one line (Theo, 2026-12-04: « ça devient très verbeux visuellement »): its words, its counts, where it stands.
+// A turn's work folded in one line (Theo, 2026-12-04: « ça devient très verbeux visuellement »): what came out of it, its detail, where it stands.
 import { describe, expect, it } from 'vitest'
 import { chatOf, type ChatRecord, type ToolCall } from '../../../../shared/chat'
-import { actionsOf, turnSummary, looksSummary, type WorkItem } from './turnModel'
+import { actionsOf, turnSummary, exploreSummary, type Part, type WorkItem } from './turnModel'
+import { errorLines, explores, outcomeOf, testResult } from './commands'
 import { blocksOf } from './blocks'
 
-const call = (id: string, name: string, input: Record<string, unknown> = {}, status: ToolCall['status'] = 'done'): ToolCall => ({ id, name, input, status, result: '' }) as ToolCall
+const call = (id: string, name: string, input: Record<string, unknown> = {}, status: ToolCall['status'] = 'done', result = ''): ToolCall => ({ id, name, input, status, result }) as ToolCall
+const sh = (command: string, result = '', status: ToolCall['status'] = 'done'): ToolCall => call(command, 'Bash', { command }, status, result)
 const tools = (id: string, ...calls: ToolCall[]): WorkItem => ({ kind: 'tools', id, calls })
+const line = (parts: Part[]): string => parts.map((p) => (p.danger ? `[${p.text}]` : p.text)).join(' · ')
+
+describe('what only explores', () => {
+  it.each([
+    'sed -n 380,420p domain/cards.use-cases.ts',
+    'cd apps/api && grep -rn "solutionOriginalId" src | head -20',
+    'ls domain/*.spec.ts | head -20; grep -ln "x" domain/*.spec.ts',
+    'git log --oneline -5 2>&1',
+    'git status && git diff --stat',
+    'gh pr checks 17 --repo Les-Ignobles/boomium',
+    'cat .env.example 2>/dev/null | wc -l',
+    'find . -name "*.ts" -not -path "*/node_modules/*"',
+    'git branch --show-current',
+    'grep -n "solutionOriginalId\\|describe(\\|UpdateCardUseCase" src/a.spec.ts',
+    "grep -rn 'a > b' src",
+  ])('folds %s', (command) => expect(explores(sh(command))).toBe(true))
+
+  it.each([
+    "python3 - <<'PY'\np='a.ts'; open(p,'w').write('x')\nPY",
+    "sed -i '' 's/a/b/' x.ts",
+    'cat a > b',
+    'git add -A && git commit -qm "fix"',
+    'git push -q -u origin feat/x',
+    'grep -n x a.ts && pnpm test',
+    'gh pr create --title "x"',
+    'railway variables --help',
+    'for i in $(seq 1 60); do gh pr checks 17; sleep 20; done',
+    'git branch -D old',
+    'find . -name "*.tmp" -delete',
+    'node -e "1"',
+  ])('keeps %s as an action', (command) => expect(explores(sh(command))).toBe(false))
+
+  it('never folds what failed', () => expect(explores(sh('cat nope', 'No such file', 'error'))).toBe(false))
+})
+
+describe('the tests a command ran', () => {
+  it('reads vitest, jest, pytest, cargo, xcodebuild and flutter', () => {
+    expect(testResult(sh('pnpm exec vitest run', ' Test Files  72 passed (72)\n      Tests  563 passed (563)'))).toEqual({ ok: true, passed: 563 })
+    expect(testResult(sh('pnpm test', ' Test Files  1 failed | 211 passed (212)\n      Tests  1 failed | 1516 passed (1517)', 'error'))).toEqual({ ok: false, passed: 1516, failed: 1 })
+    expect(testResult(sh('npx jest', 'Tests:       2 failed, 79 passed, 81 total', 'error'))).toEqual({ ok: false, passed: 79, failed: 2 })
+    expect(testResult(sh('pytest -q', '===== 41 passed, 1 failed in 2.31s =====', 'error'))).toEqual({ ok: false, passed: 41, failed: 1 })
+    expect(testResult(sh('cargo test', 'test result: ok. 12 passed; 0 failed; 0 ignored'))).toEqual({ ok: true, passed: 12 })
+    expect(testResult(sh('xcodebuild -scheme App test', 'Executed 30 tests, with 2 failures (0 unexpected)', 'error'))).toEqual({ ok: false, passed: 28, failed: 2 })
+    expect(testResult(sh('flutter test', '00:04 +18: All tests passed!'))).toEqual({ ok: true, passed: 18 })
+  })
+
+  it('says ✓ or ✗ when it can not count, nothing when sent to the background', () => {
+    expect(testResult(sh('go test ./...', 'ok  \texample/pkg\t0.2s'))).toEqual({ ok: true })
+    expect(testResult(sh('go test ./...', 'FAIL', 'error'))).toEqual({ ok: false })
+    expect(testResult(sh('pnpm test', 'Command running in background with ID: x'))).toBeNull()
+    expect(testResult(sh('git status'))).toBeNull()
+  })
+})
+
+describe('what came out of a command', () => {
+  it('says the tests, the PR, the branch pushed; what only looked stays silent', () => {
+    expect(outcomeOf(sh('pnpm test', 'Tests  79 passed (79)'))).toEqual({ text: '79 tests ✓', danger: false })
+    expect(outcomeOf(sh('pnpm test', 'Tests  2 failed | 77 passed (79)', 'error'))).toEqual({ text: '2 tests en échec', danger: true })
+    expect(outcomeOf(sh('gh pr create --repo a/b --title x', 'https://github.com/a/b/pull/17'))?.text).toBe('PR #17')
+    expect(outcomeOf(sh('git push -q -u origin feat/ai-image-edit 2>&1 | tail -1', ''))?.text).toBe('→ feat/ai-image-edit')
+    expect(outcomeOf(sh('pnpm build', 'vite v7 building…\n✓ built in 3.21s'))?.text).toBe('build en 3.21s')
+    expect(outcomeOf(sh('sed -n 1,10p a.ts', 'x'))).toBeNull()
+  })
+
+  it("shows a failure's lines from the one that names the error", () => {
+    expect(errorLines(sh('node x', '/p/node_modules/sharp/lib/x.js:12\nconst stack = Error();\n^\nError: Input file is missing: /tmp/m.png\n    at Sharp', 'error'))).toEqual(['Error: Input file is missing: /tmp/m.png', '    at Sharp'])
+  })
+
+  it("shows a failure's first lines, without « Exit code »", () => {
+    expect(errorLines(sh('x', 'Exit code 1\nerror: unknown flag --foo\n\nUsage: railway variable set\n  more\n  more', 'error'))).toEqual(['error: unknown flag --foo', 'Usage: railway variable set', '  more'])
+  })
+})
 
 describe('the folded line of a turn', () => {
-  it('says how long I worked, the commands and the files changed', () => {
-    const calls = [call('a', 'Bash'), call('b', 'Bash'), call('c', 'Read'), call('d', 'Edit')]
-    expect(turnSummary({ calls, files: 3, durationMs: 4 * 60_000, live: false })).toEqual({ head: "J'ai travaillé 4 min · 2 commandes · 3 fichiers modifiés", failed: '' })
+  it('says what came out: the time, the files changed, the tests, the PR', () => {
+    const calls = [sh('sed -n 1,5p a.ts'), call('e', 'Edit'), sh('pnpm test', 'Tests  79 passed (79)'), sh('gh pr create --title x', 'https://github.com/a/b/pull/17')]
+    expect(line(turnSummary({ calls, files: 2, durationMs: 221_000, live: false }))).toBe("J'ai travaillé 3 min 41 s · 2 fichiers modifiés · 79 tests ✓ · PR #17")
   })
 
-  it('says what only looked when nothing else was done, and what failed apart', () => {
-    const calls = [call('a', 'Read'), call('b', 'Read'), call('c', 'Grep', {}, 'error')]
-    expect(turnSummary({ calls, files: 0, durationMs: 12_000, live: false })).toEqual({ head: "J'ai travaillé 12 s · 2 fichiers lus · 1 recherche", failed: '1 en échec' })
+  it('says what failed in the danger ink, the tests by themselves', () => {
+    const calls = [sh('railway up', 'Exit code 1\nunauthorized', 'error'), sh('pnpm test', 'Tests  2 failed | 77 passed (79)', 'error')]
+    expect(line(turnSummary({ calls, files: 0, durationMs: 12_000, live: false }))).toBe("J'ai travaillé 12 s · [2 tests en échec] · [1 en échec]")
   })
 
-  it('while I work, says it without a time', () => {
-    expect(turnSummary({ calls: [call('a', 'Bash', {}, 'running')], files: 0, durationMs: 0, live: true }).head).toBe('Je travaille · 1 commande')
+  it('with nothing notable, the time alone; while I work, « Je travaille »', () => {
+    expect(line(turnSummary({ calls: [sh('cat a'), sh('ls')], files: 0, durationMs: 4 * 60_000, live: false }))).toBe("J'ai travaillé 4 min")
+    expect(line(turnSummary({ calls: [sh('pnpm build', '', 'running')], files: 0, durationMs: 0, live: true }))).toBe('Je travaille')
   })
 })
 
 describe('the detail of a turn', () => {
-  it('folds the reads in a row into one line, merges the thoughts in a row, keeps each command', () => {
+  it('folds the exploring in a row into one line, keeps each action, shows no thought', () => {
     const items: WorkItem[] = [
       { kind: 'thinking', id: 't1', text: 'un', seconds: 3 },
+      tools('x', call('r1', 'Read', { file_path: '/p/a.ts' }), sh('grep -n foo a.ts'), sh('pnpm test'), call('r3', 'Read')),
       { kind: 'thinking', id: 't2', text: 'deux', seconds: 4 },
-      tools('x', call('r1', 'Read', { file_path: '/p/a.ts' }), call('r2', 'Grep', { pattern: 'foo' }), call('b1', 'Bash', { command: 'pnpm test' }), call('r3', 'Read')),
+      tools('y', sh('git log -3')),
     ]
     const actions = actionsOf(items)
-    expect(actions.map((a) => a.kind)).toEqual(['thinking', 'looks', 'call', 'call'])
-    expect(actions[0]).toMatchObject({ item: { text: 'un\n\ndeux', seconds: 7 } })
-    expect(actions[1].kind === 'looks' && looksSummary(actions[1].calls)).toBe('1 fichier lu · 1 recherche')
+    expect(actions.map((a) => a.kind)).toEqual(['explore', 'call', 'explore'])
+    expect(actions[0].kind === 'explore' && exploreSummary(actions[0].calls)).toBe("J'ai exploré le code · 2 lectures")
+    expect(actions[2].kind === 'explore' && actions[2].calls.map((c) => c.id)).toEqual(['r3', 'git log -3'])
   })
 })
 
