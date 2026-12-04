@@ -27,6 +27,10 @@ describe('workOf', () => {
     expect(workOf(busy(), '/p')).toMatchObject({ kind: 'thinking', said: 'Je réfléchis…', detail: '' })
     expect(workOf(busy({ streaming: 'Bon' }), '/p')).toMatchObject({ kind: 'writing', said: 'J’écris…' })
   })
+  it('says nothing of my thought while it shows in the thread as it comes (Theo, 2026-12-04)', () => {
+    expect(workOf(busy({ thinkingLive: 'Le bug vient du coupon.' }), '/p')).toBeNull()
+    expect(workOf(busy({ thinkingLive: 'Je lis.', streaming: 'Bon' }), '/p')?.kind).toBe('writing')
+  })
   it('says the call at work in the first person, its target when its row is out of view', () => {
     expect(workOf(running('Read', { file_path: '/p/src/a.ts' }), '/p')).toMatchObject({ kind: 'read', said: 'Je lis…', detail: 'src/a.ts', ids: ['c1'] })
     expect(workOf(running('Bash', { command: 'pnpm test' }), '/p')).toMatchObject({ kind: 'bash', detail: 'pnpm test' })

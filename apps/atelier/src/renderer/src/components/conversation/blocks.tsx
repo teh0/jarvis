@@ -109,13 +109,15 @@ export function useLinks(onOpenInside: (url: string) => void): Components {
 
 // ── The stream ─────────────────────────────────────────────────────────────
 
-/** What the stream draws, in order: an item, a burst of tool calls, the end of a run, the words being written. */
+/** What the stream draws, in order: an item, a burst of tool calls, the end of a run, the thought and the words being written. */
 export type Block =
   | { kind: 'item'; id: string; item: ChatItem }
   | { kind: 'burst'; id: string; calls: ToolCall[] }
   /** `source`: where the files' counts come from — git at the turn's end when the main process counted it, else my own edits */
   | { kind: 'run'; id: string; durationMs: number; files: ChangedLines[]; source: 'git' | 'edits'; /** with git's count: the HEAD the turn began on */ head: string }
   | { kind: 'writing'; id: string; text: string }
+  /** the thought under way, seen live (shared/chat.ts, `thinkingLive`) */
+  | { kind: 'thought'; id: string; text: string }
 
 export type ChangedLines = { path: string; file: string; plus: number; minus: number; /** by my edits: each one's lines, when git can't tell */ edits?: { sign: ' ' | '-' | '+'; text: string }[][] }
 
@@ -243,5 +245,5 @@ export function headTime(iso: string): string {
 
 /** A line of work, not words: no hover of its own, its rows have theirs. */
 const WORK: ChatItem['kind'][] = ['thinking', 'tools', 'todos', 'memory', 'noted', 'note']
-export const isWork = (b: Block): boolean => b.kind === 'burst' || b.kind === 'run' || (b.kind === 'item' && WORK.includes(b.item.kind))
+export const isWork = (b: Block): boolean => b.kind === 'burst' || b.kind === 'run' || b.kind === 'thought' || (b.kind === 'item' && WORK.includes(b.item.kind))
 
