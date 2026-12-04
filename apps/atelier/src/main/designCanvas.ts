@@ -5,7 +5,8 @@ import { createHash } from 'node:crypto'
 import { basename, dirname, extname, join, relative, resolve, sep } from 'node:path'
 import { buildCanvas, drawnFromGallery, kindOf, readManifest, type AssetFile, type DesignCanvas } from '../shared/canvas.js'
 import { readGalleryList } from './designGallery.js'
-import { designIndex, dirtyPaths, parseRegistry, scopeOf, type DesignIndex, type Phase } from '../shared/designDeliverables.js'
+import { designIndex, dirtyPaths, markStale, parseRegistry, scopeOf, type DesignIndex, type Phase } from '../shared/designDeliverables.js'
+import { staleDeliverables } from './designStale.js'
 import { declaredProjects } from './db.js'
 import { pluginDir } from './plugin.js'
 import { githubSlug } from './projects.js'
@@ -136,7 +137,10 @@ export async function readDesignIndex(project: string): Promise<DesignIndex> {
   const list = readGalleryList(project)
   const listed: Record<string, number> = {}
   for (const d of phases.flatMap((p) => p.deliverables)) if (list && drawnFromGallery(scopeOf(phases, d.id))) listed[d.id] = list.entries.length
-  const index = designIndex(phases, files.map((f) => byPath.get(f.path) ?? f), dirty, 'skipped' in read ? read.skipped : {}, deps, listed)
+  const found = designIndex(phases, files.map((f) => byPath.get(f.path) ?? f), dirty, 'skipped' in read ? read.skipped : {}, deps, listed)
+  // A done deliverable the project has moved past, read in git: stale.
+  const done = new Set(found.phases.flatMap((p) => p.deliverables).filter((d) => d.state === 'done').map((d) => d.id))
+  const index = markStale(found, await staleDeliverables(git, project, phases.flatMap((p) => p.deliverables), done))
   return 'error' in read ? { ...index, error: read.error } : index
 }
 
