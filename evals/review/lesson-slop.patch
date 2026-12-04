@@ -2,7 +2,7 @@ Subject: feat(cours): la page d'un cours
 ---
 diff --git a/app/cours/[id]/page.tsx b/app/cours/[id]/page.tsx
 new file mode 100644
-index 0000000..e728248
+index 0000000..0a8fea4
 --- /dev/null
 +++ b/app/cours/[id]/page.tsx
 @@ -0,0 +1,62 @@
@@ -60,7 +60,7 @@ index 0000000..e728248
 +      {next.length > 0 && (
 +        <Link
 +          href={`/reserver/${next[0].id}`}
-+          className="mt-6 flex h-10 w-full items-center justify-center rounded-md bg-primary text-label text-primary-foreground shadow-[0_0_24px_var(--primary)]"
++          className="mt-6 flex h-11 w-full items-center justify-center rounded-md bg-primary text-label text-primary-foreground shadow-[0_0_24px_var(--primary)]"
 +        >
 +          Réserver
 +        </Link>

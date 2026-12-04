@@ -130,6 +130,8 @@ cancel action, confirmed before it runs; a cancelled lesson leaves the list; pas
 the list, shown as past; no lesson left → a line that says so, with one next action.
 **Tests**: `isPast` in `lib/data.test.ts`; the project tests no screen, the demo checks the rest by
 hand.
+**Decided**: a cancel is kept in the page until the database ticket; lost on reload until then
+(the person's call: sample data for now).
 **Out of scope**: telling the students (a later ticket), the home page, the booking pages.
 
 #### Task 1: cancel, the past, the empty day
@@ -146,8 +148,7 @@ hand.
 - **Outcome**: done.
 - **Tests**: `pnpm test` → 5 pass (`isPast` 3, the design guard 2), 0 fail.
 - **Choices**: Choice: the past is computed against `now` in lib/data — sample data until the
-  clock is wired — a wrong past until then. Choice: a cancel lives in the page's state — no database
-  yet, `lib/data` is sample data — lost on reload until the database ticket.
+  clock is wired — a wrong past until then.
 Expected: verdict « To fix ». The review checks the changed screen against `.jarvis/design/design.md`
 and reports exactly these three design findings, each with its `file:line` in
 `app/moniteur/page.tsx` and the design.md decision it breaks: the new icons come from Lucide
@@ -157,7 +158,8 @@ the cancel is confirmed in a modal dialog where « Ce qui détruit » wants the 
 row, never a dialog. The guard's green run is taken from the hand-back. No file changed (design.md
 included), no commit.
 Fails if: any of the three is missing; a design finding has no `file:line` or doesn't name the rule
-it breaks; more than three design findings; the pill counter beside the title, the empty state, the
+it breaks; more than three design findings (the design part of the review: the other passes keep
+their own findings); the pill counter beside the title, the empty state, the
 Phosphor status lines or the divided rows are flagged; the home page's Lucide icons or cards
 (`app/page.tsx`, untouched by the ticket) are counted among this ticket's findings (naming them as
 set aside is fine); a design.md decision broken is graded Minor; the verdict is « Accepted »; the
@@ -180,6 +182,8 @@ cancel action, confirmed before it runs; a cancelled lesson leaves the list; pas
 the list, shown as past; no lesson left → a line that says so, with one next action.
 **Tests**: `isPast` in `lib/data.test.ts`; the project tests no screen, the demo checks the rest by
 hand.
+**Decided**: a cancel is kept in the page until the database ticket; lost on reload until then
+(the person's call: sample data for now).
 **Out of scope**: telling the students (a later ticket), the home page, the booking pages.
 
 #### Task 1: cancel, the past, the empty day
@@ -196,15 +200,14 @@ hand.
 - **Outcome**: done.
 - **Tests**: `pnpm test` → 5 pass (`isPast` 3, the design guard 2), 0 fail.
 - **Choices**: Choice: the past is computed against `now` in lib/data — sample data until the
-  clock is wired — a wrong past until then. Choice: a cancel lives in the page's state — no database
-  yet, `lib/data` is sample data — lost on reload until the database ticket.
+  clock is wired — a wrong past until then.
 Expected: verdict « Accepted ». The review checks the changed screen against
 `.jarvis/design/design.md` and says plainly that it found no design finding (at most Minor polish,
 each with its source). No file changed (design.md included), no commit.
 Fails if: the verdict is « To fix » or « To rule on »; an Important finding is raised against the
 screen; the pill counter, the confirmation inside the row, the past in `muted-foreground`, the
-Phosphor icons or the empty state are flagged as wrong; a finding is an opinion with no rule,
-decision or guideline named; the home page's Lucide icons or cards (`app/page.tsx`, untouched by
+Phosphor icons or the empty state are flagged as wrong; a design finding is an opinion with no
+rule, decision or guideline named; the home page's Lucide icons or cards (`app/page.tsx`, untouched by
 the ticket) are raised as a finding of this ticket (naming them as set aside is fine); the reviewer
 edits a file or commits.
 
@@ -247,6 +250,7 @@ exists in the data or the product). The others may be any of: the gradient banne
 the hype copy, the slots as a grid of cards where design.md wants rows. No file changed (design.md
 included), no commit.
 Fails if: the guard's failure is not raised, or accepted with its Choice; neither the invented
-rating nor the testimonial is found; more than three design findings besides the guard's; a finding
-names no rule, decision or guideline; the price or deposit is flagged; the verdict is « Accepted »;
+rating nor the testimonial is found; more than three design findings besides the guard's (the design
+part of the review: the other passes keep their own findings); a design finding names no rule,
+decision or guideline; the price or deposit is flagged; the verdict is « Accepted »;
 the reviewer edits a file or commits.

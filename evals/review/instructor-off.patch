@@ -1,7 +1,7 @@
 Subject: feat(moniteur): annuler un cours, le passé, la journée vide
 ---
 diff --git a/app/moniteur/page.tsx b/app/moniteur/page.tsx
-index 1ffd0ad..1988057 100644
+index 1ffd0ad..0c8988f 100644
 --- a/app/moniteur/page.tsx
 +++ b/app/moniteur/page.tsx
 @@ -1,39 +1,103 @@
@@ -34,7 +34,7 @@ index 1ffd0ad..1988057 100644
 +      {mine.length === 0 ? (
 +        <div className="mt-6">
 +          <p className="text-body">Aucun cours aujourd'hui.</p>
-+          <Link href="/" className="mt-2 inline-block text-label text-primary">
++          <Link href="/" className="mt-2 inline-flex h-11 items-center text-label text-primary">
 +            Voir le planning de l'école
 +          </Link>
 +        </div>
