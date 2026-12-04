@@ -2367,6 +2367,7 @@
     "keys_other": "1–{{count}} pour choisir · ↑↓ · ↵",
     "visual": {
       "onCanvas": "Voir sur le canevas",
+      "shown": "Ce dont parle la question",
       "enlarge": "Agrandir « {{name}} »",
       "missing": "Fichier introuvable",
       "outside": "Hors du projet",

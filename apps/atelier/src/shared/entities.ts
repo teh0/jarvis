@@ -223,6 +223,8 @@ export type Ask = {
     /** `why`, `cost`, `recommended` from Jarvis's ask tool; Claude Code's own tool gives `description` only; `stacks`
      *  and `preview` make its look (`lookOf`); `visuals`, files of the project drawn as its picture (questionVisuals.ts) */
     options: { label: string; description?: string; why?: string; cost?: string; recommended?: boolean; stacks?: string[]; preview?: string; guide?: string; group?: string; visuals?: string[] }[]
+    /** what it asks about, files of the project drawn above its options (questionVisuals.ts) */
+    shows?: string[]
     /** where on the Design page what it asks about lives: the card links there (questionVisuals.ts) */
     canvas?: { deliverable: string; section?: string }
   }[]

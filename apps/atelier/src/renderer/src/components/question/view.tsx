@@ -15,7 +15,7 @@ import { Pill } from '@/components/ui/pill'
 import { Head, Mark } from '@/components/question/frame'
 import { useShown } from '@/lib/shown'
 import { CardLight, useCardLight } from '@/components/ui/scene'
-import { CanvasLink, useQuestionVisuals, VisualChoices } from '@/components/question/visuals'
+import { CanvasLink, Shown, useQuestionVisuals, VisualChoices } from '@/components/question/visuals'
 import { useHeld } from '@/components/conversation/drafts'
 import './choice.css'
 
@@ -66,7 +66,7 @@ export function QuestionView({
   const form = answerOf(q)
   const lookName = lookOf(q)
   const look = OPTION_LOOKS[lookName]
-  // A choice about something visual: its pictures, read in the project, and where they live on the canvas.
+  // What it asks about and its choices' pictures, read in the project, and where they live on the canvas.
   const visual = lookName === 'visual'
   const visuals = useQuestionVisuals(q)
   const { Field, placeholder } = ANSWER_FIELDS[form]
@@ -267,7 +267,9 @@ export function QuestionView({
     <div ref={box} tabIndex={-1} className="flex min-w-0 flex-col gap-4 outline-none">
       {/* The card's own head already says 'Jarvis asks you': the question comes straight under it. */}
       <Head q={q} size={inWindow ? 'window' : 'card'} />
-      {visual && <CanvasLink visuals={visuals} />}
+      <CanvasLink visuals={visuals} />
+      {/* What it asks a verdict on, above the choices: never a question about a thing the card doesn't show. */}
+      <Shown q={q} visuals={visuals} />
       {list}
       {look.below?.(lit)}
       {/* The field of its answer form, always: 'Something else…', a text, links, files. ↵ sends. */}

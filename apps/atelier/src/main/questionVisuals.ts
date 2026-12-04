@@ -19,13 +19,23 @@ function head(path: string): Buffer {
   }
 }
 
+/** A file git would call binary: a NUL in its first bytes. */
+function binary(path: string): boolean {
+  try {
+    return head(path).subarray(0, 8000).includes(0)
+  } catch {
+    return true
+  }
+}
+
 /** The address of an image of the project outside its design, served by `projectFileResponse`. */
 const fileUrl = (slug: string, path: string, stamp: string): string => `atelier://project-file/${encodeURIComponent(slug)}/${path.split('/').map(encodeURIComponent).join('/')}?v=${stamp}`
 
 /**
  * A question's pictures in `project` (a project Jarvis knows, `slug` its name in addresses): each path from its root,
- * or absolute under one of `roots`; a page only from `.jarvis/design/`, an image from anywhere in it. A picture of the
- * design is the canvas's own frame for it — its size, its stamp, its picture —, and says where the question lives:
+ * or absolute under one of `roots`; a page only from `.jarvis/design/`, an image from anywhere in it, any other text
+ * file as a file to read. A file of the design the canvas draws is its own frame for it — its size, its stamp, its
+ * picture —, and says where the question lives:
  * `canvas` when the session named it, else the deliverable and section of the first picture of the design.
  */
 export function questionVisuals(project: string, slug: string, roots: string[], paths: string[], canvas?: { deliverable?: unknown; section?: unknown }): QuestionVisuals {
@@ -45,11 +55,7 @@ export function questionVisuals(project: string, slug: string, roots: string[], 
     }
     const kind = visualKind(path)
     const full = join(project, path)
-    if (!kind) {
-      visuals[raw] = { path, frame: null, url: '', problem: 'kind' }
-      continue
-    }
-    if (!existsSync(full)) {
+    if (!existsSync(full) || !statSync(full).isFile()) {
       visuals[raw] = { path, frame: null, url: '', problem: 'missing' }
       continue
     }
@@ -60,21 +66,29 @@ export function questionVisuals(project: string, slug: string, roots: string[], 
       const section = drawn?.sections.find((s) => s.frames.some((f) => f.file === inDesign))
       const frame = section?.frames.find((f) => f.file === inDesign)
       if (frame && !frame.missing) {
-        // Its own id: two deliverables' canvases may name frames alike, the card draws them side by side.
-        visuals[raw] = { path, frame: { ...frame, id: `q:${path}` }, url: frameUrl(slug, frame) }
         frames.push({ file: inDesign, owner, section: section?.title || undefined })
-        continue
+        // Its own id: two deliverables' canvases may name frames alike, the card draws them side by side. A note is
+        // read as the text it is.
+        if (frame.kind !== 'markdown') {
+          visuals[raw] = { path, frame: { ...frame, id: `q:${path}` }, url: frameUrl(slug, frame) }
+          continue
+        }
       }
     }
-    // An image the canvas doesn't draw (outside the design, or deeper than it looks): its own frame, as the canvas makes one.
+    // No picture: a file the card reads as text (repo.fileContent bounds it), or one it can't show.
+    if (kind === null) {
+      visuals[raw] = binary(full) ? { path, frame: null, url: '', problem: 'kind' } : { path, frame: null, url: '', file: true }
+      continue
+    }
+    // A picture the canvas doesn't draw (outside the design, or deeper than it looks): its own frame, as the canvas makes one.
     let natural: { width: number; height: number } | undefined
     try {
-      natural = imageSize(head(full)) ?? undefined
+      natural = kind === 'image' ? (imageSize(head(full)) ?? undefined) : undefined
     } catch {
       natural = undefined
     }
     const stamp = String(Math.round(statSync(full).mtimeMs))
-    const frame: CanvasFrame = { id: `q:${path}`, file: inDesign ?? path, kind: 'image', title: path.split('/').pop()!, ...defaultSize('image', natural), x: 0, y: 0, missing: false, stamp }
+    const frame: CanvasFrame = { id: `q:${path}`, file: inDesign ?? path, kind, title: path.split('/').pop()!, ...defaultSize(kind, natural), x: 0, y: 0, missing: false, stamp }
     visuals[raw] = { path, frame, url: inDesign !== null ? frameUrl(slug, frame) : fileUrl(slug, path, stamp) }
   }
   return { slug, visuals, place: placeOf(phases, canvas, frames) }

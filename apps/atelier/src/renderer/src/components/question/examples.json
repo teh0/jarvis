@@ -84,5 +84,16 @@
       { "label": "Papier calme", "why": "Un blanc cassé, une serif douce : un carnet qu'on garde.", "recommended": true, "visuals": [".jarvis/design/directions/papier/accueil.html", ".jarvis/design/directions/papier/accueil-sombre.html"] },
       { "label": "Atelier net", "why": "Du gris, une grotesque, un accent vif : un outil précis.", "cost": "Plus froid au premier regard.", "visuals": [".jarvis/design/directions/atelier/accueil.html", ".jarvis/design/directions/atelier/absent.html"] }
     ]
+  },
+  {
+    "header": "Benchmark",
+    "question": "La planche du benchmark est-elle bonne pour passer au moodboard ?",
+    "lead": "J'ai ajouté le dernier concurrent à la planche : le moodboard partira d'elle.",
+    "shows": [".jarvis/design/benchmark/board.html"],
+    "canvas": { "deliverable": "benchmark" },
+    "options": [
+      { "label": "Validé", "why": "Le moodboard part de la planche telle quelle.", "recommended": true },
+      { "label": "À revoir", "why": "Tu dis ce qui manque, je reprends la planche avant la suite." }
+    ]
   }
 ]

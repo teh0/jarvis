@@ -1,11 +1,20 @@
 import { describe, expect, it } from 'vitest'
-import { designPath, isMark, isPhone, projectPath, visualKind, visualPaths, MAX_VISUALS } from './questionVisuals'
+import { designPath, isMark, isPhone, projectPath, shownPaths, visualKind, visualPaths, MAX_SHOWN, MAX_VISUALS } from './questionVisuals'
 import { lookOf } from './questionForms.mjs'
 
 describe("a question's pictures", () => {
   it('reads each option’s visuals once, trimmed, the empty ones left out', () => {
     expect(visualPaths({ options: [{ visuals: ['a.svg', ' b.png '] }, { visuals: ['a.svg', '', 3] }, {}] })).toEqual(['a.svg', 'b.png'])
     expect(visualPaths({ options: [{ visuals: Array.from({ length: 40 }, (_, i) => `${i}.png`) }] })).toHaveLength(MAX_VISUALS)
+  })
+  it('reads what the question is about first, once each, at most three, then the options’ pictures', () => {
+    expect(shownPaths({ shows: [' .jarvis/design/benchmark/board.html ', '', 7, 'docs/plan.md', 'docs/plan.md'] })).toEqual(['.jarvis/design/benchmark/board.html', 'docs/plan.md'])
+    expect(shownPaths({ shows: ['a.png', 'b.png', 'c.png', 'd.png'] })).toHaveLength(MAX_SHOWN)
+    expect(shownPaths({})).toEqual([])
+    expect(shownPaths({ shows: 'a.png' })).toEqual([])
+    expect(visualPaths({ shows: ['board.png'], options: [{ visuals: ['a.svg', 'board.png'] }] })).toEqual(['board.png', 'a.svg'])
+    // A question of before, without `shows`: its options' pictures, as they were.
+    expect(visualPaths({ options: [{ visuals: ['a.svg'] }] })).toEqual(['a.svg'])
   })
   it('takes a path from the project’s root, an absolute one only under its roots, never a way up', () => {
     const roots = ['/p/app', '/w/app/feat']
@@ -17,6 +26,9 @@ describe("a question's pictures", () => {
     expect(projectPath('../other/x.png', roots)).toBeNull()
     expect(projectPath('a/../../x.png', roots)).toBeNull()
     expect(projectPath('', roots)).toBeNull()
+    expect(projectPath('.git/config', roots)).toBeNull()
+    expect(projectPath('/p/app/.git/HEAD', roots)).toBeNull()
+    expect(projectPath('docs/.github/x.md', roots)).toBe('docs/.github/x.md')
   })
   it('shows an image from anywhere in the project, a page only from its design', () => {
     expect(visualKind('assets/logo.png')).toBe('image')
