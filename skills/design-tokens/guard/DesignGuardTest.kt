@@ -28,6 +28,12 @@ class DesignGuardTest {
             // Allowed(rule = "sparkle", match = "AutoAwesome", file = null, reason = "<the person's reason, design.md>"),
         )
 
+        /**
+         * The known deviations of an app that had drift when the guard came, from the module's folder: debt that only
+         * shrinks. Written once by `DESIGN_GUARD_BASELINE=write ./gradlew test`, on the person's word.
+         */
+        const val BASELINE = "src/test/design-guard-baseline.txt"
+
         // The rules.
 
         private const val NON_ZERO = """(?:[1-9]\d*(?:\.\d+)?|0?\.\d*[1-9]\d*)"""
@@ -120,6 +126,9 @@ class DesignGuardTest {
     /** A rule broken: where, and the line's text (what `ALLOWED` matches). */
     data class Finding(val path: String, val line: Int, val rule: String, val text: String) {
         override fun toString() = "$path:$line: $rule: ${text.take(120)}"
+
+        /** Its line in the baseline: no line number, so an edit elsewhere keeps it. */
+        val entry get() = "$rule\t$path\t$text"
     }
 
     @Test
@@ -127,11 +136,23 @@ class DesignGuardTest {
         val files = screens()
         if (files.isEmpty()) fail("No Compose file found under $SOURCES: check ROOT and SOURCES")
         val found = files.flatMap(::findings).filter { f -> ALLOWED.none { it.allows(f) } }
-        if (found.isNotEmpty()) fail(
-            "Design guard: ${found.size} finding(s) in ${files.size} files.\n${found.joinToString("\n")}\n" +
-                "Put each value on a role of the theme; a value no role holds becomes a token in .jarvis/design/tokens.json, " +
-                "then `node tool/tokens/tokens.mjs`. An exception goes into ALLOWED only on the person's word, with their reason.",
+        val baseline = File(BASELINE)
+        if (System.getenv("DESIGN_GUARD_BASELINE") == "write") {
+            baseline.writeText(found.map { it.entry }.sorted().joinToString("\n") + "\n")
+            return
+        }
+        val debt = if (baseline.exists()) baseline.readLines().filter { it.isNotEmpty() }.toMutableList() else mutableListOf()
+        val fresh = found.filter { !debt.remove(it.entry) }
+        val report = listOfNotNull(
+            if (fresh.isEmpty()) null else
+                "Design guard: ${fresh.size} finding(s) in ${files.size} files.\n${fresh.joinToString("\n")}\n" +
+                    "Put each value on a role of the theme; a value no role holds becomes a token in .jarvis/design/tokens.json, " +
+                    "then `node tool/tokens/tokens.mjs`. An exception goes into ALLOWED only on the person's word, with their reason. " +
+                    "The baseline is never regenerated to take a new finding in.",
+            if (debt.isEmpty()) null else
+                "Design guard: ${debt.size} entry(ies) of $BASELINE no longer found: paid off, delete these lines.\n${debt.joinToString("\n")}",
         )
+        if (report.isNotEmpty()) fail(report.joinToString("\n\n"))
     }
 
     @Test

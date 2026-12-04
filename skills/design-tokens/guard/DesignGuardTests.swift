@@ -57,12 +57,26 @@ final class DesignGuardTests: XCTestCase {
         let files = try Self.screens()
         XCTAssertFalse(files.isEmpty, "No SwiftUI file found under \(Self.sources): check `root` and `sources`")
         let findings = try files.flatMap(Self.findings(in:)).filter { !Self.isAllowed($0) }
-        XCTAssertTrue(findings.isEmpty, """
-            Design guard: \(findings.count) finding(s) in \(files.count) files.
-            \(findings.map(\.description).joined(separator: "\n"))
+        if ProcessInfo.processInfo.environment["DESIGN_GUARD_BASELINE"] == "write" {
+            try (findings.map(\.entry).sorted().joined(separator: "\n") + "\n").write(to: Self.baselineURL, atomically: true, encoding: .utf8)
+            return
+        }
+        var debt = ((try? String(contentsOf: Self.baselineURL, encoding: .utf8)) ?? "").split(separator: "\n").map(String.init)
+        var new: [Finding] = []
+        for f in findings {
+            if let i = debt.firstIndex(of: f.entry) { debt.remove(at: i) } else { new.append(f) }
+        }
+        XCTAssertTrue(new.isEmpty, """
+            Design guard: \(new.count) finding(s) in \(files.count) files.
+            \(new.map(\.description).joined(separator: "\n"))
             Put each value on a role of the theme (Tokens); a value no role holds becomes a token in \
             .jarvis/design/tokens.json, then `node tool/tokens/tokens.mjs`. An exception goes into `allowed` only on \
-            the person's word, with their reason.
+            the person's word, with their reason. The baseline is never regenerated to take a new finding in.
+            """)
+        XCTAssertTrue(debt.isEmpty, """
+            Design guard: \(debt.count) entry(ies) of \(Self.baselineURL.lastPathComponent) no longer found: paid off, \
+            delete these lines.
+            \(debt.joined(separator: "\n"))
             """)
     }
 
@@ -91,7 +105,14 @@ final class DesignGuardTests: XCTestCase {
     struct Finding: CustomStringConvertible {
         let path: String, line: Int, rule: String, text: String
         var description: String { "\(path):\(line): \(rule): \(text.prefix(120))" }
+        /// Its line in the baseline: no line number, so an edit elsewhere keeps it.
+        var entry: String { "\(rule)\t\(path)\t\(text)" }
     }
+
+    /// The known deviations of an app that had drift when the guard came: debt that only shrinks. Written once by
+    /// `DESIGN_GUARD_BASELINE=write` (`TEST_RUNNER_DESIGN_GUARD_BASELINE=write` through `xcodebuild`), on the
+    /// person's word.
+    static var baselineURL: URL { URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("design-guard-baseline.txt") }
 
     static func isAllowed(_ f: Finding) -> Bool { allowed.contains { $0.allows(f) } }
 

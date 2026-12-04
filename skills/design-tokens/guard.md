@@ -28,3 +28,12 @@ role, or a value no role holds added to `tokens.json` and regenerated; elsewhere
 and left failing. Its allow-list takes an entry only on the person's word: the rule, the narrowest text, the file
 when it is one, their reason, and that decision written in `design.md`. Never a whole file, a whole rule, or a reason
 of your own.
+
+## A baseline, when the drift can't be paid at once
+
+The way first: the drift fixed, the guard starting green. Only on the person's word, when an app already coded can't
+be cleaned now: run the guard once with `DESIGN_GUARD_BASELINE=write` (through `xcodebuild`,
+`TEST_RUNNER_DESIGN_GUARD_BASELINE=write`); it writes `design-guard-baseline.txt` among the tests, every finding a line
+— rule, file, the line's text, no line number. That is debt, not a decision: nothing in `design.md`. The guard then
+fails on a finding not in it, and on a line no longer found, to be deleted: the list only shrinks. A screen your work
+changes, its lines are paid off and deleted. Never regenerated to take a new finding in, unless the person says so.

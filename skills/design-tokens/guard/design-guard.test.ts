@@ -5,7 +5,7 @@
 //
 // A finding: put the value on a role of the theme. A value no role holds becomes a token in `tokens.json`, then
 // `node tool/tokens/tokens.mjs`. An exception goes into `allowed` only on the person's word, with their reason.
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
@@ -22,6 +22,12 @@ const theme: string[] = []
 const allowed: Allowed[] = [
   // { rule: 'sparkle', match: 'Sparkles', file: null, reason: "<the person's reason, design.md>" },
 ]
+
+/**
+ * The known deviations of an app that had drift when the guard came: debt that only shrinks. Written once by
+ * `DESIGN_GUARD_BASELINE=write npx vitest run design-guard`, on the person's word.
+ */
+const baseline = join(dirname(fileURLToPath(import.meta.url)), 'design-guard-baseline.txt')
 
 // The rules.
 
@@ -53,12 +59,25 @@ describe('design guard', () => {
     const files = screens()
     expect(files.length, `No page or stylesheet found under ${sources}: check \`root\` and \`sources\``).toBeGreaterThan(0)
     const found = files.flatMap(findings).filter((f) => !allowed.some((a) => allows(a, f)))
-    if (found.length)
-      expect.fail(
-        `Design guard: ${found.length} finding(s) in ${files.length} files.\n${found.map(show).join('\n')}\n` +
+    if (process.env.DESIGN_GUARD_BASELINE === 'write') {
+      writeFileSync(baseline, found.map(entry).sort().join('\n') + '\n')
+      return
+    }
+    const debt = existsSync(baseline) ? readFileSync(baseline, 'utf8').split('\n').filter(Boolean) : []
+    const fresh = found.filter((f) => {
+      const i = debt.indexOf(entry(f))
+      if (i !== -1) debt.splice(i, 1)
+      return i === -1
+    })
+    const report = [
+      fresh.length &&
+        `Design guard: ${fresh.length} finding(s) in ${files.length} files.\n${fresh.map(show).join('\n')}\n` +
           'Put each value on a role of the theme; a value no role holds becomes a token in .jarvis/design/tokens.json, then ' +
-          '`node tool/tokens/tokens.mjs`. An exception goes into `allowed` only on the person\'s word, with their reason.',
-      )
+          '`node tool/tokens/tokens.mjs`. An exception goes into `allowed` only on the person\'s word, with their reason. ' +
+          'The baseline is never regenerated to take a new finding in.',
+      debt.length && `Design guard: ${debt.length} entry(ies) of ${relative(root, baseline)} no longer found: paid off, delete these lines.\n${debt.join('\n')}`,
+    ].filter(Boolean)
+    if (report.length) expect.fail(report.join('\n\n'))
   })
 
   it('every exception has its reason and still applies', () => {
@@ -78,6 +97,8 @@ type Finding = { path: string; line: number; rule: string; text: string }
 
 const allows = (a: Allowed, f: Finding) => f.rule === a.rule && f.text.includes(a.match) && (a.file === null || f.path.endsWith(a.file))
 const show = (f: Finding) => `${f.path}:${f.line}: ${f.rule}: ${f.text.slice(0, 120)}`
+/** Its line in the baseline: no line number, so an edit elsewhere keeps it. */
+const entry = (f: Finding) => `${f.rule}\t${f.path}\t${f.text}`
 
 /** Every page, component and stylesheet below `sources`, but the theme: the generated outputs and `theme`. */
 function screens(): string[] {

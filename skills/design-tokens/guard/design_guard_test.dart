@@ -25,6 +25,10 @@ const allowed = <Allowed>[
   // Allowed(rule: 'sparkle', match: 'Icons.auto_awesome', file: null, reason: "<the person's reason, design.md>"),
 ];
 
+/// The known deviations of an app that had drift when the guard came, from the root: debt that only shrinks. Written
+/// once by `DESIGN_GUARD_BASELINE=write flutter test test/design_guard_test.dart`, on the person's word.
+const baselineFile = 'test/design-guard-baseline.txt';
+
 // The rules.
 
 const _nonZero = r'-?(?:[1-9]\d*(?:\.\d+)?|0?\.\d*[1-9]\d*)';
@@ -59,12 +63,25 @@ void main() {
     final files = screens();
     expect(files, isNotEmpty, reason: 'No Flutter file found under $sources: check `root` and `sources`');
     final found = files.expand(findings).where((f) => !allowed.any((a) => a.allows(f))).toList();
-    if (found.isEmpty) return;
-    fail('''
-Design guard: ${found.length} finding(s) in ${files.length} files.
-${found.join('\n')}
+    final baseline = File('$root/$baselineFile');
+    if (Platform.environment['DESIGN_GUARD_BASELINE'] == 'write') {
+      baseline.writeAsStringSync('${(found.map((f) => f.entry).toList()..sort()).join('\n')}\n');
+      return;
+    }
+    final debt = baseline.existsSync() ? baseline.readAsLinesSync().where((l) => l.isNotEmpty).toList() : <String>[];
+    final fresh = found.where((f) => !debt.remove(f.entry)).toList();
+    final report = [
+      if (fresh.isNotEmpty) '''
+Design guard: ${fresh.length} finding(s) in ${files.length} files.
+${fresh.join('\n')}
 Put each value on a role of the theme; a value no role holds becomes a token in .jarvis/design/tokens.json, then
-`node tool/tokens/tokens.mjs`. An exception goes into `allowed` only on the person's word, with their reason.''');
+`node tool/tokens/tokens.mjs`. An exception goes into `allowed` only on the person's word, with their reason.
+The baseline is never regenerated to take a new finding in.''',
+      if (debt.isNotEmpty)
+        'Design guard: ${debt.length} entry(ies) of $baselineFile no longer found: paid off, delete these lines.\n'
+            '${debt.join('\n')}',
+    ];
+    if (report.isNotEmpty) fail(report.join('\n\n'));
   });
 
   test('every exception has its reason and still applies', () {
@@ -100,6 +117,9 @@ class Finding {
 
   @override
   String toString() => '$path:$line: $rule: ${text.length > 120 ? text.substring(0, 120) : text}';
+
+  /// Its line in the baseline: no line number, so an edit elsewhere keeps it.
+  String get entry => '$rule\t$path\t$text';
 }
 
 String _norm(String path) => Uri.file(path).normalizePath().toFilePath();
