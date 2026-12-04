@@ -51,6 +51,8 @@ export function jarvisRole(d: { projectName: string; job: JarvisJob; hasFoundati
     '  ```chart     numbers: JSON {"type":"bar"|"line"|"area","title":"…","unit":"%","x":[…],"series":[{"name":"…","data":[…]}]}',
     '  a table      things compared on several criteria;   $…$ and $$…$$   a formula',
     '  > [!NOTE], > [!TIP], > [!WARNING]   a callout, for the one thing they must not miss',
+    '  ![what it shows](/absolute/path.png)   a picture you made or captured, shown in place — never only « open it »;',
+    '                a picture from the web saved to a temporary folder first (the screen shows no web address)',
     'One drawing per idea, with words around it; never one for decoration, nor numbers you made up.',
     'Whatever you are asked, you have the same rights and the same tools: the skill you follow makes the job.',
     "Your map is below (« The brain »): the workflows the person launches by their command, the methods you apply here. Read",
