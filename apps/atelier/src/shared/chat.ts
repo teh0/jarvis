@@ -79,6 +79,12 @@ export type ChatState = {
   /** a turn is running */
   busy: boolean
   /**
+   * What it left running in the background and will come back to — a command, a watcher (the CI of a pull request) —,
+   * from the SDK's `background_tasks_changed` (Theo, 2026-12-04: « on ne se rend pas compte quand Jarvis attend le
+   * résultat d'un process en fond »). Its subagents are not here: they have their own rows. `since`: when it began.
+   */
+  background: { id: string; description: string; since: number }[]
+  /**
    * What you sent while I worked and I haven't read yet, in the order sent: shown above the box, not in the thread,
    * until I read it — then it takes its place in the thread, where I read it (`landWaiting`).
    */
@@ -126,6 +132,7 @@ export const newChat = (): ChatState => ({
   streaming: '',
   thinkingLive: '',
   busy: false,
+  background: [],
   waiting: [],
   seen: new Set(),
   tasks: [],
@@ -563,6 +570,15 @@ export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
       return reduceChat(s, { type: 'user', uuid: sent || undefined, timestamp: r.timestamp, message: { role: 'user', content: a.prompt }, joined: true })
     }
     case 'system': {
+      // What runs in the background, replaced whole at each change; the watchers it keeps for itself and its subagents left out.
+      if (r.subtype === 'background_tasks_changed') {
+        const was = new Map(s.background.map((b) => [b.id, b.since]))
+        const tasks = (Array.isArray(r.tasks) ? r.tasks : []) as Json[]
+        s.background = tasks
+          .filter((t) => t.ambient !== true && t.task_type !== 'local_agent' && !t.subagent_type)
+          .map((t) => ({ id: String(t.task_id ?? ''), description: String(t.description ?? ''), since: was.get(String(t.task_id ?? '')) ?? (Number.isFinite(ts) ? ts : Date.now()) }))
+        return s
+      }
       // A subagent's progress while it works: its last tool, its tools, its tokens, its time.
       // A subagent's end: one in the background ends long after its call returned.
       if (r.subtype === 'task_notification') {

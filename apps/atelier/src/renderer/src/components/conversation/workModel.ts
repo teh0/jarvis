@@ -8,7 +8,7 @@ import { roleThe } from './members'
 import { shownTarget } from './tools'
 
 /** What the work is, by its picture: a call's kind, the agents at work, the words being written, a thought. */
-export type Kind = 'read' | 'search' | 'edit' | 'bash' | 'web' | 'tools' | 'agents' | 'writing' | 'thinking'
+export type Kind = 'read' | 'search' | 'edit' | 'bash' | 'web' | 'tools' | 'agents' | 'writing' | 'thinking' | 'background'
 /**
  * `said`: the sentence; `detail`: the call's target, when its row is not on screen; `ids`: the rows of the thread
  * that show this work (`data-live`), the way back to them; `roles`: the faces of the agents said; `agents`: theirs.
@@ -32,6 +32,11 @@ export function workOf(s: ChatState, cwd: string, voice = '', seen: (id: string)
   if (away.length > 0) {
     const tasks = away.map((a) => ({ role: roleOf(a.call.input.subagent_type), task: typeof a.call.input.description === 'string' ? a.call.input.description : '' }))
     return { kind: 'agents', said: agentsSaid(tasks), detail: '', ids: away.map((a) => a.call.id), roles: tasks.map((x) => x.role), agents: away }
+  }
+  // Its turn over, what it left running and will come back to (a command, the CI it watches): said, or it looks done.
+  if (!s.busy && !voice && s.background.length > 0) {
+    const n = s.background.length
+    return { kind: 'background', said: n === 1 ? t('conversation.working.background') : t('conversation.working.backgroundMany', { count: n }), detail: n === 1 ? s.background[0].description : '', ids: [], roles: [], agents: [] }
   }
   if (!s.busy) return null
   const said = (kind: Exclude<Kind, 'agents'>): string => (voice ? `${capitalize(t('conversation.typing.one', { names: voice }))}…` : t(`conversation.working.${kind}`))

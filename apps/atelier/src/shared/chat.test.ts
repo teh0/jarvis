@@ -516,3 +516,21 @@ describe("an MCP server's request answered (elicitation)", () => {
     expect(chatOf([you('go'), elicited('')]).items.map((i) => i.kind)).toEqual(['you', 'elicited'])
   })
 })
+
+describe('what runs in the background', () => {
+  it('keeps the commands and watchers, not its subagents nor its own watchers, and forgets them when they end', () => {
+    const tasks = [
+      { task_id: 'b1', task_type: 'local_bash', description: 'Watch the CI of PR #17' },
+      { task_id: 'a1', task_type: 'local_agent', subagent_type: 'general-purpose', description: 'Research' },
+      { task_id: 'w1', task_type: 'monitor', description: 'Own watcher', ambient: true },
+    ]
+    const s = chatOf([{ type: 'system', subtype: 'background_tasks_changed', tasks, timestamp: '2026-12-04T14:00:00Z' }])
+    expect(s.background).toEqual([{ id: 'b1', description: 'Watch the CI of PR #17', since: Date.parse('2026-12-04T14:00:00Z') }])
+    const later = chatOf([
+      { type: 'system', subtype: 'background_tasks_changed', tasks, timestamp: '2026-12-04T14:00:00Z' },
+      { type: 'system', subtype: 'background_tasks_changed', tasks, timestamp: '2026-12-04T14:05:00Z' },
+      { type: 'system', subtype: 'background_tasks_changed', tasks: [], timestamp: '2026-12-04T14:09:00Z' },
+    ])
+    expect(later.background).toEqual([])
+  })
+})

@@ -358,6 +358,8 @@ function start(key: string, c: Live): void {
         c.taskCalls.clear()
         c.turn = null
         c.waiting.clear()
+        // Its process gone, nothing runs in the background any more: the screen forgets what waited.
+        c.onRecord({ type: 'system', subtype: 'background_tasks_changed', tasks: [] })
         c.onRecord({ type: 'jarvis', event: 'idle' })
       }
     }
@@ -537,6 +539,7 @@ export function halt(key: string): void {
   asked.dropOf(key)
   q.close()
   stopOrphanRuns(c.spec.session, new Date().toISOString())
+  c.onRecord({ type: 'system', subtype: 'background_tasks_changed', tasks: [] })
   c.onRecord({ type: 'jarvis', event: 'idle' })
 }
 

@@ -72,8 +72,10 @@ export function WorkingLine({ s, cwd = '', voice = '', hidden = false, scroller,
   const work = hidden ? null : workOf(s, cwd, voice, seen)
   // How long: the agents said, the longest at work; else the turn, from the words that began it.
   const since = !voice && s.busy ? s.items.findLast((i) => i.kind === 'you')?.at : undefined
-  const now = useNow(!!since || work?.kind === 'agents')
-  const elapsed = work?.kind === 'agents' ? Math.max(...work.agents.map((a) => agentState(a, now).elapsed)) : since ? now - Date.parse(since) : 0
+  // Waiting on what runs in the background: since the oldest of it began.
+  const waited = work?.kind === 'background' ? Math.min(...s.background.map((b) => b.since)) : 0
+  const now = useNow(!!since || work?.kind === 'agents' || !!waited)
+  const elapsed = work?.kind === 'agents' ? Math.max(...work.agents.map((a) => agentState(a, now).elapsed)) : waited ? now - waited : since ? now - Date.parse(since) : 0
   // The way back to the row: up or down, when it is drawn.
   const back = work?.ids.find((id) => where.get(id) === 'above' || where.get(id) === 'below')
   const toRow = (): void => {
@@ -141,7 +143,7 @@ const Bar = ({ x, y, w, k = 0, className = 'wa-line' }: { x: number; y: number; 
 
 /** The picture of a work, drawn in the app's inks in a 40 × 28 box, one touch of accent at most; still on its telling moment under reduced motion. */
 function WorkArt({ work }: { work: Work }): React.JSX.Element {
-  if (work.kind === 'thinking' || work.kind === 'tools')
+  if (work.kind === 'thinking' || work.kind === 'tools' || work.kind === 'background')
     return (
       <span className="working-breath">
         <JarvisMark size={22} working />

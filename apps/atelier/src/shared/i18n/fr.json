@@ -1594,6 +1594,8 @@
       "tools": "Je travaille…",
       "writing": "J’écris…",
       "thinking": "Je réfléchis…",
+      "background": "J’attends un résultat en fond",
+      "backgroundMany": "J’attends {{count}} résultats en fond",
       "someAgent": "Un agent",
       "agents": "{{count}} agents travaillent",
       "back": "Revoir dans le fil",

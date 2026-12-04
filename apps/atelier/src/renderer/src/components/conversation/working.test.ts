@@ -23,6 +23,11 @@ const inView = (...ids: string[]) => (id: string): boolean => ids.includes(id)
 
 describe('workOf', () => {
   it('says nothing at rest', () => expect(workOf(chatOf([]), '/p')).toBeNull())
+  it('its turn over, says it waits on what it left running in the background', () => {
+    const ci = { id: 'b1', description: 'Watch the CI of PR #17', since: 1 }
+    expect(workOf({ ...chatOf([]), background: [ci] }, '/p')).toMatchObject({ kind: 'background', said: 'J’attends un résultat en fond', detail: 'Watch the CI of PR #17' })
+    expect(workOf({ ...chatOf([]), background: [ci, { ...ci, id: 'b2' }] }, '/p')).toMatchObject({ kind: 'background', said: 'J’attends 2 résultats en fond', detail: '' })
+  })
   it('thinks before anything comes, writes while words come', () => {
     expect(workOf(busy(), '/p')).toMatchObject({ kind: 'thinking', said: 'Je réfléchis…', detail: '' })
     expect(workOf(busy({ streaming: 'Bon' }), '/p')).toMatchObject({ kind: 'writing', said: 'J’écris…' })
