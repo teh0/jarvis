@@ -61,14 +61,14 @@ Done when the person answered it and, validated, it is committed, `design: token
 
 ## 5. Into the code
 
-Once the app has its code, its theme is **generated** from `tokens.json` by Style Dictionary, never written by hand:
+Once the app is coded, its theme is **generated** from `tokens.json` by Style Dictionary, never written by hand:
 `node <this skill's folder>/generator/tokens.mjs init <project> --<output> <path>…` (run, never read) copies the
 generator into `tool/tokens/`, writes its `config.json` and generates. Outputs, each where the architecture puts the
-theme: `--dart` (Flutter), `--swift` with `--colorsets` (SwiftUI: an asset catalog folder), `--kotlin` (Compose, under
-`java/` or `kotlin/`), `--css` (a web app with shadcn and Tailwind). The app reads it from its entry point, the
-starter's theme removed; a value it lacks goes into `tokens.json`, then `node tool/tokens/tokens.mjs`. No code yet:
-say it is for after the scaffold. Done when `node tool/tokens/tokens.mjs --check` passes, the app builds with the
-project's commands, and it is committed, `design: theme from the tokens`.
+theme: `--dart` (Flutter), `--swift` with `--colorsets` (SwiftUI: an asset catalog), `--kotlin` (Compose, under
+`java/` or `kotlin/`), `--css` (web: shadcn, Tailwind). The app reads it from its entry point, the starter's theme
+removed; a value it lacks goes into `tokens.json`, then `node tool/tokens/tokens.mjs`. No code yet: say it is for after
+the scaffold. Then the **design guard** into the project's tests: [guard.md](guard.md). Done when `--check` passes, the
+guard runs with the project's tests, the app builds, and it is committed, `design: theme from the tokens`.
 
 ## Handing back
 
