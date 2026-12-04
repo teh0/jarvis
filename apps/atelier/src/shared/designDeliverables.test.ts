@@ -104,27 +104,25 @@ describe('the design deliverables', () => {
     expect(buildCanvas(null, files, 0, 1.6, scopeOf(registry, 'benchmark')).sections.map((s) => s.title)).toEqual(['', 'notion/onboarding', 'notion/paywall'])
   })
 
-  it('says what each deliverable goes stale by: the plan and the wireframes by the code, the brand by the tokens’ palette and fonts', () => {
+  it('says what each deliverable goes stale by: the brand by the tokens’ palette and fonts, no other', () => {
     const stale = Object.fromEntries(registry.flatMap((p) => p.deliverables).map((d) => [d.id, d.stale]))
-    expect(stale.sitemap).toEqual([{ kind: 'code' }])
-    expect(stale.wireframes).toEqual([{ kind: 'code' }])
     expect(stale.brand).toEqual([{ kind: 'changed', file: 'tokens.json', keys: ['palette', 'font'] }])
-    // The research, the direction, the logo, the tokens themselves and the system drawn from the code: never stale.
-    for (const id of ['benchmark', 'persona', 'journey', 'flows', 'moodboard', 'directions', 'logo', 'tokens', 'system']) expect(stale[id]).toEqual([])
+    for (const id of ['benchmark', 'persona', 'journey', 'sitemap', 'flows', 'wireframes', 'moodboard', 'directions', 'logo', 'tokens', 'system']) expect(stale[id]).toEqual([])
     // A rule that doesn't read, or a file leaving the folder, is left out.
     const [phase] = parseRegistry(`phases:
   - id: a
     deliverables:
-      - { id: x, paths: [x/], stale: [code, other, { changed: ../up.json }, { changed: t.json }, { keys: [a] }] }
+      - { id: x, paths: [x/], stale: [code, { changed: ../up.json }, { changed: t.json }, { keys: [a] }] }
 `)
-    expect(phase.deliverables[0].stale).toEqual([{ kind: 'code' }, { kind: 'changed', file: 't.json', keys: [] }])
+    expect(phase.deliverables[0].stale).toEqual([{ kind: 'changed', file: 't.json', keys: [] }])
   })
 
   it('marks stale a done deliverable only', () => {
-    const index = designIndex(registry, [at('sitemap/sitemap.mmd'), at('wireframes/1-0.html')], new Set(['wireframes/1-0.html']), {})
-    const marked = markStale(index, { sitemap: { kind: 'code' }, wireframes: { kind: 'code' }, logo: { kind: 'code' } })
+    const index = designIndex(registry, [at('brand/couleur.html'), at('wireframes/1-0.html')], new Set(['wireframes/1-0.html']), {})
+    const why = { kind: 'changed' as const, file: 'tokens.json' }
+    const marked = markStale(index, { brand: why, wireframes: why, logo: why })
     const card = (id: string) => marked.phases.flatMap((p) => p.deliverables).find((d) => d.id === id)!
-    expect(card('sitemap').stale).toEqual({ kind: 'code' })
+    expect(card('brand').stale).toEqual(why)
     // In progress or to do: nothing to be stale yet.
     expect(card('wireframes').stale).toBeUndefined()
     expect(card('logo').stale).toBeUndefined()

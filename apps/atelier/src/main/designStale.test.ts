@@ -33,26 +33,11 @@ beforeEach(() => {
 })
 
 describe('a stale deliverable', () => {
-  it('none while nothing came after: the plan, the wireframes and the brand as they were made', async () => {
+  it('none while nothing came after: the brand as it was made; the app coded since leaves the plan and wireframes alone', async () => {
     commit({ '.jarvis/design/tokens.json': tokens({ coral: '#f60' }), '.jarvis/design/brand/couleur.html': '<p>coral</p>' })
     commit({ '.jarvis/design/sitemap/sitemap.mmd': 'flowchart', '.jarvis/design/wireframes/1-0-accueil.html': '<p>' })
-    expect(await stale()).toEqual({})
-  })
-
-  it('the plan and the wireframes once the app’s screens are committed after them, whatever the stack', async () => {
-    commit({ '.jarvis/design/sitemap/sitemap.mmd': 'flowchart', '.jarvis/design/wireframes/1-0-accueil.html': '<p>' })
-    // A readme, a config, a design note: not the screens.
-    commit({ 'README.md': '# app', 'package.json': '{}', '.jarvis/design/design.md': 'x' })
-    expect(await stale()).toEqual({})
     commit({ 'lib/screens/home.dart': 'class Home {}' })
-    expect(await stale()).toEqual({ sitemap: { kind: 'code' }, wireframes: { kind: 'code' } })
-  })
-
-  it('not the wireframes redrawn after the code: only what came before it', async () => {
-    commit({ '.jarvis/design/sitemap/sitemap.mmd': 'flowchart', '.jarvis/design/wireframes/1-0-accueil.html': '<p>' })
-    commit({ 'Sources/App/HomeView.swift': 'struct HomeView {}' })
-    commit({ '.jarvis/design/wireframes/1-0-accueil.html': '<p>again' })
-    expect(await stale()).toEqual({ sitemap: { kind: 'code' } })
+    expect(await stale()).toEqual({})
   })
 
   it('the brand once the tokens’ palette or fonts change after it; their roles changing leave it true', async () => {
@@ -63,11 +48,18 @@ describe('a stale deliverable', () => {
     expect(await stale()).toEqual({ brand: { kind: 'changed', file: 'tokens.json' } })
   })
 
+  it('not the brand redone after the tokens changed: only what came before it', async () => {
+    commit({ '.jarvis/design/tokens.json': tokens({ coral: '#f60' }), '.jarvis/design/brand/couleur.html': '<p>coral</p>' })
+    commit({ '.jarvis/design/tokens.json': tokens({ coral: '#e50' }) })
+    commit({ '.jarvis/design/brand/couleur.html': '<p>coral again</p>' })
+    expect(await stale()).toEqual({})
+  })
+
   it('only among the done ones, and none outside a repo or before any commit', async () => {
-    commit({ '.jarvis/design/sitemap/sitemap.mmd': 'flowchart' })
-    commit({ 'src/app/page.tsx': 'export default 1' })
+    commit({ '.jarvis/design/tokens.json': tokens({ coral: '#f60' }), '.jarvis/design/brand/couleur.html': '<p>coral</p>' })
+    commit({ '.jarvis/design/tokens.json': tokens({ coral: '#e50' }) })
     expect(await stale(new Set(['wireframes']))).toEqual({})
-    expect(await stale()).toEqual({ sitemap: { kind: 'code' } })
+    expect(await stale()).toEqual({ brand: { kind: 'changed', file: 'tokens.json' } })
     project = mkdtempSync(join(tmpdir(), 'design-stale-none-'))
     expect(await stale()).toEqual({})
     g('init', '-q')

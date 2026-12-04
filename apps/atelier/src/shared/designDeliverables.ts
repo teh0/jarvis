@@ -36,14 +36,13 @@ export const OTHERS = 'others'
 export type DeliverableState = 'todo' | 'wip' | 'done' | 'skipped'
 
 /**
- * What makes a done deliverable stale (the registry's `stale`), read in git, never declared by a session: `code`, the
- * app's screen code committed after its last commit (a decision made before the code, the code now telling it);
- * `changed`, a file of `.jarvis/design/` committed after it — its `keys` only, when it names some, compared as they
- * were at the deliverable's last commit and as they are now.
+ * What makes a done deliverable stale (the registry's `stale`), read in git, never declared by a session: a file of
+ * `.jarvis/design/` committed after its last commit — its `keys` only, when it names some, compared as they were at
+ * the deliverable's last commit and as they are now.
  */
-export type StaleRule = { kind: 'code' } | { kind: 'changed'; file: string; keys: string[] }
-/** Why a deliverable is stale: the rule that found it, its file for `changed`. */
-export type StaleWhy = { kind: 'code' } | { kind: 'changed'; file: string }
+export type StaleRule = { kind: 'changed'; file: string; keys: string[] }
+/** Why a deliverable is stale: the file that changed after it. */
+export type StaleWhy = { kind: 'changed'; file: string }
 
 export type DeliverableCard = {
   id: string
@@ -75,11 +74,10 @@ const ID = /^[a-z][a-z0-9-]*$/
 /** A path from `.jarvis/design/` that stays inside it. */
 const inside = (x: string): boolean => !!x && !x.startsWith('/') && !x.split('/').includes('..')
 
-/** A deliverable's `stale` read: `code`, or `{ changed: <file>, keys: [...] }`; anything else is left out. */
+/** A deliverable's `stale` read: each `{ changed: <file>, keys: [...] }`; anything else is left out. */
 function staleRules(v: unknown): StaleRule[] {
   if (!Array.isArray(v)) return []
   return v.flatMap((r): StaleRule[] => {
-    if (r === 'code') return [{ kind: 'code' }]
     const file = text((r as { changed?: unknown } | null)?.changed)
     if (!inside(file) || file.endsWith('/')) return []
     const keys = (r as { keys?: unknown }).keys

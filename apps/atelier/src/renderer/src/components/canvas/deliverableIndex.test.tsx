@@ -61,13 +61,12 @@ describe('the Design index', () => {
     expect(screen.queryByRole('button', { name: t('canvas.index.continue') })).toBeNull()
   })
 
-  it('marks a done deliverable the project moved past « Périmé », why beside it, the same mark on each', () => {
-    const index = markStale(indexOf(['sitemap/sitemap.mmd', 'brand/couverture.png', 'logo/a.svg']), { sitemap: { kind: 'code' }, brand: { kind: 'changed', file: 'tokens.json' } })
+  it('marks a done deliverable the project moved past « Périmé », why beside it', () => {
+    const index = markStale(indexOf(['brand/couverture.png', 'logo/a.svg']), { brand: { kind: 'changed', file: 'tokens.json' } })
     page(index)
-    const marks = [card("Architecture de l'information"), card('Charte graphique')].map((c) => c.querySelector('[data-stale]'))
-    expect(marks[0]?.textContent).toBe(`${t('canvas.stale.mark')}${t('canvas.stale.code')}`)
-    expect(marks[1]?.textContent).toBe(`${t('canvas.stale.mark')}${t('canvas.stale.changed', { file: 'tokens.json' })}`)
-    expect(marks[1]?.textContent).toContain('tokens.json modifié après')
+    const mark = card('Charte graphique').querySelector('[data-stale]')
+    expect(mark?.textContent).toBe(`${t('canvas.stale.mark')}${t('canvas.stale.changed', { file: 'tokens.json' })}`)
+    expect(mark?.textContent).toContain('tokens.json modifié après')
     // Done and true: its state as ever.
     expect(card('Logo').querySelector('[data-stale]')).toBeNull()
     expect(card('Logo').textContent).toContain(t('canvas.index.state.done'))

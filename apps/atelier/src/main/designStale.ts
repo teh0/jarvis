@@ -10,9 +10,6 @@ import type { Deliverable, StaleRule, StaleWhy } from '../shared/designDeliverab
 /** Runs git in a folder, its output; main's reader never takes a lock in passing (designCanvas.ts). */
 export type Git = (cwd: string, args: string[]) => Promise<string>
 
-/** The app's screen code, by extension, whatever the stack: Flutter, SwiftUI, Compose, the web's components. */
-export const SCREEN_CODE = ['dart', 'swift', 'kt', 'tsx', 'jsx', 'vue', 'svelte', 'astro']
-
 /** `.jarvis/design/` from the project's root. */
 const DESIGN = '.jarvis/design'
 
@@ -32,10 +29,6 @@ const touchedAfter = async (git: Git, project: string, since: string, paths: str
 
 /** Why the rule finds the deliverable stale since its last commit `since`; null when it doesn't. */
 async function check(git: Git, project: string, since: string, rule: StaleRule): Promise<StaleWhy | null> {
-  if (rule.kind === 'code') {
-    const code = [...SCREEN_CODE.map((x) => `:(glob)**/*.${x}`), `:(exclude)${DESIGN}`]
-    return (await touchedAfter(git, project, since, code)) ? { kind: 'code' } : null
-  }
   if (!(await touchedAfter(git, project, since, [`${DESIGN}/${rule.file}`]))) return null
   if (rule.keys.length === 0) return { kind: 'changed', file: rule.file }
   // Its keys only: a change elsewhere in the file leaves the deliverable true. Not there then, or unreadable: fresh.

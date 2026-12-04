@@ -5,7 +5,7 @@ import { t } from '../../../../shared/i18n'
 import { Pill } from '@/components/ui/pill'
 
 /** Why it is stale, in a few words. */
-export const staleReason = (why: StaleWhy): string => (why.kind === 'code' ? t('canvas.stale.code') : t('canvas.stale.changed', { file: why.file }))
+export const staleReason = (why: StaleWhy): string => t('canvas.stale.changed', { file: why.file })
 
 /**
  * « Périmé », a board that no longer tells the truth: the kit's state pill, amber, and why beside it in grey — read in

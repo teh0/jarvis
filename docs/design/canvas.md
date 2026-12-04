@@ -26,12 +26,11 @@ the page: Jarvis holds no list of its own.
   is there — files there say what it is.
 - **Stale**: a `done` deliverable the project has moved past shows « Périmé » and why, on its card and over its canvas
   (`components/canvas/staleMark.tsx`). What moves past it is its `stale` in the registry, read in git at each reading
-  of the index from its last commit (`src/main/designStale.ts`), never a status a session writes: `code`, the app's
-  screen code (`.dart` `.swift` `.kt` `.tsx` `.jsx` `.vue` `.svelte` `.astro`, outside `.jarvis/`) committed after it —
-  the sitemap and the wireframes, decisions made before the code; `{ changed: tokens.json, keys: [palette, font] }`,
-  those keys of that file different now from what they were at its last commit — the brand guide, whose pages write
-  the palette's values out. The others never go stale: the research and the direction are history, the tokens are the
-  source, the design system is drawn from the code. What git can't answer leaves a deliverable fresh.
+  of the index from its last commit (`src/main/designStale.ts`), never a status a session writes: `{ changed:
+  tokens.json, keys: [palette, font] }`, those keys of that file different now from what they were at its last commit
+  — the brand guide, whose pages write the palette's values out. No rule reads the app's code: which files are its
+  screens can't be told reliably across project structures. The others never go stale. What git can't answer leaves a
+  deliverable fresh.
 - Its picture on the index: its first page, image, token sheet or diagram, by path; while it is to do, the small
   picture its `art` names (`components/canvas/deliverableArt.tsx`), a page when the code draws none.
 - A click opens it alone on the canvas: its files only, laid out as below. A deliverable that is one diagram

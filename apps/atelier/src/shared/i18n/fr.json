@@ -229,7 +229,6 @@
     },
     "stale": {
       "mark": "Périmé",
-      "code": "l’app est codée depuis",
       "changed": "{{file}} modifié après"
     },
     "figma": {
