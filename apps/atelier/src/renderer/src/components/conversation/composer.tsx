@@ -36,6 +36,7 @@ export function Composer({
   busy,
   onSend,
   onStop,
+  onBackground,
   asking = false,
   extra,
   tools,
@@ -71,6 +72,8 @@ export function Composer({
   busy: boolean
   onSend: (text: string, images: Pasted[]) => void
   onStop: () => void
+  /** ⌃B while I work: what the turn waits on goes to the background */
+  onBackground?: () => void
   /** a question waits: what you write answers it */
   asking?: boolean
 }): React.JSX.Element {
@@ -351,6 +354,11 @@ export function Composer({
                   go()
                 }
                 if (e.key === 'Escape' && busy) onStop()
+                // Claude Code's Ctrl+B: what the turn waits on goes to the background, I take the hand back.
+                if (e.key === 'b' && e.ctrlKey && !e.metaKey && busy && onBackground) {
+                  e.preventDefault()
+                  onBackground()
+                }
               }}
               placeholder={asking ? t('chatView.placeholderAsk') : (placeholder ?? (channel ? t('conversation.placeholder', { channel: clip(channel, 48) }) : t('chatView.placeholder')))}
               className="block max-h-60 min-h-10 min-w-48 flex-1 basis-48 px-1.5 py-2 text-md text-default placeholder:truncate placeholder:text-muted"

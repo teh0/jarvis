@@ -8,6 +8,18 @@ import { resultsOf } from './results'
 /** The work of a turn: its thoughts and its tool calls, in the order they came. */
 export type WorkItem = Extract<ChatItem, { kind: 'thinking' | 'tools' }>
 
+/**
+ * Whether the turn waits on this call and it can go to the background instead (Claude Code's Ctrl+B): a command or a
+ * subagent running in the foreground — a command unless it asked for the background, a subagent only if it asked not to.
+ */
+export function backgroundable(c: ToolCall): boolean {
+  if (c.status !== 'running') return false
+  const asked = (c.input as { run_in_background?: unknown } | null)?.run_in_background
+  if (c.name === 'Bash') return asked !== true
+  if (c.name === 'Agent' || c.name === 'Task') return asked === false
+  return false
+}
+
 /** The calls of a turn's work, in order. */
 export const callsOf = (items: readonly WorkItem[]): ToolCall[] => items.flatMap((x) => (x.kind === 'tools' ? x.calls : []))
 

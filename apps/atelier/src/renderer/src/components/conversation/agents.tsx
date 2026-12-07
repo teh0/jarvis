@@ -14,6 +14,8 @@ import { AuthorAvatar, authorColor, roleName, roleOf, type Author } from '@/comp
 import { verbOf, doingOf } from '@/components/conversation/tools'
 import type { Ctx } from '@/components/conversation/blocks'
 import { agentState, agentWorking } from '@/components/conversation/agentModel'
+import { backgroundable } from '@/components/conversation/turnModel'
+import { ToBackground } from '@/components/conversation/toBackground'
 import { personLine } from '@/components/conversation/teamModel'
 import './agents.css'
 
@@ -145,6 +147,7 @@ export function AgentLine({ item, ctx }: { item: Extract<ChatItem, { kind: 'agen
         {elapsed >= 1000 && <span className="shrink-0 text-xs text-faint tabular-nums">{formatDuration(elapsed)}</span>}
         <ChevronRight aria-hidden className="size-3.5 shrink-0 text-faint transition-colors duration-120 group-hover/agent:text-default" />
       </Pressable>
+      {running && backgroundable(c) && <ToBackground chatKey={ctx.chatKey} toolUseId={c.id} />}
       {running && item.taskId && (
         <Button variant="quiet" size="inline" type="button" onClick={() => void window.atelier.chat.stopTask(ctx.chatKey, item.taskId ?? '')} className="ml-1 rounded-control px-2 py-1 text-xs font-normal">
           {t('conversation.agent.stop')}

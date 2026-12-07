@@ -1353,6 +1353,7 @@ app.whenReady().then(() => {
   ipcMain.handle('chat:setModel', (_e, key: string, model: string, effort: Effort | '') => chat.setModel(key, model, effort))
   ipcMain.handle('chat:stopTask', (_e, key: string, taskId: string) => chat.stopTask(key, taskId))
   ipcMain.handle('chat:halt', (_e, key: string) => chat.halt(key))
+  ipcMain.handle('chat:background', (_e, key: string, toolUseId?: string) => chat.toBackground(key, toolUseId))
   /** The Claude session behind a chat, for what it consumed (empty before its first message). */
   ipcMain.handle('chat:session', (_e, key: string, closed = '') => chat.sessionOf(key) || String(closed))
   /** What a subagent of this chat did, from its own transcript: shown in its card as it goes. */

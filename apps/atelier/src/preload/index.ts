@@ -144,6 +144,8 @@ const atelier = {
     stopTask: (key: string, taskId: string): Promise<void> => ipcRenderer.invoke('chat:stopTask', key, taskId),
     /** Stop everything: the session and all it runs stop; the next message resumes it. */
     halt: (key: string): Promise<void> => ipcRenderer.invoke('chat:halt', key),
+    /** Put in the background what the turn waits on (Ctrl+B): the command or subagent a call started, else all of them. */
+    background: (key: string, toolUseId?: string): Promise<boolean> => ipcRenderer.invoke('chat:background', key, toolUseId),
     /** The Claude session behind a chat: what it consumed is read from it. */
     session: (key: string, closed = ''): Promise<string> => ipcRenderer.invoke('chat:session', key, closed),
     /** What a subagent did, from its own transcript. */

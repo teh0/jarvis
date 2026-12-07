@@ -7,10 +7,11 @@ import { Search } from '@/components/ui/icons'
 import type { Block, Ctx } from '@/components/conversation/blocks'
 import { ROW, ROW_HOVER, Chevron, Thinking } from '@/components/conversation/rows'
 import { ToolRow } from '@/components/conversation/burst'
-import { actionsOf, callsOf, exploreSummary, turnSummary } from '@/components/conversation/turnModel'
+import { actionsOf, backgroundable, callsOf, exploreSummary, turnSummary } from '@/components/conversation/turnModel'
 import { targetOf } from '@/components/conversation/tools'
 import { TypingDots } from '@/components/conversation/agents'
 import { useSince } from '@/components/conversation/live'
+import { ToBackground } from '@/components/conversation/toBackground'
 import '@/components/ui/shimmer.css'
 import './turnWork.css'
 
@@ -35,21 +36,26 @@ export function TurnWork({ block, ctx }: { block: Work; ctx: Ctx }): React.JSX.E
   const parts = block.live && elapsed ? [summary[0], { text: elapsed }, ...summary.slice(1)] : summary
   // Going on now: the call running, else the last one, until the next takes its line.
   const now = block.live ? (calls.findLast((c) => c.status === 'running') ?? calls.at(-1)) : undefined
+  // The commands the turn waits on, that can go to the background instead (⌃B); a subagent has it on its own line.
+  const waits = block.live ? calls.filter((c) => c.name === 'Bash' && backgroundable(c)) : []
   return (
     <Collapsible open={open} onOpenChange={setOpen} className="flex min-w-0 flex-col">
-      <CollapsibleTrigger data-turn-work className="group/row -ml-1.5 flex h-7 w-fit max-w-full min-w-0 items-center gap-1.5 rounded-control px-1.5 text-left text-sm text-muted transition-colors duration-120 hover:bg-hover hover:text-default">
-        {/* While I work, Discord's « is typing » and my turn's time: the live line, nothing else says it (live.tsx). */}
-        {block.live && <TypingDots className="mr-0.5 scale-80 text-faint" />}
-        <span className="min-w-0 truncate">
-          {parts.map((p, k) => (
-            <span key={k} className={cn(p.danger && 'text-danger-text')}>
-              {k > 0 && ' · '}
-              {p.text}
-            </span>
-          ))}
-        </span>
-        <Chevron className="group-data-[state=open]/row:rotate-90" />
-      </CollapsibleTrigger>
+      <div className="flex min-w-0 items-center">
+        <CollapsibleTrigger data-turn-work className="group/row -ml-1.5 flex h-7 w-fit max-w-full min-w-0 items-center gap-1.5 rounded-control px-1.5 text-left text-sm text-muted transition-colors duration-120 hover:bg-hover hover:text-default">
+          {/* While I work, Discord's « is typing » and my turn's time: the live line, nothing else says it (live.tsx). */}
+          {block.live && <TypingDots className="mr-0.5 scale-80 text-faint" />}
+          <span className="min-w-0 truncate">
+            {parts.map((p, k) => (
+              <span key={k} className={cn(p.danger && 'text-danger-text')}>
+                {k > 0 && ' · '}
+                {p.text}
+              </span>
+            ))}
+          </span>
+          <Chevron className="group-data-[state=open]/row:rotate-90" />
+        </CollapsibleTrigger>
+        {waits.length > 0 && <ToBackground chatKey={ctx.chatKey} toolUseId={waits.length === 1 ? waits[0].id : undefined} />}
+      </div>
       <CollapsibleContent className="turn-detail -mx-1.5 flex max-w-reading flex-col">
         {actions.map((a) => (a.kind === 'call' ? <ToolRow key={a.id} call={a.call} ctx={ctx} /> : <Explored key={a.id} calls={a.calls} ctx={ctx} />))}
       </CollapsibleContent>
