@@ -7,7 +7,7 @@ import { trustFolder } from './trust.js'
 import { dropFromGallery, galleryImage, galleryOf, keepInGallery, missionFolders } from './gallery.js'
 import * as todos from './todos.js'
 import type { TodoItem } from '../shared/todos.mjs'
-import { pictureAt } from './picture.js'
+import { pictureAt, pictureName } from './picture.js'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { survey, trackedByGit } from './inventory.js'
 import type { McpContext, McpServer } from '../shared/mcp.js'
@@ -29,7 +29,7 @@ import { browserServer, startJarvisBrowser } from './jarvisBrowser.js'
 import { designResponse, fileStamp, readCanvas, readDesignIndex, readDiagram, sheetFile, writeDiagram } from './designCanvas.js'
 import { SHEET_VERSION } from './tokenSheet.js'
 import { snapshot, snapshotResponse } from './designSnapshot.js'
-import { initDesignExport } from './designExport.js'
+import { initDesignExport, saveTo } from './designExport.js'
 import { frameUrl, type CanvasFrame } from '../shared/canvas.js'
 import { jarvisRole, jarvisKickoff, revisionKickoff, setupResumeKickoff, restartKickoff, reposRole, JARVIS_TOOLS, type JarvisJob } from './jarvis.js'
 import { FOUNDATION_VERSION } from '../shared/foundationVersion.js'
@@ -1424,6 +1424,22 @@ app.whenReady().then(() => {
     }
   })
   ipcMain.handle('gallery:drop', (_e, id: string) => dropFromGallery(id))
+  /**
+   * The person downloads a picture the conversation shows: its bytes read as for keeping it (main/picture.ts), from any
+   * declared project rather than one mission's, then saved where the Mac's save dialog says, in Downloads first.
+   */
+  ipcMain.handle('picture:save', async (e, src: string, title: string) => {
+    try {
+      const folders = [...declaredProjects().map((p) => p.path), worktreesRoot(), app.getPath('userData'), tmpdir(), '/tmp']
+      const bytes = await pictureAt(String(src), { folders, internal: (s) => net.fetch(s) })
+      const to = await saveTo(e.sender, pictureName(String(src), String(title ?? ''), bytes))
+      if (!to) return { canceled: true }
+      writeFileSync(to, bytes)
+      return { saved: to }
+    } catch (err) {
+      return { error: String((err as Error)?.message ?? err) }
+    }
+  })
   /**
    * A project's « À faire » (main/todos.ts): read, a line added, changed or removed by the person on its page; every window
    * told which project's list moved (`todos:changed`), as when a session notes one (todo_add, below).

@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import { MAX_GALLERY_BYTES } from '../shared/gallery.mjs'
-import { isPrivateAddress, pictureAt, type PictureReach } from './picture.js'
+import { isPrivateAddress, pictureAt, pictureName, type PictureReach } from './picture.js'
 
 /** What a click on « Garder dans la galerie » may read of a picture: bounded in place and in size, before reading. */
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3])
@@ -77,5 +77,20 @@ describe('a picture kept from the conversation', () => {
   it('gives up on a web picture that takes too long', async () => {
     const slow = vi.fn((_u: unknown, init?: RequestInit) => new Promise<Response>((_, fail) => init?.signal?.addEventListener('abort', () => fail(init.signal?.reason))))
     await expect(pictureAt('http://93.184.216.34/a.png', reach({ fetch: slow as unknown as typeof fetch, timeoutMs: 20 }))).rejects.toThrow()
+  })
+})
+
+describe('the name a downloaded picture is proposed under', () => {
+  const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0, 0, 0, 0])
+  const jpg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0])
+  it('keeps its own file name when its address has one', () => {
+    expect(pictureName('/tmp/captures/accueil.png', 'Accueil', png)).toBe('accueil.png')
+    expect(pictureName('atelier://picture/?path=%2Ftmp%2Fmoodboard%20v2.jpg', 'x', jpg)).toBe('moodboard v2.jpg')
+    expect(pictureName('https://example.com/a/b/hero.webp?w=800', 'x', png)).toBe('hero.webp')
+  })
+  it('names a picture without a file by what it shows, its kind read from its bytes', () => {
+    expect(pictureName('data:image/jpeg;base64,AAAA', 'Écran / paywall', jpg)).toBe('Écran paywall.jpg')
+    expect(pictureName('atelier://demo/4', 'Démo', png)).toBe('Démo.png')
+    expect(pictureName('data:,', '', png)).toBe('image.png')
   })
 })

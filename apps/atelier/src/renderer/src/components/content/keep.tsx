@@ -3,11 +3,12 @@ import { createContext, useContext, useMemo } from 'react'
 import { cn } from 'cn'
 import { t } from '../../../../shared/i18n'
 import { anchorOf, type GalleryKind } from '../../../../shared/gallery.mjs'
-import { Bookmark, BookmarkFilled } from '@/components/ui/icons'
+import { Bookmark, BookmarkFilled, Download } from '@/components/ui/icons'
 import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'
 import { Tooltip } from '@/components/ui/tooltip'
 import { HeadButton } from '@/components/content/figure'
+import { tell } from '@/components/canvas/exportActions'
 
 /** A media of the conversation as it would be kept: a diagram or a chart by its source, a picture by where it was shown. */
 export type KeptMedia = { kind: GalleryKind; title: string; source?: string; src?: string }
@@ -68,8 +69,28 @@ export function KeepButton({ media, anchor, head = false, className }: { media: 
 }
 
 /**
- * A picture in the thread: a click opens it in large (`onOpen`, the caller's viewer), « Garder dans la galerie » on its
- * corner under the pointer; known by its address, for the gallery to find it again (`data-media`).
+ * « Télécharger », on a picture's corner under the pointer: its bytes read where it was shown and saved where the Mac's
+ * save dialog says (main/index.ts, `picture:save`); saved, a toast whose click shows it in the Finder.
+ */
+export function DownloadButton({ src, title }: { src: string; title: string }): React.JSX.Element {
+  const label = t('chatView.download')
+  const save = async (): Promise<void> => {
+    const r = await window.atelier.savePicture(src, title).catch((e: unknown) => ({ error: String(e) }))
+    if ('saved' in r) tell(t('chatView.downloaded'), r.saved.split('/').pop() ?? r.saved, 'success', () => window.atelier.revealInFinder(r.saved))
+    else if ('error' in r) tell(t('chatView.downloadFailed'), r.error, 'attention')
+  }
+  return (
+    <Tooltip label={label}>
+      <Button variant="secondary" size="icon-md" type="button" aria-label={label} onClick={() => void save()}>
+        <Download className="size-3.5" />
+      </Button>
+    </Tooltip>
+  )
+}
+
+/**
+ * A picture in the thread: a click opens it in large (`onOpen`, the caller's viewer); on its corner under the pointer,
+ * « Télécharger » and « Garder dans la galerie »; known by its address, for the gallery to find it again (`data-media`).
  */
 export function ThreadImage({ src, alt, title, onOpen, className }: { src: string; alt: string; title: string; onOpen: () => void; className?: string }): React.JSX.Element {
   const media: KeptMedia = { kind: 'image', title, src }
@@ -79,7 +100,10 @@ export function ThreadImage({ src, alt, title, onOpen, className }: { src: strin
       <Pressable onClick={onOpen} title={t('chatView.enlarge')} className="block max-w-full cursor-zoom-in rounded-card">
         <img src={src} alt={alt} className={className} />
       </Pressable>
-      <KeepButton media={media} anchor={anchor} className="absolute top-2 right-2 opacity-0 group-hover/media:opacity-100 focus-visible:opacity-100 aria-pressed:opacity-100" />
+      <span className="absolute top-2 right-2 flex gap-1.5 opacity-0 group-hover/media:opacity-100 focus-within:opacity-100 has-[[aria-pressed=true]]:opacity-100">
+        <DownloadButton src={src} title={title} />
+        <KeepButton media={media} anchor={anchor} />
+      </span>
     </span>
   )
 }
