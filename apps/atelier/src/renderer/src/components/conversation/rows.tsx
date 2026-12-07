@@ -3,6 +3,8 @@ import { memo, useContext, useState } from 'react'
 import { placed } from '../../../../shared/inlineImages'
 import Markdown, { defaultUrlTransform, type Components } from 'react-markdown'
 import { codeComponents } from '@/components/content/code'
+import { InlineCode, MessageFolders } from '@/components/conversation/fileLinks'
+import { foldersOf } from '@/components/conversation/fileLinkModel'
 import { richComponents, richRehype, richRemark } from '@/components/content/rich'
 import remarkGfm from 'remark-gfm'
 import { cn } from 'cn'
@@ -170,9 +172,12 @@ export const MessageProse = memo(function MessageProse({
     // Bare, the feed's whole width as Discord's (Theo, 2026-10-27), with a rhythm (index.css `.chat-prose`): a long
     // answer reads as paragraphs, not as a block (Theo, 2026-10-14, then 2026-10-25: a raw block reads as unfinished).
     <div className={cn('chat-prose min-w-0', className)} data-streaming={streaming ? '' : undefined} data-rise={streaming && rise ? '' : undefined}>
-      <Markdown remarkPlugins={[remarkGfm, ...richRemark, [refsPlugin, { refs }]]} rehypePlugins={fade ? [...richRehype, [fadeWords, fade]] : richRehype} components={{ ...links, ...codeComponents, ...richComponents, ...tableCells }} urlTransform={keepJarvisLinks}>
-        {text}
-      </Markdown>
+      {/* A file a message names is a link to it (fileLinks.tsx); a name alone is looked for in the folders it names too. */}
+      <MessageFolders.Provider value={foldersOf(text)}>
+        <Markdown remarkPlugins={[remarkGfm, ...richRemark, [refsPlugin, { refs }]]} rehypePlugins={fade ? [...richRehype, [fadeWords, fade]] : richRehype} components={{ ...links, ...codeComponents, code: InlineCode, ...richComponents, ...tableCells }} urlTransform={keepJarvisLinks}>
+          {text}
+        </Markdown>
+      </MessageFolders.Provider>
     </div>
   )
 })

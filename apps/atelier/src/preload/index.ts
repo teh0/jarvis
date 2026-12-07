@@ -648,6 +648,8 @@ const atelier = {
 
   editors: (): Promise<Editor[]> => ipcRenderer.invoke('open:editors'),
   revealInFinder: (path: string): void => ipcRenderer.send('open:revealInFinder', path),
+  /** the first of these places that is a file on the Mac (`~` the home folder), '' when none is */
+  locateFile: (candidates: string[]): Promise<string> => ipcRenderer.invoke('file:locate', candidates),
   /** Jarvis's worktrees, each with what holds it, its size and what deleting it would lose (Réglages › Dossiers). */
   worktrees: (): Promise<import('../shared/worktrees').WorktreeFacts[]> => ipcRenderer.invoke('worktrees:list'),
   /** Delete one worktree the list lets one delete; its branch and commits stay in the repository. */

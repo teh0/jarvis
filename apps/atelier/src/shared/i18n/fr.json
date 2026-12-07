@@ -1590,6 +1590,7 @@
       "background": "J’attends un résultat en fond",
       "backgroundMany": "J’attends {{count}} résultats en fond"
     },
+    "openFile": "Ouvrir {{path}}",
     "typing": {
       "jarvis": "Jarvis écrit",
       "one": "{{names}} travaille"
