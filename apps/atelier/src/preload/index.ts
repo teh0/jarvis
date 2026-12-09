@@ -652,6 +652,8 @@ const atelier = {
   revealInFinder: (path: string): void => ipcRenderer.send('open:revealInFinder', path),
   /** download a picture the conversation shows (`src`, as shown): saved where the save dialog says, Downloads first */
   savePicture: (src: string, title: string): Promise<{ saved: string } | { canceled: true } | { error: string }> => ipcRenderer.invoke('picture:save', src, title),
+  /** the first of these places that is a file on the Mac (`~` the home folder), '' when none is */
+  locateFile: (candidates: string[]): Promise<string> => ipcRenderer.invoke('file:locate', candidates),
   /** Jarvis's worktrees, each with what holds it, its size and what deleting it would lose (Réglages › Dossiers). */
   worktrees: (): Promise<import('../shared/worktrees').WorktreeFacts[]> => ipcRenderer.invoke('worktrees:list'),
   /** Delete one worktree the list lets one delete; its branch and commits stay in the repository. */

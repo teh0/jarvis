@@ -95,7 +95,7 @@ export function CanvasLink({ visuals }: { visuals: QuestionVisuals | null | unde
  * or a frame as the canvas draws it, an image, a text file's first lines scrolled in place —, its name under it. A
  * click shows it whole: a picture in the app's viewer (← → between them, Esc), a file in the wide reader.
  */
-export function Shown({ q, visuals }: { q: AskQuestion; visuals: QuestionVisuals | null | undefined }): React.JSX.Element | null {
+export function AskedAbout({ q, visuals }: { q: AskQuestion; visuals: QuestionVisuals | null | undefined }): React.JSX.Element | null {
   const where = useContext(QuestionWhere)
   const slug = visuals?.slug ?? ''
   const list = shownPaths(q).map((path) => visualOf(path, visuals))

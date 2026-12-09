@@ -2585,6 +2585,22 @@ app.whenReady().then(() => {
 
   ipcMain.handle('open:editors', () => editors())
   ipcMain.on('open:revealInFinder', (_e, path: string) => reveal(path))
+  /**
+   * A file a message names (conversation/fileLinks.tsx): the first of the places it may be that is a file on the Mac,
+   * `~` read as the home folder; '' when none is. Only whether it is there, never what it holds.
+   */
+  ipcMain.handle('file:locate', (_e, candidates: unknown) => {
+    for (const c of Array.isArray(candidates) ? candidates.slice(0, 8) : []) {
+      if (typeof c !== 'string' || !c) continue
+      const full = c.startsWith('~/') ? join(homedir(), c.slice(2)) : c
+      try {
+        if (full.startsWith('/') && statSync(full).isFile()) return full
+      } catch {
+        /* not there */
+      }
+    }
+    return ''
+  })
   ipcMain.on('open:with', (_e, path: string, app: string) => openWith(path, app))
   ipcMain.on('open:atLine', (_e, file: string, line: number, app: string) =>
     openAtLine(file, line, app),

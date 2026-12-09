@@ -15,7 +15,7 @@ import { Pill } from '@/components/ui/pill'
 import { Head, Mark } from '@/components/question/frame'
 import { useShown } from '@/lib/shown'
 import { CardLight, useCardLight } from '@/components/ui/scene'
-import { CanvasLink, Shown, useQuestionVisuals, VisualChoices } from '@/components/question/visuals'
+import { AskedAbout, CanvasLink, useQuestionVisuals, VisualChoices } from '@/components/question/visuals'
 import { useHeld } from '@/components/conversation/drafts'
 import './choice.css'
 
@@ -269,7 +269,7 @@ export function QuestionView({
       <Head q={q} size={inWindow ? 'window' : 'card'} />
       <CanvasLink visuals={visuals} />
       {/* What it asks a verdict on, above the choices: never a question about a thing the card doesn't show. */}
-      <Shown q={q} visuals={visuals} />
+      <AskedAbout q={q} visuals={visuals} />
       {list}
       {look.below?.(lit)}
       {/* The field of its answer form, always: 'Something else…', a text, links, files. ↵ sends. */}
