@@ -1,7 +1,7 @@
 // A turn's work folded in one line (Theo, 2026-12-04: « ça devient très verbeux visuellement »): what came out of it, its detail, where it stands.
 import { describe, expect, it } from 'vitest'
 import { chatOf, type ChatRecord, type ToolCall } from '../../../../shared/chat'
-import { actionsOf, turnSummary, exploreSummary, type Part, type WorkItem } from './turnModel'
+import { actionsOf, backgroundable, turnSummary, exploreSummary, type Part, type WorkItem } from './turnModel'
 import { errorLines, explores, outcomeOf, testResult } from './commands'
 import { blocksOf } from './blocks'
 
@@ -147,5 +147,16 @@ describe('a turn in the stream', () => {
     const s = chatOf(records.slice(0, -1))
     s.busy = true
     expect(blocksOf(s, '/p').find((b) => b.kind === 'work')).toMatchObject({ live: true })
+  })
+})
+
+describe('what can go to the background (⌃B)', () => {
+  it('is a command or a foreground subagent the turn waits on, never what already runs there or is over', () => {
+    expect(backgroundable(call('a', 'Bash', { command: 'xcodebuild test' }, 'running'))).toBe(true)
+    expect(backgroundable(call('b', 'Bash', { command: 'pnpm dev', run_in_background: true }, 'running'))).toBe(false)
+    expect(backgroundable(call('c', 'Bash', { command: 'ls' }, 'done'))).toBe(false)
+    expect(backgroundable(call('d', 'Agent', { description: 'x', run_in_background: false }, 'running'))).toBe(true)
+    expect(backgroundable(call('e', 'Agent', { description: 'x' }, 'running'))).toBe(false)
+    expect(backgroundable(call('f', 'Read', { file_path: '/a' }, 'running'))).toBe(false)
   })
 })

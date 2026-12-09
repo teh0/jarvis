@@ -438,6 +438,17 @@ export async function stopTask(key: string, taskId: string): Promise<void> {
   if (c?.q) await c.q.stopTask(taskId).catch(() => undefined)
 }
 
+/**
+ * Put in the background what the turn waits on (Claude Code's Ctrl+B): the command or the subagent `toolUseId` started,
+ * else all of them. Each returns at once « running in the background », the turn goes on, and the task tells its end
+ * later. False when nothing was put there.
+ */
+export async function toBackground(key: string, toolUseId?: string): Promise<boolean> {
+  const c = live.get(key)
+  if (!c?.q) return false
+  return c.q.backgroundTasks(toolUseId || undefined).catch(() => false)
+}
+
 /** Stop the running turn; the conversation stays. */
 /** The model a conversation runs on now, and its effort ('' for the model's own). */
 export function modelOf(key: string): { model: string; effort: Effort | '' } | null {

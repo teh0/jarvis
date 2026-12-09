@@ -368,6 +368,7 @@ export default function ChatThread({
               busy={s.busy}
               onSend={send}
               onStop={() => void window.atelier.chat.stop(chatKey)}
+              onBackground={() => void window.atelier.chat.background(chatKey)}
               asking={ask !== null}
               channel={title}
               quote={quote}
