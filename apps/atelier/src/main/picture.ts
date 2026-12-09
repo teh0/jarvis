@@ -145,3 +145,32 @@ export async function pictureAt(src: string, reach: PictureReach): Promise<Uint8
   if (/^https?:/.test(src)) return webPicture(src, reach)
   throw new Error(`Unreadable picture: ${src}`)
 }
+
+/** A picture's kind by its first bytes, as its file's extension: what a data address or Jarvis's own address doesn't say. */
+function sniffed(b: Uint8Array): string {
+  const starts = (...xs: number[]): boolean => xs.every((x, i) => b[i] === x)
+  if (starts(0x89, 0x50, 0x4e, 0x47)) return 'png'
+  if (starts(0xff, 0xd8, 0xff)) return 'jpg'
+  if (starts(0x47, 0x49, 0x46)) return 'gif'
+  if (starts(0x52, 0x49, 0x46, 0x46) && b[8] === 0x57 && b[9] === 0x45) return 'webp'
+  if (/^\s*(<\?xml[^>]*>\s*)?<svg\b/i.test(Buffer.from(b.subarray(0, 256)).toString('utf8'))) return 'svg'
+  return 'png'
+}
+
+/**
+ * The name a picture is proposed under when the person downloads it: its own file's name when its address has one, else
+ * what it shows (its title) with its kind's extension.
+ */
+export function pictureName(src: string, title: string, bytes: Uint8Array): string {
+  const ext = sniffed(bytes)
+  let own = ''
+  try {
+    const path = src.startsWith('/') ? src : /^(file|https?):/.test(src) ? new URL(src).pathname : src.startsWith('atelier:') ? (new URL(src).searchParams.get('path') ?? '') : ''
+    own = decodeURIComponent(path.split('/').pop() ?? '')
+  } catch {
+    own = ''
+  }
+  if (/\.(png|jpe?g|gif|webp|svg|avif|heic)$/i.test(own)) return own
+  const base = (own.replace(/\.[^.]*$/, '') || title).replace(/[/\\:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'image'
+  return `${base}.${ext}`
+}

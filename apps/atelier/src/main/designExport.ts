@@ -25,7 +25,7 @@ const projectOf = (project: unknown): { path: string; slug: string } | null =>
   typeof project === 'string' ? (declaredProjects().find((p) => p.path === project) ?? null) : null
 
 /** The place to save `name`: asked in the save dialog, in the Downloads folder first. */
-async function saveTo(sender: WebContents, name: string, folder = false): Promise<string | null> {
+export async function saveTo(sender: WebContents, name: string, folder = false): Promise<string | null> {
   const forced = process.env.ATELIER_SAVE_TO
   if (forced) {
     mkdirSync(forced, { recursive: true })

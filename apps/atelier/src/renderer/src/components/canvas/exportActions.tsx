@@ -13,7 +13,7 @@ const DIR = '.jarvis/design'
 export const designPath = (project: string, file: string): string => `${project}/${DIR}/${file}`
 
 /** A toast that says it, kept a few seconds; a click does `onOpen`, else closes it. */
-function tell(title: string, line: string, tone: 'success' | 'attention' | 'neutral', onOpen?: () => void): void {
+export function tell(title: string, line: string, tone: 'success' | 'attention' | 'neutral', onOpen?: () => void): void {
   toast.custom(
     (id) => (
       <DesktopToast
