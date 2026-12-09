@@ -16,7 +16,7 @@ import { runEndOf } from './runEnds.js'
 import { which } from './tools.js'
 import { treeSnapshot, turnChanges, type TreeSnapshot } from './repo.js'
 import { elicitations } from './elicitations.js'
-import { answersOf, fieldsOf, labelOf, siteOf, type ElicitAction, type ElicitValues, type Elicitation } from '../shared/elicitation.js'
+import { answersOf, callOf, fieldsOf, labelOf, siteOf, type ElicitAction, type ElicitValues, type Elicitation } from '../shared/elicitation.js'
 
 /**
  * Jarvis in a chat (decision 024): the same Claude Code as the terminal, driven through the
@@ -200,12 +200,16 @@ export const answerElicitation = (id: number, action: ElicitAction, values: Elic
  * conversation, and the server waits for its answer — without this Claude Code declined it, silently. `open`: its MCP
  * calls not yet answered, the last of that server's being the one that asks. Answered, it folds in the thread there.
  */
-async function elicit(key: string, c: Live, req: ElicitationRequest, signal: AbortSignal, open: Map<string, string>): Promise<ElicitationResult> {
+/** An MCP call not yet answered: its server, its tool, what it was given. */
+type OpenCall = { server: string; tool: string; input: unknown }
+
+async function elicit(key: string, c: Live, req: ElicitationRequest, signal: AbortSignal, open: Map<string, OpenCall>): Promise<ElicitationResult> {
   // Claude Code names a server's tools by its name, other characters made `_`.
   const tooled = req.serverName.replace(/[^a-zA-Z0-9_-]/g, '_')
-  const call = [...open].filter(([, server]) => server === tooled).at(-1)?.[0] ?? ''
+  const [call, made] = [...open].filter(([, o]) => o.server === tooled).at(-1) ?? ['', null]
   const conf = mcpServersNow(key)[req.serverName] as { url?: unknown } | undefined
-  const result = await asked.ask({ key, session: c.spec.session, site: siteOf(String(conf?.url ?? '')) }, req, signal)
+  const shown = made ? callOf(made.tool, made.input) : null
+  const result = await asked.ask({ key, session: c.spec.session, site: siteOf(String(conf?.url ?? '')) }, req, signal, shown && redactDeep(shown, c.spec.mask))
   // Withdrawn, or the conversation stopped: nothing was answered.
   if (signal.aborted || result.action === 'cancel') return result
   const r = redactDeep(
@@ -237,7 +241,7 @@ function start(key: string, c: Live): void {
   // Its MCP tools called, by call: the server a refusal comes from (shared/mcpAlerts.ts); and those not yet answered,
   // the one a server's request comes from.
   const mcpCalls = new Map<string, string>()
-  const openMcp = new Map<string, string>()
+  const openMcp = new Map<string, OpenCall>()
   const thinking = thinkingOf(s.model)
   const q = query({
     prompt: box.stream,
@@ -286,10 +290,10 @@ function start(key: string, c: Live): void {
         if (m.type === 'system' && m.subtype === 'elicitation_complete') asked.completed(m.mcp_server_name, m.elicitation_id)
         const said = m as { type: string; message?: { content?: unknown } }
         if ((said.type === 'assistant' || said.type === 'user') && Array.isArray(said.message?.content))
-          for (const b of said.message.content as { type?: string; id?: string; name?: string; tool_use_id?: string; is_error?: boolean; content?: unknown }[]) {
+          for (const b of said.message.content as { type?: string; id?: string; name?: string; input?: unknown; tool_use_id?: string; is_error?: boolean; content?: unknown }[]) {
             if (b.type === 'tool_use' && b.id && serverOfTool(b.name ?? '')) {
               mcpCalls.set(b.id, serverOfTool(b.name ?? ''))
-              openMcp.set(b.id, serverOfTool(b.name ?? ''))
+              openMcp.set(b.id, { server: serverOfTool(b.name ?? ''), tool: b.name ?? '', input: b.input })
             }
             if (b.type === 'tool_result' && b.tool_use_id) openMcp.delete(b.tool_use_id)
             const server = b.type === 'tool_result' && b.is_error && b.tool_use_id ? mcpCalls.get(b.tool_use_id) : undefined

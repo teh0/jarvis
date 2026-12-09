@@ -69,6 +69,14 @@ describe('ElicitationCard', () => {
     expect(onAnswer).toHaveBeenLastCalledWith('accept', { name: 'appwin', size: '3', public: true, region: 'us' })
   })
 
+  it('a confirmation shows what its statement does, in words, then the statement', () => {
+    const code = "delete from auth.users u where u.is_anonymous returning u.id;"
+    const { container } = render(<ElicitationCard ask={{ ...base, call: { tool: 'execute_sql', code, lang: 'sql' } }} onAnswer={vi.fn()} />)
+    expect(container.textContent).toContain(t('elicitation.effects'))
+    expect(container.textContent).toContain(t('elicitation.deleteWhere', { target: 'auth.users', where: 'u.is_anonymous' }))
+    expect(container.textContent).toContain(code)
+  })
+
   it('a form too complex to draw: said, and only « Refuser »', () => {
     const { getByText, queryByRole, getByRole } = render(<ElicitationCard ask={{ ...form, fields: null }} onAnswer={vi.fn()} />)
     expect(getByText(t('elicitation.tooComplex'))).not.toBeNull()

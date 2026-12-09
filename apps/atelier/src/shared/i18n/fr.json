@@ -453,7 +453,32 @@
     "no": "Non",
     "waits": "La session attend ta réponse",
     "accepted": "Tu as confirmé à {{server}}",
-    "declined": "Tu as refusé à {{server}}"
+    "declined": "Tu as refusé à {{server}}",
+    "effects": "Ce que ça va faire",
+    "statement": "La requête",
+    "noEffect": "Rien de supprimé ni de modifié d’après la requête : le serveur demande par précaution.",
+    "dropTable": "Supprime la table {{target}}, et toutes ses lignes",
+    "truncate": "Vide la table {{target}} : toutes ses lignes",
+    "dropOther": "Supprime {{what}} {{target}}",
+    "dropColumn": "Supprime la colonne {{column}} de {{target}}, et ses valeurs",
+    "deleteAll": "Supprime toutes les lignes de {{target}}",
+    "deleteWhere": "Supprime des lignes de {{target}}, celles où {{where}}",
+    "updateAll": "Modifie toutes les lignes de {{target}}",
+    "updateWhere": "Modifie des lignes de {{target}}, celles où {{where}}",
+    "objects": {
+      "view": "la vue",
+      "materialized view": "la vue matérialisée",
+      "function": "la fonction",
+      "schema": "le schéma, et tout ce qu’il contient,",
+      "index": "l’index",
+      "policy": "la règle d’accès",
+      "trigger": "le déclencheur",
+      "type": "le type",
+      "sequence": "la séquence",
+      "extension": "l’extension",
+      "role": "le rôle",
+      "database": "la base"
+    }
   },
   "secretRequest": {
     "paste": "Colle la valeur",
