@@ -1,17 +1,21 @@
 // A question about something visual: each choice shows its pictures first (Theo, 2026-11-18: « aucun lien entre la conv
-// et les ressources pour lesquelles on demande mon avis »), and the question links to where they live on the canvas.
+// et les ressources pour lesquelles on demande mon avis »), what it asks a verdict on shows above them (Theo,
+// 2026-12-04: « un truc qu'il ne me montre même pas »), and the question links to where they live on the canvas.
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { cn } from 'cn'
 import { t } from '../../../../shared/i18n'
 import type { CanvasFrame } from '../../../../shared/canvas'
-import { isMark, isPhone, visualPaths, type QuestionVisual, type QuestionVisuals } from '../../../../shared/questionVisuals'
+import { isMark, isPhone, shownPaths, visualPaths, type QuestionVisual, type QuestionVisuals } from '../../../../shared/questionVisuals'
 import { Inline, splitCost, type AskQuestion } from '@/components/question/ask'
 import { FrameBody } from '@/components/canvas/canvasFrame'
 import { useSnapshots } from '@/components/canvas/useSnapshots'
 import { MediaViewer, type Media } from '@/components/ui/media-viewer'
+import { FileReaderSheet } from '@/components/project/fileReaderSheet'
+import { langOfFile, useTokens } from '@/components/content/code'
+import type { FileContent } from '../../../../shared/types'
 import { Pressable } from '@/components/ui/pressable'
 import { ChevronRight, ImageIcon, Maximize2 } from '@/components/ui/icons'
-import { useGitWatch } from '@/lib/gitWatch'
+import { onGitChange, useGitWatch } from '@/lib/gitWatch'
 import { focusDesign } from '@/lib/designFocus'
 import { navigation } from '@/lib/navigation'
 
@@ -21,16 +25,18 @@ type Option = AskQuestion['options'][number]
 export const QuestionWhere = createContext<{ project: string; cwd: string } | null>(null)
 
 /**
- * The question's pictures, read in its project (main/questionVisuals.ts) and again as the project's files move; null
- * when it has none or nowhere to read them, undefined while they come.
+ * The question's pictures, read in its project (main/questionVisuals.ts) and again as the project's files move — and
+ * where it lives on the canvas, when it names it; null when it has neither or nowhere to read them, undefined while
+ * they come.
  */
 export function useQuestionVisuals(q: AskQuestion): QuestionVisuals | null | undefined {
   const where = useContext(QuestionWhere)
   const paths = useMemo(() => visualPaths(q), [q])
-  const key = paths.join('\n')
+  const key = `${paths.join('\n')}\n${JSON.stringify(q.canvas ?? null)}`
+  const asks = paths.length > 0 || !!q.canvas
   const [got, setGot] = useState<{ key: string; v: QuestionVisuals | null } | null>(null)
   const read = (): void => {
-    if (!where?.project || paths.length === 0) return
+    if (!where?.project || !asks) return
     void window.atelier
       .questionVisuals(where.project, where.cwd, paths, q.canvas)
       .catch(() => null)
@@ -38,13 +44,23 @@ export function useQuestionVisuals(q: AskQuestion): QuestionVisuals | null | und
   }
   useEffect(read, [where?.project, where?.cwd, key]) // eslint-disable-line react-hooks/exhaustive-deps
   useGitWatch(where?.project ?? '', read)
-  if (!where?.project || paths.length === 0) return null
+  if (!where?.project || !asks) return null
   return got?.key === key ? got.v : undefined
 }
 
-/** The pictures of one choice, as given: those read, the rest said missing. */
+/** The pages among pictures, drawn by a snapshot (useSnapshots). */
+const pageFrames = (list: QuestionVisual[]): CanvasFrame[] => list.flatMap((p) => (p.frame && (p.frame.kind === 'html' || p.frame.kind === 'tokens') ? [p.frame] : []))
+
+/** A file as given: read, else said missing — once read (undefined while it comes). */
+const visualOf = (path: string, v: QuestionVisuals | null | undefined): QuestionVisual =>
+  v?.visuals[path.trim()] ?? { path, frame: null, url: '', problem: v === undefined ? undefined : 'missing' }
+
+/** The pictures of one choice, as given: those read, the rest said missing; a text file is no choice's picture. */
 const picturesOf = (o: Option, v: QuestionVisuals | null | undefined): QuestionVisual[] =>
-  (o.visuals ?? []).map((p) => v?.visuals[p.trim()] ?? { path: p, frame: null, url: '', problem: v === undefined ? undefined : 'missing' })
+  (o.visuals ?? []).map((path) => {
+    const p = visualOf(path, v)
+    return p.file ? { ...p, problem: 'kind' } : p
+  })
 
 /**
  * « Voir sur le canevas › Logo › Le logo »: the project's Design page opens beside the conversation on that section, the
@@ -75,6 +91,85 @@ export function CanvasLink({ visuals }: { visuals: QuestionVisuals | null | unde
 }
 
 /**
+ * What the question asks about, above its choices (`shows`): each thing large enough to judge, side by side — a page
+ * or a frame as the canvas draws it, an image, a text file's first lines scrolled in place —, its name under it. A
+ * click shows it whole: a picture in the app's viewer (← → between them, Esc), a file in the wide reader.
+ */
+export function Shown({ q, visuals }: { q: AskQuestion; visuals: QuestionVisuals | null | undefined }): React.JSX.Element | null {
+  const where = useContext(QuestionWhere)
+  const slug = visuals?.slug ?? ''
+  const list = shownPaths(q).map((path) => visualOf(path, visuals))
+  const frames = useMemo(() => pageFrames(list), [visuals]) // eslint-disable-line react-hooks/exhaustive-deps
+  const shots = useSnapshots(slug, frames)
+  const pictures = list.filter((p) => p.frame)
+  const [at, setAt] = useState<number | null>(null)
+  const [file, setFile] = useState<string | null>(null)
+  if (list.length === 0) return null
+  const nameOf = (p: QuestionVisual): string => p.path.split('/').pop() ?? p.path
+  const open = (p: QuestionVisual): void => (p.frame ? setAt(pictures.indexOf(p)) : p.file ? setFile(p.path) : undefined)
+  return (
+    <div role="group" aria-label={t('questionCard.visual.shown')} className={cn('grid min-w-0 gap-3', list.length === 1 ? 'grid-cols-1' : list.length === 2 ? 'grid-cols-2' : 'grid-cols-3')}>
+      {list.map((p) => (
+        <figure key={p.path} className="group/picture relative flex min-w-0 flex-col overflow-hidden border border-subtle bg-base-lowest">
+          {p.frame ? (
+            <div className={cn('flex min-w-0 items-center justify-center p-2', list.length === 1 ? 'h-80' : 'h-60')}>
+              <div className="flex size-full items-center justify-center">
+                <Scaled frame={p.frame} slug={slug} url={p.url} snapshot={shots[p.frame.id]} fit />
+              </div>
+            </div>
+          ) : p.file && where?.project ? (
+            <TextPeek cwd={where.project} path={p.path} tall={list.length === 1} />
+          ) : (
+            <div className="h-40 p-2">
+              <Missing p={p} phone={false} />
+            </div>
+          )}
+          <figcaption className="truncate border-t border-subtle px-3 py-1.5 font-mono text-xs text-muted" title={p.path}>
+            {nameOf(p)}
+          </figcaption>
+          {(p.frame || p.file) && (
+            <Pressable onClick={() => open(p)} aria-label={t('questionCard.visual.enlarge', { name: nameOf(p) })} title={t('questionCard.visual.enlarge', { name: nameOf(p) })} className="absolute inset-0 z-10 cursor-zoom-in">
+              <Maximize2 aria-hidden className="absolute top-2 right-2 size-4 text-muted opacity-0 transition-opacity duration-120 group-hover/picture:opacity-100" />
+            </Pressable>
+          )}
+        </figure>
+      ))}
+      <MediaViewer items={pictures.map((p) => mediaOf(p, nameOf(p)))} index={at} onIndex={setAt} />
+      {where?.project && <FileReaderSheet cwd={where.project} file={file ? { path: file, against: 'worktree', view: 'content' } : null} onClose={() => setFile(null)} />}
+    </div>
+  )
+}
+
+/** How many lines of a file the card shows; the reader opened on a click has them all. */
+const PEEK_LINES = 80
+
+/** A text file's first lines, coloured and numbered, scrolled in place; read again as the project's files move. */
+function TextPeek({ cwd, path, tall }: { cwd: string; path: string; tall: boolean }): React.JSX.Element {
+  const [content, setContent] = useState<FileContent | null>(null)
+  useEffect(() => {
+    const read = (): void => void window.atelier.repoFileContent(cwd, path).then(setContent).catch(() => setContent({ kind: 'missing' }))
+    read()
+    return onGitChange(cwd, read)
+  }, [cwd, path])
+  const lines = content?.kind === 'text' ? content.text.split('\n').slice(0, PEEK_LINES) : []
+  const tokens = useTokens(lines.join('\n'), langOfFile(path))
+  return (
+    <div className={cn('overflow-auto py-1.5 font-mono text-xs leading-5', tall ? 'h-80' : 'h-60')}>
+      {content?.kind === 'text' ? (
+        lines.map((text, i) => (
+          <div key={i} className="flex">
+            <span className="w-9 shrink-0 pr-3 text-right text-muted/45 select-none">{i + 1}</span>
+            <span className="pr-3 whitespace-pre">{tokens?.[i] ? tokens[i].map((x, k) => <span key={k} className="tok" style={x.style}>{x.content}</span>) : text || ' '}</span>
+          </div>
+        ))
+      ) : (
+        <p className="px-3 text-muted">{!content ? t('setupView.reading') : content.kind === 'image' ? t('fileReader.binary') : t(`fileReader.${content.kind}`)}</p>
+      )}
+    </div>
+  )
+}
+
+/**
  * The choices as cards side by side, each its pictures first — big enough to judge: a mark large and at the sizes it
  * will live at, screens as phones side by side —, its name and one line under them; its why and cost behind « Lire le
  * détail » under the row. A click on a picture shows it whole (the app's viewer, ← → between them, Esc); a click on
@@ -91,12 +186,12 @@ export function VisualChoices({
 }): React.JSX.Element {
   const slug = visuals?.slug ?? ''
   const pictures = q.options.map((o) => picturesOf(o, visuals))
-  const frames = useMemo(() => pictures.flat().flatMap((p) => (p.frame && p.frame.kind === 'html' ? [p.frame] : [])), [visuals]) // eslint-disable-line react-hooks/exhaustive-deps
+  const frames = useMemo(() => pageFrames(pictures.flat()), [visuals]) // eslint-disable-line react-hooks/exhaustive-deps
   const shots = useSnapshots(slug, frames)
   // Every picture of every choice, in order, for the viewer: ← → go from one to the next.
   const shown = pictures.flatMap((list, k) => list.flatMap((p) => (p.frame ? [{ k, p }] : [])))
   const [at, setAt] = useState<number | null>(null)
-  const media: Media[] = shown.map(({ k, p }) => mediaOf(q.options[k], p))
+  const media: Media[] = shown.map(({ k, p }) => mediaOf(p, q.options[k].label, q.options[k].why?.trim() || splitCost(q.options[k].description ?? '').why || undefined))
   const count = q.options.length
   return (
     <div className="flex min-w-0 flex-col gap-3">
@@ -122,10 +217,8 @@ export function VisualChoices({
 }
 
 /** A picture large, in the app's viewer: a page live at its own size, a mark on its paper, an image as it is. */
-function mediaOf(o: Option, p: QuestionVisual): Media {
+function mediaOf(p: QuestionVisual, title: string, caption?: string): Media {
   const f = p.frame!
-  const title = o.label
-  const caption = o.why?.trim() || splitCost(o.description ?? '').why || undefined
   if (f.kind === 'html')
     return { kind: 'drawing', alt: title, title, caption, node: <iframe src={p.url} title={title} className="block" style={{ width: f.width, height: f.height }} sandbox="allow-scripts allow-same-origin" /> }
   if (isMark(p.path))
@@ -174,21 +267,28 @@ function Pictures({ list, slug, shots, name, onOpen }: { list: QuestionVisual[];
   )
 }
 
-/** A frame drawn as the canvas draws it, at its own size, scaled to the height it is given. */
-function Scaled({ frame: f, slug, url, snapshot }: { frame: CanvasFrame; slug: string; url: string; snapshot: string | null | undefined }): React.JSX.Element {
+/**
+ * A frame drawn as the canvas draws it, at its own size, scaled to the height it is given — or, `fit`, to fit whole in
+ * the box that holds it.
+ */
+function Scaled({ frame: f, slug, url, snapshot, fit = false }: { frame: CanvasFrame; slug: string; url: string; snapshot: string | null | undefined; fit?: boolean }): React.JSX.Element {
   const box = useRef<HTMLDivElement>(null)
   const [scale, setScale] = useState(0)
   useLayoutEffect(() => {
-    const el = box.current
+    const el = fit ? box.current?.parentElement : box.current
     if (!el) return
-    const measure = (): void => setScale(el.clientHeight / f.height)
+    const measure = (): void => setScale(fit ? Math.min(el.clientHeight / f.height, el.clientWidth / f.width) : el.clientHeight / f.height)
     measure()
     const seen = new ResizeObserver(measure)
     seen.observe(el)
     return () => seen.disconnect()
-  }, [f.height])
+  }, [f.height, f.width, fit])
   return (
-    <div ref={box} className={cn('relative h-full overflow-hidden bg-surface-high', isPhone(f) && 'rounded-control')} style={{ aspectRatio: `${f.width} / ${f.height}` }}>
+    <div
+      ref={box}
+      className={cn('relative overflow-hidden bg-surface-high', !fit && 'h-full', isPhone(f) && 'rounded-control')}
+      style={fit ? { width: f.width * scale, height: f.height * scale } : { aspectRatio: `${f.width} / ${f.height}` }}
+    >
       <div className="absolute top-0 left-0 origin-top-left" style={{ width: f.width, height: f.height, transform: `scale(${scale})`, visibility: scale ? undefined : 'hidden' }}>
         <FrameBody frame={f} slug={slug} url={url} snapshot={snapshot} live={false} />
       </div>
