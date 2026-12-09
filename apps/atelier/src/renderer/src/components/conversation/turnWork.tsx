@@ -7,11 +7,10 @@ import { Search } from '@/components/ui/icons'
 import type { Block, Ctx } from '@/components/conversation/blocks'
 import { ROW, ROW_HOVER, Chevron, Thinking } from '@/components/conversation/rows'
 import { ToolRow } from '@/components/conversation/burst'
-import { actionsOf, backgroundable, callsOf, exploreSummary, turnSummary } from '@/components/conversation/turnModel'
+import { actionsOf, callsOf, exploreSummary, turnSummary } from '@/components/conversation/turnModel'
 import { targetOf } from '@/components/conversation/tools'
 import { TypingDots } from '@/components/conversation/agents'
 import { useSince } from '@/components/conversation/live'
-import { ToBackground } from '@/components/conversation/toBackground'
 import '@/components/ui/shimmer.css'
 import './turnWork.css'
 
@@ -36,8 +35,6 @@ export function TurnWork({ block, ctx }: { block: Work; ctx: Ctx }): React.JSX.E
   const parts = block.live && elapsed ? [summary[0], { text: elapsed }, ...summary.slice(1)] : summary
   // Going on now: the call running, else the last one, until the next takes its line.
   const now = block.live ? (calls.findLast((c) => c.status === 'running') ?? calls.at(-1)) : undefined
-  // The commands the turn waits on, that can go to the background instead (⌃B); a subagent has it on its own line.
-  const waits = block.live ? calls.filter((c) => c.name === 'Bash' && backgroundable(c)) : []
   return (
     <Collapsible open={open} onOpenChange={setOpen} className="flex min-w-0 flex-col">
       <div className="flex min-w-0 items-center">
@@ -54,14 +51,13 @@ export function TurnWork({ block, ctx }: { block: Work; ctx: Ctx }): React.JSX.E
           </span>
           <Chevron className="group-data-[state=open]/row:rotate-90" />
         </CollapsibleTrigger>
-        {waits.length > 0 && <ToBackground chatKey={ctx.chatKey} toolUseId={waits.length === 1 ? waits[0].id : undefined} />}
       </div>
       <CollapsibleContent className="turn-detail -mx-1.5 flex max-w-reading flex-col">
-        {actions.map((a) => (a.kind === 'call' ? <ToolRow key={a.id} call={a.call} ctx={ctx} /> : <Explored key={a.id} calls={a.calls} ctx={ctx} />))}
+        {actions.map((a) => (a.kind === 'call' ? <ToolRow key={a.id} call={a.call} ctx={ctx} toBackground /> : <Explored key={a.id} calls={a.calls} ctx={ctx} />))}
       </CollapsibleContent>
       {now && !open && (
         <div className="turn-detail -mx-1.5 flex max-w-reading flex-col">
-          <ToolRow key="now" call={now} ctx={ctx} />
+          <ToolRow key="now" call={now} ctx={ctx} toBackground />
         </div>
       )}
     </Collapsible>

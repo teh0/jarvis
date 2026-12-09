@@ -12,6 +12,8 @@ import { errorLines, outcomeOf } from '@/components/conversation/commands'
 import { verbOf, shownTarget, burstSentence, editStat, editLines, commandDoing, readableCommand } from '@/components/conversation/tools'
 import type { Ctx } from '@/components/conversation/blocks'
 import { ROW, ROW_HOVER, Chevron } from '@/components/conversation/rows'
+import { backgroundable } from '@/components/conversation/turnModel'
+import { ToBackground } from '@/components/conversation/toBackground'
 import './burst.css'
 import '@/components/ui/shimmer.css'
 
@@ -89,9 +91,6 @@ function useElapsed(id: string, running: boolean): number {
   return now - (seenRunning.get(id) ?? now)
 }
 
-/** A command's terminal opens by itself only past this: a quick one never flashes open and shut. */
-const LONG_RUN = 3000
-
 /** A call's kind, by its icon: a terminal, a page read, a pencil, a lens, the globe, a plug for another server's tool. */
 export function callIcon(name: string): LucideIcon {
   if (name === 'Skill') return Book
@@ -114,7 +113,7 @@ export function callWords(call: ToolCall, cwd: string): { title: string; detail:
  * once it has run three seconds (opening a few ms before folding again stutters), and folds once it's done, unless you
  * opened it.
  */
-export function ToolRow({ call, ctx }: { call: ToolCall; ctx: Ctx }): React.JSX.Element {
+export function ToolRow({ call, ctx, toBackground = false }: { call: ToolCall; ctx: Ctx; toBackground?: boolean }): React.JSX.Element {
   const running = call.status === 'running'
   const failed = call.status === 'error'
   const bash = call.name === 'Bash'
@@ -127,31 +126,39 @@ export function ToolRow({ call, ctx }: { call: ToolCall; ctx: Ctx }): React.JSX.
   }
   const stat = editStat(call)
   const elapsed = useElapsed(call.id, running)
-  const open = chosen ?? (bash && running && elapsed >= LONG_RUN)
+  // Never opened by itself: what a command prints comes at its end, an open well would only hold its `$` line and « … ».
+  const open = chosen ?? false
   const Icon = callIcon(call.name)
-  const { title, detail } = callWords(call, ctx.cwd)
+  const words = callWords(call, ctx.cwd)
+  const title = words.title
+  // A command said in words is read by them: its raw line is in its terminal, a click away (Theo, 2026-12-09: « brouillon »).
+  const detail = bash && typeof call.input.description === 'string' && call.input.description.trim() ? '' : words.detail
   const outcome = outcomeOf(call)
   const errors = failed ? errorLines(call) : []
   return (
     <Collapsible open={open} onOpenChange={setChosen} data-live={running ? call.id : undefined} className="flex min-w-0 flex-col">
-      <CollapsibleTrigger className={cn(ROW, ROW_HOVER, 'group/row')}>
-        <Icon className={cn('size-3.5 shrink-0', running ? 'text-default' : failed ? 'text-danger-text' : 'text-faint')} aria-hidden />
-        <span className={cn('max-w-[60%] shrink-0 truncate font-sans text-sm', running ? 'shimmer-text' : failed ? 'text-default' : 'text-muted')}>{title}</span>
-        {detail && detail !== title && (
-          <span className={cn('min-w-0 truncate transition-colors duration-200', running ? 'text-muted' : 'text-faint')} title={detail}>
-            {detail}
-          </span>
-        )}
-        {stat && (
-          <span className="shrink-0 tabular-nums">
-            <span className="text-success-text">+{stat.plus}</span> <span className="text-danger-text">−{stat.minus}</span>
-          </span>
-        )}
-        <span className="flex-1" />
-        {outcome && <span className={cn('shrink-0 pl-2 font-sans text-xs tabular-nums', outcome.danger ? 'text-danger-text' : 'text-muted')}>{outcome.text}</span>}
-        {running && elapsed >= 1000 && <span className="shrink-0 text-faint tabular-nums">{formatDuration(elapsed)}</span>}
-        <Chevron className="group-data-[state=open]/row:rotate-90" />
-      </CollapsibleTrigger>
+      <div className="flex min-w-0 items-center">
+        <CollapsibleTrigger className={cn(ROW, ROW_HOVER, 'group/row min-w-0 flex-1')}>
+          <Icon className={cn('size-3.5 shrink-0', running ? 'text-default' : failed ? 'text-danger-text' : 'text-faint')} aria-hidden />
+          <span className={cn('max-w-[60%] shrink-0 truncate font-sans text-sm', running ? 'shimmer-text' : failed ? 'text-default' : 'text-muted')}>{title}</span>
+          {detail && detail !== title && (
+            <span className={cn('min-w-0 truncate transition-colors duration-200', running ? 'text-muted' : 'text-faint')} title={detail}>
+              {detail}
+            </span>
+          )}
+          {stat && (
+            <span className="shrink-0 tabular-nums">
+              <span className="text-success-text">+{stat.plus}</span> <span className="text-danger-text">−{stat.minus}</span>
+            </span>
+          )}
+          <span className="flex-1" />
+          {outcome && <span className={cn('shrink-0 pl-2 font-sans text-xs tabular-nums', outcome.danger ? 'text-danger-text' : 'text-muted')}>{outcome.text}</span>}
+          {running && elapsed >= 1000 && <span className="shrink-0 text-faint tabular-nums">{formatDuration(elapsed)}</span>}
+          <Chevron className="group-data-[state=open]/row:rotate-90" />
+        </CollapsibleTrigger>
+        {/* What this command makes the turn wait on can go on in the background, at its own line's end (⌃B). */}
+        {toBackground && running && backgroundable(call) && <ToBackground chatKey={ctx.chatKey} toolUseId={call.id} />}
+      </div>
       {/* A failure says what went wrong without a click: its first lines, mono and quiet, under its line. */}
       {failed && !open && errors.length > 0 && (
         <div className="-mt-0.5 mb-1 flex min-w-0 flex-col pl-7 font-mono text-xs leading-4.5 text-muted">
@@ -231,7 +238,7 @@ function TerminalOutput({ call }: { call: ToolCall }): React.JSX.Element {
         <span className="text-faint select-none">$ </span>
         {command}
       </div>
-      <div className={cn('px-3 py-2', running && 'text-muted')}>{running ? <span className="shimmer-text">…</span> : call.result.trim() || t('chatView.noOutput')}</div>
+      <div className={cn('px-3 py-2', running && 'font-sans text-muted')}>{running ? t('chatView.outputAtEnd') : call.result.trim() || t('chatView.noOutput')}</div>
     </div>
   )
 }
