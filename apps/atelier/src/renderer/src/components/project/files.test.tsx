@@ -112,3 +112,20 @@ describe('« Fichiers » in the head', () => {
     expect(getByText('.env').className).toContain('text-ignored')
   })
 })
+
+describe('a file written while you browse (Theo, 2026-12-07: « ça m’enlève de l’endroit où je suis »)', () => {
+  const written = (path: string): FolderFile => ({ path, mark: 'M', changedAt: Date.now() })
+  it('opens the way to it and shows it when you are not in the tree', async () => {
+    const { rerender, queryByText } = render(<Explorer files={[file('a/b/c/old.ts')]} title="" empty="" closed />)
+    expect(queryByText('new.ts')).toBeNull()
+    rerender(<Explorer files={[file('a/b/c/old.ts'), written('a/b/c/new.ts')]} title="" empty="" closed />)
+    await waitFor(() => expect(queryByText('new.ts')).not.toBeNull())
+  })
+  it('leaves the tree where you are once you scrolled or clicked in it', async () => {
+    const { rerender, container, queryByText } = render(<Explorer files={[file('a/b/c/old.ts')]} title="" empty="" closed />)
+    fireEvent.wheel(container.querySelector('.overflow-y-auto')!)
+    rerender(<Explorer files={[file('a/b/c/old.ts'), written('a/b/c/new.ts')]} title="" empty="" closed />)
+    await new Promise((r) => setTimeout(r, 30))
+    expect(queryByText('new.ts')).toBeNull()
+  })
+})
