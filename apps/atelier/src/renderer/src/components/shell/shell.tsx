@@ -9,8 +9,8 @@ import { ProjectSquare } from '@/components/project/projectSquare'
 import { play } from '@/components/shell/sounds'
 import { freshWaiting } from '@/components/shell/waitingToasts'
 import { Plus, X } from '@/components/ui/icons'
-import { Dialog, DialogClose, DialogContent, DialogSheet, DialogTitle } from '@/components/ui/dialog'
-import { TodoList, useTodos } from '@/components/shell/todoPage'
+import { Dialog, DialogClose, DialogSheet } from '@/components/ui/dialog'
+import { QuickTodos } from '@/components/shell/quickTodos'
 import { Sidebar, useRail } from '@/components/shell/sidebar'
 import { useSetupsUnderway } from '@/components/shell/setupsUnderway'
 import { busyIn, listedTalks, waitingIn, waitingOn, type Talk } from '@/components/shell/lists'
@@ -241,23 +241,7 @@ export default function Shell({
   // At a launch, once what waits on you and what works is known, the tabs not seen for a day close (tabs.ts).
   useTidyAtLaunch(home !== null, () => tabs.tidy((p) => samePlace(p, place) || (p.kind === 'channel' && (busyIn(home, talks, p.session) || askingFor.has(p.session)))))
   const views: Views = { projects, home, talks, you, missionsOf, talksOf, setPanel, renderApp, keep: tabs.keep, addProject: () => openApp('setup') }
-  // ⌘J: the « À faire » of the project on screen, in a window over it, from anywhere (Theo, 2026-12-09: « je suis
-  // obligé de changer de page »); from Home, the first project. Again, or Escape, closes it.
-  const [quickTodos, setQuickTodos] = useState<{ project: string; n: number } | null>(null)
   const todoProject = projects.find((p) => p.path === (projectOf(panes[focus]) ?? '')) ?? projects[0]
-  const todoNow = useRef(todoProject)
-  todoNow.current = todoProject
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent): void => {
-      if (!(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== 'j') return
-      e.preventDefault()
-      const p = todoNow.current
-      setQuickTodos((was) => (was || !p ? null : { project: p.path, n: Date.now() }))
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [])
-  const quickProject = quickTodos ? projects.find((p) => p.path === quickTodos.project) : undefined
   const nameOf = (path: string): string => projects.find((p) => p.path === path)?.name ?? ''
   const setupProject = setup ? projects.find((p) => p.path === setup.project) : undefined
 
@@ -385,18 +369,7 @@ export default function Shell({
         account={account} onSettings={() => setSettings(true)}
       />
 
-      {quickProject && quickTodos && (
-        <QuickTodos
-          project={quickProject}
-          n={quickTodos.n}
-          titleOf={(session) => channelTitle(quickProject.path, session, views)}
-          onClose={() => setQuickTodos(null)}
-          go={(p) => {
-            setQuickTodos(null)
-            railGo(p)
-          }}
-        />
-      )}
+      <QuickTodos project={todoProject} titleOf={(project, session) => channelTitle(project, session, views)} go={railGo} />
 
       {/* The settings, a large modal over the window as Discord's (GLOSSARY.md): Escape, the × or a click on the veil
           closes them. Drawn inside the shell, so its tokens hold. */}
@@ -419,28 +392,5 @@ export default function Shell({
       </Dialog>
     </div>
     </Me.Provider>
-  )
-}
-
-/** The « À faire » window ⌘J opens: the project's list, its field ready to type in. */
-function QuickTodos({ project, n, titleOf, onClose, go }: { project: Project; n: number; titleOf: (session: string) => string; onClose: () => void; go: (p: Place) => void }): React.JSX.Element {
-  const open = (useTodos(project.path) ?? []).filter((x) => !x.done_at).length
-  return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent
-        aria-describedby={undefined}
-        className="max-h-[min(640px,80vh)] sm:max-w-xl"
-        bodyClassName="flex min-h-0 flex-col gap-0 px-3 pt-0 pb-3"
-        heading={
-          <DialogTitle className="flex min-w-0 items-baseline gap-2 heading-md">
-            {t('shell.todos')}
-            {open > 0 && <span className="font-normal text-muted tabular-nums">{open}</span>}
-            <span className="min-w-0 truncate text-sm font-normal text-muted">{project.name}</span>
-          </DialogTitle>
-        }
-      >
-        <TodoList project={project} focus={n} titleOf={titleOf} go={go} />
-      </DialogContent>
-    </Dialog>
   )
 }
