@@ -16,7 +16,7 @@ import { AuthorAvatar, authorColor, roleName, roleOf } from '@/components/conver
 import { useAgentDoing, useAgentModel } from '@/components/conversation/agents'
 import { agentState } from '@/components/conversation/agentModel'
 import { stepWord } from '@/components/mission/parts'
-import { personLine, sentAgents, type AgentItem } from './teamModel'
+import { personLine, sentAgents, workingAgents, type AgentItem } from './teamModel'
 
 const KEY = 'jarvis.teamView'
 
@@ -74,7 +74,7 @@ export function TeamToggle(): React.JSX.Element {
  */
 export function TeamNow({ s, mission = null, asking, ctx, onJump }: { s: ChatState; mission?: MissionView | null; asking: boolean; ctx: Ctx; onJump: (id: string) => void }): React.JSX.Element {
   const agents = sentAgents(s)
-  const working = agents.filter((a) => agentState(a, 0).running)
+  const working = workingAgents(s)
   const back = agents.filter((a) => !agentState(a, 0).running && a.endedAt).sort((a, b) => (b.endedAt ?? 0) - (a.endedAt ?? 0))[0]
   // Each ask once (shared/asks.ts: one question on two tickets is one thing), and the brain's own question besides.
   const waiting = (mission ? asksOf(mission).length : 0) + (asking ? 1 : 0)

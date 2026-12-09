@@ -10,7 +10,7 @@ import { TICKET_KEY } from '../../../../shared/format'
 import { keptCardOf } from '../../../../shared/keptAsk'
 import { t, type MessageKey } from '../../../../shared/i18n'
 import { roleOf, type Role } from '@/components/conversation/members'
-import { agentState } from '@/components/conversation/agentModel'
+import { agentState, agentWorking } from '@/components/conversation/agentModel'
 
 export type AgentItem = Extract<ChatItem, { kind: 'agent' }>
 
@@ -162,6 +162,12 @@ export function teamSectionsOf(s: ChatState, mission: TeamMission | null = null)
 
 /** The agents I sent, at work or back (not those they sent in turn). */
 export const sentAgents = (s: ChatState): AgentItem[] => s.items.filter((i): i is AgentItem => i.kind === 'agent')
+
+/**
+ * The agents I sent still at work, the oldest first — in the foreground or the background, wherever their row lies in the
+ * thread: the team view's « En ce moment » and the strip above the box (agentsAtWork.tsx) read them.
+ */
+export const workingAgents = (s: ChatState): AgentItem[] => sentAgents(s).filter(agentWorking)
 
 /** A step of a ticket as a section ran it: its step's key, and whether its agent failed. */
 export type SectionStep = { step: string; failed: boolean }

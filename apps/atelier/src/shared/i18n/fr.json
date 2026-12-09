@@ -1618,6 +1618,11 @@
       "release": "la Livraison",
       "agent": "l'Agent"
     },
+    "atWork": {
+      "label": "Agents au travail",
+      "more_one": "+{{count}} agent",
+      "more_other": "+{{count}} agents"
+    },
     "agent": {
       "actions_one": "{{count}} action",
       "actions_other": "{{count}} actions",
