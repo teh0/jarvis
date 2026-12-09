@@ -1,5 +1,5 @@
 import type { ElicitationRequest, ElicitationResult } from '@anthropic-ai/claude-agent-sdk'
-import { contentOf, fieldsOf, labelOf, type ElicitAction, type ElicitValues, type Elicitation } from '../shared/elicitation.js'
+import { contentOf, fieldsOf, labelOf, type ElicitAction, type ElicitCall, type ElicitValues, type Elicitation } from '../shared/elicitation.js'
 
 /**
  * The MCP servers' requests the chats' sessions wait on (shared/elicitation.ts): kept until the person answers on their
@@ -28,8 +28,8 @@ export function elicitations(changed: () => void = () => undefined) {
   }
 
   return {
-    /** A request from a server: a card until it is answered or withdrawn. Never null — a null leaves the server hanging. */
-    ask(where: ElicitWhere, req: ElicitationRequest, signal: AbortSignal): Promise<ElicitationResult> {
+    /** A request from a server (`call`: the tool call that asks, its statement): a card until it is answered or withdrawn. Never null — a null leaves the server hanging. */
+    ask(where: ElicitWhere, req: ElicitationRequest, signal: AbortSignal, call: ElicitCall | null = null): Promise<ElicitationResult> {
       if (signal.aborted) return Promise.resolve({ action: 'cancel' })
       const id = ++seq
       const url = req.mode === 'url'
@@ -44,6 +44,7 @@ export function elicitations(changed: () => void = () => undefined) {
         message: req.message ?? '',
         url: url ? (req.url ?? '') : '',
         fields: url ? [] : fieldsOf(req.requestedSchema),
+        call,
         created_at: new Date().toISOString(),
       }
       return new Promise((resolve) => {

@@ -2,7 +2,7 @@ import { useMemo, useState, useSyncExternalStore } from 'react'
 import { cn } from 'cn'
 import { t } from '../../../../shared/i18n'
 import type { ChatItem } from '../../../../shared/chat'
-import { contentOf, partsOf, type ElicitAction, type ElicitField, type ElicitValues, type Elicitation } from '../../../../shared/elicitation'
+import { contentOf, partsOf, sqlEffects, type ElicitAction, type ElicitCall, type SqlEffect, type ElicitField, type ElicitValues, type Elicitation } from '../../../../shared/elicitation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Pressable } from '@/components/ui/pressable'
@@ -72,6 +72,54 @@ function ServerWords({ message }: { message: string }): React.JSX.Element {
           </p>
         ),
       )}
+    </div>
+  )
+}
+
+/** An effect said in words: what goes, from where, which rows. */
+function effectLine(e: SqlEffect): string {
+  switch (e.kind) {
+    case 'dropTable':
+    case 'truncate':
+      return t(`elicitation.${e.kind}`, { target: e.target })
+    case 'dropOther':
+      return t('elicitation.dropOther', { what: t(`elicitation.objects.${e.what}`), target: e.target })
+    case 'dropColumn':
+      return t('elicitation.dropColumn', { column: e.column, target: e.target })
+    case 'delete':
+    case 'update':
+      return e.where ? t(`elicitation.${e.kind}Where`, { target: e.target, where: e.where }) : t(`elicitation.${e.kind}All`, { target: e.target })
+  }
+}
+
+/**
+ * The statement a request asks to run (Theo, 2026-12-09: « je ne sais pas ce que ça va faire »): first what it deletes
+ * or changes, in words — the table, which rows —, then the statement itself, to read.
+ */
+function CallShown({ call }: { call: ElicitCall }): React.JSX.Element {
+  const effects = sqlEffects(call.code)
+  return (
+    <div className="flex min-w-0 flex-col gap-3">
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <span className="text-xs font-medium text-muted">{t('elicitation.effects')}</span>
+        {effects.length > 0 ? (
+          <ul className="flex min-w-0 list-disc flex-col gap-1 pl-5 marker:text-muted">
+            {effects.map((e, i) => (
+              <li key={i} className="text-sm text-default [overflow-wrap:anywhere]">
+                {effectLine(e)}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-subtle">{t('elicitation.noEffect')}</p>
+        )}
+      </div>
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <span className="text-xs font-medium text-muted">{t('elicitation.statement')}</span>
+        <div className="max-h-72 min-w-0 overflow-auto">
+          <CodeBlock code={call.code} lang={call.lang} />
+        </div>
+      </div>
     </div>
   )
 }
@@ -178,6 +226,7 @@ export function ElicitationCard({
         </div>
       </div>
       {a.message && <ServerWords message={a.message} />}
+      {a.call && <CallShown call={a.call} />}
       {a.mode === 'url' && a.url && (
         <div className="flex min-w-0 flex-col gap-1.5">
           <span className="truncate font-mono text-xs text-default" title={a.url}>

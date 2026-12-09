@@ -39,6 +39,8 @@ export type Elicitation = {
   url: string
   /** its form's fields ([] for a plain confirmation); null when its schema is too complex to draw */
   fields: ElicitField[] | null
+  /** the call that asks, when it carries code: the statement to confirm (`callOf`) */
+  call?: ElicitCall | null
   created_at: string
 }
 
@@ -183,4 +185,63 @@ export function partsOf(message: string): MessagePart[] {
   }
   say()
   return parts
+}
+
+/**
+ * The call a request comes from, as the card shows it (Theo, 2026-12-09: « je ne sais pas ce que ça va faire »): a
+ * server's confirmation says « destructive SQL » but not which, the statement being in the call that asks. Its tool,
+ * and its code — what a database tool runs (`query`, `sql`, `statement`) —; null when it carries none.
+ */
+export type ElicitCall = { tool: string; code: string; lang: 'sql' }
+
+export function callOf(name: string, input: unknown): ElicitCall | null {
+  if (!isObject(input)) return null
+  const code = [input.query, input.sql, input.statement].find((x): x is string => typeof x === 'string' && x.trim() !== '')
+  return code ? { tool: name.replace(/^mcp__.+?__/, ''), code: code.trim(), lang: 'sql' } : null
+}
+
+/** What a statement does that can't be undone: its kind, on what, and which rows when it says so ('' for all). */
+export type SqlEffect =
+  | { kind: 'dropTable' | 'truncate'; target: string }
+  | { kind: 'dropOther'; what: Droppable; target: string }
+  | { kind: 'dropColumn'; target: string; column: string }
+  | { kind: 'delete' | 'update'; target: string; where: string }
+
+const NAME = String.raw`((?:"[^"]+"|[\w$]+)(?:\.(?:"[^"]+"|[\w$]+))?)`
+const IF_EXISTS = String.raw`(?:if\s+exists\s+)?`
+const DROPPABLE = ['materialized view', 'view', 'function', 'schema', 'index', 'policy', 'trigger', 'type', 'sequence', 'extension', 'role', 'database'] as const
+/** What else a statement drops, by its SQL word. */
+export type Droppable = (typeof DROPPABLE)[number]
+
+/** A clause shown in one line: spaces folded, cut long. */
+const clause = (s: string): string => {
+  const one = s.replace(/\s+/g, ' ').trim()
+  return one.length > 120 ? `${one.slice(0, 119)}…` : one
+}
+const unquote = (s: string): string => s.replace(/"/g, '')
+
+/**
+ * What a SQL text deletes or changes, statement by statement: dropped tables and objects, emptied tables, dropped
+ * columns, deleted and updated rows — with their `where`, '' meaning every row. What only adds or reads says nothing.
+ */
+export function sqlEffects(sql: string): SqlEffect[] {
+  const bare = sql.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/--[^\n]*/g, ' ')
+  const out: SqlEffect[] = []
+  for (const st of bare.split(';').map((s) => s.trim()).filter(Boolean)) {
+    let m: RegExpExecArray | null
+    if ((m = new RegExp(String.raw`^drop\s+table\s+${IF_EXISTS}([\s\S]+?)(?:\s+(?:cascade|restrict))?$`, 'i').exec(st)))
+      for (const t of m[1].split(',')) out.push({ kind: 'dropTable', target: unquote(t.trim()) })
+    else if ((m = new RegExp(String.raw`^drop\s+(${DROPPABLE.join('|').replace(/ /g, String.raw`\s+`)})\s+${IF_EXISTS}${NAME}`, 'i').exec(st)))
+      out.push({ kind: 'dropOther', what: m[1].toLowerCase().replace(/\s+/g, ' ') as Droppable, target: unquote(m[2]) })
+    else if ((m = new RegExp(String.raw`^truncate\s+(?:table\s+)?(?:only\s+)?([\s\S]+?)(?:\s+(?:restart|continue|cascade|restrict)[\s\S]*)?$`, 'i').exec(st)))
+      for (const t of m[1].split(',')) out.push({ kind: 'truncate', target: unquote(t.trim()) })
+    else if ((m = new RegExp(String.raw`^alter\s+table\s+${IF_EXISTS}(?:only\s+)?${NAME}\s+([\s\S]+)$`, 'i').exec(st))) {
+      for (const c of m[2].matchAll(/drop\s+(?:column\s+)?(?!constraint\b)(?:if\s+exists\s+)?("[^"]+"|[\w$]+)/gi))
+        out.push({ kind: 'dropColumn', target: unquote(m[1]), column: unquote(c[1]) })
+    } else if ((m = new RegExp(String.raw`^(?:with\s[\s\S]+?\)\s*)?delete\s+from\s+(?:only\s+)?${NAME}([\s\S]*)$`, 'i').exec(st)))
+      out.push({ kind: 'delete', target: unquote(m[1]), where: clause(/\bwhere\b([\s\S]*?)(?:\breturning\b[\s\S]*)?$/i.exec(m[2])?.[1] ?? '') })
+    else if ((m = new RegExp(String.raw`^(?:with\s[\s\S]+?\)\s*)?update\s+(?:only\s+)?${NAME}\s[\s\S]*?\bset\b([\s\S]*)$`, 'i').exec(st)))
+      out.push({ kind: 'update', target: unquote(m[1]), where: clause(/\bwhere\b([\s\S]*?)(?:\breturning\b[\s\S]*)?$/i.exec(m[2])?.[1] ?? '') })
+  }
+  return out
 }
