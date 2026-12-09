@@ -1,46 +1,47 @@
-// A turn's work in one folded line, its detail one line per action, and while I work the one action going on.
+// A run of work between two of my messages: its actions one per line, in time; a long run folded in one line.
 import { useState } from 'react'
 import { cn } from 'cn'
+import { t } from '../../../../shared/i18n'
 import type { ToolCall } from '../../../../shared/chat'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
-import { Search } from '@/components/ui/icons'
+import { Layers, Search } from '@/components/ui/icons'
 import type { Block, Ctx } from '@/components/conversation/blocks'
 import { ROW, ROW_HOVER, Chevron, Thinking } from '@/components/conversation/rows'
 import { ToolRow } from '@/components/conversation/burst'
-import { actionsOf, callsOf, exploreSummary, turnSummary } from '@/components/conversation/turnModel'
+import { actionsOf, callsOf, exploreSummary, turnSummary, type Action } from '@/components/conversation/turnModel'
 import { targetOf } from '@/components/conversation/tools'
-import { TypingDots } from '@/components/conversation/agents'
-import { useSince } from '@/components/conversation/live'
 import '@/components/ui/shimmer.css'
 import './turnWork.css'
 
 type Work = Extract<Block, { kind: 'work' }>
 
+/** Past this many actions, a run folds into one line: a few read at a glance, a long run would bury the words. */
+const FOLD = 4
+
 /**
- * A turn's work, folded (Theo, 2026-12-04: « ça devient très verbeux visuellement… je veux un truc stylé »; after Codex,
- * Linear, Conductor): one grey line that says what came out of it — « J'ai travaillé 3 min 41 s · 2 fichiers modifiés ·
- * 79 tests ✓ · PR #17 › », what failed in the danger's ink — and opens on one line per action, the exploring folded in
- * one. While I work it says « Je travaille », and under it only the action going on, in place: the next one takes its
- * line, nothing piles up — with the typing dots and my turn's time, the live line of my message. A turn that only
- * thought is its thought's own line; the others' thoughts aren't shown.
+ * A run of work between two of my messages, flat (Theo, 2026-12-09: « on s'y perd… trop d'imbrication »): its actions
+ * one per line, in the order they came, under the words that announced them — one level, a click on a line for its
+ * detail. A longer run folds into « 7 actions · 79 tests ✓ · PR #17 › »; while I work, the action going on stays in
+ * sight under it, the last line of the thread. A run that only thought is its thought's own line.
  */
 export function TurnWork({ block, ctx }: { block: Work; ctx: Ctx }): React.JSX.Element {
   const [open, setOpen] = useState(false)
-  const elapsed = useSince(block.since, block.live)
   const calls = callsOf(block.items)
   if (calls.length === 0) return <Thought items={block.items} />
   const actions = actionsOf(block.items)
-  const summary = turnSummary({ calls, files: block.files, durationMs: block.durationMs, live: block.live })
-  // While I work, my turn's time right after « Je travaille », as the finished line says its own.
-  const parts = block.live && elapsed ? [summary[0], { text: elapsed }, ...summary.slice(1)] : summary
-  // Going on now: the call running, else the last one, until the next takes its line.
-  const now = block.live ? (calls.findLast((c) => c.status === 'running') ?? calls.at(-1)) : undefined
+  const row = (a: Action): React.JSX.Element => (a.kind === 'call' ? <ToolRow key={a.id} call={a.call} ctx={ctx} toBackground /> : <Explored key={a.id} calls={a.calls} ctx={ctx} />)
+  if (actions.length <= FOLD) return <div className="-mx-1.5 flex max-w-reading min-w-0 flex-col">{actions.map(row)}</div>
+  // Folded: all of it once done; while I work, all but the action going on, kept under the fold.
+  const folded = block.live ? actions.slice(0, -1) : actions
+  const foldedCalls = folded.flatMap((a) => (a.kind === 'call' ? [a.call] : a.calls))
+  // What came out of them, after their count: the tests, the PR, what failed — the files changed have the turn's card.
+  const outcome = turnSummary({ calls: foldedCalls, files: 0, durationMs: 0, live: false }).slice(1)
+  const parts = [{ text: t('chatView.turn.actions', { count: folded.length }) }, ...outcome]
   return (
-    <Collapsible open={open} onOpenChange={setOpen} className="flex min-w-0 flex-col">
-      <div className="flex min-w-0 items-center">
-        <CollapsibleTrigger data-turn-work className="group/row -ml-1.5 flex h-7 w-fit max-w-full min-w-0 items-center gap-1.5 rounded-control px-1.5 text-left text-sm text-muted transition-colors duration-120 hover:bg-hover hover:text-default">
-          {/* While I work, Discord's « is typing » and my turn's time: the live line, nothing else says it (live.tsx). */}
-          {block.live && <TypingDots className="mr-0.5 scale-80 text-faint" />}
+    <div className="-mx-1.5 flex max-w-reading min-w-0 flex-col">
+      <Collapsible open={open} onOpenChange={setOpen} className="flex min-w-0 flex-col">
+        <CollapsibleTrigger data-turn-work className={cn(ROW, ROW_HOVER, 'group/row font-sans text-sm text-muted hover:text-default')}>
+          <Layers className="size-3.5 shrink-0 text-faint" aria-hidden />
           <span className="min-w-0 truncate">
             {parts.map((p, k) => (
               <span key={k} className={cn(p.danger && 'text-danger-text')}>
@@ -51,16 +52,10 @@ export function TurnWork({ block, ctx }: { block: Work; ctx: Ctx }): React.JSX.E
           </span>
           <Chevron className="group-data-[state=open]/row:rotate-90" />
         </CollapsibleTrigger>
-      </div>
-      <CollapsibleContent className="turn-detail -mx-1.5 flex max-w-reading flex-col">
-        {actions.map((a) => (a.kind === 'call' ? <ToolRow key={a.id} call={a.call} ctx={ctx} toBackground /> : <Explored key={a.id} calls={a.calls} ctx={ctx} />))}
-      </CollapsibleContent>
-      {now && !open && (
-        <div className="turn-detail -mx-1.5 flex max-w-reading flex-col">
-          <ToolRow key="now" call={now} ctx={ctx} toBackground />
-        </div>
-      )}
-    </Collapsible>
+        <CollapsibleContent className="turn-detail flex flex-col">{folded.map(row)}</CollapsibleContent>
+      </Collapsible>
+      {block.live && row(actions.at(-1)!)}
+    </div>
   )
 }
 
@@ -75,24 +70,20 @@ function Thought({ items }: { items: Work['items'] }): React.JSX.Element {
   )
 }
 
-/** What only looked, in a row, in one line — « J'ai exploré le code · 6 lectures », the files it read —, each one opened. */
+/**
+ * What only looked, in a row, in one line — « J'ai exploré le code · 6 lectures », the files it read —: nothing to open,
+ * the names are what it read.
+ */
 function Explored({ calls, ctx }: { calls: ToolCall[]; ctx: Ctx }): React.JSX.Element {
-  const [open, setOpen] = useState(false)
   const names = [...new Set(calls.flatMap((c) => (c.name === 'Read' ? [targetOf(c, ctx.cwd).split('/').pop() ?? ''] : [])).filter(Boolean))]
+  const running = calls.some((c) => c.status === 'running')
   return (
-    <Collapsible open={open} onOpenChange={setOpen} className="flex min-w-0 flex-col">
-      <CollapsibleTrigger className={cn(ROW, ROW_HOVER, 'group/row')}>
-        <Search className="size-3.5 shrink-0 text-faint" aria-hidden />
-        <span className="shrink-0 font-sans text-sm text-muted">{exploreSummary(calls)}</span>
-        <span className="min-w-0 truncate text-faint">{names.join(', ')}</span>
-        <span className="flex-1" />
-        <Chevron className="group-data-[state=open]/row:rotate-90" />
-      </CollapsibleTrigger>
-      <CollapsibleContent className="flex flex-col pl-5.5">
-        {calls.map((c) => (
-          <ToolRow key={c.id} call={c} ctx={ctx} />
-        ))}
-      </CollapsibleContent>
-    </Collapsible>
+    <div className={cn(ROW, 'cursor-default')}>
+      <Search className={cn('size-3.5 shrink-0', running ? 'text-default' : 'text-faint')} aria-hidden />
+      <span className={cn('shrink-0 font-sans text-sm', running ? 'shimmer-text' : 'text-muted')}>{exploreSummary(calls)}</span>
+      <span className="min-w-0 truncate text-faint" title={names.join(', ')}>
+        {names.join(', ')}
+      </span>
+    </div>
   )
 }

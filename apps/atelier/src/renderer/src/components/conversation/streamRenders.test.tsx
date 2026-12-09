@@ -89,10 +89,11 @@ describe('a long conversation as it streams', () => {
     const landed = view.step({ type: 'assistant', uuid: 'final', timestamp: at(9000), message: { content: [{ type: 'text', text: 'mot0 mot1 et la suite.' }] } })
     const sent = view.step({ type: 'user', uuid: 'img', timestamp: at(9001), message: { content: [{ type: 'text', text: 'Et ça ?' }, { type: 'image', source: { type: 'base64', media_type: 'image/png', data: PNG.slice(22) } }] } })
     console.info(`[thread] ${first} lines first (${Math.round(t1 - t0)} ms); 60 deltas: ${streamed} lines (${Math.round(t2 - t1)} ms); reply landed: ${landed}; image sent: ${sent}`)
-    // The line being written only, each time; then the reply that takes its place, then your new message (and the
-    // line before it, whose run now closes) and my live line under it, « Je réfléchis » (live.tsx).
+    // The line being written only, each time; then the reply that takes its place (and the run of work above it, no
+    // longer the one going on), then your new message (and the line before it, whose run now closes) and my live line
+    // under it, « Je réfléchis » (live.tsx).
     expect(streamed).toBeLessThanOrEqual(62)
-    expect(landed).toBeLessThanOrEqual(3)
+    expect(landed).toBeLessThanOrEqual(4)
     expect(sent).toBeLessThanOrEqual(5)
   })
 

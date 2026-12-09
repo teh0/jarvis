@@ -130,23 +130,24 @@ describe('a turn in the stream', () => {
     said('a3', 60, 'La PR attend sa CI.'),
   ]
 
-  it('keeps my words and folds all its work in one block, where its last action came', () => {
+  it('sets each run of work under the words that announced it, in time (Theo, 2026-12-09: « on s’y perd dans l’ordre »)', () => {
     const blocks = blocksOf(chatOf(records), '/p')
-    expect(blocks.map((b) => (b.kind === 'item' ? b.item.kind : b.kind))).toEqual(['you', 'ai', 'ai', 'work', 'ai'])
-    expect(blocks[3]).toMatchObject({ kind: 'work', durationMs: 60_000, live: false })
-    expect(blocks[3].kind === 'work' && blocks[3].items.flatMap((x) => (x.kind === 'tools' ? x.calls.map((c) => c.id) : []))).toEqual(['b1', 'b2'])
+    const ids = (b: (typeof blocks)[number]): string[] => (b.kind === 'work' ? b.items.flatMap((x) => (x.kind === 'tools' ? x.calls.map((c) => c.id) : [])) : [])
+    expect(blocks.map((b) => (b.kind === 'item' ? b.item.kind : b.kind))).toEqual(['you', 'ai', 'work', 'ai', 'work', 'ai'])
+    expect(blocks[2]).toMatchObject({ kind: 'work', durationMs: 60_000, live: false })
+    expect([ids(blocks[2]), ids(blocks[4])]).toEqual([['b1'], ['b2']])
   })
 
   it('begins a turn again where I woke on my own (a background task came back)', () => {
     const woke: ChatRecord = { type: 'user', uuid: 'n', timestamp: at(100), message: { content: '<task-notification><task-id>x</task-id><status>completed</status></task-notification>' } }
     const blocks = blocksOf(chatOf([...records, woke, said('a4', 101, 'CI verte.'), ...ran('c3', 102, 'b3'), said('a5', 103, 'Fusionné.')]), '/p')
-    expect(blocks.filter((b) => b.kind === 'work')).toHaveLength(2)
+    expect(blocks.filter((b) => b.kind === 'work')).toHaveLength(3)
   })
 
-  it('while I work, its block is live', () => {
+  it('while I work, the run going on is live, the ones before it are not', () => {
     const s = chatOf(records.slice(0, -1))
     s.busy = true
-    expect(blocksOf(s, '/p').find((b) => b.kind === 'work')).toMatchObject({ live: true })
+    expect(blocksOf(s, '/p').flatMap((b) => (b.kind === 'work' ? [b.live] : []))).toEqual([false, true])
   })
 })
 

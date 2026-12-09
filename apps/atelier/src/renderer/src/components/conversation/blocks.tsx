@@ -115,8 +115,9 @@ export function useLinks(onOpenInside: (url: string) => void): Components {
 export type Block =
   | { kind: 'item'; id: string; item: ChatItem }
   /**
-   * A turn's work — its thoughts and its calls — in one place, set where its last action came: my words said before it
-   * stand above, the ones after it below. `live`: the turn I'm in; `files`: how many files it changed.
+   * A run of work — thoughts and calls — between two of my messages, set where it came (Theo, 2026-12-09: « on s'y perd
+   * dans l'ordre des actions »): each message is followed by what it did, in time. `live`: the run going on now, the
+   * last of my turn; `files`: how many files the turn changed.
    */
   | { kind: 'work'; id: string; items: WorkItem[]; durationMs: number; files: number; live: boolean; /** when the turn began (ms), 0 unknown: its time while I work */ since: number }
   /** `source`: where the files' counts come from — git at the turn's end when the main process counted it, else my own edits */
@@ -179,7 +180,6 @@ function turnBlocks(s: ChatState, cwd: string, turn: ChatItem[], finId: string, 
   const body = you ? turn.slice(1) : turn
   if (you) out.push({ kind: 'item', id: you.id, item: you })
   const work = body.filter(isWorkItem)
-  const lastWork = body.findLastIndex(isWorkItem)
   const lastTodos = body.findLast((x) => x.kind === 'todos')
   // How long: from your words — or, woken on my own, my first ones — to my last ones.
   const first = you ?? body.find((x) => 'at' in x && x.at)
@@ -187,12 +187,22 @@ function turnBlocks(s: ChatState, cwd: string, turn: ChatItem[], finId: string, 
   const ended = body.reduce((n, x) => (x.kind === 'ai' && x.at ? Math.max(n, Date.parse(x.at)) : n), 0)
   const durationMs = ended > began ? ended - began : 0
   const files = changedFiles(s, cwd, you, work)
-  const block: Block | null = work.length ? { kind: 'work', id: work[0].id, items: work, durationMs, files: files.lines.length, live, since: Number.isNaN(began) ? 0 : began } : null
+  const since = Number.isNaN(began) ? 0 : began
+  // Each run of work between two of my messages, where it came: a todo list redrawn before its last state doesn't cut it.
+  let run: WorkItem[] = []
+  const close = (k: number): void => {
+    if (run.length === 0) return
+    const rest = body.slice(k)
+    out.push({ kind: 'work', id: run[0].id, items: run, durationMs, files: files.lines.length, live: live && rest.every((x) => isWorkItem(x) || (x.kind === 'todos' && x !== lastTodos)), since })
+    run = []
+  }
   body.forEach((x, k) => {
-    if (k === lastWork && block) out.push(block)
-    if (isWorkItem(x) || (x.kind === 'todos' && x !== lastTodos)) return
+    if (isWorkItem(x)) return void run.push(x)
+    if (x.kind === 'todos' && x !== lastTodos) return
+    close(k)
     out.push({ kind: 'item', id: x.id, item: x })
   })
+  close(body.length)
   if (!live && files.lines.length > 0) out.push({ kind: 'run', id: finId, durationMs, files: files.lines, source: files.source, head: files.head })
   return out
 }

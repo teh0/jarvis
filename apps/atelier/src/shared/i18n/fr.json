@@ -1873,6 +1873,8 @@
       "commits_one": "{{count}} commit",
       "commits_other": "{{count}} commits",
       "explored": "J'ai exploré le code",
+      "actions_one": "{{count}} action",
+      "actions_other": "{{count}} actions",
       "reads_one": "{{count}} lecture",
       "reads_other": "{{count}} lectures"
     },

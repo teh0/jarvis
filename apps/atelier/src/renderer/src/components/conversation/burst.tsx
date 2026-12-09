@@ -135,10 +135,12 @@ export function ToolRow({ call, ctx, toBackground = false }: { call: ToolCall; c
   const detail = bash && typeof call.input.description === 'string' && call.input.description.trim() ? '' : words.detail
   const outcome = outcomeOf(call)
   const errors = failed ? errorLines(call) : []
+  // A command the turn waits on: its line as long as its words, « Mettre en fond » right after (Theo, 2026-12-09).
+  const inBackground = toBackground && running && backgroundable(call)
   return (
     <Collapsible open={open} onOpenChange={setChosen} data-live={running ? call.id : undefined} className="flex min-w-0 flex-col">
       <div className="flex min-w-0 items-center">
-        <CollapsibleTrigger className={cn(ROW, ROW_HOVER, 'group/row min-w-0 flex-1')}>
+        <CollapsibleTrigger className={cn(ROW, ROW_HOVER, 'group/row min-w-0', inBackground ? 'w-fit max-w-full' : 'flex-1')}>
           <Icon className={cn('size-3.5 shrink-0', running ? 'text-default' : failed ? 'text-danger-text' : 'text-faint')} aria-hidden />
           <span className={cn('max-w-[60%] shrink-0 truncate font-sans text-sm', running ? 'shimmer-text' : failed ? 'text-default' : 'text-muted')}>{title}</span>
           {detail && detail !== title && (
@@ -156,8 +158,8 @@ export function ToolRow({ call, ctx, toBackground = false }: { call: ToolCall; c
           {running && elapsed >= 1000 && <span className="shrink-0 text-faint tabular-nums">{formatDuration(elapsed)}</span>}
           <Chevron className="group-data-[state=open]/row:rotate-90" />
         </CollapsibleTrigger>
-        {/* What this command makes the turn wait on can go on in the background, at its own line's end (⌃B). */}
-        {toBackground && running && backgroundable(call) && <ToBackground chatKey={ctx.chatKey} toolUseId={call.id} />}
+        {/* What this command makes the turn wait on can go on in the background: right after its time (⌃B). */}
+        {inBackground && <ToBackground chatKey={ctx.chatKey} toolUseId={call.id} />}
       </div>
       {/* A failure says what went wrong without a click: its first lines, mono and quiet, under its line. */}
       {failed && !open && errors.length > 0 && (
