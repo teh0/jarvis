@@ -1746,6 +1746,7 @@
     "todos": "Tâches",
     "todoState": { "completed": "Fait", "in_progress": "En cours", "pending": "À faire" },
     "noOutput": "Rien en sortie.",
+    "outputAtEnd": "Ce qu’elle affiche arrive à la fin de la commande.",
     "export": "Exporter la conversation en texte",
     "conversation": "Conversation",
     "youSaid": "Ton message",

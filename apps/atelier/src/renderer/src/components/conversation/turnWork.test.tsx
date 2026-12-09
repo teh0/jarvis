@@ -13,14 +13,16 @@ const bash = (id: string, command: string, description: string, status: ToolCall
 const work = (calls: ToolCall[], live = false): Extract<Block, { kind: 'work' }> => ({ kind: 'work', id: 'w', items: [{ kind: 'tools', id: 'x', calls }], durationMs: 125_000, files: 0, live, since: 0 })
 
 describe('a turn folded', () => {
-  it('says what came out of its work in one line, and opens on one line per command: its title, the command itself', () => {
+  it('says what came out of its work in one line, and opens on one line per command, in words — the command itself a click further', () => {
     const r = render(<TurnWork block={work([bash('a', 'railway variable set OPENAI_API_KEY', 'Ajouter la clé sur Railway'), bash('b', 'gh pr create', 'Ouvrir la PR', 'done', 'https://github.com/a/b/pull/17')])} ctx={ctx} />)
     const line = r.container.querySelector<HTMLElement>('[data-turn-work]')!
     expect(line.textContent).toContain("J'ai travaillé 2 min 5 s · PR #17")
     expect(r.queryByText('Ouvrir la PR')).toBeNull()
     fireEvent.click(line)
     expect(r.getByText('Ajouter la clé sur Railway')).toBeTruthy()
-    expect(r.getByText('gh pr create')).toBeTruthy()
+    expect(r.container.textContent).not.toContain('gh pr create')
+    fireEvent.click(r.getByText('Ouvrir la PR'))
+    expect(r.container.textContent).toContain('gh pr create')
   })
 
   it('while I work, shows only the command going on', () => {
