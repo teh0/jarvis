@@ -425,7 +425,7 @@
   "mcpAlerts": {
     "line": "{{server}} n'est pas branché dans cette session",
     "cause": { "failed": "il n'a pas démarré", "needs_login": "connexion à faire", "refused": "son jeton est refusé" },
-    "ignore": "Ignorer",
+    "ignore": "Ne plus afficher",
     "fix": "Réparer"
   },
   "mcpLogin": {
