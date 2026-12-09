@@ -1374,6 +1374,17 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
         create index if not exists idx_todo_project on todo(project);
       `),
   },
+  {
+    // A mission or a discussion kept in the sidebar's « Favoris » (Theo, 2026-12-09), by its session, whichever project.
+    name: 'a conversation can be a favorite',
+    run: (d) =>
+      d.exec(`
+        create table if not exists favorite (
+          session    text primary key,
+          created_at text not null
+        );
+      `),
+  },
 ]
 
 /** A folder's GitHub repo, `owner/name`, from its `origin`; '' when it has none. */
@@ -1721,11 +1732,25 @@ export function deleteMission(id: string, at: string): void {
   d.prepare('update mission set deleted_at = ?, updated_at = ? where id = ?').run(at, at, id)
   d.prepare("update ticket set status = 'dropped', drop_reason = 'mission deleted', updated_at = ? where mission = ? and status not in ('shipped', 'dropped')").run(at, id)
   d.prepare('delete from discussion where session = ?').run(m.session)
+  d.prepare('delete from favorite where session = ?').run(m.session)
 }
 
 /** A discussion deleted (a right click): out of the list; its transcript stays where Claude keeps it. */
 export function deleteDiscussion(session: string): void {
   open(dbPath()).prepare('delete from discussion where session = ?').run(session)
+  open(dbPath()).prepare('delete from favorite where session = ?').run(session)
+}
+
+/** The favorite conversations' sessions, the first marked first. */
+export function favoritesAll(): string[] {
+  return (open(dbPath()).prepare('select session from favorite order by created_at, rowid').all() as { session: string }[]).map((r) => r.session)
+}
+
+/** A conversation marked a favorite, or no longer. */
+export function setFavorite(session: string, on: boolean, at = new Date().toISOString()): void {
+  const d = open(dbPath())
+  if (on) d.prepare('insert or ignore into favorite (session, created_at) values (?, ?)').run(session, at)
+  else d.prepare('delete from favorite where session = ?').run(session)
 }
 
 /** The tickets in production: their mission marked them shipped. */

@@ -14,7 +14,8 @@ import { ProjectSquare } from '@/components/project/projectSquare'
 import { Tooltip, TooltipGroup } from '@/components/ui/tooltip'
 import { SelectionPlate } from '@/components/ui/selection-plate'
 import { Category, ChannelRow, RailItem } from '@/components/shell/rows'
-import { homeGroups, type Talk } from '@/components/shell/lists'
+import { homeGroups, type HomeChannel, type Talk } from '@/components/shell/lists'
+import { Favorites } from '@/components/shell/favorites'
 import { pageName, type RecentPage } from '@/lib/recentPages'
 import { RAIL, keep, read, type Place } from '@/components/shell/place'
 import type { SetupUnderway } from './setupsUnderway'
@@ -62,6 +63,7 @@ function useLive(rail: boolean): boolean {
  * at once, the one on screen always. The browser, the device and Git close it, as tools. The conversation itself stays Discord's.
  * Folded (⌘\, its foot's button), it is a rail of icons (Theo, 2026-11-10: « rail d'icônes », to gain width beside the
  * browser on a 16"): the same entries, the same clicks, each its name in a tooltip, what waits on you as its red count.
+ * Under what waits on you, the conversations marked favorites (2026-12-09), whichever their project, a right click away.
  */
 export function Sidebar({
   projects,
@@ -127,7 +129,7 @@ export function Sidebar({
   const isHome = place.kind === 'home'
   const git = place.kind === 'app' && place.app === 'git'
   const catalogue = place.kind === 'app' && place.app === 'catalogue'
-  const waitingTitle = (s: (typeof waiting)[number]): string => `${s.title || t('shell.untitled')} · ${t(s.kind === 'mission' ? 'shell.kind.mission' : 'shell.kind.discussion', { project: s.projectName })}`
+  const waitingTitle = (s: HomeChannel): string => `${s.title || t('shell.untitled')} · ${t(s.kind === 'mission' ? 'shell.kind.mission' : 'shell.kind.discussion', { project: s.projectName })}`
   const projectTitle = (p: Project, setup: SetupUnderway | undefined): string =>
     setup ? (setup.ready ? t(`shell.setupStage.${setup.stage ?? 'open'}.title`, { name: p.name, base: setup.base ?? 'main' }) : t('shell.underway', { name: p.name, step: setup.step })) : p.name
   /**
@@ -215,6 +217,7 @@ export function Sidebar({
               ))}
             </>
           )}
+          <Favorites rail home={home} talks={talks} place={place} titleOf={waitingTitle} onOpen={onOpen} onDeleted={onHome} rule={<RailRule />} />
           <RailRule />
           {projects.map((p) => {
             const open = isOpen(p.path)
@@ -290,6 +293,7 @@ export function Sidebar({
             ))}
           </Category>
         )}
+        <Favorites home={home} talks={talks} place={place} titleOf={waitingTitle} onOpen={onOpen} onDeleted={onHome} />
         <Category id="sidebar.projects" name={t('shell.projects')} onAdd={onAdd} addLabel={t('shell.addProject')}>
           {projects.map((p) => {
             const open = isOpen(p.path)

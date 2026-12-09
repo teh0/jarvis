@@ -524,6 +524,16 @@ const atelier = {
     delete: (project: string, session: string, force = false): Promise<{ ok: boolean; reason: string }> => ipcRenderer.invoke('channel:delete', project, session, force),
     rename: (project: string, session: string, title: string): Promise<{ ok: boolean; reason: string }> => ipcRenderer.invoke('channel:rename', project, session, title),
   },
+  /** The conversations kept in the sidebar's « Favoris », by their session, the first marked first; and when they change. */
+  favorites: {
+    list: (): Promise<string[]> => ipcRenderer.invoke('favorites:list'),
+    set: (session: string, on: boolean): Promise<void> => ipcRenderer.invoke('favorites:set', session, on),
+    onChange: (f: () => void): (() => void) => {
+      const h = (): void => f()
+      ipcRenderer.on('favorites:changed', h)
+      return () => ipcRenderer.off('favorites:changed', h)
+    },
+  },
   /** The Claude accounts, one picked in Settings (main/claudeAccounts.ts). */
   claude: {
     accounts: (): Promise<{

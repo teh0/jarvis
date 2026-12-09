@@ -394,6 +394,8 @@
     }
   },
   "channelMenu": {
+    "favorite": "Ajouter aux favoris",
+    "unfavorite": "Retirer des favoris",
     "mission": {
       "delete": "Supprimer la mission…",
       "title": "Supprimer « {{name}} » ?",
@@ -2496,6 +2498,7 @@
     "expandBar": "Agrandir la barre",
     "group": {
       "waiting": "T'attend",
+      "favorites": "Favoris",
       "discussions": "Discussions",
       "missions": "Missions"
     },

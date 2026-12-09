@@ -70,6 +70,8 @@ import {
   missionOfSession,
   deleteMission,
   deleteDiscussion,
+  favoritesAll,
+  setFavorite,
   missionOfTicket,
   shippedTickets,
   missionsOf,
@@ -2392,7 +2394,14 @@ app.whenReady().then(() => {
       }
       deleteMission(m.id, new Date().toISOString())
     } else deleteDiscussion(session)
+    toAllWindows('favorites:changed')
     return { ok: true, reason: '' }
+  })
+  /** The conversations kept in the sidebar's « Favoris »: read, one marked or no longer, every window told. */
+  ipcMain.handle('favorites:list', () => favoritesAll())
+  ipcMain.handle('favorites:set', (_e, session: string, on: boolean) => {
+    setFavorite(String(session), !!on)
+    toAllWindows('favorites:changed')
   })
   /** A discussion renamed by the person (its right click): the same rule as its session's conversation_title. */
   ipcMain.handle('channel:rename', (_e, project: string, session: string, title: string): { ok: boolean; reason: string } => {
