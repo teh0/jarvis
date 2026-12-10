@@ -56,12 +56,12 @@ export function AuthorAvatar({ author, size = 40, working = false, className }: 
     )
   if (author.kind === 'jarvis')
     return (
-      <ModelFrame model={author.model} size={size} className={className}>
+      <ModelFrame model={author.model} size={size} turning={working} className={className}>
         <JarvisMark size={size} working={working} />
       </ModelFrame>
     )
   return (
-    <ModelFrame model={author.model} size={size} className={className}>
+    <ModelFrame model={author.model} size={size} turning={working} className={className}>
       <RoleTile role={author.role} size={size} working={working} />
     </ModelFrame>
   )

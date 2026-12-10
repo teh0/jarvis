@@ -174,6 +174,13 @@ describe('ModelFrame', () => {
     expect(container.querySelector('.model-frame')?.getAttribute('aria-label')).toBe('Opus 5.5 · Réflexion haute')
   })
 
+  it('turns a Fable prism only on a face at work: hundreds of turning ones kept the window busy', () => {
+    const still = render(<ModelFrame model="claude-fable-5-1" size={32}>{face}</ModelFrame>).container.querySelector('.model-frame') as HTMLElement
+    const turning = render(<ModelFrame model="claude-fable-5-1" size={32} turning>{face}</ModelFrame>).container.querySelector('.model-frame') as HTMLElement
+    expect(still.dataset.turning).toBeUndefined()
+    expect(turning.dataset.turning).toBe('true')
+  })
+
   it('is a border on the face\'s own edge, wider the abler the model, a pixel at 20 px and under — nothing laid over it', () => {
     const at = (model: string, size = 32) => render(<ModelFrame model={model} size={size}>{face}</ModelFrame>).container.querySelector('.model-frame') as HTMLElement
     expect(at('claude-haiku-4-5-20251001').style.getPropertyValue('--ring')).toBe('1px')
