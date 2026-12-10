@@ -13,7 +13,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { draftOf, keepDraft } from './drafts'
 import { InputFrame } from '@/components/ui/input'
 import { Pill } from '@/components/ui/pill'
-import { COMPOSE, CommandMenu, commandsFor, useFlowCommands } from './commandMenu'
+import { COMPOSE, CommandMenu, commandsFor, useFlowCommands, useSkillCommands, type Offer } from './commandMenu'
 import { imageTag, withoutImage } from '../../../../shared/inlineImages'
 import { Attached } from './composerAttachments'
 import { SendButton } from './composerSend'
@@ -180,15 +180,16 @@ export function Composer({
     box.current?.focus()
   }
 
-  // A workflow's command, offered while the message starts with `@` (commandMenu.tsx); Escape puts the offer away.
+  // A workflow's command, offered while the message starts with `@`, a skill with `/` (commandMenu.tsx); Escape puts the offer away.
   const commands = useFlowCommands()
-  const offered = commandsFor(text, commands)
+  const skills = useSkillCommands(draftKey)
+  const offered = commandsFor(text, commands, skills)
   const [lit, setLit] = useState(0)
   const [hush, setHush] = useState('')
   const menu = offered.length > 0 && hush !== text
   useEffect(() => setLit(0), [text])
-  const pickCommand = (name: string): void => {
-    setText(`@${name} `)
+  const pickCommand = (c: Offer): void => {
+    setText(`${c.sigil}${c.name} `)
     box.current?.focus()
   }
   // A command clicked in a message of this thread (commandMenu.tsx, `CommandLink`): at the head of what you write.
@@ -279,7 +280,7 @@ export function Composer({
         </div>
       )}
       <div className="relative flex min-w-0 flex-col">
-        {menu && <CommandMenu commands={offered} lit={lit} onLight={setLit} onPick={(c) => pickCommand(c.name)} />}
+        {menu && <CommandMenu commands={offered} lit={lit} onLight={setLit} onPick={pickCommand} />}
         {/* The quote waiting, joined to the top of the bar as Discord's 'Replying to …'. */}
         {quote && (
           <div className="flex min-w-0 items-start gap-2.5 rounded-t-control bg-input py-2 pr-2 pl-2.5">
@@ -341,7 +342,7 @@ export function Composer({
                 }
                 if (menu && (e.key === 'Enter' || e.key === 'Tab') && !e.nativeEvent.isComposing) {
                   e.preventDefault()
-                  pickCommand(offered[Math.min(lit, offered.length - 1)].name)
+                  pickCommand(offered[Math.min(lit, offered.length - 1)])
                   return
                 }
                 if (menu && e.key === 'Escape') {

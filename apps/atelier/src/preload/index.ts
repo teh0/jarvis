@@ -140,6 +140,8 @@ const atelier = {
     model: (key: string): Promise<{ model: string; effort: Effort | '' } | null> => ipcRenderer.invoke('chat:model', key),
     /** Another model or effort for a conversation, from its next answer. */
     setModel: (key: string, model: string, effort: Effort | ''): Promise<void> => ipcRenderer.invoke('chat:setModel', key, model, effort),
+    /** the skills its `/` offers (main/chat.ts, `commandsOf`) */
+    commands: (key: string): Promise<import('../shared/chat').ChatCommand[]> => ipcRenderer.invoke('chat:commands', key),
     /** Stop one subagent of the session, the rest going on. */
     stopTask: (key: string, taskId: string): Promise<void> => ipcRenderer.invoke('chat:stopTask', key, taskId),
     /** Stop everything: the session and all it runs stop; the next message resumes it. */

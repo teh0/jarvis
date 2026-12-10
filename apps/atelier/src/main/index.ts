@@ -1352,6 +1352,7 @@ app.whenReady().then(() => {
   ipcMain.handle('chat:elicitations', () => chat.elicitationsNow())
   ipcMain.handle('chat:elicitationAnswer', (_e, id: number, action: ElicitAction, values: ElicitValues = {}) => chat.answerElicitation(Number(id), action, values ?? {}))
   ipcMain.handle('chat:model', (_e, key: string) => chat.modelOf(key))
+  ipcMain.handle('chat:commands', (_e, key: string) => chat.commandsOf(key))
   ipcMain.handle('chat:setModel', (_e, key: string, model: string, effort: Effort | '') => chat.setModel(key, model, effort))
   ipcMain.handle('chat:stopTask', (_e, key: string, taskId: string) => chat.stopTask(key, taskId))
   ipcMain.handle('chat:halt', (_e, key: string) => chat.halt(key))

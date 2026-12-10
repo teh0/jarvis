@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { redactDeep } from '../shared/redact.js'
-import type { ChatRecord } from '../shared/chat.js'
+import type { ChatCommand, ChatRecord } from '../shared/chat.js'
 import { thinkingOf, type Effort, type ModelChoice } from '../shared/models.js'
 import { transcriptPath } from './transcript.js'
 import { agentTranscriptOf } from './handBack.js'
@@ -128,10 +128,10 @@ const mcpServersOf = (path: string): Options['mcpServers'] => {
  * or after 20 s. Without that limit a slow answer (the usage endpoint, 2026-10-20) never closed its
  * process, and each later reading started another: 240 of them in four minutes, the Mac at a crawl.
  */
-async function askSilently<T>(account: string | undefined, ask: (q: Query) => Promise<T>): Promise<T> {
+async function askSilently<T>(account: string | undefined, ask: (q: Query) => Promise<T>, more: Options = {}): Promise<T> {
   const bin = claudePath()
   const silent: AsyncIterable<SDKUserMessage> = { async *[Symbol.asyncIterator]() { await new Promise(() => {}) } }
-  const q = query({ prompt: silent, options: { cwd: process.env.HOME, env: { ...(process.env as Record<string, string>), ...accountEnv(account) }, ...(bin ? { pathToClaudeCodeExecutable: bin } : {}) } })
+  const q = query({ prompt: silent, options: { cwd: process.env.HOME, env: { ...(process.env as Record<string, string>), ...accountEnv(account) }, ...(bin ? { pathToClaudeCodeExecutable: bin } : {}), ...more } })
   let timer: NodeJS.Timeout | undefined
   try {
     return await Promise.race([
@@ -164,6 +164,27 @@ export function availableModels(): Promise<ModelChoice[]> {
     })
     .finally(() => (modelsAsked = null))
   return modelsAsked
+}
+
+/**
+ * The commands a conversation's `/` offers (Theo, 2026-12-10: « invoquer les skills avec un /<skill> », as in the
+ * terminal): its session's own — the project's skills and Jarvis's —, asked of it when it runs, else of a silent one in
+ * its folder with the same skills; kept ten minutes by folder.
+ */
+const commandsKept = new Map<string, { at: number; list: ChatCommand[] }>()
+export async function commandsOf(key: string): Promise<ChatCommand[]> {
+  const c = live.get(key)
+  if (!c) return []
+  const kept = commandsKept.get(c.spec.cwd)
+  if (kept && Date.now() - kept.at < 600_000) return kept.list
+  const ask = (q: Query): Promise<ChatCommand[]> => q.supportedCommands().then((l) => l.map((x) => ({ name: x.name, description: x.description, hint: x.argumentHint })))
+  try {
+    const list = await (c.q ? ask(c.q) : askSilently(undefined, ask, { cwd: c.spec.cwd, settingSources: ['project'], plugins: c.spec.plugin ? [{ type: 'local', path: c.spec.plugin }] : [] }))
+    commandsKept.set(c.spec.cwd, { at: Date.now(), list })
+    return list
+  } catch {
+    return kept?.list ?? []
+  }
 }
 
 // ── A session's MCP servers in trouble (shared/mcpAlerts.ts) ─────────────

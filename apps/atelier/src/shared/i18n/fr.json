@@ -1582,7 +1582,7 @@
   },
   "conversation": {
     "older": "Messages précédents",
-    "commands": { "title": "Lancer un workflow", "write": "Écrire @{{name}} dans la zone de saisie" },
+    "commands": { "title": "Lancer un workflow", "skills": "Skills", "write": "Écrire @{{name}} dans la zone de saisie" },
     "jarvis": "Jarvis",
     "placeholder": "Envoyer un message dans #{{channel}}",
     "drop": {

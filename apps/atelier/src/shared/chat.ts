@@ -62,6 +62,9 @@ export type ChatItem =
    */
   | { kind: 'elicited'; id: string; call: string; server: string; label: string; title: string; message: string; action: 'accept' | 'decline' | 'cancel'; answers: ElicitAnswer[] }
 
+/** A command a conversation's `/` offers: a skill of its session, what it does, what it takes after it. */
+export type ChatCommand = { name: string; description: string; hint: string }
+
 export type ChatState = {
   items: ChatItem[]
   /** every call by id, to land its result */
@@ -205,6 +208,17 @@ export const KICKOFF = /Load the jarvis:\w+ skill|Lance le skill jarvis:\w+/
 
 const AGENT_TOOLS = ['Agent', 'Task']
 const isAsk = (name: string): boolean => name === 'AskUserQuestion' || /__ask$/.test(name)
+
+/**
+ * A skill the person called by its `/` (2026-12-10), as Claude Code keeps it in the transcript (`<command-name>/x</…>`,
+ * its arguments in `<command-args>`): what they typed, `/x the arguments`. Anything else as it is.
+ */
+export function commandWritten(said: string): string {
+  const name = /<command-name>\s*(\/[^<\s]+)\s*<\/command-name>/.exec(said)?.[1]
+  if (!name) return said
+  const args = /<command-args>([\s\S]*?)<\/command-args>/.exec(said)?.[1]?.trim() ?? ''
+  return args ? `${name} ${args}` : name
+}
 
 const textOf = (content: unknown): string => {
   if (typeof content === 'string') return content
@@ -533,7 +547,8 @@ export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
           if (agent && !/^Async agent launched/i.test(call.result)) landUsage(agent, textOf(b.content), ts)
           touch(s, call)
         }
-      const { said, images } = wordsOf(content)
+      const { said: written, images } = wordsOf(content)
+      const said = commandWritten(written)
       if (r.parent_tool_use_id) return s
       // A subagent that worked in the background came back: the session gets its report as this message. Its block
       // takes it — the same on a reading of the transcript as live, where the SDK's task_notification said it first.
