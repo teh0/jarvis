@@ -1360,7 +1360,7 @@ app.whenReady().then(() => {
   ipcMain.handle('deviceShot:list', () => shotDevices())
   ipcMain.handle('deviceShot:take', async (_e, d: ShotDevice): Promise<{ mediaType: string; data: string } | { error: string }> => {
     try {
-      return await shoot(d, join(app.getPath('userData'), 'iphone'), setSetting)
+      return await shoot(d, join(app.getPath('userData'), 'iphone-shot'))
     } catch (e) {
       return { error: String((e as Error)?.message ?? e).slice(0, 300) }
     }

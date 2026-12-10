@@ -1587,7 +1587,8 @@
       "title": "Capturer l'écran de",
       "looking": "Je cherche les appareils…",
       "none": "Aucun appareil branché ni simulateur allumé.",
-      "starting": "Je démarre la capture sur l'iPhone…",
+      "starting": "Capture par le câble, quelques secondes…",
+      "noUsb": "Branche l'iPhone au Mac par un câble USB : la capture passe par lui.",
       "failed": "Capture impossible : {{reason}}",
       "kind": { "iphone": "iPhone branché", "simulator": "Simulateur iOS", "android": "Android" }
     },

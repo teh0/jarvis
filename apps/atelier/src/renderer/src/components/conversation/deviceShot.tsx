@@ -12,8 +12,8 @@ import type { Pasted } from './composer'
  * A device's screen, put in the message being written (Theo, 2026-12-10: « un bouton pour screen un device pour
  * l'insérer directement dans le message », his real iPhone first): beside the '+', a phone; its menu lists what is
  * plugged in or on — the iPhone, the simulators, the Android devices —, read as it opens. One picked, its screen joins
- * the message where the caret is, as a pasted image. The menu stays while it is taken — the iPhone's first capture
- * starts WebDriverAgent, a few seconds — and says why when it can't.
+ * the message where the caret is, as a pasted image. The menu stays while it is taken — a few seconds for the iPhone,
+ * over its cable — and says why when it can't.
  */
 export function DeviceShot({ onShot }: { onShot: (img: Pasted) => void }): React.JSX.Element | null {
   const [devices, setDevices] = useState<ShotDevice[] | null>(null)
@@ -37,7 +37,7 @@ export function DeviceShot({ onShot }: { onShot: (img: Pasted) => void }): React
     setFailed('')
     void window.atelier.deviceShot.take(d).then((r) => {
       setTaking('')
-      if ('error' in r) return setFailed(t('conversation.deviceShot.failed', { reason: r.error }))
+      if ('error' in r) return setFailed(r.error === 'no-device' ? t('conversation.deviceShot.noUsb') : t('conversation.deviceShot.failed', { reason: r.error }))
       onShot({ mediaType: r.mediaType, data: r.data, url: `data:${r.mediaType};base64,${r.data}` })
       setOpen(false)
     })

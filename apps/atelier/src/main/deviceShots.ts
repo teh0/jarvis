@@ -3,16 +3,16 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
-import { wdaClient } from '../shared/iphone.mjs'
 import { androidDevices, bootedSimulators, type ShotDevice } from '../shared/deviceShot.js'
-import { deviceList, startIphone } from './iphone.js'
+import { deviceList } from './iphone.js'
+import { iphoneScreen } from './iphoneShot.js'
 import { pickPhone } from './iphoneSigning.js'
 
 /**
  * A capture of a device, put in the message being written (Theo, 2026-12-10: « un bouton pour screen un device pour
  * l'insérer directement dans le message », his real iPhone first). A simulator and an Android device by their own
- * command; the real iPhone through WebDriverAgent (main/iphone.ts) — iOS 26 refuses the old USB capture —, started at the
- * first capture and kept, so the next ones are at once.
+ * command; the real iPhone over its USB cable as QuickTime takes it (main/iphoneShot.ts) — iOS 26 refuses the old USB capture,
+ * and WebDriverAgent left its « Automation Running » band on the phone.
  */
 
 const run = promisify(execFile)
@@ -44,8 +44,8 @@ export async function shotDevices(): Promise<ShotDevice[]> {
  * A device's screen now, as a JPEG in base64, its long side at most 1568 px — what Claude reads of an image, and well under
  * its size limit (a raw iPhone capture is 3 to 5 MB); throws with a readable reason.
  */
-export async function shoot(d: ShotDevice, iphoneFolder: string, save: (key: string, value: string) => void): Promise<{ mediaType: string; data: string }> {
-  const raw = await rawShot(d, iphoneFolder, save)
+export async function shoot(d: ShotDevice, iphoneFolder: string): Promise<{ mediaType: string; data: string }> {
+  const raw = await rawShot(d, iphoneFolder)
   const dir = mkdtempSync(join(tmpdir(), 'jarvis-shot-'))
   try {
     writeFileSync(join(dir, 'raw'), Buffer.from(raw.data, 'base64'))
@@ -58,7 +58,7 @@ export async function shoot(d: ShotDevice, iphoneFolder: string, save: (key: str
   }
 }
 
-async function rawShot(d: ShotDevice, iphoneFolder: string, save: (key: string, value: string) => void): Promise<{ mediaType: string; data: string }> {
+async function rawShot(d: ShotDevice, iphoneFolder: string): Promise<{ mediaType: string; data: string }> {
   if (d.kind === 'simulator') {
     const dir = mkdtempSync(join(tmpdir(), 'jarvis-shot-'))
     try {
@@ -72,8 +72,11 @@ async function rawShot(d: ShotDevice, iphoneFolder: string, save: (key: string, 
     const r = await run(adb(), ['-s', d.id, 'exec-out', 'screencap', '-p'], { encoding: 'buffer', timeout: 30000, maxBuffer: 64 << 20 })
     return { mediaType: 'image/png', data: r.stdout.toString('base64') }
   }
-  const started = await startIphone(iphoneFolder, save)
-  if (!started.ok) throw new Error(started.reason)
-  const b = await wdaClient(started.url, 15000).screenshot()
-  return { mediaType: b[0] === 0xff ? 'image/jpeg' : 'image/png', data: b.toString('base64') }
+  const dir = mkdtempSync(join(tmpdir(), 'jarvis-shot-'))
+  try {
+    await iphoneScreen(iphoneFolder, join(dir, 'shot.png'))
+    return { mediaType: 'image/png', data: readFileSync(join(dir, 'shot.png')).toString('base64') }
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 }
