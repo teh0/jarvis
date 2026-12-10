@@ -176,7 +176,7 @@ import { checkTools } from './tools.js'
 import { ONBOARDED } from '../shared/onboarding.js'
 import * as draft from './draft.js'
 import { insideRoot, listWorktrees, removeWorktree } from './worktrees.js'
-import { pictureFileResponse, projectFileResponse, questionVisuals } from './questionVisuals.js'
+import { pictureFileResponse, pdfFileResponse, projectFileResponse, questionVisuals } from './questionVisuals.js'
 import { MAX_VISUALS } from '../shared/questionVisuals.js'
 import { deletable, type WorktreeUse } from '../shared/worktrees.js'
 import { startKeptDelivery } from './keptAnswers.js'
@@ -433,6 +433,8 @@ app.whenReady().then(() => {
     if (u.hostname === 'project-file') return projectFileResponse(u)
     // atelier://picture/?path=<path>: a picture on the Mac written in a message (main/questionVisuals.ts).
     if (u.hostname === 'picture') return pictureFileResponse(u, [...declaredProjects().map((p) => p.path), worktreesRoot(), app.getPath('userData'), tmpdir(), '/tmp'], MAX_GALLERY_BYTES)
+    // atelier://pdf/?path=<path>: a PDF joined to a message, read in its window (main/questionVisuals.ts).
+    if (u.hostname === 'pdf') return pdfFileResponse(u, 200 * 1024 * 1024)
     if (u.hostname === 'design-snapshot') return snapshotResponse(app.getPath('userData'), u.pathname.replace(/^\//, ''))
     // atelier://figma-thumb/<name>: a frame of the design that lives in Figma (main/designFigma.ts).
     if (u.hostname === 'figma-thumb') return figmaThumbResponse(app.getPath('userData'), u.pathname.replace(/^\//, ''))

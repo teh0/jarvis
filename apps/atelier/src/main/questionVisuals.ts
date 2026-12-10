@@ -166,3 +166,21 @@ export function pictureFileResponse(u: URL, folders: string[], maxBytes: number)
     return new Response('', { status: 404 })
   }
 }
+
+/**
+ * `atelier://pdf/?path=<path>`: a PDF the person joined to a message, read in a window over the conversation (Theo,
+ * 2026-12-10: « au clic afficher le contenu du pdf dans une popup »): wherever it is on the Mac — they chose it —, but
+ * only a PDF, a file, outside any `.git`, no bigger than `maxBytes`.
+ */
+export function pdfFileResponse(u: URL, maxBytes: number): Response {
+  const asked = u.searchParams.get('path') ?? ''
+  if (!asked.startsWith('/') || extname(asked).toLowerCase() !== '.pdf') return new Response('', { status: 403 })
+  try {
+    const file = realpathSync(asked)
+    const st = statSync(file)
+    if (extname(file).toLowerCase() !== '.pdf' || file.split(sep).includes('.git') || !st.isFile() || st.size > maxBytes) return new Response('', { status: 403 })
+    return new Response(readFileSync(file) as unknown as BodyInit, { headers: { 'content-type': 'application/pdf', 'cache-control': 'no-store' } })
+  } catch {
+    return new Response('', { status: 404 })
+  }
+}
