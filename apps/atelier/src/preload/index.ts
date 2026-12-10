@@ -567,6 +567,11 @@ const atelier = {
   },
   /** The home page: every project's work in one read. */
   home: (): Promise<HomeData> => ipcRenderer.invoke('home:read'),
+  /** A device's screen for the message being written (main/deviceShots.ts): the devices it can be taken of, then one taken. */
+  deviceShot: {
+    list: (): Promise<import('../shared/deviceShot').ShotDevice[]> => ipcRenderer.invoke('deviceShot:list'),
+    take: (d: import('../shared/deviceShot').ShotDevice): Promise<{ mediaType: string; data: string } | { error: string }> => ipcRenderer.invoke('deviceShot:take', d),
+  },
   /** A capture just taken (macOS's screenshot folder): offered to the conversation. */
   onScreenshot: (f: (s: { name: string; mediaType: string; data: string; copied?: boolean }) => void): (() => void) => {
     const h = (_e: unknown, s: { name: string; mediaType: string; data: string; copied?: boolean }): void => f(s)

@@ -1582,6 +1582,15 @@
   },
   "conversation": {
     "older": "Messages précédents",
+    "deviceShot": {
+      "button": "Capturer l'écran d'un appareil",
+      "title": "Capturer l'écran de",
+      "looking": "Je cherche les appareils…",
+      "none": "Aucun appareil branché ni simulateur allumé.",
+      "starting": "Je démarre la capture sur l'iPhone…",
+      "failed": "Capture impossible : {{reason}}",
+      "kind": { "iphone": "iPhone branché", "simulator": "Simulateur iOS", "android": "Android" }
+    },
     "commands": { "title": "Lancer un workflow", "skills": "Skills", "write": "Écrire @{{name}} dans la zone de saisie" },
     "jarvis": "Jarvis",
     "placeholder": "Envoyer un message dans #{{channel}}",

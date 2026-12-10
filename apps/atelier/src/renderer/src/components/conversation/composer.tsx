@@ -13,14 +13,12 @@ import { Textarea } from '@/components/ui/textarea'
 import { draftOf, keepDraft } from './drafts'
 import { InputFrame } from '@/components/ui/input'
 import { Pill } from '@/components/ui/pill'
+import { DeviceShot, useScreenshotOffer } from './deviceShot'
 import { COMPOSE, CommandMenu, commandsFor, useFlowCommands, useSkillCommands, type Offer } from './commandMenu'
 import { imageTag, withoutImage } from '../../../../shared/inlineImages'
 import { Attached } from './composerAttachments'
 import { SendButton } from './composerSend'
 import './composer.css'
-
-/** Every box offering a capture: told when one of them takes it or puts it away. */
-const settled = new Set<(data: string) => void>()
 
 // ── The message box ────────────────────────────────────────────────────────
 
@@ -145,30 +143,7 @@ export function Composer({
     return () => seen.disconnect()
   }, [text])
 
-  // A capture just taken, offered above the box (Theo, 2026-10-14): one click attaches it, or it
-  // goes away by itself after a minute.
-  const [offer, setOffer] = useState<(Pasted & { copied?: boolean }) | null>(null)
-  useEffect(
-    () =>
-      window.atelier.onScreenshot?.((s) =>
-        setOffer({ mediaType: s.mediaType, data: s.data, url: `data:${s.mediaType};base64,${s.data}`, copied: s.copied }),
-      ),
-    [],
-  )
-  // Taken or put away in one conversation, the same capture leaves the others' boxes too (Theo, 2026-11-30).
-  useEffect(() => {
-    const drop = (data: string): void => setOffer((o) => (o?.data === data ? null : o))
-    settled.add(drop)
-    return () => void settled.delete(drop)
-  }, [])
-  const settle = (): void => {
-    if (offer) settled.forEach((drop) => drop(offer.data))
-  }
-  useEffect(() => {
-    if (!offer) return
-    const timer = setTimeout(() => setOffer(null), 60_000)
-    return () => clearTimeout(timer)
-  }, [offer])
+  const { offer, settle } = useScreenshotOffer()
   // Images looked at in full: the capture offered, or those already attached from the one clicked.
   const [enlarged, setEnlarged] = useState<{ items: Media[]; index: number } | null>(null)
   const large = (urls: string[], index: number): void =>
@@ -317,6 +292,7 @@ export function Composer({
                   <Plus className="size-5" />
                 </span>
               </Button>
+              <DeviceShot onShot={placeImage} />
             </span>
             <Textarea
               variant="bare"

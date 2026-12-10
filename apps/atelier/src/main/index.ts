@@ -211,6 +211,8 @@ import { checkLogin, lostAccount, markFound, onLoginChange } from './claudeLogin
 import { startDevice, stopDevices } from './devices.js'
 import { buildGallery, captureEntries, galleryStatus, initDesignGallery, openEntry } from './designGallery.js'
 import { startIphone, stopIphone } from './iphone.js'
+import { shoot, shotDevices } from './deviceShots.js'
+import type { ShotDevice } from '../shared/deviceShot.js'
 import { gitWatch } from './gitWatch.js'
 import { storeApp } from './storeApp.js'
 import { cancelClone, cloneRepo, defaultDestination, githubRepos, placeState, remoteSlug } from './githubRepos.js'
@@ -1354,6 +1356,15 @@ app.whenReady().then(() => {
   ipcMain.handle('chat:elicitations', () => chat.elicitationsNow())
   ipcMain.handle('chat:elicitationAnswer', (_e, id: number, action: ElicitAction, values: ElicitValues = {}) => chat.answerElicitation(Number(id), action, values ?? {}))
   ipcMain.handle('chat:model', (_e, key: string) => chat.modelOf(key))
+  /** A device's capture for the message being written: those it can be taken of, then one taken (main/deviceShots.ts). */
+  ipcMain.handle('deviceShot:list', () => shotDevices())
+  ipcMain.handle('deviceShot:take', async (_e, d: ShotDevice): Promise<{ mediaType: string; data: string } | { error: string }> => {
+    try {
+      return await shoot(d, join(app.getPath('userData'), 'iphone'), setSetting)
+    } catch (e) {
+      return { error: String((e as Error)?.message ?? e).slice(0, 300) }
+    }
+  })
   ipcMain.handle('chat:commands', (_e, key: string) => chat.commandsOf(key))
   ipcMain.handle('chat:setModel', (_e, key: string, model: string, effort: Effort | '') => chat.setModel(key, model, effort))
   ipcMain.handle('chat:stopTask', (_e, key: string, taskId: string) => chat.stopTask(key, taskId))
