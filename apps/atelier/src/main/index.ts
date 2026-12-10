@@ -212,6 +212,7 @@ import { startDevice, stopDevices } from './devices.js'
 import { buildGallery, captureEntries, galleryStatus, initDesignGallery, openEntry } from './designGallery.js'
 import { startIphone, stopIphone } from './iphone.js'
 import { shoot, shotDevices } from './deviceShots.js'
+import { stopIphoneScreen } from './iphoneShot.js'
 import type { ShotDevice } from '../shared/deviceShot.js'
 import { gitWatch } from './gitWatch.js'
 import { storeApp } from './storeApp.js'
@@ -2667,6 +2668,7 @@ app.on('before-quit', () => {
   stopPhone()
   stopDevices()
   stopIphone(setSetting)
+  stopIphoneScreen()
   // The chats' Claude Code processes go with Jarvis; their conversations stay on disk.
   for (const key of chat.keys()) chat.close(key)
 })
