@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
@@ -40,8 +40,25 @@ export async function shotDevices(): Promise<ShotDevice[]> {
   return [...phone, ...sims, ...droids]
 }
 
-/** A device's screen now, as a PNG or JPEG in base64; throws with a readable reason. */
+/**
+ * A device's screen now, as a JPEG in base64, its long side at most 1568 px — what Claude reads of an image, and well under
+ * its size limit (a raw iPhone capture is 3 to 5 MB); throws with a readable reason.
+ */
 export async function shoot(d: ShotDevice, iphoneFolder: string, save: (key: string, value: string) => void): Promise<{ mediaType: string; data: string }> {
+  const raw = await rawShot(d, iphoneFolder, save)
+  const dir = mkdtempSync(join(tmpdir(), 'jarvis-shot-'))
+  try {
+    writeFileSync(join(dir, 'raw'), Buffer.from(raw.data, 'base64'))
+    await run('sips', ['-Z', '1568', '-s', 'format', 'jpeg', '-s', 'formatOptions', '85', join(dir, 'raw'), '--out', join(dir, 'shot.jpg')], { timeout: 30000 })
+    return { mediaType: 'image/jpeg', data: readFileSync(join(dir, 'shot.jpg')).toString('base64') }
+  } catch {
+    return raw
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+
+async function rawShot(d: ShotDevice, iphoneFolder: string, save: (key: string, value: string) => void): Promise<{ mediaType: string; data: string }> {
   if (d.kind === 'simulator') {
     const dir = mkdtempSync(join(tmpdir(), 'jarvis-shot-'))
     try {
