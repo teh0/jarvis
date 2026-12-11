@@ -46,8 +46,8 @@ export const COLUMN = 'flex min-h-full w-full flex-col justify-end pt-4 pb-6'
  */
 export type FeedMark = { id: string; at: string; node: React.ReactNode }
 
-/** What sits under a message's head: past the 72 px of the avatar's gutter, as Discord's. */
-export const INDENT = 'pr-4 pl-14'
+/** What sits under a message's head: past the avatar's gutter, as Discord's (pl-14 pr-4); a centred column in the classic layout (stream.css). */
+export const INDENT = 'line-indent'
 
 /**
  * The team view's gutter: its faces are 40 px, as Discord's, against the thread's 28 — at 16 px from the edge, the text

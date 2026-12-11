@@ -238,7 +238,7 @@ export function Composer({
     <Attached files={files} images={images} onRemoveFile={(path) => setFiles((x) => x.filter((y) => y.path !== path))} onRemoveImage={dropImage} onEnlarge={(k) => large(images.map((x) => x.url), k)} />
   )
   return (
-    <div className={cn('flex shrink-0 flex-col gap-1 px-4 pb-4', className)}>
+    <div className={cn('chat-composer flex shrink-0 flex-col gap-1 px-4 pb-4', className)}>
       <MediaViewer items={enlarged?.items ?? []} index={enlarged?.index ?? null} onIndex={(index) => setEnlarged((e) => (e && index !== null ? { ...e, index } : null))} />
       {offer && (
         <div className="anim-appear flex items-center gap-2 rounded-control border border-warning/50 bg-warning/12 px-2 py-1.5 text-xs">

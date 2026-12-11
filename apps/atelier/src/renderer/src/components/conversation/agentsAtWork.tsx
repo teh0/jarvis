@@ -39,7 +39,7 @@ export function AgentsAtWork({ s, ctx }: { s: ChatState; ctx: Ctx }): React.JSX.
       <div className="min-h-0 overflow-hidden">
         <div className={cn('flex flex-col border-t border-subtle pt-1 pb-1.5', INDENT)} inert={working.length === 0}>
           {shown.slice(0, AT_WORK_SHOWN).map((a) => (
-            <AgentLine key={a.id} item={a} ctx={ctx} />
+            <AgentLine key={a.id} item={a} ctx={ctx} compact />
           ))}
           {more > 0 && <p className="flex h-6 items-center text-xs text-muted">{t('conversation.atWork.more', { count: more })}</p>}
         </div>

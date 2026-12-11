@@ -1667,6 +1667,10 @@
       "actions_other": "{{count}} actions",
       "failed": "A échoué",
       "asks": "M'a rendu une question",
+      "tokens": "{{count}} k tokens",
+      "since": "depuis {{time}}",
+      "quiet": "rien de neuf depuis {{time}}",
+      "done": "Fini",
       "starting": "Démarre…",
       "stop": "Arrêter",
       "sentBy": "Envoyé par Jarvis à {{time}}",
@@ -1693,6 +1697,7 @@
       "ticketMeta": "Écrit sur la carte de la mission",
       "preview": "Page ouverte"
     },
+    "layout": { "toggle": "Disposition classique (bulles, colonne centrée)" },
     "team": {
       "toggle": "Vue équipe",
       "you": "toi",

@@ -25,6 +25,7 @@ import { firstDrawn, Older } from '@/components/conversation/older'
 import { useCardLights } from '@/components/conversation/lit'
 import { AnsweredElicitation } from '@/components/question/elicitations'
 import './stream.css'
+import { useClassic } from '@/components/conversation/layout'
 
 /**
  * The conversation as Discord draws it: a line between two days, 'New' where you stopped reading, then each
@@ -201,6 +202,24 @@ function BlockLineDrawn({
   const agent = b.kind === 'item' && b.item.kind === 'agent' ? b.item : null
   const work = isWork(b)
   const said = b.kind === 'item' && b.item.kind === 'ai'
+  const classic = useClassic()
+  const yours = b.kind === 'item' && b.item.kind === 'you' && author.kind !== 'jarvis'
+  // The classic layout (layout.tsx): no face nor name; your words in a bubble at the right, a turn's start set apart.
+  if (classic)
+    return (
+      <div data-line data-you={yours ? b.item.id : undefined} className={cn('group/line relative min-w-0', INDENT, head !== null ? 'pt-5' : said ? 'pt-2' : 'py-px', yours && 'flex justify-end', fresh && 'stream-in')}>
+        {yours && b.kind === 'item' && b.item.kind === 'you' ? (
+          <div className="max-w-[85%] min-w-0 rounded-2xl bg-surface-high px-4 py-2.5 text-default">
+            <YourWords item={b.item} ctx={ctx} />
+          </div>
+        ) : (
+          <div className="flex min-w-0 flex-col">
+            <LineBody b={b} settling={settling} results={results} fresh={fresh} author={author} ctx={ctx} />
+          </div>
+        )}
+        {!work && (text || agent) && <LineActions text={text} agent={agent} ctx={ctx} />}
+      </div>
+    )
   return (
     <div
       data-line
@@ -230,38 +249,47 @@ function BlockLineDrawn({
         )
       )}
       <div className="flex min-w-0 flex-col">
-        {b.kind === 'work' ? (
-          <>
-            <TurnWork block={b} ctx={ctx} />
-            {results.length > 0 && (
-              <div className="my-1 flex flex-col gap-2">
-                {results.map((r) => (
-                  <ResultCard key={r.id} result={r} openInside={ctx.openInside} cwd={ctx.cwd} />
-                ))}
-              </div>
-            )}
-          </>
-        ) : b.kind === 'run' ? (
-          <RunEnd
-            files={b.files}
-            source={b.source}
-            fresh={fresh}
-            onOpen={(f) => navigation.current?.openChanges?.({ project: ctx.project, cwd: ctx.cwd, head: b.head, files: b.files, file: f.file })}
-          />
-        ) : b.kind === 'live' ? (
-          <LiveLine live={b.live} />
-        ) : b.kind === 'writing' ? (
-          <Writing text={b.text} links={ctx.links} refs={ctx.refs} />
-        ) : b.item.kind === 'you' ? (
-          <YourWords item={b.item} ctx={ctx} jarvis={author.kind === 'jarvis'} />
-        ) : b.item.kind === 'ai' ? (
-          settling ? <Writing text={b.item.text} links={ctx.links} refs={ctx.refs} whole /> : <MessageProse text={b.item.text} links={ctx.links} refs={ctx.refs} />
-        ) : (
-          <Item item={b.item} ctx={ctx} />
-        )}
+        <LineBody b={b} settling={settling} results={results} fresh={fresh} author={author} ctx={ctx} />
       </div>
       {!work && (text || agent) && <LineActions text={text} agent={agent} ctx={ctx} />}
     </div>
+  )
+}
+
+/** What a line holds, whatever the layout: its work, its files, the live line, words being written, a message, an item. */
+function LineBody({ b, settling, results, fresh, author, ctx }: { b: Block; settling: boolean; results: ReturnType<typeof resultsOf>; fresh: boolean; author: Author; ctx: Ctx }): React.JSX.Element {
+  return (
+    <>
+      {b.kind === 'work' ? (
+        <>
+          <TurnWork block={b} ctx={ctx} />
+          {results.length > 0 && (
+            <div className="my-1 flex flex-col gap-2">
+              {results.map((r) => (
+                <ResultCard key={r.id} result={r} openInside={ctx.openInside} cwd={ctx.cwd} />
+              ))}
+            </div>
+          )}
+        </>
+      ) : b.kind === 'run' ? (
+        <RunEnd
+          files={b.files}
+          source={b.source}
+          fresh={fresh}
+          onOpen={(f) => navigation.current?.openChanges?.({ project: ctx.project, cwd: ctx.cwd, head: b.head, files: b.files, file: f.file })}
+        />
+      ) : b.kind === 'live' ? (
+        <LiveLine live={b.live} />
+      ) : b.kind === 'writing' ? (
+        <Writing text={b.text} links={ctx.links} refs={ctx.refs} />
+      ) : b.item.kind === 'you' ? (
+        <YourWords item={b.item} ctx={ctx} jarvis={author.kind === 'jarvis'} />
+      ) : b.item.kind === 'ai' ? (
+        settling ? <Writing text={b.item.text} links={ctx.links} refs={ctx.refs} whole /> : <MessageProse text={b.item.text} links={ctx.links} refs={ctx.refs} />
+      ) : (
+        <Item item={b.item} ctx={ctx} />
+      )}
+    </>
   )
 }
 

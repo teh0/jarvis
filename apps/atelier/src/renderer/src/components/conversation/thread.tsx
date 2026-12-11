@@ -28,6 +28,7 @@ import { FileLinksHost } from '@/components/conversation/fileLinks'
 import { DropOverlay } from '@/components/ui/drop-overlay'
 import { TeamStream, useTeamJump } from './teamView'
 import { TeamNow, TeamToggle } from './teamNow'
+import { Classic, LayoutToggle, useClassicLayout } from './layout'
 import { usePoll, useSteady } from '@/lib/poll'
 
 /**
@@ -82,6 +83,7 @@ export default function ChatThread({
   mission?: MissionView | null
 }): React.JSX.Element {
   const { s, known, loads } = useChat(chatKey, project)
+  const [classic] = useClassicLayout()
   // How the composer joins files: a drop anywhere on the pane goes through it.
   const attach = useRef<((files: File[]) => void) | null>(null)
   // What I last wrote live: once whole, its message takes its place without coming in a second time.
@@ -314,7 +316,8 @@ export default function ChatThread({
             note={t('conversation.drop.types')}
             className="flex h-full min-h-0 flex-col"
           >
-            <div ref={thread} data-thread className="relative flex h-full min-h-0 flex-col">
+            <Classic.Provider value={classic && !team}>
+            <div ref={thread} data-thread data-layout={classic && !team ? 'classic' : undefined} className="relative flex h-full min-h-0 flex-col">
               {team && <TeamNow s={s} mission={mission} asking={ask !== null} ctx={ctx} onJump={goTo} />}
               <div ref={scroller} onScroll={onScroll} onWheel={onWheel} onMouseUp={onSelect} className="relative min-h-0 flex-1 overflow-y-auto">
                 {lastYou && youAbove && <YouAbove text={lastYou.text} onClick={() => scroller.current?.querySelector(`[data-you="${CSS.escape(lastYou.id)}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' })} />}
@@ -379,6 +382,7 @@ export default function ChatThread({
                 extra={
                   <>
                     <TeamToggle />
+                    <LayoutToggle />
                     <Wizz chatKey={chatKey} />
                   </>
                 }
@@ -386,6 +390,7 @@ export default function ChatThread({
                 attach={attach}
               />
             </div>
+            </Classic.Provider>
           </DropOverlay>
         </MissionOf.Provider>
       </QuoteTo.Provider>
