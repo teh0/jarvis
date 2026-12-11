@@ -23,7 +23,7 @@ export function Waiting({ s, chat }: { s: ChatState; /** the live conversation's
   const last = s.waiting.at(-1)
   const holding = chat ? holdingCall(s) : null
   const behind = holding && chat ? callWords(holding, chat.cwd).title : undefined
-  const onReadNow = holding && chat && backgroundable(holding) ? () => void window.atelier.chat.background(chat.key, holding.id) : undefined
+  const onReadNow = chat ? () => sendNow(chat.key, s) : undefined
   const onInterrupt = chat ? () => void window.atelier.chat.stop(chat.key) : undefined
   return (
     <div className="flex shrink-0 flex-col gap-1 px-4 pb-1.5" role="status">
@@ -39,6 +39,20 @@ export function Waiting({ s, chat }: { s: ChatState; /** the live conversation's
       ))}
     </div>
   )
+}
+
+/**
+ * What you sent, read now, as Claude Code's « send now » (⌘↵): the command I run goes on in the background; a subagent
+ * already does; anything else — my writing, my thinking, a tool that can't be moved — is interrupted, its words kept,
+ * and I answer you first.
+ */
+export function sendNow(key: string, s: Pick<ChatState, 'items'>): void {
+  const holding = holdingCall(s)
+  if (holding) return void (backgroundable(holding) ? window.atelier.chat.background(key, holding.id) : window.atelier.chat.stop(key))
+  // A subagent at work, the turn's last move: main has put it in the background as your message came.
+  const last = s.items.findLast((w) => w.kind !== 'thinking')
+  if (last?.kind === 'agent' && last.call.status === 'running') return
+  void window.atelier.chat.stop(key)
 }
 
 /**
@@ -59,8 +73,8 @@ function WaitingRow({ item, count = 1, behind, onReadNow, onInterrupt }: { item:
       <span className="max-w-[45%] shrink-0 truncate text-xs text-muted" title={t('chatView.waiting', { count })}>
         {behind ? t('chatView.waitingBehind', { what: behind }) : t('chatView.waitingLabel')}
       </span>
-      {onReadNow && behind && (
-        <Button variant="secondary" size="sm" type="button" onClick={onReadNow} title={t('chatView.readNowWhy', { what: behind })} className="shrink-0">
+      {onReadNow && (
+        <Button variant="secondary" size="sm" type="button" onClick={onReadNow} title={behind ? t('chatView.readNowWhy', { what: behind }) : t('chatView.readNowCut')} className="shrink-0">
           {t('chatView.readNow')}
           <kbd className="font-mono text-xs text-muted">⌘↵</kbd>
         </Button>

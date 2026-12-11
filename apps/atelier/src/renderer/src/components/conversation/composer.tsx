@@ -35,6 +35,7 @@ export function Composer({
   onSend,
   onStop,
   onBackground,
+  onSendNow,
   asking = false,
   extra,
   tools,
@@ -72,6 +73,8 @@ export function Composer({
   onStop: () => void
   /** ⌃B while I work: what the turn waits on goes to the background */
   onBackground?: () => void
+  /** ⌘↵ while I work: what was just sent, read now (waiting.tsx, `sendNow`) */
+  onSendNow?: () => void
   /** a question waits: what you write answers it */
   asking?: boolean
 }): React.JSX.Element {
@@ -330,7 +333,7 @@ export function Composer({
                   e.preventDefault()
                   go()
                   // ⌘↵ while I work, as Claude Code's « send now »: what I wait on goes on in the background, I read you at once.
-                  if ((e.metaKey || e.ctrlKey) && busy && ready) onBackground?.()
+                  if ((e.metaKey || e.ctrlKey) && busy && ready) onSendNow?.()
                 }
                 if (e.key === 'Escape' && busy) onStop()
                 // Claude Code's Ctrl+B: what the turn waits on goes to the background, I take the hand back.

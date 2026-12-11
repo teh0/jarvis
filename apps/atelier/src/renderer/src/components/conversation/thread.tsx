@@ -23,7 +23,7 @@ import { Stream } from '@/components/conversation/stream'
 import { BackToPresent, PAGE, YouAbove } from '@/components/conversation/older'
 import { type Pasted, Composer, Wizz } from '@/components/conversation/composer'
 import { AgentsAtWork } from '@/components/conversation/agentsAtWork'
-import { Waiting } from '@/components/conversation/waiting'
+import { sendNow, Waiting } from '@/components/conversation/waiting'
 import { FileLinksHost } from '@/components/conversation/fileLinks'
 import { DropOverlay } from '@/components/ui/drop-overlay'
 import { TeamStream, useTeamJump } from './teamView'
@@ -371,6 +371,7 @@ export default function ChatThread({
                 onSend={send}
                 onStop={() => void window.atelier.chat.stop(chatKey)}
                 onBackground={() => void window.atelier.chat.background(chatKey)}
+                onSendNow={() => sendNow(chatKey, s)}
                 asking={ask !== null}
                 channel={title}
                 quote={quote}

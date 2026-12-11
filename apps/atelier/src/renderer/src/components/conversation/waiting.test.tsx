@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, fireEvent, render } from '@testing-library/react'
 import { chatOf, reduceChat } from '../../../../shared/chat'
-import { Waiting } from './waiting'
+import { sendNow, Waiting } from './waiting'
 
 afterEach(cleanup)
 
@@ -48,5 +48,15 @@ describe('what waits above the box', () => {
     getByText('En attente · Lancer les tests')
     fireEvent.click(getByText('Envoyer maintenant'))
     expect(moved).toEqual([['k', 'run']])
+  })
+
+  it('sends now as Claude Code does: a command goes on in the background, a subagent is left as it is, anything else is cut', () => {
+    const did: string[] = []
+    Object.assign(window, { atelier: { chat: { background: async (_k: string, id?: string) => (did.push(`background ${id}`), true), stop: async () => void did.push('stop') } } })
+    const call = (id: string, name: string, input: object) => ({ type: 'assistant', uuid: id, message: { role: 'assistant', content: [{ type: 'tool_use', id, name, input }] } })
+    sendNow('k', chatOf([{ type: 'jarvis', event: 'busy' }, call('run', 'Bash', { command: 'pnpm test' })]))
+    sendNow('k', chatOf([{ type: 'jarvis', event: 'busy' }, call('sub', 'Agent', { description: 'Lire', prompt: 'x' })]))
+    sendNow('k', chatOf([{ type: 'jarvis', event: 'busy' }, { type: 'assistant', uuid: 'w', message: { role: 'assistant', content: [{ type: 'text', text: 'Petite histoire…' }] } }]))
+    expect(did).toEqual(['background run', 'stop'])
   })
 })
