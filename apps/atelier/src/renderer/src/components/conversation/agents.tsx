@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'
 import { CardLight } from '@/components/ui/scene'
 import { navigation } from '@/lib/navigation'
-import { AuthorAvatar, authorColor, roleName, roleOf, type Author } from '@/components/conversation/members'
+import { AuthorAvatar, roleName, roleOf, type Author } from '@/components/conversation/members'
 import { verbOf, doingOf } from '@/components/conversation/tools'
 import type { Ctx } from '@/components/conversation/blocks'
 import { agentState, agentWorking } from '@/components/conversation/agentModel'
@@ -100,38 +100,86 @@ export function TypingDots({ className }: { className?: string }): React.JSX.Ele
   )
 }
 
-/** Its last steps shown under its line while it works: where it goes, not only where it is. */
-const STEPS = 3
 /** A step under way this long: said in amber, it may wait on something that won't come. */
 const STALE = 10 * 60_000
 
+type AgentItem = Extract<ChatItem, { kind: 'agent' }>
+
 /**
- * A subagent in the conversation (GLOSSARY.md, 'Agent in the thread'), as Claude Code draws its agents (Theo,
- * 2026-12-11: « améliorer l'aperçu des sous-agents qui tournent en fond, le plus gros problème de Jarvis »): its head —
- * its tile, its role, its task, what it spent (actions, tokens, time), always in sight —, and hanging under it on a
- * rule its last steps in words, the one under way with the dots and since when, amber once it has lasted too long;
- * once back, one line of what it says to you. A click opens its thread in the right panel. `compact`, at the thread's
- * foot: the step under way alone.
+ * What a subagent's line and its card say (Theo, 2026-12-11: « améliorer l'aperçu des sous-agents qui tournent en
+ * fond »): its task, its role, what it spent, the step under way and since when — stale past ten minutes —, once back
+ * what it says to you. One reading of its thread: every two seconds while it works, once when done for its count.
  */
-export function AgentLine({ item, ctx, compact = false }: { item: Extract<ChatItem, { kind: 'agent' }>; ctx: Ctx; compact?: boolean }): React.JSX.Element {
+export function useAgentView(item: AgentItem, ctx: Ctx) {
   const c = item.call
-  const s = (v: unknown): string => (typeof v === 'string' ? v : '')
   const now = useNow(agentWorking(item))
   const { running, failed, asks, elapsed } = agentState(item, now)
-  // One reading of its thread: every two seconds while it works, once when done for its count of actions.
   const log = useAgentLog(ctx.chatKey, ctx.project, c.id, running, !running && !item.progress?.tools)
   const calls = [...(log?.calls.values() ?? [])]
-  const actions = item.progress?.tools || calls.length
-  const tokens = item.progress?.tokens ?? 0
-  const role = roleOf(c.input.subagent_type)
-  const author: Author = { kind: 'agent', role, model: useAgentModel(ctx, c.id, running, item) }
   const p = item.progress
-  const doing = calls.at(-1) ? doingOf(calls.at(-1) as ToolCall, ctx.cwd) : p?.summary || (p?.lastTool ? verbOf(p.lastTool) : '') || t('conversation.agent.starting')
+  const last = calls.at(-1) as ToolCall | undefined
+  const role = roleOf(c.input.subagent_type)
   const since = running ? now - (acted.get(modelKey(ctx.chatKey, c.id)) ?? now) : 0
-  const steps = running ? (calls.length ? calls.slice(compact ? -1 : -STEPS) : null) : null
-  const said = personLine(item, null, { taskShown: true })
+  return {
+    task: typeof c.input.description === 'string' ? c.input.description : '',
+    role,
+    author: { kind: 'agent', role, model: useAgentModel(ctx, c.id, running, item) } as Author,
+    running,
+    failed,
+    asks,
+    elapsed,
+    actions: p?.tools || calls.length,
+    tokens: p?.tokens ?? 0,
+    doing: last ? doingOf(last, ctx.cwd) : p?.summary || (p?.lastTool ? verbOf(p.lastTool) : '') || t('conversation.agent.starting'),
+    since,
+    stale: since >= STALE,
+    said: personLine(item, null, { taskShown: true }),
+  }
+}
+export type AgentView = ReturnType<typeof useAgentView>
+
+/** What it spent, in one grey run: '11 actions · 33 k tokens · 4 min 12 s'. */
+export const spentOf = (v: AgentView): string =>
+  [v.actions > 0 && t('conversation.agent.actions', { count: v.actions }), v.tokens >= 1000 && t('conversation.agent.tokens', { count: Math.round(v.tokens / 1000) }), v.elapsed >= 1000 && formatDuration(v.elapsed)].filter(Boolean).join(' · ')
+
+/** Where it stands, in one line: the step under way with the dots and since when, or once back what it says to you. */
+export function AgentStatus({ v, className }: { v: AgentView; className?: string }): React.JSX.Element {
+  if (v.running)
+    return (
+      <div className={cn('flex h-5 min-w-0 items-center gap-1.5 text-xs text-subtle', className)}>
+        <TypingDots className="scale-75" />
+        <span className="min-w-0 truncate">{v.doing}</span>
+        {v.since >= 30_000 && (
+          <span className={cn('shrink-0 tabular-nums', v.stale ? 'text-warning-text' : 'text-faint')}>
+            · {t(v.stale ? 'conversation.agent.quiet' : 'conversation.agent.since', { time: formatDuration(v.since) })}
+          </span>
+        )}
+      </div>
+    )
   return (
-    <div data-live={running ? c.id : undefined} className="flex w-full max-w-thread min-w-0 flex-col">
+    <div className={cn('flex h-5 min-w-0 items-center gap-1.5 text-xs text-muted', className)}>
+      {v.failed ? <X aria-hidden className="size-3 shrink-0 text-danger-text" /> : <Check aria-hidden className="size-3 shrink-0 text-faint" />}
+      <span data-slot="agent-said" className="min-w-0 truncate">
+        {v.failed && <span className="text-danger-text">{t('conversation.agent.failed')}{v.said && ' · '}</span>}
+        {!v.failed && v.asks && <span className="text-default">{t('conversation.agent.asks')}{v.said && ' · '}</span>}
+        {v.said}
+        {!v.said && !v.failed && !v.asks && t('conversation.agent.done')}
+      </span>
+    </div>
+  )
+}
+
+/**
+ * A subagent in the conversation (GLOSSARY.md, 'Agent in the thread'), one line as the tools that draw them well do
+ * (.scratch veille, 2026-12-11: Claude Code, Cursor, Codex): its task first — what it does, not its kind —, its role in
+ * grey, what it spent always in sight; hanging under it on a rule, the step under way and since when, or what it says
+ * once back. Its steps stay out of the thread: a click opens them in its thread, in the right panel.
+ */
+export function AgentLine({ item, ctx }: { item: AgentItem; ctx: Ctx }): React.JSX.Element {
+  const v = useAgentView(item, ctx)
+  const c = item.call
+  return (
+    <div data-live={v.running ? c.id : undefined} className="flex w-full max-w-thread min-w-0 flex-col">
       <div className="flex min-w-0 items-center">
         <Pressable
           onClick={() => openAgentThread(ctx, item)}
@@ -139,53 +187,22 @@ export function AgentLine({ item, ctx, compact = false }: { item: Extract<ChatIt
           className="group/agent chat-lit -mx-2 flex h-8 min-w-0 flex-1 items-center gap-2 rounded-control px-2 text-left text-sm hover:bg-hover"
         >
           <CardLight />
-          <AuthorAvatar author={author} size={18} working={running} />
-          <span className="shrink-0 font-medium" style={{ color: authorColor(author) }}>
-            {roleName(role)}
-          </span>
-          <span className="min-w-0 flex-1 truncate text-default">{s(c.input.description)}</span>
-          <span className="shrink-0 text-xs text-faint tabular-nums">
-            {[actions > 0 && t('conversation.agent.actions', { count: actions }), tokens >= 1000 && t('conversation.agent.tokens', { count: Math.round(tokens / 1000) }), elapsed >= 1000 && formatDuration(elapsed)].filter(Boolean).join(' · ')}
-          </span>
+          <AuthorAvatar author={v.author} size={18} working={v.running} />
+          {/* Narrow, the task keeps its room: what it spent gives way first, then its role. */}
+          <span className="min-w-24 shrink truncate font-medium text-default">{v.task || roleName(v.role)}</span>
+          {v.task && <span className="min-w-0 shrink-[2] truncate text-muted">{roleName(v.role)}</span>}
+          <span className="min-w-0 flex-1 shrink-[3] truncate text-right text-xs text-faint tabular-nums">{spentOf(v)}</span>
           <ChevronRight aria-hidden className="size-3.5 shrink-0 text-faint transition-colors duration-120 group-hover/agent:text-default" />
         </Pressable>
-        {running && backgroundable(c) && <ToBackground chatKey={ctx.chatKey} toolUseId={c.id} />}
-        {running && item.taskId && (
+        {v.running && backgroundable(c) && <ToBackground chatKey={ctx.chatKey} toolUseId={c.id} />}
+        {v.running && item.taskId && (
           <Button variant="quiet" size="inline" type="button" onClick={() => void window.atelier.chat.stopTask(ctx.chatKey, item.taskId ?? '')} className="ml-1 rounded-control px-2 py-1 text-xs font-normal">
             {t('conversation.agent.stop')}
           </Button>
         )}
       </div>
-      {/* Its work, hanging under its tile on a rule, as Claude Code's ⎿. */}
-      <div className="mb-1 ml-[7px] flex min-w-0 flex-col border-l border-subtle pl-[18px] text-xs">
-        {running ? (
-          (steps ?? [null]).map((step, i, all) => {
-            const current = i === all.length - 1
-            const stale = current && since >= STALE
-            return (
-              <div key={step?.id ?? 'starting'} className={cn('flex h-5 min-w-0 items-center gap-1.5', current ? 'text-subtle' : 'text-faint')}>
-                {current ? <TypingDots className="scale-75" /> : step?.status === 'error' ? <X aria-hidden className="size-3 shrink-0 text-danger-text" /> : <Check aria-hidden className="size-3 shrink-0" />}
-                <span className="min-w-0 truncate">{step ? doingOf(step, ctx.cwd) : doing}</span>
-                {current && since >= 30_000 && (
-                  <span className={cn('shrink-0 tabular-nums', stale ? 'text-warning-text' : 'text-faint')}>
-                    · {t(stale ? 'conversation.agent.quiet' : 'conversation.agent.since', { time: formatDuration(since) })}
-                  </span>
-                )}
-              </div>
-            )
-          })
-        ) : (
-          <div className="flex h-5 min-w-0 items-center gap-1.5 text-muted">
-            {failed ? <X aria-hidden className="size-3 shrink-0 text-danger-text" /> : <Check aria-hidden className="size-3 shrink-0 text-faint" />}
-            <span data-slot="agent-said" className="min-w-0 truncate">
-              {failed && <span className="text-danger-text">{t('conversation.agent.failed')}{said && ' · '}</span>}
-              {!failed && asks && <span className="text-default">{t('conversation.agent.asks')}{said && ' · '}</span>}
-              {said}
-              {!said && !failed && !asks && t('conversation.agent.done')}
-            </span>
-          </div>
-        )}
-      </div>
+      {/* Where it stands, hanging under its tile on a rule, as Claude Code's ⎿. */}
+      <AgentStatus v={v} className="mb-1 ml-[7px] border-l border-subtle pl-[18px]" />
     </div>
   )
 }

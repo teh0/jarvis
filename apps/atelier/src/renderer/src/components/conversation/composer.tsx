@@ -19,6 +19,7 @@ import { imageTag, withoutImage } from '../../../../shared/inlineImages'
 import { Attached } from './composerAttachments'
 import { SendButton } from './composerSend'
 import './composer.css'
+import { useClassic } from '@/components/conversation/layout'
 
 // ── The message box ────────────────────────────────────────────────────────
 
@@ -237,6 +238,18 @@ export function Composer({
   const attached = (images.length > 0 || files.length > 0) && (
     <Attached files={files} images={images} onRemoveFile={(path) => setFiles((x) => x.filter((y) => y.path !== path))} onRemoveImage={dropImage} onEnlarge={(k) => large(images.map((x) => x.url), k)} />
   )
+  const classic = useClassic()
+  // Join a file, or the device's screen: in the box, or under it in the classic layout.
+  const plus = (
+    <span className="flex h-10 shrink-0 items-center">
+      <Button variant="link" size="icon-sm" type="button" title={t('conversation.attach')} aria-label={t('conversation.attach')} onClick={() => picker.current?.click()} className="group/plus">
+        <span className="grid size-6 place-items-center rounded-full bg-text-muted text-bg-frame transition-colors duration-120 group-hover/plus:bg-text-default">
+          <Plus className="size-5" />
+        </span>
+      </Button>
+      <DeviceShot onShot={placeImage} />
+    </span>
+  )
   return (
     <div className={cn('chat-composer flex shrink-0 flex-col gap-1 px-4 pb-4', className)}>
       <MediaViewer items={enlarged?.items ?? []} index={enlarged?.index ?? null} onIndex={(index) => setEnlarged((e) => (e && index !== null ? { ...e, index } : null))} />
@@ -288,15 +301,8 @@ export function Composer({
           {/* Its buttons on the first line of text, as Discord's: each side a box as tall as one line (the box's min-h-10),
               so a growing text never takes them down with it. Too narrow for both, the buttons go under it, right. */}
           <div className="flex min-w-0 flex-wrap items-start gap-1 px-2.5 py-2">
-            {/* The '+' at the left, as Discord's: join a file. */}
-            <span className="flex h-10 shrink-0 items-center">
-              <Button variant="link" size="icon-sm" type="button" title={t('conversation.attach')} aria-label={t('conversation.attach')} onClick={() => picker.current?.click()} className="group/plus">
-                <span className="grid size-6 place-items-center rounded-full bg-text-muted text-bg-frame transition-colors duration-120 group-hover/plus:bg-text-default">
-                  <Plus className="size-5" />
-                </span>
-              </Button>
-              <DeviceShot onShot={placeImage} />
-            </span>
+            {/* The '+' at the left, as Discord's: join a file. In the classic layout, it goes under the box with the rest. */}
+            {!classic && plus}
             <Textarea
               variant="bare"
               ref={box}
@@ -346,12 +352,22 @@ export function Composer({
               className="block max-h-60 min-h-10 min-w-48 flex-1 basis-48 px-1.5 py-2 text-md text-default placeholder:truncate placeholder:text-muted"
             />
             <span className="ml-auto flex h-10 shrink-0 items-center gap-1">
-              {extra}
-              {tools}
+              {!classic && extra}
+              {!classic && tools}
               <SendButton busy={busy} ready={ready} onSend={go} onStop={onStop} />
             </span>
           </div>
         </InputFrame>
+        {/* Classic (Theo, 2026-12-11, after Claude's: « pas mal d'icônes en dessous pour alléger le chat »): the box holds
+            the words and the send alone, its tools on a quiet row under it. */}
+        {classic && (
+          <div className="flex min-w-0 items-center gap-1 px-1 pt-1 [&_.h-10]:h-8">
+            {plus}
+            {extra}
+            <span className="flex-1" />
+            {tools}
+          </div>
+        )}
       </div>
     </div>
   )

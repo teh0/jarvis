@@ -1658,9 +1658,18 @@
       "agent": "l'Agent"
     },
     "atWork": {
-      "label": "Agents au travail",
-      "more_one": "+{{count}} agent",
-      "more_other": "+{{count}} agents"
+      "agents_one": "{{count}} agent travaille pour moi",
+      "agents_other": "{{count}} agents travaillent pour moi",
+      "commands_one": "{{count}} commande en fond",
+      "commands_other": "{{count}} commandes en fond",
+      "free": "tu peux me parler",
+      "busy": "je continue de mon côté",
+      "open": "Voir ce qui tourne en fond",
+      "title": "En fond",
+      "running": "En cours",
+      "finished": "Finis",
+      "none": "Rien ne tourne en fond.",
+      "thread": "Voir le fil"
     },
     "agent": {
       "actions_one": "{{count}} action",

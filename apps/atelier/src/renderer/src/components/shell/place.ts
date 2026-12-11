@@ -30,6 +30,8 @@ export type Panel =
   | { kind: 'ticket'; project: string; session: string; ticket: string; label: string }
   /** a subagent's thread (GLOSSARY.md, 'Thread'): its conversation, its call */
   | { kind: 'agent'; project: string; chatKey: string; cwd: string; callId: string; type?: string; task?: string; at?: string }
+  /** what runs in a conversation's background: its agents and commands (conversation/atWork.tsx) */
+  | { kind: 'tasks'; project: string; chatKey: string; cwd: string }
   /** what a turn changed (a conversation's result card): its files, one open on its diff */
   | { kind: 'changes'; project: string; cwd: string; head: string; files: ChangedLines[]; file: string }
   /** a flow's source and context, beside its drawing (flow/flowPanel.tsx): a `.mmd` of the project's design */

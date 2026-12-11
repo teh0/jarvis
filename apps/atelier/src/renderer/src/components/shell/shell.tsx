@@ -199,7 +199,7 @@ export default function Shell({
       openMission: (project, session) => surface.current.openChannel(project, session),
       startDiscussion: (project, draft, send) => surface.current.startDiscussion(project, draft, send),
       openApp: (app, project) => surface.current.openApp(app, project),
-      openAgent: (a) => surface.current.setPanel({ kind: 'agent', ...a }),
+      openAgent: (a) => surface.current.setPanel({ kind: 'agent', ...a }), openTasks: (c) => surface.current.setPanel({ kind: 'tasks', ...c }),
       openChanges: (c) => surface.current.setPanel({ kind: 'changes', ...c }), openFolder: (f) => surface.current.setPanel({ kind: 'folder', ...f }),
       openDesign: (project) => surface.current.openBeside({ kind: 'design', project }),
       openTodos: (project) => surface.current.openBeside({ kind: 'todos', project }),

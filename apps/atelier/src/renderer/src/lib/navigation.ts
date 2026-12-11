@@ -24,6 +24,8 @@ export const navigation: {
     openApp: (app: AppId, project?: string) => void
     /** a subagent's thread, in the right panel (GLOSSARY.md, 'Thread') */
     openAgent?: (a: { chatKey: string; project: string; cwd: string; callId: string; type?: string; task?: string; at?: string }) => void
+    /** what runs in a conversation's background — its agents, its commands —, in the right panel (atWork.tsx) */
+    openTasks?: (c: { chatKey: string; project: string; cwd: string }) => void
     /** what a turn changed, one file on its diff, in the right panel */
     openChanges?: (c: { project: string; cwd: string; head: string; files: ChangedLines[]; file: string }) => void
     /** a working folder — a project's, a mission's worktree —: what moved in it and its files, in the right panel */

@@ -6,6 +6,7 @@ import { t } from '../../../../shared/i18n'
 import { AppIcon } from '@/components/shell/appIcon'
 import { Maximize2, Minimize2, PopOut, X } from '@/components/ui/icons'
 import { AgentThread } from '@/components/conversation/agentThread'
+import { AtWorkPanel } from '@/components/conversation/atWork'
 import { ChangesPanel } from '@/components/conversation/changes'
 import Browser from '@/components/shell/browser'
 import { DeviceStart } from '@/components/shell/deviceStart'
@@ -119,6 +120,13 @@ export function SidePanel({ panel, owner = '', projectName, projects, onChange, 
       <aside className={frame} style={style}>
         {edge}
         <ChangesPanel cwd={panel.cwd} head={panel.head} files={panel.files} file={panel.file} onFile={(file) => onChange({ ...panel, file })} onClose={onClose} />
+      </aside>
+    )
+  if (panel.kind === 'tasks')
+    return (
+      <aside className={frame} style={style}>
+        {edge}
+        <AtWorkPanel chatKey={panel.chatKey} project={panel.project} cwd={panel.cwd} onClose={onClose} />
       </aside>
     )
   if (panel.kind === 'agent')
