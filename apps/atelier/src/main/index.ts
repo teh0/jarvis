@@ -1522,12 +1522,12 @@ app.whenReady().then(() => {
   /** The design canvas (docs/design/canvas.md): what `.jarvis/design/` holds, drawn; a page as a picture; the token sheet as a file. */
   ipcMain.handle('design:canvas', (_e, project: string, deliverable: string, aspect?: number) => readCanvas(project, String(deliverable), typeof aspect === 'number' && aspect > 0.2 && aspect < 8 ? aspect : undefined))
   ipcMain.handle('design:index', (_e, project: string) => readDesignIndex(project))
-  // A question's pictures (main/questionVisuals.ts): only a project Jarvis knows; an absolute path read from it or from
-  // the session's folder when that is the project or one of Jarvis's worktrees.
+  // A question's pictures (main/questionVisuals.ts): only a project Jarvis knows.
   ipcMain.handle('question:visuals', (_e, project: unknown, cwd: unknown, paths: unknown, canvas: unknown) => {
     const p = declaredProjects().find((x) => x.path === project)
     if (!p || !Array.isArray(paths)) return null
-    const roots = [p.path, ...(typeof cwd === 'string' && cwd && cwd !== p.path && insideRoot(worktreesRoot(), cwd) ? [cwd] : [])]
+    // The project, the session's folder when it is a worktree, and the project's worktrees: a mission's pictures are made there.
+    const roots = [p.path, ...(typeof cwd === 'string' && cwd && cwd !== p.path && insideRoot(worktreesRoot(), cwd) ? [cwd] : []), join(worktreesRoot(), folderSlug(p.slug))]
     const asked = paths.filter((x): x is string => typeof x === 'string').slice(0, MAX_VISUALS)
     return questionVisuals(p.path, p.slug, roots, asked, canvas && typeof canvas === 'object' ? (canvas as { deliverable?: unknown; section?: unknown }) : undefined)
   })

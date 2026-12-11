@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { designPath, isMark, isPhone, projectPath, shownPaths, visualKind, visualPaths, MAX_SHOWN, MAX_VISUALS } from './questionVisuals'
-import { lookOf } from './questionForms.mjs'
+import { lookOf, missingShown } from './questionForms.mjs'
 
 describe("a question's pictures", () => {
   it('reads each option’s visuals once, trimmed, the empty ones left out', () => {
@@ -47,5 +47,14 @@ describe("a question's pictures", () => {
   it('draws a question with pictures as pictures, before any other look', () => {
     expect(lookOf({ options: [{ visuals: ['a.svg'], stacks: ['Flutter'] }] })).toBe('visual')
     expect(lookOf({ options: [{ visuals: [] }] })).toBe('text')
+  })
+  it('names the pictures a round would show that are not there, a relative one read from the session’s folder', () => {
+    const there = new Set(['/p/.jarvis/design/a.png', '/w/mission/.jarvis/design/b.png'])
+    const round = [
+      { shows: ['./.jarvis/design/a.png'], options: [{ visuals: ['.jarvis/design/b.png'] }, { visuals: ['/w/mission/.jarvis/design/b.png', 'c.png'] }] },
+      { options: [{ visuals: ['c.png'] }] },
+    ]
+    expect(missingShown(round, '/p/', (f) => there.has(f))).toEqual(['/p/.jarvis/design/b.png', '/p/c.png'])
+    expect(missingShown([{ question: 'sans image' }], '/p', () => false)).toEqual([])
   })
 })

@@ -28,12 +28,26 @@ function binary(path: string): boolean {
   }
 }
 
+/**
+ * Where a path the session gave is: an absolute one in the folder of `roots` it names (the project, a worktree); a
+ * relative one in the first of them that has it, the project last — the session's own folder before it.
+ */
+function placed(raw: string, project: string, roots: string[]): { base: string; path: string } | null {
+  if (raw.trim().startsWith('/')) {
+    const base = [...roots].sort((a, b) => b.length - a.length).find((r) => projectPath(raw, [r]) !== null)
+    return base ? { base, path: projectPath(raw, [base])! } : null
+  }
+  const path = projectPath(raw, [])
+  if (!path) return null
+  return { base: [...roots.filter((r) => r !== project), project].find((r) => existsSync(join(r, path))) ?? project, path }
+}
+
 /** The address of an image of the project outside its design, served by `projectFileResponse`. */
 const fileUrl = (slug: string, path: string, stamp: string): string => `atelier://project-file/${encodeURIComponent(slug)}/${path.split('/').map(encodeURIComponent).join('/')}?v=${stamp}`
 
 /**
- * A question's pictures in `project` (a project Jarvis knows, `slug` its name in addresses): each path from its root,
- * or absolute under one of `roots`; a page only from `.jarvis/design/`, an image from anywhere in it, any other text
+ * A question's pictures in `project` (a project Jarvis knows, `slug` its name in addresses): each path from the session's
+ * folder or the project's, or absolute under one of `roots` (an image of a worktree read where it is); a page only from `.jarvis/design/`, an image from anywhere in it, any other text
  * file as a file to read. A file of the design the canvas draws is its own frame for it — its size, its stamp, its
  * picture —, and says where the question lives:
  * `canvas` when the session named it, else the deliverable and section of the first picture of the design.
@@ -48,18 +62,25 @@ export function questionVisuals(project: string, slug: string, roots: string[], 
   const visuals: Record<string, QuestionVisual> = {}
   const frames: { file: string; owner: string; section?: string }[] = []
   for (const raw of paths) {
-    const path = projectPath(raw, roots)
-    if (!path) {
+    const at = placed(raw, project, roots)
+    if (!at) {
       visuals[raw] = { path: raw, frame: null, url: '', problem: 'outside' }
       continue
     }
+    const { path } = at
     const kind = visualKind(path)
-    const full = join(project, path)
+    const full = join(at.base, path)
     if (!existsSync(full) || !statSync(full).isFile()) {
       visuals[raw] = { path, frame: null, url: '', problem: 'missing' }
       continue
     }
-    const inDesign = designPath(path)
+    // Out of the project — a mission's worktree —, an image is read where it is; the canvas and its pages are the project's.
+    const elsewhere = at.base !== project
+    if (elsewhere && kind !== 'image') {
+      visuals[raw] = { path, frame: null, url: '', problem: 'outside' }
+      continue
+    }
+    const inDesign = elsewhere ? null : designPath(path)
     if (inDesign !== null) {
       const owner = ownerOf(phases, inDesign) ?? ''
       const drawn = owner ? canvasOf(owner) : null
@@ -89,7 +110,8 @@ export function questionVisuals(project: string, slug: string, roots: string[], 
     }
     const stamp = String(Math.round(statSync(full).mtimeMs))
     const frame: CanvasFrame = { id: `q:${path}`, file: inDesign ?? path, kind, title: path.split('/').pop()!, ...defaultSize(kind, natural), x: 0, y: 0, missing: false, stamp }
-    visuals[raw] = { path, frame, url: inDesign !== null ? frameUrl(slug, frame) : fileUrl(slug, path, stamp) }
+    const url = elsewhere ? `atelier://picture/?path=${encodeURIComponent(full)}&v=${stamp}` : inDesign !== null ? frameUrl(slug, frame) : fileUrl(slug, path, stamp)
+    visuals[raw] = { path, frame, url }
   }
   return { slug, visuals, place: placeOf(phases, canvas, frames) }
 }

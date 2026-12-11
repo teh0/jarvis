@@ -24,7 +24,7 @@ import { join, dirname, resolve } from 'node:path'
 import { homedir } from 'node:os'
 // The one rule for a shipment's links, shared with the screen (bundled with this file by build:mcp).
 import { checkShipmentLinks, shipmentLinksOf } from '../shared/shipmentLinks.mjs'
-import { ANSWERS, PREVIEWS } from '../shared/questionForms.mjs'
+import { ANSWERS, missingShown, PREVIEWS } from '../shared/questionForms.mjs'
 import { checkDone, checkStep, leafSteps } from '../shared/flowPaths.mjs'
 import { fileURLToPath } from 'node:url'
 import { baseBranchOf } from '../shared/foundationBase.mjs'
@@ -440,7 +440,7 @@ const TOOLS = [
                 maxItems: 3,
                 items: { type: 'string' },
                 description:
-                  "What the question is about, drawn large above the choices: 1 to 3 files from the project's root — an image, a page or frame of `.jarvis/design/` (`.jarvis/design/benchmark/board.html`), a text file (a copy, a plan). A click opens each whole.",
+                  "What the question is about, drawn large above the choices: 1 to 3 files, from your folder or absolute (a worktree's) — an image, a page or frame of `.jarvis/design/` (`.jarvis/design/benchmark/board.html`), a text file (a copy, a plan). A click opens each whole.",
               },
               canvas: {
                 type: 'object',
@@ -481,7 +481,7 @@ const TOOLS = [
                       type: 'array',
                       items: { type: 'string' },
                       description:
-                        "A choice about something visual shows it: pass this option's own files from the project's root, an image or a canvas frame of `.jarvis/design/` (`.jarvis/design/logo/a.svg`). The card draws them large.",
+                        "A choice about something visual shows it: pass this option's own files, from your folder or absolute (a worktree's), an image or a canvas frame of `.jarvis/design/` (`.jarvis/design/logo/a.svg`). The card draws them large.",
                     },
                     description: { type: 'string', description: 'legacy: why and cost in one text; prefer why and cost' },
                   },
@@ -1188,6 +1188,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
     case 'ask': {
       if (!FOLDER) return textResult("Jarvis didn't say where to drop the questions.", true)
+      // A picture the card can't find is a question the person can't judge: none is asked before every one is there.
+      const missing = missingShown(a.questions, process.cwd(), existsSync)
+      if (missing.length > 0)
+        return textResult(
+          `Not asked: ${missing.length === 1 ? 'this file is' : 'these files are'} not there — ${missing.join(', ')}. A relative path is read from your folder (${process.cwd()}); a file of another folder, a worktree's, goes by its absolute path. Make what isn't made yet, then ask.`,
+          true,
+        )
       // Kept (`later`): the card outlives this session, and Jarvis brings the answer back as a message.
       const later = a.wait === false
       const again = later ? null : waitingCard(a)
