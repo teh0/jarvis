@@ -17,6 +17,8 @@ const opened: { url: string; who: Who }[] = []
 const asked: string[] = []
 let panelOpen = true
 const typedIn: string[] = []
+/** whether the page takes a text written where its focus is */
+let pageTakesText = false
 
 beforeAll(async () => {
   upstream = http.createServer((req, res) => {
@@ -33,7 +35,9 @@ beforeAll(async () => {
       } else if (m.method === 'Target.attachToTarget') {
         ws.send(JSON.stringify({ method: 'Target.attachedToTarget', params: { sessionId: 's-late', targetInfo: TARGETS[2], waitingForDebugger: false } }))
         ws.send(JSON.stringify({ id: m.id, result: { sessionId: 's-late' } }))
-      } else if (m.method === 'Target.getTargets') ws.send(JSON.stringify({ id: m.id, result: { targetInfos: TARGETS } }))
+      } else if (m.method === 'Runtime.evaluate')
+        ws.send(JSON.stringify({ id: m.id, sessionId: m.sessionId, result: { result: { type: 'boolean', value: pageTakesText } } }))
+      else if (m.method === 'Target.getTargets') ws.send(JSON.stringify({ id: m.id, result: { targetInfos: TARGETS } }))
       else ws.send(JSON.stringify({ id: m.id, result: {} }))
     }),
   )
@@ -87,6 +91,22 @@ describe("the relay to Jarvis's browser", () => {
     c.close()
   })
 
+  it("writes a session's text into the page itself, the person's focus left alone", async () => {
+    const c = await connect()
+    c.send({ id: 1, method: 'Target.setAutoAttach', params: { autoAttach: true, flatten: true } })
+    await settle()
+    asked.length = 0
+    typedIn.length = 0
+    pageTakesText = true
+    c.send({ id: 2, sessionId: 's-panel', method: 'Input.insertText', params: { text: 'Petites brioches' } })
+    await settle()
+    pageTakesText = false
+    expect(asked).toEqual(['Runtime.evaluate'])
+    expect(typedIn).toEqual([])
+    expect(c.got.find((m) => m.id === 2)).toEqual({ id: 2, sessionId: 's-panel', result: {} })
+    c.close()
+  })
+
   it("gives the page the focus before a session's keys, so they never land in the person's own field", async () => {
     const c = await connect()
     c.send({ id: 1, method: 'Target.setAutoAttach', params: { autoAttach: true, flatten: true } })
@@ -98,7 +118,7 @@ describe("the relay to Jarvis's browser", () => {
     c.send({ id: 4, sessionId: 's-panel', method: 'Input.dispatchMouseEvent', params: { type: 'mousePressed', x: 1, y: 1 } })
     await settle()
     expect(typedIn).toEqual(['panel', 'panel'])
-    expect(asked).toEqual(['Input.insertText', 'Input.dispatchKeyEvent', 'Input.dispatchMouseEvent'])
+    expect(asked).toEqual(['Runtime.evaluate', 'Input.insertText', 'Input.dispatchKeyEvent', 'Input.dispatchMouseEvent'])
     c.close()
   })
 

@@ -121,6 +121,16 @@ function relaySocket(deps: RelayDeps, down: WebSocket, url: string): void {
       toUp({ id, method, params, ...(sessionId ? { sessionId } : {}) })
     })
 
+  /**
+   * A text written where the page has its focus — down into a same-origin frame — as typing would: the page's own
+   * editing, its `input` events, its undo. False when nothing there takes it (no field focused, a field of another origin).
+   */
+  const writtenInPage = async (text: string, sessionId: string): Promise<boolean> => {
+    const expression = `(() => { let d = document; while (d.activeElement?.contentDocument) d = d.activeElement.contentDocument; return d.execCommand('insertText', false, ${JSON.stringify(text)}) })()`
+    const r = await ask('Runtime.evaluate', { expression, returnByValue: true }, sessionId)
+    return (r.result?.result as { value?: unknown } | undefined)?.value === true
+  }
+
   /** Is this target one of the panel's pages? Read again when unknown: a page just opened isn't known yet. */
   let known = new Set<string>()
   const isPage = async (t: TargetInfo): Promise<boolean> => {
@@ -219,11 +229,19 @@ function relaySocket(deps: RelayDeps, down: WebSocket, url: string): void {
       case 'Emulation.setDeviceMetricsOverride':
         toDown({ id: m.id, sessionId: m.sessionId, result: {} })
         return
-      // Keys go to whatever has the focus in Jarvis — a page of the panel is a webview, not focused by a click sent
-      // to it: an email and a password typed by a session landed in the person's message field (Theo, 2026-11-11).
-      // The page takes the focus first.
+      // Keys go to whatever has the focus in Jarvis's window — a page of the panel is a webview, not focused by a click
+      // sent to it: an email and a password typed by a session landed in the person's message field (Theo, 2026-11-11,
+      // and again 2026-12-11: « Jarvis continue d'écrire dans l'input du chat »). A text is written into the page itself,
+      // where its own focus is, leaving the person's caret alone; a key, or a text the page won't take that way, waits
+      // for the page to take the focus.
+      case 'Input.insertText': {
+        if (m.sessionId && (await writtenInPage(String(m.params?.text ?? ''), m.sessionId))) {
+          toDown({ id: m.id, sessionId: m.sessionId, result: {} })
+          return
+        }
+      }
+      // falls through
       case 'Input.dispatchKeyEvent':
-      case 'Input.insertText':
       case 'Input.imeSetComposition': {
         const page = m.sessionId ? pageOf.get(m.sessionId) : undefined
         if (page && deps.typing) await deps.typing(page).catch(() => undefined)

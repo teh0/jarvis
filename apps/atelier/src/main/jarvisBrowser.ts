@@ -53,23 +53,25 @@ const pages = async (): Promise<Set<string>> => {
  * app), and once it has stopped typing for a moment, the focus goes back where the person had it — their message field
  * keeps its caret.
  */
-let gaveBack: { timer: NodeJS.Timeout; to: Electron.WebContents | null } | null = null
+let gaveBack: NodeJS.Timeout | null = null
 const typing = async (targetId: string): Promise<void> => {
   const guest = webContents.getAllWebContents().find((wc) => !wc.isDestroyed() && targetIds.get(wc.id) === targetId)
   if (!guest) return
-  const before = gaveBack ? gaveBack.to : webContents.getFocusedWebContents()
-  if (gaveBack) clearTimeout(gaveBack.timer)
-  if (!guest.isFocused()) guest.focus()
-  gaveBack = {
-    to: before && before.id !== guest.id ? before : null,
-    timer: setTimeout(() => {
-      const to = gaveBack?.to
-      gaveBack = null
-      if (!to || to.isDestroyed() || guest.isDestroyed() || !guest.isFocused()) return
-      to.focus()
-      to.send('browser:focusBack')
-    }, 1500),
-  }
+  if (gaveBack) clearTimeout(gaveBack)
+  // The page's own `focus()` isn't enough: keys follow the focus of the window around it, still on the person's field.
+  // Its element in the window takes it, as a click on it would.
+  const host = guest.hostWebContents
+  if (!host || host.isDestroyed()) return void (guest.isFocused() || guest.focus())
+  await host
+    .executeJavaScript(`[...document.querySelectorAll('webview')].find((w) => w.getWebContentsId() === ${guest.id})?.focus()`)
+    .catch(() => undefined)
+  // The person's field is in that window: the focus goes back there, unless they have clicked elsewhere meanwhile.
+  gaveBack = setTimeout(() => {
+    gaveBack = null
+    if (host.isDestroyed()) return
+    if (!guest.isDestroyed() && guest.isFocused()) host.focus()
+    host.send('browser:focusBack')
+  }, 1500)
 }
 
 let port: number | null = null
