@@ -714,6 +714,15 @@ window.addEventListener('focusin', (e) => {
   const el = e.target as HTMLElement | null
   if (el && el.tagName !== 'WEBVIEW') lastField = el
 })
+// A page kept behind another conversation (shell/panels.ts), clicked by its session, never takes the person's focus: it
+// gets none of the focus events, the field it took it from gets it back.
+window.addEventListener('focusout', (e) => {
+  const was = e.target as HTMLElement | null
+  setTimeout(() => {
+    const now = document.activeElement
+    if (was?.isConnected && was.tagName !== 'WEBVIEW' && now?.tagName === 'WEBVIEW' && now.closest('[inert]')) was.focus()
+  })
+})
 ipcRenderer.on('browser:focusBack', () => {
   if (lastField?.isConnected && document.activeElement?.tagName === 'WEBVIEW') lastField.focus()
 })

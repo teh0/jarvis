@@ -12,8 +12,9 @@ export const isProjectTool = (app: string): app is ProjectTool => (PROJECT_TOOLS
  */
 export const navigation: {
   current: null | {
-    openUrl: (url: string, project?: string) => void
-    showDevice: (url: string, project?: string, phone?: boolean) => void
+    /** `session`: the conversation it goes beside, on screen or not; none, the one on screen */
+    openUrl: (url: string, project?: string, session?: string) => void
+    showDevice: (url: string, project?: string, phone?: boolean, session?: string) => void
     /** a mission's ticket */
     openTicket: (project: string, session: string, ticket: string, label: string) => void
     openProject: (project: string) => void

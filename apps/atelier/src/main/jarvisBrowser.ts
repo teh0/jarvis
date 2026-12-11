@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { app, session as sessions, webContents } from 'electron'
 import { startBrowserRelay, tokenOf, type Who } from './browserRelay.js'
 import { folderOf } from './draft.js'
+import { pageKeys } from './pageKeys.js'
 
 /**
  * Jarvis's browser, open to its sessions (main/browserRelay.ts): which pages are the browser panel's, and where the
@@ -42,10 +43,23 @@ const targetOf = async (wc: Electron.WebContents): Promise<string | null> => {
   }
 }
 
-const pages = async (): Promise<Set<string>> => {
+/**
+ * Whose each page is: the conversation it is shown beside, its `<webview>`'s `data-owner` in the window around it
+ * (shell/panels.ts). Two projects worked on side by side each have their page, and a session never drives the other's
+ * (Theo, 2026-12-11: « le simulateur qui fait la démo du projet A s'affiche dans la conv du projet B »).
+ */
+const ownersIn = async (host: Electron.WebContents): Promise<[number, string][]> =>
+  host
+    .executeJavaScript(`[...document.querySelectorAll('webview')].map((w) => { try { return [w.getWebContentsId(), w.dataset.owner ?? ''] } catch { return [-1, ''] } })`)
+    .catch(() => [])
+
+const pages = async (who: Who): Promise<Set<string>> => {
   const device = sessions.fromPartition(DEVICE)
   const views = webContents.getAllWebContents().filter((wc) => !wc.isDestroyed() && wc.getType() === 'webview' && wc.session !== device)
-  return new Set((await Promise.all(views.map(targetOf))).filter((id): id is string => id !== null))
+  const hosts = [...new Set(views.map((wc) => wc.hostWebContents).filter((h): h is Electron.WebContents => !!h && !h.isDestroyed()))]
+  const owner = new Map((await Promise.all(hosts.map(ownersIn))).flat())
+  const its = views.filter((wc) => owner.get(wc.id) === who.session)
+  return new Set((await Promise.all(its.map(targetOf))).filter((id): id is string => id !== null))
 }
 
 /**
@@ -74,11 +88,33 @@ const typing = async (targetId: string): Promise<void> => {
   }, 1500)
 }
 
+/** Is this page kept behind another conversation, out of sight? */
+const behind = async (guest: Electron.WebContents): Promise<boolean> => {
+  const host = guest.hostWebContents
+  if (!host || host.isDestroyed()) return false
+  const r = await host
+    .executeJavaScript(`!![...document.querySelectorAll('webview')].find((w) => w.getWebContentsId() === ${guest.id})?.closest('[inert]')`)
+    .catch(() => false)
+  return r === true
+}
+
+/**
+ * A key for a page kept behind another conversation (shell/panels.ts): its `<webview>` is inert there, it can't take the
+ * focus, and the keys would land where the person types. Electron hands them to the page itself instead.
+ */
+const keyInto = async (targetId: string, method: string, params: Record<string, unknown>): Promise<boolean> => {
+  const guest = webContents.getAllWebContents().find((wc) => !wc.isDestroyed() && targetIds.get(wc.id) === targetId)
+  const keys = guest && (await behind(guest)) ? pageKeys(method, params) : null
+  if (!guest || !keys) return false
+  for (const k of keys) guest.sendInputEvent(k)
+  return true
+}
+
 let port: number | null = null
 
 /** The relay, started once Electron is ready; `open` puts the browser panel in front of the person. */
 export async function startJarvisBrowser(open: (url: string, who: Who) => void): Promise<void> {
-  port = (await startBrowserRelay({ upstream, pages, open, typing, log: (line) => console.log(line) })).port
+  port = (await startBrowserRelay({ upstream, pages, open, typing, keyInto, log: (line) => console.log(line) })).port
 }
 
 /** Playwright MCP: bundled beside the app (build:browser), or the dev's node_modules. */

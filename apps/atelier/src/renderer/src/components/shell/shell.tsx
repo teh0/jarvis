@@ -22,6 +22,7 @@ import { type Place, type Panel, PLACE, LAST, BESIDE, read, readLast, keep, sett
 import { Pane, PlaceView, channelTitle, samePlace, type Views } from '@/components/shell/placeView'
 import { ProjectEntries, ProjectMenuItems } from '@/components/shell/columns'
 import { SidePanel } from '@/components/shell/sidePanel'
+import { ownerOf, usePanels } from '@/components/shell/panels'
 import { Taskbar } from '@/components/shell/taskbar'
 import { unseenIn, useAnswered, useTabs, useTidyAtLaunch } from '@/components/shell/tabs'
 import { useAskingSessions } from '@/components/question/elicitations'
@@ -76,6 +77,7 @@ export default function Shell({
   // The sessions waiting for a secret or an MCP server's request: their tab waits on you too.
   const askingFor = useAskingSessions()
   const go = (p: Place): void => {
+    carried(place, p)
     setSetup(null)
     setPlace((was) => {
       tabs.opened(was, p)
@@ -88,7 +90,6 @@ export default function Shell({
     }
   }
   useEffect(() => keep(PLACE, settled(place)), [place])
-  const [panel, setPanel] = useState<Panel | null>(null)
   // The views beside the main one, remembered across launches; one already there isn't opened twice.
   const [beside, setBesideState] = useState<Place[]>(() => read<Place[]>(BESIDE, []).map(settled))
   const setBeside = (next: Place[]): void => {
@@ -99,7 +100,11 @@ export default function Shell({
   const panes = [place, ...beside]
   const [active, setActive] = useState(0)
   const focus = Math.min(active, panes.length - 1)
-  const setPane = (i: number, p: Place): void => (i === 0 ? go(p) : setBeside(beside.map((x, j) => (j === i - 1 ? p : x))))
+  // The right-hand panel is the active view's conversation's own (panels.ts); a fresh discussion's goes on with it.
+  const panels = usePanels(ownerOf(panes[focus]))
+  const { panel, set: setPanel } = panels
+  const carried = (was: Place, p: Place): void => void (was.kind === 'new' && p.kind === 'channel' && panels.carry(ownerOf(was), p.session))
+  const setPane = (i: number, p: Place): void => (i === 0 ? go(p) : (carried(panes[i], p), setBeside(beside.map((x, j) => (j === i - 1 ? p : x)))))
   const shownAt = (p: Place): number => panes.findIndex((x) => samePlace(x, p))
   useAnswered(home, talks, panes, tabs.mark) // a conversation that answers while you are elsewhere lights its tab
   // A click in the sidebar: a view already on screen becomes the active one, never opened twice; else the active one goes there.
@@ -173,12 +178,14 @@ export default function Shell({
   }
 
   // The shell's gestures, for what lives outside it: a session's page, a link, a notification, the ⌘K.
-  const surface = useRef({ openProject, openChannel, startDiscussion, openApp, setPanel, go, openBeside })
-  surface.current = { openProject, openChannel, startDiscussion, openApp, setPanel, go, openBeside }
+  const setFor = (session: string | undefined, p: Panel): void => (session ? panels.setFor(session, p) : setPanel(p))
+  const surface = useRef({ openProject, openChannel, startDiscussion, openApp, setPanel, setFor, go, openBeside })
+  surface.current = { openProject, openChannel, startDiscussion, openApp, setPanel, setFor, go, openBeside }
   useEffect(() => {
     navigation.current = {
-      openUrl: (url, project = '') => surface.current.setPanel({ kind: 'page', url, project }),
-      showDevice: (url, _project, phone) => surface.current.setPanel({ kind: 'device', url, ...(phone && { phone }) }),
+      // A session's page or device goes beside its own conversation, on screen or not.
+      openUrl: (url, project = '', session) => surface.current.setFor(session, { kind: 'page', url, project }),
+      showDevice: (url, _project, phone, session) => surface.current.setFor(session, { kind: 'device', url, ...(phone && { phone }) }),
       openTicket: (project, session, ticket, label) => {
         surface.current.openChannel(project, session)
         surface.current.setPanel({ kind: 'ticket', project, session, ticket, label })
@@ -318,7 +325,7 @@ export default function Shell({
         // The column sits on the window's ground, dimmed; what is at work lies in one rounded panel beside it, the side
         // panel within (Theo, 2026-11-03: « moderne, à la Linear » — .scratch/linear-veille/veille.md).
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-          <div className={`${rail ? 'mt-10 mb-2' : 'my-2'} mr-2 flex min-h-0 min-w-0 flex-1 overflow-hidden rounded-card border border-region bg-pane`}>
+          <div className={`${rail ? 'mt-10 mb-2' : 'my-2'} relative mr-2 flex min-h-0 min-w-0 flex-1 overflow-hidden rounded-card border border-region bg-pane`}>
           {panes.length === 1 ? (
             <main className="relative flex min-w-0 flex-1 flex-col">
               <KeptViews place={place} tabs={tabs.list.map((x) => x.place)} render={(p) => <PlaceView place={p} go={go} v={views} />} />
@@ -341,18 +348,13 @@ export default function Shell({
             ))
           )}
 
-          {panel && (
-            <SidePanel
-              panel={panel}
-              projectName={panel.kind === 'device' ? '' : nameOf(panel.project)}
-              projects={projects}
-              onChange={(p) => {
-                followed.current = true
-                setPanel(p)
-              }}
-              onClose={() => setPanel(null)}
-            />
-          )}
+          {/* The one on screen in the row; the live ones behind it laid out off screen, their pages still drawn for their session. */}
+          {panels.drawn.map((d) => (
+            <div key={d.id} inert={!d.on} aria-hidden={!d.on || undefined} className={d.on ? 'contents' : 'pointer-events-none absolute inset-0 -z-10 flex justify-end'}>
+              <SidePanel panel={d.panel} owner={d.owner} projectName={d.panel.kind === 'device' ? '' : nameOf(d.panel.project)} projects={projects} onClose={() => panels.setFor(d.owner, null)}
+                onChange={(p) => ((followed.current = d.on), panels.setFor(d.owner, p))} />
+            </div>
+          ))}
           </div>
         </div>
         )}

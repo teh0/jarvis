@@ -208,8 +208,8 @@ export default function App(): React.JSX.Element {
         if ((r.what !== 'url' && r.what !== 'device' && r.what !== 'phone') || !r.url) return
         const desk = navigation.current
         if (!desk) return
-        if (r.what === 'device' || r.what === 'phone') desk.showDevice(r.url, r.project ?? '', r.what === 'phone')
-        else desk.openUrl(r.url, r.project ?? '')
+        if (r.what === 'device' || r.what === 'phone') desk.showDevice(r.url, r.project ?? '', r.what === 'phone', r.session)
+        else desk.openUrl(r.url, r.project ?? '', r.session)
       }),
     [],
   )
