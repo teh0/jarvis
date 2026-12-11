@@ -23,6 +23,7 @@ import { Pane, PlaceView, channelTitle, samePlace, type Views } from '@/componen
 import { ProjectEntries, ProjectMenuItems } from '@/components/shell/columns'
 import { SidePanel } from '@/components/shell/sidePanel'
 import { ownerOf, usePanels } from '@/components/shell/panels'
+import { PanelToolsOf, type PanelTools } from '@/components/shell/panelTools'
 import { Taskbar } from '@/components/shell/taskbar'
 import { unseenIn, useAnswered, useTabs, useTidyAtLaunch } from '@/components/shell/tabs'
 import { useAskingSessions } from '@/components/question/elicitations'
@@ -247,6 +248,8 @@ export default function Shell({
 
   // At a launch, once what waits on you and what works is known, the tabs not seen for a day close (tabs.ts).
   useTidyAtLaunch(home !== null, () => tabs.tidy((p) => samePlace(p, place) || (p.kind === 'channel' && (busyIn(home, talks, p.session) || askingFor.has(p.session)))))
+  // The browser and the device in each conversation's head (panelTools.tsx), opening beside the active view.
+  const tools: PanelTools = { pages, browsing: panel?.kind === 'page', device: panel?.kind === 'device', onPage: (p) => setPanel({ kind: 'page', url: p.url, project: p.project, title: p.title }), onNewPage: () => setPanel({ kind: 'page', url: '', project: here ?? '' }), onDevice: () => setPanel(panel?.kind === 'device' ? null : lastDevice.current) }
   const views: Views = { projects, home, talks, you, missionsOf, talksOf, setPanel, renderApp, keep: tabs.keep, addProject: () => openApp('setup') }
   const todoProject = projects.find((p) => p.path === (projectOf(panes[focus]) ?? '')) ?? projects[0]
   const nameOf = (path: string): string => projects.find((p) => p.path === path)?.name ?? ''
@@ -254,6 +257,7 @@ export default function Shell({
 
   return (
     <Me.Provider value={{ account }}>
+    <PanelToolsOf.Provider value={tools}>
     <div ref={root} className="absolute inset-0 flex flex-col overflow-hidden">
       {/* The Mac's three buttons sit on the sidebar's top, as Linear's: its first 40 px drag the window, no words — the page's head says where you are. Folded into the rail, too narrow for them, the strip runs over the whole window and the page starts under it. */}
       <div aria-hidden className={`absolute top-0 left-0 z-10 h-10 ${rail ? 'w-full' : 'w-sidebar'}`} style={{ WebkitAppRegion: 'drag' } as React.CSSProperties} />
@@ -303,12 +307,6 @@ export default function Shell({
             onAdd={() => openApp('setup')}
             onSearch={onSearch}
             onOpen={openChannel}
-            pages={pages}
-            browsing={panel?.kind === 'page'}
-            onPage={(p) => setPanel({ kind: 'page', url: p.url, project: p.project, title: p.title })}
-            onNewPage={() => setPanel({ kind: 'page', url: '', project: here ?? '' })}
-            device={panel?.kind === 'device'}
-            onDevice={() => setPanel(panel?.kind === 'device' ? null : lastDevice.current)}
             onApp={(app) => go({ kind: 'app', app })}
             rail={rail} onRail={toggleRail} // folded into a rail of icons: its width alone moves, briefly
           />
@@ -393,6 +391,7 @@ export default function Shell({
         </DialogSheet>
       </Dialog>
     </div>
+    </PanelToolsOf.Provider>
     </Me.Provider>
   )
 }
