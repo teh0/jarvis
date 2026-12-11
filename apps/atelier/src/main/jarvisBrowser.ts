@@ -49,8 +49,8 @@ const pages = async (): Promise<Set<string>> => {
 }
 
 /**
- * A session types in a page of the panel: the page takes the focus inside Jarvis (never raising Jarvis over another
- * app), and once it has stopped typing for a moment, the focus goes back where the person had it — their message field
+ * A session types in a page of the panel: the page takes the focus inside Jarvis's window (never raising it over
+ * another app), and once it has stopped typing for a moment, the focus goes back where the person had it — their message field
  * keeps its caret.
  */
 let gaveBack: NodeJS.Timeout | null = null
@@ -58,19 +58,19 @@ const typing = async (targetId: string): Promise<void> => {
   const guest = webContents.getAllWebContents().find((wc) => !wc.isDestroyed() && targetIds.get(wc.id) === targetId)
   if (!guest) return
   if (gaveBack) clearTimeout(gaveBack)
-  // The page's own `focus()` isn't enough: keys follow the focus of the window around it, still on the person's field.
-  // Its element in the window takes it, as a click on it would.
+  // Keys follow the focus inside the window around the page, still on the person's field: the page's element there takes
+  // it, as a click on it would. Never `webContents.focus()`: on the Mac it brings Jarvis in front of every other app, the
+  // field the person was typing in elsewhere losing its focus each time a session types (Theo, 2026-12-11: « ça défocus
+  // les inputs de tout mon ordi »).
   const host = guest.hostWebContents
-  if (!host || host.isDestroyed()) return void (guest.isFocused() || guest.focus())
+  if (!host || host.isDestroyed()) return
   await host
     .executeJavaScript(`[...document.querySelectorAll('webview')].find((w) => w.getWebContentsId() === ${guest.id})?.focus()`)
     .catch(() => undefined)
   // The person's field is in that window: the focus goes back there, unless they have clicked elsewhere meanwhile.
   gaveBack = setTimeout(() => {
     gaveBack = null
-    if (host.isDestroyed()) return
-    if (!guest.isDestroyed() && guest.isFocused()) host.focus()
-    host.send('browser:focusBack')
+    if (!host.isDestroyed()) host.send('browser:focusBack')
   }, 1500)
 }
 

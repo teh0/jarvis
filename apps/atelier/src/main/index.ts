@@ -331,8 +331,11 @@ function createWindow(): void {
   })
 
   // A test instance started behind the owner's back (ATELIER_BACKGROUND) shows without taking the focus: each restart
-  // of its dev build would otherwise pull it in front of whatever the owner is doing.
-  mainWindow.on('ready-to-show', () => (process.env.ATELIER_BACKGROUND ? mainWindow.showInactive() : mainWindow.show()))
+  // of its dev build would otherwise pull it in front of whatever the owner is doing. Once: a page of the browser panel
+  // says it's ready too, at every load, and each `show()` brought Jarvis in front of the app the person was typing in
+  // while a session browsed (Theo, 2026-12-11: « pendant que Jarvis utilise le navigateur, ça défocus les inputs de
+  // tout mon ordi »).
+  mainWindow.once('ready-to-show', () => (process.env.ATELIER_BACKGROUND ? mainWindow.showInactive() : mainWindow.show()))
   // The whole screen's size, as a browser's (2026-10-22: the type was a bit small overall):
   // ⌘+ / ⌘− a step, ⌘0 back to 100 %, kept for the next launch. By the key's character, so an AZERTY's + and − work.
   const zoomSteps = [0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4, 1.5]
