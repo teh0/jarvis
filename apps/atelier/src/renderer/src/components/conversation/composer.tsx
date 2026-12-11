@@ -329,6 +329,8 @@ export function Composer({
                 if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
                   e.preventDefault()
                   go()
+                  // ⌘↵ while I work, as Claude Code's « send now »: what I wait on goes on in the background, I read you at once.
+                  if ((e.metaKey || e.ctrlKey) && busy && ready) onBackground?.()
                 }
                 if (e.key === 'Escape' && busy) onStop()
                 // Claude Code's Ctrl+B: what the turn waits on goes to the background, I take the hand back.

@@ -43,8 +43,8 @@ export function Waiting({ s, chat }: { s: ChatState; /** the live conversation's
 
 /**
  * One message waiting, on one line whatever the width: a quiet dot, its images small, its words, then « En attente » —
- * on the last one, behind what (the step running, in words) —, and its ways out: « Lire maintenant », the step left
- * running in the background (the terminal's Ctrl+B: the tests go on, I read you now), and « Interrompre ».
+ * on the last one, behind what (the step running, in words) —, and its ways out: « Envoyer maintenant » (⌘↵ from the box), the
+ * step left running in the background (Claude Code's « send now »: the tests go on, I read you now), and « Interrompre ».
  */
 function WaitingRow({ item, count = 1, behind, onReadNow, onInterrupt }: { item: Said; count?: number; behind?: string; onReadNow?: () => void; onInterrupt?: () => void }): React.JSX.Element {
   const words = item.text.replace(/\s+/g, ' ').trim()
@@ -62,6 +62,7 @@ function WaitingRow({ item, count = 1, behind, onReadNow, onInterrupt }: { item:
       {onReadNow && behind && (
         <Button variant="secondary" size="sm" type="button" onClick={onReadNow} title={t('chatView.readNowWhy', { what: behind })} className="shrink-0">
           {t('chatView.readNow')}
+          <kbd className="font-mono text-xs text-muted">⌘↵</kbd>
         </Button>
       )}
       {onInterrupt && (

@@ -46,7 +46,7 @@ describe('what waits above the box', () => {
     ])
     const { getByText } = render(<Waiting s={s} chat={{ key: 'k', cwd: '/p' }} />)
     getByText('En attente · Lancer les tests')
-    fireEvent.click(getByText('Lire maintenant'))
+    fireEvent.click(getByText('Envoyer maintenant'))
     expect(moved).toEqual([['k', 'run']])
   })
 })
