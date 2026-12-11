@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import type { ChatItem, ChatState } from '../../../../shared/chat'
+import { holdingCall, type ChatItem, type ChatState } from '../../../../shared/chat'
 import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import { StateDot } from '@/components/ui/state-dot'
+import { callWords } from './burst'
+import { backgroundable } from './turnModel'
 import './waiting.css'
 
 type Said = Extract<ChatItem, { kind: 'you' }>
@@ -15,10 +17,14 @@ const LEAVE_MS = 220
  * each, in the order sent, its images as small thumbnails. The session has it already: I read it at my next step —
  * then it leaves here for the thread, where I read it (shared/chat.ts, `landWaiting`). Nothing when nothing waits.
  */
-export function Waiting({ s, onInterrupt }: { s: ChatState; onInterrupt?: () => void }): React.JSX.Element | null {
+export function Waiting({ s, chat }: { s: ChatState; /** the live conversation's: what it waits behind, and its ways out */ chat?: { key: string; cwd: string } }): React.JSX.Element | null {
   const leaving = useLeaving(s.waiting)
   if (s.waiting.length === 0 && leaving.length === 0) return null
   const last = s.waiting.at(-1)
+  const holding = chat ? holdingCall(s) : null
+  const behind = holding && chat ? callWords(holding, chat.cwd).title : undefined
+  const onReadNow = holding && chat && backgroundable(holding) ? () => void window.atelier.chat.background(chat.key, holding.id) : undefined
+  const onInterrupt = chat ? () => void window.atelier.chat.stop(chat.key) : undefined
   return (
     <div className="flex shrink-0 flex-col gap-1 px-4 pb-1.5" role="status">
       {leaving.map((w) => (
@@ -28,7 +34,7 @@ export function Waiting({ s, onInterrupt }: { s: ChatState; onInterrupt?: () => 
       ))}
       {s.waiting.map((w) => (
         <div key={w.id} className="stream-in">
-          <WaitingRow item={w} count={s.waiting.length} onInterrupt={w === last ? onInterrupt : undefined} />
+          <WaitingRow item={w} count={s.waiting.length} {...(w === last && { behind, onReadNow, onInterrupt })} />
         </div>
       ))}
     </div>
@@ -36,10 +42,11 @@ export function Waiting({ s, onInterrupt }: { s: ChatState; onInterrupt?: () => 
 }
 
 /**
- * One message waiting, on one line whatever the width: a quiet dot, its images small, its words, then « En attente »
- * (why, on hover) and, on the last one, « Interrompre ».
+ * One message waiting, on one line whatever the width: a quiet dot, its images small, its words, then « En attente » —
+ * on the last one, behind what (the step running, in words) —, and its ways out: « Lire maintenant », the step left
+ * running in the background (the terminal's Ctrl+B: the tests go on, I read you now), and « Interrompre ».
  */
-function WaitingRow({ item, count = 1, onInterrupt }: { item: Said; count?: number; onInterrupt?: () => void }): React.JSX.Element {
+function WaitingRow({ item, count = 1, behind, onReadNow, onInterrupt }: { item: Said; count?: number; behind?: string; onReadNow?: () => void; onInterrupt?: () => void }): React.JSX.Element {
   const words = item.text.replace(/\s+/g, ' ').trim()
   return (
     <div className="flex h-9 min-w-0 items-center gap-2 rounded-control border border-subtle bg-surface-high pr-1.5 pl-3">
@@ -49,9 +56,14 @@ function WaitingRow({ item, count = 1, onInterrupt }: { item: Said; count?: numb
       ))}
       {item.images.length > 3 && <span className="shrink-0 text-xs text-muted">+{item.images.length - 3}</span>}
       <span className="min-w-0 flex-1 truncate text-sm text-default">{words || t('chatView.anImage')}</span>
-      <span className="shrink-0 text-xs text-muted" title={t('chatView.waiting', { count })}>
-        {t('chatView.waitingLabel')}
+      <span className="max-w-[45%] shrink-0 truncate text-xs text-muted" title={t('chatView.waiting', { count })}>
+        {behind ? t('chatView.waitingBehind', { what: behind }) : t('chatView.waitingLabel')}
       </span>
+      {onReadNow && behind && (
+        <Button variant="secondary" size="sm" type="button" onClick={onReadNow} title={t('chatView.readNowWhy', { what: behind })} className="shrink-0">
+          {t('chatView.readNow')}
+        </Button>
+      )}
       {onInterrupt && (
         <Button variant="ghost" size="sm" type="button" onClick={onInterrupt} title={t('chatView.interruptToSay', { count })} className="shrink-0">
           {t('chatView.interrupt')}

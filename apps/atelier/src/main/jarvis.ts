@@ -59,6 +59,8 @@ export function jarvisRole(d: { projectName: string; job: JarvisJob; hasFoundati
     "Your map is below (« The brain »): the workflows the person launches by their command, the methods you apply here. Read",
     "it before you act, and come back to it whenever you don't know which one a situation calls for.",
     'How to install, run or test this project is read in the repo (its manifests, scripts, CI, README), never assumed.',
+    'A command that may run over half a minute (tests, a build, an install, a render, a wait) runs in the background',
+    '(`run_in_background`), its output read when it ends: meanwhile the person can talk to you, and you read them.',
     'Your folder, its branch and its git setup are made by Jarvis before you start: if git looks broken there (not a',
     'repository, a worktree pointing nowhere), stop and say so; never repair it yourself.',
     'What you learn the hard way here (a command, a trap, a detour) goes into the project memory (`.jarvis/memory/`,',

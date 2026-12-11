@@ -364,7 +364,7 @@ export default function ChatThread({
               {/* The agents at work, at the thread's foot wherever their rows lie (agentsAtWork.tsx); the team view has its strip. */}
               {!team && <AgentsAtWork s={s} ctx={ctx} />}
               {/* What you sent while I work, not read yet: above the box until I read it, then in the thread. */}
-              <Waiting s={s} onInterrupt={() => void window.atelier.chat.stop(chatKey)} />
+              <Waiting s={s} chat={{ key: chatKey, cwd }} />
               <Composer
                 draftKey={chatKey}
                 busy={s.busy}

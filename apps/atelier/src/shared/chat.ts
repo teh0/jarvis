@@ -817,6 +817,20 @@ export function categoryOf(name: string): Category {
  * "4 files read · 3 commands · 1 agent": work in a few words — a finished step on screen, a turn on the phone.
  * '' when there was none.
  */
+/**
+ * The step a message sent now waits behind: the turn's own call still running, the last one (Theo, 2026-12-11: « mon
+ * message est en attente car il y a un travail en cours » — tests, a build, a wait, read only once they end). Its
+ * subagents aren't one: they go on in the background as soon as a message comes.
+ */
+export function holdingCall(s: Pick<ChatState, 'items'>): ToolCall | null {
+  for (let i = s.items.length - 1; i >= 0; i--) {
+    const w = s.items[i]
+    if (w.kind === 'tools') return w.calls.findLast((c) => c.status === 'running') ?? null
+    if (w.kind === 'you' || w.kind === 'ai') return null
+  }
+  return null
+}
+
 export function workSummary(items: readonly ChatItem[]): string {
   const counts = new Map<Category | 'agent', number>()
   for (const w of items) {
