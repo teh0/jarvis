@@ -1706,7 +1706,6 @@
       "ticketMeta": "Écrit sur la carte de la mission",
       "preview": "Page ouverte"
     },
-    "layout": { "toggle": "Disposition classique (bulles, colonne centrée)" },
     "team": {
       "toggle": "Vue équipe",
       "you": "toi",
