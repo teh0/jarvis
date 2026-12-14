@@ -145,7 +145,7 @@ const Group = memo(
 /** '26 octobre 2026', between two days: a hairline, the date in its middle. */
 export function DayLine({ iso }: { iso: string }): React.JSX.Element {
   return (
-    <div role="separator" className="mx-4 mt-6 mb-2 flex h-0 items-center first:mt-2">
+    <div role="separator" className="day-line mx-4 mt-6 mb-2 flex h-0 items-center first:mt-2">
       <span className="h-px flex-1 bg-border-muted" aria-hidden />
       <span className="px-2 text-xs font-medium text-muted">{DATE.format(new Date(iso))}</span>
       <span className="h-px flex-1 bg-border-muted" aria-hidden />
@@ -156,7 +156,7 @@ export function DayLine({ iso }: { iso: string }): React.JSX.Element {
 /** 'New': where you stopped reading, a red hairline with its label at the right, as Discord's. */
 function UnreadLine(): React.JSX.Element {
   return (
-    <div data-unread role="separator" aria-label={t('conversation.unread')} className="relative mt-4 mr-4 ml-4 flex h-0 items-center">
+    <div data-unread role="separator" aria-label={t('conversation.unread')} className="day-line relative mt-4 mr-4 ml-4 flex h-0 items-center">
       <span className="h-px flex-1 bg-danger" aria-hidden />
       <span className="rounded-r-xs bg-danger py-px pr-1.5 pl-1 text-xs leading-3.5 font-semibold text-default">{t('conversation.unread')}</span>
     </div>

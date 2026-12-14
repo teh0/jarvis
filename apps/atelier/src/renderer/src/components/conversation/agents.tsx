@@ -179,7 +179,7 @@ export function AgentLine({ item, ctx }: { item: AgentItem; ctx: Ctx }): React.J
   const v = useAgentView(item, ctx)
   const c = item.call
   return (
-    <div data-live={v.running ? c.id : undefined} className="flex w-full max-w-thread min-w-0 flex-col">
+    <div data-live={v.running ? c.id : undefined} className="agent-line flex w-full max-w-thread min-w-0 flex-col">
       <div className="flex min-w-0 items-center">
         <Pressable
           onClick={() => openAgentThread(ctx, item)}
