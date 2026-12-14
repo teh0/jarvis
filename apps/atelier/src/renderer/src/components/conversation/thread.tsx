@@ -322,7 +322,7 @@ export default function ChatThread({
                 {lastYou && youAbove && <YouAbove text={lastYou.text} onClick={() => scroller.current?.querySelector(`[data-you="${CSS.escape(lastYou.id)}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' })} />}
                 <div className={COLUMN}>
                   {/* A conversation not yet begun: one grey line, before anyone spoke. */}
-                  {s.items.length === 0 && !s.streaming && !ask && intro && <p className="px-4 text-sm text-muted">{intro}</p>}
+                  {s.items.length === 0 && !s.streaming && !ask && intro && <p className={`${INDENT} text-sm text-muted`}>{intro}</p>}
                   {team ? (
                     <TeamStream s={s} mission={mission} ctx={ctx} jump={jump} />
                   ) : (
