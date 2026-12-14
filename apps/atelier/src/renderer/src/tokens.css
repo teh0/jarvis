@@ -144,6 +144,9 @@
      beside — the conversation, Home, an overview, a modal's body —, so each reads as its own plane even without a line. */
   --bg-column: var(--bg-frame);
   --bg-pane: var(--bg-base-low);
+  /* Your words in the conversation (Theo, 2026-12-14: « les bulles du user ne se voient pas trop »): a clear step
+     above the pane, as an AI chat's bubble — never a colour of its own. */
+  --bg-bubble: color-mix(in oklab, var(--bg-pane), var(--palette-white) 9%);
 
   /* Hovered, pressed, selected: layers over any ground. */
   --interactive-hover: color-mix(in oklab, var(--palette-white) 4%, transparent);
@@ -259,6 +262,7 @@
   --bg-scrim: color-mix(in oklab, var(--palette-black) 85%, transparent);
   --bg-column: var(--bg-base-lower);
   --bg-pane: var(--bg-base-low);
+  --bg-bubble: color-mix(in oklab, var(--bg-pane), var(--palette-white) 9%);
   --interactive-hover: color-mix(in oklab, var(--palette-layer) 12%, transparent);
   --interactive-active: color-mix(in oklab, var(--palette-layer) 16%, transparent);
   --interactive-selected: color-mix(in oklab, var(--palette-layer) 20%, transparent);
@@ -348,6 +352,7 @@
   /* All black: the lines alone draw the regions. */
   --bg-column: var(--bg-base-lower);
   --bg-pane: var(--bg-base-low);
+  --bg-bubble: color-mix(in oklab, var(--bg-pane), var(--palette-white) 13%);
   --interactive-hover: color-mix(in oklab, var(--palette-layer) 12%, transparent);
   --interactive-active: color-mix(in oklab, var(--palette-layer) 20%, transparent);
   --interactive-selected: color-mix(in oklab, var(--palette-layer) 24%, transparent);
@@ -439,6 +444,7 @@
   --background-color-column: var(--bg-column);
   --background-color-pane: var(--bg-pane);
   --background-color-surface-high: var(--bg-surface-high);
+  --background-color-bubble: var(--bg-bubble);
   --background-color-surface-higher: var(--bg-surface-higher);
   --background-color-surface-highest: var(--bg-surface-highest);
   --background-color-scrim: var(--bg-scrim);

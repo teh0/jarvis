@@ -209,7 +209,7 @@ function BlockLineDrawn({
     return (
       <div data-line data-you={yours ? b.item.id : undefined} className={cn('group/line relative min-w-0', INDENT, head !== null ? 'pt-5' : said ? 'pt-2' : 'py-px', yours && 'flex justify-end', fresh && 'stream-in')}>
         {yours && b.kind === 'item' && b.item.kind === 'you' ? (
-          <div className="max-w-[85%] min-w-0 rounded-2xl bg-surface-high px-4 py-2.5 text-default">
+          <div className="max-w-[85%] min-w-0 rounded-2xl bg-bubble px-4 py-2.5 text-strong">
             <YourWords item={b.item} ctx={ctx} />
           </div>
         ) : (
