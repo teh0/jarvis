@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { cn } from 'cn'
 import { t } from '../../../../shared/i18n'
 import { flowCommands, type FlowCommand } from '../../../../shared/flow'
-import { Rocket } from '@/components/ui/icons'
+import type { ChatCommand } from '../../../../shared/chat'
+import { Book, Rocket } from '@/components/ui/icons'
 import { MENU_LABEL, MENU_PANEL, MENU_ROW } from '@/components/ui/menu'
 import { Pressable } from '@/components/ui/pressable'
 
@@ -24,26 +25,59 @@ export function useFlowCommands(): FlowCommand[] {
   return list
 }
 
-/** The commands a message being written calls for: it starts with `@` and what follows is the start of a name. */
-export function commandsFor(text: string, commands: FlowCommand[]): FlowCommand[] {
-  const typed = /^@([a-z-]*)$/.exec(text)?.[1]
-  return typed === undefined ? [] : commands.filter((c) => c.name.startsWith(typed))
+/**
+ * The skills a conversation's `/` offers (Theo, 2026-12-10: « invoquer les skills avec un /<skill> », as in Claude
+ * Code's terminal): its session's, asked of main once the box opens (main/chat.ts, `commandsOf`).
+ */
+export function useSkillCommands(chatKey: string): ChatCommand[] {
+  const [list, setList] = useState<ChatCommand[]>([])
+  useEffect(() => {
+    let alive = true
+    if (typeof window.atelier?.chat?.commands === 'function')
+      void window.atelier.chat
+        .commands(chatKey)
+        .then((l) => alive && setList(l))
+        .catch(() => undefined)
+    return () => {
+      alive = false
+    }
+  }, [chatKey])
+  return list
+}
+
+/** A command offered above the box: a workflow by its `@`, a skill by its `/`. */
+export type Offer = { sigil: '@' | '/'; name: string; title: string }
+
+/**
+ * The commands a message being written calls for: it starts with `@` — the workflows — or `/` — the skills —, and what
+ * follows is the start of a name (a skill's anywhere in its name: `/mem` finds `jarvis:memory`).
+ */
+export function commandsFor(text: string, commands: FlowCommand[], skills: ChatCommand[] = []): Offer[] {
+  const flow = /^@([a-z-]*)$/.exec(text)?.[1]
+  if (flow !== undefined) return commands.filter((c) => c.name.startsWith(flow)).map((c) => ({ sigil: '@', name: c.name, title: c.title }))
+  const skill = /^\/([\w:.-]*)$/.exec(text)?.[1]?.toLowerCase()
+  if (skill === undefined) return []
+  const named = skills.filter((c) => c.name.toLowerCase().includes(skill))
+  // Those whose name starts with what is typed first, then those that hold it.
+  return [...named.filter((c) => c.name.toLowerCase().startsWith(skill)), ...named.filter((c) => !c.name.toLowerCase().startsWith(skill))].map((c) => ({ sigil: '/', name: c.name, title: c.description }))
 }
 
 /**
- * The workflows offered above the box as soon as a message starts with `@` (Theo, 2026-11-04: a workflow starts by its
- * command, the brain suggests which): each its command and its title, the one lit picked by Enter or Tab, leaning a
- * little towards you (composer.css).
+ * The commands offered above the box as soon as a message starts with `@` or `/` (Theo, 2026-11-04: a workflow starts
+ * by its command, the brain suggests which): each its command and its title, the one lit picked by Enter or Tab, leaning
+ * a little towards you (composer.css); a long list scrolls, the one lit kept in sight.
  */
-export function CommandMenu({ commands, lit, onPick, onLight }: { commands: FlowCommand[]; lit: number; onPick: (c: FlowCommand) => void; onLight: (k: number) => void }): React.JSX.Element {
+export function CommandMenu({ commands, lit, onPick, onLight }: { commands: Offer[]; lit: number; onPick: (c: Offer) => void; onLight: (k: number) => void }): React.JSX.Element {
+  const skills = commands[0]?.sigil === '/'
   return (
-    <div role="listbox" aria-label={t('conversation.commands.title')} className={cn(MENU_PANEL, 'composer-menu absolute right-0 bottom-full left-0 z-20 mb-2 max-w-sm')}>
-      <div className={MENU_LABEL}>{t('conversation.commands.title')}</div>
+    <div role="listbox" aria-label={t(skills ? 'conversation.commands.skills' : 'conversation.commands.title')} className={cn(MENU_PANEL, 'composer-menu absolute right-0 bottom-full left-0 z-20 mb-2 max-h-80 overflow-y-auto', skills ? 'max-w-xl' : 'max-w-sm')}>
+      <div className={MENU_LABEL}>{t(skills ? 'conversation.commands.skills' : 'conversation.commands.title')}</div>
       {commands.map((c, k) => (
         <div
           key={c.name}
           role="option"
           aria-selected={k === lit}
+          ref={k === lit ? (el) => el?.scrollIntoView({ block: 'nearest' }) : undefined}
           onMouseEnter={() => onLight(k)}
           // Taken on the press: the box keeps its focus.
           onMouseDown={(e) => {
@@ -52,8 +86,11 @@ export function CommandMenu({ commands, lit, onPick, onLight }: { commands: Flow
           }}
           className={cn(MENU_ROW, k === lit && 'bg-active')}
         >
-          <Rocket />
-          <span className="font-medium text-strong">@{c.name}</span>
+          {skills ? <Book /> : <Rocket />}
+          <span className="shrink-0 font-medium text-strong">
+            {c.sigil}
+            {c.name}
+          </span>
           <span className="truncate text-muted">{c.title}</span>
         </div>
       ))}

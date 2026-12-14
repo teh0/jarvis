@@ -49,6 +49,7 @@ export default function Browser({
   partition,
   width,
   stamp,
+  owner = '',
 }: {
   url: string
   /** To isolate cookies and storage per ticket. */
@@ -65,6 +66,8 @@ export default function Browser({
   width?: number
   /** changes when the page's file changes (a file on the Mac): the page is loaded again */
   stamp?: string
+  /** the session whose conversation it is beside: the only one that may drive it (main/jarvisBrowser.ts) */
+  owner?: string
 }): React.JSX.Element {
   // The address last reported: handed back as `url`, it's where the page already is.
   const reported = useRef('')
@@ -233,6 +236,7 @@ export default function Browser({
              attribute, hence the widened object rather than redeclaring the
              type, which conflicted. */
           {...({ partition: partition ?? `persist:apercu-${ticket}` } as Record<string, string>)}
+          data-owner={owner}
           className={cn('size-full', width && 'mx-auto', loadError && 'invisible')}
           style={width ? { width: Math.min(width, box.width || width) } : undefined}
         />}

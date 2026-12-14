@@ -75,7 +75,7 @@ export function stopIphone(save: (key: string, value: string) => void): void {
   save(WDA_SETTING, '')
 }
 
-const deviceList = async (): Promise<string> => {
+export const deviceList = async (): Promise<string> => {
   const dir = mkdtempSync(join(tmpdir(), 'jarvis-devices-'))
   try {
     await run('xcrun', ['devicectl', 'list', 'devices', '--json-output', join(dir, 'out.json')], { timeout: 30000 })

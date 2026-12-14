@@ -1,10 +1,11 @@
 import { useRef, useState } from 'react'
 import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'
-import { Pencil, Trash2 } from '@/components/ui/icons'
+import { Bookmark, BookmarkFilled, Pencil, Trash2 } from '@/components/ui/icons'
 import { Input } from '@/components/ui/input'
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { setFavorite, useFavorites } from '@/lib/favorites'
 
 type Risk = { folder: string; uncommitted: number; localCommits: number }
 
@@ -14,6 +15,7 @@ type Risk = { folder: string; uncommitted: number; localCommits: number }
  * that says what goes — a mission's folder, its tickets not shipped, the conversation out of the list — and what stays:
  * its branch and commits, its transcript. Changes never committed in the folder are said, and lost only once ticked.
  * A discussion also « Renommer… » (2026-11-12, « plusieurs conversations portent le même nom »): the name it shows.
+ * Either « Ajouter aux favoris » (2026-12-09), kept in the sidebar's « Favoris », or « Retirer des favoris ».
  */
 export function ChannelMenu({ project, session, kind, name, onDeleted, children }: { project: string; session: string; kind: 'mission' | 'discussion'; name: string; onDeleted: () => void; children: React.ReactNode }): React.JSX.Element {
   const [asking, setAsking] = useState(false)
@@ -22,6 +24,7 @@ export function ChannelMenu({ project, session, kind, name, onDeleted, children 
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState('')
   const [renaming, setRenaming] = useState(false)
+  const favorite = useFavorites().includes(session)
   const ask = (): void => {
     setAsking(true)
     setLose(false)
@@ -51,6 +54,10 @@ export function ChannelMenu({ project, session, kind, name, onDeleted, children 
           <div>{children}</div>
         </ContextMenuTrigger>
         <ContextMenuContent>
+          <ContextMenuItem onSelect={() => setFavorite(session, !favorite)}>
+            {favorite ? <BookmarkFilled /> : <Bookmark />}
+            {t(favorite ? 'channelMenu.unfavorite' : 'channelMenu.favorite')}
+          </ContextMenuItem>
           {kind === 'discussion' && (
             <ContextMenuItem onSelect={() => setRenaming(true)}>
               <Pencil />

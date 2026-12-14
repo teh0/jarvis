@@ -70,6 +70,8 @@ import {
   missionOfSession,
   deleteMission,
   deleteDiscussion,
+  favoritesAll,
+  setFavorite,
   missionOfTicket,
   shippedTickets,
   missionsOf,
@@ -174,7 +176,7 @@ import { checkTools } from './tools.js'
 import { ONBOARDED } from '../shared/onboarding.js'
 import * as draft from './draft.js'
 import { insideRoot, listWorktrees, removeWorktree } from './worktrees.js'
-import { pictureFileResponse, projectFileResponse, questionVisuals } from './questionVisuals.js'
+import { pictureFileResponse, pdfFileResponse, projectFileResponse, questionVisuals } from './questionVisuals.js'
 import { MAX_VISUALS } from '../shared/questionVisuals.js'
 import { deletable, type WorktreeUse } from '../shared/worktrees.js'
 import { startKeptDelivery } from './keptAnswers.js'
@@ -209,6 +211,9 @@ import { checkLogin, lostAccount, markFound, onLoginChange } from './claudeLogin
 import { startDevice, stopDevices } from './devices.js'
 import { buildGallery, captureEntries, galleryStatus, initDesignGallery, openEntry } from './designGallery.js'
 import { startIphone, stopIphone } from './iphone.js'
+import { shoot, shotDevices } from './deviceShots.js'
+import { stopIphoneScreen } from './iphoneShot.js'
+import type { ShotDevice } from '../shared/deviceShot.js'
 import { gitWatch } from './gitWatch.js'
 import { storeApp } from './storeApp.js'
 import { cancelClone, cloneRepo, defaultDestination, githubRepos, placeState, remoteSlug } from './githubRepos.js'
@@ -326,8 +331,11 @@ function createWindow(): void {
   })
 
   // A test instance started behind the owner's back (ATELIER_BACKGROUND) shows without taking the focus: each restart
-  // of its dev build would otherwise pull it in front of whatever the owner is doing.
-  mainWindow.on('ready-to-show', () => (process.env.ATELIER_BACKGROUND ? mainWindow.showInactive() : mainWindow.show()))
+  // of its dev build would otherwise pull it in front of whatever the owner is doing. Once: a page of the browser panel
+  // says it's ready too, at every load, and each `show()` brought Jarvis in front of the app the person was typing in
+  // while a session browsed (Theo, 2026-12-11: « pendant que Jarvis utilise le navigateur, ça défocus les inputs de
+  // tout mon ordi »).
+  mainWindow.once('ready-to-show', () => (process.env.ATELIER_BACKGROUND ? mainWindow.showInactive() : mainWindow.show()))
   // The whole screen's size, as a browser's (2026-10-22: the type was a bit small overall):
   // ⌘+ / ⌘− a step, ⌘0 back to 100 %, kept for the next launch. By the key's character, so an AZERTY's + and − work.
   const zoomSteps = [0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4, 1.5]
@@ -431,6 +439,8 @@ app.whenReady().then(() => {
     if (u.hostname === 'project-file') return projectFileResponse(u)
     // atelier://picture/?path=<path>: a picture on the Mac written in a message (main/questionVisuals.ts).
     if (u.hostname === 'picture') return pictureFileResponse(u, [...declaredProjects().map((p) => p.path), worktreesRoot(), app.getPath('userData'), tmpdir(), '/tmp'], MAX_GALLERY_BYTES)
+    // atelier://pdf/?path=<path>: a PDF joined to a message, read in its window (main/questionVisuals.ts).
+    if (u.hostname === 'pdf') return pdfFileResponse(u, 200 * 1024 * 1024)
     if (u.hostname === 'design-snapshot') return snapshotResponse(app.getPath('userData'), u.pathname.replace(/^\//, ''))
     // atelier://figma-thumb/<name>: a frame of the design that lives in Figma (main/designFigma.ts).
     if (u.hostname === 'figma-thumb') return figmaThumbResponse(app.getPath('userData'), u.pathname.replace(/^\//, ''))
@@ -1350,6 +1360,16 @@ app.whenReady().then(() => {
   ipcMain.handle('chat:elicitations', () => chat.elicitationsNow())
   ipcMain.handle('chat:elicitationAnswer', (_e, id: number, action: ElicitAction, values: ElicitValues = {}) => chat.answerElicitation(Number(id), action, values ?? {}))
   ipcMain.handle('chat:model', (_e, key: string) => chat.modelOf(key))
+  /** A device's capture for the message being written: those it can be taken of, then one taken (main/deviceShots.ts). */
+  ipcMain.handle('deviceShot:list', () => shotDevices())
+  ipcMain.handle('deviceShot:take', async (_e, d: ShotDevice): Promise<{ mediaType: string; data: string } | { error: string }> => {
+    try {
+      return await shoot(d, join(app.getPath('userData'), 'iphone-shot'))
+    } catch (e) {
+      return { error: String((e as Error)?.message ?? e).slice(0, 300) }
+    }
+  })
+  ipcMain.handle('chat:commands', (_e, key: string) => chat.commandsOf(key))
   ipcMain.handle('chat:setModel', (_e, key: string, model: string, effort: Effort | '') => chat.setModel(key, model, effort))
   ipcMain.handle('chat:stopTask', (_e, key: string, taskId: string) => chat.stopTask(key, taskId))
   ipcMain.handle('chat:halt', (_e, key: string) => chat.halt(key))
@@ -1502,12 +1522,12 @@ app.whenReady().then(() => {
   /** The design canvas (docs/design/canvas.md): what `.jarvis/design/` holds, drawn; a page as a picture; the token sheet as a file. */
   ipcMain.handle('design:canvas', (_e, project: string, deliverable: string, aspect?: number) => readCanvas(project, String(deliverable), typeof aspect === 'number' && aspect > 0.2 && aspect < 8 ? aspect : undefined))
   ipcMain.handle('design:index', (_e, project: string) => readDesignIndex(project))
-  // A question's pictures (main/questionVisuals.ts): only a project Jarvis knows; an absolute path read from it or from
-  // the session's folder when that is the project or one of Jarvis's worktrees.
+  // A question's pictures (main/questionVisuals.ts): only a project Jarvis knows.
   ipcMain.handle('question:visuals', (_e, project: unknown, cwd: unknown, paths: unknown, canvas: unknown) => {
     const p = declaredProjects().find((x) => x.path === project)
     if (!p || !Array.isArray(paths)) return null
-    const roots = [p.path, ...(typeof cwd === 'string' && cwd && cwd !== p.path && insideRoot(worktreesRoot(), cwd) ? [cwd] : [])]
+    // The project, the session's folder when it is a worktree, and the project's worktrees: a mission's pictures are made there.
+    const roots = [p.path, ...(typeof cwd === 'string' && cwd && cwd !== p.path && insideRoot(worktreesRoot(), cwd) ? [cwd] : []), join(worktreesRoot(), folderSlug(p.slug))]
     const asked = paths.filter((x): x is string => typeof x === 'string').slice(0, MAX_VISUALS)
     return questionVisuals(p.path, p.slug, roots, asked, canvas && typeof canvas === 'object' ? (canvas as { deliverable?: unknown; section?: unknown }) : undefined)
   })
@@ -2392,7 +2412,14 @@ app.whenReady().then(() => {
       }
       deleteMission(m.id, new Date().toISOString())
     } else deleteDiscussion(session)
+    toAllWindows('favorites:changed')
     return { ok: true, reason: '' }
+  })
+  /** The conversations kept in the sidebar's « Favoris »: read, one marked or no longer, every window told. */
+  ipcMain.handle('favorites:list', () => favoritesAll())
+  ipcMain.handle('favorites:set', (_e, session: string, on: boolean) => {
+    setFavorite(String(session), !!on)
+    toAllWindows('favorites:changed')
   })
   /** A discussion renamed by the person (its right click): the same rule as its session's conversation_title. */
   ipcMain.handle('channel:rename', (_e, project: string, session: string, title: string): { ok: boolean; reason: string } => {
@@ -2644,6 +2671,7 @@ app.on('before-quit', () => {
   stopPhone()
   stopDevices()
   stopIphone(setSetting)
+  stopIphoneScreen()
   // The chats' Claude Code processes go with Jarvis; their conversations stay on disk.
   for (const key of chat.keys()) chat.close(key)
 })

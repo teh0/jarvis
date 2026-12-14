@@ -13,14 +13,13 @@ import { Textarea } from '@/components/ui/textarea'
 import { draftOf, keepDraft } from './drafts'
 import { InputFrame } from '@/components/ui/input'
 import { Pill } from '@/components/ui/pill'
-import { COMPOSE, CommandMenu, commandsFor, useFlowCommands } from './commandMenu'
+import { DeviceShot, useScreenshotOffer } from './deviceShot'
+import { COMPOSE, CommandMenu, commandsFor, useFlowCommands, useSkillCommands, type Offer } from './commandMenu'
 import { imageTag, withoutImage } from '../../../../shared/inlineImages'
 import { Attached } from './composerAttachments'
 import { SendButton } from './composerSend'
 import './composer.css'
-
-/** Every box offering a capture: told when one of them takes it or puts it away. */
-const settled = new Set<(data: string) => void>()
+import { useClassic } from '@/components/conversation/layout'
 
 // ── The message box ────────────────────────────────────────────────────────
 
@@ -37,6 +36,7 @@ export function Composer({
   onSend,
   onStop,
   onBackground,
+  onSendNow,
   asking = false,
   extra,
   tools,
@@ -74,6 +74,8 @@ export function Composer({
   onStop: () => void
   /** ⌃B while I work: what the turn waits on goes to the background */
   onBackground?: () => void
+  /** ⌘↵ while I work: what was just sent, read now (waiting.tsx, `sendNow`) */
+  onSendNow?: () => void
   /** a question waits: what you write answers it */
   asking?: boolean
 }): React.JSX.Element {
@@ -145,30 +147,7 @@ export function Composer({
     return () => seen.disconnect()
   }, [text])
 
-  // A capture just taken, offered above the box (Theo, 2026-10-14): one click attaches it, or it
-  // goes away by itself after a minute.
-  const [offer, setOffer] = useState<(Pasted & { copied?: boolean }) | null>(null)
-  useEffect(
-    () =>
-      window.atelier.onScreenshot?.((s) =>
-        setOffer({ mediaType: s.mediaType, data: s.data, url: `data:${s.mediaType};base64,${s.data}`, copied: s.copied }),
-      ),
-    [],
-  )
-  // Taken or put away in one conversation, the same capture leaves the others' boxes too (Theo, 2026-11-30).
-  useEffect(() => {
-    const drop = (data: string): void => setOffer((o) => (o?.data === data ? null : o))
-    settled.add(drop)
-    return () => void settled.delete(drop)
-  }, [])
-  const settle = (): void => {
-    if (offer) settled.forEach((drop) => drop(offer.data))
-  }
-  useEffect(() => {
-    if (!offer) return
-    const timer = setTimeout(() => setOffer(null), 60_000)
-    return () => clearTimeout(timer)
-  }, [offer])
+  const { offer, settle } = useScreenshotOffer()
   // Images looked at in full: the capture offered, or those already attached from the one clicked.
   const [enlarged, setEnlarged] = useState<{ items: Media[]; index: number } | null>(null)
   const large = (urls: string[], index: number): void =>
@@ -180,15 +159,16 @@ export function Composer({
     box.current?.focus()
   }
 
-  // A workflow's command, offered while the message starts with `@` (commandMenu.tsx); Escape puts the offer away.
+  // A workflow's command, offered while the message starts with `@`, a skill with `/` (commandMenu.tsx); Escape puts the offer away.
   const commands = useFlowCommands()
-  const offered = commandsFor(text, commands)
+  const skills = useSkillCommands(draftKey)
+  const offered = commandsFor(text, commands, skills)
   const [lit, setLit] = useState(0)
   const [hush, setHush] = useState('')
   const menu = offered.length > 0 && hush !== text
   useEffect(() => setLit(0), [text])
-  const pickCommand = (name: string): void => {
-    setText(`@${name} `)
+  const pickCommand = (c: Offer): void => {
+    setText(`${c.sigil}${c.name} `)
     box.current?.focus()
   }
   // A command clicked in a message of this thread (commandMenu.tsx, `CommandLink`): at the head of what you write.
@@ -258,8 +238,20 @@ export function Composer({
   const attached = (images.length > 0 || files.length > 0) && (
     <Attached files={files} images={images} onRemoveFile={(path) => setFiles((x) => x.filter((y) => y.path !== path))} onRemoveImage={dropImage} onEnlarge={(k) => large(images.map((x) => x.url), k)} />
   )
+  const classic = useClassic()
+  // Join a file, or the device's screen: in the box, or under it in the classic layout.
+  const plus = (
+    <span className="flex h-10 shrink-0 items-center">
+      <Button variant="link" size="icon-sm" type="button" title={t('conversation.attach')} aria-label={t('conversation.attach')} onClick={() => picker.current?.click()} className="group/plus">
+        <span className="grid size-6 place-items-center rounded-full bg-text-muted text-bg-frame transition-colors duration-120 group-hover/plus:bg-text-default">
+          <Plus className="size-5" />
+        </span>
+      </Button>
+      <DeviceShot onShot={placeImage} />
+    </span>
+  )
   return (
-    <div className={cn('flex shrink-0 flex-col gap-1 px-4 pb-4', className)}>
+    <div className={cn('chat-composer flex shrink-0 flex-col gap-1 px-4 pb-4', className)}>
       <MediaViewer items={enlarged?.items ?? []} index={enlarged?.index ?? null} onIndex={(index) => setEnlarged((e) => (e && index !== null ? { ...e, index } : null))} />
       {offer && (
         <div className="anim-appear flex items-center gap-2 rounded-control border border-warning/50 bg-warning/12 px-2 py-1.5 text-xs">
@@ -279,7 +271,7 @@ export function Composer({
         </div>
       )}
       <div className="relative flex min-w-0 flex-col">
-        {menu && <CommandMenu commands={offered} lit={lit} onLight={setLit} onPick={(c) => pickCommand(c.name)} />}
+        {menu && <CommandMenu commands={offered} lit={lit} onLight={setLit} onPick={pickCommand} />}
         {/* The quote waiting, joined to the top of the bar as Discord's 'Replying to …'. */}
         {quote && (
           <div className="flex min-w-0 items-start gap-2.5 rounded-t-control bg-input py-2 pr-2 pl-2.5">
@@ -309,14 +301,8 @@ export function Composer({
           {/* Its buttons on the first line of text, as Discord's: each side a box as tall as one line (the box's min-h-10),
               so a growing text never takes them down with it. Too narrow for both, the buttons go under it, right. */}
           <div className="flex min-w-0 flex-wrap items-start gap-1 px-2.5 py-2">
-            {/* The '+' at the left, as Discord's: join a file. */}
-            <span className="flex h-10 shrink-0 items-center">
-              <Button variant="link" size="icon-sm" type="button" title={t('conversation.attach')} aria-label={t('conversation.attach')} onClick={() => picker.current?.click()} className="group/plus">
-                <span className="grid size-6 place-items-center rounded-full bg-text-muted text-bg-frame transition-colors duration-120 group-hover/plus:bg-text-default">
-                  <Plus className="size-5" />
-                </span>
-              </Button>
-            </span>
+            {/* The '+' at the left, as Discord's: join a file. In the classic layout, it goes under the box with the rest. */}
+            {!classic && plus}
             <Textarea
               variant="bare"
               ref={box}
@@ -341,7 +327,7 @@ export function Composer({
                 }
                 if (menu && (e.key === 'Enter' || e.key === 'Tab') && !e.nativeEvent.isComposing) {
                   e.preventDefault()
-                  pickCommand(offered[Math.min(lit, offered.length - 1)].name)
+                  pickCommand(offered[Math.min(lit, offered.length - 1)])
                   return
                 }
                 if (menu && e.key === 'Escape') {
@@ -352,6 +338,8 @@ export function Composer({
                 if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
                   e.preventDefault()
                   go()
+                  // ⌘↵ while I work, as Claude Code's « send now »: what I wait on goes on in the background, I read you at once.
+                  if ((e.metaKey || e.ctrlKey) && busy && ready) onSendNow?.()
                 }
                 if (e.key === 'Escape' && busy) onStop()
                 // Claude Code's Ctrl+B: what the turn waits on goes to the background, I take the hand back.
@@ -364,12 +352,22 @@ export function Composer({
               className="block max-h-60 min-h-10 min-w-48 flex-1 basis-48 px-1.5 py-2 text-md text-default placeholder:truncate placeholder:text-muted"
             />
             <span className="ml-auto flex h-10 shrink-0 items-center gap-1">
-              {extra}
-              {tools}
+              {!classic && extra}
+              {!classic && tools}
               <SendButton busy={busy} ready={ready} onSend={go} onStop={onStop} />
             </span>
           </div>
         </InputFrame>
+        {/* Classic (Theo, 2026-12-11, after Claude's: « pas mal d'icônes en dessous pour alléger le chat »): the box holds
+            the words and the send alone, its tools on a quiet row under it. */}
+        {classic && (
+          <div className="flex min-w-0 items-center gap-1 px-1 pt-1 [&_.h-10]:h-8">
+            {plus}
+            {extra}
+            <span className="flex-1" />
+            {tools}
+          </div>
+        )}
       </div>
     </div>
   )

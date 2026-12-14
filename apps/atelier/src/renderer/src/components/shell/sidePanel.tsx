@@ -6,6 +6,7 @@ import { t } from '../../../../shared/i18n'
 import { AppIcon } from '@/components/shell/appIcon'
 import { Maximize2, Minimize2, PopOut, X } from '@/components/ui/icons'
 import { AgentThread } from '@/components/conversation/agentThread'
+import { AtWorkPanel } from '@/components/conversation/atWork'
 import { ChangesPanel } from '@/components/conversation/changes'
 import Browser from '@/components/shell/browser'
 import { DeviceStart } from '@/components/shell/deviceStart'
@@ -83,7 +84,7 @@ export function ResizeEdge({ onWidth }: { onWidth: (px: number) => void }): Reac
  * ticket beside the main area, one at a time; its head says what it holds, widens it to half the window, its × closes
  * it; its left edge drags.
  */
-export function SidePanel({ panel, projectName, projects, onChange, onClose }: { panel: Panel; projectName: string; projects: Project[]; onChange: (p: Panel) => void; onClose: () => void }): React.JSX.Element {
+export function SidePanel({ panel, owner = '', projectName, projects, onChange, onClose }: { panel: Panel; /** the conversation it is beside (shell/panels.ts) */ owner?: string; projectName: string; projects: Project[]; onChange: (p: Panel) => void; onClose: () => void }): React.JSX.Element {
   const { width, set } = usePanelWidth()
   const stamp = useFileStamp(panel.kind === 'page' ? panel.project : '', panel.kind === 'page' ? panel.url : '')
   const host = (u: string): string => {
@@ -119,6 +120,13 @@ export function SidePanel({ panel, projectName, projects, onChange, onClose }: {
       <aside className={frame} style={style}>
         {edge}
         <ChangesPanel cwd={panel.cwd} head={panel.head} files={panel.files} file={panel.file} onFile={(file) => onChange({ ...panel, file })} onClose={onClose} />
+      </aside>
+    )
+  if (panel.kind === 'tasks')
+    return (
+      <aside className={frame} style={style}>
+        {edge}
+        <AtWorkPanel chatKey={panel.chatKey} project={panel.project} cwd={panel.cwd} onClose={onClose} />
       </aside>
     )
   if (panel.kind === 'agent')
@@ -187,6 +195,7 @@ export function SidePanel({ panel, projectName, projects, onChange, onClose }: {
             width={panel.kind === 'page' ? panel.width : undefined}
             partition={panel.kind === 'page' ? panel.partition : undefined}
             stamp={stamp}
+            owner={owner}
             ticket={`discussion:${panel.kind === 'page' ? panel.project : panel.kind}`.replace(/[^a-z0-9-]/gi, '-').slice(0, 80)}
             // A new address drops the last one's title: the page's own comes with it (a jump inside the page keeps it).
             onNavigate={(url) => onChange({ ...panel, url, ...(panel.kind === 'page' && url.split('#')[0] !== panel.url.split('#')[0] && { title: '' }) })}

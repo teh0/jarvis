@@ -34,3 +34,20 @@ export function lookOf(q) {
 
 /** What the field holds, its placeholder: the one declared, else the older `input`'s. */
 export const placeholderOf = (q) => (typeof q?.placeholder === 'string' && q.placeholder.trim()) || q?.input?.placeholder?.trim() || ''
+
+/** The paths a list holds, trimmed; anything else left out. */
+const pathsIn = (list) => (Array.isArray(list) ? list.filter((v) => typeof v === 'string' && v.trim() !== '').map((v) => v.trim()) : [])
+
+/**
+ * The files a round of questions shows (`shows`, every option's `visuals`) that aren't there, as full paths: a
+ * relative one from `folder`, the session's. A card never shows « file not found » (Theo, 2026-12-11: a token's two
+ * boards asked about, one still unmade, the other in the mission's worktree while the path was read in the project).
+ */
+export function missingShown(questions, folder, exists) {
+  const paths = (Array.isArray(questions) ? questions : []).flatMap((q) => [
+    ...pathsIn(q?.shows),
+    ...(Array.isArray(q?.options) ? q.options : []).flatMap((o) => pathsIn(o?.visuals)),
+  ])
+  const full = paths.map((p) => (p.startsWith('/') ? p : `${folder.replace(/\/+$/, '')}/${p.replace(/^(\.\/)+/, '')}`))
+  return [...new Set(full)].filter((p) => !exists(p))
+}

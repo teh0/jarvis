@@ -2,7 +2,7 @@ import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
-import { questionVisuals } from './questionVisuals.js'
+import { pdfFileResponse, questionVisuals } from './questionVisuals.js'
 
 // The design's deliverables, from the repo's skills (plugin.ts, pluginDir).
 vi.mock('electron', () => ({ app: { getAppPath: () => process.cwd() } }))
@@ -20,6 +20,21 @@ writeFileSync(join(project, 'app.bin'), Buffer.from([1, 0, 2, 0]))
 const read = (paths: string[]) => questionVisuals(project, 'p', [project], paths).visuals
 
 describe('what a question shows, read in its project', () => {
+  it("reads a mission's picture in its worktree, by its absolute path or from the session's folder there", () => {
+    const worktrees = mkdtempSync(join(tmpdir(), 'question-worktrees-'))
+    const mission = join(worktrees, 'mission-2')
+    mkdirSync(join(mission, '.jarvis', 'design', 'jeton'), { recursive: true })
+    writeFileSync(join(mission, '.jarvis', 'design', 'jeton', 'planche.png'), Buffer.from('89504e470d0a1a0a0000000d49484452000000100000000808060000', 'hex'))
+    writeFileSync(join(mission, 'notes.md'), '# notes')
+    const absolute = join(mission, '.jarvis', 'design', 'jeton', 'planche.png')
+    const v = questionVisuals(project, 'p', [project, worktrees], [absolute, `${mission}/notes.md`]).visuals
+    expect(v[absolute].frame?.kind).toBe('image')
+    expect(v[absolute].url).toMatch(new RegExp(`^atelier://picture/\\?path=${encodeURIComponent(absolute).replace(/[.]/g, '\\.')}&v=`))
+    expect(v[`${mission}/notes.md`].problem).toBe('outside')
+    const fromMission = questionVisuals(project, 'p', [project, mission], ['.jarvis/design/jeton/planche.png', 'shot.png']).visuals
+    expect(fromMission['.jarvis/design/jeton/planche.png'].url).toMatch(/^atelier:\/\/picture\//)
+    expect(fromMission['shot.png'].url).toMatch(/^atelier:\/\/project-file\/p\/shot\.png/)
+  })
   it('reads a text file as a file to show, an image as its picture, and says why the rest cannot be', () => {
     const v = read(['docs/plan.md', `${project}/shot.png`, 'app.bin', 'docs', 'gone.md', '.git/config', '../x.md'])
     expect(v['docs/plan.md']).toEqual({ path: 'docs/plan.md', frame: null, url: '', file: true })
@@ -36,5 +51,29 @@ describe('what a question shows, read in its project', () => {
     expect(board.frame?.kind).toBe('html')
     expect(board.url).toMatch(/^atelier:\/\/design\/p\/benchmark\/board\.html\?v=/)
     expect(questionVisuals(project, 'p', [project], [], { deliverable: 'benchmark' }).place).toMatchObject({ deliverable: 'benchmark', name: 'Benchmark' })
+  })
+})
+
+describe('a PDF joined to a message', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'pdf-'))
+  writeFileSync(join(dir, 'devis.pdf'), '%PDF-1.4 a few pages')
+  writeFileSync(join(dir, 'secret.txt'), 'not a pdf')
+  mkdirSync(join(dir, '.git'))
+  writeFileSync(join(dir, '.git', 'x.pdf'), '%PDF')
+  const asked = (path: string, max = 1_000_000): Response => pdfFileResponse(new URL(`atelier://pdf/?path=${encodeURIComponent(path)}`), max)
+
+  it('is served as a PDF, wherever it is', async () => {
+    const r = asked(join(dir, 'devis.pdf'))
+    expect(r.status).toBe(200)
+    expect(r.headers.get('content-type')).toBe('application/pdf')
+    expect(await r.text()).toBe('%PDF-1.4 a few pages')
+  })
+
+  it('refuses anything else: another kind, a relative path, inside .git, too big; says one missing', () => {
+    expect(asked(join(dir, 'secret.txt')).status).toBe(403)
+    expect(asked('devis.pdf').status).toBe(403)
+    expect(asked(join(dir, '.git', 'x.pdf')).status).toBe(403)
+    expect(asked(join(dir, 'devis.pdf'), 5).status).toBe(403)
+    expect(asked(join(dir, 'gone.pdf')).status).toBe(404)
   })
 })

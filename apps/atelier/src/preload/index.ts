@@ -140,6 +140,8 @@ const atelier = {
     model: (key: string): Promise<{ model: string; effort: Effort | '' } | null> => ipcRenderer.invoke('chat:model', key),
     /** Another model or effort for a conversation, from its next answer. */
     setModel: (key: string, model: string, effort: Effort | ''): Promise<void> => ipcRenderer.invoke('chat:setModel', key, model, effort),
+    /** the skills its `/` offers (main/chat.ts, `commandsOf`) */
+    commands: (key: string): Promise<import('../shared/chat').ChatCommand[]> => ipcRenderer.invoke('chat:commands', key),
     /** Stop one subagent of the session, the rest going on. */
     stopTask: (key: string, taskId: string): Promise<void> => ipcRenderer.invoke('chat:stopTask', key, taskId),
     /** Stop everything: the session and all it runs stop; the next message resumes it. */
@@ -524,6 +526,16 @@ const atelier = {
     delete: (project: string, session: string, force = false): Promise<{ ok: boolean; reason: string }> => ipcRenderer.invoke('channel:delete', project, session, force),
     rename: (project: string, session: string, title: string): Promise<{ ok: boolean; reason: string }> => ipcRenderer.invoke('channel:rename', project, session, title),
   },
+  /** The conversations kept in the sidebar's « Favoris », by their session, the first marked first; and when they change. */
+  favorites: {
+    list: (): Promise<string[]> => ipcRenderer.invoke('favorites:list'),
+    set: (session: string, on: boolean): Promise<void> => ipcRenderer.invoke('favorites:set', session, on),
+    onChange: (f: () => void): (() => void) => {
+      const h = (): void => f()
+      ipcRenderer.on('favorites:changed', h)
+      return () => ipcRenderer.off('favorites:changed', h)
+    },
+  },
   /** The Claude accounts, one picked in Settings (main/claudeAccounts.ts). */
   claude: {
     accounts: (): Promise<{
@@ -555,6 +567,11 @@ const atelier = {
   },
   /** The home page: every project's work in one read. */
   home: (): Promise<HomeData> => ipcRenderer.invoke('home:read'),
+  /** A device's screen for the message being written (main/deviceShots.ts): the devices it can be taken of, then one taken. */
+  deviceShot: {
+    list: (): Promise<import('../shared/deviceShot').ShotDevice[]> => ipcRenderer.invoke('deviceShot:list'),
+    take: (d: import('../shared/deviceShot').ShotDevice): Promise<{ mediaType: string; data: string } | { error: string }> => ipcRenderer.invoke('deviceShot:take', d),
+  },
   /** A capture just taken (macOS's screenshot folder): offered to the conversation. */
   onScreenshot: (f: (s: { name: string; mediaType: string; data: string; copied?: boolean }) => void): (() => void) => {
     const h = (_e: unknown, s: { name: string; mediaType: string; data: string; copied?: boolean }): void => f(s)
@@ -696,6 +713,15 @@ let lastField: HTMLElement | null = null
 window.addEventListener('focusin', (e) => {
   const el = e.target as HTMLElement | null
   if (el && el.tagName !== 'WEBVIEW') lastField = el
+})
+// A page kept behind another conversation (shell/panels.ts), clicked by its session, never takes the person's focus: it
+// gets none of the focus events, the field it took it from gets it back.
+window.addEventListener('focusout', (e) => {
+  const was = e.target as HTMLElement | null
+  setTimeout(() => {
+    const now = document.activeElement
+    if (was?.isConnected && was.tagName !== 'WEBVIEW' && now?.tagName === 'WEBVIEW' && now.closest('[inert]')) was.focus()
+  })
 })
 ipcRenderer.on('browser:focusBack', () => {
   if (lastField?.isConnected && document.activeElement?.tagName === 'WEBVIEW') lastField.focus()

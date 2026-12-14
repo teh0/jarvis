@@ -19,12 +19,14 @@ import { WebSocket, WebSocketServer } from 'ws'
 export type RelayDeps = {
   /** Jarvis's debugging port, `http://127.0.0.1:<port>`: null while it isn't known yet */
   upstream: () => string | null
-  /** the target ids of the browser panel's pages, as they are now */
-  pages: () => Promise<Set<string>>
+  /** the target ids of the browser panel's pages this session may drive, as they are now: its own conversation's */
+  pages: (who: Who) => Promise<Set<string>>
   /** put the browser panel in front of the person, on this address, for this session's project */
   open: (url: string, who: Who) => void
   /** a session types in this page: its keys must reach it, not what the person has focused in Jarvis */
   typing?: (targetId: string) => Promise<void>
+  /** a key or a text for a page kept behind another conversation, given to the page itself: true when it was */
+  keyInto?: (targetId: string, method: string, params: Record<string, unknown>) => Promise<boolean>
   log?: (line: string) => void
 }
 
@@ -76,7 +78,7 @@ async function answerHttp(deps: RelayDeps, req: http.IncomingMessage, res: http.
     let body = await r.text()
     const base = `127.0.0.1:${port}/s/${at.token}`
     if (/^\/json(\/list)?\/?$/.test(at.rest)) {
-      const pages = await deps.pages()
+      const pages = await deps.pages(at.who)
       body = JSON.stringify((JSON.parse(body) as TargetInfo[]).filter((t) => pages.has(t.targetId ?? (t as { id?: string }).id ?? '')).map(asTab))
     }
     res.writeHead(r.status, { 'content-type': 'application/json' })
@@ -121,11 +123,21 @@ function relaySocket(deps: RelayDeps, down: WebSocket, url: string): void {
       toUp({ id, method, params, ...(sessionId ? { sessionId } : {}) })
     })
 
+  /**
+   * A text written where the page has its focus — down into a same-origin frame — as typing would: the page's own
+   * editing, its `input` events, its undo. False when nothing there takes it (no field focused, a field of another origin).
+   */
+  const writtenInPage = async (text: string, sessionId: string): Promise<boolean> => {
+    const expression = `(() => { let d = document; while (d.activeElement?.contentDocument) d = d.activeElement.contentDocument; return d.execCommand('insertText', false, ${JSON.stringify(text)}) })()`
+    const r = await ask('Runtime.evaluate', { expression, returnByValue: true }, sessionId)
+    return (r.result?.result as { value?: unknown } | undefined)?.value === true
+  }
+
   /** Is this target one of the panel's pages? Read again when unknown: a page just opened isn't known yet. */
   let known = new Set<string>()
   const isPage = async (t: TargetInfo): Promise<boolean> => {
     if (t.type !== 'webview') return false
-    if (!known.has(t.targetId)) known = await deps.pages()
+    if (!known.has(t.targetId)) known = await deps.pages(at.who)
     return known.has(t.targetId)
   }
 
@@ -164,7 +176,7 @@ function relaySocket(deps: RelayDeps, down: WebSocket, url: string): void {
     if (m.method === 'Target.detachedFromTarget' && p?.sessionId && hidden.has(p.sessionId)) return
     const r = m.result as { targetInfos?: TargetInfo[]; targetInfo?: TargetInfo } | undefined
     if (r?.targetInfos) {
-      known = await deps.pages()
+      known = await deps.pages(at.who)
       r.targetInfos = r.targetInfos.filter((t) => !['page', 'webview'].includes(t.type) || known.has(t.targetId)).map(asTab)
     }
     if (r?.targetInfo) r.targetInfo = asTab(r.targetInfo)
@@ -184,12 +196,12 @@ function relaySocket(deps: RelayDeps, down: WebSocket, url: string): void {
       case 'Target.createTarget': {
         // A new tab: the panel's page, opened in front of the person if it isn't.
         const url = String(m.params?.url ?? '')
-        let pages = await deps.pages()
+        let pages = await deps.pages(at.who)
         if (pages.size === 0) {
           deps.open(url && url !== 'about:blank' ? url : '', at.who)
           for (let i = 0; i < 40 && pages.size === 0; i += 1) {
             await new Promise((r) => setTimeout(r, 250))
-            pages = await deps.pages()
+            pages = await deps.pages(at.who)
           }
         }
         const [targetId] = pages
@@ -219,13 +231,26 @@ function relaySocket(deps: RelayDeps, down: WebSocket, url: string): void {
       case 'Emulation.setDeviceMetricsOverride':
         toDown({ id: m.id, sessionId: m.sessionId, result: {} })
         return
-      // Keys go to whatever has the focus in Jarvis — a page of the panel is a webview, not focused by a click sent
-      // to it: an email and a password typed by a session landed in the person's message field (Theo, 2026-11-11).
-      // The page takes the focus first.
+      // Keys go to whatever has the focus in Jarvis's window — a page of the panel is a webview, not focused by a click
+      // sent to it: an email and a password typed by a session landed in the person's message field (Theo, 2026-11-11,
+      // and again 2026-12-11: « Jarvis continue d'écrire dans l'input du chat »). A text is written into the page itself,
+      // where its own focus is, leaving the person's caret alone; a key, or a text the page won't take that way, waits
+      // for the page to take the focus.
+      case 'Input.insertText': {
+        if (m.sessionId && (await writtenInPage(String(m.params?.text ?? ''), m.sessionId))) {
+          toDown({ id: m.id, sessionId: m.sessionId, result: {} })
+          return
+        }
+      }
+      // falls through
       case 'Input.dispatchKeyEvent':
-      case 'Input.insertText':
       case 'Input.imeSetComposition': {
         const page = m.sessionId ? pageOf.get(m.sessionId) : undefined
+        // Behind another conversation, the page can't take the focus: the person types in the one on screen.
+        if (page && deps.keyInto && (await deps.keyInto(page, m.method, m.params ?? {}).catch(() => false))) {
+          toDown({ id: m.id, sessionId: m.sessionId, result: {} })
+          return
+        }
         if (page && deps.typing) await deps.typing(page).catch(() => undefined)
         toUp(m)
         return

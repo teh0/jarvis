@@ -54,12 +54,6 @@ const bar = (rail: boolean, over: Partial<React.ComponentProps<typeof Sidebar>> 
       onAdd={fns.onAdd}
       onSearch={fns.onSearch}
       onOpen={vi.fn()}
-      pages={[]}
-      browsing={false}
-      onPage={vi.fn()}
-      onNewPage={vi.fn()}
-      device={false}
-      onDevice={vi.fn()}
       onApp={fns.onApp}
       rail={rail}
       onRail={fns.onRail}
@@ -89,7 +83,7 @@ describe('useRail', () => {
 describe('Sidebar in its rail', () => {
   it('names every icon for the screen reader and the tooltip, and its button unfolds it', () => {
     const fns = bar(true)
-    for (const name of [t('shell.search'), t('shell.home'), 'Basta', t('shell.overview'), t('shell.group.missions'), t('shell.group.discussions'), t('shell.todos'), t('shell.design'), t('shell.addProject'), t('shell.browser'), t('shell.device'), t('desktop.app.git'), t('desktop.app.catalogue')])
+    for (const name of [t('shell.search'), t('shell.home'), 'Basta', t('shell.overview'), t('shell.group.missions'), t('shell.group.discussions'), t('shell.todos'), t('shell.design'), t('shell.addProject'), t('desktop.app.git'), t('desktop.app.catalogue')])
       expect(screen.getByRole('button', { name })).toBeTruthy()
     // No full rows: the project's name is no text of its own.
     expect(screen.queryByText('Basta')).toBeNull()

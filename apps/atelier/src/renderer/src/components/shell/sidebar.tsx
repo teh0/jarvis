@@ -4,8 +4,8 @@ import type { Project } from '../../../../shared/types'
 import type { HomeData } from '../../../../shared/home'
 import { t } from '../../../../shared/i18n'
 import { JarvisMark } from '@/components/ui/jarvis-mark'
-import { ChevronRight, ChevronsLeft, ChevronsRight, Globe, MoreHorizontal, Plus, Search, Smartphone, GitBranch, Catalog } from '@/components/ui/icons'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { ChevronRight, ChevronsLeft, ChevronsRight, MoreHorizontal, Plus, Search, GitBranch, Catalog } from '@/components/ui/icons'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Button } from '@/components/ui/button'
 import { Count } from '@/components/ui/pill'
 import { Pressable } from '@/components/ui/pressable'
@@ -14,8 +14,8 @@ import { ProjectSquare } from '@/components/project/projectSquare'
 import { Tooltip, TooltipGroup } from '@/components/ui/tooltip'
 import { SelectionPlate } from '@/components/ui/selection-plate'
 import { Category, ChannelRow, RailItem } from '@/components/shell/rows'
-import { homeGroups, type Talk } from '@/components/shell/lists'
-import { pageName, type RecentPage } from '@/lib/recentPages'
+import { homeGroups, type HomeChannel, type Talk } from '@/components/shell/lists'
+import { Favorites } from '@/components/shell/favorites'
 import { RAIL, keep, read, type Place } from '@/components/shell/place'
 import type { SetupUnderway } from './setupsUnderway'
 import { updateMain } from '@/lib/mainSync'
@@ -59,9 +59,11 @@ function useLive(rail: boolean): boolean {
  * The sidebar, as Linear's (proposal, 2026-11-03: « une refonte plus en lien avec Linear ») — one column in place of
  * Discord's two: the search at its head, then Home and what waits on you, then the projects,
  * each a row with its small square; each unfolds under its name into its overview, missions, discussions and design, several
- * at once, the one on screen always. The browser, the device and Git close it, as tools. The conversation itself stays Discord's.
+ * at once, the one on screen always. Git and the catalogue close it, as tools; the browser and the device are in each
+ * conversation's head (panelTools.tsx), theirs. The conversation itself stays Discord's.
  * Folded (⌘\, its foot's button), it is a rail of icons (Theo, 2026-11-10: « rail d'icônes », to gain width beside the
  * browser on a 16"): the same entries, the same clicks, each its name in a tooltip, what waits on you as its red count.
+ * Under what waits on you, the conversations marked favorites (2026-12-09), whichever their project, a right click away.
  */
 export function Sidebar({
   projects,
@@ -80,12 +82,6 @@ export function Sidebar({
   onAdd,
   onSearch,
   onOpen,
-  pages,
-  browsing,
-  onPage,
-  onNewPage,
-  device,
-  onDevice,
   onApp,
   rail,
   onRail,
@@ -110,12 +106,6 @@ export function Sidebar({
   onAdd: () => void
   onSearch: () => void
   onOpen: (project: string, session: string) => void
-  pages: RecentPage[]
-  browsing: boolean
-  onPage: (p: RecentPage) => void
-  onNewPage: () => void
-  device: boolean
-  onDevice: () => void
   /** a tool across the projects: Git, the studio's catalogue — on screen when the place is it */
   onApp: (app: 'git' | 'catalogue') => void
   /** folded into a rail of icons */
@@ -127,7 +117,7 @@ export function Sidebar({
   const isHome = place.kind === 'home'
   const git = place.kind === 'app' && place.app === 'git'
   const catalogue = place.kind === 'app' && place.app === 'catalogue'
-  const waitingTitle = (s: (typeof waiting)[number]): string => `${s.title || t('shell.untitled')} · ${t(s.kind === 'mission' ? 'shell.kind.mission' : 'shell.kind.discussion', { project: s.projectName })}`
+  const waitingTitle = (s: HomeChannel): string => `${s.title || t('shell.untitled')} · ${t(s.kind === 'mission' ? 'shell.kind.mission' : 'shell.kind.discussion', { project: s.projectName })}`
   const projectTitle = (p: Project, setup: SetupUnderway | undefined): string =>
     setup ? (setup.ready ? t(`shell.setupStage.${setup.stage ?? 'open'}.title`, { name: p.name, base: setup.base ?? 'main' }) : t('shell.underway', { name: p.name, step: setup.step })) : p.name
   /**
@@ -151,28 +141,6 @@ export function Sidebar({
     )
   }
   const projectClick = (p: Project): void => (underway.has(p.path) ? onSetUp(p.path) : onProject(p.path))
-  const browserMenu = (
-    <DropdownMenuContent side="right" align="start" sideOffset={6} className="w-menu">
-      {pages.length > 0 && <DropdownMenuLabel>{t('shell.recentPages')}</DropdownMenuLabel>}
-      {pages.map((pg) => {
-        const n = pageName(pg)
-        return (
-          <DropdownMenuItem key={pg.url} onSelect={() => onPage(pg)} title={pg.url} className="h-auto py-1.5">
-            <Globe />
-            <span className="flex min-w-0 flex-col">
-              <span className="truncate">{n.title}</span>
-              <span className="truncate text-xs font-normal text-muted">{n.site}</span>
-            </span>
-          </DropdownMenuItem>
-        )
-      })}
-      {pages.length > 0 && <DropdownMenuSeparator />}
-      <DropdownMenuItem onSelect={onNewPage}>
-        <Plus />
-        {t('shell.newPage')}
-      </DropdownMenuItem>
-    </DropdownMenuContent>
-  )
   const fold = (
     <Tooltip
       side="right"
@@ -215,6 +183,7 @@ export function Sidebar({
               ))}
             </>
           )}
+          <Favorites rail home={home} talks={talks} place={place} titleOf={waitingTitle} onOpen={onOpen} onDeleted={onHome} rule={<RailRule />} />
           <RailRule />
           {projects.map((p) => {
             const open = isOpen(p.path)
@@ -243,13 +212,6 @@ export function Sidebar({
           })}
           <RailItem mark={<Plus className="size-4" />} label={t('shell.addProject')} onClick={onAdd} />
           <RailRule />
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <RailItem mark={<Globe className="size-4" />} label={t('shell.browser')} selected={browsing} />
-            </DropdownMenuTrigger>
-            {browserMenu}
-          </DropdownMenu>
-          <RailItem mark={<Smartphone className="size-4" />} label={t('shell.device')} selected={device} onClick={onDevice} />
           <RailItem mark={<GitBranch className="size-4" />} label={t('desktop.app.git')} selected={git} onClick={() => onApp('git')} />
           <RailItem mark={<Catalog className="size-4" />} label={t('desktop.app.catalogue')} selected={catalogue} onClick={() => onApp('catalogue')} />
         </div>
@@ -290,6 +252,7 @@ export function Sidebar({
             ))}
           </Category>
         )}
+        <Favorites home={home} talks={talks} place={place} titleOf={waitingTitle} onOpen={onOpen} onDeleted={onHome} />
         <Category id="sidebar.projects" name={t('shell.projects')} onAdd={onAdd} addLabel={t('shell.addProject')}>
           {projects.map((p) => {
             const open = isOpen(p.path)
@@ -347,16 +310,6 @@ export function Sidebar({
           })}
         </Category>
         <Category id="sidebar.tools" name={t('shell.tools')}>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Pressable className={cn('flex h-8 w-full items-center gap-2 rounded-control px-2 text-left text-sm transition-colors duration-120', browsing ? 'bg-selected text-strong' : 'text-subtle hover:bg-hover hover:text-default')}>
-                <Globe className="size-4 shrink-0 text-muted" />
-                {t('shell.browser')}
-              </Pressable>
-            </DropdownMenuTrigger>
-            {browserMenu}
-          </DropdownMenu>
-          <ChannelRow mark={<Smartphone />} name={t('shell.device')} selected={device} onClick={onDevice} />
           {/* Git across the projects and their worktrees (Theo, 2026-11-06: « voir l'état git pour un projet »). */}
           <ChannelRow mark={<GitBranch />} name={t('desktop.app.git')} selected={git} onClick={() => onApp('git')} />
           {/* The apps the studio analysed on a phone, their onboardings and paywalls (@app-analysis, apps/catalogue). */}

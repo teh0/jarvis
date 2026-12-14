@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { busyIn, byPeriod, matchesFilter, periodOf, type Talk } from './lists'
+import { busyIn, byPeriod, favoriteChannels, matchesFilter, periodOf, type Talk } from './lists'
 import type { HomeData } from '../../../../shared/home'
 
 const now = new Date(2026, 10, 12, 18)
@@ -42,5 +42,21 @@ describe('what keeps a tab at a launch', () => {
 
   it('is a session that waits on you or works', () => {
     expect(['w', 'q', 'r', 'm1', 'm2', 'm3'].map((s) => busyIn(home, talks, s))).toEqual([true, true, false, true, true, false])
+  })
+})
+
+describe('the sidebar’s favorites', () => {
+  const talks = [{ session: 'd1', project: '/p', projectName: 'P', title: 'Discussion', twin: '', state: 'asks', updated_at: at(12) }] as unknown as Talk[]
+  const home = { waiting: [], missions: [{ id: 'm1', project: '/p', projectName: 'P', session: 's1', title: 'Mission finie', status: 'done', state: '' }] } as unknown as HomeData
+
+  it('lists the conversations marked, in the order they were, a done mission among them', () => {
+    expect(favoriteChannels(home, talks, ['d1', 's1']).map((c) => [c.kind, c.title, c.waiting])).toEqual([
+      ['discussion', 'Discussion', 1],
+      ['mission', 'Mission finie', 0],
+    ])
+  })
+
+  it('leaves out one no longer listed', () => {
+    expect(favoriteChannels(home, talks, ['gone', 's1']).map((c) => c.session)).toEqual(['s1'])
   })
 })

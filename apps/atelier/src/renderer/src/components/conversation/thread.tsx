@@ -22,12 +22,13 @@ import { readSeen, writeSeen, QuoteTo, MissionOf, COLUMN, type FeedMark, INDENT,
 import { Stream } from '@/components/conversation/stream'
 import { BackToPresent, PAGE, YouAbove } from '@/components/conversation/older'
 import { type Pasted, Composer, Wizz } from '@/components/conversation/composer'
-import { AgentsAtWork } from '@/components/conversation/agentsAtWork'
-import { Waiting } from '@/components/conversation/waiting'
+import { AtWork } from '@/components/conversation/atWork'
+import { sendNow, Waiting } from '@/components/conversation/waiting'
 import { FileLinksHost } from '@/components/conversation/fileLinks'
 import { DropOverlay } from '@/components/ui/drop-overlay'
 import { TeamStream, useTeamJump } from './teamView'
 import { TeamNow, TeamToggle } from './teamNow'
+import { Classic, LayoutToggle, useClassicLayout } from './layout'
 import { usePoll, useSteady } from '@/lib/poll'
 
 /**
@@ -82,6 +83,7 @@ export default function ChatThread({
   mission?: MissionView | null
 }): React.JSX.Element {
   const { s, known, loads } = useChat(chatKey, project)
+  const [classic] = useClassicLayout()
   // How the composer joins files: a drop anywhere on the pane goes through it.
   const attach = useRef<((files: File[]) => void) | null>(null)
   // What I last wrote live: once whole, its message takes its place without coming in a second time.
@@ -314,7 +316,8 @@ export default function ChatThread({
             note={t('conversation.drop.types')}
             className="flex h-full min-h-0 flex-col"
           >
-            <div ref={thread} data-thread className="relative flex h-full min-h-0 flex-col">
+            <Classic.Provider value={classic && !team}>
+            <div ref={thread} data-thread data-layout={classic && !team ? 'classic' : undefined} className="relative flex h-full min-h-0 flex-col">
               {team && <TeamNow s={s} mission={mission} asking={ask !== null} ctx={ctx} onJump={goTo} />}
               <div ref={scroller} onScroll={onScroll} onWheel={onWheel} onMouseUp={onSelect} className="relative min-h-0 flex-1 overflow-y-auto">
                 {lastYou && youAbove && <YouAbove text={lastYou.text} onClick={() => scroller.current?.querySelector(`[data-you="${CSS.escape(lastYou.id)}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' })} />}
@@ -361,16 +364,17 @@ export default function ChatThread({
               {(unseen || far) && <BackToPresent onClick={toEnd} fresh={unseen} />}
               {/* What the host says of the work above the box (a setup's); the conversation's own is a line in the thread (live.tsx). */}
               {live}
-              {/* The agents at work, at the thread's foot wherever their rows lie (agentsAtWork.tsx); the team view has its strip. */}
-              {!team && <AgentsAtWork s={s} ctx={ctx} />}
+              {/* What runs in the background, in words over the box; a click lists it in the right panel (atWork.tsx). */}
+              {!team && <AtWork s={s} ctx={ctx} />}
               {/* What you sent while I work, not read yet: above the box until I read it, then in the thread. */}
-              <Waiting s={s} onInterrupt={() => void window.atelier.chat.stop(chatKey)} />
+              <Waiting s={s} chat={{ key: chatKey, cwd }} />
               <Composer
                 draftKey={chatKey}
                 busy={s.busy}
                 onSend={send}
                 onStop={() => void window.atelier.chat.stop(chatKey)}
                 onBackground={() => void window.atelier.chat.background(chatKey)}
+                onSendNow={() => sendNow(chatKey, s)}
                 asking={ask !== null}
                 channel={title}
                 quote={quote}
@@ -378,6 +382,7 @@ export default function ChatThread({
                 extra={
                   <>
                     <TeamToggle />
+                    <LayoutToggle />
                     <Wizz chatKey={chatKey} />
                   </>
                 }
@@ -385,6 +390,7 @@ export default function ChatThread({
                 attach={attach}
               />
             </div>
+            </Classic.Provider>
           </DropOverlay>
         </MissionOf.Provider>
       </QuoteTo.Provider>

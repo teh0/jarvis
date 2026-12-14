@@ -9,6 +9,7 @@ const TARGETS = [
   { targetId: 'win', type: 'page', url: 'http://localhost:5173/' },
   { targetId: 'device', type: 'webview', url: 'http://localhost:3100/' },
   { targetId: 'panel', type: 'webview', url: 'https://example.com/' },
+  { targetId: 'other', type: 'webview', url: 'https://other.example/' },
 ]
 let upstream: http.Server
 let upPort = 0
@@ -17,6 +18,11 @@ const opened: { url: string; who: Who }[] = []
 const asked: string[] = []
 let panelOpen = true
 const typedIn: string[] = []
+/** whether the page is kept behind another conversation, its keys given to it by Electron */
+let behind = false
+const keyedInto: string[] = []
+/** whether the page takes a text written where its focus is */
+let pageTakesText = false
 
 beforeAll(async () => {
   upstream = http.createServer((req, res) => {
@@ -33,7 +39,9 @@ beforeAll(async () => {
       } else if (m.method === 'Target.attachToTarget') {
         ws.send(JSON.stringify({ method: 'Target.attachedToTarget', params: { sessionId: 's-late', targetInfo: TARGETS[2], waitingForDebugger: false } }))
         ws.send(JSON.stringify({ id: m.id, result: { sessionId: 's-late' } }))
-      } else if (m.method === 'Target.getTargets') ws.send(JSON.stringify({ id: m.id, result: { targetInfos: TARGETS } }))
+      } else if (m.method === 'Runtime.evaluate')
+        ws.send(JSON.stringify({ id: m.id, sessionId: m.sessionId, result: { result: { type: 'boolean', value: pageTakesText } } }))
+      else if (m.method === 'Target.getTargets') ws.send(JSON.stringify({ id: m.id, result: { targetInfos: TARGETS } }))
       else ws.send(JSON.stringify({ id: m.id, result: {} }))
     }),
   )
@@ -41,9 +49,11 @@ beforeAll(async () => {
   upPort = (upstream.address() as AddressInfo).port
   relay = await startBrowserRelay({
     upstream: () => `http://127.0.0.1:${upPort}`,
-    pages: async () => new Set(panelOpen ? ['panel'] : []),
+    // The panel of the session's conversation, and another conversation's, kept behind it.
+    pages: async (w) => new Set(w.session === 's1' ? (panelOpen ? ['panel'] : []) : ['other']),
     open: (url, who) => opened.push({ url, who }),
     typing: async (page) => void typedIn.push(page),
+    keyInto: async (page, method) => behind && keyedInto.push(`${page} ${method}`) > 0,
   })
 })
 
@@ -66,9 +76,11 @@ const connect = async (): Promise<{ send: (m: object) => void; got: Record<strin
 const settle = (): Promise<void> => new Promise((r) => setTimeout(r, 150))
 
 describe("the relay to Jarvis's browser", () => {
-  it('lists only the panel page, as a tab, at its own address', async () => {
+  it("lists only its own conversation's panel page, as a tab, at its own address", async () => {
     const list = (await (await fetch(`http://${base()}/json/list`)).json()) as { id: string; type: string; webSocketDebuggerUrl: string }[]
     expect(list.map((t) => [t.id, t.type])).toEqual([['panel', 'page']])
+    const theirs = (await (await fetch(`http://127.0.0.1:${relay.port}/s/${tokenOf({ project: '/p/ritmo', session: 's2' })}/json/list`)).json()) as { id: string }[]
+    expect(theirs.map((t) => t.id)).toEqual(['other'])
     expect(list[0].webSocketDebuggerUrl).toBe(`ws://${base()}/devtools/page/panel`)
     const version = (await (await fetch(`http://${base()}/json/version`)).json()) as { webSocketDebuggerUrl: string }
     expect(version.webSocketDebuggerUrl).toBe(`ws://${base()}/devtools/browser/b`)
@@ -83,7 +95,23 @@ describe("the relay to Jarvis's browser", () => {
     expect(attached).toEqual([expect.objectContaining({ targetId: 'panel', type: 'page' })])
     const infos = (c.got.find((m) => m.id === 2)?.result as { targetInfos: { targetId: string }[] }).targetInfos
     expect(infos.map((t) => t.targetId)).toEqual(['panel'])
-    expect(asked.filter((m) => m === 'Target.detachFromTarget')).toHaveLength(2)
+    expect(asked.filter((m) => m === 'Target.detachFromTarget')).toHaveLength(3)
+    c.close()
+  })
+
+  it("writes a session's text into the page itself, the person's focus left alone", async () => {
+    const c = await connect()
+    c.send({ id: 1, method: 'Target.setAutoAttach', params: { autoAttach: true, flatten: true } })
+    await settle()
+    asked.length = 0
+    typedIn.length = 0
+    pageTakesText = true
+    c.send({ id: 2, sessionId: 's-panel', method: 'Input.insertText', params: { text: 'Petites brioches' } })
+    await settle()
+    pageTakesText = false
+    expect(asked).toEqual(['Runtime.evaluate'])
+    expect(typedIn).toEqual([])
+    expect(c.got.find((m) => m.id === 2)).toEqual({ id: 2, sessionId: 's-panel', result: {} })
     c.close()
   })
 
@@ -98,7 +126,24 @@ describe("the relay to Jarvis's browser", () => {
     c.send({ id: 4, sessionId: 's-panel', method: 'Input.dispatchMouseEvent', params: { type: 'mousePressed', x: 1, y: 1 } })
     await settle()
     expect(typedIn).toEqual(['panel', 'panel'])
-    expect(asked).toEqual(['Input.insertText', 'Input.dispatchKeyEvent', 'Input.dispatchMouseEvent'])
+    expect(asked).toEqual(['Runtime.evaluate', 'Input.insertText', 'Input.dispatchKeyEvent', 'Input.dispatchMouseEvent'])
+    c.close()
+  })
+
+  it("gives a page kept behind another conversation its keys itself, never through the window's focus", async () => {
+    const c = await connect()
+    c.send({ id: 1, method: 'Target.setAutoAttach', params: { autoAttach: true, flatten: true } })
+    await settle()
+    asked.length = 0
+    typedIn.length = 0
+    behind = true
+    c.send({ id: 2, sessionId: 's-panel', method: 'Input.dispatchKeyEvent', params: { type: 'keyDown', key: 'Enter' } })
+    await settle()
+    behind = false
+    expect(keyedInto).toEqual(['panel Input.dispatchKeyEvent'])
+    expect(typedIn).toEqual([])
+    expect(asked).toEqual([])
+    expect(c.got.find((m) => m.id === 2)?.result).toEqual({})
     c.close()
   })
 

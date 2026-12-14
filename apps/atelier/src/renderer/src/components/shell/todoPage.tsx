@@ -39,10 +39,7 @@ export function useTodos(project: string): TodoItem[] | null {
 }
 
 /**
- * The page: its field, Enter adds and keeps the keyboard; the lines to do, the newest first; « Faites », folded, the
- * last done first. A tick moves a line between the two, a click on its text writes it again in place; under the
- * pointer, a discussion started on it and its removal. A line I noted says the conversation it comes from, a click away.
- * `add`: opened by the sidebar's « + », its field takes the keyboard.
+ * The page: its head, then its list (`TodoList`). `add`: opened by the sidebar's « + », its field takes the keyboard.
  */
 export function TodoPage({
   project,
@@ -57,11 +54,51 @@ export function TodoPage({
   go: (p: Place) => void
 }): React.JSX.Element {
   const todos = useTodos(project.path)
+  const open = (todos ?? []).filter((x) => !x.done_at)
+  return (
+    <>
+      <PageHeader
+        size="shell"
+        mark={<PAGE_ICON.todos />}
+        sub={project.name}
+        title={
+          <>
+            {t('shell.todos')}
+            {open.length > 0 && <span className="ml-2 font-normal text-muted tabular-nums">{open.length}</span>}
+          </>
+        }
+      />
+      <TodoList project={project} focus={add} titleOf={titleOf} go={go} className="px-3 pb-space-md" />
+    </>
+  )
+}
+
+/**
+ * A project's list, on its page or in the window ⌘J opens from anywhere (Theo, 2026-12-09: « je suis obligé de changer
+ * de page »): its field, Enter adds and keeps the keyboard; the lines to do, the newest first; « Faites », folded, the
+ * last done first. A tick moves a line between the two, a click on its text writes it again in place; under the
+ * pointer, a discussion started on it and its removal. A line I noted says the conversation it comes from, a click away.
+ * `focus`: changed, its field takes the keyboard.
+ */
+export function TodoList({
+  project,
+  focus,
+  titleOf,
+  go,
+  className,
+}: {
+  project: Project
+  focus?: number
+  titleOf: (session: string) => string
+  go: (p: Place) => void
+  className?: string
+}): React.JSX.Element {
+  const todos = useTodos(project.path)
   const [text, setText] = useState('')
   const field = useRef<HTMLInputElement>(null)
   useEffect(() => {
-    if (add) field.current?.focus()
-  }, [add])
+    if (focus) field.current?.focus()
+  }, [focus])
   const open = (todos ?? []).filter((x) => !x.done_at)
   const done = (todos ?? []).filter((x) => x.done_at)
   const submit = (): void => {
@@ -79,60 +116,47 @@ export function TodoPage({
     />
   )
   return (
-    <>
-      <PageHeader
-        size="shell"
-        mark={<PAGE_ICON.todos />}
-        sub={project.name}
-        title={
-          <>
-            {t('shell.todos')}
-            {open.length > 0 && <span className="ml-2 font-normal text-muted tabular-nums">{open.length}</span>}
-          </>
-        }
-      />
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-3 pb-space-md">
-        <label className="mt-space-sm flex h-9 shrink-0 items-center gap-2 rounded-control border border-subtle px-2.5 text-muted transition-colors duration-120 focus-within:border-strong focus-within:text-default hover:border-normal">
-          <Plus className="size-4 shrink-0" />
-          <Input
-            ref={field}
-            variant="bare"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
-              e.preventDefault()
-              submit()
-            }}
-            placeholder={t('todos.add')}
-            aria-label={t('todos.add')}
-            className="min-w-0 flex-1 text-sm text-default"
-          />
-          <Shortcut keys="↵" />
-        </label>
-        {todos === null ? null : todos.length === 0 ? (
-          <EmptyState art="write">{t('todos.empty')}</EmptyState>
-        ) : (
-          <>
-            {open.length > 0 ? <div className="flex flex-col gap-px pt-space-sm">{open.map(line)}</div> : <EmptyState inline className="mt-space-sm">{t('todos.allDone')}</EmptyState>}
-            {done.length > 0 && (
-              <Collapsible className="pt-space-sm">
-                <CollapsibleTrigger asChild>
-                  <Pressable className="group/done flex h-8 w-full items-center gap-1.5 rounded-control px-2 text-xs font-medium text-muted transition-colors duration-120 select-none hover:text-default">
-                    <ChevronRight className="size-3.5 shrink-0 transition-transform duration-150 group-data-[state=open]/done:rotate-90" aria-hidden />
-                    {t('todos.done')}
-                    <span className="font-normal text-faint tabular-nums">{done.length}</span>
-                  </Pressable>
-                </CollapsibleTrigger>
-                <CollapsibleContent>
-                  <div className="flex flex-col gap-px">{done.map(line)}</div>
-                </CollapsibleContent>
-              </Collapsible>
-            )}
-          </>
-        )}
-      </div>
-    </>
+    <div className={cn('flex min-h-0 flex-1 flex-col overflow-y-auto', className)}>
+      <label className="mt-space-sm flex h-9 shrink-0 items-center gap-2 rounded-control border border-subtle px-2.5 text-muted transition-colors duration-120 focus-within:border-strong focus-within:text-default hover:border-normal">
+        <Plus className="size-4 shrink-0" />
+        <Input
+          ref={field}
+          variant="bare"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
+            e.preventDefault()
+            submit()
+          }}
+          placeholder={t('todos.add')}
+          aria-label={t('todos.add')}
+          className="min-w-0 flex-1 text-sm text-default"
+        />
+        <Shortcut keys="↵" />
+      </label>
+      {todos === null ? null : todos.length === 0 ? (
+        <EmptyState art="write">{t('todos.empty')}</EmptyState>
+      ) : (
+        <>
+          {open.length > 0 ? <div className="flex flex-col gap-px pt-space-sm">{open.map(line)}</div> : <EmptyState inline className="mt-space-sm">{t('todos.allDone')}</EmptyState>}
+          {done.length > 0 && (
+            <Collapsible className="pt-space-sm">
+              <CollapsibleTrigger asChild>
+                <Pressable className="group/done flex h-8 w-full items-center gap-1.5 rounded-control px-2 text-xs font-medium text-muted transition-colors duration-120 select-none hover:text-default">
+                  <ChevronRight className="size-3.5 shrink-0 transition-transform duration-150 group-data-[state=open]/done:rotate-90" aria-hidden />
+                  {t('todos.done')}
+                  <span className="font-normal text-faint tabular-nums">{done.length}</span>
+                </Pressable>
+              </CollapsibleTrigger>
+              <CollapsibleContent>
+                <div className="flex flex-col gap-px">{done.map(line)}</div>
+              </CollapsibleContent>
+            </Collapsible>
+          )}
+        </>
+      )}
+    </div>
   )
 }
 

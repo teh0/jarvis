@@ -25,10 +25,11 @@
 .model-frame[data-tier='opus'] .model-frame-ring { background: linear-gradient(160deg, var(--frame-opus), var(--frame-opus-shade)); }
 .model-frame[data-tier='opus'] .model-frame-edge { filter: drop-shadow(0 0 calc(var(--ring) * 1.5) color-mix(in oklab, var(--frame-opus) 45%, transparent)); }
 
-/* Fable: the mascot's prism turning round the face once in twelve seconds, slow enough to be calm. */
+/* Fable: the mascot's prism, turning round the face once in twelve seconds while it works — still otherwise: a turning
+   prism is painted again at every frame, and a thread holds hundreds of faces. */
 .model-frame[data-tier='fable'] .model-frame-ring {
   background: conic-gradient(from var(--frame-turn), var(--frame-fable-1), var(--frame-fable-2), var(--frame-fable-3), var(--frame-fable-1));
-  animation: model-frame-turn 12s linear infinite;
 }
+.model-frame[data-tier='fable'][data-turning] .model-frame-ring { animation: model-frame-turn 12s linear infinite; }
 @keyframes model-frame-turn { to { --frame-turn: 360deg; } }
-@media (prefers-reduced-motion: reduce) { .model-frame[data-tier='fable'] .model-frame-ring { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .model-frame[data-tier='fable'][data-turning] .model-frame-ring { animation: none; } }

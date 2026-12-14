@@ -39,18 +39,33 @@ export const waitingIn = (home: HomeData | null, talks: Talk[], project: string)
  * and the rest — missions not done, then discussions by their last move —, a dozen at most.
  */
 export function homeGroups(home: HomeData | null, talks: Talk[]): { waiting: HomeChannel[]; running: HomeChannel[]; recent: HomeChannel[] } {
-  const missions: HomeChannel[] = (home?.missions ?? [])
-    .filter((m) => m.status !== 'done')
-    .map((m) => ({ key: m.id, kind: 'mission', project: m.project, projectName: m.projectName, session: m.session, title: m.title, waiting: waitingOn(home, talks, m.session) + (m.state === 'asks' && !(home?.waiting ?? []).some((w) => w.session === m.session) ? 1 : 0), working: m.state === 'working' || m.status === 'running' }))
+  const missions = missionChannels(home, talks, (m) => m.status !== 'done')
   const discussions: HomeChannel[] = [...talks]
     .sort((a, b) => b.updated_at.localeCompare(a.updated_at))
-    .map((d) => ({ key: d.session, kind: 'discussion', project: d.project, projectName: d.projectName, session: d.session, title: d.title, twin: d.twin, waiting: d.state === 'asks' ? 1 : 0, working: d.state === 'working' }))
+    .map(talkChannel)
   const all = [...missions, ...discussions]
   return {
     waiting: all.filter((s) => s.waiting > 0),
     running: all.filter((s) => s.waiting === 0 && s.working),
     recent: all.filter((s) => s.waiting === 0 && !s.working).slice(0, 12),
   }
+}
+
+/**
+ * The sidebar's « Favoris » (2026-12-09): the conversations marked, in the order they were — a done mission among them —;
+ * one no longer listed (deleted, its project gone) left out.
+ */
+export function favoriteChannels(home: HomeData | null, talks: Talk[], favorites: readonly string[]): HomeChannel[] {
+  const all = [...missionChannels(home, talks, () => true), ...talks.map(talkChannel)]
+  return favorites.flatMap((session) => all.filter((c) => c.session === session).slice(0, 1))
+}
+
+const talkChannel = (d: Talk): HomeChannel => ({ key: d.session, kind: 'discussion', project: d.project, projectName: d.projectName, session: d.session, title: d.title, twin: d.twin, waiting: d.state === 'asks' ? 1 : 0, working: d.state === 'working' })
+
+function missionChannels(home: HomeData | null, talks: Talk[], keep: (m: HomeData['missions'][number]) => boolean): HomeChannel[] {
+  return (home?.missions ?? [])
+    .filter(keep)
+    .map((m) => ({ key: m.id, kind: 'mission', project: m.project, projectName: m.projectName, session: m.session, title: m.title, waiting: waitingOn(home, talks, m.session) + (m.state === 'asks' && !(home?.waiting ?? []).some((w) => w.session === m.session) ? 1 : 0), working: m.state === 'working' || m.status === 'running' }))
 }
 
 /** When a conversation last moved, as a list groups it (Linear's « Today », « This week »): from the start of each day. */

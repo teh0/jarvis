@@ -8,3 +8,4 @@ type Asked = { answer?: string; multiSelect?: boolean; input?: { kind?: string; 
 export declare function answerOf(q: Asked): AnswerForm
 export declare function lookOf(q: Asked): Look
 export declare function placeholderOf(q: Asked): string
+export declare function missingShown(questions: unknown, folder: string, exists: (path: string) => boolean): string[]

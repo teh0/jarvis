@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { memoryWrite, todoNoted, chatOf, fromJarvis, lastSentence, newChat, reduceChat, stepsOf, type ChatItem } from './chat.js'
+import { commandWritten, memoryWrite, todoNoted, chatOf, fromJarvis, lastSentence, newChat, reduceChat, stepsOf, type ChatItem } from './chat.js'
 import { keptWake } from './keptAsk.js'
 
 const you = (text: string, uuid = Math.random().toString()) => ({ type: 'user', uuid, message: { role: 'user', content: text } })
@@ -532,5 +532,17 @@ describe('what runs in the background', () => {
       { type: 'system', subtype: 'background_tasks_changed', tasks: [], timestamp: '2026-12-04T14:09:00Z' },
     ])
     expect(later.background).toEqual([])
+  })
+})
+
+describe('a skill called by its /', () => {
+  it('reads back as what the person typed, its arguments after it', () => {
+    expect(commandWritten('<command-message>jarvis:memory</command-message>\n<command-name>/jarvis:memory</command-name>\n<command-args>note ceci</command-args>')).toBe('/jarvis:memory note ceci')
+    expect(commandWritten('<command-name>/design</command-name>\n<command-args></command-args>')).toBe('/design')
+  })
+
+  it('shows in the thread as your message', () => {
+    const s = chatOf([you('<command-name>/design</command-name>\n<command-message>design</command-message>\n<command-args>la home</command-args>')])
+    expect(s.items.map((x) => (x.kind === 'you' ? x.text : x.kind))).toEqual(['/design la home'])
   })
 })

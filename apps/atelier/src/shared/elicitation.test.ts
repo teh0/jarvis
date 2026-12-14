@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { answersOf, contentOf, fieldsOf, labelOf, partsOf, siteOf } from './elicitation'
+import { answersOf, callOf, contentOf, fieldsOf, labelOf, partsOf, siteOf, sqlEffects } from './elicitation'
 
 describe('what the server says, read', () => {
   it('keeps a fenced block as code, in its language', () => {
@@ -104,5 +104,43 @@ describe('who asks', () => {
     expect(siteOf('https://tools.acme.io/mcp')).toBe('https://tools.acme.io')
     expect(siteOf('http://localhost:3000/mcp')).toBe('')
     expect(siteOf('')).toBe('')
+  })
+})
+
+describe('the statement a request asks to confirm', () => {
+  it('is read from the call that asks: its tool, its query', () => {
+    expect(callOf('mcp__supabase__execute_sql', { query: ' delete from t; ' })).toEqual({ tool: 'execute_sql', code: 'delete from t;', lang: 'sql' })
+    expect(callOf('mcp__supabase__apply_migration', { name: 'x', query: 'drop table a' })?.tool).toBe('apply_migration')
+    expect(callOf('mcp__supabase__list_tables', { schemas: ['public'] })).toBeNull()
+  })
+
+  it('says what a real cleanup deletes: the table, which rows', () => {
+    const sql =
+      "delete from auth.users u where u.id in ('3f023c46-d458-48d1-b3e0-407c57078af5') and u.is_anonymous and not exists (select 1 from user_profiles p where p.uuid=u.id) returning u.id;"
+    const [e] = sqlEffects(sql)
+    expect(e).toMatchObject({ kind: 'delete', target: 'auth.users' })
+    expect(e.kind === 'delete' && e.where.startsWith("u.id in ('3f023c46")).toBe(true)
+  })
+
+  it('tells every row from some, and what is dropped or emptied', () => {
+    expect(
+      sqlEffects(`-- clean
+        DROP TABLE IF EXISTS public.old_logs CASCADE;
+        truncate table events, "Sessions";
+        alter table profiles drop column legacy_id, add column x int;
+        drop materialized view if exists stats;
+        update profiles set premium = false;
+        delete from carts where created_at < now() - interval '30 days';
+        create table kept (id int);
+        select * from kept`),
+    ).toEqual([
+      { kind: 'dropTable', target: 'public.old_logs' },
+      { kind: 'truncate', target: 'events' },
+      { kind: 'truncate', target: 'Sessions' },
+      { kind: 'dropColumn', target: 'profiles', column: 'legacy_id' },
+      { kind: 'dropOther', what: 'materialized view', target: 'stats' },
+      { kind: 'update', target: 'profiles', where: '' },
+      { kind: 'delete', target: 'carts', where: "created_at < now() - interval '30 days'" },
+    ])
   })
 })

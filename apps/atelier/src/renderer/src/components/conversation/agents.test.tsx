@@ -35,8 +35,11 @@ describe("a subagent's line once back, in the conversation", () => {
     expect(saidBy(agent('planner', 'Planifier le bas de la liste', 'Status: done\n\n## The plan\n1. Count the items'))).toBe('A planifié')
     expect(saidBy(agent('reviewer', '', 'Status: done\n\n## What I did\n- Read the diff'))).toBe('A relu')
   })
-  it("never says what Claude Code tells the session about a background launch", () => {
+  it("never says what Claude Code tells the session about a background launch: it is at work", () => {
     const launched = "Async agent launched successfully.\nagentId: a1aa15d4a12ee4951 (internal ID - do not mention to user. Use SendMessage with to: 'a1aa15d4a12ee4951' to continue this agent.)\noutput_file: /private/tmp/x/tasks/a1aa15d4a12ee4951.output"
-    expect(saidBy(agent('researcher', 'Chercher les recettes', launched))).toBe('A cherché')
+    // Launched and not back: at work, never « A fini » nor Claude Code's words (Theo, 2026-12-11).
+    const { container } = render(<AgentLine item={agent('researcher', 'Chercher les recettes', launched)} ctx={ctx} />)
+    expect(container.textContent).not.toMatch(/Async|agentId|fini/)
+    expect(container.textContent).toContain('Démarre')
   })
 })

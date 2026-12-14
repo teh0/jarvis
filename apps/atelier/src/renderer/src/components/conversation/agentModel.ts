@@ -3,8 +3,18 @@ import type { ChatItem } from '../../../../shared/chat'
 
 type AgentItem = Extract<ChatItem, { kind: 'agent' }>
 
-/** A subagent still at work: its call open, or Claude Code saying it works in the background. */
-export const agentWorking = (item: AgentItem): boolean => item.call.status === 'running' || item.working === true
+/** Past this, a background launch never heard of again is taken as gone with its session, not at work. */
+const GONE = 12 * 3600_000
+
+/**
+ * A subagent still at work: its call open, Claude Code saying it works in the background, or — the conversation read
+ * again from its transcript, where those live events are not — launched in the background and not back yet (Theo,
+ * 2026-12-11: reopened, the agents at work said « A fini »).
+ */
+export const agentWorking = (item: AgentItem): boolean =>
+  item.call.status === 'running' ||
+  item.working === true ||
+  (item.working === undefined && /^Async agent launched/i.test(item.call.result) && (!item.at || Date.now() - Date.parse(item.at) < GONE))
 
 /** An agent's state from its item: at work, how long, what it spent, how it ended. */
 export function agentState(item: AgentItem, now: number): { running: boolean; failed: boolean; asks: boolean; elapsed: number } {

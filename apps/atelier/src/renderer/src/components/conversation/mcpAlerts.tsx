@@ -14,11 +14,32 @@ import { ThreadCard } from '@/components/conversation/threadCard'
  * A session's MCP servers in trouble (shared/mcpAlerts.ts), at the end of its conversation: one quiet line per server —
  * its mark, that it is not plugged into this session and why —, « Se connecter » signs in from this session when the
  * server logs in by the browser (its tools arrive at once), else « Réparer » opens the project's MCP page (each server
- * tried there, the token to paste or replace); « Ignorer » hides it here. Nobody works on without a server unseen.
+ * tried there, the token to paste or replace); « Ne plus afficher » hides that server for that cause in every
+ * conversation, for good (Theo, 2026-12-09: « ça revient assez fréquemment et ça pollue le feed »): a server never
+ * used but never signed into stays quiet, while one whose token is refused under way, another cause, still says so.
  */
+const IGNORED = 'atelier.mcpAlerts.ignored'
+const ignoredNow = (): string[] => {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(IGNORED) ?? '[]')
+    return Array.isArray(v) ? v.map(String) : []
+  } catch {
+    return []
+  }
+}
+const ignore = (id: string): string[] => {
+  const next = [...new Set([...ignoredNow(), id])]
+  try {
+    localStorage.setItem(IGNORED, JSON.stringify(next))
+  } catch {
+    /* hidden for this run only */
+  }
+  return next
+}
+
 export function McpAlerts({ chatKey, project, className }: { chatKey: string; project: string; className?: string }): React.JSX.Element | null {
   const [alerts, setAlerts] = useState<McpAlert[]>([])
-  const [hidden, setHidden] = useState<string[]>([])
+  const [hidden, setHidden] = useState<string[]>(ignoredNow)
   useEffect(() => {
     if (typeof window.atelier.mcpAlerts !== 'function') return
     const read = (): void => void window.atelier.mcpAlerts(chatKey).then(setAlerts)
@@ -32,7 +53,7 @@ export function McpAlerts({ chatKey, project, className }: { chatKey: string; pr
   return (
     <div className={cn('flex flex-col gap-1.5', className)}>
       {shown.map((a) => (
-        <McpAlertLine key={a.server} alert={a} project={project} chatKey={chatKey} onIgnore={() => setHidden((h) => [...h, `${a.server}:${a.cause}`])} />
+        <McpAlertLine key={a.server} alert={a} project={project} chatKey={chatKey} onIgnore={() => setHidden((h) => [...new Set([...h, ...ignore(`${a.server}:${a.cause}`)])])} />
       ))}
     </div>
   )

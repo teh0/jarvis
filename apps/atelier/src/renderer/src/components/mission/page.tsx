@@ -5,6 +5,7 @@ import { ticketsAsking } from '../../../../shared/asks'
 import { claimTickets } from './ticketClaims'
 import { useNow } from '../../lib/useNow'
 import { Dialog, DialogSheet } from '@/components/ui/dialog'
+import { PanelToolButtons } from '@/components/shell/panelTools'
 import { BoardBody, CloseButton, MissionHead, PANE_ORDER, PaneTabs, type PaneView, type MissionChannelProps } from './parts'
 import { TicketList, ticketOrder } from './ticketList'
 import { missionTicketTag } from '../../../../shared/missionNumber'
@@ -146,6 +147,7 @@ export function MissionPage({ mission: m, projectName, asking, diff, ctx, events
         onAnswer={focusMissionComposer}
         right={
           <>
+            <PanelToolButtons />
             <PaneTabs
               current={view}
               onPick={(v) => open(view === v ? null : { kind: 'view', view: v })}

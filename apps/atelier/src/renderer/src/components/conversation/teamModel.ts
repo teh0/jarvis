@@ -165,7 +165,7 @@ export const sentAgents = (s: ChatState): AgentItem[] => s.items.filter((i): i i
 
 /**
  * The agents I sent still at work, the oldest first — in the foreground or the background, wherever their row lies in the
- * thread: the team view's « En ce moment » and the strip above the box (agentsAtWork.tsx) read them.
+ * thread: the team view's « En ce moment » and the line above the box (atWork.tsx) read them.
  */
 export const workingAgents = (s: ChatState): AgentItem[] => sentAgents(s).filter(agentWorking)
 
