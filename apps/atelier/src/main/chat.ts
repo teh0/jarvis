@@ -88,7 +88,7 @@ const live = new Map<string, Live>()
 
 /** The `claude` the terminal runs: the person's own install, with their login. */
 let claudeBin = ''
-function claudePath(): string {
+export function claudePath(): string {
   if (claudeBin) return claudeBin
   claudeBin = which('claude')
   return claudeBin
@@ -420,10 +420,18 @@ export function turnRecords(session: string): ChatRecord[] {
   }
 }
 
+/**
+ * Where a message goes instead of the chat's own process, while the conversation runs elsewhere — on the person's
+ * phone (main/away.ts): true when it took it.
+ */
+let divert: (key: string, text: string) => boolean = () => false
+export const divertTo = (f: (key: string, text: string) => boolean): void => void (divert = f)
+
 /** Send a message: it starts the process, or joins the running turn. */
 export function send(key: string, text: string, images: { mediaType: string; data: string }[] = []): boolean {
   const c = live.get(key)
   if (!c) return false
+  if (divert(key, text)) return true
   if (!c.q) start(key, c)
   // Each image right after its tag in the words (`[Image 1]`, shared/inlineImages.ts), the untagged ones at the end:
   // the AI reads the screen where the person points to it.
@@ -605,6 +613,10 @@ export const isBusy = (key: string): boolean => {
   return !!c && (c.busy || c.background.length > 0)
 }
 export const sessionOf = (key: string): string => live.get(key)?.spec.session ?? ''
+/** How a chat's session is started: the same rights, tools and settings for a process outside the chat (main/away.ts). */
+export const specOf = (key: string): ChatSpec | null => live.get(key)?.spec ?? null
+/** A record to the screen, as its process would say it: for what runs the conversation elsewhere (main/away.ts). */
+export const recordTo = (key: string, r: ChatRecord): void => live.get(key)?.onRecord(r)
 /** What you sent while it worked and it hasn't read yet, as the screen got it: given again with a reading. */
 export const waitingOf = (key: string): ChatRecord[] => [...(live.get(key)?.waiting.values() ?? [])]
 /** Its MCP servers' requests answered, as the screen got them: given again with a reading. */
@@ -670,27 +682,31 @@ export function agentHistory(session: string, callId: string, mask: string[] = [
   }
 }
 
+/** Transcript lines as the screen reads them: the conversation's messages, light, its secrets masked. */
+export function transcriptRecords(lines: string[], mask: string[] = []): ChatRecord[] {
+  return redactDeep(
+    lines
+      .filter(Boolean)
+      .map((l) => {
+        try {
+          return JSON.parse(l) as ChatRecord
+        } catch {
+          return null
+        }
+      })
+      .filter((r): r is ChatRecord => r !== null)
+      .filter((r) => r.type === 'user' || r.type === 'assistant' || r.type === 'system' || isQueuedCommand(r))
+      .map(slim),
+    mask,
+  )
+}
+
 /** The conversation so far, from its transcript: what the chat shows when it opens. */
 export function history(session: string, mask: string[] = []): ChatRecord[] {
   const path = transcriptPath(session)
   if (!path) return []
   try {
-    return redactDeep(
-      readFileSync(path, 'utf8')
-        .split('\n')
-        .filter(Boolean)
-        .map((l) => {
-          try {
-            return JSON.parse(l) as ChatRecord
-          } catch {
-            return null
-          }
-        })
-        .filter((r): r is ChatRecord => r !== null)
-        .filter((r) => r.type === 'user' || r.type === 'assistant' || r.type === 'system' || isQueuedCommand(r))
-        .map(slim),
-      mask,
-    )
+    return transcriptRecords(readFileSync(path, 'utf8').split('\n'), mask)
   } catch {
     return []
   }

@@ -9,6 +9,7 @@ import ChatThread from './thread'
 import { seedDraft } from './drafts'
 import { ConversationHeader } from '@/components/conversation/header'
 import { PanelToolButtons } from '@/components/shell/panelTools'
+import { AwayButton } from './awayButton'
 import type { FeedMark } from '@/components/conversation/blocks'
 import { navigation } from '@/lib/navigation'
 import type { Ctx } from '@/components/mission/types'
@@ -203,7 +204,12 @@ export default function Conversation({
       <ConversationHeader
         project={project.path}
         name={project.name}
-        right={<PanelToolButtons />}
+        right={
+          <>
+            {d?.alive && <AwayButton chatKey={d.key} name={title || project.name} />}
+            <PanelToolButtons />
+          </>
+        }
         git={
           <GitChip
             cwd={cwd}

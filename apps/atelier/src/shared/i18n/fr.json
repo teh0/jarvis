@@ -1671,6 +1671,15 @@
       "none": "Rien ne tourne en fond.",
       "thread": "Voir le fil"
     },
+    "away": {
+      "go": "Continuer sur mon téléphone",
+      "starting": "Je passe sur ton téléphone…",
+      "busy": "Attends que j'aie fini : passer au téléphone arrêterait ce qui tourne",
+      "empty": "Écris-moi d'abord ici, puis continue sur ton téléphone",
+      "on": "Sur ton téléphone, dans l'app Claude : « {{name}} »",
+      "hint": "écris ici pour reprendre la main",
+      "back": "Reprendre ici"
+    },
     "agent": {
       "actions_one": "{{count}} action",
       "actions_other": "{{count}} actions",

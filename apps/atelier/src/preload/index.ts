@@ -144,6 +144,10 @@ const atelier = {
     commands: (key: string): Promise<import('../shared/chat').ChatCommand[]> => ipcRenderer.invoke('chat:commands', key),
     /** Stop one subagent of the session, the rest going on. */
     stopTask: (key: string, taskId: string): Promise<void> => ipcRenderer.invoke('chat:stopTask', key, taskId),
+    /** Continue on the phone, in the Claude app (main/away.ts): false and why when it can't now. */
+    away: (key: string, name: string): Promise<{ ok: true; url: string } | { ok: false; why: 'busy' | 'empty' | 'failed' }> => ipcRenderer.invoke('chat:away', key, name),
+    /** Take the conversation back from the phone. */
+    comeBack: (key: string): Promise<void> => ipcRenderer.invoke('chat:comeBack', key),
     /** Stop everything: the session and all it runs stop; the next message resumes it. */
     halt: (key: string): Promise<void> => ipcRenderer.invoke('chat:halt', key),
     /** Put in the background what the turn waits on (Ctrl+B): the command or subagent a call started, else all of them. */

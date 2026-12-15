@@ -34,6 +34,7 @@ import { frameUrl, type CanvasFrame } from '../shared/canvas.js'
 import { jarvisRole, jarvisKickoff, revisionKickoff, setupResumeKickoff, restartKickoff, reposRole, JARVIS_TOOLS, type JarvisJob } from './jarvis.js'
 import { FOUNDATION_VERSION } from '../shared/foundationVersion.js'
 import * as chat from './chat.js'
+import * as away from './away.js'
 import { planReading, planUsage, refreshPlan } from './planUsage.js'
 import { trailOf, watchTrail, watchWorktree } from './trail.js'
 import type { TrailEvent } from '../shared/trail.js'
@@ -1349,11 +1350,16 @@ app.whenReady().then(() => {
     const session = chat.sessionOf(key) || String(closed)
     // With the transcript, what git counted at each turn's end (the base keeps it: a `jarvis` record `turn`).
     // And what was sent while it works and not read yet: the transcript has nothing of it until it's read.
-    return { records: session ? [...chat.history(session, secretMask(project)), ...chat.turnRecords(session), ...chat.waitingOf(key), ...chat.elicitedOf(key)] : [], busy: chat.isBusy(key) }
+    return { records: session ? [...chat.history(session, secretMask(project)), ...chat.turnRecords(session), ...chat.waitingOf(key), ...chat.elicitedOf(key), ...away.awayRecords(key)] : [], busy: chat.isBusy(key) }
   })
-  ipcMain.handle('chat:send', (_e, key: string, text: string, images: { mediaType: string; data: string }[] = []) =>
-    chat.send(key, String(text ?? ''), images),
-  )
+  // Written on the Mac while the conversation is on the phone (main/away.ts): it comes back here first.
+  ipcMain.handle('chat:send', async (_e, key: string, text: string, images: { mediaType: string; data: string }[] = []) => {
+    await away.comeBack(key)
+    return chat.send(key, String(text ?? ''), images)
+  })
+  /** Continue a conversation on the phone, in the Claude app (main/away.ts), and take it back. */
+  ipcMain.handle('chat:away', (_e, key: string, name: string) => away.goAway(key, String(name ?? '').slice(0, 80) || 'Jarvis', app.getPath('userData')))
+  ipcMain.handle('chat:comeBack', (_e, key: string) => away.comeBack(key))
   ipcMain.handle('chat:stop', (_e, key: string) => chat.interrupt(key))
   // An MCP server's request a session waits on (shared/elicitation.ts): a card in its conversation, told as they change.
   chat.onElicitations(() => toAllWindows('chat:elicitations'))
@@ -1372,7 +1378,10 @@ app.whenReady().then(() => {
   ipcMain.handle('chat:commands', (_e, key: string) => chat.commandsOf(key))
   ipcMain.handle('chat:setModel', (_e, key: string, model: string, effort: Effort | '') => chat.setModel(key, model, effort))
   ipcMain.handle('chat:stopTask', (_e, key: string, taskId: string) => chat.stopTask(key, taskId))
-  ipcMain.handle('chat:halt', (_e, key: string) => chat.halt(key))
+  ipcMain.handle('chat:halt', async (_e, key: string) => {
+    await away.comeBack(key)
+    chat.halt(key)
+  })
   ipcMain.handle('chat:background', (_e, key: string, toolUseId?: string) => chat.toBackground(key, toolUseId))
   /** The Claude session behind a chat, for what it consumed (empty before its first message). */
   ipcMain.handle('chat:session', (_e, key: string, closed = '') => chat.sessionOf(key) || String(closed))
@@ -2672,7 +2681,8 @@ app.on('before-quit', () => {
   stopDevices()
   stopIphone(setSetting)
   stopIphoneScreen()
-  // The chats' Claude Code processes go with Jarvis; their conversations stay on disk.
+  // The chats' Claude Code processes go with Jarvis, and those on the phone; their conversations stay on disk.
+  away.endAll()
   for (const key of chat.keys()) chat.close(key)
 })
 

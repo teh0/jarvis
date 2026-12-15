@@ -8,7 +8,7 @@ import { useNow } from '@/lib/useNow'
 import { navigation } from '@/lib/navigation'
 import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'
-import { ChevronRight, X } from '@/components/ui/icons'
+import { ChevronRight, MobileSession, X } from '@/components/ui/icons'
 import { INDENT, type Ctx } from '@/components/conversation/blocks'
 import { AgentStatus, TypingDots, openAgentThread, spentOf, useAgentView } from '@/components/conversation/agents'
 import { AuthorAvatar, roleName } from '@/components/conversation/members'
@@ -29,7 +29,7 @@ const watch = (changed: () => void): (() => void) => {
   watchers.add(changed)
   return () => void watchers.delete(changed)
 }
-function useLiveChat(chatKey: string): ChatState | null {
+export function useLiveChat(chatKey: string): ChatState | null {
   useSyncExternalStore(watch, () => version)
   return live.get(chatKey) ?? null
 }
@@ -41,6 +41,7 @@ function useLiveChat(chatKey: string): ChatState | null {
  */
 export function AtWork({ s, ctx }: { s: ChatState; ctx: Ctx }): React.JSX.Element | null {
   useEffect(() => publish(ctx.chatKey, s))
+  if (s.away) return <AwayLine s={s} ctx={ctx} />
   const agents = sentAgents(s).filter(agentWorking).length
   const commands = s.background.length
   if (agents + commands === 0) return null
@@ -59,6 +60,23 @@ export function AtWork({ s, ctx }: { s: ChatState; ctx: Ctx }): React.JSX.Elemen
         </span>
         <ChevronRight aria-hidden className="size-3.5 shrink-0 text-faint group-hover/at:text-default" />
       </Pressable>
+    </div>
+  )
+}
+
+/** On the phone (main/away.ts): where to find it there, and how to take it back here. */
+function AwayLine({ s, ctx }: { s: ChatState; ctx: Ctx }): React.JSX.Element {
+  return (
+    <div className={cn('anim-appear flex shrink-0 items-center gap-2 pb-1.5 text-xs', INDENT)}>
+      <MobileSession aria-hidden className="size-3.5 shrink-0 text-active" />
+      {s.busy && <TypingDots className="scale-75 text-active" />}
+      <span className="min-w-0 truncate">
+        <span className="text-default">{t('conversation.away.on', { name: s.away?.name ?? '' })}</span>
+        <span className="text-muted"> — {t('conversation.away.hint')}</span>
+      </span>
+      <Button variant="secondary" size="sm" type="button" className="ml-auto shrink-0" onClick={() => void window.atelier.chat.comeBack(ctx.chatKey)}>
+        {t('conversation.away.back')}
+      </Button>
     </div>
   )
 }

@@ -6,6 +6,7 @@ import { claimTickets } from './ticketClaims'
 import { useNow } from '../../lib/useNow'
 import { Dialog, DialogSheet } from '@/components/ui/dialog'
 import { PanelToolButtons } from '@/components/shell/panelTools'
+import { AwayButton } from '@/components/conversation/awayButton'
 import { BoardBody, CloseButton, MissionHead, PANE_ORDER, PaneTabs, type PaneView, type MissionChannelProps } from './parts'
 import { TicketList, ticketOrder } from './ticketList'
 import { missionTicketTag } from '../../../../shared/missionNumber'
@@ -147,6 +148,7 @@ export function MissionPage({ mission: m, projectName, asking, diff, ctx, events
         onAnswer={focusMissionComposer}
         right={
           <>
+            <AwayButton chatKey={ctx.chatKey} name={m.title || projectName} />
             <PanelToolButtons />
             <PaneTabs
               current={view}

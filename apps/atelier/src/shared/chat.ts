@@ -129,6 +129,8 @@ export type ChatState = {
   owners: WeakMap<object, object>
   /** the last revision given */
   clock: number
+  /** The conversation goes on from the person's phone, in the Claude app, under this name (main/away.ts); null on the Mac. */
+  away: { name: string; url: string } | null
 }
 
 /** A file a turn changed, as git counts it: relative to the folder the conversation works in. */
@@ -154,6 +156,7 @@ export const newChat = (): ChatState => ({
   revs: new WeakMap(),
   owners: new WeakMap(),
   clock: 0,
+  away: null,
 })
 
 /** An item's or a call's revision (`ChatState.revs`): the same while nothing in it changed. 0 for one the reducer didn't make. */
@@ -472,6 +475,7 @@ export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
       if (r.event === 'turn' && typeof r.turn === 'string' && r.turn)
         s.turns.set(r.turn, { files: Array.isArray(r.files) ? (r.files as TurnFiles['files']).filter((f) => f && typeof f.path === 'string') : [], head: typeof r.head === 'string' ? r.head : '' })
       if (r.event === 'elicited') elicited(s, r)
+      if (r.event === 'away') s.away = r.on === true ? { name: String(r.name ?? ''), url: String(r.url ?? '') } : null
       return s
     }
     case 'stream_event': {

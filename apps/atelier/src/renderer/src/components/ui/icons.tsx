@@ -57,7 +57,7 @@ import {
   MachineLearningModel as CMachineLearningModel,
   Maximize as CMaximize,
   Minimize as CMinimize,
-  Mobile as CMobile,
+  Mobile as CMobile, MobileSession as CMobileSession,
   Moon as CMoon,
   Notebook as CNotebook,
   Notification as CNotification,
@@ -281,6 +281,7 @@ export const Server = icon(CServerProxy)
 export const Settings = icon(CSettings)
 export const Stop = icon(CStop)
 export const Smartphone = icon(CMobile)
+export const MobileSession = icon(CMobileSession)
 export const SquareArrowOutUpRight = icon(CLaunch)
 export const Sun = icon(CSun)
 export const Tag = icon(CTag)
