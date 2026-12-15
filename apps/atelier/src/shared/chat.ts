@@ -46,7 +46,7 @@ export type ChatItem =
   /** `working`: a subagent in the background, from its start to its end (the SDK's task_* events, live only) */
   /** `at`: when it was sent (ISO), `endedAt`: when it came back (ms), both from the records when they say it */
   /** `model`: the one it answers with (`claude-haiku-4-5-…`), when its own messages come through the conversation (live) */
-  | { kind: 'agent'; id: string; call: ToolCall; items: ChatItem[]; progress: AgentProgress | null; working?: boolean; /** its task in the SDK, to stop it */ taskId?: string; startedAt?: number; at?: string; endedAt?: number; model?: string }
+  | { kind: 'agent'; id: string; call: ToolCall; items: ChatItem[]; progress: AgentProgress | null; working?: boolean; /** its task in the SDK, to stop it */ taskId?: string; startedAt?: number; at?: string; endedAt?: number; model?: string; /** ended with its session's process, before it could say its end */ cut?: boolean }
   /** a subagent came back, at the point in time it did: its name and the call to go back to */
   | { kind: 'agentDone'; id: string; callId: string; name: string; summary: string; failed: boolean }
   | { kind: 'question'; id: string; call: ToolCall; questions: { header: string; question: string; box?: string }[] }
@@ -610,6 +610,17 @@ export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
       // A subagent's progress while it works: its last tool, its tools, its tokens, its time.
       // A subagent's end: one in the background ends long after its call returned.
       if (r.subtype === 'task_notification') {
+        // Its run ended, unsaid in the transcript (main/chat.ts, `endedQuietly`): no longer at work, no line in the thread.
+        if (r.quiet === true) {
+          const agent = s.agents.get(String(r.tool_use_id ?? ''))
+          if (agent && (agent.working === true || (agent.working === undefined && /^Async agent launched/i.test(agent.call.result)))) {
+            agent.working = false
+            // Its run says how it ended: done is done; stopped with its process, it was cut.
+            if (r.status === 'stopped') agent.cut = true
+            touch(s, agent.call)
+          }
+          return s
+        }
         agentBack(s, String(r.tool_use_id ?? ''), r.status === 'failed', '', '', Number.isFinite(ts) ? ts : Date.now())
         return s
       }

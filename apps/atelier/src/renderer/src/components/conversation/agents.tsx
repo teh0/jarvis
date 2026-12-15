@@ -134,6 +134,7 @@ export function useAgentView(item: AgentItem, ctx: Ctx) {
     since,
     stale: since >= STALE,
     said: personLine(item, null, { taskShown: true }),
+    cut: item.cut === true,
   }
 }
 export type AgentView = ReturnType<typeof useAgentView>
@@ -163,7 +164,7 @@ export function AgentStatus({ v, className }: { v: AgentView; className?: string
         {v.failed && <span className="text-danger-text">{t('conversation.agent.failed')}{v.said && ' · '}</span>}
         {!v.failed && v.asks && <span className="text-default">{t('conversation.agent.asks')}{v.said && ' · '}</span>}
         {v.said}
-        {!v.said && !v.failed && !v.asks && t('conversation.agent.done')}
+        {!v.said && !v.failed && !v.asks && t(v.cut ? 'conversation.agent.cut' : 'conversation.agent.done')}
       </span>
     </div>
   )

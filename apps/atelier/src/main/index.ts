@@ -1350,7 +1350,7 @@ app.whenReady().then(() => {
     const session = chat.sessionOf(key) || String(closed)
     // With the transcript, what git counted at each turn's end (the base keeps it: a `jarvis` record `turn`).
     // And what was sent while it works and not read yet: the transcript has nothing of it until it's read.
-    return { records: session ? [...chat.history(session, secretMask(project)), ...chat.turnRecords(session), ...chat.waitingOf(key), ...chat.elicitedOf(key), ...away.awayRecords(key)] : [], busy: chat.isBusy(key) }
+    return { records: session ? [...chat.history(session, secretMask(project)), ...chat.turnRecords(session), ...chat.endedAgentRecords(session), ...chat.waitingOf(key), ...chat.elicitedOf(key), ...away.awayRecords(key)] : [], busy: chat.isBusy(key) }
   })
   // Written on the Mac while the conversation is on the phone (main/away.ts): it comes back here first.
   ipcMain.handle('chat:send', async (_e, key: string, text: string, images: { mediaType: string; data: string }[] = []) => {

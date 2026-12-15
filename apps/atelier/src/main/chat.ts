@@ -11,7 +11,7 @@ import type { ChatCommand, ChatRecord } from '../shared/chat.js'
 import { thinkingOf, type Effort, type ModelChoice } from '../shared/models.js'
 import { transcriptPath } from './transcript.js'
 import { agentTranscriptOf } from './handBack.js'
-import { closeRunTree, keepTurnFacts, stopOrphanRuns, turnFactsOf } from './db.js'
+import { closeRunTree, keepTurnFacts, runCallsOf, stopOrphanRuns, turnFactsOf } from './db.js'
 import { runEndOf } from './runEnds.js'
 import { which } from './tools.js'
 import { treeSnapshot, turnChanges, type TreeSnapshot } from './repo.js'
@@ -296,8 +296,12 @@ function start(key: string, c: Live): void {
   c.q = q
   c.push = box.push
   c.mcpNow = null
-  // A session resumed in a new process: the agents its old process had running died with it.
-  if (s.resuming) stopOrphanRuns(s.session, new Date().toISOString())
+  // A session resumed in a new process: the agents its old process had running died with it — the screen is told so.
+  if (s.resuming) {
+    const died = safeCalls(s.session, false)
+    stopOrphanRuns(s.session, new Date().toISOString())
+    for (const run of died) c.onRecord(endedQuietly(run.id, 'stopped'))
+  }
   // From now on the conversation is on disk: a restart of the process resumes it.
   s.resuming = true
   void (async () => {
@@ -700,6 +704,23 @@ export function transcriptRecords(lines: string[], mask: string[] = []): ChatRec
     mask,
   )
 }
+
+const safeCalls = (session: string, ended: boolean): { id: string; outcome: string }[] => {
+  try {
+    return runCallsOf(session, ended)
+  } catch {
+    return []
+  }
+}
+
+/** An agent that ended with no word in the transcript — its process died with it: off the screen's « at work », no line said. */
+const endedQuietly = (call: string, outcome: string): ChatRecord => ({ type: 'system', subtype: 'task_notification', tool_use_id: call, status: outcome, quiet: true })
+
+/**
+ * The agents of a conversation whose run ended, for a reading: one launched in the background whose process died never
+ * told its end in the transcript, and was shown at work for hours (Theo, 2026-12-15: « ce n'est pas ce que je vois »).
+ */
+export const endedAgentRecords = (session: string): ChatRecord[] => safeCalls(session, true).map((r) => endedQuietly(r.id, r.outcome))
 
 /** The conversation so far, from its transcript: what the chat shows when it opens. */
 export function history(session: string, mask: string[] = []): ChatRecord[] {

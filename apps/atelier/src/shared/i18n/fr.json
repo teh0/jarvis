@@ -1686,6 +1686,7 @@
       "actions_other": "{{count}} actions",
       "failed": "A échoué",
       "asks": "M'a rendu une question",
+      "cut": "Coupé avec sa session, sans finir",
       "tokens": "{{count}} k tokens",
       "since": "depuis {{time}}",
       "quiet": "rien de neuf depuis {{time}}",

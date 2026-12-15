@@ -1669,6 +1669,11 @@ export function repairHandBacks(since: string): number {
 }
 
 /** Its brain's session no longer runs (Jarvis restarted, the conversation stopped): what it still had running stopped with it. */
+/** A session's agents, by the call that launched them: those whose run ended (or not), for the screen (main/chat.ts). */
+export function runCallsOf(session: string, ended: boolean): { id: string; outcome: string }[] {
+  return open(dbPath()).prepare(`select id, outcome from run where session = ? and ended_at is ${ended ? 'not ' : ''}null`).all(session) as { id: string; outcome: string }[]
+}
+
 export function stopOrphanRuns(session: string, at: string): void {
   open(dbPath()).prepare("update run set ended_at = ?, outcome = 'stopped' where session = ? and ended_at is null").run(at, session)
 }
