@@ -98,6 +98,7 @@ import { addProjectFigmaFile, chooseFigmaAccount, migrateAllFigmaLinks, projectF
 import * as telegram from './telegram.js'
 import { wroteInstead } from '../shared/reply.js'
 import { electronCipher, nodeFetch, figmaPopups, displayState, signIn, signOut } from './figmaDisplay.js'
+import { simPanesClosed } from './simPanes.js'
 import { figmaChoices } from '../shared/figma.js'
 import { awaitingShipments, releaseCells, type MissionReleases } from '../shared/releases.js'
 
@@ -430,6 +431,8 @@ protocol.registerSchemesAsPrivileged([
 ])
 
 app.whenReady().then(() => {
+  // The simulator alone in its panel: serve-sim's side panes closed until asked for (main/simPanes.ts).
+  simPanesClosed(app.getPath('userData'))
   // A session's Playwright drives the browser panel, in front of the person (main/jarvisBrowser.ts).
   void startJarvisBrowser((url, who) => toAllWindows('screen:open', { what: 'url', url: url || 'about:blank', project: who.project, session: who.session }))
   protocol.handle('atelier', (request) => {
