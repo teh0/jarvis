@@ -202,7 +202,7 @@ export function AgentLine({ item, ctx }: { item: AgentItem; ctx: Ctx }): React.J
         )}
       </div>
       {/* Where it stands, hanging under its tile on a rule, as Claude Code's ⎿. */}
-      <AgentStatus v={v} className="mb-1 ml-[7px] border-l border-subtle pl-[18px]" />
+      <AgentStatus v={v} className="mb-1 ml-1.75 border-l border-subtle pl-4.5" />
     </div>
   )
 }

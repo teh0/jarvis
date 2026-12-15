@@ -13,6 +13,7 @@ export const ROLES: readonly string[] = [
   '--bg-scrim',
   '--bg-column',
   '--bg-pane',
+  '--bg-bubble',
   '--interactive-hover',
   '--interactive-active',
   '--interactive-selected',
