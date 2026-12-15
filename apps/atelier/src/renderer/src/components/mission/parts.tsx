@@ -92,7 +92,7 @@ export function MissionHead({
         {title}
       </h1>
       <HeadState mission={m} asking={asking} onTicket={onTicket} onAnswer={onAnswer} />
-      <GitChip cwd={cwd} s={git} diff={diff} onOpen={onFolder} onFiles={onFiles} className="@max-2xl:hidden" />
+      <GitChip cwd={cwd} s={git} diff={diff} onOpen={onFolder} onFiles={onFiles} className="@max-4xl:hidden" />
       <span className="min-w-0 flex-1" />
       {right}
       {/* Only when something really runs — its brain at work, or an agent —: a ticket left « in progress » by a session that

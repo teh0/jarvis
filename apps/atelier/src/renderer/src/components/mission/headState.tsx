@@ -30,16 +30,16 @@ export function HeadState({ mission: m, asking, onTicket, onAnswer }: { mission:
   // Already there when the page opened: no slide; arriving later, it slides in.
   const [seen] = useState(state.attention)
   return (
-    <span className="flex min-w-0 shrink items-center gap-3">
+    <span className="flex min-w-0 shrink items-center gap-3 overflow-hidden">
       {kept.length > 0 && (
         <span className="flex shrink-0 items-center gap-1.5" title={t('shell.recap.mission.progress', { shipped, total: kept.length })}>
           <ProgressRing value={shipped} total={kept.length} tone={shipped === kept.length ? 'success' : 'default'} className="[&_.ring-share]:duration-700" />
           <span className="font-mono text-xs text-muted tabular-nums @max-3xl:hidden">{t('mission.shipped', { shipped, total: kept.length })}</span>
         </span>
       )}
-      <span key={state.word} className="anim-fade flex shrink-0 items-center gap-1.5 text-sm">
+      <span key={state.word} className="anim-fade flex shrink-0 items-center gap-1.5 text-sm @min-4xl:min-w-0 @min-4xl:shrink">
         <StateDot state={dot} size="md" />
-        <span className="font-medium text-default">{state.word}</span>
+        <span className="min-w-0 truncate font-medium text-default @max-4xl:hidden">{state.word}</span>
       </span>
       {state.attention && (first || asking) && (
         <Button
@@ -47,7 +47,7 @@ export function HeadState({ mission: m, asking, onTicket, onAnswer }: { mission:
           size="sm"
           type="button"
           onClick={() => (first ? onTicket(first.id) : onAnswer())}
-          className={cn('group/call min-w-0 shrink gap-2', !seen && 'anim-arrive')}
+          className={cn('group/call min-w-0 shrink justify-start gap-2 overflow-hidden', !seen && 'anim-arrive')}
         >
           {first ? (
             <>
