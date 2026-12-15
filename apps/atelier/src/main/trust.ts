@@ -30,12 +30,12 @@ export function trustFolder(folder: string, configPath = join(homedir(), '.claud
 
 /**
  * A Claude Code config ready for an interactive session that nobody watches (main/away.ts): its first-run questions
- * answered — the theme — and the folder trusted. A Jarvis account's config was only ever used
+ * answered — the theme — and its folders trusted: the one it starts in, those it's given (`--add-dir`). A Jarvis account's config was only ever used
  * by the SDK, which asks none of them: its terminal opened on the theme picker and waited there (2026-12-15). The
  * warning on skipped permissions isn't kept here: the terminal's own answer to it is (main/away.ts, `askedAtStart`). Only
  * for a folder a chat already runs in with these rights. Nothing else changes; an unreadable config is left alone.
  */
-export function readyForTerminal(folder: string, configPath: string): void {
+export function readyForTerminal(folders: string[], configPath: string): void {
   let config: Record<string, unknown> = {}
   if (existsSync(configPath)) {
     try {
@@ -45,9 +45,9 @@ export function readyForTerminal(folder: string, configPath: string): void {
     }
   }
   const projects = (config.projects ?? {}) as Record<string, Record<string, unknown>>
-  const ready = config.hasCompletedOnboarding === true && !!config.theme && projects[folder]?.hasTrustDialogAccepted === true
+  const ready = config.hasCompletedOnboarding === true && !!config.theme && folders.every((f) => projects[f]?.hasTrustDialogAccepted === true)
   if (ready) return
-  projects[folder] = { ...(projects[folder] ?? {}), hasTrustDialogAccepted: true }
+  for (const f of folders) projects[f] = { ...(projects[f] ?? {}), hasTrustDialogAccepted: true }
   config = { ...config, hasCompletedOnboarding: true, theme: config.theme || 'dark', projects }
   const tmp = `${configPath}.jarvis-${process.pid}`
   writeFileSync(tmp, JSON.stringify(config, null, 2), 'utf8')

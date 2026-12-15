@@ -37,6 +37,7 @@ describe('a conversation continued on the phone', () => {
 
   it('knows the folder question, spaces drawn by the cursor', () => {
     expect(askedAtStart(' ❯ No, exit\r\n   Yes,\x1b[1CI\x1b[1Ctrust\x1b[1Cthis\x1b[1Cfolder')).toBe(true)
+    expect(askedAtStart(' ❯ No, start without it\r\n   Yes, add it')).toBe(true)
     expect(askedAtStart('Claude Code v2.1.287')).toBe(false)
   })
 

@@ -54,11 +54,11 @@ export const plain = (s: string): string =>
 export const remoteUrlIn = (out: string): string => /https:\/\/claude\.ai\/code\/session_[A-Za-z0-9_-]+/.exec(out)?.[0] ?? /https:\/\/claude\.ai\/code\/session_[A-Za-z0-9_-]+/.exec(plain(out))?.[0] ?? ''
 
 /**
- * A question the terminal asks before it opens: the folder to trust, the permissions skipped. The chat already runs this
+ * A question the terminal asks before it opens: the folder to trust, a folder it's given to add, the permissions skipped. The chat already runs this
  * session there with these rights: the same answer, « yes ». Read on the text without its spaces (a terminal moves its
  * cursor instead of writing them).
  */
-export const askedAtStart = (out: string): boolean => /yes,itrustthisfolder|yes,iaccept/i.test(plain(out).replace(/\s+/g, ''))
+export const askedAtStart = (out: string): boolean => /yes,itrustthisfolder|yes,iaccept|yes,addit/i.test(plain(out).replace(/\s+/g, ''))
 
 /** Where a transcript line leaves the turn: a word of the person's starts one, my last answer ends it. */
 export function turnEdge(r: ChatRecord): 'busy' | 'idle' | null {
@@ -139,7 +139,7 @@ export async function goAway(key: string, name: string, folder: string): Promise
   for (const [k, v] of Object.entries(process.env)) if (v !== undefined && !k.startsWith('CLAUDE_CODE') && k !== 'CLAUDECODE') env[k] = v
   const account = accountEnv()
   // The terminal's first-run questions answered beforehand, in the config of the account it runs on.
-  readyForTerminal(spec.cwd, join(account.CLAUDE_CONFIG_DIR ?? homedir(), '.claude.json'))
+  readyForTerminal([spec.cwd, ...spec.addDirs], join(account.CLAUDE_CONFIG_DIR ?? homedir(), '.claude.json'))
   const term = pty.spawn(chat.claudePath() || 'claude', awayArgs(spec, name, mcpFile), {
     cwd: spec.cwd,
     cols: 200,
@@ -148,6 +148,8 @@ export async function goAway(key: string, name: string, folder: string): Promise
   })
   let out = ''
   let answered = 0
+  // Answered, its redraw says the question again a moment: one answer each.
+  let quietUntil = 0
   const ended = new Promise<void>((done) => term.onExit(() => done()))
   const url = await new Promise<string>((resolve) => {
     const give = (u: string): void => {
@@ -162,8 +164,9 @@ export async function goAway(key: string, name: string, folder: string): Promise
       const u = remoteUrlIn(out)
       if (u) return give(u)
       // A question before it opens: the cursor down to « yes », then Enter — once each.
-      if (askedAtStart(out) && answered < 3) {
+      if (askedAtStart(out) && answered < 4 && Date.now() > quietUntil) {
         answered += 1
+        quietUntil = Date.now() + 1500
         out = ''
         term.write('\x1b[B')
         setTimeout(() => term.write('\r'), 300)

@@ -27,14 +27,14 @@ describe('a config ready for a terminal nobody watches', () => {
   it('answers the first-run questions and trusts the folder, keeping the rest', () => {
     const f = join(mkdtempSync(join(tmpdir(), 'trust-')), 'claude.json')
     writeFileSync(f, JSON.stringify({ oauthAccount: { a: 1 }, theme: 'light' }))
-    readyForTerminal('/p', f)
+    readyForTerminal(['/p', '/extra'], f)
     const c = JSON.parse(readFileSync(f, 'utf8'))
-    expect(c).toEqual({ oauthAccount: { a: 1 }, theme: 'light', hasCompletedOnboarding: true, projects: { '/p': { hasTrustDialogAccepted: true } } })
+    expect(c).toEqual({ oauthAccount: { a: 1 }, theme: 'light', hasCompletedOnboarding: true, projects: { '/p': { hasTrustDialogAccepted: true }, '/extra': { hasTrustDialogAccepted: true } } })
   })
 
   it('makes a config that is not there yet', () => {
     const f = join(mkdtempSync(join(tmpdir(), 'trust-')), 'claude.json')
-    readyForTerminal('/p', f)
+    readyForTerminal(['/p'], f)
     expect(JSON.parse(readFileSync(f, 'utf8')).theme).toBe('dark')
   })
 })
