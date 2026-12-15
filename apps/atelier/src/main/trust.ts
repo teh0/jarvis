@@ -27,3 +27,29 @@ export function trustFolder(folder: string, configPath = join(homedir(), '.claud
   writeFileSync(tmp, JSON.stringify(config, null, 2), 'utf8')
   renameSync(tmp, configPath)
 }
+
+/**
+ * A Claude Code config ready for an interactive session that nobody watches (main/away.ts): its first-run questions
+ * answered — the theme — and the folder trusted. A Jarvis account's config was only ever used
+ * by the SDK, which asks none of them: its terminal opened on the theme picker and waited there (2026-12-15). The
+ * warning on skipped permissions isn't kept here: the terminal's own answer to it is (main/away.ts, `askedAtStart`). Only
+ * for a folder a chat already runs in with these rights. Nothing else changes; an unreadable config is left alone.
+ */
+export function readyForTerminal(folder: string, configPath: string): void {
+  let config: Record<string, unknown> = {}
+  if (existsSync(configPath)) {
+    try {
+      config = JSON.parse(readFileSync(configPath, 'utf8'))
+    } catch {
+      return
+    }
+  }
+  const projects = (config.projects ?? {}) as Record<string, Record<string, unknown>>
+  const ready = config.hasCompletedOnboarding === true && !!config.theme && projects[folder]?.hasTrustDialogAccepted === true
+  if (ready) return
+  projects[folder] = { ...(projects[folder] ?? {}), hasTrustDialogAccepted: true }
+  config = { ...config, hasCompletedOnboarding: true, theme: config.theme || 'dark', projects }
+  const tmp = `${configPath}.jarvis-${process.pid}`
+  writeFileSync(tmp, JSON.stringify(config, null, 2), 'utf8')
+  renameSync(tmp, configPath)
+}

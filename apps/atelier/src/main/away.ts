@@ -1,10 +1,13 @@
 import * as pty from 'node-pty'
 import { closeSync, openSync, readSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { homedir } from 'node:os'
 import { join } from 'node:path'
 import type { ChatRecord } from '../shared/chat.js'
 import { accountEnv } from './claudeAccounts.js'
 import * as chat from './chat.js'
 import { transcriptPath } from './transcript.js'
+import { readyForTerminal } from './trust.js'
+import { t as tr } from '../shared/i18n/index.js'
 
 /**
  * A conversation continued on the person's phone (Theo, 2026-12-14: « continuer à parler dans une mission / conversation
@@ -134,11 +137,14 @@ export async function goAway(key: string, name: string, folder: string): Promise
   writeFileSync(mcpFile, JSON.stringify({ mcpServers: chat.mcpServersNow(key) }), { mode: 0o600 })
   const env: Record<string, string> = {}
   for (const [k, v] of Object.entries(process.env)) if (v !== undefined && !k.startsWith('CLAUDE_CODE') && k !== 'CLAUDECODE') env[k] = v
+  const account = accountEnv()
+  // The terminal's first-run questions answered beforehand, in the config of the account it runs on.
+  readyForTerminal(spec.cwd, join(account.CLAUDE_CONFIG_DIR ?? homedir(), '.claude.json'))
   const term = pty.spawn(chat.claudePath() || 'claude', awayArgs(spec, name, mcpFile), {
     cwd: spec.cwd,
     cols: 200,
     rows: 50,
-    env: { ...env, ...accountEnv(), ...spec.env, TERM: 'xterm-256color' },
+    env: { ...env, ...account, ...spec.env, TERM: 'xterm-256color' },
   })
   let out = ''
   let answered = 0
@@ -167,7 +173,9 @@ export async function goAway(key: string, name: string, folder: string): Promise
   if (!url) {
     term.kill()
     rmSync(mcpFile, { force: true })
-    say(key, { type: 'jarvis', event: 'error', text: `Remote Control didn't start: ${plain(out).replace(/\s+/g, ' ').trim().slice(-300)}` })
+    // Said in words on the screen; what the terminal showed goes to the log, not to the thread.
+    console.error('[away] Remote Control did not start:', plain(out).replace(/\s+/g, ' ').trim().slice(-600))
+    say(key, { type: 'jarvis', event: 'error', text: tr('conversation.away.failed') })
     return { ok: false, why: 'failed' }
   }
   // What's said on the phone shows here, from the transcript, as the chat would show it.

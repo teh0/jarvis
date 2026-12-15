@@ -1678,7 +1678,8 @@
       "empty": "Écris-moi d'abord ici, puis continue sur ton téléphone",
       "on": "Sur ton téléphone, dans l'app Claude : « {{name}} »",
       "hint": "écris ici pour reprendre la main",
-      "back": "Reprendre ici"
+      "back": "Reprendre ici",
+      "failed": "Je n'ai pas pu passer sur ton téléphone : le terminal ne s'est pas ouvert. Je reste ici, tu peux réessayer."
     },
     "agent": {
       "actions_one": "{{count}} action",

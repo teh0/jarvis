@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { trustFolder } from './trust'
+import { readyForTerminal, trustFolder } from './trust'
 
 describe('trusting a folder Jarvis made', () => {
   it('adds the folder as trusted and keeps everything else', () => {
@@ -20,5 +20,21 @@ describe('trusting a folder Jarvis made', () => {
     writeFileSync(f, '{oops')
     trustFolder('/b', f)
     expect(readFileSync(f, 'utf8')).toBe('{oops')
+  })
+})
+
+describe('a config ready for a terminal nobody watches', () => {
+  it('answers the first-run questions and trusts the folder, keeping the rest', () => {
+    const f = join(mkdtempSync(join(tmpdir(), 'trust-')), 'claude.json')
+    writeFileSync(f, JSON.stringify({ oauthAccount: { a: 1 }, theme: 'light' }))
+    readyForTerminal('/p', f)
+    const c = JSON.parse(readFileSync(f, 'utf8'))
+    expect(c).toEqual({ oauthAccount: { a: 1 }, theme: 'light', hasCompletedOnboarding: true, projects: { '/p': { hasTrustDialogAccepted: true } } })
+  })
+
+  it('makes a config that is not there yet', () => {
+    const f = join(mkdtempSync(join(tmpdir(), 'trust-')), 'claude.json')
+    readyForTerminal('/p', f)
+    expect(JSON.parse(readFileSync(f, 'utf8')).theme).toBe('dark')
   })
 })
