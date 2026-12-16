@@ -1,4 +1,5 @@
 // « Mettre en fond »: what the turn waits on goes to the background (Claude Code's Ctrl+B).
+import { cn } from 'cn'
 import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'
 
@@ -9,7 +10,7 @@ import { Button } from '@/components/ui/button'
  */
 export function ToBackground({ chatKey, toolUseId, className }: { chatKey: string; toolUseId?: string; className?: string }): React.JSX.Element {
   return (
-    <Button variant="quiet" size="inline" type="button" onClick={() => void window.atelier.chat.background(chatKey, toolUseId)} className={className ?? 'ml-1 shrink-0 gap-1.5 rounded-control px-2 py-1 font-sans text-xs font-normal'}>
+    <Button variant="quiet" size="inline" type="button" onClick={() => void window.atelier.chat.background(chatKey, toolUseId)} className={cn('inline-flex items-center', className ?? 'ml-1 shrink-0 gap-1.5 rounded-control px-2 py-1 font-sans text-xs font-normal')}>
       {t('conversation.toBackground')}
       {/* Its shortcut as plain text, not keycaps: on a line this quiet, two boxes were noise (Theo, 2026-12-09). */}
       <span className="text-faint">⌃B</span>

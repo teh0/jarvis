@@ -26,7 +26,7 @@ export function Waiting({ s, chat }: { s: ChatState; /** the live conversation's
   const onReadNow = chat ? () => sendNow(chat.key, s) : undefined
   const onInterrupt = chat ? () => void window.atelier.chat.stop(chat.key) : undefined
   return (
-    <div className="flex shrink-0 flex-col gap-1 px-4 pb-1.5" role="status">
+    <div className="chat-waiting flex shrink-0 flex-col gap-1 px-4 pb-1.5" role="status">
       {leaving.map((w) => (
         <div key={w.id} className="waiting-leave" aria-hidden>
           <WaitingRow item={w} />
