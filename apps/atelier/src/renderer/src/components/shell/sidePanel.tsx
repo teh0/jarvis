@@ -20,11 +20,13 @@ import { useFileStamp } from '@/lib/fileStamp'
 
 /** The width the person gave the panel, kept for the next one: a share of the window, or pixels dragged. */
 const WIDTH = 'jarvis.shell.panelWidth'
+/** Never narrower: a panel dragged thinner than this would vanish and its edge with it. */
+const MIN = 320
 type Width = 'half' | number | null
 const readWidth = (): Width => {
   try {
     const v = localStorage.getItem(WIDTH)
-    return v === 'half' ? 'half' : v && Number(v) > 0 ? Number(v) : null
+    return v === 'half' ? 'half' : v && Number(v) >= MIN ? Number(v) : null
   } catch {
     return null
   }
@@ -48,14 +50,27 @@ function usePanelWidth(): { width: Width; set: (w: Width) => void } {
   return {
     width,
     set: (w) => {
-      setWidth(w)
-      keepWidth(w)
+      const kept = typeof w === 'number' && !(w >= MIN) ? null : w
+      setWidth(kept)
+      keepWidth(kept)
     },
   }
 }
 
-/** Its left edge, dragged: the panel follows the pointer, held by the edge even over the page (a webview) beside it. */
-export function ResizeEdge({ onWidth }: { onWidth: (px: number) => void }): React.JSX.Element {
+/** The first ancestor that has a box: a `display: contents` wrapper (the shell's, around a shown panel) measures 0. */
+function boxOf(el: HTMLElement | null): DOMRect | null {
+  for (let e = el; e; e = e.parentElement) {
+    const r = e.getBoundingClientRect()
+    if (r.width > 0) return r
+  }
+  return null
+}
+
+/**
+ * Its left edge, dragged: the panel follows the pointer, held by the edge even over the page (a webview) beside it.
+ * Double-clicked, it goes back to its own width (Theo, 2026-12-16: a double click on the edge made the panel vanish).
+ */
+export function ResizeEdge({ onWidth, onReset }: { onWidth: (px: number) => void; onReset?: () => void }): React.JSX.Element {
   const [from, setFrom] = useState<{ right: number; max: number } | null>(null)
   return (
     <div
@@ -66,13 +81,14 @@ export function ResizeEdge({ onWidth }: { onWidth: (px: number) => void }): Reac
       data-on={from !== null}
       onPointerDown={(e) => {
         const aside = e.currentTarget.parentElement
-        const box = aside?.parentElement?.getBoundingClientRect()
+        const box = boxOf(aside?.parentElement ?? null)
         if (!aside || !box) return
         e.preventDefault()
         e.currentTarget.setPointerCapture(e.pointerId)
         setFrom({ right: aside.getBoundingClientRect().right, max: box.width * 0.8 })
       }}
-      onPointerMove={(e) => from && onWidth(Math.round(Math.min(from.max, Math.max(320, from.right - e.clientX))))}
+      onPointerMove={(e) => from && onWidth(Math.round(Math.max(MIN, Math.min(from.max, from.right - e.clientX))))}
+      onDoubleClick={onReset}
       onPointerUp={() => setFrom(null)}
       onPointerCancel={() => setFrom(null)}
     />
@@ -113,7 +129,7 @@ export function SidePanel({ panel, owner = '', projectName, projects, onChange, 
   // (Theo, 2026-11-06: the decisions opened over the whole Design page, its pieces out of reach).
   const frame = cn('relative flex shrink-0 flex-col border-l border-region bg-column max-w-[calc(100%-22rem)]', width === null && own, width === 'half' && 'w-1/2')
   const style = typeof width === 'number' ? { width } : undefined
-  const edge = <ResizeEdge onWidth={set} />
+  const edge = <ResizeEdge onWidth={set} onReset={() => set(null)} />
   // A subagent's thread brings its own head: its face, its task, who sent it.
   if (panel.kind === 'changes')
     return (
