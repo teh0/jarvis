@@ -96,3 +96,17 @@ describe('a question waiting, when you come back to its conversation', () => {
     expect(field().value).toBe('')
   })
 })
+
+describe('words written beside the choices', () => {
+  it('tell the session they are the person’s own, a choice does not', () => {
+    show(asked(question('Base')))
+    fireEvent.change(field(), { target: { value: 'C’est quoi la différence entre les deux ?' } })
+    fireEvent.click(button(t('questionCard.send')))
+    expect(replied.mock.calls[0][2]).toContain('Réponse : C’est quoi la différence entre les deux ?')
+    expect(replied.mock.calls[0][2]).toContain('Own words: Base')
+    cleanup()
+    show(asked(question('Base')))
+    answer(1)
+    expect(replied.mock.calls[1][2]).not.toContain('Own words')
+  })
+})

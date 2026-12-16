@@ -186,6 +186,14 @@ describe('the chat, from transcript or live records', () => {
     expect(s.items.map((i) => i.kind)).toEqual(['question', 'todos'])
   })
 
+  it('says the answer to a question asked back above the card asked again (Theo, 2026-12-16: it was tucked in the card)', () => {
+    const s = chatOf([
+      ai([{ type: 'tool_use', id: 'q2', name: 'mcp__jarvis__ask', input: { reply: 'iCloud reste chez Apple ; Supabase, chez nous.', questions: [{ header: 'Stockage', question: 'Où garder les données ?' }] } }]),
+    ])
+    expect(s.items.map((i) => i.kind)).toEqual(['ai', 'question'])
+    expect(s.items[0].kind === 'ai' && s.items[0].text).toBe('iCloud reste chez Apple ; Supabase, chez nous.')
+  })
+
   it("shows a kept question's answer on its card when it comes back, never the tool's words (Theo, 2026-10-24: his answer seemed ignored)", () => {
     const asked = (id: string, question: string) => ai([{ type: 'tool_use', id, name: 'mcp__jarvis__ask', input: { wait: false, questions: [{ header: 'Q', question }] } }])
     const s = chatOf([

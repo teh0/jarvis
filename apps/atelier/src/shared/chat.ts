@@ -311,6 +311,9 @@ function addCall(s: ChatState, into: ChatItem[], block: Json, at?: string): void
       call,
       questions: qs.map((q) => ({ header: String(q.header ?? ''), question: String(q.question ?? ''), ...(q.box ? { box: String(q.box) } : {}) })),
     }
+    // Its answer to what the person wrote back instead of choosing (mcp/server.mjs, `reply`): said above the card.
+    const reply = typeof call.input.reply === 'string' ? call.input.reply.trim() : ''
+    if (reply) put(s, into, { kind: 'ai', id: nextId(s), text: reply, ...(at ? { at } : {}) })
     s.owners.set(call, item)
     put(s, into, item)
     touch(s, call)

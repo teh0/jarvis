@@ -48,7 +48,8 @@ export function QuestionView({
   frame: 'window' | 'card'
   /** its keys listened to */
   keys: boolean
-  onAnswer: (r: string) => void
+  /** `words`: the person's own words, written beside choices rather than picking one */
+  onAnswer: (r: string, words?: boolean) => void
   onSkip: () => void
   onDecide: () => void
   /** in a round, back to the question before */
@@ -87,7 +88,7 @@ export function QuestionView({
   const choice = multi ? picked.join(' · ') : chosen >= 0 ? names[chosen] : ''
   const answer = said || choice
   const send = (): void => {
-    if (answer) onAnswer(answer)
+    if (answer) onAnswer(answer, !!said && count > 0)
   }
   const field = (): HTMLElement | null => box.current?.querySelector<HTMLElement>('[data-own]') ?? null
   const take = (k: number): void => {
@@ -273,7 +274,7 @@ export function QuestionView({
       {list}
       {look.below?.(lit)}
       {/* The field of its answer form, always: 'Something else…', a text, links, files. ↵ sends. */}
-      <Field placeholder={placeholderOf(q) || t(placeholder)} alone={count === 0} onChange={setSaid} onSubmit={onAnswer} onFocus={() => setHi(count)} kept={keep('field')} />
+      <Field placeholder={placeholderOf(q) || t(placeholder)} alone={count === 0} onChange={setSaid} onSubmit={(r) => onAnswer(r, count > 0)} onFocus={() => setHi(count)} kept={keep('field')} />
     </div>
   )
   const footer = (

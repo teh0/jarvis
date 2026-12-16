@@ -492,6 +492,11 @@ const TOOLS = [
             required: ['header', 'question'],
           },
         },
+        reply: {
+          type: 'string',
+          description:
+            "When you ask again after the person wrote back instead of choosing (a question, a precision): your answer to it, in their language. It shows as your message in the conversation, above the card — never put it in lead or context, where it reads as the same question asked again.",
+        },
         wait: {
           type: 'boolean',
           description:

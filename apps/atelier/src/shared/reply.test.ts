@@ -11,6 +11,13 @@ describe('a round of answers', () => {
   it('keeps an answer on several lines whole', () => {
     expect(readReply(formatReply([qs[0]], ['maquette : https://a\napp : https://b']))).toEqual(['maquette : https://a\napp : https://b'])
   })
+  it('names the answers written in the person’s own words, and reads them back without the note', () => {
+    const text = formatReply(qs, ['C’est quoi la différence ?', '13 months'], [0])
+    expect(text).toContain('Storage — written in the person\'s own words, not one of the choices.')
+    expect(text).toContain('the `reply` of the card you ask again')
+    expect(readReply(text)).toEqual(['C’est quoi la différence ?', '13 months'])
+    expect(replyInOneLine(text)).toBe('C’est quoi la différence ? · 13 months')
+  })
   it('a reply in the person’s own words stays whole', () => {
     expect(readReply('Fais au plus simple')).toEqual([])
     expect(replyInOneLine('Fais au plus simple')).toBe('Fais au plus simple')

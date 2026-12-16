@@ -77,20 +77,24 @@ export default function QuestionCard({
     return onReopenQuestion(() => here.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }))
   }, [opens])
 
-  const answer = (i: number, r: string): void => {
+  // The questions answered in the person's own words beside the choices: the session is told (shared/reply.ts).
+  const [own, setOwn] = useHeld<number[]>(kept('own'), [])
+  const answer = (i: number, r: string, words = false): void => {
     if (!r) return
     const all = { ...answers, [i]: r }
+    const mine = words ? [...new Set([...own, i])].sort() : own.filter((k) => k !== i)
     setAnswers(all)
+    setOwn(mine)
     const next = firstOpen(all)
     if (next >= 0) return go(next, next > i ? 'next' : 'back')
-    reply(formatReply(ask.questions, all))
+    reply(formatReply(ask.questions, all, mine))
   }
   const back = (): void => go(open - 1, 'back')
   const round = qs.length > 1
   const q = qs[open]
   const common = (k: number) => ({
     q: qs[k],
-    onAnswer: (r: string) => answer(k, r),
+    onAnswer: (r: string, words?: boolean) => answer(k, r, words),
     onSkip: () => answer(k, skippedAnswer(qs[k])),
     // 'Decide for me' (Theo, 2026-10-19: the person isn't the one working): this one goes to my own judgment.
     onDecide: () => answer(k, t('creation.question.decided')),
