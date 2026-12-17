@@ -17,4 +17,11 @@ describe('a file a message names', () => {
     expect(placesOf('a-risque.csv', '/repo', foldersOf(text))).toEqual(['/repo/a-risque.csv', '/Users/me/basta-catchup/a-risque.csv'])
     expect(placesOf('~/x/y.md:3', '/repo', [])).toEqual(['~/x/y.md'])
   })
+  it('shortened from a folder named before, is read in that folder, not under it twice', () => {
+    expect(placesOf('scratchpad/export.json', '/repo', ['/tmp/s/scratchpad'])).toEqual([
+      '/repo/scratchpad/export.json',
+      '/tmp/s/scratchpad/scratchpad/export.json',
+      '/tmp/s/scratchpad/export.json',
+    ])
+  })
 })

@@ -1553,6 +1553,7 @@
     }
   },
   "fileReader": {
+    "finder": "Afficher dans le Finder",
     "new": "Nouveau fichier",
     "unchanged_one": "{{count}} ligne inchangée",
     "unchanged_other": "{{count}} lignes inchangées",

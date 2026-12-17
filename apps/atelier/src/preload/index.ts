@@ -671,6 +671,7 @@ const atelier = {
 
   editors: (): Promise<Editor[]> => ipcRenderer.invoke('open:editors'),
   revealInFinder: (path: string): void => ipcRenderer.send('open:revealInFinder', path),
+  showInFinder: (path: string): void => ipcRenderer.send('open:showInFinder', path),
   /** download a picture the conversation shows (`src`, as shown): saved where the save dialog says, Downloads first */
   savePicture: (src: string, title: string): Promise<{ saved: string } | { canceled: true } | { error: string }> => ipcRenderer.invoke('picture:save', src, title),
   /** the first of these places that is a file on the Mac (`~` the home folder), '' when none is */

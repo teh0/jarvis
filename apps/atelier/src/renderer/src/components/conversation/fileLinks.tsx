@@ -1,11 +1,12 @@
 // A file a message names, a link: a click opens it in the wide reader, over the window.
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { t } from '../../../../shared/i18n'
 import { FileReaderSheet, type OpenFile } from '@/components/project/fileReaderSheet'
-import { namesFile, placesOf } from './fileLinkModel'
+import type { ChatItem } from '../../../../shared/chat'
+import { foldersOf, namesFile, placesOf } from './fileLinkModel'
 
 /** What a thread gives its messages' files: its folder, and opening one (`FileLinksHost`). None outside a thread: no link. */
-const FileLinks = createContext<{ cwd: string; open: (path: string) => void } | null>(null)
+const FileLinks = createContext<{ cwd: string; folders: readonly string[]; open: (path: string) => void } | null>(null)
 
 /** The folders the message being drawn names a file in (fileLinkModel.ts, `foldersOf`). */
 export const MessageFolders = createContext<readonly string[]>([])
@@ -27,13 +28,16 @@ const locate = (places: string[]): Promise<string> => {
 
 /**
  * The thread's files opened in the wide reader (Theo, 2026-12-07: « qu'on puisse cliquer dessus pour l'ouvrir »): any
- * file a message names, in the project or elsewhere on the Mac, read from its own folder.
+ * file a message names, in the project or elsewhere on the Mac, read from its own folder. A name alone is looked for in
+ * the folders the whole conversation named too: a path given in full once, then shortened (`scratchpad/x.json`).
  */
-export function FileLinksHost({ cwd, children }: { cwd: string; children: React.ReactNode }): React.JSX.Element {
+export function FileLinksHost({ cwd, items, children }: { cwd: string; items: readonly ChatItem[]; children: React.ReactNode }): React.JSX.Element {
   const [open, setOpen] = useState<string | null>(null)
+  const said = items.map((i) => (i.kind === 'ai' || i.kind === 'you' ? i.text : '')).join('\n')
+  const folders = useMemo(() => foldersOf(said).reverse(), [said])
   const file: OpenFile | null = open ? { path: open.slice(open.lastIndexOf('/') + 1), against: 'worktree', view: 'content' } : null
   return (
-    <FileLinks.Provider value={{ cwd, open: setOpen }}>
+    <FileLinks.Provider value={{ cwd, folders, open: setOpen }}>
       {children}
       <FileReaderSheet cwd={open ? open.slice(0, open.lastIndexOf('/')) : cwd} file={file} onClose={() => setOpen(null)} />
     </FileLinks.Provider>
@@ -47,7 +51,7 @@ export function InlineCode({ children, node: _node, ...props }: React.ComponentP
   const text = typeof children === 'string' ? children : Array.isArray(children) && children.every((c) => typeof c === 'string') ? children.join('') : ''
   const named = !!links && !!text && namesFile(text)
   const [path, setPath] = useState('')
-  const places = named && links ? placesOf(text, links.cwd, folders) : []
+  const places = named && links ? placesOf(text, links.cwd, [...folders, ...links.folders]) : []
   const key = places.join('\n')
   useEffect(() => {
     if (!key) return

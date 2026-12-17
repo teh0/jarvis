@@ -305,7 +305,7 @@ export default function ChatThread({
   }, [lastYou?.id, s.items.length])
 
   return (
-    <FileLinksHost cwd={cwd}>
+    <FileLinksHost cwd={cwd} items={s.items}>
       <QuoteTo.Provider value={setQuote}>
         <MissionOf.Provider value={mission}>
           <DropOverlay

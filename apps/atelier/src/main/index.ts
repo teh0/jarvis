@@ -2624,12 +2624,14 @@ app.whenReady().then(() => {
 
   ipcMain.handle('open:editors', () => editors())
   ipcMain.on('open:revealInFinder', (_e, path: string) => reveal(path))
+  // The file itself selected in its Finder window: dragged from there into a mail, a chat, an upload.
+  ipcMain.on('open:showInFinder', (_e, path: unknown) => typeof path === 'string' && path.startsWith('/') && shell.showItemInFolder(path))
   /**
    * A file a message names (conversation/fileLinks.tsx): the first of the places it may be that is a file on the Mac,
    * `~` read as the home folder; '' when none is. Only whether it is there, never what it holds.
    */
   ipcMain.handle('file:locate', (_e, candidates: unknown) => {
-    for (const c of Array.isArray(candidates) ? candidates.slice(0, 8) : []) {
+    for (const c of Array.isArray(candidates) ? candidates.slice(0, 24) : []) {
       if (typeof c !== 'string' || !c) continue
       const full = c.startsWith('~/') ? join(homedir(), c.slice(2)) : c
       try {

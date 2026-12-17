@@ -31,5 +31,16 @@ export function placesOf(code: string, cwd: string, folders: readonly string[]):
   const s = code.trim().replace(LINE, '')
   if (s.startsWith('/') || s.startsWith('~/')) return [s]
   const rel = s.replace(/^\.\//, '')
-  return [...new Set([cwd, ...folders].filter(Boolean).map((d) => `${d.replace(/\/$/, '')}/${rel}`))]
+  return [...new Set([cwd, ...folders].filter(Boolean).flatMap((d) => under(d.replace(/\/$/, ''), rel)))]
+}
+
+/**
+ * `rel` in `dir`, and in `dir` again when the name starts with the folder's own last part: `scratchpad/x.json` said after
+ * `/tmp/…/scratchpad/` was named is `/tmp/…/scratchpad/x.json`, not `…/scratchpad/scratchpad/x.json`.
+ */
+function under(dir: string, rel: string): string[] {
+  const parts = rel.split('/')
+  const out = [`${dir}/${rel}`]
+  for (let k = 1; k < parts.length; k++) if (dir.endsWith(`/${parts.slice(0, k).join('/')}`)) out.push(`${dir}/${parts.slice(k).join('/')}`)
+  return out
 }
