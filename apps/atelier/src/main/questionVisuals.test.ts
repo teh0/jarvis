@@ -1,4 +1,4 @@
-import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
@@ -45,6 +45,21 @@ describe('what a question shows, read in its project', () => {
     expect(v['gone.md'].problem).toBe('missing')
     expect(v['.git/config'].problem).toBe('outside')
     expect(v['../x.md'].problem).toBe('outside')
+  })
+  it('shows an image made elsewhere on the Mac from a copy, still there once the original is gone (Theo, 2026-12-19)', () => {
+    const elsewhere = mkdtempSync(join(tmpdir(), 'question-elsewhere-'))
+    const shot = join(elsewhere, 'step1.png')
+    writeFileSync(shot, Buffer.from('89504e470d0a1a0a0000000d49484452000000100000000808060000', 'hex'))
+    writeFileSync(join(elsewhere, 'notes.md'), '# notes')
+    const kept = { dir: join(elsewhere, 'kept'), maxBytes: 1024 }
+    const v = questionVisuals(project, 'p', [project], [shot, join(elsewhere, 'notes.md'), join(elsewhere, 'gone.png')], undefined, kept).visuals
+    expect(v[shot].frame?.kind).toBe('image')
+    const copy = decodeURIComponent(v[shot].url.match(/path=([^&]+)/)![1])
+    expect(copy.startsWith(kept.dir)).toBe(true)
+    rmSync(shot)
+    expect(readFileSync(copy).subarray(0, 4).toString('hex')).toBe('89504e47')
+    expect(v[join(elsewhere, 'notes.md')].problem).toBe('outside')
+    expect(v[join(elsewhere, 'gone.png')].problem).toBe('outside')
   })
   it('draws a page of the design as the canvas does, and links to where the question lives even without pictures', () => {
     const board = read(['.jarvis/design/benchmark/board.html'])['.jarvis/design/benchmark/board.html']

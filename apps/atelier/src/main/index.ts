@@ -1541,7 +1541,8 @@ app.whenReady().then(() => {
     // The project, the session's folder when it is a worktree, and the project's worktrees: a mission's pictures are made there.
     const roots = [p.path, ...(typeof cwd === 'string' && cwd && cwd !== p.path && insideRoot(worktreesRoot(), cwd) ? [cwd] : []), join(worktreesRoot(), folderSlug(p.slug))]
     const asked = paths.filter((x): x is string => typeof x === 'string').slice(0, MAX_VISUALS)
-    return questionVisuals(p.path, p.slug, roots, asked, canvas && typeof canvas === 'object' ? (canvas as { deliverable?: unknown; section?: unknown }) : undefined)
+    const named = canvas && typeof canvas === 'object' ? (canvas as { deliverable?: unknown; section?: unknown }) : undefined
+    return questionVisuals(p.path, p.slug, roots, asked, named, { dir: join(app.getPath('userData'), 'question-pictures'), maxBytes: MAX_GALLERY_BYTES })
   })
   // The project's Figma files (its foundation's `figma:` entries), as Figma has them now, read with the person's token
   // for each (the account its link in the project names, as sessions do): never sent to the screen.

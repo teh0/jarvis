@@ -1,6 +1,8 @@
 // What a question shows of what it asks about, main's side (shared/questionVisuals.ts): each picture's path checked and
 // read, and the images of a project served to its card.
-import { closeSync, existsSync, openSync, readFileSync, readSync, realpathSync, statSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { closeSync, copyFileSync, existsSync, mkdirSync, openSync, readFileSync, readSync, realpathSync, statSync } from 'node:fs'
+import { homedir } from 'node:os'
 import { extname, join, resolve, sep } from 'node:path'
 import { frameUrl, defaultSize, type CanvasFrame, type DesignCanvas } from '../shared/canvas.js'
 import { ownerOf } from '../shared/designDeliverables.js'
@@ -42,6 +44,32 @@ function placed(raw: string, project: string, roots: string[]): { base: string; 
   return { base: [...roots.filter((r) => r !== project), project].find((r) => existsSync(join(r, path))) ?? project, path }
 }
 
+/**
+ * An image the session made outside the project (`/tmp/…/step1.png`, `~/essais/a.png`), kept in `kept` under a name of
+ * its path and date, so the card shows it — and still does once the session clears its temporary folder (Theo,
+ * 2026-12-19: « juste l'emplacement de l'image mais elle est vide »). Null when it is no image, missing or too big.
+ */
+function keptImage(raw: string, kept: string, maxBytes: number): QuestionVisual | null {
+  const asked = raw.trim().startsWith('~/') ? join(homedir(), raw.trim().slice(2)) : raw.trim()
+  const ext = extname(asked).toLowerCase()
+  if (!asked.startsWith('/') || !IMAGES[ext] || asked.split('/').includes('.git')) return null
+  try {
+    const st = statSync(asked)
+    if (!st.isFile() || st.size > maxBytes) return null
+    const stamp = String(Math.round(st.mtimeMs))
+    const copy = join(kept, `${createHash('sha1').update(`${asked}\n${stamp}`).digest('hex').slice(0, 20)}${ext}`)
+    if (!existsSync(copy)) {
+      mkdirSync(kept, { recursive: true })
+      copyFileSync(asked, copy)
+    }
+    const natural = imageSize(head(copy)) ?? undefined
+    const frame: CanvasFrame = { id: `q:${raw}`, file: asked, kind: 'image', title: asked.split('/').pop()!, ...defaultSize('image', natural), x: 0, y: 0, missing: false, stamp }
+    return { path: raw, frame, url: `atelier://picture/?path=${encodeURIComponent(copy)}&v=${stamp}` }
+  } catch {
+    return null
+  }
+}
+
 /** The address of an image of the project outside its design, served by `projectFileResponse`. */
 const fileUrl = (slug: string, path: string, stamp: string): string => `atelier://project-file/${encodeURIComponent(slug)}/${path.split('/').map(encodeURIComponent).join('/')}?v=${stamp}`
 
@@ -49,10 +77,11 @@ const fileUrl = (slug: string, path: string, stamp: string): string => `atelier:
  * A question's pictures in `project` (a project Jarvis knows, `slug` its name in addresses): each path from the session's
  * folder or the project's, or absolute under one of `roots` (an image of a worktree read where it is); a page only from `.jarvis/design/`, an image from anywhere in it, any other text
  * file as a file to read. A file of the design the canvas draws is its own frame for it — its size, its stamp, its
- * picture —, and says where the question lives:
+ * picture —, and says where the question lives. An image elsewhere on the Mac is shown from a copy in `kept` (`keptImage`).
+ * It says where the question lives:
  * `canvas` when the session named it, else the deliverable and section of the first picture of the design.
  */
-export function questionVisuals(project: string, slug: string, roots: string[], paths: string[], canvas?: { deliverable?: unknown; section?: unknown }): QuestionVisuals {
+export function questionVisuals(project: string, slug: string, roots: string[], paths: string[], canvas?: { deliverable?: unknown; section?: unknown }, kept?: { dir: string; maxBytes: number }): QuestionVisuals {
   const phases = registry()
   const canvases = new Map<string, DesignCanvas>()
   const canvasOf = (deliverable: string): DesignCanvas => {
@@ -62,9 +91,9 @@ export function questionVisuals(project: string, slug: string, roots: string[], 
   const visuals: Record<string, QuestionVisual> = {}
   const frames: { file: string; owner: string; section?: string }[] = []
   for (const raw of paths) {
-    const at = placed(raw, project, roots)
+    const at = raw.trim().startsWith('~/') ? null : placed(raw, project, roots)
     if (!at) {
-      visuals[raw] = { path: raw, frame: null, url: '', problem: 'outside' }
+      visuals[raw] = (kept && keptImage(raw, kept.dir, kept.maxBytes)) || { path: raw, frame: null, url: '', problem: 'outside' }
       continue
     }
     const { path } = at
