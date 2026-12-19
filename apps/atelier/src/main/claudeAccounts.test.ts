@@ -55,16 +55,13 @@ beforeEach(() => {
 })
 
 describe('listAccounts', () => {
-  it("shows the token's email, not the folder's cache, and flags two rows on one login", async () => {
+  it("shows the token's email, not the folder's cache, and the terminal's login on an account of Jarvis's as one row", async () => {
     fake.status.set('', { loggedIn: true, email: 'cours@example.com', subscriptionType: 'max' })
     fake.status.set(dir('work'), { loggedIn: true, email: 'studio@example.com', subscriptionType: 'max' })
     fake.identity.set('', who('studio@example.com', 'acc-studio'))
     fake.identity.set(dir('work'), who('studio@example.com', 'acc-studio'))
     const rows = await accounts.listAccounts()
-    expect(rows.map((r) => [r.slug, r.email, r.identity, r.sameAs])).toEqual([
-      ['', 'studio@example.com', 'token', 'work'],
-      ['work', 'studio@example.com', 'token', ''],
-    ])
+    expect(rows.map((r) => [r.slug, r.email, r.identity, r.sameAs, r.terminal, r.active])).toEqual([['work', 'studio@example.com', 'token', null, true, true]])
   })
 
   it('falls back to auth status when the token cannot be asked, and says so', async () => {

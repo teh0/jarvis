@@ -119,7 +119,8 @@ export function AccountCard({
         <span className="flex size-10 shrink-0 items-center justify-center [&>img]:h-6 [&>svg]:h-6 [&>svg]:w-auto">{before}</span>
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="truncate text-md font-medium text-strong">{name}</span>
-          {detail && <span className="truncate text-xs text-muted">{detail}</span>}
+          {/* A line cut at the card's edge; several lines (a warning and what to do) wrap, never cut mid-sentence. */}
+          {detail && <span className={cn('text-xs text-muted', typeof detail === 'string' ? 'truncate' : 'min-w-0 text-pretty')}>{detail}</span>}
         </span>
         {actions && <span className="flex shrink-0 items-center gap-2">{actions}</span>}
         {aside ?? (state === 'on' ? (

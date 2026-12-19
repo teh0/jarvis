@@ -229,6 +229,8 @@ export type ClaudeAccountView = import('./claudeAccount').AccountIdentity & {
   plan: string
   loggedIn: boolean
   active: boolean
+  /** the terminal's login is this same account (main/claudeAccounts.ts) */
+  terminal?: boolean
   windows: { kind: string; label: string; percent: number; resetsAt: string | null; severity: string }[]
 }
 

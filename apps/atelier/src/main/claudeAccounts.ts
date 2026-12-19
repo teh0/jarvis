@@ -29,6 +29,8 @@ export type ClaudeAccount = AccountIdentity & {
   plan: string
   loggedIn: boolean
   active: boolean
+  /** The terminal's login (`~/.claude`) is this same account: one row, not two (Theo, 2026-12-19). */
+  terminal?: boolean
 }
 
 /** The accounts' folders: outside any Jarvis data, so the dev and the installed Jarvis share them. */
@@ -164,9 +166,16 @@ export async function listAccounts(): Promise<ClaudeAccount[]> {
       }
     }),
   )
-  const marked = markSame(rows)
-  shared = new Set(marked.filter((r) => r.sameAs !== null).map((r) => r.slug))
-  return marked.map(({ accountId: _, ...r }) => r)
+  // A `/login` in the terminal onto an account Jarvis already has: one account, one row — Jarvis's, saying it is the
+  // terminal's too, in use when either was (Theo, 2026-12-19: the same email twice, « Utilisé » on one, « Utiliser » on
+  // the other). Two of Jarvis's own rows on one login stay two, and say so.
+  const seen = markSame(rows)
+  // A reconnect of a row sharing a login can't trust its token to say who it should be: the terminal's twin included.
+  shared = new Set(seen.filter((r) => r.sameAs !== null).map((r) => r.slug))
+  const twin = seen.find((r) => r.slug === '')?.sameAs
+  const mac = rows.find((r) => r.slug === '')
+  const kept = twin && mac ? rows.filter((r) => r.slug !== '').map((r) => (r.slug === twin ? { ...r, active: r.active || mac.active, terminal: true } : r)) : rows
+  return markSame(kept).map(({ accountId: _, ...r }) => r)
 }
 
 export function useAccount(slug: string): void {
